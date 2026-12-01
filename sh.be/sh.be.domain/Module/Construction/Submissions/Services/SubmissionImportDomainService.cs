@@ -7,6 +7,7 @@ using sh.be.shared.Constants.Construction;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace sh.be.domain.Module.Construction.Submissions.Services
@@ -86,9 +87,11 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
 
             var newDatas = newSubmissions.SelectMany(draft => draft.Datas).ToList();
             var distinctSheetKeyCount = GetRowsWithFileName(table, columns).Select(columns.BuildKey).Distinct().Count();
+            var existingFileNames = snapshots.Select(snapshot => snapshot.FileName.Trim().ToLowerInvariant()).ToHashSet();
+            var fileNameOnlyMatchCount = newSubmissions.Count(draft => existingFileNames.Contains(draft.Submission.FileName.Trim().ToLowerInvariant()));
 
             return new AppendImportPlan(newSubmissions, mappedColumns.Count, newDatas.Count, newDatas.Count(data => data.Data.Length > 0),
-                snapshots.Count, distinctSheetKeyCount, newSubmissions.Count(draft => draft.Submission.PageCount.HasValue));
+                snapshots.Count, distinctSheetKeyCount, newSubmissions.Count(draft => draft.Submission.PageCount.HasValue), fileNameOnlyMatchCount);
         }
 
         public static BlankImportPlan BuildBlankPlan(SheetTable table, SubmissionImportColumns columns, List<MappedImportColumn> mappedColumns,
@@ -103,9 +106,11 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
                 var changes = new RowDataChanges();
                 if (!TryFindSnapshot(row, columns, snapshotsByKey, out var snapshot))
                 {
+                    changes.IsUnmatched = columns.GetFileName(row).Length > 0;
                     return changes;
                 }
 
+                changes.Snapshot = snapshot;
                 foreach (var column in mappedColumns)
                 {
                     var value = GetImportCell(row, column.ColumnIndex);
@@ -133,7 +138,10 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
             return new BlankImportPlan(
                 rowChanges.SelectMany(changes => changes.DatasToUpdate).ToList(),
                 rowChanges.SelectMany(changes => changes.DatasToInsert).ToList(),
-                mappedColumns.Count);
+                mappedColumns.Count,
+                ToChangedCheckedSubmissions(rowChanges),
+                rowChanges.Count(changes => changes.IsUnmatched),
+                GetRowsWithFileName(table, columns).Count());
         }
 
         public static OverwriteImportPlan BuildOverwritePlan(SheetTable table, SubmissionImportColumns columns, int columnImportIndex,
@@ -147,11 +155,14 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
             {
                 var changes = new RowDataChanges();
                 var value = GetImportCell(row, columnImportIndex);
-                if (value.Length == 0 || !TryFindSnapshot(row, columns, snapshotsByKey, out var snapshot))
+                var isMatched = TryFindSnapshot(row, columns, snapshotsByKey, out var snapshot);
+                changes.IsUnmatched = !isMatched && columns.GetFileName(row).Length > 0;
+                if (value.Length == 0 || !isMatched)
                 {
                     return changes;
                 }
 
+                changes.Snapshot = snapshot;
                 if (snapshot.IsChecked() && !overwriteChecked)
                 {
                     changes.IsSkippedChecked = true;
@@ -180,7 +191,33 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
                 rowChanges.SelectMany(changes => changes.DatasToUpdate).ToList(),
                 rowChanges.SelectMany(changes => changes.DatasToInsert).ToList(),
                 rowChanges.SelectMany(changes => changes.Changes).ToList(),
-                rowChanges.Count(changes => changes.IsSkippedChecked));
+                rowChanges.Count(changes => changes.IsSkippedChecked),
+                ToChangedCheckedSubmissions(rowChanges),
+                rowChanges.Count(changes => changes.IsUnmatched),
+                GetRowsWithFileName(table, columns).Count());
+        }
+
+        // Id văn bản đã QA phải QA lại vì import đổi ô; dự án không QA không đổi trạng thái nên rỗng
+        public static List<int> GetReQaSubmissionIds(List<ChangedCheckedSubmission> changedCheckedSubmissions, bool isQaEnabled)
+        {
+            return isQaEnabled
+                ? changedCheckedSubmissions.Where(submission => submission.NeedsQaAgain).Select(submission => submission.Id).ToList()
+                : [];
+        }
+
+        // Số văn bản đã QA phải QA lại vì import đổi ô
+        public static int CountReQa(List<ChangedCheckedSubmission> changedCheckedSubmissions, bool isQaEnabled)
+        {
+            return GetReQaSubmissionIds(changedCheckedSubmissions, isQaEnabled).Count;
+        }
+
+        // Phần audit của lượt import: văn bản đã kiểm bị đổi ô (tối đa IMPORT_AUDIT_CHANGED_CHECKED_MAX phần tử đầu kèm tổng số) và số văn bản đã QA phải QA lại
+        public static ChangedCheckedAudit BuildChangedCheckedAudit(List<ChangedCheckedSubmission> changedCheckedSubmissions, bool isQaEnabled)
+        {
+            return new ChangedCheckedAudit(
+                CountReQa(changedCheckedSubmissions, isQaEnabled),
+                changedCheckedSubmissions.Count,
+                changedCheckedSubmissions.Take(SubmissionConst.IMPORT_AUDIT_CHANGED_CHECKED_MAX).ToList());
         }
 
         // Gom ô sắp ghi nằm ngoài danh mục của trường kiểu danh mục (so khớp sau trim, không phân biệt hoa thường); ô trống không tính
@@ -577,6 +614,15 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
             return columns.GetFileName(row).Length > 0 && snapshotsByKey.TryGetValue(columns.BuildKey(row), out snapshot!);
         }
 
+        // Văn bản đã kiểm có ít nhất một ô được ghi trong lượt import này
+        private static List<ChangedCheckedSubmission> ToChangedCheckedSubmissions(RowDataChanges[] rowChanges)
+        {
+            return rowChanges
+                .Where(changes => changes.Snapshot is { } snapshot && snapshot.IsChecked() && changes.ChangedCount > 0)
+                .Select(changes => new ChangedCheckedSubmission(changes.Snapshot!.Id, changes.Snapshot.FileName, changes.ChangedCount, changes.Snapshot.StatusQa))
+                .ToList();
+        }
+
         private static TResult[] MapRows<TResult>(IReadOnlyList<SheetRow> rows, Func<SheetRow, TResult> mapRow)
         {
             var results = new TResult[rows.Count];
@@ -599,6 +645,9 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
             public List<SubmissionData> DatasToInsert { get; } = new();
             public List<OverwriteChange> Changes { get; } = new();
             public bool IsSkippedChecked { get; set; }
+            public bool IsUnmatched { get; set; }
+            public ExistingSubmissionSnapshot? Snapshot { get; set; }
+            public int ChangedCount => DatasToUpdate.Count + DatasToInsert.Count;
         }
     }
 
@@ -662,7 +711,7 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
 
     public record ImportFieldMappingChoice(int DocumentFieldId, string FieldImport, int? ColumnIndex);
 
-    public record ExistingSubmissionSnapshot(int Id, string FileName, string ProfileRange, string Box, int StatusCheck)
+    public record ExistingSubmissionSnapshot(int Id, string FileName, string ProfileRange, string Box, int StatusCheck, int StatusQa)
     {
         public string BuildKey()
         {
@@ -690,14 +739,24 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
     public record OutOfEnumField(int DocumentFieldId, string Name, int Count, List<string> Samples);
 
     public record AppendImportPlan(List<NewSubmissionDraft> NewSubmissions, int MappedFieldCount, int NewDataCount,
-        int NonEmptyCellCount, int ExistingSubmissionCount, int DistinctSheetKeyCount, int PageCountCount)
+        int NonEmptyCellCount, int ExistingSubmissionCount, int DistinctSheetKeyCount, int PageCountRowCount, int FileNameOnlyMatchCount)
     {
         public List<SubmissionData> ChangedDatas => NewSubmissions.SelectMany(draft => draft.Datas).ToList();
 
         public bool HasChanges => NewSubmissions.Count > 0;
     }
 
-    public record BlankImportPlan(List<SubmissionData> DatasToUpdate, List<SubmissionData> DatasToInsert, int MappedFieldCount)
+    // Văn bản đã kiểm bị import đổi ô; OldStatusQa khác Chờ QA thì phải QA lại (Task 77.1)
+    public record ChangedCheckedSubmission(int Id, string FileName, int ChangedCount, int OldStatusQa)
+    {
+        [JsonIgnore]
+        public bool NeedsQaAgain => OldStatusQa != SubmissionConst.QA_NOT_REVIEWED;
+    }
+
+    public record ChangedCheckedAudit(int ReQaCount, int ChangedCheckedTotal, List<ChangedCheckedSubmission> ChangedChecked);
+
+    public record BlankImportPlan(List<SubmissionData> DatasToUpdate, List<SubmissionData> DatasToInsert, int MappedFieldCount,
+        List<ChangedCheckedSubmission> ChangedCheckedSubmissions, int UnmatchedRowCount, int SheetRowCount)
     {
         public List<SubmissionData> ChangedDatas => DatasToUpdate.Concat(DatasToInsert).ToList();
 
@@ -709,7 +768,7 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
     public record OverwriteChange(int SubmissionId, string FileName, int DocumentFieldId, string OldData, string NewData);
 
     public record OverwriteImportPlan(List<SubmissionData> DatasToUpdate, List<SubmissionData> DatasToInsert,
-        List<OverwriteChange> Changes, int SkippedCheckedCount)
+        List<OverwriteChange> Changes, int SkippedCheckedCount, List<ChangedCheckedSubmission> ChangedCheckedSubmissions, int UnmatchedRowCount, int SheetRowCount)
     {
         public List<SubmissionData> ChangedDatas => DatasToUpdate.Concat(DatasToInsert).ToList();
 

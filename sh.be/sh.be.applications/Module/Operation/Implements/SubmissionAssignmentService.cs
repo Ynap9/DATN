@@ -114,6 +114,41 @@ namespace sh.be.applications.Module.Operation.Implements
             ownershipTicket.AddDocuments(1, userId, now);
         }
 
+        // Đưa văn bản đã QA vừa bị import đổi ô vào đợt QA như Check nhưng theo lô: mỗi QA phụ trách một lần AddDocuments, một lần AddHoldersAsync; văn bản đang có người giữ QA hoặc không có QA phụ trách giữ nguyên Chờ QA
+        public async Task AssignReimportedToQaAsync(List<Submission> submissions, string userId, DateTime now)
+        {
+            _logger.LogInformation($"{nameof(AssignReimportedToQaAsync)}, submissionCount={submissions.Count}, userId={userId}");
+            if (submissions.Count == 0)
+            {
+                return;
+            }
+
+            var ownerBySubmissionId = await _assignmentDomainService.ResolveQaOwnersForCheckedAsync(submissions);
+            foreach (var ownerGroup in submissions.Where(submission => ownerBySubmissionId.ContainsKey(submission.Id)).GroupBy(submission => ownerBySubmissionId[submission.Id]))
+            {
+                var owner = ownerGroup.Key;
+                var documentCount = ownerGroup.Count();
+                var qaBatch = await _assignmentRepository.FindOpenQaBatchAsync(submissions[0].ProjectId, submissions[0].DocumentTypeId, owner.QaUserId, documentCount);
+                if (qaBatch == null)
+                {
+                    qaBatch = QaTicket.CreateFull(submissions[0].ProjectId, submissions[0].DocumentTypeId, owner.QaUserId, documentCount, userId, now);
+                    _assignmentRepository.AddQaTicket(qaBatch);
+                    await _unitOfWork.SaveChangesAsync();
+                }
+                else
+                {
+                    qaBatch.AddDocuments(documentCount, userId, now);
+                }
+                await _assignmentRepository.AddHoldersAsync(ownerGroup
+                    .Select(submission => SubmissionUser.Create(submission.Id, submission.ProjectId, submission.DocumentTypeId, RoleConstants.ROLE_QA, owner.QaUserId,
+                        qaBatch.Id, userId, now))
+                    .ToList());
+                var ownershipTicket = await _assignmentRepository.FindTicketByIdAsync(owner.TicketId)
+                    ?? throw new UserFriendlyException(ErrorCodes.OperationErrorTicketNotFound);
+                ownershipTicket.AddDocuments(documentCount, userId, now);
+            }
+        }
+
         // Cập nhật người giữ / phiếu nhập liệu theo kết quả QA: về pool khi cần, chốt phiếu DONE khi mọi văn bản đã đạt
         public async Task ApplyQaResultToAssignmentAsync(Submission submission, int newStatusQa, string userId, DateTime now)
         {

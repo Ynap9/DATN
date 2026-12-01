@@ -46,13 +46,18 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
                 .FirstOrDefaultAsync(s => s.Id == id);
         }
 
-        // Đọc nhiều văn bản kèm UPDLOCK như FindByIdForUpdateAsync
-        public Task<List<Submission>> GetByIdsForUpdateAsync(List<int> ids)
+        // Đọc nhiều văn bản kèm UPDLOCK như FindByIdForUpdateAsync, chia lô để danh sách Id lớn (import) không vượt giới hạn tham số
+        public async Task<List<Submission>> GetByIdsForUpdateAsync(List<int> ids)
         {
-            return _shDbContext.Submissions
-                .FromSqlRaw(SqlServerConst.LOCK_SUBMISSIONS_SQL)
-                .Where(s => ids.Contains(s.Id))
-                .ToListAsync();
+            List<Submission> submissions = [];
+            foreach (var idChunk in ids.Chunk(SubmissionConst.ID_CHUNK_SIZE))
+            {
+                submissions.AddRange(await _shDbContext.Submissions
+                    .FromSqlRaw(SqlServerConst.LOCK_SUBMISSIONS_SQL)
+                    .Where(s => idChunk.Contains(s.Id))
+                    .ToListAsync());
+            }
+            return submissions;
         }
 
         public Task<int> SoftDeleteDatasBySubmissionIdsAsync(IReadOnlyCollection<int> submissionIds, string? deletedBy, DateTime deletedDate)
@@ -106,7 +111,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
             return _shDbContext.Submissions
                 .AsNoTracking()
                 .Where(s => s.ProjectId == projectId && s.DocumentTypeId == documentTypeId)
-                .Select(s => new ExistingSubmissionSnapshot(s.Id, s.FileName, s.ProfileRange, s.Box, s.StatusCheck))
+                .Select(s => new ExistingSubmissionSnapshot(s.Id, s.FileName, s.ProfileRange, s.Box, s.StatusCheck, s.StatusQa))
                 .ToListAsync();
         }
 

@@ -29,6 +29,12 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
             return _shDbContext.Projects.FirstOrDefaultAsync(p => p.Id == id);
         }
 
+        // Đọc lại từ DB bỏ qua bản đã nạp trong context, dùng sau khi khoá dòng để thấy trạng thái đã commit
+        public Task<Project?> FindByIdAsNoTrackingAsync(int id)
+        {
+            return _shDbContext.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
+        }
+
         public Task<bool> ExistsByNameAsync(string name, int? excludedId = null)
         {
             return _shDbContext.Projects.AnyAsync(p => p.Name == name && p.Id != excludedId);
@@ -78,6 +84,12 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
         {
             return _shDbContext.Database.ExecuteSqlInterpolatedAsync(
                 $"SELECT Id FROM [construction].[Project] WITH (UPDLOCK, HOLDLOCK) WHERE Id = {id}");
+        }
+
+        // Nạp lại dự án đã đọc từ trước bằng dữ liệu đã commit, dùng sau LockAsync để không ghi đè trạng thái người khác vừa đổi
+        public Task ReloadAsync(Project project)
+        {
+            return _shDbContext.Entry(project).ReloadAsync();
         }
 
         public Task<bool> IsActiveLeaderAsync(int projectId, string userId)

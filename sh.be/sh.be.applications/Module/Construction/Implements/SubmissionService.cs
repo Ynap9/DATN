@@ -316,6 +316,7 @@ namespace sh.be.applications.Module.Construction.Implements
         public async Task<string> ImportExcelAppendFromJob(ImportExcelSubmissionDto dto, string userId)
         {
             _logger.LogInformation($"{nameof(ImportExcelAppendFromJob)}, userId={userId}, dto={JsonSerializer.Serialize(dto)}");
+            await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
             var source = await LoadAppendSheetAsync(dto, _ => ReadImportExcelTableAsync(dto, userId));
             var result = await ImportAppendAsync(dto, source, userId, ToExcelAuditSource(dto));
             return result.Message;
@@ -324,6 +325,7 @@ namespace sh.be.applications.Module.Construction.Implements
         public async Task<string> ImportExcelBlankFromJob(ImportExcelSubmissionDto dto, string userId)
         {
             _logger.LogInformation($"{nameof(ImportExcelBlankFromJob)}, userId={userId}, dto={JsonSerializer.Serialize(dto)}");
+            await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
             var source = await LoadProjectSheetAsync(dto, null, null, _ => ReadImportExcelTableAsync(dto, userId));
             var result = await ImportBlankAsync(dto, source, userId, ToExcelAuditSource(dto));
             return result.Message;
@@ -332,6 +334,7 @@ namespace sh.be.applications.Module.Construction.Implements
         public async Task<string> ImportExcelOverwriteFromJob(ImportExcelOverwriteSubmissionDto dto, string userId)
         {
             _logger.LogInformation($"{nameof(ImportExcelOverwriteFromJob)}, userId={userId}, dto={JsonSerializer.Serialize(dto)}");
+            await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
             var source = await LoadOverwriteSheetAsync(dto, ReadImportExcelTableAsync(dto, userId));
             var result = await ImportOverwriteAsync(dto, source, userId, ToExcelAuditSource(dto));
             return result.Message;
@@ -803,7 +806,7 @@ namespace sh.be.applications.Module.Construction.Implements
 
             // Kèm bảng gộp theo hồ sơ (Task 76): sheet thứ 2 sau sheet dữ liệu
             var source = await _submissionQuery.FindProfileSummarySource(dto);
-            var summary = SubmissionProfileSummaryDomainService.BuildProfileSummary(source.FieldNames, source.Submissions);
+            var summary = SubmissionDomainService.BuildProfileSummary(source.FieldNames, source.Submissions);
             return _excelExternal.CreateMultiSheetTable(fileName,
             [
                 new ExcelTableDto { SheetName = table.DocumentTypeName, Headers = table.Headers, Rows = table.Rows },
@@ -952,7 +955,7 @@ namespace sh.be.applications.Module.Construction.Implements
 
             // Kèm bảng gộp theo hồ sơ (Task 76): ghi sau tab dữ liệu nên lỗi ở đây không làm mất tab dữ liệu đã ghi
             var source = await _submissionQuery.FindProfileSummarySource(dto);
-            var summary = SubmissionProfileSummaryDomainService.BuildProfileSummary(source.FieldNames, source.Submissions);
+            var summary = SubmissionDomainService.BuildProfileSummary(source.FieldNames, source.Submissions);
             await _googleSheetExternal.ReplaceTableAsync(account, dto.Url, ProfileSummaryConst.SHEET_NAME, summary.Headers, summary.Rows);
         }
 
@@ -1007,10 +1010,11 @@ namespace sh.be.applications.Module.Construction.Implements
             {
                 TotalDataFields = plan.NonEmptyCellCount,
                 TotalAppendRowCount = plan.NewSubmissions.Count,
-                TotalPageCount = plan.PageCountCount,
+                TotalPageCount = plan.PageCountRowCount,
                 TotalFieldCount = plan.MappedFieldCount,
                 TotalSubmission = plan.ExistingSubmissionCount,
                 TotalSubmissionGoogleSheet = plan.DistinctSheetKeyCount,
+                FileNameOnlyMatchCount = plan.FileNameOnlyMatchCount,
                 OutOfEnum = await FindOutOfEnumAsync(dto.DocumentTypeId, plan.ChangedDatas),
             };
         }
@@ -1024,6 +1028,9 @@ namespace sh.be.applications.Module.Construction.Implements
             {
                 TotalBlankCount = plan.ChangedDataCount,
                 TotalFieldCount = plan.MappedFieldCount,
+                ReQaCount = SubmissionImportDomainService.CountReQa(plan.ChangedCheckedSubmissions, source.Project.IsQaEnabled),
+                UnmatchedRowCount = plan.UnmatchedRowCount,
+                SheetRowCount = plan.SheetRowCount,
                 OutOfEnum = await FindOutOfEnumAsync(dto.DocumentTypeId, plan.ChangedDatas),
             };
         }
@@ -1038,6 +1045,9 @@ namespace sh.be.applications.Module.Construction.Implements
             {
                 TotalOverWriteCount = plan.ChangedDataCount,
                 TotalSkippedChecked = plan.SkippedCheckedCount,
+                ReQaCount = SubmissionImportDomainService.CountReQa(plan.ChangedCheckedSubmissions, source.Project.IsQaEnabled),
+                UnmatchedRowCount = plan.UnmatchedRowCount,
+                SheetRowCount = plan.SheetRowCount,
                 OutOfEnum = await FindOutOfEnumAsync(dto.DocumentTypeId, plan.ChangedDatas),
             };
         }
@@ -1080,7 +1090,7 @@ namespace sh.be.applications.Module.Construction.Implements
                             appendPlan.NewDataCount,
                             appendPlan.NonEmptyCellCount,
                             appendPlan.MappedFieldCount,
-                            appendPlan.PageCountCount,
+                            appendPlan.PageCountRowCount,
                         }, userId);
                 });
 
@@ -1088,7 +1098,7 @@ namespace sh.be.applications.Module.Construction.Implements
             {
                 Message = $"Import hoàn tất. Hồ sơ thêm mới: {plan.NewSubmissions.Count}, "
                     + $"Dữ liệu thêm mới: {plan.NonEmptyCellCount}, Trường đã map: {plan.MappedFieldCount}"
-                    + (plan.PageCountCount > 0 ? $", Có số trang: {plan.PageCountCount} văn bản" : String.Empty),
+                    + (plan.PageCountRowCount > 0 ? $", Có số trang: {plan.PageCountRowCount} văn bản" : String.Empty),
                 TotalDataFields = plan.NonEmptyCellCount,
             };
         }
@@ -1111,6 +1121,8 @@ namespace sh.be.applications.Module.Construction.Implements
 
                     await _submissionRepository.BulkUpdateDatasAsync(blankPlan.DatasToUpdate.ToList());
                     await _submissionRepository.BulkInsertDatasAsync(blankPlan.DatasToInsert.ToList());
+                    await ReQaChangedCheckedAsync(source.Project, blankPlan.ChangedCheckedSubmissions, userId, now);
+                    var changedCheckedAudit = SubmissionImportDomainService.BuildChangedCheckedAudit(blankPlan.ChangedCheckedSubmissions, source.Project.IsQaEnabled);
                     AddAuditLog(AuditLogConstants.ACTION_SUBMISSION_IMPORT_BLANK, AuditLogConstants.ACTION_TYPE_UPDATE,
                         $"Bổ sung {blankPlan.DatasToUpdate.Count} ô trống, thêm {blankPlan.DatasToInsert.Count} dữ liệu vào dự án {source.Project.Name}, loại văn bản Id = {dto.DocumentTypeId}"
                             + auditSource.Description,
@@ -1123,14 +1135,19 @@ namespace sh.be.applications.Module.Construction.Implements
                             UpdatedDataCount = blankPlan.DatasToUpdate.Count,
                             NewDataCount = blankPlan.DatasToInsert.Count,
                             blankPlan.MappedFieldCount,
+                            changedCheckedAudit.ReQaCount,
+                            changedCheckedAudit.ChangedCheckedTotal,
+                            changedCheckedAudit.ChangedChecked,
                         }, userId);
                 });
 
+            var reQaCount = SubmissionImportDomainService.CountReQa(plan.ChangedCheckedSubmissions, source.Project.IsQaEnabled);
             return new ViewImportSubmissionResultDto
             {
                 Message = $"Import bổ sung hoàn tất. Ô trống đã điền: {plan.DatasToUpdate.Count}, "
-                    + $"Dữ liệu thêm mới: {plan.DatasToInsert.Count}",
+                    + $"Dữ liệu thêm mới: {plan.DatasToInsert.Count}{BuildReQaMessage(reQaCount)}",
                 TotalDataFields = plan.ChangedDataCount,
+                ReQaCount = reQaCount,
             };
         }
 
@@ -1154,20 +1171,36 @@ namespace sh.be.applications.Module.Construction.Implements
 
                     await _submissionRepository.BulkUpdateDatasAsync(overwritePlan.DatasToUpdate.ToList());
                     await _submissionRepository.BulkInsertDatasAsync(overwritePlan.DatasToInsert.ToList());
+                    await ReQaChangedCheckedAsync(source.Project, overwritePlan.ChangedCheckedSubmissions, userId, now);
+                    var changedCheckedAudit = SubmissionImportDomainService.BuildChangedCheckedAudit(overwritePlan.ChangedCheckedSubmissions, source.Project.IsQaEnabled);
                     AddAuditLog(AuditLogConstants.ACTION_SUBMISSION_IMPORT_OVERWRITE, AuditLogConstants.ACTION_TYPE_UPDATE,
                         $"Ghi đè {overwritePlan.DatasToUpdate.Count}, thêm {overwritePlan.DatasToInsert.Count} dữ liệu trường Id = {dto.DocumentFieldId} của dự án {source.Project.Name}, "
                             + $"loại văn bản Id = {dto.DocumentTypeId}{auditSource.Description}",
                         overwritePlan.Changes.Select(change => new { change.SubmissionId, change.FileName, change.DocumentFieldId, Data = change.OldData }),
-                        overwritePlan.Changes.Select(change => new { change.SubmissionId, change.FileName, change.DocumentFieldId, Data = change.NewData }),
+                        new
+                        {
+                            Changes = overwritePlan.Changes.Select(change => new { change.SubmissionId, change.FileName, change.DocumentFieldId, Data = change.NewData }),
+                            changedCheckedAudit.ReQaCount,
+                            changedCheckedAudit.ChangedCheckedTotal,
+                            changedCheckedAudit.ChangedChecked,
+                        },
                         userId);
                 });
 
+            var reQaCount = SubmissionImportDomainService.CountReQa(plan.ChangedCheckedSubmissions, source.Project.IsQaEnabled);
             return new ViewImportSubmissionResultDto
             {
                 Message = $"Ghi đè hoàn tất. Đã ghi đè: {plan.DatasToUpdate.Count}, "
-                    + $"Thêm mới: {plan.DatasToInsert.Count}, Bỏ qua do đã kiểm tra: {plan.SkippedCheckedCount}",
+                    + $"Thêm mới: {plan.DatasToInsert.Count}, Bỏ qua do đã kiểm tra: {plan.SkippedCheckedCount}{BuildReQaMessage(reQaCount)}",
                 TotalDataFields = plan.ChangedDataCount,
+                ReQaCount = reQaCount,
             };
+        }
+
+        // Nối vào câu kết quả import số văn bản đã QA về Chờ QA; câu này cũng là kết quả job Excel nên FE không cần đọc riêng reQaCount
+        private static string BuildReQaMessage(int reQaCount)
+        {
+            return reQaCount > 0 ? $", {reQaCount} văn bản về Chờ QA" : String.Empty;
         }
 
         private async Task<ViewSubmissionImportJobDto> CreateImportExcelJobAsync(ImportExcelSubmissionDto dto, string currentUserId,
@@ -1278,6 +1311,7 @@ namespace sh.be.applications.Module.Construction.Implements
             return _dataReaderExternal.ReadTableAsync(url, sheetName);
         }
 
+        // Đổi kết quả ghép trường của domain sang DTO trả FE
         private static List<ViewImportFieldMappingDto> ToImportFieldMappingDtos(List<ImportFieldHeaderMatch> matches)
         {
             return matches
@@ -1292,6 +1326,7 @@ namespace sh.be.applications.Module.Construction.Implements
                 .ToList();
         }
 
+        // Nguồn ghi audit của lượt import Google Sheet: link + tên sheet
         private static ImportAuditSource ToGoogleAuditSource(string url, string sheetName)
         {
             return new ImportAuditSource($" từ Google Sheet {sheetName}", url, sheetName);
@@ -1345,6 +1380,23 @@ namespace sh.be.applications.Module.Construction.Implements
                 existingDatas, dto.OverwriteChecked, importedBy, importedDate);
         }
 
+        // Văn bản đã QA bị import đổi ô về Chờ QA rồi vào đợt QA như sửa tay (Task 77.1, 77.2); dự án không QA thì giữ nguyên
+        private async Task ReQaChangedCheckedAsync(Project project, List<ChangedCheckedSubmission> changedCheckedSubmissions, string userId, DateTime now)
+        {
+            var reQaSubmissionIds = SubmissionImportDomainService.GetReQaSubmissionIds(changedCheckedSubmissions, project.IsQaEnabled);
+            if (reQaSubmissionIds.Count == 0)
+            {
+                return;
+            }
+
+            var submissions = await _submissionRepository.GetByIdsForUpdateAsync(reQaSubmissionIds);
+            foreach (var submission in submissions)
+            {
+                submission.ResetQaAfterImport(userId, now);
+            }
+            await _submissionAssignmentService.AssignReimportedToQaAsync(submissions, userId, now);
+        }
+
         private async Task<TPlan> ImportInTransactionAsync<TPlan>(ImportSubmissionDto dto, string methodName, Func<Task<TPlan>> buildPlanAsync,
             Func<TPlan, Task> savePlanAsync)
         {
@@ -1352,6 +1404,7 @@ namespace sh.be.applications.Module.Construction.Implements
             try
             {
                 await _submissionDomainService.LockImportAsync(dto.ProjectId, dto.DocumentTypeId);
+                await _submissionDomainService.EnsureImportableProjectLockedAsync(dto.ProjectId);
                 var plan = await buildPlanAsync();
                 await savePlanAsync(plan);
                 await _unitOfWork.SaveChangesAsync();

@@ -6,6 +6,7 @@ namespace sh.be.domain.Module.Construction.Projects.Repositories
     public interface IProjectRepository
     {
         Task<Project?> FindByIdAsync(int id);
+        Task<Project?> FindByIdAsNoTrackingAsync(int id);
         Task<bool> ExistsByNameAsync(string name, int? excludedId = null);
         Task<bool> ExistsGoogleSheetInProjectAsync(string spreadsheetId);
         Task<bool> ExistsGoogleSheetInOtherProjectAsync(string spreadsheetId, int projectId);
@@ -13,6 +14,7 @@ namespace sh.be.domain.Module.Construction.Projects.Repositories
         Task<bool> TryLockDeadlineCheckAsync();
         Task ReleaseDeadlineCheckLockAsync();
         Task LockAsync(int id);
+        Task ReloadAsync(Project project);
         Task<bool> IsActiveLeaderAsync(int projectId, string userId);
         Task<List<string>> GetMemberRolesAsync(int projectId, string userId);
         Task<ProjectAcceptanceBlockers> CountAcceptanceBlockersAsync(int projectId, bool isQaEnabled);

@@ -54,7 +54,6 @@ namespace sh.be.domain.Module.Ai.Prompts.Services
             return await CreateDraftAsync(source.DocumentTypeId, source.Id, source.SystemPrompt, source.InstructionPrompt, source.Note, createdBy, createdDate);
         }
 
-        // Đọc lại bản nháp sau khi khoá metadata: bản đã bị request khác xuất bản / bỏ thì 909 (21.14)
         // Hai người cùng sửa nháp: ngày sửa cuối người gọi đang giữ phải khớp nháp hiện có (chưa có nháp thì phải null), khác → 914
         public static void EnsureDraftNotChanged(PromptTemplate? draft, DateTime? draftModifiedDate)
         {
@@ -64,6 +63,7 @@ namespace sh.be.domain.Module.Ai.Prompts.Services
             }
         }
 
+        // Đọc lại bản nháp sau khi khoá metadata: bản đã bị request khác xuất bản / bỏ thì 909 (21.14)
         public async Task<PromptTemplate> EnsureDraftAsync(PromptTemplate template)
         {
             var draft = await _promptTemplateRepository.FindDraftAsync(template.DocumentTypeId);

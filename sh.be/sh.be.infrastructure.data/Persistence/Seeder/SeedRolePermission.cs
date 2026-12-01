@@ -52,21 +52,15 @@ namespace sh.be.infrastructure.data.Persistence.Seeder
             [RoleConstants.ROLE_QA] = [.. StaffPermissions, PermissionConstants.FUNCTION_SUBMISSION_QA],
         };
 
+        // SuperAdmin / Admin nhận mọi quyền còn thiếu; Leader / Data / QA chưa có dòng quyền nào (kể cả xoá mềm) thì cấp bộ mặc định, đã có thì giữ nguyên
         public static async Task SeedAsync(ShDbContext dbContext)
         {
-            await SeedFullPermissionRolesAsync(dbContext);
-            await SeedDefaultPermissionRolesAsync(dbContext);
-        }
+            var now = DateTimeUtils.GetVietnamTime();
+            var permissions = await dbContext.Permissions.ToListAsync();
 
-        private static async Task SeedFullPermissionRolesAsync(ShDbContext dbContext)
-        {
             var roleIds = await dbContext.Roles
                 .Where(r => FullPermissionRoles.Contains(r.Name))
                 .Select(r => r.Id)
-                .ToListAsync();
-
-            var permissions = await dbContext.Permissions
-                .Select(p => new { p.Key, p.ParentKey })
                 .ToListAsync();
 
             var existingPairs = (await dbContext.RolePermissions
@@ -84,28 +78,22 @@ namespace sh.be.infrastructure.data.Persistence.Seeder
                 select RolePermission.Create(roleId, permission.Key, permission.ParentKey ?? String.Empty, "system", null))
                 .ToList();
 
-            if (newRolePermissions.Count == 0)
+            var hasChanges = newRolePermissions.Count > 0;
+            if (hasChanges)
             {
-                return;
+                dbContext.RolePermissions.AddRange(newRolePermissions);
+                dbContext.AuditLogs.Add(AuditLog.Create(
+                    null,
+                    AuditLogConstants.ACTION_SEED_ROLE_PERMISSION,
+                    AuditLogConstants.ACTION_TYPE_CREATE,
+                    $"Khởi tạo quyền cho vai trò mặc định: {string.Join(", ", FullPermissionRoles)}",
+                    null,
+                    newRolePermissions.Select(rp => new { rp.RoleId, rp.PermissionKey }),
+                    nameof(SeedRolePermission),
+                    null,
+                    now));
             }
 
-            dbContext.RolePermissions.AddRange(newRolePermissions);
-            dbContext.AuditLogs.Add(AuditLog.Create(
-                null,
-                AuditLogConstants.ACTION_SEED_ROLE_PERMISSION,
-                AuditLogConstants.ACTION_TYPE_CREATE,
-                $"Khởi tạo quyền cho vai trò mặc định: {string.Join(", ", FullPermissionRoles)}",
-                null,
-                newRolePermissions.Select(rp => new { rp.RoleId, rp.PermissionKey }),
-                nameof(SeedRolePermission),
-                null,
-                DateTimeUtils.GetVietnamTime()));
-            await dbContext.SaveChangesAsync();
-        }
-
-        // Vai trò Leader / Data / QA chưa có dòng quyền nào (kể cả xoá mềm) thì cấp bộ quyền mặc định; đã có thì giữ nguyên
-        private static async Task SeedDefaultPermissionRolesAsync(ShDbContext dbContext)
-        {
             var roles = await dbContext.Roles
                 .Where(r => DefaultPermissionRoles.Keys.Contains(r.Name))
                 .ToListAsync();
@@ -117,10 +105,6 @@ namespace sh.be.infrastructure.data.Persistence.Seeder
                 .Distinct()
                 .ToListAsync())
                 .ToHashSet();
-
-            var permissions = await dbContext.Permissions.ToListAsync();
-            var now = DateTimeUtils.GetVietnamTime();
-            var hasChanges = false;
 
             foreach (var role in roles.Where(r => !seededRoleIds.Contains(r.Id)))
             {

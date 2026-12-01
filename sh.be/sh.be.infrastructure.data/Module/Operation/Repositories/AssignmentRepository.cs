@@ -153,10 +153,15 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
             _shDbContext.SubmissionUsers.Remove(holder);
         }
 
-        // Mọi dòng người giữ (Data, QA) của các văn bản (tracked)
-        public Task<List<SubmissionUser>> GetHoldersAsync(List<int> submissionIds)
+        // Mọi dòng người giữ (Data, QA) của các văn bản (tracked), chia lô để danh sách Id lớn (import) không vượt giới hạn tham số
+        public async Task<List<SubmissionUser>> GetHoldersAsync(List<int> submissionIds)
         {
-            return _shDbContext.SubmissionUsers.Where(u => submissionIds.Contains(u.SubmissionId)).ToListAsync();
+            List<SubmissionUser> holders = [];
+            foreach (var submissionIdChunk in submissionIds.Chunk(AssignmentConst.ID_CHUNK_SIZE))
+            {
+                holders.AddRange(await _shDbContext.SubmissionUsers.Where(u => submissionIdChunk.Contains(u.SubmissionId)).ToListAsync());
+            }
+            return holders;
         }
 
         // Còn là thành viên chưa gỡ của cặp, không xét bật / tắt

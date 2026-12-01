@@ -142,6 +142,7 @@ namespace sh.be.applications.Module.Construction.Implements
             }
         }
 
+        // Dữ liệu cũ / mới của danh mục ghi vào audit
         private static object ToAuditData(DocumentEnum documentEnum)
         {
             return new

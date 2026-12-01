@@ -91,13 +91,13 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
 
         public bool ChangeData(string newData, string? modifiedBy, DateTime modifiedDate)
         {
-            var trimmedNewData = newData.Trim();
-            if (trimmedNewData == Data.Trim())
+            var normalizedNewData = SubmissionImportDomainService.NormalizeImportValue(newData);
+            if (normalizedNewData == SubmissionImportDomainService.NormalizeImportValue(Data))
             {
                 return false;
             }
 
-            Data = trimmedNewData;
+            Data = normalizedNewData;
             ModifiedBy = modifiedBy;
             ModifiedDate = modifiedDate;
             return true;

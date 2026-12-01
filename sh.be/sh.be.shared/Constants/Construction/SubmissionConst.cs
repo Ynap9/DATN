@@ -84,6 +84,7 @@ namespace sh.be.shared.Constants.Construction
         };
 
         public const int IMPORT_LOCK_TIMEOUT_MILLISECONDS = 5000;
+        public const int IMPORT_AUDIT_CHANGED_CHECKED_MAX = 500;
         public const int IMPORT_EXCEL_MAX_BYTES = 20 * 1024 * 1024;
         public const int IMPORT_EXCEL_MAX_REQUEST_BYTES = IMPORT_EXCEL_MAX_BYTES + 5 * 1024 * 1024;
         public const string IMPORT_EXCEL_EXTENSION = ".xlsx";
@@ -96,6 +97,7 @@ namespace sh.be.shared.Constants.Construction
         public const int IMPORT_EXCEL_FILE_KEY_PART_COUNT = 4;
         public const int IMPORT_EXCEL_FILE_KEY_USER_ID_INDEX = 1;
         public const int EXCEL_COLUMN_ALPHABET_LENGTH = 26;
+        public const int ID_CHUNK_SIZE = 1000;
         public const int BULK_BATCH_SIZE = 100000;
         public const int BULK_TIMEOUT_SECONDS = 600;
         public const int PARALLEL_ROW_THRESHOLD = 5000;

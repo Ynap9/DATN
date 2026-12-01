@@ -4,5 +4,6 @@ namespace sh.be.applications.Module.Construction.Dtos.Submission
     {
         public string Message { get; set; } = String.Empty;
         public int TotalDataFields { get; set; }
+        public int ReQaCount { get; set; }
     }
 }

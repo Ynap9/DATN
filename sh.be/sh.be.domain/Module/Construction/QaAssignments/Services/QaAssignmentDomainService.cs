@@ -70,6 +70,15 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Services
             }
         }
 
+        // Tạm chặn đặt chế độ chấm mẫu tới khi làm Task 18C → 349
+        public static void EnsureReviewerModeSupported(string mode)
+        {
+            if (mode == QaAssignmentConst.MODE_SAMPLE)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaSampleNotSupported);
+            }
+        }
+
         public async Task<QaSamplingConfig> GetConfigOrDefaultAsync(int projectId)
         {
             return await _qaSamplingConfigRepository.FindByProjectAsync(projectId) ?? QaSamplingConfig.Default(projectId);

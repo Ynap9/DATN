@@ -13,6 +13,8 @@ namespace sh.be.applications.Module.Construction.Interfaces.Services
         // Gọi đầu transaction Check / chấm QA, trước khi khoá dòng văn bản
         Task LockPairBeforeSubmissionAsync(Project project, int documentTypeId);
         Task AssignCheckedToQaAsync(Submission submission, string userId, DateTime now);
+        // Văn bản cùng cặp đã về Chờ QA vì import đổi ô: vào đợt QA của QA phụ trách theo lô, không gọi EnsureCanCheckAsync vì người import không phải người giữ
+        Task AssignReimportedToQaAsync(List<Submission> submissions, string userId, DateTime now);
         Task ApplyQaResultToAssignmentAsync(Submission submission, int newStatusQa, string userId, DateTime now);
         Task ReleaseDeletedSubmissionsAsync(List<Submission> submissions, string userId, DateTime now);
     }

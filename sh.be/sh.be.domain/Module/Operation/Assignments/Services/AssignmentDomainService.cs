@@ -334,11 +334,11 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             }
         }
 
-        // Thứ tự khoá chung là cặp rồi mới văn bản (như Xoá / import / giao việc). Chỉ dự án có QA mới khoá cặp ở bước giao QA / trả việc,
-        // nên Check / chấm QA khoá cặp sớm khi đó; dự án không QA giữ nguyên, kiểm tra không phải chờ import
+        // Thứ tự khoá chung là cặp rồi mới văn bản rồi mới dự án (như Xoá / import / giao việc). Mọi dự án kể cả không QA đều khoá cặp,
+        // để Check xếp hàng với import (không bị import ghi đè ô vừa lưu) và không khoá ngược chiều import gây deadlock
         public Task LockPairBeforeSubmissionAsync(Project project, int documentTypeId)
         {
-            return project.IsQaEnabled ? _assignmentRepository.LockPairAsync(project.Id, documentTypeId) : Task.CompletedTask;
+            return _assignmentRepository.LockPairAsync(project.Id, documentTypeId);
         }
 
         public async Task<QaOwnership?> ResolveQaOwnerForCheckedAsync(Submission submission)
@@ -366,6 +366,48 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
 
             await _assignmentRepository.LockPairAsync(submission.ProjectId, submission.DocumentTypeId);
             return await _assignmentRepository.FindHolderAsync(submission.Id, RoleConstants.ROLE_QA) == null ? owner : null;
+        }
+
+        // Bản theo lô của ResolveQaOwnerForCheckedAsync cho văn bản cùng cặp vừa về Chờ QA (import): cùng luật, mỗi bước tra DB một lần cho cả lô thay vì từng văn bản.
+        // Văn bản đang có người giữ QA, không có QA phụ trách hợp lệ, QA là người nhập / người đã kiểm, hoặc QA chấm mẫu thì không có trong kết quả
+        public async Task<Dictionary<int, QaOwnership>> ResolveQaOwnersForCheckedAsync(List<Submission> submissions)
+        {
+            var projectId = submissions[0].ProjectId;
+            var documentTypeId = submissions[0].DocumentTypeId;
+            await _assignmentRepository.LockPairAsync(projectId, documentTypeId);
+
+            var holders = await _assignmentRepository.GetHoldersAsync(submissions.Select(submission => submission.Id).ToList());
+            var qaHeldSubmissionIds = holders.Where(holder => holder.Role == RoleConstants.ROLE_QA).Select(holder => holder.SubmissionId).ToHashSet();
+            var dataHolderUserIdBySubmissionId = holders.Where(holder => holder.Role == RoleConstants.ROLE_DATA).ToDictionary(holder => holder.SubmissionId, holder => holder.UserId);
+
+            var ownerByNodeKey = (await _assignmentRepository.GetActiveQaOwnershipsAsync(projectId, documentTypeId))
+                .GroupBy(ownership => ToNodeKey(ownership.Box, ownership.ProfileRange))
+                .ToDictionary(group => group.Key, group => group.First());
+            HashSet<string> usableQaUserIds = [];
+            foreach (var qaUserId in ownerByNodeKey.Values.Select(ownership => ownership.QaUserId).Distinct())
+            {
+                if (await _assignmentRepository.FindActiveMemberAsync(projectId, documentTypeId, qaUserId, RoleConstants.ROLE_QA) != null
+                    && await _assignmentRepository.FindQaReviewerModeAsync(projectId, qaUserId) != QaAssignmentConst.MODE_SAMPLE)
+                {
+                    usableQaUserIds.Add(qaUserId);
+                }
+            }
+
+            Dictionary<int, QaOwnership> ownerBySubmissionId = [];
+            var submissionsByOwner = submissions
+                .Where(submission => !qaHeldSubmissionIds.Contains(submission.Id) && ownerByNodeKey.ContainsKey(ToNodeKey(submission.Box, submission.ProfileRange)))
+                .GroupBy(submission => ownerByNodeKey[ToNodeKey(submission.Box, submission.ProfileRange)])
+                .Where(group => usableQaUserIds.Contains(group.Key.QaUserId));
+            foreach (var ownerGroup in submissionsByOwner)
+            {
+                var checkedByOwnerIds = await _assignmentRepository.GetSubmissionIdsCheckedByAsync(ownerGroup.Select(submission => submission.Id).ToList(), ownerGroup.Key.QaUserId);
+                foreach (var submission in ownerGroup.Where(submission => !checkedByOwnerIds.Contains(submission.Id)
+                    && dataHolderUserIdBySubmissionId.GetValueOrDefault(submission.Id) != ownerGroup.Key.QaUserId))
+                {
+                    ownerBySubmissionId[submission.Id] = ownerGroup.Key;
+                }
+            }
+            return ownerBySubmissionId;
         }
 
         public async Task<QaResultOnEntry?> ApplyQaResultAsync(Submission submission, int newStatusQa, string? modifiedBy, DateTime now)

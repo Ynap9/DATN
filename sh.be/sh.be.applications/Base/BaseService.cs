@@ -51,13 +51,18 @@ namespace sh.be.applications.Base
         // Chặn người gọi không phải Admin / SuperAdmin và không là Leader đang hoạt động của dự án (337)
         protected async Task EnsureAdminOrProjectLeaderAsync(int projectId)
         {
+            await EnsureAdminOrProjectLeaderAsync(projectId, getCurrentUserId());
+        }
+
+        // Như bản trên nhưng theo userId truyền vào, cho job nền không có người gọi HTTP
+        protected async Task EnsureAdminOrProjectLeaderAsync(int projectId, string userId)
+        {
             if (_accessRoleRepository == null || _accessProjectDomainService == null)
             {
                 throw new InvalidOperationException($"{GetType().Name} phải gọi constructor BaseService có IRoleRepository, ProjectDomainService");
             }
-            var currentUserId = getCurrentUserId();
-            var isAdmin = PermissionDomainService.IsAdmin(await _accessRoleRepository.GetRoleNamesByUserIdAsync(currentUserId));
-            await _accessProjectDomainService.EnsureCanAcceptAsync(projectId, currentUserId, isAdmin);
+            var isAdmin = PermissionDomainService.IsAdmin(await _accessRoleRepository.GetRoleNamesByUserIdAsync(userId));
+            await _accessProjectDomainService.EnsureCanAcceptAsync(projectId, userId, isAdmin);
         }
 
         protected string getCurrentUserId()

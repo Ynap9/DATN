@@ -63,6 +63,9 @@ namespace sh.be.applications.Module.Construction.Jobs
                     {
                         foreach (var project in projects)
                         {
+                            // Khoá dòng Project rồi nạp lại trạng thái: import đang ghi văn bản thì chờ import commit, trạng thái người khác vừa đổi không bị ghi đè (Task 77.6)
+                            await _projectRepository.LockAsync(project.Id);
+                            await _projectRepository.ReloadAsync(project);
                             var oldStatus = project.Status;
                             if (!project.Expire(today, BackgroundJobConst.SYSTEM_USER, now))
                             {
