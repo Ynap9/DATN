@@ -98,6 +98,12 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
             ModifiedDate = modifiedDate;
         }
 
+        // Gia hạn = lần sửa đưa dự án từ Hết hạn về Đang triển khai (Task 78.1)
+        public bool IsExtendedFrom(int oldStatus)
+        {
+            return oldStatus == ProjectConst.EXPIRED && Status == ProjectConst.DOING;
+        }
+
         public void Delete(string? deletedBy, DateTime deletedDate)
         {
             Deleted = true;

@@ -22,5 +22,11 @@ namespace sh.be.shared.Constants.BackgroundJob
         public const string PARAMETER_USER_ID = "UserId";
         public const string PARAMETER_FILE_NAME = "FileName";
         public const string PARAMETER_OBJECT_KEY = "ObjectKey";
+        // Hangfire tự ghi khi AutomaticRetry lên lịch thử lại (Task 78.3)
+        public const string PARAMETER_RETRY_COUNT = "RetryCount";
+
+        // Khoá trong dữ liệu state Failed của Hangfire
+        public const string STATE_DATA_EXCEPTION_TYPE = "ExceptionType";
+        public const string STATE_DATA_EXCEPTION_MESSAGE = "ExceptionMessage";
     }
 }

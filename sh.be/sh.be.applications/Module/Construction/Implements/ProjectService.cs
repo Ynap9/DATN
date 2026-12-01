@@ -128,24 +128,37 @@ namespace sh.be.applications.Module.Construction.Implements
         public async Task<ViewProjectAcceptanceDto> StartAcceptance(int id, TransitionAcceptanceProjectDto dto)
         {
             _logger.LogInformation($"{nameof(StartAcceptance)}, id={id}, dto={JsonSerializer.Serialize(dto)}");
-            var project = await _projectRepository.FindByIdAsync(id)
-                ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
-            var currentUserId = getCurrentUserId();
-            var isAdmin = PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId));
-            await _projectDomainService.EnsureCanAcceptAsync(id, currentUserId, isAdmin);
-            var now = GetVietnamTime();
-            var oldStatus = project.Status;
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                // Khoá dòng Project rồi mới đọc trạng thái: import đang ghi văn bản thì chờ import commit (Task 77.6)
+                await _projectRepository.LockAsync(id);
+                var project = await _projectRepository.FindByIdAsync(id)
+                    ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
+                var currentUserId = getCurrentUserId();
+                var isAdmin = PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId));
+                await _projectDomainService.EnsureCanAcceptAsync(id, currentUserId, isAdmin);
+                var now = GetVietnamTime();
+                var oldStatus = project.Status;
 
-            project.StartAcceptance(currentUserId, now);
-            var blockers = await _projectRepository.CountAcceptanceBlockersAsync(id, project.IsQaEnabled);
-            var reason = ProjectDomainService.EnsureAcceptanceAllowed(blockers, dto.IsForced, isAdmin, dto.Reason);
-            var summary = await _projectQuery.FindAcceptanceSummary(id);
+                project.StartAcceptance(currentUserId, now);
+                var blockers = await _projectRepository.CountAcceptanceBlockersAsync(id, project.IsQaEnabled);
+                var reason = ProjectDomainService.EnsureAcceptanceAllowed(blockers, dto.IsForced, isAdmin, dto.Reason);
+                var summary = await _projectQuery.FindAcceptanceSummary(id);
 
-            _projectRepository.Update(project);
-            AddAuditLog(AuditLogConstants.ACTION_PROJECT_ACCEPTANCE_START, AuditLogConstants.ACTION_TYPE_UPDATE, $"Bắt đầu nghiệm thu dự án {project.Name}",
-                new { ProjectId = id, Status = oldStatus },
-                new { ProjectId = id, project.Status, IsForced = !blockers.IsReady, IsAutomatic = false, Reason = reason, Summary = summary.Total });
-            await _unitOfWork.SaveChangesAsync();
+                _projectRepository.Update(project);
+                AddAuditLog(AuditLogConstants.ACTION_PROJECT_ACCEPTANCE_START, AuditLogConstants.ACTION_TYPE_UPDATE, $"Bắt đầu nghiệm thu dự án {project.Name}",
+                    new { ProjectId = id, Status = oldStatus },
+                    new { ProjectId = id, project.Status, IsForced = !blockers.IsReady, IsAutomatic = false, Reason = reason, Summary = summary.Total });
+                await _unitOfWork.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"{nameof(StartAcceptance)}, id={id}");
+                await transaction.RollbackAsync();
+                throw;
+            }
 
             return await FindAcceptance(id);
         }
@@ -154,24 +167,37 @@ namespace sh.be.applications.Module.Construction.Implements
         public async Task<ViewProjectAcceptanceDto> FinishAcceptance(int id, TransitionAcceptanceProjectDto dto)
         {
             _logger.LogInformation($"{nameof(FinishAcceptance)}, id={id}, dto={JsonSerializer.Serialize(dto)}");
-            var project = await _projectRepository.FindByIdAsync(id)
-                ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
-            var currentUserId = getCurrentUserId();
-            var isAdmin = PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId));
-            await _projectDomainService.EnsureCanAcceptAsync(id, currentUserId, isAdmin);
-            var now = GetVietnamTime();
-            var oldStatus = project.Status;
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                // Khoá dòng Project rồi mới đọc trạng thái: import đang ghi văn bản thì chờ import commit (Task 77.6)
+                await _projectRepository.LockAsync(id);
+                var project = await _projectRepository.FindByIdAsync(id)
+                    ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
+                var currentUserId = getCurrentUserId();
+                var isAdmin = PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId));
+                await _projectDomainService.EnsureCanAcceptAsync(id, currentUserId, isAdmin);
+                var now = GetVietnamTime();
+                var oldStatus = project.Status;
 
-            project.FinishAcceptance(currentUserId, now);
-            var blockers = await _projectRepository.CountAcceptanceBlockersAsync(id, project.IsQaEnabled);
-            var reason = ProjectDomainService.EnsureAcceptanceAllowed(blockers, dto.IsForced, isAdmin, dto.Reason);
-            var summary = await _projectQuery.FindAcceptanceSummary(id);
+                project.FinishAcceptance(currentUserId, now);
+                var blockers = await _projectRepository.CountAcceptanceBlockersAsync(id, project.IsQaEnabled);
+                var reason = ProjectDomainService.EnsureAcceptanceAllowed(blockers, dto.IsForced, isAdmin, dto.Reason);
+                var summary = await _projectQuery.FindAcceptanceSummary(id);
 
-            _projectRepository.Update(project);
-            AddAuditLog(AuditLogConstants.ACTION_PROJECT_ACCEPTANCE_FINISH, AuditLogConstants.ACTION_TYPE_UPDATE, $"Hoàn tất nghiệm thu dự án {project.Name}",
-                new { ProjectId = id, Status = oldStatus },
-                new { ProjectId = id, project.Status, IsForced = !blockers.IsReady, IsAutomatic = false, Reason = reason, Summary = summary.Total });
-            await _unitOfWork.SaveChangesAsync();
+                _projectRepository.Update(project);
+                AddAuditLog(AuditLogConstants.ACTION_PROJECT_ACCEPTANCE_FINISH, AuditLogConstants.ACTION_TYPE_UPDATE, $"Hoàn tất nghiệm thu dự án {project.Name}",
+                    new { ProjectId = id, Status = oldStatus },
+                    new { ProjectId = id, project.Status, IsForced = !blockers.IsReady, IsAutomatic = false, Reason = reason, Summary = summary.Total });
+                await _unitOfWork.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"{nameof(FinishAcceptance)}, id={id}");
+                await transaction.RollbackAsync();
+                throw;
+            }
 
             return await FindAcceptance(id);
         }
@@ -179,33 +205,48 @@ namespace sh.be.applications.Module.Construction.Implements
         public async Task<ViewProjectAcceptanceDto> ReopenAcceptance(int id, ReopenAcceptanceProjectDto dto)
         {
             _logger.LogInformation($"{nameof(ReopenAcceptance)}, id={id}, dto={JsonSerializer.Serialize(dto)}");
-            var project = await _projectRepository.FindByIdAsync(id)
-                ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
-            var currentUserId = getCurrentUserId();
-            ProjectDomainService.EnsureCanReopen(PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId)));
-            var now = GetVietnamTime();
-            var oldStatus = project.Status;
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                // Khoá dòng Project rồi mới đọc trạng thái: import đang ghi văn bản thì chờ import commit (Task 77.6)
+                await _projectRepository.LockAsync(id);
+                var project = await _projectRepository.FindByIdAsync(id)
+                    ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
+                var currentUserId = getCurrentUserId();
+                ProjectDomainService.EnsureCanReopen(PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId)));
+                var now = GetVietnamTime();
+                var oldStatus = project.Status;
 
-            project.ReopenFromAcceptance(currentUserId, now);
-            var reason = ProjectDomainService.NormalizeAcceptanceReason(dto.Reason);
-            var summary = await _projectQuery.FindAcceptanceSummary(id);
-            var addedFieldCount = await AddMissingDocumentFieldsAsync(id, currentUserId, now);
+                project.ReopenFromAcceptance(currentUserId, now);
+                var reason = ProjectDomainService.NormalizeAcceptanceReason(dto.Reason);
+                var summary = await _projectQuery.FindAcceptanceSummary(id);
+                var addedFieldCount = await AddMissingDocumentFieldsAsync(id, [], currentUserId, now);
 
-            _projectRepository.Update(project);
-            AddAuditLog(AuditLogConstants.ACTION_PROJECT_ACCEPTANCE_REOPEN, AuditLogConstants.ACTION_TYPE_UPDATE, $"Trả dự án {project.Name} về đang triển khai",
-                new { ProjectId = id, Status = oldStatus },
-                new { ProjectId = id, project.Status, IsForced = false, IsAutomatic = false, Reason = reason, Summary = summary.Total, AddedFieldCount = addedFieldCount });
-            await _unitOfWork.SaveChangesAsync();
+                _projectRepository.Update(project);
+                AddAuditLog(AuditLogConstants.ACTION_PROJECT_ACCEPTANCE_REOPEN, AuditLogConstants.ACTION_TYPE_UPDATE, $"Trả dự án {project.Name} về đang triển khai",
+                    new { ProjectId = id, Status = oldStatus },
+                    new { ProjectId = id, project.Status, IsForced = false, IsAutomatic = false, Reason = reason, Summary = summary.Total, AddedFieldCount = addedFieldCount });
+                await _unitOfWork.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"{nameof(ReopenAcceptance)}, id={id}");
+                await transaction.RollbackAsync();
+                throw;
+            }
 
             return await FindAcceptance(id);
         }
 
-        // Trường tạo khi dự án đang nghiệm thu không vào cấu hình dự án (Task 74.7); mở lại nghiệm thu thì bổ sung các trường đang có mà dự án còn thiếu, nối cuối thứ tự import
-        private async Task<int> AddMissingDocumentFieldsAsync(int projectId, string userId, DateTime now)
+        // Trường tạo khi dự án đang nghiệm thu không vào cấu hình dự án (Task 74.7); mở lại nghiệm thu hoặc gia hạn (78.1) thì bổ sung các trường đang có mà dự án còn thiếu, nối cuối thứ tự import, bỏ qua loại sắp gỡ
+        private async Task<int> AddMissingDocumentFieldsAsync(int projectId, IReadOnlyCollection<int> skippedDocumentTypeIds, string userId, DateTime now)
         {
             var configuredFields = (await _projectRepository.GetDocumentFieldsAsync(projectId)).Select(pf => (pf.DocumentTypeId, pf.DocumentFieldId)).ToHashSet();
             var addedFields = new List<ProjectDocumentTypeDocumentField>();
-            foreach (var projectDocumentType in await _projectRepository.GetDocumentTypesAsync(projectId))
+            var projectDocumentTypes = (await _projectRepository.GetDocumentTypesAsync(projectId))
+                .Where(pd => !skippedDocumentTypeIds.Contains(pd.DocumentTypeId));
+            foreach (var projectDocumentType in projectDocumentTypes)
             {
                 var missingFields = (await _documentFieldRepository.GetByDocumentTypeIdAsync(projectDocumentType.DocumentTypeId))
                     .Where(field => !configuredFields.Contains((field.DocumentTypeId, field.Id)))
@@ -225,21 +266,34 @@ namespace sh.be.applications.Module.Construction.Implements
         public async Task<ViewProjectAcceptanceDto> ExpireAcceptance(int id, ExpireAcceptanceProjectDto dto)
         {
             _logger.LogInformation($"{nameof(ExpireAcceptance)}, id={id}, dto={JsonSerializer.Serialize(dto)}");
-            var project = await _projectRepository.FindByIdAsync(id)
-                ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
-            var currentUserId = getCurrentUserId();
-            ProjectDomainService.EnsureCanExpireAccepting(PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId)));
-            var now = GetVietnamTime();
-            var oldStatus = project.Status;
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                // Khoá dòng Project rồi mới đọc trạng thái: import đang ghi văn bản thì chờ import commit (Task 77.6)
+                await _projectRepository.LockAsync(id);
+                var project = await _projectRepository.FindByIdAsync(id)
+                    ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
+                var currentUserId = getCurrentUserId();
+                ProjectDomainService.EnsureCanExpireAccepting(PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId)));
+                var now = GetVietnamTime();
+                var oldStatus = project.Status;
 
-            project.ExpireAccepting(now, currentUserId, now);
-            var reason = ProjectDomainService.NormalizeAcceptanceReason(dto.Reason);
+                project.ExpireAccepting(now, currentUserId, now);
+                var reason = ProjectDomainService.NormalizeAcceptanceReason(dto.Reason);
 
-            _projectRepository.Update(project);
-            AddAuditLog(AuditLogConstants.ACTION_PROJECT_ACCEPTANCE_EXPIRE, AuditLogConstants.ACTION_TYPE_UPDATE, $"Chuyển dự án {project.Name} đang nghiệm thu sang hết hạn (ngày kết thúc {project.EndedAt:dd/MM/yyyy})",
-                new { ProjectId = id, Status = oldStatus },
-                new { ProjectId = id, project.Status, IsForced = false, IsAutomatic = false, Reason = reason });
-            await _unitOfWork.SaveChangesAsync();
+                _projectRepository.Update(project);
+                AddAuditLog(AuditLogConstants.ACTION_PROJECT_ACCEPTANCE_EXPIRE, AuditLogConstants.ACTION_TYPE_UPDATE, $"Chuyển dự án {project.Name} đang nghiệm thu sang hết hạn (ngày kết thúc {project.EndedAt:dd/MM/yyyy})",
+                    new { ProjectId = id, Status = oldStatus },
+                    new { ProjectId = id, project.Status, IsForced = false, IsAutomatic = false, Reason = reason });
+                await _unitOfWork.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"{nameof(ExpireAcceptance)}, id={id}");
+                await transaction.RollbackAsync();
+                throw;
+            }
 
             return await FindAcceptance(id);
         }
@@ -390,6 +444,7 @@ namespace sh.be.applications.Module.Construction.Implements
             var oldDocumentTypeIds = await _projectRepository.GetDocumentTypeIdsAsync(id);
             var oldData = ToAuditData(project, oldDocumentTypeIds);
             var oldName = project.Name;
+            var oldStatus = project.Status;
 
             await _projectDomainService.EnsureUniqueNameAsync(dto.Name, id);
             var documentTypeIds = dto.DocumentTypeIds.Distinct().ToList();
@@ -411,6 +466,8 @@ namespace sh.be.applications.Module.Construction.Implements
             try
             {
                 _projectRepository.Update(project);
+                // Gia hạn bù trường tạo lúc dự án đang nghiệm thu (Task 78.1); chạy trước khi gỡ / gắn loại nên chỉ bù cho loại dự án vẫn giữ
+                var addedFieldCount = project.IsExtendedFrom(oldStatus) ? await AddMissingDocumentFieldsAsync(id, removedDocumentTypeIds, currentUserId, now) : 0;
                 await _projectDomainService.EnsureDocumentTypesRemovableAsync(id, removedDocumentTypeIds);
                 await _projectRepository.DeleteDocumentFieldsAsync(id, removedDocumentTypeIds, currentUserId, now);
                 await _projectRepository.DeleteDocumentTypesAsync(id, removedDocumentTypeIds, currentUserId, now);
@@ -426,8 +483,9 @@ namespace sh.be.applications.Module.Construction.Implements
                     _projectRepository.AddDocumentFields(restoredDocumentType.RestoreDocumentFields(oldDocumentFields, documentFields, currentUserId, now));
                 }
                 await AddDocumentTypesAsync(project, addedDocumentTypeIds.Except(restoredDocumentTypeIds).ToList(), currentUserId, now);
-                AddAuditLog(AuditLogConstants.ACTION_PROJECT_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE, $"Cập nhật dự án {project.Name}",
-                    oldData, ToAuditData(project, documentTypeIds));
+                var addedFieldNote = addedFieldCount > 0 ? $"; bổ sung {addedFieldCount} trường còn thiếu" : string.Empty;
+                AddAuditLog(AuditLogConstants.ACTION_PROJECT_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE, $"Cập nhật dự án {project.Name}{addedFieldNote}",
+                    oldData, ToAuditData(project, documentTypeIds, addedFieldCount));
                 await _unitOfWork.SaveChangesAsync();
 
                 await transaction.CommitAsync();
@@ -530,7 +588,8 @@ namespace sh.be.applications.Module.Construction.Implements
             _projectRepository.AddDocumentFields(projectDocumentTypes.SelectMany(pd => pd.AssignDocumentFields(documentFields, assignedBy, assignedDate)));
         }
 
-        private static object ToAuditData(Project project, IEnumerable<int> documentTypeIds)
+        // Dữ liệu audit của dự án; AddedFieldCount chỉ có ở lần sửa (số trường bù khi gia hạn, Task 78.1)
+        private static object ToAuditData(Project project, IEnumerable<int> documentTypeIds, int? addedFieldCount = null)
         {
             return new
             {
@@ -543,6 +602,7 @@ namespace sh.be.applications.Module.Construction.Implements
                 project.UrlGoogleSheetSync,
                 project.GoogleSheetName,
                 DocumentTypeIds = documentTypeIds,
+                AddedFieldCount = addedFieldCount,
             };
         }
     }

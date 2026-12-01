@@ -10,5 +10,9 @@ namespace sh.be.applications.Base.Dtos.BackgroundJob
         public string? LastJobId { get; set; }
         public string? LastJobState { get; set; }
         public string? Error { get; set; }
+        // Số lần Hangfire đã lên lịch thử lại LastJobId; null = chưa thử lại hoặc đọc lỗi (Task 78.3)
+        public int? RetryCount { get; set; }
+        // Lý do lỗi của lần Failed gần nhất, chỉ khi là UserFriendlyException như FindJob; lỗi hệ thống → null
+        public string? LastFailedReason { get; set; }
     }
 }

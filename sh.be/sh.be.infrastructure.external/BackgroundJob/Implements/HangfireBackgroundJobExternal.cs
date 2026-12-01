@@ -76,6 +76,31 @@ namespace sh.be.infrastructure.external.BackgroundJob.Implements
                 return null;
             }
 
+            // Job lỗi đang chờ Hangfire thử lại có state Scheduled, Error rỗng: đọc thêm số lần thử lại và lý do lần Failed gần nhất (Task 78.3).
+            // Lịch sử state vẫn giữ Failed trước Scheduled nên đọc được loại exception; chỉ trả message UserFriendlyException như FindJob, lỗi hệ thống để null
+            int? retryCount = null;
+            string? lastFailedReason = null;
+            if (!string.IsNullOrEmpty(recurringJob.LastJobId))
+            {
+                try
+                {
+                    var rawRetryCount = connection.GetJobParameter(recurringJob.LastJobId, BackgroundJobConst.PARAMETER_RETRY_COUNT);
+                    retryCount = rawRetryCount != null ? SerializationHelper.Deserialize<int>(rawRetryCount) : null;
+                    var lastFailedState = _jobStorage.GetMonitoringApi().JobDetails(recurringJob.LastJobId)?.History
+                        .FirstOrDefault(state => state.StateName == FailedState.StateName);
+                    if (lastFailedState != null
+                        && lastFailedState.Data.TryGetValue(BackgroundJobConst.STATE_DATA_EXCEPTION_TYPE, out var exceptionType)
+                        && exceptionType == typeof(UserFriendlyException).FullName)
+                    {
+                        lastFailedState.Data.TryGetValue(BackgroundJobConst.STATE_DATA_EXCEPTION_MESSAGE, out lastFailedReason);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, $"{nameof(FindRecurring)}, recurringJobId={recurringJobId}, lastJobId={recurringJob.LastJobId}");
+                }
+            }
+
             var timeZone = TimeZoneInfo.FindSystemTimeZoneById(recurringJob.TimeZoneId ?? TimeZoneInfo.Utc.Id);
             return new RecurringJobInfoDto
             {
@@ -87,6 +112,8 @@ namespace sh.be.infrastructure.external.BackgroundJob.Implements
                 LastJobId = recurringJob.LastJobId,
                 LastJobState = recurringJob.LastJobState,
                 Error = recurringJob.Error,
+                RetryCount = retryCount,
+                LastFailedReason = lastFailedReason,
             };
         }
 
