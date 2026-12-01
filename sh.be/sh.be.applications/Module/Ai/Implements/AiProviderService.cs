@@ -14,6 +14,7 @@ using sh.be.domain.Module.Ai.Providers.Services;
 using sh.be.domain.Module.Core.Repositories;
 using sh.be.shared.Constants.Ai;
 using sh.be.shared.Constants.Core;
+using sh.be.shared.Constants.Http;
 using sh.be.shared.HttpRequest.BaseRequest;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
@@ -24,7 +25,6 @@ namespace sh.be.applications.Module.Ai.Implements
 {
     public class AiProviderService : BaseService, IAiProviderService
     {
-        private const string JsonContentType = "application/json";
         private static readonly JsonSerializerOptions ApiKeyFileJsonOptions = new()
         {
             WriteIndented = true,
@@ -206,7 +206,7 @@ namespace sh.be.applications.Module.Ai.Implements
             return new ExportFileDto
             {
                 FileName = String.Format(AiProviderConst.API_KEY_FILE_NAME_FORMAT, aiProvider.Code, now),
-                ContentType = JsonContentType,
+                ContentType = HttpConst.CONTENT_TYPE_JSON,
                 Content = JsonSerializer.SerializeToUtf8Bytes(apiKeyFile, ApiKeyFileJsonOptions),
             };
         }

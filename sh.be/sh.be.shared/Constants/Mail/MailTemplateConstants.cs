@@ -13,5 +13,9 @@ namespace sh.be.shared.Constants.Mail
         public const string SUBJECT_PROJECT_DEADLINE_WARNING = "Dự án {0} sắp hết hạn";
         public const string SUBJECT_PROJECT_EXPIRED = "Dự án {0} đã hết hạn";
         public const string SUBJECT_PROJECT_ACCEPTING_OVERDUE = "Dự án {0} đã quá hạn khi đang nghiệm thu";
+
+        public const string FILE_ACCOUNT_CREATED = "AccountCreated.html";
+        public const string FILE_PROJECT_DEADLINE = "ProjectDeadline.html";
+        public const string FILE_PROJECT_ACCEPTING_OVERDUE = "ProjectAcceptingOverdue.html";
     }
 }

@@ -9,6 +9,7 @@ using sh.be.applications.Module.Construction.Dtos.Submission;
 using sh.be.applications.Module.Construction.Interfaces.Services;
 using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.Construction;
+using sh.be.shared.Constants.Http;
 using sh.be.shared.Constants.Versioning;
 using sh.be.shared.HttpRequest;
 using System.Net.Mime;
@@ -21,8 +22,6 @@ namespace sh.be.api.Controllers.Module.Construction
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public class SubmissionController : BaseController
     {
-        private const string FileCacheControl = "private, max-age=300";
-
         private readonly ISubmissionService _submissionService;
         private readonly ISubmissionFileService _submissionFileService;
 
@@ -735,7 +734,7 @@ namespace sh.be.api.Controllers.Module.Construction
                 var contentDisposition = new ContentDispositionHeaderValue(DispositionTypeNames.Inline);
                 contentDisposition.SetHttpFileName(file.FileName);
                 Response.Headers[HeaderNames.ContentDisposition] = contentDisposition.ToString();
-                Response.Headers[HeaderNames.CacheControl] = FileCacheControl;
+                Response.Headers[HeaderNames.CacheControl] = HttpConst.CACHE_CONTROL_PRIVATE_FILE;
                 return File(file.Content, file.ContentType);
             }
             catch (Exception ex)

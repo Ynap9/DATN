@@ -9,6 +9,7 @@ using sh.be.domain.Module.Operation.ProjectMembers.Repositories;
 using sh.be.infrastructure.data.Persistence.Db;
 using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.Construction;
+using sh.be.shared.Constants.Db;
 using sh.be.shared.Constants.Operation;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
@@ -17,9 +18,6 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
 {
     public class ProjectMemberRepository : IProjectMemberRepository
     {
-        private const int UniqueIndexViolationErrorNumber = 2601;
-        private const int UniqueConstraintViolationErrorNumber = 2627;
-
         private readonly ShDbContext _shDbContext;
 
         public ProjectMemberRepository(ShDbContext shDbContext)
@@ -87,7 +85,7 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
             {
                 await _shDbContext.SaveChangesAsync();
             }
-            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: UniqueIndexViolationErrorNumber or UniqueConstraintViolationErrorNumber })
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: ExternalErrorCodes.SqlUniqueIndexViolation or ExternalErrorCodes.SqlUniqueConstraintViolation })
             {
                 throw new UserFriendlyException(ErrorCodes.BadRequest, "Có người vừa được thêm bởi thao tác khác, hãy tải lại");
             }
@@ -112,7 +110,7 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
         public Task<int> ReleaseEntryNotCheckedAsync(int assignmentTicketId)
         {
             // UPDLOCK như DeleteUnfinishedHoldersAsync: Check đang ghi dở thì chờ nó xong (READ_COMMITTED_SNAPSHOT đọc thường thấy bản cũ "chưa kiểm")
-            var lockedSubmissions = _shDbContext.Submissions.FromSqlRaw(AssignmentRepository.LockSubmissionsSql);
+            var lockedSubmissions = _shDbContext.Submissions.FromSqlRaw(SqlServerConst.LOCK_SUBMISSIONS_SQL);
             return _shDbContext.SubmissionUsers
                 .Where(u => u.TicketId == assignmentTicketId && u.Role == RoleConstants.ROLE_DATA
                     && lockedSubmissions.Any(s => s.Id == u.SubmissionId

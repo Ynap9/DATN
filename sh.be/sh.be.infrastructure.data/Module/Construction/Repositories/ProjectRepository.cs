@@ -10,18 +10,13 @@ using sh.be.domain.Module.Operation.ProjectMembers.Entities;
 using sh.be.infrastructure.data.Persistence.Db;
 using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.Construction;
+using sh.be.shared.Constants.Db;
 using sh.be.shared.Interfaces;
 
 namespace sh.be.infrastructure.data.Module.Construction.Repositories
 {
     public class ProjectRepository : IProjectRepository
     {
-        private const string TryLockDeadlineCheckSql =
-            "DECLARE @result int; "
-            + "EXEC @result = sp_getapplock @Resource = {0}, @LockMode = 'Exclusive', @LockOwner = 'Session', @LockTimeout = 0; "
-            + "SELECT @result AS [Value];";
-        private const string ReleaseDeadlineCheckLockSql = "EXEC sp_releaseapplock @Resource = {0}, @LockOwner = 'Session';";
-
         private readonly ShDbContext _shDbContext;
 
         public ProjectRepository(ShDbContext shDbContext)
@@ -63,7 +58,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
         {
             await _shDbContext.Database.OpenConnectionAsync();
             var lockResults = await _shDbContext.Database
-                .SqlQueryRaw<int>(TryLockDeadlineCheckSql, ProjectDeadlineConst.LOCK_NAME)
+                .SqlQueryRaw<int>(SqlServerConst.TRY_APP_LOCK_SQL, ProjectDeadlineConst.LOCK_NAME)
                 .ToListAsync();
             var isLocked = lockResults[0] >= 0;
             if (!isLocked)
@@ -75,7 +70,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
 
         public async Task ReleaseDeadlineCheckLockAsync()
         {
-            await _shDbContext.Database.ExecuteSqlRawAsync(ReleaseDeadlineCheckLockSql, ProjectDeadlineConst.LOCK_NAME);
+            await _shDbContext.Database.ExecuteSqlRawAsync(SqlServerConst.RELEASE_APP_LOCK_SQL, ProjectDeadlineConst.LOCK_NAME);
             await _shDbContext.Database.CloseConnectionAsync();
         }
 

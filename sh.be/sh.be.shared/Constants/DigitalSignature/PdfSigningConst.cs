@@ -52,5 +52,8 @@ namespace sh.be.shared.Constants.DigitalSignature
                 ["Georgia"] = ["georgia.ttf", "Gelasio-Regular.ttf"],
                 ["Courier New"] = ["cour.ttf", "Courier_New.ttf", "LiberationMono-Regular.ttf", "Cousine-Regular.ttf"],
             };
+        public const byte CMS_TAG_SET_OF = 0x31;
+        public const byte CMS_TAG_CONTEXT_0 = 0xA0;
+        public const string PDF_NAME_DELIMITERS = "()<>[]{}/%#";
     }
 }

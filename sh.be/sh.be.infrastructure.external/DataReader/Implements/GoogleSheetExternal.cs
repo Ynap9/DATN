@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using sh.be.applications.Base.Dtos.DataReader;
 using sh.be.applications.Base.Interfaces.External.DataReader;
 using sh.be.infrastructure.external.DataReader.Base;
+using sh.be.shared.Constants.DataReader;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 using sh.be.shared.Settings;
@@ -20,16 +21,6 @@ namespace sh.be.infrastructure.external.DataReader.Implements
 {
     public class GoogleSheetExternal : IGoogleSheetExternal
     {
-        private const string SpreadsheetMimeType = "application/vnd.google-apps.spreadsheet";
-        private const string SheetTitleField = "title";
-        private const int FirstSheetId = 0;
-        private const string SheetNamesFields = "sheets.properties.title";
-        private const string SheetGridFields = "sheets.properties(sheetId,title,gridProperties(rowCount,columnCount))";
-        private const string RowDimension = "ROWS";
-        private const string ColumnDimension = "COLUMNS";
-        private const int WriteBatchRowCount = 5000;
-        private const int ServerErrorStatusCode = 500;
-
         private readonly GoogleSheetSettings _googleSheetSettings;
         private readonly ILogger<GoogleSheetExternal> _logger;
 
@@ -173,7 +164,7 @@ namespace sh.be.infrastructure.external.DataReader.Implements
             using var sheetsService = new SheetsService(CreateServiceInitializer(flow, account));
             try
             {
-                var sheets = await GetSheetsAsync(sheetsService, spreadsheetId, SheetNamesFields);
+                var sheets = await GetSheetsAsync(sheetsService, spreadsheetId, SpreadsheetConst.GOOGLE_SHEET_NAMES_FIELDS);
                 return sheets.Select(sheet => sheet.Properties.Title).ToList();
             }
             catch (TokenResponseException ex)
@@ -199,7 +190,7 @@ namespace sh.be.infrastructure.external.DataReader.Implements
             using var sheetsService = new SheetsService(CreateServiceInitializer(flow, account));
             try
             {
-                var sheets = await GetSheetsAsync(sheetsService, spreadsheetId, SheetGridFields);
+                var sheets = await GetSheetsAsync(sheetsService, spreadsheetId, SpreadsheetConst.GOOGLE_SHEET_GRID_FIELDS);
                 var sheetProperties = sheets.Select(sheet => sheet.Properties).FirstOrDefault(properties => properties.Title == sheetName)
                     ?? throw new UserFriendlyException(ErrorCodes.CoreErrorSheetNotFound);
                 var (rowCount, columnCount) = await EnsureGridSizeAsync(sheetsService, spreadsheetId, sheetProperties, startRow + rows.Count, headers.Count);
@@ -238,7 +229,7 @@ namespace sh.be.infrastructure.external.DataReader.Implements
             using var sheetsService = new SheetsService(CreateServiceInitializer(flow, account));
             try
             {
-                var sheets = await GetSheetsAsync(sheetsService, spreadsheetId, SheetGridFields);
+                var sheets = await GetSheetsAsync(sheetsService, spreadsheetId, SpreadsheetConst.GOOGLE_SHEET_GRID_FIELDS);
                 var sheetProperties = sheets.Select(sheet => sheet.Properties).FirstOrDefault(properties => string.Equals(properties.Title, sheetName, StringComparison.OrdinalIgnoreCase));
                 if (sheetProperties == null)
                 {
@@ -271,7 +262,7 @@ namespace sh.be.infrastructure.external.DataReader.Implements
             var createRequest = driveService.Files.Create(new DriveFile
             {
                 Name = title,
-                MimeType = SpreadsheetMimeType,
+                MimeType = SpreadsheetConst.GOOGLE_SPREADSHEET_MIME_TYPE,
                 Parents = [folderId],
             });
             createRequest.Fields = "id";
@@ -290,8 +281,8 @@ namespace sh.be.infrastructure.external.DataReader.Implements
                     {
                         UpdateSheetProperties = new UpdateSheetPropertiesRequest
                         {
-                            Properties = new SheetProperties { SheetId = FirstSheetId, Title = sheetName },
-                            Fields = SheetTitleField,
+                            Properties = new SheetProperties { SheetId = SpreadsheetConst.GOOGLE_FIRST_SHEET_ID, Title = sheetName },
+                            Fields = SpreadsheetConst.GOOGLE_SHEET_TITLE_FIELD,
                         },
                     },
                 ],
@@ -316,11 +307,11 @@ namespace sh.be.infrastructure.external.DataReader.Implements
             var requests = new List<Request>();
             if (requiredRowCount > rowCount)
             {
-                requests.Add(CreateAppendDimensionRequest(sheetProperties.SheetId, RowDimension, requiredRowCount - rowCount));
+                requests.Add(CreateAppendDimensionRequest(sheetProperties.SheetId, SpreadsheetConst.GOOGLE_ROW_DIMENSION, requiredRowCount - rowCount));
             }
             if (requiredColumnCount > columnCount)
             {
-                requests.Add(CreateAppendDimensionRequest(sheetProperties.SheetId, ColumnDimension, requiredColumnCount - columnCount));
+                requests.Add(CreateAppendDimensionRequest(sheetProperties.SheetId, SpreadsheetConst.GOOGLE_COLUMN_DIMENSION, requiredColumnCount - columnCount));
             }
 
             if (requests.Count > 0)
@@ -341,16 +332,16 @@ namespace sh.be.infrastructure.external.DataReader.Implements
         // Quá giới hạn gọi (429) hoặc Google lỗi máy chủ (5xx) thì thử lại được, khác lỗi quyền / dữ liệu
         private static bool IsTransient(GoogleApiException ex)
         {
-            return ex.HttpStatusCode == HttpStatusCode.TooManyRequests || (int)ex.HttpStatusCode >= ServerErrorStatusCode;
+            return ex.HttpStatusCode == HttpStatusCode.TooManyRequests || (int)ex.HttpStatusCode >= ExternalErrorCodes.HttpServerError;
         }
 
         // Ghi RAW để giữ nguyên "001", ngày dạng chữ; chia lô để mỗi lần gọi không quá lớn
         private static async Task WriteValuesAsync(SheetsService sheetsService, string spreadsheetId, string quotedSheetName, int startRow,
             List<IList<object>> values)
         {
-            for (var offset = 0; offset < values.Count; offset += WriteBatchRowCount)
+            for (var offset = 0; offset < values.Count; offset += SpreadsheetConst.GOOGLE_WRITE_BATCH_ROW_COUNT)
             {
-                var valueRange = new ValueRange { Values = values.Skip(offset).Take(WriteBatchRowCount).ToList() };
+                var valueRange = new ValueRange { Values = values.Skip(offset).Take(SpreadsheetConst.GOOGLE_WRITE_BATCH_ROW_COUNT).ToList() };
                 var updateRequest = sheetsService.Spreadsheets.Values.Update(valueRange, spreadsheetId, $"{quotedSheetName}!A{startRow + offset}");
                 updateRequest.ValueInputOption = SpreadsheetsResource.ValuesResource.UpdateRequest.ValueInputOptionEnum.RAW;
                 await updateRequest.ExecuteAsync();

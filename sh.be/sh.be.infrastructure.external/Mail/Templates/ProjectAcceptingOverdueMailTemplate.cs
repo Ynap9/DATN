@@ -6,9 +6,7 @@ namespace sh.be.infrastructure.external.Mail.Templates
 {
     public static class ProjectAcceptingOverdueMailTemplate
     {
-        private const string FILE_NAME = "ProjectAcceptingOverdue.html";
-
-        private static readonly Lazy<string> Body = new(() => MailTemplateLoader.Load(typeof(ProjectAcceptingOverdueMailTemplate), FILE_NAME));
+        private static readonly Lazy<string> Body = new(() => MailTemplateLoader.Load(typeof(ProjectAcceptingOverdueMailTemplate), MailTemplateConstants.FILE_PROJECT_ACCEPTING_OVERDUE));
 
         // daysLeft < 0 khi dự án đang nghiệm thu quá hạn, số ngày quá hạn = -daysLeft
         public static string Build(string projectName, DateTime endedAt, int daysLeft)

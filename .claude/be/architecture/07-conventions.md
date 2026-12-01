@@ -50,6 +50,14 @@
   bọc `IEnumerable` / `IReadOnlyCollection` / `IReadOnlyList`. Chỉ dùng kiểu trừu tượng khi các nơi gọi truyền kiểu **không nhất quán**
   hoặc nguồn vốn đã là kiểu đó (`SheetTable.Rows`, `PluginConst.DEFAULT_SUPPORTED_VERSIONS`). Đã áp cho mọi `*DomainService`; code cũ sửa dần.
 
+- **Hằng đặt ở `sh.be.shared/Constants/`**, không khai `private const` / `private static readonly` giá trị cố định trong service, query,
+  repository, external, controller — kể cả chữ hiển thị (tên trạng thái, tiêu đề cột Excel) và SQL viết tay. Đặt vào Const của
+  module (`SubmissionConst`, `PackageBuildConst`…) hoặc Const chung (`SqlServerConst`, `HttpConst`, `SpreadsheetConst`); trùng giá
+  trị ở 2 nơi thì dùng chung một hằng. Mã / câu lỗi của bên thứ 3 vào `ExternalErrorCodes` / `ExternalErrorMessages`. Được giữ
+  `private static readonly` chỉ cho **đối tượng dựng sẵn để dùng lại**, không phải giá trị: `Regex` compiled, `JsonSerializerOptions`,
+  `Lazy<>` đọc file nhúng, kiểu của thư viện ngoài mà `shared` không tham chiếu (`XPen`, `Asn1Tag`, trạng thái Hangfire, scope Google);
+  dữ liệu seed giữ trong `Seeder/`.
+
 ## Tên và namespace
 
 - Namespace **khớp đường dẫn thư mục**: `sh.be.domain.Module.Auth.Entities`, `sh.be.applications.Module.Auth.Interfaces.Queries`…

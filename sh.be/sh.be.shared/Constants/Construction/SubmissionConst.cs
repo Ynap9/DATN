@@ -55,6 +55,33 @@ namespace sh.be.shared.Constants.Construction
         public static readonly IReadOnlyList<string> EXPORT_COLUMNS =
             [EXPORT_COLUMN_FILE_URL, EXPORT_COLUMN_CHECK_STATUS, EXPORT_COLUMN_CHECKED_BY, EXPORT_COLUMN_CHECKED_DATE, EXPORT_COLUMN_QA_STATUS,
                 EXPORT_COLUMN_QA_BY, EXPORT_COLUMN_QA_DATE, EXPORT_COLUMN_QA_REASON, EXPORT_COLUMN_MODIFIED_BY, EXPORT_COLUMN_MODIFIED_DATE];
+        public const string EXPORT_DATE_FORMAT = "dd/MM/yyyy HH:mm:ss";
+        public static readonly IReadOnlyList<string> EXPORT_BASE_HEADERS = ["STT", "Tên file", "Hồ sơ", "Hộp"];
+        public static readonly IReadOnlyDictionary<string, string> EXPORT_COLUMN_HEADERS = new Dictionary<string, string>
+        {
+            { EXPORT_COLUMN_FILE_URL, "Đường dẫn" },
+            { EXPORT_COLUMN_CHECK_STATUS, "Trạng thái kiểm tra" },
+            { EXPORT_COLUMN_CHECKED_BY, "Người kiểm tra" },
+            { EXPORT_COLUMN_CHECKED_DATE, "Thời gian kiểm tra" },
+            { EXPORT_COLUMN_QA_STATUS, "Trạng thái QA" },
+            { EXPORT_COLUMN_QA_BY, "Người QA" },
+            { EXPORT_COLUMN_QA_DATE, "Thời gian QA" },
+            { EXPORT_COLUMN_QA_REASON, "Lý do QA" },
+            { EXPORT_COLUMN_MODIFIED_BY, "Người sửa cuối" },
+            { EXPORT_COLUMN_MODIFIED_DATE, "Ngày sửa cuối" },
+        };
+        public static readonly IReadOnlyDictionary<int, string> CHECK_STATUS_NAMES = new Dictionary<int, string>
+        {
+            { NOT_CHECKED, "Chưa kiểm tra" },
+            { CHECKED, "Đã kiểm tra" },
+            { RETURNED, "Trả lại" },
+        };
+        public static readonly IReadOnlyDictionary<int, string> QA_STATUS_NAMES = new Dictionary<int, string>
+        {
+            { QA_NOT_REVIEWED, "Chưa QA" },
+            { QA_PASSED, "Đạt" },
+            { QA_FAILED, "Không đạt" },
+        };
 
         public const int IMPORT_LOCK_TIMEOUT_MILLISECONDS = 5000;
         public const int IMPORT_EXCEL_MAX_BYTES = 20 * 1024 * 1024;
@@ -65,6 +92,10 @@ namespace sh.be.shared.Constants.Construction
         public const string IMPORT_OBJECT_KEY_PREFIX = "construction/submission-import";
         public const string IMPORT_JOB_TYPE = "submission-import";
         public const string IMPORT_FAILED_MESSAGE = "Import thất bại, hãy thử lại";
+        // Khoá file Excel tải lên: {IMPORT_OBJECT_KEY_PREFIX}/{userId}/{...}/{tên file} — đúng 4 phần, phần thứ 2 là userId
+        public const int IMPORT_EXCEL_FILE_KEY_PART_COUNT = 4;
+        public const int IMPORT_EXCEL_FILE_KEY_USER_ID_INDEX = 1;
+        public const int EXCEL_COLUMN_ALPHABET_LENGTH = 26;
         public const int BULK_BATCH_SIZE = 100000;
         public const int BULK_TIMEOUT_SECONDS = 600;
         public const int PARALLEL_ROW_THRESHOLD = 5000;

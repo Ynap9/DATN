@@ -9,13 +9,11 @@ namespace sh.be.api.Services
 {
     public class AuthorizationStateProtector : IAuthorizationStateProtector
     {
-        private const string Purpose = "GoogleAuthorizationState";
-
         private readonly ITimeLimitedDataProtector _dataProtector;
 
         public AuthorizationStateProtector(IDataProtectionProvider dataProtectionProvider)
         {
-            _dataProtector = dataProtectionProvider.CreateProtector(Purpose).ToTimeLimitedDataProtector();
+            _dataProtector = dataProtectionProvider.CreateProtector(ProjectConfigConst.AUTHORIZATION_STATE_PURPOSE).ToTimeLimitedDataProtector();
         }
 
         public string CreateState(string? userId)

@@ -365,7 +365,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
             var newDataPrefix = $"{{\"ProjectId\":{projectId},";
             return _shDbContext.AuditLogs
                 .AsNoTracking()
-                .Where(a => AcceptanceActions.Contains(a.Action) && a.NewData!.StartsWith(newDataPrefix))
+                .Where(a => AuditLogConstants.PROJECT_ACCEPTANCE_ACTIONS.Contains(a.Action) && a.NewData!.StartsWith(newDataPrefix))
                 .Select(a => new AcceptanceAuditRow
                 {
                     Id = a.Id,
@@ -442,14 +442,6 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
         {
             return totalSubmissions == 0 ? 0 : Math.Round(totalQaPassed * 100m / totalSubmissions, 1);
         }
-
-        private static readonly string[] AcceptanceActions =
-        [
-            AuditLogConstants.ACTION_PROJECT_ACCEPTANCE_START,
-            AuditLogConstants.ACTION_PROJECT_ACCEPTANCE_FINISH,
-            AuditLogConstants.ACTION_PROJECT_ACCEPTANCE_REOPEN,
-            AuditLogConstants.ACTION_PROJECT_ACCEPTANCE_EXPIRE,
-        ];
 
         private record AcceptanceAuditData(int? Status, bool? IsForced, bool? IsAutomatic, string? Reason);
 

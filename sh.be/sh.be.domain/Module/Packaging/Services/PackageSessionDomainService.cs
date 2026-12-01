@@ -12,9 +12,6 @@ namespace sh.be.domain.Module.Packaging.Services
 {
     public static class PackageSessionDomainService
     {
-        private static readonly string[] FullDateFormats = ["dd/MM/yyyy"];
-        private static readonly string[] ShortDateFormats = ["dd/MM/yyyy", "MM/yyyy", "yyyy"];
-
         public static void EnsureValidSessionMetadataTypes(List<int> metadataTypes)
         {
             PackageSchemaDomainService.EnsureValidMetadataTypes(metadataTypes);
@@ -240,7 +237,7 @@ namespace sh.be.domain.Module.Packaging.Services
                 {
                     var isShortDateAllowed = PackageSessionConst.SHORT_DATE_PACKAGE_TYPES.Contains(packageType)
                         && PackageSessionConst.SHORT_DATE_ELEMENTS.Contains(field.ElementName);
-                    var formats = isShortDateAllowed ? ShortDateFormats : FullDateFormats;
+                    var formats = isShortDateAllowed ? PackageSessionConst.SHORT_DATE_FORMATS : PackageSessionConst.FULL_DATE_FORMATS;
                     if (!DateTime.TryParseExact(value, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
                     {
                         errors.Add($"{label} sai định dạng {string.Join(", ", formats)}: \"{value}\"");

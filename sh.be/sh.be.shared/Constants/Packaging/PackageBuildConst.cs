@@ -24,6 +24,27 @@ namespace sh.be.shared.Constants.Packaging
 
         public const string TITLE = "title";
         public const string CSIP_PROFILE = "https://earkcsip.dilcis.eu/profile/E-ARK-CSIP.xml";
+        public const string METS_DECLARATION = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>";
+        public const string EAD_DECLARATION = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>";
+        public const string PREMIS_DECLARATION = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
+        public const string METS_NAMESPACE = "http://www.loc.gov/METS/";
+        public const string XLINK_NAMESPACE = "http://www.w3.org/1999/xlink";
+        public const string XSI_NAMESPACE = "http://www.w3.org/2001/XMLSchema-instance";
+        public const string PREMIS_NAMESPACE = "http://www.loc.gov/premis/v3";
+        public const string PREMIS_SCHEMA_LOCATION = "http://www.loc.gov/premis/v3 http://www.loc.gov/standards/premis/premis-3-0-draft.xsd";
+        public const string XML_DATE_FORMAT = "yyyy-MM-dd'T'HH:mm:ss.fffzzz";
+        public const string CHECKSUM_TYPE = "SHA-256";
+        public const string IDENTIFICATION_CODE = "IDENTIFICATIONCODE";
+        public const string SCHEMAS_FOLDER = "schemas";
+        public const string REPRESENTATION_FOLDER = "representations/rep1";
+        public const string DESCRIPTIVE_FOLDER = "metadata/descriptive";
+        public const string PRESERVATION_FOLDER = "metadata/preservation";
+        public const string DOCUMENTATION_FOLDER = "documentation";
+        public const string DATA_FOLDER = "data";
+        public const string METS_FILE_NAME = "METS.xml";
+        public const string PREMIS_FILE_NAME = "PREMIS.xml";
+        public const string REPRESENTATION_PREMIS_FILE_NAME = "PREMIS_rep1.xml";
+        public static readonly IReadOnlyList<string> COPIED_SCHEMA_FILE_NAMES = ["DILCISExtensionMETS.xsd", "DILCISExtensionSIPMETS.xsd", "mets1_12.xsd", "xlink.xsd"];
 
         public static readonly IReadOnlyList<int> AIP_PACKAGE_TYPES = [PackageConst.AIP_HOSO, PackageConst.AIP_TAILIEU];
         public static readonly IReadOnlyList<int> PRESERVATION_PACKAGE_TYPES = [PackageConst.AIP_HOSO, PackageConst.AIP_TAILIEU, PackageConst.DIP];

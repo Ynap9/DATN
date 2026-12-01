@@ -21,39 +21,26 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
 {
     public class SubmissionQuery : BaseQuery, ISubmissionQuery
     {
-        private const string ExportDateFormat = "dd/MM/yyyy HH:mm:ss";
-        private static readonly IReadOnlyList<string> ExportBaseHeaders = ["STT", "Tên file", "Hồ sơ", "Hộp"];
-        private static readonly IReadOnlyDictionary<string, string> ExportColumnHeaders = new Dictionary<string, string>
-        {
-            { SubmissionConst.EXPORT_COLUMN_FILE_URL, "Đường dẫn" },
-            { SubmissionConst.EXPORT_COLUMN_CHECK_STATUS, "Trạng thái kiểm tra" },
-            { SubmissionConst.EXPORT_COLUMN_CHECKED_BY, "Người kiểm tra" },
-            { SubmissionConst.EXPORT_COLUMN_CHECKED_DATE, "Thời gian kiểm tra" },
-            { SubmissionConst.EXPORT_COLUMN_QA_STATUS, "Trạng thái QA" },
-            { SubmissionConst.EXPORT_COLUMN_QA_BY, "Người QA" },
-            { SubmissionConst.EXPORT_COLUMN_QA_DATE, "Thời gian QA" },
-            { SubmissionConst.EXPORT_COLUMN_QA_REASON, "Lý do QA" },
-            { SubmissionConst.EXPORT_COLUMN_MODIFIED_BY, "Người sửa cuối" },
-            { SubmissionConst.EXPORT_COLUMN_MODIFIED_DATE, "Ngày sửa cuối" },
-        };
-        private static readonly IReadOnlyDictionary<int, string> CheckStatusNames = new Dictionary<int, string>
-        {
-            { SubmissionConst.NOT_CHECKED, "Chưa kiểm tra" },
-            { SubmissionConst.CHECKED, "Đã kiểm tra" },
-            { SubmissionConst.RETURNED, "Trả lại" },
-        };
-        private static readonly IReadOnlyDictionary<int, string> QaStatusNames = new Dictionary<int, string>
-        {
-            { SubmissionConst.QA_NOT_REVIEWED, "Chưa QA" },
-            { SubmissionConst.QA_PASSED, "Đạt" },
-            { SubmissionConst.QA_FAILED, "Không đạt" },
-        };
-
         private readonly ILogger<SubmissionQuery> _logger;
 
         public SubmissionQuery(ShDbContext shDbContext, IMapper mapper, ILogger<SubmissionQuery> logger) : base(shDbContext, mapper)
         {
             _logger = logger;
+        }
+
+        private record QaReview(int SubmissionId, int NewStatusQa, string? EntryUserId, List<int> WrongDocumentFieldIds, bool IsFirstReview,
+            bool IsFirstPassed, string? FirstEntryUserId);
+
+        private class QaLogEntryUser
+        {
+            public int QaLogId { get; init; }
+            public string? EntryUserId { get; init; }
+        }
+
+        private class DaySubmission
+        {
+            public DateTime Day { get; init; }
+            public int SubmissionId { get; init; }
         }
 
         public async Task<BaseResponsePagingDto<GetListSubmissionDto>> FindPaging(FindPagingSubmissionDto dto, string? restrictedUserId = null)
@@ -1104,7 +1091,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                     ?? String.Empty,
                 DocumentTypeName = await _shDbContext.DocumentTypes.AsNoTracking().Where(d => d.Id == filter.DocumentTypeId).Select(d => d.Name).FirstOrDefaultAsync()
                     ?? String.Empty,
-                Headers = ExportBaseHeaders.Concat(columns.Select(column => ExportColumnHeaders[column])).Concat(documentFields.Select(d => d.Name)).ToList(),
+                Headers = SubmissionConst.EXPORT_BASE_HEADERS.Concat(columns.Select(column => SubmissionConst.EXPORT_COLUMN_HEADERS[column])).Concat(documentFields.Select(d => d.Name)).ToList(),
                 Rows = submissions.Select((s, index) => new List<string>
                     {
                         (index + 1).ToString(),
@@ -1115,16 +1102,16 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                     .Concat(columns.Select(column => column switch
                     {
                         SubmissionConst.EXPORT_COLUMN_FILE_URL => s.FileUrlS3Object,
-                        SubmissionConst.EXPORT_COLUMN_CHECK_STATUS => CheckStatusNames.GetValueOrDefault(s.StatusCheck, String.Empty),
+                        SubmissionConst.EXPORT_COLUMN_CHECK_STATUS => SubmissionConst.CHECK_STATUS_NAMES.GetValueOrDefault(s.StatusCheck, String.Empty),
                         SubmissionConst.EXPORT_COLUMN_CHECKED_BY => lastLogBySubmissionId.GetValueOrDefault(s.Id).UserId is string checkedBy
                             ? displayNameById.GetValueOrDefault(checkedBy, String.Empty) : String.Empty,
-                        SubmissionConst.EXPORT_COLUMN_CHECKED_DATE => lastLogBySubmissionId.GetValueOrDefault(s.Id).CreatedDate?.ToString(ExportDateFormat) ?? String.Empty,
-                        SubmissionConst.EXPORT_COLUMN_QA_STATUS => QaStatusNames.GetValueOrDefault(s.StatusQa, String.Empty),
+                        SubmissionConst.EXPORT_COLUMN_CHECKED_DATE => lastLogBySubmissionId.GetValueOrDefault(s.Id).CreatedDate?.ToString(SubmissionConst.EXPORT_DATE_FORMAT) ?? String.Empty,
+                        SubmissionConst.EXPORT_COLUMN_QA_STATUS => SubmissionConst.QA_STATUS_NAMES.GetValueOrDefault(s.StatusQa, String.Empty),
                         SubmissionConst.EXPORT_COLUMN_QA_BY => s.QaBy != null ? displayNameById.GetValueOrDefault(s.QaBy, String.Empty) : String.Empty,
-                        SubmissionConst.EXPORT_COLUMN_QA_DATE => s.QaDate?.ToString(ExportDateFormat) ?? String.Empty,
+                        SubmissionConst.EXPORT_COLUMN_QA_DATE => s.QaDate?.ToString(SubmissionConst.EXPORT_DATE_FORMAT) ?? String.Empty,
                         SubmissionConst.EXPORT_COLUMN_QA_REASON => s.QaReason ?? String.Empty,
                         SubmissionConst.EXPORT_COLUMN_MODIFIED_BY => s.ModifiedBy != null ? displayNameById.GetValueOrDefault(s.ModifiedBy, String.Empty) : String.Empty,
-                        SubmissionConst.EXPORT_COLUMN_MODIFIED_DATE => s.ModifiedDate?.ToString(ExportDateFormat) ?? String.Empty,
+                        SubmissionConst.EXPORT_COLUMN_MODIFIED_DATE => s.ModifiedDate?.ToString(SubmissionConst.EXPORT_DATE_FORMAT) ?? String.Empty,
                         _ => String.Empty,
                     }))
                     .Concat(documentFieldIds.Select(fieldId => dataByCell.GetValueOrDefault((s.Id, fieldId), String.Empty)))
@@ -1435,21 +1422,6 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
 
             query = ApplyFieldFilter(query, filter.DocumentFieldId1, filter.FieldValue1, filter.IsEmpty1, excludedDocumentFieldId);
             return ApplyFieldFilter(query, filter.DocumentFieldId2, filter.FieldValue2, filter.IsEmpty2, excludedDocumentFieldId);
-        }
-
-        private record QaReview(int SubmissionId, int NewStatusQa, string? EntryUserId, List<int> WrongDocumentFieldIds, bool IsFirstReview,
-            bool IsFirstPassed, string? FirstEntryUserId);
-
-        private class QaLogEntryUser
-        {
-            public int QaLogId { get; init; }
-            public string? EntryUserId { get; init; }
-        }
-
-        private class DaySubmission
-        {
-            public DateTime Day { get; init; }
-            public int SubmissionId { get; init; }
         }
 
         private IQueryable<Submission> ApplyFieldFilter(IQueryable<Submission> query, int? documentFieldId, string? fieldValue, bool? isEmpty,

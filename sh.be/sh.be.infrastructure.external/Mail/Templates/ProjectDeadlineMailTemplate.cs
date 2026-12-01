@@ -6,9 +6,7 @@ namespace sh.be.infrastructure.external.Mail.Templates
 {
     public static class ProjectDeadlineMailTemplate
     {
-        private const string FILE_NAME = "ProjectDeadline.html";
-
-        private static readonly Lazy<string> Body = new(() => MailTemplateLoader.Load(typeof(ProjectDeadlineMailTemplate), FILE_NAME));
+        private static readonly Lazy<string> Body = new(() => MailTemplateLoader.Load(typeof(ProjectDeadlineMailTemplate), MailTemplateConstants.FILE_PROJECT_DEADLINE));
 
         public static string Build(string projectName, DateTime endedAt, int daysLeft, bool isExpired)
         {

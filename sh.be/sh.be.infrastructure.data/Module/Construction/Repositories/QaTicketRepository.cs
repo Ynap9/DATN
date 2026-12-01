@@ -15,9 +15,6 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
 {
     public class QaTicketRepository : IQaTicketRepository
     {
-        private const int UniqueIndexViolationErrorNumber = 2601;
-        private const int UniqueConstraintViolationErrorNumber = 2627;
-
         private readonly ShDbContext _shDbContext;
 
         public QaTicketRepository(ShDbContext shDbContext)
@@ -94,7 +91,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
                 });
                 return Task.CompletedTask;
             }
-            catch (SqlException ex) when (ex.Number is UniqueIndexViolationErrorNumber or UniqueConstraintViolationErrorNumber)
+            catch (SqlException ex) when (ex.Number is ExternalErrorCodes.SqlUniqueIndexViolation or ExternalErrorCodes.SqlUniqueConstraintViolation)
             {
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaAssignConflict);
             }

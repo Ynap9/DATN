@@ -3,7 +3,9 @@ using Microsoft.Extensions.Options;
 using sh.be.applications.Base.Dtos.Storage;
 using sh.be.applications.Base.Interfaces.External.Storage;
 using sh.be.infrastructure.external.Storage.Base;
+using sh.be.shared.Constants.Http;
 using sh.be.shared.Constants.Packaging;
+using sh.be.shared.Constants.Storage;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 using sh.be.shared.Settings;
@@ -16,33 +18,8 @@ namespace sh.be.infrastructure.external.Storage.Implements
 {
     public class PackageArchiveExternal : IPackageArchiveExternal
     {
-        private const string FilesNamespace = "sh.be.infrastructure.external.Storage.Files";
-        private const string MetsDeclaration = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>";
-        private const string EadDeclaration = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>";
-        private const string PremisDeclaration = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
-        private const string MetsNamespace = "http://www.loc.gov/METS/";
-        private const string XlinkNamespace = "http://www.w3.org/1999/xlink";
-        private const string XsiNamespace = "http://www.w3.org/2001/XMLSchema-instance";
-        private const string PremisNamespace = "http://www.loc.gov/premis/v3";
-        private const string PremisSchemaLocation = "http://www.loc.gov/premis/v3 http://www.loc.gov/standards/premis/premis-3-0-draft.xsd";
-        private const string DateFormat = "yyyy-MM-dd'T'HH:mm:ss.fffzzz";
-        private const string XmlMimeType = "application/xml";
-        private const string SchemaMimeType = "application/octet-stream";
-        private const string ChecksumType = "SHA-256";
-        private const string IdentificationCode = "IDENTIFICATIONCODE";
-        private const string SchemasFolder = "schemas";
-        private const string RepresentationFolder = "representations/rep1";
-        private const string DescriptiveFolder = "metadata/descriptive";
-        private const string PreservationFolder = "metadata/preservation";
-        private const string DocumentationFolder = "documentation";
-        private const string DataFolder = "data";
-        private const string MetsFileName = "METS.xml";
-        private const string PremisFileName = "PREMIS.xml";
-        private const string RepresentationPremisFileName = "PREMIS_rep1.xml";
-
         private static readonly UTF8Encoding Utf8WithoutBom = new(false);
-        private static readonly string[] CopiedSchemaFileNames = ["DILCISExtensionMETS.xsd", "DILCISExtensionSIPMETS.xsd", "mets1_12.xsd", "xlink.xsd"];
-        private static readonly Lazy<Dictionary<string, byte[]>> CopiedSchemas = new(() => CopiedSchemaFileNames.ToDictionary(fileName => fileName, ReadResource));
+        private static readonly Lazy<Dictionary<string, byte[]>> CopiedSchemas = new(() => PackageBuildConst.COPIED_SCHEMA_FILE_NAMES.ToDictionary(fileName => fileName, ReadResource));
 
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly PackagingSettings _packagingSettings;
@@ -73,24 +50,24 @@ namespace sh.be.infrastructure.external.Storage.Implements
                 // Ghi theo thứ tự data → EAD_* → EAD.xml → schemas → PREMIS_rep1 → rep1/METS → PREMIS → METS gốc: METS chứa checksum của file ghi trước nó
                 foreach (var file in dto.Files)
                 {
-                    await DownloadFileAsync(packageFolder, $"{RepresentationFolder}/{DataFolder}/{file.DocKey}{file.Extension}", file, checksums);
+                    await DownloadFileAsync(packageFolder, $"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.DATA_FOLDER}/{file.DocKey}{file.Extension}", file, checksums);
                 }
                 if (dto.DocumentationFile != null)
                 {
-                    await DownloadFileAsync(packageFolder, $"{DocumentationFolder}/{dto.DocumentationFile.DocKey}{dto.DocumentationFile.Extension}", dto.DocumentationFile, checksums);
+                    await DownloadFileAsync(packageFolder, $"{PackageBuildConst.DOCUMENTATION_FOLDER}/{dto.DocumentationFile.DocKey}{dto.DocumentationFile.Extension}", dto.DocumentationFile, checksums);
                 }
                 foreach (var file in dto.Files)
                 {
-                    WriteFile(packageFolder, $"{RepresentationFolder}/{DescriptiveFolder}/{file.MetadataFilePrefix}{file.DocKey}.xml", BuildEad(file.Metadata), checksums);
+                    WriteFile(packageFolder, $"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.DESCRIPTIVE_FOLDER}/{file.MetadataFilePrefix}{file.DocKey}.xml", BuildEad(file.Metadata), checksums);
                 }
-                WriteFile(packageFolder, $"{DescriptiveFolder}/{dto.MetadataFilePrefix}.xml", BuildEad(dto.Metadata), checksums);
-                foreach (var fileName in CopiedSchemaFileNames)
+                WriteFile(packageFolder, $"{PackageBuildConst.DESCRIPTIVE_FOLDER}/{dto.MetadataFilePrefix}.xml", BuildEad(dto.Metadata), checksums);
+                foreach (var fileName in PackageBuildConst.COPIED_SCHEMA_FILE_NAMES)
                 {
-                    WriteFile(packageFolder, $"{SchemasFolder}/{fileName}", CopiedSchemas.Value[fileName], checksums);
+                    WriteFile(packageFolder, $"{PackageBuildConst.SCHEMAS_FOLDER}/{fileName}", CopiedSchemas.Value[fileName], checksums);
                 }
                 foreach (var schema in dto.Schemas)
                 {
-                    WriteFile(packageFolder, $"{SchemasFolder}/{schema.XsdFileName}", BuildXsd(schema.ElementNames), checksums);
+                    WriteFile(packageFolder, $"{PackageBuildConst.SCHEMAS_FOLDER}/{schema.XsdFileName}", BuildXsd(schema.ElementNames), checksums);
                 }
 
                 var fileIds = dto.Files.ToDictionary(file => file, _ => NewId("ID-"));
@@ -99,7 +76,7 @@ namespace sh.be.infrastructure.external.Storage.Implements
                     var premis = OpenPremis();
                     foreach (var file in dto.Files)
                     {
-                        var checksum = checksums[$"{RepresentationFolder}/{DataFolder}/{file.DocKey}{file.Extension}"];
+                        var checksum = checksums[$"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.DATA_FOLDER}/{file.DocKey}{file.Extension}"];
                         premis.Open("object", ("xsi:type", "file"), ("xmlID", NewId()));
                         premis.Open("objectIdentifier");
                         premis.Element("objectIdentifierType", PackageBuildConst.PREMIS_OBJECT_IDENTIFIER_TYPES[file.MetadataType]);
@@ -108,7 +85,7 @@ namespace sh.be.infrastructure.external.Storage.Implements
                         premis.Open("objectCharacteristics");
                         premis.Element("compositionLevel", "0");
                         premis.Open("fixity");
-                        premis.Element("messageDigestAlgorithm", ChecksumType);
+                        premis.Element("messageDigestAlgorithm", PackageBuildConst.CHECKSUM_TYPE);
                         premis.Element("messageDigest", checksum.Sha256.ToLowerInvariant());
                         premis.Close("fixity");
                         premis.Element("size", checksum.Size.ToString(CultureInfo.InvariantCulture));
@@ -121,10 +98,10 @@ namespace sh.be.infrastructure.external.Storage.Implements
                         premis.Close("object");
                     }
                     AppendPremisEventAndAgent(premis, dto.PackageType);
-                    WriteFile(packageFolder, $"{RepresentationFolder}/{PreservationFolder}/{RepresentationPremisFileName}", premis.ToBytes(), checksums);
+                    WriteFile(packageFolder, $"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.PRESERVATION_FOLDER}/{PackageBuildConst.REPRESENTATION_PREMIS_FILE_NAME}", premis.ToBytes(), checksums);
                 }
 
-                var representationMets = new PackageXmlBuilder(MetsDeclaration);
+                var representationMets = new PackageXmlBuilder(PackageBuildConst.METS_DECLARATION);
                 var representationAgents = new List<PackageMetsAgent>
                 {
                     dto.PackageType == PackageConst.DIP
@@ -139,19 +116,19 @@ namespace sh.be.infrastructure.external.Storage.Implements
                 var dmdSecIds = new Dictionary<PackageArchiveFileDto, string>();
                 foreach (var file in dto.Files)
                 {
-                    var href = $"{DescriptiveFolder}/{file.MetadataFilePrefix}{file.DocKey}.xml";
-                    dmdSecIds[file] = AppendDmdSec(representationMets, href, checksums[$"{RepresentationFolder}/{href}"]);
+                    var href = $"{PackageBuildConst.DESCRIPTIVE_FOLDER}/{file.MetadataFilePrefix}{file.DocKey}.xml";
+                    dmdSecIds[file] = AppendDmdSec(representationMets, href, checksums[$"{PackageBuildConst.REPRESENTATION_FOLDER}/{href}"]);
                 }
                 var representationAmdSecId = NewId();
                 var representationPremisMdRefId = AppendAmdSec(representationMets, representationAmdSecId, isPreservation,
-                    $"{PreservationFolder}/{RepresentationPremisFileName}", $"{RepresentationFolder}/{PreservationFolder}/{RepresentationPremisFileName}", checksums);
+                    $"{PackageBuildConst.PRESERVATION_FOLDER}/{PackageBuildConst.REPRESENTATION_PREMIS_FILE_NAME}", $"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.PRESERVATION_FOLDER}/{PackageBuildConst.REPRESENTATION_PREMIS_FILE_NAME}", checksums);
                 var dataGroupId = NewId();
                 representationMets.Open("fileSec", ("ID", NewId()));
                 representationMets.Open("fileGrp", ("ID", dataGroupId), ("USE", "Data"));
                 foreach (var file in dto.Files)
                 {
-                    var href = $"{DataFolder}/{file.DocKey}{file.Extension}";
-                    AppendFile(representationMets, fileIds[file], file.MimeType, href, checksums[$"{RepresentationFolder}/{href}"]);
+                    var href = $"{PackageBuildConst.DATA_FOLDER}/{file.DocKey}{file.Extension}";
+                    AppendFile(representationMets, fileIds[file], file.MimeType, href, checksums[$"{PackageBuildConst.REPRESENTATION_FOLDER}/{href}"]);
                 }
                 representationMets.Close("fileGrp");
                 representationMets.Close("fileSec");
@@ -177,7 +154,7 @@ namespace sh.be.infrastructure.external.Storage.Implements
                 representationMets.Close("div");
                 representationMets.Close("structMap");
                 representationMets.Close("mets");
-                WriteFile(packageFolder, $"{RepresentationFolder}/{MetsFileName}", representationMets.ToBytes(), checksums);
+                WriteFile(packageFolder, $"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.METS_FILE_NAME}", representationMets.ToBytes(), checksums);
 
                 if (isPreservation)
                 {
@@ -189,39 +166,39 @@ namespace sh.be.infrastructure.external.Storage.Implements
                     premis.Close("objectIdentifier");
                     premis.Close("object");
                     AppendPremisEventAndAgent(premis, dto.PackageType);
-                    WriteFile(packageFolder, $"{PreservationFolder}/{PremisFileName}", premis.ToBytes(), checksums);
+                    WriteFile(packageFolder, $"{PackageBuildConst.PRESERVATION_FOLDER}/{PackageBuildConst.PREMIS_FILE_NAME}", premis.ToBytes(), checksums);
                 }
 
-                var mets = new PackageXmlBuilder(MetsDeclaration);
+                var mets = new PackageXmlBuilder(PackageBuildConst.METS_DECLARATION);
                 var agent = new PackageMetsAgent("CREATOR", "OTHER", "SOFTWARE", _packagingSettings.SoftwareName, dto.FondsCode);
                 // altRecordID = mã hồ sơ / gói tin chỉ có ở SIP (GM, tr.247); AIP, DIP không phát
                 OpenMets(mets, dto.PackageType, dto.Objid, dto.Metadata.FirstOrDefault(e => e.ElementName == PackageBuildConst.TITLE)?.Value ?? String.Empty,
-                    PackageBuildConst.METS_PROFILES[dto.PackageType], $"{SchemasFolder}/", createdDate, [agent], _packagingSettings.SoftwareVersion,
+                    PackageBuildConst.METS_PROFILES[dto.PackageType], $"{PackageBuildConst.SCHEMAS_FOLDER}/", createdDate, [agent], _packagingSettings.SoftwareVersion,
                     isPreservation ? null : dto.PackageCode);
-                var eadHref = $"{DescriptiveFolder}/{dto.MetadataFilePrefix}.xml";
+                var eadHref = $"{PackageBuildConst.DESCRIPTIVE_FOLDER}/{dto.MetadataFilePrefix}.xml";
                 var dmdSecId = AppendDmdSec(mets, eadHref, checksums[eadHref]);
                 var amdSecId = NewId();
-                AppendAmdSec(mets, amdSecId, isPreservation, $"{PreservationFolder}/{PremisFileName}", $"{PreservationFolder}/{PremisFileName}", checksums);
+                AppendAmdSec(mets, amdSecId, isPreservation, $"{PackageBuildConst.PRESERVATION_FOLDER}/{PackageBuildConst.PREMIS_FILE_NAME}", $"{PackageBuildConst.PRESERVATION_FOLDER}/{PackageBuildConst.PREMIS_FILE_NAME}", checksums);
                 var schemasGroupId = NewId();
                 var documentationGroupId = NewId();
                 var representationGroupId = NewId();
                 mets.Open("fileSec", ("ID", NewId()));
                 mets.Open("fileGrp", ("ID", schemasGroupId), ("USE", "Schemas"));
-                foreach (var fileName in CopiedSchemaFileNames.Concat(dto.Schemas.Select(s => s.XsdFileName)))
+                foreach (var fileName in PackageBuildConst.COPIED_SCHEMA_FILE_NAMES.Concat(dto.Schemas.Select(s => s.XsdFileName)))
                 {
-                    var href = $"{SchemasFolder}/{fileName}";
-                    AppendFile(mets, NewId("ID-"), SchemaMimeType, href, checksums[href]);
+                    var href = $"{PackageBuildConst.SCHEMAS_FOLDER}/{fileName}";
+                    AppendFile(mets, NewId("ID-"), HttpConst.CONTENT_TYPE_OCTET_STREAM, href, checksums[href]);
                 }
                 mets.Close("fileGrp");
                 if (dto.DocumentationFile != null)
                 {
-                    var href = $"{DocumentationFolder}/{dto.DocumentationFile.DocKey}{dto.DocumentationFile.Extension}";
+                    var href = $"{PackageBuildConst.DOCUMENTATION_FOLDER}/{dto.DocumentationFile.DocKey}{dto.DocumentationFile.Extension}";
                     mets.Open("fileGrp", ("ID", documentationGroupId), ("USE", "Documentation"));
                     AppendFile(mets, NewId("ID-"), dto.DocumentationFile.MimeType, href, checksums[href]);
                     mets.Close("fileGrp");
                 }
                 mets.Open("fileGrp", ("ID", representationGroupId), ("USE", "Representations/rep1"));
-                AppendFile(mets, NewId("ID-"), XmlMimeType, $"{RepresentationFolder}/{MetsFileName}", checksums[$"{RepresentationFolder}/{MetsFileName}"]);
+                AppendFile(mets, NewId("ID-"), HttpConst.CONTENT_TYPE_XML, $"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.METS_FILE_NAME}", checksums[$"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.METS_FILE_NAME}"]);
                 mets.Close("fileGrp");
                 mets.Close("fileSec");
                 mets.Open("structMap", ("ID", NewId()), ("TYPE", "PHYSICAL"), ("LABEL", "CSIP"));
@@ -231,7 +208,7 @@ namespace sh.be.infrastructure.external.Storage.Implements
                 mets.Empty("fptr", ("FILEID", schemasGroupId));
                 mets.Close("div");
                 mets.Open("div", ("ID", NewId()), ("LABEL", "Representations/rep1"));
-                mets.Empty("mptr", ("xlink:type", "simple"), ("xlink:href", $"{RepresentationFolder}/{MetsFileName}"), ("xlink:title", representationGroupId), ("LOCTYPE", "URL"));
+                mets.Empty("mptr", ("xlink:type", "simple"), ("xlink:href", $"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.METS_FILE_NAME}"), ("xlink:title", representationGroupId), ("LOCTYPE", "URL"));
                 mets.Close("div");
                 if (dto.DocumentationFile != null)
                 {
@@ -242,7 +219,7 @@ namespace sh.be.infrastructure.external.Storage.Implements
                 mets.Close("div");
                 mets.Close("structMap");
                 mets.Close("mets");
-                WriteFile(packageFolder, MetsFileName, mets.ToBytes(), checksums);
+                WriteFile(packageFolder, PackageBuildConst.METS_FILE_NAME, mets.ToBytes(), checksums);
 
                 // Tự kiểm lại 100% checksum trên đĩa trước khi nén
                 foreach (var (relativePath, checksum) in checksums)
@@ -303,24 +280,24 @@ namespace sh.be.infrastructure.external.Storage.Implements
 
         private string FormatNow()
         {
-            return _timeProvider.GetUtcNow().ToOffset(PackageBuildConst.VIETNAM_OFFSET).ToString(DateFormat, CultureInfo.InvariantCulture);
+            return _timeProvider.GetUtcNow().ToOffset(PackageBuildConst.VIETNAM_OFFSET).ToString(PackageBuildConst.XML_DATE_FORMAT, CultureInfo.InvariantCulture);
         }
 
         private void OpenMets(PackageXmlBuilder xml, int packageType, string objid, string label, string profile, string schemaFolder, string createdDate,
             List<PackageMetsAgent> agents, string? softwareVersion, string? altRecordId)
         {
             xml.Open("mets",
-                ("xmlns:xsi", XsiNamespace),
+                ("xmlns:xsi", PackageBuildConst.XSI_NAMESPACE),
                 ("xmlns:sip", "https://DILCIS.eu/XML/METS/SIPExtensionMETS"),
-                ("xmlns", MetsNamespace),
+                ("xmlns", PackageBuildConst.METS_NAMESPACE),
                 ("xmlns:csip", "https://DILCIS.eu/XML/METS/CSIPExtensionMETS"),
-                ("xmlns:xlink", XlinkNamespace),
+                ("xmlns:xlink", PackageBuildConst.XLINK_NAMESPACE),
                 ("OBJID", objid),
                 ("LABEL", label),
                 ("TYPE", PackageBuildConst.METS_TYPES[packageType]),
                 ("csip:CONTENTINFORMATIONTYPE", "MIXED"),
                 ("PROFILE", profile),
-                ("xsi:schemaLocation", $"{MetsNamespace} {schemaFolder}mets1_12.xsd {XlinkNamespace} {schemaFolder}xlink.xsd "
+                ("xsi:schemaLocation", $"{PackageBuildConst.METS_NAMESPACE} {schemaFolder}mets1_12.xsd {PackageBuildConst.XLINK_NAMESPACE} {schemaFolder}xlink.xsd "
                     + $"https://dilcis.eu/XML/METS/CSIPExtensionMETS {schemaFolder}DILCISExtensionMETS.xsd https://dilcis.eu/XML/METS/SIPExtensionMETS {schemaFolder}DILCISExtensionSIPMETS.xsd"));
             xml.Open("metsHdr", ("CREATEDATE", createdDate), ("LASTMODDATE", createdDate), ("RECORDSTATUS", "NEW"),
                 ("csip:OAISPACKAGETYPE", PackageBuildConst.OAIS_PACKAGE_TYPES[packageType]));
@@ -328,7 +305,7 @@ namespace sh.be.infrastructure.external.Storage.Implements
             {
                 xml.Open("agent", ("ROLE", agent.Role), ("TYPE", agent.Type), ("OTHERTYPE", agent.OtherType));
                 xml.Element("name", agent.Name);
-                xml.Element("note", agent.IdentificationCode, ("csip:NOTETYPE", IdentificationCode));
+                xml.Element("note", agent.IdentificationCode, ("csip:NOTETYPE", PackageBuildConst.IDENTIFICATION_CODE));
                 if (softwareVersion != null)
                 {
                     xml.Element("note", softwareVersion, ("csip:NOTETYPE", "SOFTWARE VERSION"));
@@ -379,11 +356,11 @@ namespace sh.be.infrastructure.external.Storage.Implements
                 ("MDTYPEVERSION", mdType == "DC" ? "1.0.0" : null),
                 ("xlink:type", "simple"),
                 ("xlink:href", href),
-                ("MIMETYPE", XmlMimeType),
+                ("MIMETYPE", HttpConst.CONTENT_TYPE_XML),
                 ("SIZE", checksum.Size.ToString(CultureInfo.InvariantCulture)),
                 ("CREATED", checksum.Created),
                 ("CHECKSUM", checksum.Sha256),
-                ("CHECKSUMTYPE", ChecksumType));
+                ("CHECKSUMTYPE", PackageBuildConst.CHECKSUM_TYPE));
         }
 
         private static void AppendFile(PackageXmlBuilder xml, string fileId, string mimeType, string href, PackageFileChecksum checksum)
@@ -394,7 +371,7 @@ namespace sh.be.infrastructure.external.Storage.Implements
                 ("SIZE", checksum.Size.ToString(CultureInfo.InvariantCulture)),
                 ("CREATED", checksum.Created),
                 ("CHECKSUM", checksum.Sha256),
-                ("CHECKSUMTYPE", ChecksumType));
+                ("CHECKSUMTYPE", PackageBuildConst.CHECKSUM_TYPE));
             xml.Empty("FLocat", ("xlink:type", "simple"), ("xlink:href", href), ("LOCTYPE", "URL"));
             xml.Close("file");
         }
@@ -402,13 +379,13 @@ namespace sh.be.infrastructure.external.Storage.Implements
         // Phần tử theo PREMIS v3, khai thêm namespace mặc định để thẻ không tiền tố như ví dụ tr.91 vẫn thuộc namespace PREMIS
         private static PackageXmlBuilder OpenPremis()
         {
-            var xml = new PackageXmlBuilder(PremisDeclaration);
+            var xml = new PackageXmlBuilder(PackageBuildConst.PREMIS_DECLARATION);
             xml.Open("premis",
-                ("xmlns", PremisNamespace),
-                ("xmlns:premis", PremisNamespace),
-                ("xmlns:xlink", XlinkNamespace),
-                ("xmlns:xsi", XsiNamespace),
-                ("xsi:schemaLocation", PremisSchemaLocation),
+                ("xmlns", PackageBuildConst.PREMIS_NAMESPACE),
+                ("xmlns:premis", PackageBuildConst.PREMIS_NAMESPACE),
+                ("xmlns:xlink", PackageBuildConst.XLINK_NAMESPACE),
+                ("xmlns:xsi", PackageBuildConst.XSI_NAMESPACE),
+                ("xsi:schemaLocation", PackageBuildConst.PREMIS_SCHEMA_LOCATION),
                 ("version", "3.0"));
             return xml;
         }
@@ -443,7 +420,7 @@ namespace sh.be.infrastructure.external.Storage.Implements
 
         private static byte[] BuildEad(List<PackageArchiveElementDto> metadata)
         {
-            var xml = new PackageXmlBuilder(EadDeclaration);
+            var xml = new PackageXmlBuilder(PackageBuildConst.EAD_DECLARATION);
             xml.Open("simpledc");
             foreach (var element in metadata)
             {
@@ -475,7 +452,7 @@ namespace sh.be.infrastructure.external.Storage.Implements
         // Git trên Windows (autocrlf) có thể checkout .xsd thành CRLF: bỏ "\r" để trả đúng byte gốc LF của gói mẫu
         private static byte[] ReadResource(string fileName)
         {
-            var resourceName = $"{FilesNamespace}.{fileName}";
+            var resourceName = $"{StorageConst.EMBEDDED_FILES_NAMESPACE}.{fileName}";
             using var stream = typeof(PackageArchiveExternal).Assembly.GetManifestResourceStream(resourceName)
                 ?? throw new FileNotFoundException(resourceName);
             using var content = new MemoryStream();

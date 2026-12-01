@@ -21,5 +21,13 @@ namespace sh.be.shared.Constants.Ai
         public const int OUTPUT_KEY_MAX_LENGTH = 450;
         public const int FIELD_DESCRIPTION_MAX_LENGTH = 2000;
         public const int FIELD_EXAMPLE_MAX_LENGTH = 500;
+        public static readonly IReadOnlyDictionary<string, string> NORMALIZE_RULE_DESCRIPTIONS = new Dictionary<string, string>
+        {
+            { NORMALIZE_TRIM, "bỏ khoảng trắng thừa" },
+            { NORMALIZE_DIGITS, "chỉ gồm chữ số" },
+            { NORMALIZE_NUMBER, "số, không dấu phân cách" },
+            { NORMALIZE_DATE_DMY, "ngày dạng dd/MM/yyyy" },
+            { NORMALIZE_UPPER, "chữ in hoa" },
+        };
     }
 }

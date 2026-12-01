@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using sh.be.applications.Base.Dtos.Storage;
 using sh.be.applications.Base.Interfaces.External.Storage;
+using sh.be.shared.Constants.Http;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 
@@ -8,9 +9,6 @@ namespace sh.be.infrastructure.external.Storage.Implements
 {
     public class HttpFileDownloadExternal : IFileDownloadExternal
     {
-        private const string PdfContentType = "application/pdf";
-        private static readonly string[] AcceptedPdfContentTypes = [PdfContentType, "application/octet-stream"];
-
         private readonly IHttpClientFactory _httpClientFactory;
         private readonly ILogger<HttpFileDownloadExternal> _logger;
 
@@ -27,7 +25,7 @@ namespace sh.be.infrastructure.external.Storage.Implements
             var response = await SendAsync(fileUri, cancellationToken);
 
             var contentType = response.Content.Headers.ContentType?.MediaType;
-            if (!response.IsSuccessStatusCode || !AcceptedPdfContentTypes.Contains(contentType, StringComparer.OrdinalIgnoreCase))
+            if (!response.IsSuccessStatusCode || !HttpConst.ACCEPTED_PDF_CONTENT_TYPES.Contains(contentType, StringComparer.OrdinalIgnoreCase))
             {
                 _logger.LogError($"{nameof(OpenPdfAsync)}, fileUrl={fileUrl}, statusCode={response.StatusCode}, contentType={contentType}");
                 response.Dispose();
@@ -37,7 +35,7 @@ namespace sh.be.infrastructure.external.Storage.Implements
             return new FileStreamDto
             {
                 Content = await response.Content.ReadAsStreamAsync(cancellationToken),
-                ContentType = PdfContentType,
+                ContentType = HttpConst.CONTENT_TYPE_PDF,
                 FileName = Path.GetFileName(fileUri.LocalPath),
             };
         }

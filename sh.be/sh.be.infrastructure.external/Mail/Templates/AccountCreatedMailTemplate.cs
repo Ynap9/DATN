@@ -6,9 +6,7 @@ namespace sh.be.infrastructure.external.Mail.Templates
 {
     public static class AccountCreatedMailTemplate
     {
-        private const string FILE_NAME = "AccountCreated.html";
-
-        private static readonly Lazy<string> Body = new(() => MailTemplateLoader.Load(typeof(AccountCreatedMailTemplate), FILE_NAME));
+        private static readonly Lazy<string> Body = new(() => MailTemplateLoader.Load(typeof(AccountCreatedMailTemplate), MailTemplateConstants.FILE_ACCOUNT_CREATED));
 
         public static string Build(string userName, string password)
         {

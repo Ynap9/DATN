@@ -4,9 +4,9 @@ using Microsoft.EntityFrameworkCore;
 using sh.be.domain.Module.Construction.Submissions.Entities;
 using sh.be.domain.Module.Construction.Submissions.Repositories;
 using sh.be.domain.Module.Construction.Submissions.Services;
-using sh.be.infrastructure.data.Module.Operation.Repositories;
 using sh.be.infrastructure.data.Persistence.Db;
 using sh.be.shared.Constants.Construction;
+using sh.be.shared.Constants.Db;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 
@@ -14,15 +14,6 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
 {
     public class SubmissionRepository : ISubmissionRepository
     {
-        private const int LockTimeoutErrorNumber = 1222;
-        private const int UniqueIndexViolationErrorNumber = 2601;
-        private const int UniqueConstraintViolationErrorNumber = 2627;
-
-        private static readonly string LockImportSql =
-            $"SET LOCK_TIMEOUT {SubmissionConst.IMPORT_LOCK_TIMEOUT_MILLISECONDS}; "
-            + "SELECT ProjectId FROM [construction].[ProjectDocumentType] WITH (UPDLOCK, HOLDLOCK) WHERE ProjectId = {0} AND DocumentTypeId = {1}; "
-            + "SET LOCK_TIMEOUT -1;";
-
         private readonly ShDbContext _shDbContext;
 
         public SubmissionRepository(ShDbContext shDbContext)
@@ -34,9 +25,9 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
         {
             try
             {
-                await _shDbContext.Database.ExecuteSqlRawAsync(LockImportSql, projectId, documentTypeId);
+                await _shDbContext.Database.ExecuteSqlRawAsync(SqlServerConst.LOCK_PAIR_SQL, projectId, documentTypeId);
             }
-            catch (SqlException ex) when (ex.Number == LockTimeoutErrorNumber)
+            catch (SqlException ex) when (ex.Number == ExternalErrorCodes.SqlLockTimeout)
             {
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorImportInProgress);
             }
@@ -51,7 +42,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
         public Task<Submission?> FindByIdForUpdateAsync(int id)
         {
             return _shDbContext.Submissions
-                .FromSqlRaw(AssignmentRepository.LockSubmissionsSql)
+                .FromSqlRaw(SqlServerConst.LOCK_SUBMISSIONS_SQL)
                 .FirstOrDefaultAsync(s => s.Id == id);
         }
 
@@ -59,7 +50,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
         public Task<List<Submission>> GetByIdsForUpdateAsync(List<int> ids)
         {
             return _shDbContext.Submissions
-                .FromSqlRaw(AssignmentRepository.LockSubmissionsSql)
+                .FromSqlRaw(SqlServerConst.LOCK_SUBMISSIONS_SQL)
                 .Where(s => ids.Contains(s.Id))
                 .ToListAsync();
         }
@@ -169,7 +160,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
                 bulkOperation();
                 return Task.CompletedTask;
             }
-            catch (SqlException ex) when (ex.Number is UniqueIndexViolationErrorNumber or UniqueConstraintViolationErrorNumber)
+            catch (SqlException ex) when (ex.Number is ExternalErrorCodes.SqlUniqueIndexViolation or ExternalErrorCodes.SqlUniqueConstraintViolation)
             {
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorImportInProgress);
             }

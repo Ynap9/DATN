@@ -9,8 +9,6 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
 {
     public static class CmsBuilder
     {
-        private const byte TagSetOf = 0x31;
-        private const byte TagContext0 = 0xA0;
         private static readonly Asn1Tag Context0 = new(TagClass.ContextSpecific, 0);
         private static readonly Asn1Tag Context1 = new(TagClass.ContextSpecific, 1);
 
@@ -41,7 +39,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
 
         public static byte[] Assemble(byte[] signedAttributes, byte[] signature, X509Certificate2 certificate, IReadOnlyList<X509Certificate2> chain, byte[] timestampToken)
         {
-            if (signedAttributes.Length == 0 || signedAttributes[0] != TagSetOf)
+            if (signedAttributes.Length == 0 || signedAttributes[0] != PdfSigningConst.CMS_TAG_SET_OF)
             {
                 throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSignatureInvalid);
             }
@@ -84,7 +82,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             WriteAlgorithm(writer, PdfSigningConst.OID_SHA256, false);
 
             var implicitAttributes = signedAttributes.ToArray();
-            implicitAttributes[0] = TagContext0;
+            implicitAttributes[0] = PdfSigningConst.CMS_TAG_CONTEXT_0;
             writer.WriteEncodedValue(implicitAttributes);
 
             WriteAlgorithm(writer, PdfSigningConst.OID_RSA_ENCRYPTION, true);

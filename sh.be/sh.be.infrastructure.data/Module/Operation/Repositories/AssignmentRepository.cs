@@ -10,6 +10,7 @@ using sh.be.domain.Module.Operation.ProjectMembers.Entities;
 using sh.be.infrastructure.data.Persistence.Db;
 using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.Construction;
+using sh.be.shared.Constants.Db;
 using sh.be.shared.Constants.Operation;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
@@ -18,17 +19,6 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
 {
     public class AssignmentRepository : IAssignmentRepository
     {
-        private const int LockTimeoutErrorNumber = 1222;
-        private const int UniqueIndexViolationErrorNumber = 2601;
-        private const int UniqueConstraintViolationErrorNumber = 2627;
-
-        private static readonly string LockPairSql =
-            $"SET LOCK_TIMEOUT {SubmissionConst.IMPORT_LOCK_TIMEOUT_MILLISECONDS}; "
-            + "SELECT ProjectId FROM [construction].[ProjectDocumentType] WITH (UPDLOCK, HOLDLOCK) WHERE ProjectId = {0} AND DocumentTypeId = {1}; "
-            + "SET LOCK_TIMEOUT -1;";
-
-        internal const string LockSubmissionsSql = "SELECT * FROM [construction].[Submission] WITH (UPDLOCK, ROWLOCK)";
-
         private readonly ShDbContext _shDbContext;
 
         public AssignmentRepository(ShDbContext shDbContext)
@@ -40,9 +30,9 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
         {
             try
             {
-                await _shDbContext.Database.ExecuteSqlRawAsync(LockPairSql, projectId, documentTypeId);
+                await _shDbContext.Database.ExecuteSqlRawAsync(SqlServerConst.LOCK_PAIR_SQL, projectId, documentTypeId);
             }
-            catch (SqlException ex) when (ex.Number == LockTimeoutErrorNumber)
+            catch (SqlException ex) when (ex.Number == ExternalErrorCodes.SqlLockTimeout)
             {
                 throw new UserFriendlyException(ErrorCodes.OperationErrorAssignmentConflict);
             }
@@ -145,7 +135,7 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
                 });
                 return Task.CompletedTask;
             }
-            catch (SqlException ex) when (ex.Number is UniqueIndexViolationErrorNumber or UniqueConstraintViolationErrorNumber)
+            catch (SqlException ex) when (ex.Number is ExternalErrorCodes.SqlUniqueIndexViolation or ExternalErrorCodes.SqlUniqueConstraintViolation)
             {
                 throw new UserFriendlyException(ErrorCodes.OperationErrorAssignmentConflict);
             }
@@ -220,7 +210,7 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
         {
             // UPDLOCK đọc trạng thái đã commit và giữ khoá tới hết transaction: Check đang ghi dở thì chờ nó xong, Check tới sau thì chờ lệnh này
             // (DB bật READ_COMMITTED_SNAPSHOT, đọc thường sẽ thấy bản cũ "chưa kiểm" và xoá nhầm văn bản vừa kiểm)
-            var lockedSubmissions = _shDbContext.Submissions.FromSqlRaw(LockSubmissionsSql);
+            var lockedSubmissions = _shDbContext.Submissions.FromSqlRaw(SqlServerConst.LOCK_SUBMISSIONS_SQL);
             var unfinishedSubmissions = role == RoleConstants.ROLE_DATA
                 ? lockedSubmissions.Where(s => s.StatusCheck == SubmissionConst.NOT_CHECKED)
                 : lockedSubmissions.Where(s => s.StatusQa != SubmissionConst.QA_PASSED);

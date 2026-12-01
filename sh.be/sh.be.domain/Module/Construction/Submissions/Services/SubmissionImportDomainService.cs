@@ -13,10 +13,6 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
 {
     public static class SubmissionImportDomainService
     {
-        private const int AlphabetLength = 26;
-        private const int ExcelFileKeyPartCount = 4;
-        private const int ExcelFileKeyUserIdIndex = 1;
-
         public static void EnsureHasData(SheetTable table)
         {
             if (table.Rows.Count == 0)
@@ -491,7 +487,7 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
         {
             var keyPrefix = $"{SubmissionConst.IMPORT_OBJECT_KEY_PREFIX}/";
             var keyParts = fileKey.StartsWith(keyPrefix, StringComparison.Ordinal) ? fileKey[keyPrefix.Length..].Split('/') : [];
-            if (keyParts.Length != ExcelFileKeyPartCount || keyParts[ExcelFileKeyUserIdIndex] != userId)
+            if (keyParts.Length != SubmissionConst.IMPORT_EXCEL_FILE_KEY_PART_COUNT || keyParts[SubmissionConst.IMPORT_EXCEL_FILE_KEY_USER_ID_INDEX] != userId)
             {
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorImportFileInvalid, "File không tồn tại hoặc đã hết hạn");
             }
@@ -512,9 +508,9 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
             var columnNumber = columnIndex + 1;
             while (columnNumber > 0)
             {
-                var letterIndex = (columnNumber - 1) % AlphabetLength;
+                var letterIndex = (columnNumber - 1) % SubmissionConst.EXCEL_COLUMN_ALPHABET_LENGTH;
                 columnLetter.Insert(0, (char)('A' + letterIndex));
-                columnNumber = (columnNumber - 1) / AlphabetLength;
+                columnNumber = (columnNumber - 1) / SubmissionConst.EXCEL_COLUMN_ALPHABET_LENGTH;
             }
             return columnLetter.ToString();
         }

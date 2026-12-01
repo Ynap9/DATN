@@ -7,6 +7,7 @@ using sh.be.infrastructure.data.Base;
 using sh.be.infrastructure.data.Persistence.Db;
 using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.Construction;
+using sh.be.shared.Constants.Db;
 using sh.be.shared.Constants.Operation;
 using sh.be.shared.HttpRequest.BaseRequest;
 
@@ -14,8 +15,6 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
 {
     public class AssignmentQuery : BaseQuery, IAssignmentQuery
     {
-        private const string BinaryCollation = "Latin1_General_BIN2";
-
         public AssignmentQuery(ShDbContext shDbContext, IMapper mapper) : base(shDbContext, mapper)
         {
         }
@@ -321,7 +320,7 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
             var nodeStats = await groupedRows
                 .Select(g => new
                 {
-                    Key = g.Min(r => EF.Functions.Collate(box == null ? r.Box : r.ProfileRange, BinaryCollation)),
+                    Key = g.Min(r => EF.Functions.Collate(box == null ? r.Box : r.ProfileRange, SqlServerConst.BINARY_COLLATION)),
                     Count = g.Count(),
                     DataAssigned = g.Sum(r => r.DataUserId != null ? 1 : 0),
                     CheckedCount = g.Sum(r => r.StatusCheck == SubmissionConst.CHECKED ? 1 : 0),

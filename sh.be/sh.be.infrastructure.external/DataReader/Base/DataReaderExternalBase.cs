@@ -1,6 +1,7 @@
 using sh.be.applications.Base.Dtos.DataReader;
 using sh.be.applications.Base.Interfaces.External.DataReader;
 using sh.be.domain.Base.Models;
+using sh.be.shared.Constants.DataReader;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 
@@ -8,8 +9,6 @@ namespace sh.be.infrastructure.external.DataReader.Base
 {
     public abstract class DataReaderExternalBase : IDataReaderExternal
     {
-        private const int FirstDataRowNumber = 2;
-
         public async Task<List<SheetHeaderDto>> GetSheetHeadersAsync(string source)
         {
             var headerRows = await ReadHeaderRowsAsync(source);
@@ -38,7 +37,7 @@ namespace sh.be.infrastructure.external.DataReader.Base
             var headers = rows.Count > 0 ? NormalizeCells(rows[0]) : new List<string>();
             var dataRows = rows
                 .Skip(1)
-                .Select((cells, index) => new SheetRow(index + FirstDataRowNumber, NormalizeCells(cells)))
+                .Select((cells, index) => new SheetRow(index + SpreadsheetConst.FIRST_DATA_ROW_NUMBER, NormalizeCells(cells)))
                 .ToList();
             return new SheetTable(headers, dataRows);
         }

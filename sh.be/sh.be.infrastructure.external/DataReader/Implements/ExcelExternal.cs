@@ -2,25 +2,20 @@ using ClosedXML.Excel;
 using sh.be.applications.Base.Dtos.DataReader;
 using sh.be.applications.Base.Interfaces.External.DataReader;
 using sh.be.infrastructure.external.DataReader.Base;
+using sh.be.shared.Constants.DataReader;
 
 namespace sh.be.infrastructure.external.DataReader.Implements
 {
     public class ExcelExternal : IExcelExternal
     {
-        private const string TemplateFileSuffix = "_template";
-        private const int HeaderRowIndex = 1;
-        private const int AdjustWidthRowCount = 200;
-        private const double MinColumnWidth = 8;
-        private const double MaxColumnWidth = 60;
-
         public ExportFileDto CreateTemplate(string templateName, IReadOnlyList<string> headers)
         {
-            return CreateWorkbook(ExcelNaming.ToFileName(templateName, TemplateFileSuffix), workbook => AddWorksheet(workbook, templateName, headers, []));
+            return CreateWorkbook(ExcelNaming.ToFileName(templateName, SpreadsheetConst.EXCEL_TEMPLATE_FILE_SUFFIX), workbook => AddWorksheet(workbook, templateName, headers, []));
         }
 
         public ExportFileDto CreateMultiSheetTemplate(string templateName, IReadOnlyList<ExcelSheetTemplateDto> sheets)
         {
-            return CreateWorkbook(ExcelNaming.ToFileName(templateName, TemplateFileSuffix), workbook =>
+            return CreateWorkbook(ExcelNaming.ToFileName(templateName, SpreadsheetConst.EXCEL_TEMPLATE_FILE_SUFFIX), workbook =>
             {
                 foreach (var sheet in sheets)
                 {
@@ -67,10 +62,10 @@ namespace sh.be.infrastructure.external.DataReader.Implements
 
             for (var columnIndex = 0; columnIndex < headers.Count; columnIndex++)
             {
-                worksheet.Cell(HeaderRowIndex, columnIndex + 1).SetValue(headers[columnIndex]);
+                worksheet.Cell(SpreadsheetConst.EXCEL_HEADER_ROW_INDEX, columnIndex + 1).SetValue(headers[columnIndex]);
             }
 
-            var rowIndex = HeaderRowIndex;
+            var rowIndex = SpreadsheetConst.EXCEL_HEADER_ROW_INDEX;
             foreach (var row in rows)
             {
                 rowIndex++;
@@ -85,10 +80,10 @@ namespace sh.be.infrastructure.external.DataReader.Implements
                 worksheet.Column(columnIndex + 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
             }
 
-            worksheet.Row(HeaderRowIndex).Style.Font.Bold = true;
-            worksheet.SheetView.FreezeRows(HeaderRowIndex);
-            worksheet.Columns(1, headers.Count).AdjustToContents(HeaderRowIndex, Math.Min(rowIndex, HeaderRowIndex + AdjustWidthRowCount),
-                MinColumnWidth, MaxColumnWidth);
+            worksheet.Row(SpreadsheetConst.EXCEL_HEADER_ROW_INDEX).Style.Font.Bold = true;
+            worksheet.SheetView.FreezeRows(SpreadsheetConst.EXCEL_HEADER_ROW_INDEX);
+            worksheet.Columns(1, headers.Count).AdjustToContents(SpreadsheetConst.EXCEL_HEADER_ROW_INDEX, Math.Min(rowIndex, SpreadsheetConst.EXCEL_HEADER_ROW_INDEX + SpreadsheetConst.EXCEL_ADJUST_WIDTH_ROW_COUNT),
+                SpreadsheetConst.EXCEL_MIN_COLUMN_WIDTH, SpreadsheetConst.EXCEL_MAX_COLUMN_WIDTH);
         }
     }
 }

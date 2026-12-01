@@ -25,5 +25,6 @@ namespace sh.be.shared.Constants.DigitalSignature
         public const string WET_SIGNATURE_IMAGE_NAME = "wet-signature";
         public static readonly IReadOnlyList<string> IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg"];
         public const long MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+        public static ReadOnlySpan<byte> PNG_SIGNATURE => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
     }
 }

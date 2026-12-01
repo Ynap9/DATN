@@ -49,6 +49,9 @@ namespace sh.be.shared.Constants.Packaging
         public static readonly IReadOnlyList<string> PACKAGE_CODE_ELEMENTS = [FILE_CODE, ARC_FILE_CODE, REQUEST_ID];
         public static readonly IReadOnlyList<string> SHORT_DATE_ELEMENTS = ["startDate", "endDate", "issuedDate"];
         public static readonly IReadOnlyList<int> SHORT_DATE_PACKAGE_TYPES = [PackageConst.AIP_HOSO, PackageConst.AIP_TAILIEU];
+        // string[] vì DateTime.TryParseExact nhận mảng
+        public static readonly string[] FULL_DATE_FORMATS = ["dd/MM/yyyy"];
+        public static readonly string[] SHORT_DATE_FORMATS = ["dd/MM/yyyy", "MM/yyyy", "yyyy"];
 
         public static readonly IReadOnlyDictionary<string, string> MIME_TYPES = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {

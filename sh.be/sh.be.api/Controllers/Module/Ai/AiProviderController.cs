@@ -7,6 +7,7 @@ using sh.be.api.Base;
 using sh.be.applications.Module.Ai.Dtos.AiProvider;
 using sh.be.applications.Module.Ai.Interfaces.Services;
 using sh.be.shared.Constants.Auth;
+using sh.be.shared.Constants.Http;
 using sh.be.shared.Constants.Versioning;
 using sh.be.shared.HttpRequest;
 
@@ -18,8 +19,6 @@ namespace sh.be.api.Controllers.Module.Ai
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public class AiProviderController : BaseController
     {
-        private const string NoStoreCacheControl = "no-store";
-
         private readonly IAiProviderService _aiProviderService;
         public AiProviderController(ILogger<AiProviderController> logger, IAiProviderService aiProviderService) : base(logger)
         {
@@ -138,7 +137,7 @@ namespace sh.be.api.Controllers.Module.Ai
             try
             {
                 var file = await _aiProviderService.DownloadApiKey(id);
-                Response.Headers.CacheControl = NoStoreCacheControl;
+                Response.Headers.CacheControl = HttpConst.CACHE_CONTROL_NO_STORE;
                 return File(file.Content, file.ContentType, file.FileName);
             }
             catch (Exception ex)

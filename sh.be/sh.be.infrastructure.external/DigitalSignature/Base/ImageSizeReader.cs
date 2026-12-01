@@ -8,8 +8,6 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
 {
     public static class ImageSizeReader
     {
-        private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
-
         public static ImageSize Read(byte[] bytes)
         {
             var size = TryReadPng(bytes) ?? TryReadJpeg(bytes)
@@ -26,7 +24,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
 
         private static ImageSize? TryReadPng(byte[] bytes)
         {
-            if (bytes.Length < 24 || !bytes.AsSpan(0, PngSignature.Length).SequenceEqual(PngSignature))
+            if (bytes.Length < 24 || !bytes.AsSpan(0, TemplateConst.PNG_SIGNATURE.Length).SequenceEqual(TemplateConst.PNG_SIGNATURE))
             {
                 return null;
             }

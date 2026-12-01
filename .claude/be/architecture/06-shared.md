@@ -9,7 +9,7 @@ Phần dùng chung cho mọi project. Không tham chiếu project nào khác.
 | Thư mục | Chứa gì |
 |---|---|
 | `HttpRequest/Response/ApiResponse.cs` | Envelope `{ status, data, code, message }`, `StatusCodeE` (`Success = 1`, `Error = 0`) |
-| `HttpRequest/Error/` | `ErrorCodes`, `ErrorMessages` (message tiếng Việt theo mã) |
+| `HttpRequest/Error/` | `ErrorCodes`, `ErrorMessages` (message tiếng Việt theo mã); `ExternalErrorCodes` (mã lỗi bên thứ 3: `SqlException.Number` 1205 / 1222 / 2601 / 2627, `access_denied` của Google OAuth, ngưỡng HTTP 500), `ExternalErrorMessages` (câu lỗi Google khi redirect OAuth, trần 200 ký tự) |
 | `HttpRequest/AppException/` | `BaseException`, `UserFriendlyException(errorCode, message?)`; `Message` trả câu nghiệp vụ (`message` truyền vào, không có thì `ErrorMessages`) để log và job Hangfire lưu đúng câu |
 | `HttpRequest/BaseRequest/` | `BaseRequestPagingDto`, `BaseResponsePagingDto<T>`, `query.Paging(dto)` |
 | `Constants/Auth/` | `PermissionConstants`, `RoleConstants` (+ `EXCLUSIVE_STAFF_ROLES` = `Data`, `QA`: một user chỉ giữ một trong hai), `UserConstants`, claim, tham số login, `ProgramExtensions` |
@@ -25,7 +25,11 @@ Phần dùng chung cho mọi project. Không tham chiếu project nào khác.
 | `Constants/Db/DbSchemas.cs` | Schema `auth`, `core`, `construction`, `digitalsignature`, `packaging`, `operation`, `ai`; `hangfire` (bảng do Hangfire tự tạo, không qua EF) |
 | `Constants/BackgroundJob/BackgroundJobConst.cs` | `DASHBOARD_PATH = "/hangfire"`, `CONFIG_SECTION = "BackgroundJob"`, `SYSTEM_USER = "system"`, `RETRY_ATTEMPTS = 2`, queue `QUEUE_DEFAULT` / `QUEUE_EXPORT` / `QUEUE_IMPORT` (`IMPORT_WORKER_COUNT = 1`), `SERVER_ALIVE_SECONDS`, trạng thái `STATUS_*` (0–3), tên tham số job `PARAMETER_*` |
 | `Constants/SignalR/SignalRConst.cs` | `HUB_PATH = "/hubs/notification"`, `ACCESS_TOKEN_QUERY`, `CORS_POLICY = "SignalRPolicy"`, sự kiện `EVENT_PING` |
-| `Constants/Mail/`, `Constants/Swagger/` | Tiêu đề email; tên module, khuôn tên tài liệu `{version}-{module}`, ghi chú deprecated / sunset của Swagger |
+| `Constants/Db/SqlServerConst.cs` | SQL viết tay dùng chung: khoá cặp `LOCK_PAIR_SQL` (import và giao việc cùng một câu), `LOCK_SUBMISSIONS_SQL`, khoá ứng dụng `TRY_APP_LOCK_SQL` / `RELEASE_APP_LOCK_SQL`, `BINARY_COLLATION` |
+| `Constants/Http/HttpConst.cs` | Content type (`pdf`, `json`, `xml`, `octet-stream`, `ACCEPTED_PDF_CONTENT_TYPES`), `Cache-Control` của file tải về và API key |
+| `Constants/DataReader/` | `SpreadsheetConst` (Excel: đuôi, tên sheet mặc định, trần 31 ký tự, dòng tiêu đề, độ rộng cột; Google Sheet: khuôn URL, mime, `fields`, chiều, lô ghi 5.000 dòng, `consent`), `PdfReportConst` (font, cỡ chữ, lề, độ rộng cột của PDF báo cáo) |
+| `Constants/Storage/StorageConst.cs` | Namespace file nhúng của `infrastructure.external`, tên file PDF mẫu ký |
+| `Constants/Mail/`, `Constants/Swagger/` | Tiêu đề email, tên file template (`FILE_*`); tên module, khuôn tên tài liệu `{version}-{module}`, ghi chú deprecated / sunset của Swagger |
 | `Constants/Versioning/ApiVersionConstants.cs` | Version API (`V1 = "1.0"`, `DEFAULT_VERSION`), khuôn nhóm `'v'VVV`, section `ApiVersion` |
 | `Interfaces/IFullAudited.cs` | `ICreatedBy`, `IModifiedBy`, `ISoftDeleted` (chỉ `get`) |
 | `Settings/` | `AuthServerSettings`, `EmailSettings`, `GoogleSheetSettings`, `S3Settings` (section `S3`, khoá `S3_URL`…), `PluginSettings` (section `Plugin`, `SupportedVersions`), `PackagingSettings` (section `Packaging`: `SoftwareName`, `SoftwareVersion`), `ApiVersionSettings` (section `ApiVersion`, `Sunsets[]`), `BackgroundJobSettings` (section `BackgroundJob`: `Enabled`, `WorkerCount`, `ExportWorkerCount`, `Jobs.ProjectDeadlineCheck`, `Jobs.SubmissionExportCleanup`) |
@@ -47,7 +51,7 @@ Lưu ý: Thư mục tên `Ultils` (sai chính tả) nhưng namespace là `sh.be.
 | `801`–`899` | Operation | `OperationError...`: nhóm `801`–`803`, thành viên `804`–`807`, `821`, `823`, đơn giá `808`–`809` (Task 12 bỏ `810`, `822`), phiếu `811`–`813`, `815`–`818`, `820`, `824`–`825` (Task 13), `826` (Task 15), kỳ `819`. Khai đủ 22 mã ở Task 9 cho Task 10–15 khỏi sửa cùng file; `814` bỏ trống (luật QA ≠ người nhập là `331` của Construction), không đánh số lại |
 | `901`–`999` | Ai | `AiError...`: nhà cung cấp `901`–`907` (`ProviderNotFound`, `CodeExists`, `HasModels`, `ProtocolLocked`, `InUse`, `ApiKeyMissing`, `ApiKeyUnreadable`); Task 20–22 tiếp từ `908` ([../nghiep-vu/20-ai-nha-cung-cap.md](../nghiep-vu/20-ai-nha-cung-cap.md)) |
 
-Thêm mã mới: hằng trong `ErrorCodes` (đúng dải module) + message trong `ErrorMessages`.
+Thêm mã mới: hằng trong `ErrorCodes` (đúng dải module) + message trong `ErrorMessages`. Mã lỗi / câu lỗi **của bên thứ 3** (SQL Server, Google, HTTP) không vào `Constants/` hay `ErrorCodes` mà vào `ExternalErrorCodes` / `ExternalErrorMessages`.
 
 ## Utils đáng chú ý
 

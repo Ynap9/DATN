@@ -14,5 +14,7 @@ namespace sh.be.shared.Constants.Construction
         public const string MASKED_VALUE = "******";
 
         public const int AUTHORIZATION_STATE_LIFETIME_MINUTES = 10;
+        public const string AUTHORIZATION_STATE_PURPOSE = "GoogleAuthorizationState";
+        public const string PROJECT_CONFIG_PAGE_PATH = "/admin/construction/project-config";
     }
 }

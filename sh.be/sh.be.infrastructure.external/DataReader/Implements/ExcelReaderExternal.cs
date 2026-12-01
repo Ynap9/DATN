@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using sh.be.applications.Base.Interfaces.External.DataReader;
 using sh.be.applications.Base.Interfaces.External.Storage;
 using sh.be.infrastructure.external.DataReader.Base;
+using sh.be.shared.Constants.DataReader;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 
@@ -10,8 +11,6 @@ namespace sh.be.infrastructure.external.DataReader.Implements
 {
     public class ExcelReaderExternal : DataReaderExternalBase, IExcelReaderExternal
     {
-        private const int FirstRowNumber = 1;
-
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly ILogger<ExcelReaderExternal> _logger;
 
@@ -29,7 +28,7 @@ namespace sh.be.infrastructure.external.DataReader.Implements
                 .Select(worksheet => new SheetHeaderRow
                 {
                     SheetName = worksheet.Name,
-                    Cells = ReadRowCells(worksheet.Row(FirstRowNumber)),
+                    Cells = ReadRowCells(worksheet.Row(SpreadsheetConst.EXCEL_FIRST_ROW_NUMBER)),
                 })
                 .ToList();
         }
@@ -52,7 +51,7 @@ namespace sh.be.infrastructure.external.DataReader.Implements
             var rows = Enumerable.Range(0, lastRowNumber).Select(_ => new List<string?>()).ToList();
             foreach (var row in worksheet.RowsUsed())
             {
-                rows[row.RowNumber() - FirstRowNumber] = ReadRowCells(row);
+                rows[row.RowNumber() - SpreadsheetConst.EXCEL_FIRST_ROW_NUMBER] = ReadRowCells(row);
             }
             return rows;
         }

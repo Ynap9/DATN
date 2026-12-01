@@ -4,23 +4,13 @@ using PdfSharp.Pdf;
 using sh.be.applications.Base.Dtos.DataReader;
 using sh.be.applications.Base.Interfaces.External.DataReader;
 using sh.be.infrastructure.external.DigitalSignature.Base;
-using sh.be.shared.Constants.DigitalSignature;
+using sh.be.shared.Constants.DataReader;
+using sh.be.shared.Constants.Http;
 
 namespace sh.be.infrastructure.external.DataReader.Implements
 {
     public class PdfExternal : IPdfExternal
     {
-        private const string ContentType = "application/pdf";
-        private const string PdfExtension = ".pdf";
-        private const string DefaultFileName = "report";
-        private const string FontFamily = TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT;
-        private const double TitleFontSize = 14;
-        private const double BodyFontSize = 10;
-        private const double PageMargin = 40;
-        private const double CellPadding = 4;
-        private const double SectionSpacing = 12;
-        private const double MinColumnWidth = 40;
-        private const double MaxColumnWidth = 200;
         private static readonly XPen BorderPen = new(XColors.Black, 0.5);
         private static readonly XBrush HeaderBrush = new XSolidBrush(XColor.FromArgb(230, 230, 230));
 
@@ -31,31 +21,31 @@ namespace sh.be.infrastructure.external.DataReader.Implements
             lock (PdfSharpSetup.Lock)
             {
                 using var document = new PdfDocument();
-                var titleFont = new XFont(FontFamily, TitleFontSize, XFontStyleEx.Bold);
-                var boldFont = new XFont(FontFamily, BodyFontSize, XFontStyleEx.Bold);
-                var regularFont = new XFont(FontFamily, BodyFontSize);
+                var titleFont = new XFont(PdfReportConst.FONT_FAMILY, PdfReportConst.TITLE_FONT_SIZE, XFontStyleEx.Bold);
+                var boldFont = new XFont(PdfReportConst.FONT_FAMILY, PdfReportConst.BODY_FONT_SIZE, XFontStyleEx.Bold);
+                var regularFont = new XFont(PdfReportConst.FONT_FAMILY, PdfReportConst.BODY_FONT_SIZE);
                 var lineHeight = regularFont.GetHeight();
 
                 var gfx = AddPage(document, null);
-                var contentWidth = gfx.PageSize.Width - PageMargin * 2;
-                var bottom = gfx.PageSize.Height - PageMargin;
-                var y = PageMargin;
+                var contentWidth = gfx.PageSize.Width - PdfReportConst.PAGE_MARGIN * 2;
+                var bottom = gfx.PageSize.Height - PdfReportConst.PAGE_MARGIN;
+                var y = PdfReportConst.PAGE_MARGIN;
 
                 foreach (var line in WrapText(gfx, report.Title, titleFont, contentWidth))
                 {
-                    gfx.DrawString(line, titleFont, XBrushes.Black, new XRect(PageMargin, y, contentWidth, titleFont.GetHeight()), XStringFormats.TopCenter);
+                    gfx.DrawString(line, titleFont, XBrushes.Black, new XRect(PdfReportConst.PAGE_MARGIN, y, contentWidth, titleFont.GetHeight()), XStringFormats.TopCenter);
                     y += titleFont.GetHeight();
                 }
-                y += SectionSpacing;
+                y += PdfReportConst.SECTION_SPACING;
 
                 foreach (var line in report.InfoLines.SelectMany(infoLine => WrapText(gfx, infoLine, regularFont, contentWidth)))
                 {
                     if (y + lineHeight > bottom)
                     {
                         gfx = AddPage(document, gfx);
-                        y = PageMargin;
+                        y = PdfReportConst.PAGE_MARGIN;
                     }
-                    gfx.DrawString(line, regularFont, XBrushes.Black, new XRect(PageMargin, y, contentWidth, lineHeight), XStringFormats.TopLeft);
+                    gfx.DrawString(line, regularFont, XBrushes.Black, new XRect(PdfReportConst.PAGE_MARGIN, y, contentWidth, lineHeight), XStringFormats.TopLeft);
                     y += lineHeight;
                 }
 
@@ -66,34 +56,34 @@ namespace sh.be.infrastructure.external.DataReader.Implements
                         .Select((header, columnIndex) => Math.Clamp(
                             Math.Max(gfx.MeasureString(header, boldFont).Width,
                                 table.Rows.Select(row => columnIndex < row.Count ? gfx.MeasureString(row[columnIndex], regularFont).Width : 0).DefaultIfEmpty(0).Max())
-                            + CellPadding * 2,
-                            MinColumnWidth, MaxColumnWidth))
+                            + PdfReportConst.CELL_PADDING * 2,
+                            PdfReportConst.MIN_COLUMN_WIDTH, PdfReportConst.MAX_COLUMN_WIDTH))
                         .ToList();
                     var scale = contentWidth / naturalWidths.Sum();
                     var columnWidths = naturalWidths.Select(width => width * scale).ToList();
 
-                    var headerLines = table.Headers.Select((header, columnIndex) => WrapText(gfx, header, boldFont, columnWidths[columnIndex] - CellPadding * 2)).ToList();
-                    var headerHeight = headerLines.Max(lines => lines.Count) * lineHeight + CellPadding * 2;
+                    var headerLines = table.Headers.Select((header, columnIndex) => WrapText(gfx, header, boldFont, columnWidths[columnIndex] - PdfReportConst.CELL_PADDING * 2)).ToList();
+                    var headerHeight = headerLines.Max(lines => lines.Count) * lineHeight + PdfReportConst.CELL_PADDING * 2;
 
-                    y += SectionSpacing;
+                    y += PdfReportConst.SECTION_SPACING;
                     if (y + lineHeight + headerHeight > bottom)
                     {
                         gfx = AddPage(document, gfx);
-                        y = PageMargin;
+                        y = PdfReportConst.PAGE_MARGIN;
                     }
-                    gfx.DrawString(table.Heading, boldFont, XBrushes.Black, new XRect(PageMargin, y, contentWidth, lineHeight), XStringFormats.TopLeft);
-                    y += lineHeight + CellPadding;
+                    gfx.DrawString(table.Heading, boldFont, XBrushes.Black, new XRect(PdfReportConst.PAGE_MARGIN, y, contentWidth, lineHeight), XStringFormats.TopLeft);
+                    y += lineHeight + PdfReportConst.CELL_PADDING;
                     DrawRow(gfx, y, headerHeight, headerLines, columnWidths, boldFont, true);
                     y += headerHeight;
 
                     foreach (var row in table.Rows)
                     {
-                        var cellLines = columnWidths.Select((width, columnIndex) => WrapText(gfx, columnIndex < row.Count ? row[columnIndex] : String.Empty, regularFont, width - CellPadding * 2)).ToList();
-                        var rowHeight = cellLines.Max(lines => lines.Count) * lineHeight + CellPadding * 2;
+                        var cellLines = columnWidths.Select((width, columnIndex) => WrapText(gfx, columnIndex < row.Count ? row[columnIndex] : String.Empty, regularFont, width - PdfReportConst.CELL_PADDING * 2)).ToList();
+                        var rowHeight = cellLines.Max(lines => lines.Count) * lineHeight + PdfReportConst.CELL_PADDING * 2;
                         if (y + rowHeight > bottom)
                         {
                             gfx = AddPage(document, gfx);
-                            y = PageMargin;
+                            y = PdfReportConst.PAGE_MARGIN;
                             DrawRow(gfx, y, headerHeight, headerLines, columnWidths, boldFont, true);
                             y += headerHeight;
                         }
@@ -108,8 +98,8 @@ namespace sh.be.infrastructure.external.DataReader.Implements
                 var safeFileName = string.Join("_", fileName.Split(Path.GetInvalidFileNameChars())).Trim();
                 return new ExportFileDto
                 {
-                    FileName = (string.IsNullOrWhiteSpace(safeFileName) ? DefaultFileName : safeFileName) + PdfExtension,
-                    ContentType = ContentType,
+                    FileName = (string.IsNullOrWhiteSpace(safeFileName) ? PdfReportConst.DEFAULT_FILE_NAME : safeFileName) + PdfReportConst.FILE_EXTENSION,
+                    ContentType = HttpConst.CONTENT_TYPE_PDF,
                     Content = stream.ToArray(),
                 };
             }
@@ -164,7 +154,7 @@ namespace sh.be.infrastructure.external.DataReader.Implements
         private static void DrawRow(XGraphics gfx, double y, double rowHeight, List<List<string>> cellLines, List<double> columnWidths, XFont font, bool isHeader)
         {
             var lineHeight = font.GetHeight();
-            var x = PageMargin;
+            var x = PdfReportConst.PAGE_MARGIN;
             for (var columnIndex = 0; columnIndex < columnWidths.Count; columnIndex++)
             {
                 var cell = new XRect(x, y, columnWidths[columnIndex], rowHeight);
@@ -176,7 +166,7 @@ namespace sh.be.infrastructure.external.DataReader.Implements
                 for (var lineIndex = 0; lineIndex < cellLines[columnIndex].Count; lineIndex++)
                 {
                     gfx.DrawString(cellLines[columnIndex][lineIndex], font, XBrushes.Black,
-                        new XRect(x + CellPadding, y + CellPadding + lineIndex * lineHeight, columnWidths[columnIndex] - CellPadding * 2, lineHeight), XStringFormats.TopLeft);
+                        new XRect(x + PdfReportConst.CELL_PADDING, y + PdfReportConst.CELL_PADDING + lineIndex * lineHeight, columnWidths[columnIndex] - PdfReportConst.CELL_PADDING * 2, lineHeight), XStringFormats.TopLeft);
                 }
                 x += columnWidths[columnIndex];
             }

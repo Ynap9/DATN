@@ -11,8 +11,6 @@ namespace sh.be.api.Base
     [ApiController]
     public class BaseController : Controller
     {
-        private const int DeadlockErrorNumber = 1205;
-
         private readonly ILogger<BaseController> _logger;
 
         public BaseController(ILogger<BaseController> logger)
@@ -117,7 +115,7 @@ namespace sh.be.api.Base
         {
             for (var current = ex; current != null; current = current.InnerException)
             {
-                if (current is SqlException { Number: DeadlockErrorNumber })
+                if (current is SqlException { Number: ExternalErrorCodes.SqlDeadlock })
                 {
                     return true;
                 }

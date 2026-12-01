@@ -1,3 +1,4 @@
+using sh.be.shared.Constants.DigitalSignature;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 using System.Collections;
@@ -8,8 +9,6 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
 {
     public static class PdfObjectWriter
     {
-        private const string NameDelimiters = "()<>[]{}/%#";
-
         public static string Write(object? value)
         {
             var builder = new StringBuilder();
@@ -28,7 +27,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
                     builder.Append('/');
                     foreach (var c in name.Value)
                     {
-                        if (c is > (char)0x20 and < (char)0x7F && NameDelimiters.IndexOf(c) < 0)
+                        if (c is > (char)0x20 and < (char)0x7F && PdfSigningConst.PDF_NAME_DELIMITERS.IndexOf(c) < 0)
                         {
                             builder.Append(c);
                         }

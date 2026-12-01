@@ -12,15 +12,6 @@ namespace sh.be.domain.Module.Ai.Prompts.Services
 {
     public class PromptTemplateDomainService
     {
-        private static readonly Dictionary<string, string> NormalizeRuleDescriptions = new()
-        {
-            { PromptTemplateConst.NORMALIZE_TRIM, "bỏ khoảng trắng thừa" },
-            { PromptTemplateConst.NORMALIZE_DIGITS, "chỉ gồm chữ số" },
-            { PromptTemplateConst.NORMALIZE_NUMBER, "số, không dấu phân cách" },
-            { PromptTemplateConst.NORMALIZE_DATE_DMY, "ngày dạng dd/MM/yyyy" },
-            { PromptTemplateConst.NORMALIZE_UPPER, "chữ in hoa" },
-        };
-
         private readonly IPromptTemplateRepository _promptTemplateRepository;
         private readonly IDocumentTypeRepository _documentTypeRepository;
 
@@ -213,7 +204,7 @@ namespace sh.be.domain.Module.Ai.Prompts.Services
                     var enumValueText = String.Join("; ", enumField.Values.Take(DocumentFieldConst.ENUM_PROMPT_MAX_VALUES));
                     details.Add($"Chỉ chọn một trong: {enumValueText}{(enumField.Values.Count > DocumentFieldConst.ENUM_PROMPT_MAX_VALUES ? "…" : String.Empty)}");
                 }
-                if (NormalizeRuleDescriptions.TryGetValue(config.NormalizeRule, out var ruleDescription))
+                if (PromptTemplateConst.NORMALIZE_RULE_DESCRIPTIONS.TryGetValue(config.NormalizeRule, out var ruleDescription))
                 {
                     details.Add($"Định dạng: {ruleDescription}");
                 }

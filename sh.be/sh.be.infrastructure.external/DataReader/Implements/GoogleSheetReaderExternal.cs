@@ -7,6 +7,7 @@ using Google.Apis.Util;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using sh.be.infrastructure.external.DataReader.Base;
+using sh.be.shared.Constants.DataReader;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 using sh.be.shared.Settings;
@@ -15,9 +16,6 @@ namespace sh.be.infrastructure.external.DataReader.Implements
 {
     public class GoogleSheetReaderExternal : DataReaderExternalBase
     {
-        private const string SheetTitleFields = "sheets.properties.title";
-        private const int FirstRowIndex = 1;
-
         private readonly GoogleSheetSettings _googleSheetSettings;
         private readonly ILogger<GoogleSheetReaderExternal> _logger;
 
@@ -125,7 +123,7 @@ namespace sh.be.infrastructure.external.DataReader.Implements
         private static async Task<List<string>> GetSheetNamesAsync(SheetsService sheetsService, string spreadsheetId)
         {
             var spreadsheetRequest = sheetsService.Spreadsheets.Get(spreadsheetId);
-            spreadsheetRequest.Fields = SheetTitleFields;
+            spreadsheetRequest.Fields = SpreadsheetConst.GOOGLE_SHEET_NAMES_FIELDS;
             var spreadsheet = await spreadsheetRequest.ExecuteAsync();
             return spreadsheet.Sheets
                 .Select(sheet => sheet.Properties.Title)
@@ -135,7 +133,7 @@ namespace sh.be.infrastructure.external.DataReader.Implements
         private static async Task<IList<ValueRange>> GetHeaderRangesAsync(SheetsService sheetsService, string spreadsheetId, List<string> sheetNames)
         {
             var valuesRequest = sheetsService.Spreadsheets.Values.BatchGet(spreadsheetId);
-            valuesRequest.Ranges = new Repeatable<string>(sheetNames.Select(sheetName => ToHeaderRange(sheetName, FirstRowIndex)));
+            valuesRequest.Ranges = new Repeatable<string>(sheetNames.Select(sheetName => ToHeaderRange(sheetName, SpreadsheetConst.GOOGLE_FIRST_ROW_INDEX)));
             var batchResponse = await valuesRequest.ExecuteAsync();
             return batchResponse.ValueRanges;
         }
