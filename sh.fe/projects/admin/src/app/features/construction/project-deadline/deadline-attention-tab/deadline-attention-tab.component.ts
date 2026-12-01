@@ -5,7 +5,7 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { PaginatorState } from 'primeng/paginator';
 import { SelectButtonModule } from 'primeng/selectbutton';
-import { catchError, debounceTime, distinctUntilChanged, map, of, Subject, switchMap } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, finalize, forkJoin, map, of, Subject, switchMap } from 'rxjs';
 import { IDocumentTypeDropdown } from '@/models/document-type.model';
 import { IDeadlineProjectFilter, IProjectDeadline } from '@/models/project-deadline.model';
 import { IViewProject } from '@/models/project.model';
@@ -65,7 +65,9 @@ export class DeadlineAttentionTabComponent extends BaseComponent {
     pageNumber = this.START_PAGE_NUMBER;
     pageSize = DEADLINE_PAGE_SIZE;
     override totalRecords = 0;
-    private _documentTypes: IDocumentTypeDropdown[] = [];
+    // null = chưa tải danh sách metadata (tải khi bấm Gia hạn lần đầu)
+    private _documentTypes: IDocumentTypeDropdown[] | null = null;
+    private _isOpeningForm = false;
 
     get searchKeyword() {
         return this.keyword.value.trim();
@@ -107,14 +109,6 @@ export class DeadlineAttentionTabComponent extends BaseComponent {
                 updateDeadlineQuery(this.router, this._activatedRoute, { [DEADLINE_QUERY.KEYWORD]: keyword });
                 this.applyFilter();
             });
-        this._documentTypeService
-            .dropdown()
-            .pipe(takeUntilDestroyed(this._destroyRef))
-            .subscribe((res) => {
-                if (this.isResponseSucceed(res)) {
-                    this._documentTypes = res.data;
-                }
-            });
         this.load();
     }
 
@@ -150,15 +144,30 @@ export class DeadlineAttentionTabComponent extends BaseComponent {
         this.load();
     }
 
-    // Form sửa dự án cần danh sách metadata (tải một lần) và GET {id} để có đủ documentTypeIds
+    // Form sửa dự án cần GET {id} (đủ documentTypeIds) và danh sách metadata; danh sách chỉ tải ở lần bấm Gia hạn đầu tiên,
+    // không tải lúc mở tab để người chỉ có Project.Deadline không bị 403 (Task 78.2). Lúc chờ bảng hiện loading, bấm lặp bị bỏ qua
     private openEditForm(projectId: number) {
-        this._projectService
-            .findById(projectId)
-            .pipe(takeUntilDestroyed(this._destroyRef))
-            .subscribe((res) => {
-                if (this.isResponseSucceed(res)) {
-                    this.openForm(res.data);
-                }
+        if (this._isOpeningForm) return;
+        this._isOpeningForm = true;
+        this.loading = true;
+        const documentTypes$ = this._documentTypes
+            ? of(this._documentTypes)
+            : this._documentTypeService.dropdown().pipe(
+                  map((res) => (this.isResponseSucceed(res) ? res.data : null)),
+                  catchError(() => of(null)),
+              );
+        forkJoin([this._projectService.findById(projectId).pipe(catchError(() => of(null))), documentTypes$])
+            .pipe(
+                finalize(() => {
+                    this._isOpeningForm = false;
+                    this.loading = false;
+                }),
+                takeUntilDestroyed(this._destroyRef),
+            )
+            .subscribe(([res, documentTypes]) => {
+                this._documentTypes = documentTypes ?? this._documentTypes;
+                if (!res || !documentTypes || !this.isResponseSucceed(res)) return;
+                this.openForm(res.data);
             });
     }
 

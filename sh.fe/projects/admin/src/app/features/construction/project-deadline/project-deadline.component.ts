@@ -14,6 +14,7 @@ import {
     DEADLINE_TAB,
     DEADLINE_TABS,
     DeadlineTab,
+    isDeadlineJobRetrying,
     isDeadlineJobRunning,
 } from '@/shared/constants/project-deadline.constants';
 import { SharedImports } from '@/shared/import.shared';
@@ -162,6 +163,9 @@ export class ProjectDeadlineComponent extends BaseComponent {
         const job = status.job;
         if (job?.lastJobState === DEADLINE_JOB_STATE.FAILED) {
             this.messageError(`Kiểm hạn thất bại${job.error ? `: ${job.error}` : ''}`);
+        } else if (job && isDeadlineJobRetrying(job.lastJobState, job.retryCount)) {
+            // Lỗi và Hangfire đang chờ thử lại: không báo thành công (Task 78.4)
+            this._messageService.add({ closable: true, severity: 'warn', detail: `Kiểm hạn lỗi, hệ thống sẽ tự thử lại (lần ${job.retryCount})`, life: 4000 });
         } else {
             this.messageSuccess('Đã kiểm hạn xong');
         }

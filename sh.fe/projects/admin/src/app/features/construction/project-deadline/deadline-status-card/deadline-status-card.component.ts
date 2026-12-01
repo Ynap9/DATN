@@ -7,7 +7,12 @@ import { IDeadlineCheckStatus } from '@/models/project-deadline.model';
 import { SharedService } from '@/services/shared.service';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { PROJECT_CONFIG_URL } from '@/shared/constants/project-config.constants';
-import { DEADLINE_JOB_STATE, getDeadlineJobStateTag } from '@/shared/constants/project-deadline.constants';
+import {
+    DEADLINE_FAILED_REASON_MAX_LENGTH,
+    DEADLINE_JOB_STATE,
+    getDeadlineJobStateTag,
+    isDeadlineJobRetrying,
+} from '@/shared/constants/project-deadline.constants';
 import { SharedImports } from '@/shared/import.shared';
 import { formatDeadlineCron } from './deadline-cron';
 
@@ -26,6 +31,15 @@ export class DeadlineStatusCardComponent {
     readonly configUrl = PROJECT_CONFIG_URL;
     readonly canOpenConfig = this._sharedService.isGranted(PermissionConstants.MENU_PROJECT_CONFIG);
     readonly cron = computed(() => formatDeadlineCron(this.status()?.job?.cron ?? ''));
-    readonly jobStateTag = computed(() => getDeadlineJobStateTag(this.status()?.job?.lastJobState ?? null));
+    readonly jobStateTag = computed(() => getDeadlineJobStateTag(this.status()?.job?.lastJobState ?? null, this.status()?.job?.retryCount ?? null));
     readonly isJobFailed = computed(() => this.status()?.job?.lastJobState === DEADLINE_JOB_STATE.FAILED);
+    // Lý do lỗi dưới tag "Đang thử lại": chỉ khi BE trả (lỗi nghiệp vụ), cắt 200 ký tự, tooltip hiện đủ (Task 78.4)
+    readonly retryReason = computed(() => {
+        const job = this.status()?.job;
+        return job && isDeadlineJobRetrying(job.lastJobState, job.retryCount) ? job.lastFailedReason : null;
+    });
+    readonly retryReasonText = computed(() => {
+        const reason = this.retryReason() ?? '';
+        return reason.length > DEADLINE_FAILED_REASON_MAX_LENGTH ? `${reason.slice(0, DEADLINE_FAILED_REASON_MAX_LENGTH)}…` : reason;
+    });
 }

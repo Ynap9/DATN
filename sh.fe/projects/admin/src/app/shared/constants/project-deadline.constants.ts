@@ -15,7 +15,16 @@ export const DEADLINE_JOB_STATE = {
     FAILED: 'Failed',
     PROCESSING: 'Processing',
     ENQUEUED: 'Enqueued',
+    // Hangfire đang chờ thử lại sau lần lỗi (kèm retryCount > 0)
+    SCHEDULED: 'Scheduled',
 } as const;
+
+// Dòng lý do lỗi dưới tag "Đang thử lại" cắt ở 200 ký tự, tooltip hiện đủ (Task 78.4)
+export const DEADLINE_FAILED_REASON_MAX_LENGTH = 200;
+
+export function isDeadlineJobRetrying(state: string | null, retryCount: number | null) {
+    return state === DEADLINE_JOB_STATE.SCHEDULED && (retryCount ?? 0) > 0;
+}
 
 const DEADLINE_RUNNING_JOB_STATES: string[] = [DEADLINE_JOB_STATE.PROCESSING, DEADLINE_JOB_STATE.ENQUEUED];
 
@@ -27,10 +36,11 @@ export function isDeadlineJobRunning(state: string | null) {
     return !!state && DEADLINE_RUNNING_JOB_STATES.includes(state);
 }
 
-// Nhãn tag lần chạy gần nhất; null (chưa chạy lần nào) và giá trị lạ hiện "Chưa chạy"
-export function getDeadlineJobStateTag(state: string | null): { label: string; severity: TagSeverity } {
+// Nhãn tag lần chạy gần nhất; Scheduled có retryCount > 0 là "Đang thử lại (lần n)"; null (chưa chạy lần nào) và giá trị lạ hiện "Chưa chạy"
+export function getDeadlineJobStateTag(state: string | null, retryCount: number | null): { label: string; severity: TagSeverity } {
     if (state === DEADLINE_JOB_STATE.SUCCEEDED) return { label: 'Thành công', severity: 'success' };
     if (state === DEADLINE_JOB_STATE.FAILED) return { label: 'Lỗi', severity: 'danger' };
+    if (isDeadlineJobRetrying(state, retryCount)) return { label: `Đang thử lại (lần ${retryCount})`, severity: 'warn' };
     if (isDeadlineJobRunning(state)) return { label: 'Đang chạy', severity: 'info' };
     return { label: 'Chưa chạy', severity: 'secondary' };
 }

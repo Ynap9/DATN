@@ -48,6 +48,10 @@ export interface IDeadlineJob {
     // Succeeded, Failed, Processing, Enqueued… hoặc null khi chưa chạy lần nào
     lastJobState: string | null;
     error: string | null;
+    // Số lần Hangfire đã lên lịch thử lại lần chạy gần nhất; null = chưa thử lại (Task 78.3)
+    retryCount: number | null;
+    // Lý do lỗi lần gần nhất, BE chỉ trả lỗi nghiệp vụ, lỗi hệ thống là null
+    lastFailedReason: string | null;
 }
 
 export interface IDeadlineCheckStatus {
