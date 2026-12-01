@@ -83,6 +83,8 @@ Thống kê QA theo trường, theo người nhập và dòng thời gian một 
   sang `ACCEPTING` trong cùng transaction, sau khối chốt phiếu FULL, kèm audit `Bắt đầu nghiệm thu` `IsAutomatic = true`
   ([22-nghiem-thu-du-an.md](22-nghiem-thu-du-an.md#tự-chuyển-trong-reviewqa--check--delete)).
 - Trả `{ submissionId, statusCheck, statusQa, qaReason, wrongDocumentFieldIds, qaLogId }`.
+- Import Bổ sung / Ghi đè đổi ô của hồ sơ đã QA đạt (dự án có QA, `DOING`) cũng đưa hồ sơ về Chờ QA và vào đợt QA của QA phụ trách như sửa tay,
+  nhưng không ghi `SubmissionLog` ([30](30-import-ghep-truong.md#văn-bản-đã-qa-bị-import-đổi-ô-task-77)).
 
 Lịch sử QA: phân trang, `CreatedDate` rồi `Id` giảm dần, có `userName`, `fullName` (join `Users` lúc đọc), `wrongDocumentFieldIds` của
 từng lần (lấy một lần cho cả trang); hồ sơ không có → `305`.

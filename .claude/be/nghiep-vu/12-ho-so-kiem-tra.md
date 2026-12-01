@@ -71,7 +71,7 @@ Body: `{ id, projectId, documentTypeId, datas: [{ documentFieldId, data }], note
 - Hồ sơ bị trả lại: `StatusQa` về `0`, xoá `QaReason` để QA chấm lại. Tái kiểm tra hồ sơ đã QA mà sửa ≥ 1 ô cũng về `0` (log "… sửa N
   trường sau QA — cần QA lại.", 18C R9); không sửa ô nào thì giữ `StatusQa`. Dự án `ACCEPTING` + `QA_PASSED` thì giữ QA đạt (không về `0`, không vào đợt / phiếu, log "… giữ kết quả QA đạt.", Task 74.5). Kết quả trả thêm `statusQa` ([13-ho-so-qa.md](13-ho-so-qa.md)).
 - Dữ liệu:
-  - trường đã có dữ liệu → so sau khi trim, khác thì ghi (cho phép xoá trắng); giữ nguyên `IndexGoogleSheet`, `IndexRow`;
+  - trường đã có dữ liệu → so sau `NormalizeImportValue` (bỏ khoảng trắng, U+200B, U+FEFF ở hai đầu, Task 77.9), khác thì ghi (cho phép xoá trắng; ô chỉ có ký tự vô hình lưu thành rỗng); giữ nguyên `IndexGoogleSheet`, `IndexRow`;
   - trường chưa có dữ liệu → giá trị rỗng thì bỏ qua, khác rỗng thì thêm mới (`IndexRow` = `OrderFieldImport`, `IndexGoogleSheet` rỗng);
   - trường không gửi lên → giữ nguyên.
 - Lỗi, không ghi gì: hồ sơ không tồn tại `305`; sai dự án / loại văn bản `319`; dự án không tồn tại `303`; dự án `DONE` `316`, hết hạn `323`
@@ -80,8 +80,8 @@ Body: `{ id, projectId, documentTypeId, datas: [{ documentFieldId, data }], note
   lưu thêm `ChangedDatas` = JSON `[{ documentFieldId, oldData, newData }]` theo thứ tự `SubmissionCheckPlan.Changes` (ô thêm `oldData = ""`, không sửa → `"[]"`, log trước 43A `null`).
 - Task 40: mở transaction **trước** mọi luật, đọc văn bản `WITH (UPDLOCK, ROWLOCK)` (`EnsureSubmissionExistsForUpdateAsync`) giữ tới commit —
   Check / QA / Xoá cùng văn bản chạy lần lượt, request sau xét trên trạng thái đã commit (không còn ghi vào văn bản vừa bị xoá).
-- Thứ tự khoá chung **cặp `ProjectDocumentType` → văn bản** (như Xoá / import / giao việc): dự án có QA thì Check gọi
-  `LockPairBeforeSubmissionAsync` trước khi khoá dòng văn bản (timeout 5 giây → `812`); dự án không QA không khoá cặp.
+- Thứ tự khoá chung **cặp `ProjectDocumentType` → văn bản** (như Xoá / import / giao việc): mọi dự án (kể cả không QA, Task 77.11) gọi
+  `LockPairBeforeSubmissionAsync` trước khi khoá dòng văn bản (timeout 5 giây → `812`), nên Check xếp hàng với import cùng cặp, ô vừa lưu không bị import ghi đè.
 - Lưu ý: Check khoá văn bản trước rồi mới khoá cặp ở `AssignCheckedToQaAsync` → đua với Xoá (khoá cặp trước) thành deadlock, Xoá nhận
   500 ở 10/10 vòng → nguyên nhân: hai luồng khoá ngược chiều → mọi thao tác cần cả hai khoá phải lấy cặp trước, văn bản sau
   (kiểm thật 20/11: 0/28 vòng lỗi sau khi sửa). Deadlock còn sót ở chỗ khác trả `423`, xem [06-shared](../architecture/06-shared.md).

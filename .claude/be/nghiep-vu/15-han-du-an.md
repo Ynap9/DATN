@@ -5,7 +5,7 @@
 Mỗi ngày job nền `ProjectDeadlineJob` (Hangfire, [../architecture/05-infrastructure-external.md](../architecture/05-infrastructure-external.md#backgroundjob--hangfire))
 xét các dự án có `EndedAt`: dự án đã quá ngày kết thúc chuyển sang **hết hạn** (`EXPIRED = 5`), dự án sắp tới hạn được báo mail
 cho SuperAdmin và Admin. Bản gốc `nhaplieu.be` có job tương tự nhưng bị comment, gửi mail lặp mỗi lần chạy; sh.be làm lại.
-Cập nhật 2026-11-28 (gia hạn dự án Task 68; dự án đang nghiệm thu quá hạn, mail loại 3, Task 74).
+Cập nhật 2026-12-02 (gia hạn dự án Task 68; dự án đang nghiệm thu quá hạn, mail loại 3, Task 74; gia hạn bổ sung trường, job đang thử lại, Task 78).
 
 ## Các chức năng
 
@@ -20,7 +20,13 @@ Gốc `api/v1/construction/project`, mọi API cần `Function.Construction.Proj
 
 `GET deadline` trả item `projectId`, `name`, `status`, `startedAt`, `endedAt`, `daysLeft`, `deadlineType`, `lastNotifiedDate`
 (mail thành công gần nhất); sắp theo `EndedAt` tăng dần (quá hạn lâu nhất lên đầu). `job` của status gồm `id`, `cron`,
-`timeZoneId`, `nextExecution`, `lastExecution` (giờ VN), `lastJobId`, `lastJobState`, `error`.
+`timeZoneId`, `nextExecution`, `lastExecution` (giờ VN), `lastJobId`, `lastJobState`, `error`, `retryCount`, `lastFailedReason` (Task 78.3):
+
+- `retryCount`: job parameter `RetryCount` mà `AutomaticRetry` ghi vào `lastJobId` mỗi lần lên lịch thử lại; `null` khi chưa thử lại. Job lỗi
+  đang chờ thử lại có `lastJobState = Scheduled`, `error` rỗng; trước Task 78 FE hiện "Chưa chạy".
+- `lastFailedReason`: message của state `Failed` gần nhất trong lịch sử state (Hangfire vẫn lưu `Failed` trước `Scheduled`), **chỉ** khi
+  `ExceptionType` là `UserFriendlyException`, giống `FindJob`; lỗi hệ thống (SQL, mạng) để `null` để không lộ chi tiết DB. Lệch spec 78.3
+  (spec lấy cả Reason "Retry…" của state Scheduled), chốt 2026-12-02. Đọc Hangfire lỗi thì cả hai `null`, log cảnh báo, không ném.
 
 ## Luật phân loại
 
@@ -63,6 +69,26 @@ trạng thái hiện tại của dự án).
 
 Đã kiểm 2026-11-27 bằng API thật trên DB dev chung (`ZZTEST68`, đã dọn; tắt `DeadlineMailEnabled` trước khi gọi `deadline-check/run`):
 22/22 ca, gồm đặt `EXPIRED` bằng job rồi gia hạn đủ các nhánh trong bảng, job chạy ngay sau khi gia hạn tới hôm nay vẫn giữ `DOING`.
+
+### Gia hạn bổ sung trường còn thiếu — Task 78.1
+
+Trường tạo lúc dự án `ACCEPTING` không vào cấu hình dự án (Task 74.7). Dự án đi đường Chuyển Hết hạn (`acceptance/expire`) rồi gia hạn thì
+trước đây thiếu trường đó (không thành cột, Kiểm tra / `field-values` → `311`). Nay `ProjectService.Update`, khi lần sửa đưa dự án
+`EXPIRED` → `DOING` (`Project.IsExtendedFrom`), gọi `AddMissingDocumentFieldsAsync` trong cùng transaction như mở lại nghiệm thu
+([06](06-truong-van-ban.md)): nối các trường đang có mà dự án thiếu vào cuối thứ tự import.
+
+- Gọi **trước** đoạn gỡ / khôi phục / gắn loại văn bản và bỏ qua loại đang bị gỡ trong cùng lần sửa (chỉ bù cho loại dự án vẫn giữ).
+- `DOING` sửa ngày, `EXPIRED` sửa mà vẫn hết hạn: không gọi.
+- Audit "Cập nhật dự án": câu mô tả thêm "; bổ sung n trường còn thiếu" khi n > 0, dữ liệu mới có `AddedFieldCount` (0 khi không bù).
+- Không khoá dòng `Project` trong `Update`: chỉ Admin gia hạn (seed không cấp `Project.Update` cho Leader / Data / QA), chốt 2026-12-02.
+
+Lưu ý: "Thiếu trường" là không có dòng cấu hình nào. Dòng cấu hình đã xoá mềm của trường còn sống trong loại còn gắn (dữ liệu sửa tay) bị coi
+là thiếu, insert lại trùng khoá chính và `500`; mở lại nghiệm thu cũng vậy. Luồng thường không sinh ra dữ liệu này, đừng xoá mềm tay để thử.
+
+Đã kiểm 2026-12-02, API thật trên DB dev chung (`ZZTEST78*`, đã dọn): 18/18. Đó là 5 ca: ACCEPTING quá hạn → Chuyển Hết hạn → gia hạn (có
+trường mới, thứ tự import nối cuối không trùng, audit 1, Kiểm tra lưu ô mới, `field-values` không `311`); `DOING` sửa ngày (không bù,
+`AddedFieldCount` 0); `EXPIRED` sửa vẫn quá hạn (không bù, đòi `DOING` → `342`); gia hạn kèm gỡ metadata (chỉ bù loại còn giữ); `EXPIRED`
+đủ trường (0).
 
 ## Gửi mail và chống trùng
 
@@ -112,6 +138,16 @@ script (tìm chữ trong thân mail mã hoá base64); thân mail giải mã ra �
   `PUT project/{id}` về `DOING` + `EndedAt` mới → import hết `323`. `GET project/{id}` vẫn chạy sau khi thêm route `deadline`.
 - `notificationType = 3` → `400`; `fromDate > toDate` → `400`; `viewer` → `403`; không token → `401`.
 - Theo yêu cầu người dùng, gửi thật qua Gmail một mail "sắp hết hạn" và một mail "đã hết hạn" tới 2 tài khoản admin.
+- Task 78.3 (2026-12-02): kiểm `FindRecurring` với Hangfire thật trên LocalDB riêng (job cố ý lỗi, đã drop DB), 8/8. Các ca:
+  - chưa chạy;
+  - thành công;
+  - lỗi hệ thống đang thử lại → `Scheduled` + `retryCount` 1 + lý do `null`;
+  - lỗi nghiệp vụ đang thử lại → có lý do;
+  - hết lượt nghiệp vụ / hệ thống → `Failed` có / không lý do;
+  - thử lại thành công;
+  - recurring không có.
+
+  Không ép được job thật lỗi trên DB chung: server Hangfire của đồng đội (code cũ) cũng nhận job ở queue `default`, và spec gợi ý đổi tên bảng `core.AuditLog` thì ảnh hưởng mọi người.
 
 ## Giới hạn
 

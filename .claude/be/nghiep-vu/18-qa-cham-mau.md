@@ -28,8 +28,8 @@ hiện chỉ Admin có `ProjectConfig.Update`; gán quyền này cho Leader thì
   nội dung "Đặt chế độ {mode} cho {userName} ở dự án {project}".
 - `GET reviewer-mode` sắp theo `userName`; `modifiedDate` = lần đặt gần nhất (chưa sửa lần nào thì là ngày tạo). User đã mất role QA
   vẫn hiện, không lọc lại.
-- Lưu ý: `SAMPLE` tạm chặn: `PUT reviewer-mode` với `mode = SAMPLE` → `349`, kiểm ngay đầu `QaAssignmentService.UpdateReviewerMode` (trước tìm dự án,
-  không ghi DB, không audit) tới khi làm 18C. Chưa chặn ở `QaReviewerMode` và vẫn giữ `MODE_SAMPLE` / `MODES`: mở lại chỉ cần xoá một dòng ở service (Task 61).
+- Lưu ý: `SAMPLE` tạm chặn: `PUT reviewer-mode` với `mode = SAMPLE` → `349`, kiểm ngay đầu `QaAssignmentService.UpdateReviewerMode` bằng `QaAssignmentDomainService.EnsureReviewerModeSupported` (trước tìm dự án,
+  không ghi DB, không audit) tới khi làm 18C. Chưa chặn ở `QaReviewerMode` và vẫn giữ `MODE_SAMPLE` / `MODES`: mở lại chỉ cần xoá dòng gọi ở service (Task 61).
   DB dev 2026-11-26 không có dòng `SAMPLE` nào. Dòng `SAMPLE` đã có (nếu có) phải tự đặt lại `FULL` bằng chính API này.
 - Đổi chế độ chỉ áp cho phiếu giao **sau** đó: phiếu chụp chế độ lúc giao (18C). Task 11 thêm QA vào dự án **không** đặt chế độ.
 

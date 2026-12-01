@@ -173,8 +173,8 @@ Lưu ý: Hai Admin bấm "Bắt đầu" cùng lúc: bấm tay không khoá như 
 Lưu ý: QA chế độ `SAMPLE` không QA hết văn bản nên dự án không tự vào nghiệm thu, phải Admin force — Task 18D quyết định lại "đủ điều kiện".
 
 Lưu ý: Khoá dòng dự án làm các lần QA đạt trên cùng dự án `DOING` xếp hàng ở bước cuối (khoá giữ tới commit, ngắn).
-Từ Task 28 khoá này **cũng chạy ở mỗi lần Check** của dự án không QA đang `DOING`. Thứ tự khoá ở `Check`: cặp dự án +
-loại văn bản (`AssignCheckedToQaAsync`, chỉ khi có QA phụ trách) rồi mới dự án; `Delete` cũng cặp (`LockImportAsync`) rồi dự án; `ReviewQa`
-nhánh Đạt chỉ khoá dự án — không ngược chiều.
+Từ Task 28 khoá này **cũng chạy ở mỗi lần Check** của dự án không QA đang `DOING`. Thứ tự khoá chung cặp dự án + loại văn bản → văn bản → dự án: `Check` / `ReviewQa` khoá cặp ở mọi dự án (Task 77.11), `Delete`
+và import (Task 77.5) cặp rồi dự án. `Bắt đầu` / `Hoàn tất` / `Mở lại` / `Hết hạn` nghiệm thu và `ProjectDeadlineJob` chỉ khoá dự án, mở
+transaction rồi mới đọc trạng thái (Task 77.6): import đang chạy thì nút chờ import commit rồi mới đếm, không ngược chiều.
 
 > **Tiếp:** [23-chia-phieu.md](23-chia-phieu.md) — cây Hộp → Hồ sơ, giao phiếu nhập liệu, QA phụ trách nút + đợt QA, phiếu của tôi.

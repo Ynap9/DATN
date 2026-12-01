@@ -10,7 +10,7 @@
 | Việc | Chi tiết |
 |---|---|
 | Tham số | `ExportSubmissionDto.IncludeProfileSummary` (`?includeProfileSummary=`), mặc định `false` = hành vi cũ, file không đổi. Dùng ở `POST export-excel/job` và `POST export-sheet/job` |
-| Hàm gộp | `SubmissionProfileSummaryDomainService.BuildProfileSummary(fieldNames, submissions)` (static thuần, không DB / Google), hằng ở `ProfileSummaryConst` |
+| Hàm gộp | `SubmissionDomainService.BuildProfileSummary(fieldNames, submissions)` (static thuần, không DB / Google), hằng ở `ProfileSummaryConst` |
 | Dữ liệu vào | `ISubmissionQuery.FindProfileSummarySource(filter)`: cùng bộ lọc `ApplyFilter` với `FindExportTable` (đúng tập văn bản đang xuất, không lấy thêm) nhưng đọc **mọi trường** của cặp dự án + loại văn bản, không phụ thuộc `columns` đã chọn |
 
 ## Luật gộp

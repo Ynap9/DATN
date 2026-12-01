@@ -59,23 +59,23 @@ Body chung (`ImportSubmissionDto`): `projectId`, `documentTypeId`, `fileColumnIm
 | Kiểu | Đọc sheet | Làm gì | Audit |
 |---|---|---|---|
 | Append | `url` + `sheetName` trong body | Tạo hồ sơ có khoá **chưa** có + `SubmissionData` cho **mọi** trường đã map (ô rỗng vẫn tạo, để blank điền sau). Hồ sơ đã có: bỏ qua | `Import thêm mới hồ sơ từ Google Sheet`, `Create` |
-| Blank | Như append | Hồ sơ **đã có**, ô sheet khác rỗng: data đang rỗng thì điền (`FillIfBlank`); chưa có data cho trường đó thì thêm. Không tạo hồ sơ, không ghi đè ô có dữ liệu; điền cả hồ sơ đã kiểm tra | `Import bổ sung dữ liệu trống từ Google Sheet`, `Update` |
-| Overwrite | `url` + `sheetName` trong body | Cột đã ghép của trường `documentFieldId` (`columnImport` phải khớp header cột ấy, tên cột trùng vẫn đọc đúng cột) ghi đè trường đó của hồ sơ đã có. Ô rỗng: bỏ qua (không xoá). Giá trị giống cũ: không tính. Hồ sơ `CHECKED` bị bỏ qua khi `overwriteChecked = false`; hồ sơ trả lại (`RETURNED`) vẫn bị ghi đè | `Import ghi đè trường dữ liệu từ Google Sheet`, `Update`, `OldData` / `NewData` = danh sách `SubmissionId, FileName, DocumentFieldId, Data` |
+| Blank | Như append | Hồ sơ **đã có**, ô sheet khác rỗng: data đang rỗng thì điền (`FillIfBlank`); chưa có data cho trường đó thì thêm. Không tạo hồ sơ, không ghi đè ô có dữ liệu; điền cả hồ sơ đã kiểm tra; dự án có QA: hồ sơ đã QA đạt bị điền ô thì về Chờ QA ([30](30-import-ghep-truong.md#văn-bản-đã-qa-bị-import-đổi-ô-task-77)) | `Import bổ sung dữ liệu trống từ Google Sheet`, `Update` |
+| Overwrite | `url` + `sheetName` trong body | Cột đã ghép của trường `documentFieldId` (`columnImport` phải khớp header cột ấy, tên cột trùng vẫn đọc đúng cột) ghi đè trường đó của hồ sơ đã có. Ô rỗng: bỏ qua (không xoá). Giá trị giống cũ: không tính. Hồ sơ `CHECKED` bị bỏ qua khi `overwriteChecked = false`; hồ sơ trả lại (`RETURNED`) vẫn bị ghi đè; hồ sơ đã QA đạt bị đổi ô thì về Chờ QA như Bổ sung | `Import ghi đè trường dữ liệu từ Google Sheet`, `Update`, `OldData` / `NewData` = danh sách `SubmissionId, FileName, DocumentFieldId, Data` |
 
 Append tạo hồ sơ với `Name = FileName`, `StatusCheck = 0`, **một** link gán cho cả `FileUrlS3Object`, `FileUrlGoogleDrive`,
 `FileUrlGstore` (hiện link là S3/MinIO; Google Drive / Gstore làm sau). Có `pageCountColumn` thì hồ sơ mới nhận `PageCount` từ ô đó ([30](30-import-ghep-truong.md#số-trang-khi-import-thêm-mới)).
 
 Kết quả verify: append `{ totalDataFields (ô có giá trị sẽ thêm), totalAppendRowCount (hồ sơ sẽ tạo), totalFieldCount (trường đã map),
-totalSubmission (hồ sơ đang có), totalSubmissionGoogleSheet (số khoá trên sheet), totalPageCount (hồ sơ mới có số trang) }`; blank `{ totalBlankCount, totalFieldCount }`;
-overwrite `{ totalOverWriteCount, totalSkippedChecked }`. Kết quả import: `{ message, totalDataFields }` (server không đo thời gian; muốn đo thì đo từ phía client).
+totalSubmission (hồ sơ đang có), totalSubmissionGoogleSheet (số khoá trên sheet), totalPageCount (hồ sơ mới có số trang), fileNameOnlyMatchCount (dòng sẽ tạo mới nhưng trùng tên file hồ sơ đã có) }`; blank `{ totalBlankCount, totalFieldCount, reQaCount, unmatchedRowCount, sheetRowCount }`;
+overwrite `{ totalOverWriteCount, totalSkippedChecked, reQaCount, unmatchedRowCount, sheetRowCount }` (Task 77). Kết quả import: `{ message, totalDataFields, reQaCount }` (blank / overwrite nối ", n hồ sơ về Chờ QA" vào `message`; server không đo thời gian; muốn đo thì đo từ phía client).
 
 ## Ghi dữ liệu — một transaction
 
 1. Ngoài transaction: kiểm như bảng trên; đọc sheet rồi đọc cấu hình ghép (`ResolveImportMappingAsync`).
 2. Mở transaction → khoá dòng `ProjectDocumentType (ProjectId, DocumentTypeId)` bằng `UPDLOCK, HOLDLOCK`, chờ tối đa 5 giây
-   (`SubmissionConst.IMPORT_LOCK_TIMEOUT_MILLISECONDS`); hết giờ → `310`. Import khác dự án / loại văn bản không chặn nhau.
+   (`SubmissionConst.IMPORT_LOCK_TIMEOUT_MILLISECONDS`); hết giờ → `310`. Rồi khoá dòng `Project` và đọc lại trạng thái (Task 77.5): dự án vừa sang nghiệm thu / hết hạn → `341` / `313` / `323`.
 3. Đọc lại hồ sơ / dữ liệu **và cấu hình ghép sau khi khoá** (Task 67, không đọc lại sheet) → dựng kế hoạch (sheet ≥ 5.000 dòng thì chạy song song, kết quả giống tuần tự).
-4. Có thay đổi: bulk insert / update (`EFCore.BulkExtensions`, lô 100.000) + audit → `SaveChanges` → commit. Không có gì: commit
+4. Có thay đổi: bulk insert / update (`EFCore.BulkExtensions`, lô 100.000), hồ sơ đã QA bị đổi ô về Chờ QA + vào đợt QA (blank / overwrite, Task 77) + audit → `SaveChanges` → commit. Không có gì: commit
    rỗng, **không** ghi audit. Lỗi bất kỳ → rollback toàn bộ. Vi phạm unique index (import song song lọt khoá) → `310`.
 
 ## Hiệu năng — sheet 20.000 dòng × 30 trường (600.000 dữ liệu)
@@ -120,7 +120,7 @@ Luồng FE: tải file → chọn **một** kiểu + sheet + cột → chạy th
 - Giới hạn → `343`: chỉ `.xlsx` mở được bằng ClosedXML, ≤ 20 MB, ≤ 100.000 dòng dữ liệu (đếm cả dòng trống giữa). `RequestSizeLimit` = 25 MB để
   file hơi quá cỡ vẫn vào tới service nhận `343`, không phải HTTP 413.
 - Ô đọc bằng `GetFormattedString`: ngày, số, kết quả công thức đúng như hiển thị; dòng trống giữa vẫn giữ nên `IndexGoogleSheet` đúng dòng thật. Dự án **chưa gắn Google Sheet** vẫn import Excel được.
-- Job (queue `import`, 1 worker vì import khoá theo cặp dự án + loại văn bản) chạy lại toàn bộ kiểm tra — dự án có thể vừa sang `DONE` /
+- Job (queue `import`, 1 worker vì import khoá theo cặp dự án + loại văn bản) chạy lại toàn bộ kiểm tra (gồm `337` theo `userId` của job, Task 77.10) — dự án có thể vừa sang `DONE` /
   `ACCEPTING`, người khác vừa import — rồi dựng kế hoạch trong transaction có `LockImportAsync`. `importedBy` và audit là người tải (`userId`
   truyền vào job, không có HttpContext); nội dung audit thêm "từ file Excel {tên file}, sheet {sheet}".
 - **Không retry với mọi lỗi**: lỗi dữ liệu thử lại vẫn sai, lỗi hạ tầng tự retry dễ ghi 2 lần. Lỗi nghiệp vụ trả đúng câu của mã, lỗi khác →

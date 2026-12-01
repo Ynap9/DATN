@@ -76,7 +76,7 @@ Task 62 (2026-11-27): số trang chỉ lấy từ cột "Số trang" trong sheet
 
 - `pageCountColumn` (tuỳ chọn) chỉ ở **append**, cả Google lẫn Excel. Rỗng = hồ sơ mới `PageCount = null`. Tên cột nhập mà sheet không có → `307`; blank / overwrite gửi lên thì BE bỏ qua (không đọc, không `307`).
 - Đọc ô (`SubmissionImportColumns.GetPageCount`): chỉ nhận toàn chữ số hoặc dấu nghìn đúng nhóm 3 chữ số (`1.234`, `1,234`); `12,5` / `12.5` là số lẻ nên sai. Kết quả phải từ 1 đến `PAGE_COUNT_MAX` (100000). Ô trống hoặc sai → `null`, hồ sơ vẫn tạo, **không** báo lỗi.
-- Hồ sơ đã có (trùng khoá) bị bỏ qua như cũ nên không đổi số trang. Verify trả thêm `totalPageCount` (0 khi không ghép cột); message import nối ", Có số trang: N văn bản" khi N > 0; audit append thêm `PageCountCount`.
+- Hồ sơ đã có (trùng khoá) bị bỏ qua như cũ nên không đổi số trang. Verify trả thêm `totalPageCount` (0 khi không ghép cột); message import nối ", Có số trang: N văn bản" khi N > 0; audit append thêm `PageCountRowCount` (audit ghi trước 2026-12-02 dùng tên cũ `PageCountCount`).
 - Danh sách dự án có `totalPages` ([25](25-xoa-du-an-danh-sach-cap.md)). Để sau: xuất Excel / Google Sheet chưa có cột Số trang; Task 22B (OCR) và màn tải PDF sẽ ghi số trang thật qua `SetPageCount`.
 - Đã kiểm 2026-11-27, API thật trên DB dev (`ZZTEST62`, Sheet qua API dự án, đã dọn): 13/13 đạt. 14 dòng mẫu (`1234`, `1.234`, `1,234`, `5`, `100000` nhận; `abc`, `0`, `-3`, `12,5`, `12,5 trang`, `100001`, `12.5`, `null`, ô trống → null); tên cột sai `307`; import lại với số khác giữ số cũ; blank / overwrite không đổi; `totalPages` Admin 103.707, Data chỉ văn bản được giao, xoá mềm không cộng; 5.000 dòng import 7,5 s (có cột) / 7,6 s (không cột), verify 2,2–3,1 s mỗi kiểu. Chưa kiểm import Excel (MinIO đầy, `209`) và 100.000 dòng (đo 5.000 để khỏi ghi nặng DB dùng chung).
 
@@ -92,6 +92,38 @@ Task 62 (2026-11-27): số trang chỉ lấy từ cột "Số trang" trong sheet
 
 Giữ khác chủ đích: Hộp / Hồ sơ / Link (khi bổ sung) không bắt buộc; có thêm nguồn Excel.
 
+## Văn bản đã QA bị import đổi ô (Task 77)
+
+Sự cố 30/11: import Bổ sung / Ghi đè đổi dữ liệu văn bản QA đạt mà văn bản vẫn đạt, dự án nghiệm thu được với dữ liệu chưa ai QA.
+
+| Case | Luật |
+|---|---|
+| 77.1 | Blank / Overwrite: văn bản `CHECKED` + QA đạt có ít nhất một ô **thực sự đổi** (Bổ sung: điền ô trống; Ghi đè: ô khác cũ sau `NormalizeImportValue`), dự án có QA, `DOING` (import chỉ chạy khi `DOING`) → `Submission.ResetQaAfterImport`: `StatusQa = 0`, xoá `QaReason`, giữ `CHECKED`. Văn bản QA không đạt (đã `RETURNED`), chưa kiểm, dự án không QA: giữ nguyên |
+| 77.2 | Văn bản vừa về Chờ QA vào đợt QA của QA phụ trách theo lô: `SubmissionAssignmentService.AssignReimportedToQaAsync` + `AssignmentDomainService.ResolveQaOwnersForCheckedAsync` (cùng luật `ResolveQaOwnerForCheckedAsync`, mỗi QA một lần `AddDocuments`, một lần `AddHoldersAsync`). Văn bản còn người giữ QA hoặc không có QA phụ trách: ở lại Chờ QA, không lỗi |
+| 77.3 | Không ghi `SubmissionLog` (đó là nguồn "người kiểm gần nhất", năng suất, tiền công Data, đếm đã kiểm của phiếu); dialog Lịch sử không hiện lượt import. Audit import thêm `ReQaCount`, `ChangedCheckedTotal`, `ChangedChecked [{ Id, FileName, ChangedCount, OldStatusQa }]` (500 phần tử đầu); audit Ghi đè bọc `{ Changes, ... }` |
+| 77.4 | Kết quả import và chạy thử blank / overwrite có `reQaCount`; `message` nối ", n hồ sơ về Chờ QA" (job Excel chỉ trả chuỗi nên FE không đọc riêng) |
+| 77.5 | `ImportInTransactionAsync`: sau khoá cặp, khoá dòng `Project` và đọc lại trạng thái (`EnsureImportableProjectLockedAsync`, áp cả Google và job Excel) |
+| 77.6 | `Start` / `Finish` / `Reopen` / `ExpireAcceptance` và `ProjectDeadlineJob` mở transaction, khoá dòng `Project` rồi mới đọc / đổi trạng thái; chỉ khoá dự án |
+| 77.7 | Chạy thử Thêm mới: `fileNameOnlyMatchCount` = dòng sẽ tạo mới nhưng trùng tên file (trim, không phân biệt hoa thường) với hồ sơ đã có ở khác Hộp / Hồ sơ. FE banner vàng, không chặn |
+| 77.8 | Chạy thử Bổ sung / Ghi đè: `unmatchedRowCount` (dòng có tên file không khớp khoá nào) + `sheetRowCount` (dòng có tên file). FE: dòng xám; bằng `sheetRowCount` thì banner vàng "kiểm lại Cột Hồ sơ / Cột Hộp" |
+| 77.9 | `SubmissionData.ChangeData` và `BuildCheckPlan` dùng `NormalizeImportValue` thay `Trim()` (xem [12](12-ho-so-kiem-tra.md)) |
+| 77.10 | `ImportExcel{Append,Blank,Overwrite}FromJob` gọi `EnsureAdminOrProjectLeaderAsync(projectId, userId)` đầu hàm: người bấm bị gỡ trước khi job chạy → job lỗi `337`, không ghi |
+| 77.11 | `LockPairBeforeSubmissionAsync` khoá cặp mọi dự án: Check của dự án không QA xếp hàng với import, ô vừa lưu không bị ghi đè (thứ tự khoá ở [22](22-nghiem-thu-du-an.md)) |
+
+Bẫy: `Project` đã được nạp vào context lúc đọc sheet, nên `FindByIdAsync` sau khoá trả bản cũ. Sau `LockAsync` phải đọc bằng `FindByIdAsNoTrackingAsync`
+(import) hoặc `ReloadAsync` (job hạn); đừng "gọn lại" thành `FindByIdAsync` — dự án vừa sang nghiệm thu vẫn bị ghi.
+
+Lưu ý: Hệ quả chấp nhận của 77.11: các lượt Check cùng cặp chạy lần lượt như dự án có QA (transaction ngắn); import đang chạy thì Check chờ tối đa 5 giây rồi `812`,
+còn import chờ khoá cặp quá 5 giây thì `310`. Import 5.000 dòng qua tunnel mất khoảng 10 giây nên Check giữa chừng có thể nhận `812`.
+
+SQL dọn dữ liệu cũ (ô chỉ có khoảng trắng / U+200B / U+FEFF đã lưu trước 77.9) — **PM chạy tay khi merge**, đếm trước bằng `SELECT COUNT(*)`:
+
+```sql
+UPDATE construction.SubmissionData SET Data = N''
+WHERE Deleted = 0 AND Data <> N''
+  AND REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(Data, NCHAR(8203), N''), NCHAR(65279), N''), NCHAR(160), N''), NCHAR(9), N''), NCHAR(10), N''), NCHAR(13), N''), N' ', N'') = N'';
+```
+
 ## Đã kiểm thực tế
 
 Ngày 2026-11-27, gọi API thật trên DB dev (`ZZTEST63A`, 5 dự án + 2 user Leader / Data, Sheet tạo qua API dự án; file Sheet đã xoá khỏi Drive, dữ liệu đã dọn) — **39/39 đạt** (Google Sheet):
@@ -104,6 +136,15 @@ Task 67, 2026-11-27, API thật trên DB dev (`ZZTEST67`, Sheet qua API dự án
 đếm đúng 4 ô, DB lưu `null` / `undefined` / `NULL` nguyên văn; `a<U+200B>b` giữ nguyên; tên file `null` tạo văn bản, tên file chỉ U+200B bỏ dòng; blank = 3, overwrite = 1, số chạy thử bằng số ghi ở cả 3 kiểu;
 sheet có 2 cột "Ghi chu" (F, H): ghi đè trường B đọc cột H, trường A đọc cột F; `columnImport` khác cột đã ghép / trống → `307` đúng câu, DB không đổi; giữ khoá bằng phiên SQL, đổi cột ghép của 1 trường
 rồi nhả khoá → import chờ 8 giây và dùng ghép mới, lưu ghép khi cặp đang bị giữ khoá thì chờ (4,9 giây) rồi lưu; Sheet của dự án khác `202`, Sheet của chính dự án vẫn được.
+
+Task 77, 2026-12-01, API thật trên DB dev (`ZZTEST77`, Google Sheet qua API dự án, đã dọn, file Sheet đã bỏ vào thùng rác Drive) — **25/25 đạt**: Bổ sung dự án QA (d1, d2 QA đạt có ô trống
+được điền → Chờ QA, vào 1 đợt QA mới `DocumentCount = 2`, d3 giữ đạt, d4 trả lại và d5 chưa kiểm không đổi, `SubmissionLog` không thêm, audit đủ), Ghi đè tick "cả văn bản đã kiểm" (chỉ văn bản có ô khác cũ),
+dự án không QA `reQaCount = 0`, chạy thử khớp số thật, `fileNameOnlyMatchCount` / `unmatchedRowCount` / `sheetRowCount`, Nhập liệu U+200B → rỗng; import 5.000 dòng (11 giây) đang chạy thì
+Bắt đầu nghiệm thu chờ 11 giây rồi đếm đủ 5.000 hồ sơ, import sau đó `341`; 5 lượt import + Check + chấm QA song song (dự án QA) và import + Check (không QA) không `1205` / `500` / `423`
+(chỉ `812` / `310` do chờ khoá), văn bản cuối vẫn tự vào nghiệm thu; Check giữa lúc import Bổ sung 5.000 dòng chờ 9 giây rồi lưu, ô 'USER' không bị ghi đè.
+
+Lưu ý: **Chưa kiểm sống:** `337` ở job Excel (77.10: MinIO dùng chung đầy ổ, và queue `import` dùng chung với máy đồng đội nên job có thể bị server khác nhận), mới đọc code.
+Lưu ý: Test tự viết phải xoá **cả cột** `A:Z` của tab trước khi ghi lại sheet; xoá theo dải dòng cũ để sót hàng của lần ghi 5.000 dòng trước, import ra thêm hàng nghìn văn bản lạ.
 
 Lưu ý: **Chưa kiểm:** import Excel (MinIO dùng chung đầy ổ, `209`; Excel dùng chung `Load*SheetAsync` / `ResolveImportMappingAsync` nên cùng luật), thiếu quyền Leader dự án khác (`337`).
 Lưu ý: Chạy thử Excel / Google bằng body cũ (thiếu `startColumn`) vẫn đúng vì mặc định 1; `PUT field-mapping` không gửi `headers` bị `400` "Sheet chỉ có 0 cột".

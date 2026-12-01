@@ -135,7 +135,8 @@ nên lúc hai trường đổi chỗ sẽ trùng tạm thời và báo lỗi. Gh
   ở **mọi dự án**; tạo (một / nhanh, Task 42 bước 0) thêm dòng cho mọi dự án chưa xoá đang gắn loại văn bản (cột sheet của từng dự án sửa riêng ở wizard import, [30](30-import-ghep-truong.md)) — `FieldImport` của trường, thứ tự import nối sau
   số lớn nhất của cặp kể cả dòng đã xoá mềm (`ProjectDocumentType.AppendDocumentFields`). Trước đó trường thêm sau không vào dự án cũ: không thành cột, kiểm tra
   và `field-values` trả `311`. Tạo trường phải `SaveChanges` một lần trước để có `Id` rồi mới thêm cấu hình. Chỉ dự án `DOING` / `EXPIRED` nhận dòng mới
-  (`ProjectConst.NEW_FIELD_STATUSES`, Task 74.7): dự án `ACCEPTING` / `DONE` đã chốt nên bỏ qua; mở lại nghiệm thu thì bổ sung trường còn thiếu ([22](22-nghiem-thu-du-an.md)).
+  (`ProjectConst.NEW_FIELD_STATUSES`, Task 74.7): dự án `ACCEPTING` / `DONE` đã chốt nên bỏ qua. Trường còn thiếu được bổ sung (`AddMissingDocumentFieldsAsync`, nối cuối thứ tự import) ở
+  hai lúc: mở lại nghiệm thu ([22](22-nghiem-thu-du-an.md)) và gia hạn dự án Hết hạn về Đang triển khai sau khi Chuyển Hết hạn (Task 78.1, [15](15-han-du-an.md)).
 
 ## Đã kiểm thực tế
 
