@@ -1,16 +1,16 @@
 <div class="flex flex-wrap items-start gap-[18px]">
     <!-- Trái: đích xuất + lọc + cột thêm -->
     <div class="flex min-w-0 flex-[999_1_560px] flex-col rounded-[14px] border border-[var(--app-line)] bg-white shadow-sm">
-        <div class="border-b border-[#eef1ef] px-6 py-4 text-base font-bold">Xuất ra</div>
+        <div class="border-b border-[var(--app-line)] px-6 py-4 text-base font-bold">Xuất ra</div>
         <div class="flex flex-col gap-4 px-6 py-5">
             <div class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3.5">
                 @for (option of targetOptions; track option.value) {
                     @let selected = target === option.value;
                     <button type="button" [attr.aria-pressed]="selected" class="flex cursor-pointer items-start gap-3 rounded-xl px-4 py-3.5 text-left"
-                        [class]="selected ? 'border-[1.5px] border-[var(--app-accent)] bg-[#f3faf7]' : 'border border-[var(--app-line-strong)] bg-white'"
+                        [class]="selected ? 'border-[1.5px] border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border border-[var(--app-line-strong)] bg-white'"
                         (click)="selectTarget(option.value)">
                         <span class="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px]"
-                            [class]="selected ? 'bg-[var(--app-accent)] text-white' : 'bg-[#eef1ef] text-[#3f4b47]'">
+                            [class]="selected ? 'bg-[var(--app-accent)] text-white' : 'bg-[var(--app-bg)] text-[var(--app-muted)]'">
                             <i [class]="option.icon"></i>
                         </span>
                         <span class="flex flex-col">
@@ -45,7 +45,7 @@
             }
         </div>
 
-        <div class="border-y border-[#eef1ef] px-6 py-4 text-base font-bold">Văn bản cần xuất</div>
+        <div class="border-y border-[var(--app-line)] px-6 py-4 text-base font-bold">Văn bản cần xuất</div>
         <div class="grid grid-cols-1 gap-3.5 px-6 py-5 sm:grid-cols-3">
             <sh-select label="Trạng thái kiểm" [options]="checkStatusOptions" optionLabel="label" optionValue="value" placeholder="Tất cả"
                 [showClear]="true" [ngModel]="statusCheck" (ngModelChange)="onStatusCheckChange($event)" />
@@ -59,7 +59,7 @@
             </div>
         </div>
 
-        <div class="flex flex-col border-t border-[#eef1ef] px-6 py-4">
+        <div class="flex flex-col border-t border-[var(--app-line)] px-6 py-4">
             <div class="flex items-center gap-2">
                 <span class="text-base font-bold">Cột thêm</span>
                 <p-button [label]="isAllSelected ? 'Bỏ chọn hết' : 'Chọn hết'" [text]="true" size="small" (onClick)="toggleAll()" />
@@ -69,7 +69,7 @@
         <!-- Các nhóm chia đều một hàng khi đủ chỗ, không để nhóm lẻ rơi xuống hàng dưới một mình -->
         <div class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3 px-6 pb-[22px]">
             @for (group of columnGroups; track group.name) {
-                <div class="flex flex-col gap-2 rounded-[10px] border border-[#eef1ef] px-3.5 py-3">
+                <div class="flex flex-col gap-2 rounded-[10px] border border-[var(--app-line)] px-3.5 py-3">
                     <span class="text-[11px] font-bold tracking-[0.06em] text-[var(--app-muted)]">{{ group.name }}</span>
                     @for (column of group.columns; track column.value) {
                         <label class="flex cursor-pointer items-center gap-2 text-[13px]" [for]="'exportColumn-' + column.value">
@@ -82,7 +82,7 @@
             }
         </div>
 
-        <div class="flex flex-col gap-1 border-t border-[#eef1ef] px-6 py-4">
+        <div class="flex flex-col gap-1 border-t border-[var(--app-line)] px-6 py-4">
             <label class="flex cursor-pointer items-center gap-2 text-sm font-semibold" for="exportProfileSummary">
                 <p-checkbox inputId="exportProfileSummary" [binary]="true" [(ngModel)]="includeProfileSummary" />
                 Kèm bảng gộp theo hồ sơ
@@ -102,7 +102,7 @@
                 <span class="text-[13px] text-[var(--app-muted)]">4 cột gốc + các trường + {{ activeColumns.length }} cột thêm</span>
             </div>
             @if (target === targetKey.SHEET) {
-                <div class="flex flex-col gap-0.5 rounded-[10px] border border-[#eef1ef] px-3 py-2.5 text-[13px]">
+                <div class="flex flex-col gap-0.5 rounded-[10px] border border-[var(--app-line)] px-3 py-2.5 text-[13px]">
                     <span class="text-xs text-[var(--app-muted)]">Ghi vào</span>
                     <span class="font-semibold break-all">{{ sheetName || '—' }} · từ dòng {{ startRow }}</span>
                     @if (sheetUrl.trim()) {
@@ -118,10 +118,10 @@
         </div>
 
         <div class="overflow-hidden rounded-[14px] border border-[var(--app-line)] bg-white">
-            <div class="border-b border-[#eef1ef] px-[22px] py-3.5 text-sm font-bold">Đã xuất</div>
+            <div class="border-b border-[var(--app-line)] px-[22px] py-3.5 text-sm font-bold">Đã xuất</div>
             @for (job of jobs; track job.jobId) {
                 @let isSheet = job.target === targetKey.SHEET;
-                <div class="flex flex-col gap-1.5 border-t border-[#f1f3f2] px-[22px] py-3 first:border-t-0">
+                <div class="flex flex-col gap-1.5 border-t border-[var(--app-bg)] px-[22px] py-3 first:border-t-0">
                     <span class="flex items-start gap-2 text-[13px] font-semibold break-all">
                         <i class="mt-0.5 shrink-0" [class]="isSheet ? 'pi pi-table' : 'pi pi-file-excel'"></i>
                         {{ isSheet ? job.sheetName + ' · từ dòng ' + job.startRow : job.fileName }}
@@ -129,7 +129,7 @@
                     <span class="flex flex-wrap items-center gap-2 text-xs text-[var(--app-muted)]">
                         {{ isSheet ? 'Google Sheet · ' + formatNumber(job.total ?? 0) + ' văn bản' : 'File Excel' }}
                         @if (job.includeProfileSummary) {
-                            <span class="rounded-full bg-[#eef1ef] px-2 py-0.5 text-[11px] font-semibold text-[#3f4b47]">Kèm gom hồ sơ</span>
+                            <span class="rounded-full bg-[var(--app-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--app-muted)]">Kèm gom hồ sơ</span>
                         }
                     </span>
                     <div class="flex items-center justify-between">

@@ -115,6 +115,10 @@ export interface IVerifyView {
     main: IVerifyMetric;
     subs: IVerifyMetric[];
     actionLabel: string;
+    // Cảnh báo vàng (không chặn): văn bản đã QA về Chờ QA, quên Cột Hồ sơ / Cột Hộp (77.4, 77.7, 77.8)
+    warnings: string[];
+    // Dòng xám phụ (77.8)
+    notes: string[];
     // Trường kiểu danh mục có ô ngoài danh mục: chỉ báo, vẫn cho import (75.12)
     outOfEnum: IOutOfEnumField[];
 }
@@ -123,6 +127,19 @@ export const IMPORT_JOB_RUNNING_MESSAGE: Record<ImportSource, string> = {
     [IMPORT_SOURCE.SHEET]: 'Đang import, có thể mất tới 1 phút. Đừng đóng trang.',
     [IMPORT_SOURCE.EXCEL]: 'Đã đưa vào hàng chờ chạy nền, đang import… Có thể rời trang, kết quả vẫn được ghi.',
 };
+
+function buildReQaWarning(reQaCount: number) {
+    return reQaCount > 0 ? [`${formatNumber(reQaCount)} văn bản đã QA sẽ về Chờ QA vì đổi dữ liệu.`] : [];
+}
+
+// Bổ sung / Ghi đè: dòng sheet không khớp văn bản nào; không khớp hết thì nâng thành cảnh báo vàng (77.8)
+function buildUnmatchedView(unmatchedRowCount: number, sheetRowCount: number) {
+    const text = `${formatNumber(unmatchedRowCount)} dòng trên sheet không khớp văn bản nào (khoá Tên file + Hồ sơ + Hộp)`;
+    if (unmatchedRowCount === 0) return { warnings: [], notes: [] };
+    if (unmatchedRowCount < sheetRowCount) return { warnings: [], notes: [`${text}.`] };
+
+    return { warnings: [`${text} — kiểm lại Cột Hồ sơ / Cột Hộp ở bước 3.`], notes: [] };
+}
 
 export function getVerifyView(kind: ImportKind, result: IVerifyImportResult, hasPageCountColumn: boolean): IVerifyView {
     if (kind === IMPORT_KIND.APPEND) {
@@ -137,23 +154,36 @@ export function getVerifyView(kind: ImportKind, result: IVerifyImportResult, has
                 ...(hasPageCountColumn ? [{ label: 'Văn bản có số trang', value: append.totalPageCount }] : []),
             ],
             actionLabel: `Import ${formatNumber(append.totalAppendRowCount)} văn bản`,
+            warnings:
+                append.fileNameOnlyMatchCount > 0
+                    ? [
+                          `${formatNumber(append.fileNameOnlyMatchCount)} dòng trùng tên file với văn bản đã có nhưng khác Hộp / Hồ sơ — kiểm lại Cột Hồ sơ / Cột Hộp ở bước 3, nếu không sẽ tạo văn bản trùng.`,
+                      ]
+                    : [],
+            notes: [],
             outOfEnum: append.outOfEnum,
         };
     }
     if (kind === IMPORT_KIND.BLANK) {
         const blank = result as IVerifyImportBlank;
+        const unmatched = buildUnmatchedView(blank.unmatchedRowCount, blank.sheetRowCount);
         return {
             main: { label: 'Ô có dữ liệu sẽ điền vào chỗ trống', value: blank.totalBlankCount },
             subs: [{ label: 'Trường đã ghép', value: blank.totalFieldCount }],
             actionLabel: `Điền ${formatNumber(blank.totalBlankCount)} ô`,
+            warnings: [...buildReQaWarning(blank.reQaCount), ...unmatched.warnings],
+            notes: unmatched.notes,
             outOfEnum: blank.outOfEnum,
         };
     }
     const overwrite = result as IVerifyImportOverwrite;
+    const unmatched = buildUnmatchedView(overwrite.unmatchedRowCount, overwrite.sheetRowCount);
     return {
         main: { label: 'Ô có dữ liệu sẽ ghi đè', value: overwrite.totalOverWriteCount },
         subs: [{ label: 'Văn bản đã kiểm bị bỏ qua', value: overwrite.totalSkippedChecked }],
         actionLabel: `Ghi đè ${formatNumber(overwrite.totalOverWriteCount)} ô`,
+        warnings: [...buildReQaWarning(overwrite.reQaCount), ...unmatched.warnings],
+        notes: unmatched.notes,
         outOfEnum: overwrite.outOfEnum,
     };
 }

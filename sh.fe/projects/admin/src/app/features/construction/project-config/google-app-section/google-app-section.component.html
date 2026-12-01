@@ -63,7 +63,7 @@
     </form>
 
     @if (lastModifiedDate || canUpdate) {
-        <div class="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--app-line)] bg-[#fbfcfb] px-5 py-3">
+        <div class="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--app-line)] bg-[var(--app-bg)] px-5 py-3">
             @if (lastModifiedDate) {
                 <span class="flex-1 text-xs text-[var(--app-muted)]">Sửa lần cuối {{ lastModifiedDate | date: 'dd/MM/yyyy HH:mm' }}</span>
             }

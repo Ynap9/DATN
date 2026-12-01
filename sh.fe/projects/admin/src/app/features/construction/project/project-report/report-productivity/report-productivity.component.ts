@@ -25,6 +25,8 @@ import {
 
 // Một lần lấy đủ người để ghép chất lượng theo userId
 const QUALITY_PAGE_SIZE = 200;
+// Sắp theo số văn bản được chấm
+const ORDER_BY_REVIEW = 'review' as const;
 const DIALOG_PAGE_SIZES = [10, 25, 50];
 
 const PRODUCTIVITY_TAB = {
@@ -136,13 +138,13 @@ export class ReportProductivityComponent extends BaseComponent {
         const quality$ =
             this.isQaEnabled() && this.canViewQaStats()
                 ? this._submissionService
-                      .qaStatsEntryUsers({ ...filter, pageNumber: this.START_PAGE_NUMBER, pageSize: QUALITY_PAGE_SIZE, orderBy: 'review' }, true)
+                      .qaStatsEntryUsers({ ...filter, pageNumber: this.START_PAGE_NUMBER, pageSize: QUALITY_PAGE_SIZE, orderBy: ORDER_BY_REVIEW }, true)
                       .pipe(catchError(() => of(null)))
                 : of(null);
         return forkJoin([this._submissionService.findProgressUserStats(filter), quality$]).pipe(
             map(([progress, quality]) => ({
                 ...progress,
-                data: { stats: progress.data, quality: quality?.status === 1 ? this.toQualityMap(quality.data) : null },
+                data: { stats: progress.data, quality: quality && this.isResponseSucceed(quality, false) ? this.toQualityMap(quality.data) : null },
             })),
         );
     }

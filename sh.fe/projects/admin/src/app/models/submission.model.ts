@@ -438,16 +438,23 @@ export interface IVerifyImportAppend extends IVerifyImportBase {
     totalFieldCount: number;
     totalSubmission: number;
     totalSubmissionGoogleSheet: number;
+    fileNameOnlyMatchCount: number;
 }
 
 export interface IVerifyImportBlank extends IVerifyImportBase {
     totalBlankCount: number;
     totalFieldCount: number;
+    reQaCount: number;
+    unmatchedRowCount: number;
+    sheetRowCount: number;
 }
 
 export interface IVerifyImportOverwrite extends IVerifyImportBase {
     totalOverWriteCount: number;
     totalSkippedChecked: number;
+    reQaCount: number;
+    unmatchedRowCount: number;
+    sheetRowCount: number;
 }
 
 // Kết quả chạy thử theo kiểu import (khoá = IMPORT_KIND)
@@ -460,6 +467,7 @@ export interface IVerifyImportResultMap {
 export interface IImportSubmissionResult {
     message: string;
     totalDataFields: number;
+    reQaCount: number;
 }
 
 // status theo BACKGROUND_JOB_STATUS

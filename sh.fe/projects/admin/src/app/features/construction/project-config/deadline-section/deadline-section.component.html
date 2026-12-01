@@ -35,7 +35,7 @@
     </form>
 
     @if (canUpdate) {
-        <div class="flex justify-end gap-2 border-t border-[var(--app-line)] bg-[#fbfcfb] px-5 py-3">
+        <div class="flex justify-end gap-2 border-t border-[var(--app-line)] bg-[var(--app-bg)] px-5 py-3">
             <p-button label="Lưu" [loading]="saving" [disabled]="!hasChanges" (onClick)="save()" />
         </div>
     }

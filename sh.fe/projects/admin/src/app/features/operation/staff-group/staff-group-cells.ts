@@ -19,8 +19,8 @@ export const STAFF_GROUP_ACTIONS = {
 export const STAFF_GROUP_ROLES: string[] = [MEMBER_ROLE.DATA, MEMBER_ROLE.QA];
 
 // Chip lệch vai trò / vai trò lạ: vàng; nhóm rỗng: xám
-export const MISMATCH_ROLE_STYLE = 'bg-[#fdf3e3] text-[#8a5a12]';
-const EMPTY_ROLE_STYLE = 'bg-[#eef1ef] text-[#3f4b47]';
+export const MISMATCH_ROLE_STYLE = 'bg-[var(--app-amber-soft)] text-[var(--app-amber)]';
+const EMPTY_ROLE_STYLE = 'bg-[var(--app-bg)] text-[var(--app-muted)]';
 
 // role của BE: null = nhóm rỗng; có dấu phẩy = nhóm lệch
 export function getStaffGroupRoleChip(role: string | null) {

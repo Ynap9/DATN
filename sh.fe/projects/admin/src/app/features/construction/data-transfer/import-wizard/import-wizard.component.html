@@ -1,12 +1,12 @@
 <div class="flex flex-col rounded-[14px] border border-[var(--app-line)] bg-white shadow-sm">
-    <div class="flex items-center justify-between gap-3 border-b border-[#eef1ef] px-6 py-4">
+    <div class="flex items-center justify-between gap-3 border-b border-[var(--app-line)] px-6 py-4">
         <span class="text-base font-bold">{{ steps[step] }}</span>
         <span class="text-[13px] text-[var(--app-muted)]">Bước {{ step + 1 }} / {{ steps.length }}</span>
     </div>
 
     <div class="flex flex-col md:flex-row">
         <!-- Thanh bước chỉ để xem, không bấm nhảy bước; màn hẹp thì nằm trên -->
-        <nav aria-label="Các bước import" class="border-b border-[#eef1ef] bg-[#fbfcfb] p-6 md:w-[260px] md:flex-none md:rounded-bl-[14px] md:border-r md:border-b-0">
+        <nav aria-label="Các bước import" class="border-b border-[var(--app-line)] bg-[var(--app-bg)] p-6 md:w-[260px] md:flex-none md:rounded-bl-[14px] md:border-r md:border-b-0">
             <ol class="m-0 flex list-none flex-col p-0">
                 @for (title of steps; track title; let index = $index; let last = $last) {
                     <li class="flex gap-3.5">
@@ -39,7 +39,7 @@
                         <i class="pi pi-check text-xl"></i>
                     </span>
                     <span class="text-lg font-bold">Import xong</span>
-                    <span class="max-w-[480px] text-[13px] text-[#3f4b47]">{{ doneMessage }}</span>
+                    <span class="max-w-[480px] text-[13px] text-[var(--app-muted)]">{{ doneMessage }}</span>
                     <div class="mt-2 flex gap-2.5">
                         <p-button label="Import tiếp" severity="secondary" [outlined]="true" (onClick)="importMore()" />
                         <p-button label="Mở danh sách văn bản" (onClick)="openSubmissionList()" />
@@ -59,7 +59,7 @@
                     @case (stepKey.KIND) {
                         <app-import-kind-step [fieldRows]="fieldRows!" [headers]="sheetHeaders" [startColumn]="startColumn" [(kind)]="kind" [(mapping)]="mapping" />
                         @if (verifyError) {
-                            <div class="mt-4 max-h-60 overflow-auto rounded-md border border-[#f3c4c4] bg-[var(--app-red-soft)] p-3 text-[13px] whitespace-pre-line text-[var(--app-red)]">{{ verifyError }}</div>
+                            <div class="mt-4 max-h-60 overflow-auto rounded-md border border-[var(--app-red-line)] bg-[var(--app-red-soft)] p-3 text-[13px] whitespace-pre-line text-[var(--app-red)]">{{ verifyError }}</div>
                         }
                     }
                     @case (stepKey.VERIFY) {
@@ -73,7 +73,7 @@
     </div>
 
     @if (doneMessage === null) {
-        <div class="flex justify-end gap-2.5 border-t border-[#eef1ef] px-6 py-3.5">
+        <div class="flex justify-end gap-2.5 border-t border-[var(--app-line)] px-6 py-3.5">
             @if (step > stepKey.SOURCE) {
                 <p-button label="Quay lại" severity="secondary" [outlined]="true" [disabled]="isBusy" (onClick)="back()" />
             }

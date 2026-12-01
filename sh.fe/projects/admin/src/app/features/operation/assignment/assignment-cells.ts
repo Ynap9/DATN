@@ -81,7 +81,7 @@ export class AssignmentNameCellComponent {
     selector: 'app-assignment-status-cell',
     template: `
         <span class="rounded-full px-2.5 py-[3px] text-xs font-semibold"
-            [class]="row().isActive ? 'bg-[#e6f3ef] text-[#0b5e4e]' : 'bg-[#eef1ef] text-[#5d6b66]'">
+            [class]="row().isActive ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-700)]' : 'bg-[var(--app-bg)] text-[var(--app-muted)]'">
             {{ row().isActive ? 'Đang hoạt động' : 'Đã tắt' }}
         </span>
     `,
