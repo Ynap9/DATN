@@ -14,7 +14,8 @@ Tri thức dự án nằm trong `.claude/` (tiếng Việt), **không** suy ra l
 
 1. Phần backend `sh.be` ⇒ [`.claude/be/architecture/`](../../be/architecture/README.md): đọc `README.md` trước,
    rồi đúng file của tầng định sửa. Sửa code bất kỳ ⇒ đọc thêm
-   [`07-conventions.md`](../../be/architecture/07-conventions.md).
+   [`07-conventions.md`](../../be/architecture/07-conventions.md). Viết comment, khai hằng, tách hàm hoặc đụng base code (BE / FE) ⇒ đọc
+   [`quy-uoc-code-chung.md`](../../quy-uoc-code-chung.md).
 2. Thêm chức năng hoặc module ⇒ [`08-them-chuc-nang.md`](../../be/architecture/08-them-chuc-nang.md).
 3. Phần frontend `sh.fe` ⇒ [`.claude/fe/architecture/`](../../fe/architecture/README.md), quy ước ở
    [`05-conventions.md`](../../fe/architecture/05-conventions.md). Việc còn dở ở `.claude/fe/plans/` — đọc
@@ -47,7 +48,8 @@ Bốn thứ **phải hỏi**, không được tự quyết:
 - Đúng **một** việc `in_progress` mỗi lúc; đặt `in_progress` khi bắt đầu, đặt `completed` ngay khi xong.
 - Giữ danh sách đúng thực tế — thêm bước phát hiện giữa đường, xoá bước đã vô nghĩa.
 - Tick **khi làm xong từng việc**, không dồn tick một lượt ở cuối.
-- **Chỉ sửa chỗ cần thiết**: không tự ý đổi tên, dọn code, hay "tiện tay" refactor ngoài yêu cầu.
+- **Chỉ sửa chỗ cần thiết**: không tự ý đổi tên, dọn code, hay "tiện tay" refactor ngoài yêu cầu. Không sửa base code cho riêng
+  một màn, không đổi giao diện / form sẵn có; comment chỉ nói luật nghiệp vụ hoặc lý do kỹ thuật của đúng khối code.
 
 ## Pha 3 — Chốt công việc
 
@@ -86,3 +88,4 @@ Nhét vào prompt của agent yêu cầu chạy theo **đúng khuôn này**:
 3. Có task list hiện rõ, đúng một việc `in_progress`, tick khi xong từng việc?
 4. Build sạch, EF không có thay đổi ngoài ý muốn, tài liệu đã cập nhật cùng task?
 5. Gặp bẫy nào đã ghi `Lưu ý:` vào đúng tài liệu chưa?
+6. Comment mới không chứa số task / case, ngày chốt, lịch sử sửa, `TODO`? Sửa base thì đã build cả app và ghi tài liệu?

@@ -26,12 +26,9 @@
 
 ## Comment
 
-- Mặc định **không comment**: ý nghĩa đọc được từ tên class, method, biến. Không `TODO`, không comment thuật lại từng dòng.
-- **Được comment** ở task độ khó trung bình trở lên, đúng chỗ code không tự nói hết: luật nghiệp vụ nhiều nhánh, thuật toán,
-  thứ tự bước có lý do, đánh đổi transaction / hiệu năng. Ngắn (1–2 dòng), bám phần chủ chốt, mô tả **chính xác** khối code
-  ngay dưới làm gì và vì sao; không lặp lại tên hàm, không kể lịch sử sửa. Sửa code thì sửa comment cùng lúc.
-- Comment **đã có sẵn** trong code cũ thì giữ nguyên, không xoá, không sửa khi không liên quan yêu cầu.
-- **Bắt buộc** (2026-11-12): method trong `Implements/` và `Repositories/` có **một dòng `//`** ngay trên tóm tắt hàm làm gì, ngắn đủ ý; method mới / đang sửa.
+Theo [../../quy-uoc-code-chung.md](../../quy-uoc-code-chung.md): chỉ comment luật nghiệp vụ hoặc lý do kỹ thuật của đúng khối
+code; cấm số task / case, ngày chốt, lịch sử sửa, trỏ tài liệu, `TODO`; method `Implements/`, `Repositories/` có 1 dòng `//`.
+Sửa base code (`BaseService`, `BaseQuery`, `ApiResponse`, pipeline) theo mục Sửa base code của cùng file.
 
 ## Đặt tên, tách hàm
 
@@ -42,21 +39,7 @@
   (`isRandomPassword`, `hasRole`); danh sách dùng số nhiều (`roleIds`, `userRoles`).
 - Không viết tắt khó đoán (`usrRl`, `pmsKey`); chỉ giữ viết tắt phổ biến (`id`, `dto`, `ex`).
 - **Xét trước khi viết hàm mới**: đã có hàm làm việc này chưa, và theo bảng [Đặt đúng tầng](#đặt-đúng-tầng) nó thuộc đâu.
-- **Không xé nhỏ hàm**: một use case viết liền mạch trong một method để dev đọc một mạch; không tách bước thành hàm
-  private chỉ cho "gọn". Chỉ tách khi được gọi từ **≥ 2 nơi**, hoặc đó là luật nghiệp vụ thì đưa về entity /
-  `<Aggregate>DomainService`. Không đặt tên chung chung (`Handle`, `Process`, `Helper`, `Step1`). Áp cho **toàn bộ code**
-  BE và FE: sửa method nào thì gộp luôn hàm private chỉ một chỗ gọi mà method đó dùng — ngoại lệ của luật "chỉ sửa chỗ cần thiết".
-- **Kiểu tập hợp dùng thẳng kiểu cụ thể** nơi gọi đang truyền (`List<string>`, `List<Permission>`, `Dictionary<,>`, `string[]`), không
-  bọc `IEnumerable` / `IReadOnlyCollection` / `IReadOnlyList`. Chỉ dùng kiểu trừu tượng khi các nơi gọi truyền kiểu **không nhất quán**
-  hoặc nguồn vốn đã là kiểu đó (`SheetTable.Rows`, `PluginConst.DEFAULT_SUPPORTED_VERSIONS`). Đã áp cho mọi `*DomainService`; code cũ sửa dần.
-
-- **Hằng đặt ở `sh.be.shared/Constants/`**, không khai `private const` / `private static readonly` giá trị cố định trong service, query,
-  repository, external, controller — kể cả chữ hiển thị (tên trạng thái, tiêu đề cột Excel) và SQL viết tay. Đặt vào Const của
-  module (`SubmissionConst`, `PackageBuildConst`…) hoặc Const chung (`SqlServerConst`, `HttpConst`, `SpreadsheetConst`); trùng giá
-  trị ở 2 nơi thì dùng chung một hằng. Mã / câu lỗi của bên thứ 3 vào `ExternalErrorCodes` / `ExternalErrorMessages`. Được giữ
-  `private static readonly` chỉ cho **đối tượng dựng sẵn để dùng lại**, không phải giá trị: `Regex` compiled, `JsonSerializerOptions`,
-  `Lazy<>` đọc file nhúng, kiểu của thư viện ngoài mà `shared` không tham chiếu (`XPen`, `Asn1Tag`, trạng thái Hangfire, scope Google);
-  dữ liệu seed giữ trong `Seeder/`.
+- Tách hàm, kiểu tập hợp, hằng, thứ tự thành phần trong class: theo [../../quy-uoc-code-chung.md](../../quy-uoc-code-chung.md).
 
 ## Tên và namespace
 
