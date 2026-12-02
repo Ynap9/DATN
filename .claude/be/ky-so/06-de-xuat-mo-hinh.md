@@ -1,9 +1,9 @@
 # Đề xuất cải tiến: mô hình ký số hoàn chỉnh
 
-> **Phần 6/6** · trước: [05-plugin.md](05-plugin.md) · mục lục: [README.md](README.md)
+> **Phần 6/7** · trước: [05-plugin.md](05-plugin.md) · mục lục: [README.md](README.md)
 >
-> Trạng thái: **đã chốt phạm vi** (2026-11-28), chưa lên plan. Mô hình đích rút ra từ phần review 03 và 05. Được duyệt thì mới
-> lên plan thi công. Mã cải tiến (`PL-`, `KY-`, `KT-`, `NV-`) dùng để dẫn chiếu trong task.
+> Trạng thái: **đã chốt phạm vi** (2026-11-28), đã lên plan ([../plans/ky-so-thi-cong.plan.md](../plans/ky-so-thi-cong.plan.md)); 02/12 điều chỉnh sau rà
+> soát [07](07-ra-soat-truoc-thi-cong.md): **PL-07 (vé ký) dời sang đợt H**, thêm KY-08, SV-01, PL-08. Mô hình đích rút ra từ phần review 03 và 05. Mã cải tiến (`PL-`, `KY-`, `KT-`, `NV-`) dùng để dẫn chiếu trong task.
 
 ## Mục tiêu của mô hình
 
@@ -98,12 +98,12 @@ Thay vào đó dùng NV-01 (xem trước trên web) cộng với PL-04.
 
 ## Đã chốt 28/11/2026
 
-1. Plugin làm đủ PL-01…PL-07, **có job ticket**. Plan phải chốt thêm: thuật toán khoá ticket (đề xuất Ed25519), cách
-   ghim khoá công khai theo từng origin, ticket mang danh sách `messageDigest` của lô.
+1. Plugin làm đủ PL-01…PL-07, **có job ticket** (bản 28/11). Thuật toán khoá ticket chốt **ECDSA P-256** (không phải Ed25519). **Sửa 02/12:** PL-07 dời sang đợt H
+   (tuỳ chọn); khoá ghim phải nằm trong mã / bộ cài vì bản phát hành không có file cấu hình.
 2. Web thi công xuất **PAdES-B-LT** (KY-04). Kho nâng lên B-LTA (KY-06).
 3. **Đổi schema** `SigningBatchFile` để lưu hồ sơ bằng chứng (KT-02). Tên cột chốt khi viết plan.
 4. **Làm** màn "Kiểm tra chữ ký số" (NV-02).
 
 Tổng ước sau khi chốt: khoảng 54 giờ + PL-07 (2–3 ngày) ≈ **75 giờ**.
 
-Plan thi công: [../plans/ky-so-thi-cong.plan.md](../plans/ky-so-thi-cong.plan.md) (4 phần).
+> **Tiếp:** [07-ra-soat-truoc-thi-cong.md](07-ra-soat-truoc-thi-cong.md) — rà soát 02/12 và các quyết định Q5…Q8; plan thi công: [../plans/ky-so-thi-cong.plan.md](../plans/ky-so-thi-cong.plan.md).

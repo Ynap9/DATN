@@ -21,7 +21,7 @@ Mọi file kỹ thuật nằm ở `infrastructure.external/DigitalSignature/` (`
 | `Base/PdfRevisionReader`, `PdfSignatureReader`, `PdfObjectWriter` (kèm class dữ liệu `Pdf*` cuối mỗi file) | Đọc revision / xref, đọc chữ ký có sẵn, ghi object |
 | `Base/CmsBuilder` | Dựng `SigningCertificateV2`, signed attributes, gói CMS (detached, CAdES) |
 | `Implements/SigningQueueExternal` | `ISigningQueueExternal`: phiên ký **trong bộ nhớ**, một phiên mỗi lô |
-| `Implements/TimestampExternal` | `ITimestampExternal`: TSA RFC 3161 Ban Cơ yếu, băm SHA-256, nonce, retry; client `TimestampConst.HTTP_CLIENT_NAME`, timeout 180 s |
+| `Implements/TimestampExternal` | `ITimestampExternal`: TSA RFC 3161 Ban Cơ yếu (URL từ `DigitalSignatureSettings.Tsa.Url`, mặc định `TimestampConst.DEFAULT_URL`), băm SHA-256, nonce, retry; client `TimestampConst.HTTP_CLIENT_NAME`, timeout 180 s |
 | `Implements/CertificateValidatorExternal` | `ICertificateValidatorExternal`: đọc chứng thư base64, dựng chuỗi tin cậy về CA đã ghim |
 
 ## Pipeline của một lô
@@ -66,10 +66,20 @@ Hết file: lô `DONE`, `CloseSession`. Lô dừng giữa chừng thì `Pause` h
 
 ## Chứng thư tin cậy
 
-`CertificateValidatorExternal` (singleton) nạp **một lần** 5 file `sh.be.api/Cert/*.crt`, mỗi file đối chiếu SHA-256 với `CertificateConst`
-— thiếu file / sai pin thì nhánh đó bị bỏ (fail-closed, log cảnh báo). `LoadTrusted(base64)` hỏng → `614`. `IsTrusted` đạt **một** trong
-hai nhánh: G1 (`rootca` + Sub-CA `cp`) hoặc G2 (`rootcag2` + `cpg2`, `dcscag2`); `CustomRootTrust` nên **không** tin kho chứng thư
-Windows, revocation `NoCheck` (chứng thư bị thu hồi vẫn qua). Plugin liệt kê chứng thư ở máy người dùng, server không đọc kho chứng thư.
+`CertificateValidatorExternal` (singleton) nạp **một lần** danh sách CA ghim từ `DigitalSignatureSettings.Trust.Cas` (mỗi dòng `File`, `Sha256`, `Role`
+= `Root` hoặc `Intermediate`); cấu hình rỗng thì dùng `CertificateConst.DEFAULT_CAS` (5 file `sh.be.api/Cert/*.crt` của Ban Cơ yếu). Mỗi file đối chiếu
+SHA-256 — thiếu file / sai pin thì dòng đó bị bỏ (fail-closed, log cảnh báo). `LoadTrusted(base64)` hỏng → `614`. `IsTrusted` đạt khi dựng được chuỗi
+tới **một** Root ghim, `ExtraStore` là mọi Intermediate ghim; `CustomRootTrust` nên **không** tin kho chứng thư Windows, revocation `NoCheck`
+(chứng thư bị thu hồi vẫn qua). Thêm CA mới = thêm dòng cấu hình + file `.crt`, không sửa mã. Plugin liệt kê chứng thư ở máy người dùng, server không đọc kho chứng thư.
+
+Lưu ý: `Trust:Cas` trong `appsettings.json` **thay** danh sách mặc định (mặc định nằm trong mã vì binder .NET nối thêm vào danh sách có sẵn, khai cả hai sẽ trùng dòng).
+
+Lưu ý: Container Linux không có font: `sh.be.api/Dockerfile` chép `Fonts/*.ttf` (Times New Roman lấy từ Windows, **không** đưa lên git) vào `/usr/share/fonts/truetype/times/`
+cho `AppearanceFontResolver`. Thiếu font thì khởi động có log cảnh báo và file lỗi `635` nêu tên font; đừng rơi sang font khác, TT05 Điều 8.1.c đòi Times New Roman.
+
+Lưu ý: RAM của chặng chuẩn bị tính theo cỡ file. `PdfPreparer.PatchByteRange` và `PdfSignatureReader` so khớp **byte** (`Span.LastIndexOf`, regex theo đoạn
+`ArrayPool`), băm hai đoạn ByteRange bằng `IncrementalHash`; đừng quay lại `Encoding.Latin1.GetString(cả file)` — mỗi lần là 2 byte / ký tự và từng đẩy
+tổng cấp phát lên 11 lần cỡ file (sau sửa còn 6). `ByteBudget` của runner cấp RAM cho từng file đang bay (xem [10](../nghiep-vu/10-lo-ky.md)).
 
 Lưu ý: PDFsharp giữ font resolver + cache toàn tiến trình, dùng chung với `PdfExternal` (biên bản nghiệm thu, Task 34): mọi lệnh đo / vẽ khoá `PdfSharpSetup.Lock`,
 resolver chỉ gán qua `PdfSharpSetup.EnsureFontResolver` (bỏ qua khi đã có — đổi sau lần dùng font đầu là lỗi); đừng gán `GlobalFontSettings` thẳng. Lưu ý: Model `PdfIndirectObject` không được đặt tên `PdfObject` (trùng `PdfSharp.Pdf.PdfObject`).

@@ -41,7 +41,10 @@
 | [03-review-loi.md](03-review-loi.md) | Lỗi và sai lầm trong kssm, plugin, soHoaSaoMai, sh.be, xếp theo mức nặng |
 | [04-dua-ve-sh.md](04-dua-ve-sh.md) | Thứ tự sửa khi đưa ký số về sh, gắn với KS-01…KS-16 |
 | [05-plugin.md](05-plugin.md) | Plugin ký số (Windows + macOS): luồng ký tại máy người ký, 3 lớp giữ khoá không lộ, review |
-| [06-de-xuat-mo-hinh.md](06-de-xuat-mo-hinh.md) | Đề xuất cải tiến, mô hình đích (chờ duyệt) trước khi lên plan |
+| [06-de-xuat-mo-hinh.md](06-de-xuat-mo-hinh.md) | Đề xuất cải tiến và mô hình đích (đã chốt phạm vi 28/11, đã lên plan) |
+| [07-ra-soat-truoc-thi-cong.md](07-ra-soat-truoc-thi-cong.md) | Rà soát 02/12: số đo TSA / OCSP, 18 lỗi và thiếu sót (R1…R18), quyết định Q5…Q8 |
+
+Plan thi công: [../plans/ky-so-thi-cong.plan.md](../plans/ky-so-thi-cong.plan.md) (đợt 0 và 4 phần).
 
 Công cụ kiểm: `Downloads\Cường\ky-so\kiem-chu-ky.py`. Script dùng pyHanko và CA ghim trong `sh.be/sh.be.api/Cert`.
 Cách chạy ở [02-kiem-chung.md](02-kiem-chung.md).

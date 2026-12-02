@@ -1,8 +1,8 @@
 # Đưa ký số về sh: thứ tự xử lý
 
-> **Phần 4/6** · trước: [03-review-loi.md](03-review-loi.md) · mục lục: [README.md](README.md)
+> **Phần 4/7** · trước: [03-review-loi.md](03-review-loi.md) · mục lục: [README.md](README.md)
 
-Trạng thái: **nghiên cứu**, chưa sửa code. Danh sách task gốc ở `Downloads\Cường\M3_KySo_KhoLuuTru_DanhSachTask.txt`.
+Trạng thái: **nghiên cứu**, chưa sửa code; thứ tự thi công hiện hành ở [../plans/ky-so-thi-cong.plan.md](../plans/ky-so-thi-cong.plan.md). Danh sách task gốc ở `Downloads\Cường\M3_KySo_KhoLuuTru_DanhSachTask.txt`.
 
 ## Gắn lỗi vào task
 

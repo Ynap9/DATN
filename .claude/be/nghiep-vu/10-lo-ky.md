@@ -44,7 +44,7 @@ rảnh) bằng `isSessionLost = true` → server đóng phiên, lô tự `PAUSED
 | **Chỉ người tạo lô** xem / sửa được lô, người khác → `616` (kssm không kiểm) | `SigningBatch.EnsureOwnedBy` |
 | Mẫu chữ ký phải còn → `601`; tên đợt ký bỏ `/`, `\`, ký tự điều khiển rồi trim, rỗng → `605` | `SigningBatchService.Create`, `NameSignedFolder` |
 | Chỉ thêm file khi lô `NEW` → `607`; lô dự án → `606`; tối đa **200 file / lượt** → `617`, thân request ≤ 512 MB | `CreateFile`, `EnsureAcceptUpload`, `SigningBatchDomainService` |
-| File rỗng, không đuôi `.pdf`, **trùng tên trong lô** (không phân biệt hoa thường) bị **bỏ qua lặng lẽ** | `SigningBatchDomainService.IsAcceptedFile` |
+| File rỗng, không đuôi `.pdf`, lớn hơn `Files:MaxMegabytes` (mặc định 150 MB) hoặc **trùng tên trong lô** (không phân biệt hoa thường) không được nhận; `AddFiles` trả `skippedFiles` `[{ fileName, reason }]` (rỗng ở API khác) | `SigningBatchDomainService.FindRejectReason`, `SigningBatchService.AddFiles` |
 | Xoá file: lô `SIGNING` → `608`; không thuộc lô → `610`; chỉ file `PENDING` / `FAILED` → `611`. Xoá file cuối **không** xoá lô | `RemoveFile`, `SigningBatchFile.Delete` |
 | Mở phiên: chứng thư hỏng → `614`, không chuỗi về CA Ban Cơ yếu đã ghim hoặc hết hạn → `615`; lô phải `NEW` / `PAUSED` / `FAILED` → `618`; lưu thumbprint | `ICertificateValidatorExternal.LoadTrusted`, `ChangeCertificate` |
 | Bắt đầu: đúng trạng thái trên → `618`; chưa chọn chứng thư → `609`; không có phiên → `619`; phiên khác chứng thư đã lưu → `620`; không còn file chờ → `621`; runner còn đang chạy lô → `608`. File `FAILED` được đưa lại `PENDING` | `SigningBatch.Start`, `ISigningRunner.EnsureNotRunning` |
@@ -57,6 +57,9 @@ rảnh) bằng `isSessionLost = true` → server đóng phiên, lô tự `PAUSED
 
 `SigningRunner` (singleton) chạy mỗi lô bằng các task `async` nối qua `Channel` có trần; trần dùng chung **toàn server**
 (`SigningBatchConst`): 3 lô chạy cùng lúc (lô sau chờ), chuẩn bị = số CPU, TSA = 4 kết nối, hoàn tất = 4.
+RAM mỗi lô giới hạn bằng `ByteBudget` = `Files:InflightMegabytes` (mặc định 512) chia cho số lô chạy cùng lúc: chuẩn bị một file xin trước `cỡ file × PREPARE_BYTES_FACTOR`
+(5; đỉnh sống ước tính 4 lần: file nguồn + chuỗi Latin1 của `PdfRevisionReader` + bản ghi mới), xong chuẩn bị trả bớt còn đúng cỡ file cho tới khi file xong chặng hoàn tất.
+Yêu cầu lớn hơn cả ngân sách được cấp đúng ngân sách, nên file lớn chỉ chạy một mình thay vì kẹt mãi.
 
 | Chặng | Việc | Lỗi của file |
 |---|---|---|
@@ -94,6 +97,11 @@ Runner **không** ghi nhật ký từng file (lô 1000 file sẽ là 1000 dòng)
 ## Giới hạn đã biết
 
 - Lưu ý: Hàng đợi phiên và runner nằm trong RAM: chỉ chạy **một instance**; restart thì lô phải ký tiếp.
+- Số đo 02/12/2026 (`sh.be/tools/ky-so-corpus`, chứng thư tự ký, TSA Ban Cơ yếu thật): 195 PDF thật (137 file gói SIP mẫu, 10 file gói urn mẫu, 11 file H49 Attachment, 37 file rời; 160 file xref stream, 155 file đã có chữ ký, 1 file trang xoay,
+  3 file CropBox) → **193 đạt**, 2 lỗi `625` đều là PDF có `/AcroForm` dạng tham chiếu gián tiếp (không phải tài liệu lưu trữ); pyHanko xác nhận 188 file ≤ 10 MB: nguyên vẹn, hợp lệ, phủ toàn file.
+  Thời gian một file 70 MB khoảng 0,2 giây (không tính token). Cấp phát bộ nhớ trước sửa: 11 lần cỡ file; sau sửa so khớp byte: 6 lần; đỉnh working set đo được tới ~6 lần cỡ file do GC chưa kịp thu, vì vậy
+  trần RAM dựa vào `ByteBudget` chứ không dựa vào số file.
+- Lưu ý: Đồng hồ responder OCSP `ocsp.ca.gov.vn` chạy **nhanh hơn giờ thật 87–153 giây**, nhiều node lệch khác nhau (6 lần gọi liền, 02/12). Khi kiểm `thisUpdate` / `nextUpdate` phải có dung sai, đừng so chặt với giờ máy chủ.
 - Lưu ý: Revocation đang `NoCheck`: chứng thư đã thu hồi vẫn mở được phiên. Chưa có WYSIWYS: plugin ký mọi yêu cầu nhận được.
 - Lưu ý: Hai lượt thêm file **đồng thời** vào cùng lô có thể lấy trùng `Order`; FE phải gửi tuần tự từng đợt.
 - Huỷ lô chưa dọn bản nguồn còn lại; lô `NEW` bỏ dở không bị dọn; chưa có API xoá lô, danh sách lô.

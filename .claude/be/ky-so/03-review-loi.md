@@ -1,6 +1,6 @@
 # Review lỗi: kssm, plugin, soHoaSaoMai, sh.be
 
-> **Phần 3/6** · trước: [02-kiem-chung.md](02-kiem-chung.md) · mục lục: [README.md](README.md)
+> **Phần 3/7** · trước: [02-kiem-chung.md](02-kiem-chung.md) · mục lục: [README.md](README.md)
 
 Cột "sh.be" cho biết bản đã chép vào `sh.be/.../DigitalSignature` có mang lỗi đó không.
 
@@ -47,7 +47,7 @@ Cách sửa B3, làm ở repo plugin:
 - `signing-certificate-v2`; RSA có tham số NULL, SHA-256 không có.
 - TSA có nonce, thử lại 3 lần, giới hạn số lời gọi song song.
 - Root ghim bằng SHA-256; máy chủ **tự** dựng chuỗi, không tin cờ do máy người dùng gửi lên.
-- Plugin từ chối khoá phần mềm, ký thử để bật hộp PIN sớm, đóng phiên khi rút token hoặc rảnh quá lâu, không ghi dữ liệu ký vào log.
+- Plugin ký thử để bật hộp PIN sớm (việc từ chối khoá phần mềm chỉ có ở `kiem-tra-token`, `mo-phien` chưa chặn, xem [07](07-ra-soat-truoc-thi-cong.md) R6), đóng phiên khi rút token hoặc rảnh quá lâu, không ghi dữ liệu ký vào log.
 - PIN và khoá bí mật không rời máy người dùng (đúng Điều 8.3 NĐ 68).
 
 > **Tiếp:** [04-dua-ve-sh.md](04-dua-ve-sh.md) xếp các lỗi trên vào lộ trình KS-01…KS-16.
