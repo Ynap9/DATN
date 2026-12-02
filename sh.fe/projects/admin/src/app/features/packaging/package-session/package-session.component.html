@@ -1,0 +1,312 @@
+<app-page-header title="Kiểm tra & đóng gói" description="Đóng gói theo Thông tư 05/2025/TT-BNV từ thư mục hồ sơ tải lên" [breadcrumbs]="breadcrumbs" />
+
+<div class="flex flex-col gap-4">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <section class="flex flex-col gap-3 rounded-lg border border-[var(--app-line)] bg-[var(--app-surface)] p-4" [class.opacity-70]="isLocked">
+            <span class="text-sm font-semibold">Chuẩn đóng gói</span>
+            <p-selectbutton [options]="packageTypeOptions" optionLabel="label" optionValue="value" [allowEmpty]="false" [disabled]="isLocked" [ngModel]="packageType"
+                (ngModelChange)="onPackageTypeChange($event)" />
+            <span class="flex items-baseline gap-2 text-sm font-semibold">
+                Loại tài liệu trong gói <span class="text-xs font-normal text-[var(--app-muted)]">ít nhất 1 loại, mỗi loại 1 sheet Excel</span>
+            </span>
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                @for (option of documentTypeOptions; track option.value) {
+                    @let checked = documentTypes.has(option.value);
+                    <label class="flex items-center gap-2 rounded-md border px-3 py-2 text-sm" [class.cursor-pointer]="!isLocked"
+                        [ngClass]="checked ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)] font-semibold' : 'border-[var(--app-line-strong)]'">
+                        <input type="checkbox" class="size-4 accent-[var(--app-accent)]" [checked]="checked" [disabled]="isLocked" (change)="toggleDocumentType(option.value)" />
+                        {{ option.label }}
+                    </label>
+                }
+            </div>
+            <p class="m-0 text-xs text-[var(--app-muted)]">
+                Sheet cấp gói luôn có. Tải Excel mẫu ở <a class="font-semibold text-[var(--app-accent)]" [routerLink]="packageConfigUrl">Đóng gói › Cấu hình đóng gói</a>,
+                điền xong đặt vào thư mục hồ sơ cùng file tài liệu. Tên file tài liệu = Mã định danh tài liệu trong Excel.
+            </p>
+        </section>
+
+        <section class="flex flex-col gap-3 rounded-lg border border-[var(--app-line)] bg-[var(--app-surface)] p-4">
+            <span class="text-sm font-semibold">Thư mục hồ sơ</span>
+            <input #folderInput type="file" class="hidden" webkitdirectory multiple (change)="onFolderSelected($event)" />
+            @if (folderName) {
+                <div class="flex flex-wrap items-center gap-2">
+                    <i class="pi pi-folder text-[var(--app-accent)]"></i>
+                    <span class="font-semibold">{{ folderName }}</span>
+                    <span class="rounded-full bg-[var(--app-bg)] px-2.5 py-[2px] text-xs text-[var(--app-muted)]">
+                        {{ scan.excels.length }} Excel · {{ scan.documents.length }} tài liệu · {{ scan.skipped.length }} bỏ qua
+                    </span>
+                    @if (scan.oversized.length) {
+                        <span class="rounded-full bg-[var(--app-amber-soft)] px-2.5 py-[2px] text-xs text-[var(--app-amber)]">{{ scan.oversized.length }} quá cỡ</span>
+                    }
+                    @if (canPickFolder) {
+                        <p-button class="ml-auto" size="small" label="Đổi thư mục" icon="pi pi-folder-open" [outlined]="true" (onClick)="folderInput.click()" />
+                        <p-button size="small" label="Bỏ chọn" severity="secondary" [text]="true" (onClick)="clearFolder()" />
+                    }
+                </div>
+                @if (!scan.excels.length) {
+                    <div class="rounded-md bg-[var(--app-amber-soft)] px-3 py-2 text-[13px] text-[var(--app-amber)]">Chưa thấy file Excel metadata nào</div>
+                }
+                @if (scan.skipped.length) {
+                    <p class="m-0 text-xs text-[var(--app-muted)]">
+                        Bỏ qua:
+                        @for (item of scan.skipped.slice(0, shownFileNames); track item.relativePath; let last = $last) {
+                            <span class="font-mono">{{ item.name }}</span>@if (item.note) { ({{ item.note }})}@if (!last) {, }
+                        }
+                        @if (scan.skipped.length > shownFileNames) { và {{ scan.skipped.length - shownFileNames }} file khác}.
+                    </p>
+                }
+                @if (scan.oversized.length) {
+                    <p class="m-0 text-xs text-[var(--app-muted)]">
+                        Quá cỡ (> 100 MB, ghi âm / ghi hình > 1 GB, không gửi):
+                        @for (item of scan.oversized.slice(0, shownFileNames); track item.relativePath; let last = $last) {
+                            <span class="font-mono">{{ item.name }}</span> {{ formatBytes(item.file.size) }}@if (!last) {, }
+                        }
+                        @if (scan.oversized.length > shownFileNames) { và {{ scan.oversized.length - shownFileNames }} file khác}.
+                    </p>
+                }
+            } @else if (result?.rootFolderName) {
+                <div class="flex items-center gap-2">
+                    <i class="pi pi-folder text-[var(--app-accent)]"></i>
+                    <span class="font-semibold">{{ result?.rootFolderName }}</span>
+                </div>
+            } @else {
+                <p class="m-0 text-[13px] text-[var(--app-muted)]">Chọn thư mục hồ sơ có file Excel metadata và các file tài liệu.</p>
+                <p-button class="self-start" label="Chọn thư mục" icon="pi pi-folder-open" [outlined]="true" [disabled]="!canPickFolder" (onClick)="folderInput.click()" />
+            }
+        </section>
+    </div>
+
+    @if (phase === phases.PENDING) {
+        <div class="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--app-amber)] bg-[var(--app-amber-soft)] px-4 py-3 text-[13px]">
+            <i class="pi pi-exclamation-triangle text-[var(--app-amber)]"></i>
+            <span class="flex-1">Phiên tải dở, chọn lại thư mục để tải tiếp hoặc huỷ.</span>
+            <p-button size="small" label="Huỷ phiên" severity="danger" [outlined]="true" (onClick)="cancelSession()" />
+        </div>
+    }
+
+    <!-- Thanh theo pha: chưa có phiên → Bắt đầu; đang tải / kiểm → Huỷ phiên; đã xong → Đóng gói + Kiểm lại -->
+    <section class="flex flex-col gap-3 rounded-lg border border-[var(--app-line)] bg-[var(--app-surface)] px-4 py-3">
+        @switch (phase) {
+            @case (phases.UPLOADING) {
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex min-w-60 flex-1 flex-col gap-1.5">
+                        <span class="text-[13px]">
+                            Đang tải thư mục lên… lô {{ batchIndex + 1 }}/{{ batches.length || 1 }} · {{ formatBytes(uploadedBytes) }} / {{ formatBytes(totalUploadBytes) }}
+                        </span>
+                        <div class="h-2 overflow-hidden rounded-full bg-[var(--app-line)]">
+                            <div class="h-full rounded-full bg-[var(--app-blue)] transition-[width]" [style.width.%]="uploadPercent"></div>
+                        </div>
+                    </div>
+                    <p-button label="Huỷ phiên" severity="danger" [outlined]="true" [disabled]="sessionId === null" (onClick)="cancelSession()" />
+                </div>
+                @if (failedBatchIndex !== null) {
+                    <div class="flex flex-wrap items-center gap-3 rounded-md border border-[var(--app-amber)] bg-[var(--app-amber-soft)] px-3 py-2 text-[13px]">
+                        <span class="flex-1">Tải lên lỗi ở lô {{ failedBatchIndex + 1 }} (mất kết nối). Các lô trước đã lưu.</span>
+                        <p-button size="small" label="Thử lại lô này" icon="pi pi-refresh" (onClick)="retryBatch()" />
+                    </div>
+                }
+            }
+            @case (phases.CHECKING) {
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex min-w-60 flex-1 flex-col gap-1.5">
+                        <span class="text-[13px]">
+                            Đã kiểm {{ progress?.doneDocument ?? 0 }}/{{ progress?.totalDocument ?? 0 }} · {{ progress?.warningDocument ?? 0 }} cảnh báo ·
+                            {{ progress?.errorDocument ?? 0 }} lỗi
+                        </span>
+                        <div class="h-2 overflow-hidden rounded-full bg-[var(--app-line)]">
+                            <div class="h-full rounded-full bg-[var(--app-accent)] transition-[width]" [style.width.%]="checkPercent"></div>
+                        </div>
+                    </div>
+                    <p-button label="Huỷ phiên" severity="danger" [outlined]="true" (onClick)="cancelSession()" />
+                </div>
+            }
+            @case (phases.LOADING_RESULT) {
+                <p-skeleton height="2.25rem" />
+            }
+            @case (phases.RESULT) {
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex min-w-60 flex-1 flex-col gap-1.5">
+                        @if (buildProgress) {
+                            <span class="text-[13px]">
+                                {{ isBuilding ? 'Đang đóng gói' : 'Đã đóng gói' }} {{ buildProgress.buildDone }}/{{ buildProgress.buildTotal }} gói
+                            </span>
+                            <div class="h-2 overflow-hidden rounded-full bg-[var(--app-line)]">
+                                <div class="h-full rounded-full bg-[var(--app-accent)] transition-[width]" [style.width.%]="buildPercent"></div>
+                            </div>
+                        } @else {
+                            <span class="text-[13px]">
+                                Đã kiểm {{ progress?.doneDocument ?? 0 }}/{{ progress?.totalDocument ?? 0 }} · {{ progress?.warningDocument ?? 0 }} cảnh báo ·
+                                {{ progress?.errorDocument ?? 0 }} lỗi
+                            </span>
+                            <div class="h-2 overflow-hidden rounded-full bg-[var(--app-line)]">
+                                <div class="h-full rounded-full bg-[var(--app-accent)]" [style.width.%]="checkPercent"></div>
+                            </div>
+                        }
+                    </div>
+                    <span [pTooltip]="result && !hasBuildableDossier ? 'Không còn gói nào không lỗi' : ''" tooltipPosition="top">
+                        <p-button [label]="buildProgress ? 'Đóng gói lại' : 'Đóng gói'" icon="pi pi-box" [disabled]="!canBuild" [loading]="isBuilding"
+                            (onClick)="openBuildDialog()" />
+                    </span>
+                    <p-button label="Kiểm lại" icon="pi pi-replay" [outlined]="true" [disabled]="isBuilding" (onClick)="restartSession()" />
+                </div>
+            }
+            @default {
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="flex-1 text-[13px] text-[var(--app-muted)]">
+                        @if (folderName) {
+                            Đã đọc {{ scan.documents.length }} tài liệu và {{ scan.excels.length }} Excel. Soát lại rồi bấm Bắt đầu kiểm tra.
+                        } @else {
+                            Chọn chuẩn đóng gói và thư mục hồ sơ rồi bấm Bắt đầu kiểm tra.
+                        }
+                    </span>
+                    <p-button label="Bắt đầu kiểm tra" icon="pi pi-play" [disabled]="!canStart" (onClick)="startCheck()" />
+                </div>
+            }
+        }
+        @if (uploadIssues.length) {
+            <p class="m-0 text-xs text-[var(--app-muted)]">
+                Máy chủ không nhận {{ uploadIssues.length }} file:
+                @for (issue of uploadIssues.slice(0, shownFileNames); track $index; let last = $last) {
+                    <span class="font-mono">{{ issue.relativePath }}</span>@if (issue.reason) { ({{ issue.reason }})}@if (!last) {, }
+                }
+                @if (uploadIssues.length > shownFileNames) { và {{ uploadIssues.length - shownFileNames }} file khác}.
+            </p>
+        }
+    </section>
+
+    @if (phase === phases.IDLE && !folderName) {
+        <div class="flex flex-col items-center gap-2 rounded-lg border border-dashed border-[var(--app-line-strong)] bg-[var(--app-surface)] px-4 py-10 text-center">
+            <i class="pi pi-inbox text-[40px]! text-[var(--app-line-strong)]"></i>
+            <span class="font-semibold">Chưa chọn thư mục hồ sơ</span>
+            <span class="text-[13px] text-[var(--app-muted)]">Thư mục gồm file Excel metadata (theo mẫu) và các file tài liệu. Excel áp dụng cho thư mục chứa nó và mọi thư mục con.</span>
+            <span class="text-[13px] text-[var(--app-muted)]">Tên file tài liệu phải trùng Mã định danh tài liệu ghi trong Excel.</span>
+        </div>
+    }
+
+    @if (phase === phases.LOADING_RESULT) {
+        <div class="flex flex-col gap-3">
+            <p-skeleton height="4.5rem" />
+            <p-skeleton height="7rem" />
+            <p-skeleton height="2rem" width="16rem" />
+            <p-skeleton height="14rem" />
+        </div>
+    }
+
+    @if (phase === phases.RESULT && result) {
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-l-4 border-[var(--app-line)] bg-[var(--app-surface)] px-4 py-3"
+            [ngClass]="{
+                'border-l-[var(--app-accent)]': result.status === sessionStatuses.PASSED,
+                'border-l-[var(--app-amber)]': result.status === sessionStatuses.WARNING,
+                'border-l-[var(--app-red)]': result.status === sessionStatuses.FAILED,
+                'border-l-[var(--app-line-strong)]': result.status === sessionStatuses.CANCELLED,
+            }">
+            <span class="text-[17px] font-bold"
+                [ngClass]="{
+                    'text-[var(--app-accent)]': result.status === sessionStatuses.PASSED,
+                    'text-[var(--app-amber)]': result.status === sessionStatuses.WARNING,
+                    'text-[var(--app-red)]': result.status === sessionStatuses.FAILED,
+                    'text-[var(--app-muted)]': result.status === sessionStatuses.CANCELLED,
+                }">{{ conclusion }}</span>
+            <span class="text-[13px] text-[var(--app-muted)]">
+                {{ packageTypeLabel }} · {{ result.rootFolderName || '—' }} · {{ result.dossiers.length }} gói · {{ progress?.totalDocument ?? 0 }} file
+            </span>
+            <span class="ml-auto flex flex-wrap gap-1.5 text-xs font-semibold">
+                <span class="rounded-full bg-[var(--app-accent-soft)] px-2.5 py-[2px] text-[var(--app-accent)]">{{ countDossiers(sessionStatuses.PASSED) }} đạt</span>
+                <span class="rounded-full bg-[var(--app-amber-soft)] px-2.5 py-[2px] text-[var(--app-amber)]">{{ countDossiers(sessionStatuses.WARNING) }} cảnh báo</span>
+                <span class="rounded-full bg-[var(--app-red-soft)] px-2.5 py-[2px] text-[var(--app-red)]">{{ countDossiers(sessionStatuses.FAILED) }} lỗi</span>
+            </span>
+        </div>
+
+        @if (result.failReason) {
+            <div class="rounded-lg border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-4 py-3 text-[13px] text-[var(--app-red)]">{{ result.failReason }}</div>
+        }
+        @if (buildProgress?.buildStatus === buildStatuses.FAILED) {
+            <div class="rounded-lg border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-4 py-3 text-[13px] text-[var(--app-red)]">
+                {{ buildProgress?.buildFailReason || 'Đóng gói lỗi' }}. Gói nào lỗi xem cột Ghi chú của bảng gói.
+            </div>
+        }
+
+        @if (buildProgress) {
+            <nav class="flex gap-1 border-b border-[var(--app-line)]" role="tablist">
+                <button type="button" role="tab" class="-mb-px border-b-2 px-4 py-2 text-sm font-semibold"
+                    [ngClass]="activeTab === 'result' ? 'border-[var(--app-accent)] text-[var(--app-accent)]' : 'border-transparent text-[var(--app-muted)]'"
+                    [attr.aria-selected]="activeTab === 'result'" (click)="openTab('result')">Kết quả kiểm tra</button>
+                <button type="button" role="tab" class="-mb-px border-b-2 px-4 py-2 text-sm font-semibold"
+                    [ngClass]="activeTab === 'packages' ? 'border-[var(--app-accent)] text-[var(--app-accent)]' : 'border-transparent text-[var(--app-muted)]'"
+                    [attr.aria-selected]="activeTab === 'packages'" (click)="openTab('packages')">Gói đã đóng ({{ packages.length }})</button>
+            </nav>
+        }
+
+        @if (activeTab === 'result' || !buildProgress) {
+            @if (result.excels.length) {
+                <app-package-sheet-report [excels]="result.excels" />
+            }
+
+            @if (outsideFiles.length) {
+                <section class="flex flex-col gap-2 rounded-lg border border-[var(--app-red-line)] bg-[var(--app-red-soft)] p-4">
+                    <span class="text-[13px] font-semibold text-[var(--app-red)]">
+                        File không thuộc gói nào ({{ outsideFiles.length }}) — vì vậy phiên Có lỗi dù các gói khác đạt.
+                    </span>
+                    <div class="overflow-x-auto rounded-md border border-[var(--app-line)] bg-[var(--app-surface)]">
+                        <table class="w-full border-collapse text-xs">
+                            <thead class="text-[var(--app-muted)]">
+                                <tr>
+                                    <th class="px-3 py-1.5 text-left font-semibold">Đường dẫn</th>
+                                    <th class="px-3 py-1.5 text-left font-semibold">Lý do</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (document of pagedOutsideFiles; track document.id) {
+                                    <tr class="border-t border-[var(--app-line)]">
+                                        <td class="px-3 py-1.5 font-mono">{{ document.relativePath }}</td>
+                                        <td class="px-3 py-1.5">{{ document.reason || '—' }}</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    @if (outsideFiles.length > documentPageSize) {
+                        <p-paginator [first]="(outsidePageNumber - 1) * documentPageSize" [rows]="documentPageSize" [totalRecords]="outsideFiles.length"
+                            (onPageChange)="onOutsidePageChange($event)" />
+                    }
+                </section>
+            }
+
+            <app-package-dossier-table [sessionId]="result.id" [dossiers]="result.dossiers" />
+        } @else {
+            <div class="overflow-x-auto rounded-lg border border-[var(--app-line)] bg-[var(--app-surface)]" [class.opacity-50]="packagesLoading">
+                <table class="w-full border-collapse text-[13px]">
+                    <thead class="bg-[var(--app-bg)] text-xs text-[var(--app-muted)]">
+                        <tr>
+                            <th class="w-14 px-3 py-2 text-center font-semibold">STT</th>
+                            <th class="px-3 py-2 text-left font-semibold">Mã gói</th>
+                            <th class="px-3 py-2 text-left font-semibold">OBJID</th>
+                            <th class="w-28 px-3 py-2 text-right font-semibold">Dung lượng</th>
+                            <th class="w-32 px-3 py-2 text-center font-semibold">Tải về</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (item of packages; track item.id; let index = $index) {
+                            <tr class="border-t border-[var(--app-line)]">
+                                <td class="px-3 py-2 text-center">{{ index + 1 }}</td>
+                                <td class="whitespace-nowrap px-3 py-2 font-mono font-semibold">{{ item.packageCode || '—' }}</td>
+                                <td class="max-w-[320px] px-3 py-2">
+                                    <span class="block truncate font-mono text-xs text-[var(--app-muted)]" [pTooltip]="item.packageObjid ?? ''" tooltipPosition="top">{{ item.packageObjid || '—' }}</span>
+                                </td>
+                                <td class="whitespace-nowrap px-3 py-2 text-right">{{ item.packageSize !== null ? formatBytes(item.packageSize) : '—' }}</td>
+                                <td class="px-3 py-2 text-center">
+                                    <p-button size="small" label="Tải ZIP" icon="pi pi-download" [outlined]="true" (onClick)="downloadPackage(item)" />
+                                </td>
+                            </tr>
+                        } @empty {
+                            <tr>
+                                <td colspan="5" class="px-3 py-6 text-center text-[var(--app-faint)]">{{ packagesLoading ? 'Đang tải…' : 'Chưa có gói nào được đóng' }}</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <span class="text-xs text-[var(--app-faint)]">Link tải có hạn 1 giờ (mở lại tab để lấy link mới). Phiên và các gói tự xoá sau 7 ngày.</span>
+        }
+    }
+</div>

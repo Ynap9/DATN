@@ -1,0 +1,92 @@
+<div class="flex flex-col gap-2">
+    <div class="flex flex-wrap gap-1.5">
+        @for (filter of filters; track filter.value) {
+            <p-button size="small" [outlined]="statusFilter() !== filter.value" [label]="filter.label + ' ' + countByStatus(filter.value)"
+                (onClick)="statusFilter.set(filter.value)" />
+        }
+    </div>
+
+    <div class="overflow-x-auto rounded-lg border border-[var(--app-line)] bg-[var(--app-surface)]">
+        <table class="w-full border-collapse text-[13px]">
+            <thead class="bg-[var(--app-bg)] text-xs text-[var(--app-muted)]">
+                <tr>
+                    <th class="w-14 px-3 py-2 text-center font-semibold">STT</th>
+                    <th class="px-3 py-2 text-left font-semibold">Mã gói</th>
+                    <th class="px-3 py-2 text-left font-semibold">Thư mục</th>
+                    <th class="w-20 px-3 py-2 text-right font-semibold">Tài liệu</th>
+                    <th class="w-28 px-3 py-2 text-center font-semibold">Kết quả</th>
+                    <th class="px-3 py-2 text-left font-semibold">Ghi chú</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (dossier of filteredDossiers(); track dossier.id; let index = $index) {
+                    @let documents = documentsByDossier.get(dossier.id);
+                    <tr class="cursor-pointer border-t border-[var(--app-line)] hover:bg-[var(--app-bg)]" [attr.aria-expanded]="!!documents" (click)="toggle(dossier)">
+                        <td class="px-3 py-2 text-center">
+                            <i class="pi mr-1 text-[10px] text-[var(--app-faint)]" [ngClass]="documents ? 'pi-chevron-down' : 'pi-chevron-right'"></i>{{ index + 1 }}
+                        </td>
+                        <td class="whitespace-nowrap px-3 py-2 font-mono font-semibold">{{ dossier.packageCode || '—' }}</td>
+                        <td class="px-3 py-2 text-[var(--app-muted)]">{{ dossier.folderName }}</td>
+                        <td class="px-3 py-2 text-right">{{ dossier.documentCount }}</td>
+                        <td class="px-3 py-2 text-center"><app-status-badge [badge]="statusBadge(dossier.status)" /></td>
+                        <td class="max-w-[360px] px-3 py-2">
+                            <span class="block truncate" [ngClass]="{ 'text-[var(--app-faint)]': !dossier.errorSummary }" [pTooltip]="dossier.errorSummary ?? ''"
+                                tooltipPosition="top">{{ dossier.errorSummary || '—' }}</span>
+                        </td>
+                    </tr>
+                    @if (documents) {
+                        <tr class="bg-[var(--app-bg)]">
+                            <td colspan="6" class="px-3 py-3">
+                                <div class="overflow-x-auto rounded-md border border-[var(--app-line)] bg-[var(--app-surface)]" [class.opacity-50]="documents.loading">
+                                    <table class="w-full border-collapse text-xs">
+                                        <thead class="text-[var(--app-muted)]">
+                                            <tr>
+                                                <th class="w-12 px-3 py-1.5 text-center font-semibold">STT</th>
+                                                <th class="px-3 py-1.5 text-left font-semibold">Tên file</th>
+                                                <th class="px-3 py-1.5 text-left font-semibold">Mã tài liệu</th>
+                                                <th class="w-24 px-3 py-1.5 text-center font-semibold">Kết quả</th>
+                                                <th class="px-3 py-1.5 text-left font-semibold">Ghi chú</th>
+                                                <th class="w-20 px-3 py-1.5 text-center font-semibold">Chữ ký số</th>
+                                                <th class="w-16 px-3 py-1.5 text-center font-semibold">PDF/A</th>
+                                                <th class="w-16 px-3 py-1.5 text-right font-semibold">Số trang</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @for (document of documents.items; track document.id; let fileIndex = $index) {
+                                                <tr class="border-t border-[var(--app-line)]">
+                                                    <td class="px-3 py-1.5 text-center">{{ (documents.pageNumber - 1) * pageSize + fileIndex + 1 }}</td>
+                                                    <td class="whitespace-nowrap px-3 py-1.5 font-mono">{{ document.fileName }}</td>
+                                                    <td class="whitespace-nowrap px-3 py-1.5 font-mono text-[var(--app-muted)]">{{ document.docKey || '—' }}</td>
+                                                    <td class="px-3 py-1.5 text-center"><app-status-badge [badge]="statusBadge(document.status)" /></td>
+                                                    <td class="max-w-[280px] px-3 py-1.5">
+                                                        <span class="block truncate" [ngClass]="{ 'text-[var(--app-faint)]': !document.reason }" [pTooltip]="document.reason ?? ''"
+                                                            tooltipPosition="top">{{ document.reason || '—' }}</span>
+                                                    </td>
+                                                    <td class="px-3 py-1.5 text-center" [ngClass]="{ 'text-[var(--app-faint)]': !document.isSigned }">{{ document.isSigned ? 'Có' : '—' }}</td>
+                                                    <td class="px-3 py-1.5 text-center" [ngClass]="{ 'text-[var(--app-faint)]': !document.pdfAPart }">{{ document.pdfAPart || '—' }}</td>
+                                                    <td class="px-3 py-1.5 text-right">{{ document.pageCount ?? '—' }}</td>
+                                                </tr>
+                                            } @empty {
+                                                <tr>
+                                                    <td colspan="8" class="px-3 py-3 text-center text-[var(--app-faint)]">{{ documents.loading ? 'Đang tải…' : 'Gói chưa có file nào' }}</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                                @if (documents.totalItems > pageSize) {
+                                    <p-paginator [first]="(documents.pageNumber - 1) * pageSize" [rows]="pageSize" [totalRecords]="documents.totalItems"
+                                        (onPageChange)="onPageChange(dossier.id, $event)" />
+                                }
+                            </td>
+                        </tr>
+                    }
+                } @empty {
+                    <tr>
+                        <td colspan="6" class="px-3 py-6 text-center text-[var(--app-faint)]">Không có gói nào</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

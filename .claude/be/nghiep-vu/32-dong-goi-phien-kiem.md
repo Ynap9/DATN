@@ -29,7 +29,8 @@ Trạng thái (`PackageSessionConst`): phiên `pending` → `running` → `passe
 | `GET {id}/documents` | Phân trang `pageNumber` / `pageSize`, lọc `dossierId`, `status` |
 | `POST {id}/cancel` | `pending` / `running` → `cancelled`, xoá MinIO `packaging/{id}/`; đã kết thúc → `705`. Job tự dừng ở lô kế (đọc lại `Status`) |
 
-Lỗi nghiệp vụ của gói / file **không** ném exception, ghi vào `ErrorSummary` / `Reason`.
+Lỗi nghiệp vụ của gói / file **không** ném exception, ghi vào `ErrorSummary` / `Reason`. FE: Task 79
+([../../fe/architecture/17-man-kiem-tra-dong-goi.md](../../fe/architecture/17-man-kiem-tra-dong-goi.md)).
 
 ## Nhận file (65.4–65.5)
 

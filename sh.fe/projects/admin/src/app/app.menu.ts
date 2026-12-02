@@ -1,5 +1,6 @@
 import { MenuItem } from 'primeng/api';
 import { METADATA_URL } from '@/shared/constants/document-type.constants';
+import { PACKAGE_CONFIG_URL, PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { PROJECT_DEADLINE_URL } from '@/shared/constants/project-deadline.constants';
 
@@ -37,7 +38,10 @@ export const APP_MENU_ITEMS: MenuItem[] = [
     },
     {
         label: 'Đóng gói',
-        items: [{ label: 'Cấu hình đóng gói', icon: 'pi pi-box', routerLink: ['/admin/packaging/config'], permission: PermissionConstants.FUNCTION_PACKAGE_CONFIG_VIEW }],
+        items: [
+            { label: 'Cấu hình đóng gói', icon: 'pi pi-box', routerLink: [PACKAGE_CONFIG_URL], permission: PermissionConstants.FUNCTION_PACKAGE_CONFIG_VIEW },
+            { label: 'Kiểm tra & đóng gói', icon: 'pi pi-check-square', routerLink: [PACKAGE_SESSION_URL], permission: [PermissionConstants.MENU_PACKAGE_BUILD, PermissionConstants.FUNCTION_PACKAGE_BUILD] },
+        ],
     },
     {
         label: 'Vận hành',
