@@ -105,3 +105,5 @@ Thay vào đó dùng NV-01 (xem trước trên web) cộng với PL-04.
 4. **Làm** màn "Kiểm tra chữ ký số" (NV-02).
 
 Tổng ước sau khi chốt: khoảng 54 giờ + PL-07 (2–3 ngày) ≈ **75 giờ**.
+
+Plan thi công: [../plans/ky-so-thi-cong.plan.md](../plans/ky-so-thi-cong.plan.md) (4 phần).

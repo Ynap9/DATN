@@ -4,8 +4,7 @@
 > chia tính năng theo module BE. Cập nhật 2026-11-14.
 
 Trạng thái: **bộ khung**. Đã có layout (gốc Sakai), trang đăng nhập (chưa gọi API), auth / guard / interceptor,
-UI kit `@sh/ui`, màn Người dùng, Vai trò, Nhật ký, Loại / trường văn bản (`construction`) và Thành viên dự án (`operation`). Chỗ lệch với
-BE xem [../plans/khop-voi-be.plan.md](../plans/khop-voi-be.plan.md).
+UI kit `@sh/ui`, màn Người dùng, Vai trò, Nhật ký, Loại / trường văn bản (`construction`) và Thành viên dự án (`operation`).
 
 ## Các tầng
 
