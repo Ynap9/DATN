@@ -91,8 +91,20 @@ namespace sh.be.shared.Constants.Construction
         public const string IMPORT_EXCEL_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
         public const int IMPORT_EXCEL_MAX_ROWS = 100_000;
         public const string IMPORT_OBJECT_KEY_PREFIX = "construction/submission-import";
-        public const string IMPORT_JOB_TYPE = "submission-import";
-        public const string IMPORT_FAILED_MESSAGE = "Import thất bại, hãy thử lại";
+        // Tham số tác vụ nền import: nguồn và kiểu; khoá độc quyền theo cặp để mỗi cặp chỉ một import
+        public const string IMPORT_SOURCE_GOOGLE = "GOOGLE";
+        public const string IMPORT_SOURCE_EXCEL = "EXCEL";
+        public const string IMPORT_MODE_APPEND = "APPEND";
+        public const string IMPORT_MODE_BLANK = "BLANK";
+        public const string IMPORT_MODE_OVERWRITE = "OVERWRITE";
+        public const string IMPORT_EXCLUSIVE_KEY_FORMAT = "import:{0}:{1}";
+        // Mốc tiến độ import nền: đã đọc nguồn, đã dựng kế hoạch, đã ghi (chờ chốt)
+        public const int IMPORT_PROGRESS_SOURCE_READ = 30;
+        public const string IMPORT_PROGRESS_SOURCE_READ_TEXT = "Đã đọc dữ liệu nguồn";
+        public const int IMPORT_PROGRESS_PLAN_BUILT = 60;
+        public const string IMPORT_PROGRESS_PLAN_BUILT_TEXT = "Đã dựng kế hoạch import";
+        public const int IMPORT_PROGRESS_WRITTEN = 90;
+        public const string IMPORT_PROGRESS_WRITTEN_TEXT = "Đã ghi dữ liệu";
         // Khoá file Excel tải lên: {IMPORT_OBJECT_KEY_PREFIX}/{userId}/{...}/{tên file} — đúng 4 phần, phần thứ 2 là userId
         public const int IMPORT_EXCEL_FILE_KEY_PART_COUNT = 4;
         public const int IMPORT_EXCEL_FILE_KEY_USER_ID_INDEX = 1;

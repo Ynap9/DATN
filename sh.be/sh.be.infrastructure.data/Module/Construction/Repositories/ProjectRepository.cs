@@ -98,6 +98,12 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
                 && m.Role == RoleConstants.ROLE_LEADER && m.IsActive);
         }
 
+        // Người dùng là thành viên đang hoạt động (mọi vai trò) của cặp dự án · loại văn bản
+        public Task<bool> IsActivePairMemberAsync(int projectId, int documentTypeId, string userId)
+        {
+            return _shDbContext.ProjectMembers.AnyAsync(m => m.ProjectId == projectId && m.DocumentTypeId == documentTypeId && m.UserId == userId && m.IsActive);
+        }
+
         // Id các Leader đang hoạt động ở bất kỳ loại văn bản nào của dự án
         public Task<List<string>> GetActiveLeaderUserIdsAsync(int projectId)
         {

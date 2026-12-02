@@ -13,17 +13,18 @@ Giá trị từng trường của hồ sơ nằm ở `construction.SubmissionDat
 | Chạy thử / import thêm mới | `POST api/construction/submission/import/append/verify`, `.../import/append` | `Function.Construction.Submission.Import` |
 | Chạy thử / import bổ sung ô trống | `POST api/construction/submission/import/blank/verify`, `.../import/blank` | `Function.Construction.Submission.Import` |
 | Chạy thử / import ghi đè một trường | `POST api/construction/submission/import/overwrite/verify`, `.../import/overwrite` | `Function.Construction.Submission.Import` |
-| Import từ file Excel: tải file, chạy thử, import chạy nền, trạng thái job | 8 API `.../import/excel/...` ([mục dưới](#import-từ-file-excel-chạy-nền)) | `Function.Construction.Submission.Import` |
+| Import chạy nền: Google `.../import/{kiểu}/job`, Excel `.../import/excel/...`, trạng thái `.../import/job/{jobId}` | 12 API ([mục dưới](#import-chạy-nền-google-sheet--excel)) | `Function.Construction.Submission.Import` |
+| Cặp có đang import nền không (banner Data / QA) | `GET api/construction/submission/import/running` | `Function.Construction.Submission.View` |
 | Xem file PDF của hồ sơ | `GET api/construction/submission/proxy-file?url=...` | `Function.Construction.Submission.View` |
 
-Ngoài key quyền, 12 API verify / import / tạo job chỉ cho Admin hoặc Leader đang hoạt động của dự án, kiểm đầu tiên → `337` (Task 25; `upload` không kiểm).
+Ngoài key quyền, 15 API verify / import / tạo tác vụ chỉ cho Admin hoặc Leader đang hoạt động của dự án, kiểm đầu tiên → `337` (Task 25; `upload` không kiểm).
 Cả 3 kiểu Google đọc đúng `url` + `sheetName` người dùng gửi (Task 63A, [30](30-import-ghep-truong.md)): dự án không gắn Sheet vẫn import được, không còn `348`.
 
 FE luôn gọi `verify` → hiện số liệu → người dùng xác nhận → gọi import. Verify và import dùng **chung** hàm dựng kế hoạch
 (`SubmissionImportDomainService.Build...Plan`), nên số verify bằng đúng số import ghi (nếu sheet và DB không đổi giữa hai lần gọi).
 
 Body chung (`ImportSubmissionDto`): `projectId`, `documentTypeId`, `fileColumnImport` (tên cột tên file, bắt buộc), `linkColumnImport`
-(tên cột link file, bắt buộc với append), `profileRange` (tên cột Hồ sơ), `box` (tên cột Hộp), `pageCountColumn` (tên cột Số trang, chỉ append, tuỳ chọn), `startColumn` (bắt đầu đọc từ cột, mặc định 1). Append / blank Google
+(tên cột link file, bắt buộc với append), `profileRange` (tên cột Hồ sơ), `box` (tên cột Hộp), `pageCountColumn` (tên cột Số trang, chỉ append, tuỳ chọn), `startColumn` (bắt đầu đọc từ cột, mặc định 1), `requestId` (chỉ route tạo tác vụ, tuỳ chọn). Append / blank Google
 (`ImportSheetSubmissionDto`) và overwrite thêm `url`, `sheetName`; overwrite còn `columnImport` (cột lấy dữ liệu), `documentFieldId` (trường bị ghi đè), `overwriteChecked` (mặc định `false`).
 
 ## Khoá hồ sơ và cách đọc sheet
@@ -100,48 +101,46 @@ Lưu ý: `SubmissionRepository` đọc `SubmissionData` và chạy bulk bằng A
 Lưu ý: Lô bulk 4.000 → 100.000: mỗi lô tốn vài lượt đi – về (~150 ms mỗi lượt ở môi trường Docker này), 150 lô chiếm gần hết thời gian
 (insert 600.000 dữ liệu 88 s → ~35 s). Cả import trong một transaction nên lô lớn không đổi khả năng rollback.
 
-## Import từ file Excel chạy nền
+## Import chạy nền (Google Sheet + Excel)
 
-Task 24 (2026-11-12): cùng 3 kiểu, cùng mọi kiểm tra và cùng hàm dựng kế hoạch / ghi với Google Sheet (`SubmissionService` truyền nguồn đọc
-vào `Load*SheetAsync`, `Import*Async`); chỉ khác nguồn là `IExcelReaderExternal`. Import Google Sheet ở trên giữ nguyên, vẫn đồng bộ.
-Luồng FE: tải file → chọn **một** kiểu + sheet + cột → chạy thử đúng kiểu đó → xác nhận → import (nhận `jobId`) → hỏi trạng thái mỗi 2 giây.
-Đổi kiểu phải chạy thử lại; luật này **chỉ FE giữ**, BE không lưu trạng thái chạy thử (job tự kiểm lại toàn bộ nên bỏ chạy thử cũng không ghi sai).
+Import thật chạy trong [khung tác vụ nền](36-tac-vu-nen.md), Kind `SUBMISSION_IMPORT`, queue `import` (Task 92); chạy thử vẫn trả ngay. Cùng 3 kiểu,
+cùng kiểm tra, cùng hàm dựng kế hoạch / ghi với route đồng bộ; Excel chỉ khác nguồn đọc (`IExcelReaderExternal`). Luồng FE: chọn kiểu + sheet + cột →
+chạy thử → xác nhận → tạo tác vụ (nhận `jobId`) → hỏi trạng thái hoặc nghe SignalR. Đổi kiểu phải chạy thử lại; luật này **chỉ FE giữ**.
 
-| Endpoint (`api/construction/submission/import/excel/...`) | Việc |
+| Endpoint (`api/construction/submission/import/...`) | Việc |
 |---|---|
-| `POST upload` (multipart `file`) | Kiểm `.xlsx`, 1 byte – 20 MB → lưu MinIO private → `{ fileKey, fileName, sheets: [{ sheetName, headers }] }`; không sheet nào có header → `343` |
-| `POST append/verify`, `blank/verify`, `overwrite/verify` | Chạy thử, không ghi DB, trả đúng DTO verify Google. Body = body Google + `fileKey` + `sheetName`; overwrite **bỏ** `url` |
-| `POST append`, `blank`, `overwrite` | Kiểm sớm dự án, loại văn bản, `fileKey`, có server queue `import` (`211`) → đẩy `SubmissionImportJob` → `{ jobId, status: 0, fileName }` |
-| `GET job/{jobId}` | `status` 0 chờ / 1 chạy / 2 xong / 3 lỗi, `fileName`, `resultMessage` (khi 2, giống message import Google), `errorMessage` (khi 3) |
+| `POST excel/upload` (multipart `file`) | Kiểm `.xlsx`, 1 byte – 20 MB → lưu MinIO private → `{ fileKey, fileName, sheets: [{ sheetName, headers }] }`; không sheet nào có header → `343` |
+| `POST excel/{append,blank,overwrite}/verify` | Chạy thử, không ghi DB, trả đúng DTO verify Google. Body = body Google + `fileKey` + `sheetName`; overwrite **bỏ** `url` |
+| `POST {append,blank,overwrite}/job` (Google), `POST excel/{append,blank,overwrite}` | Kiểm `337`, Sheet dự án khác (Google) / `fileKey` (Excel), dự án, loại văn bản → `EnqueueAsync`, `ExclusiveKey = import:{projectId}:{documentTypeId}` → `{ jobId (id tác vụ), status: 0, fileName (tên tab / tên file) }`. Cặp đang có import nền → `212` kèm id; cùng `requestId` → tác vụ cũ; không server nghe `import` → `211` |
+| `GET job/{jobId}`, `GET excel/job/{jobId}` | Cùng một action. `status` quy về 4 mức cũ: 0 chờ / 1 chạy (gồm Đang thử lại) / 2 xong / 3 lỗi; `resultMessage` = câu kết quả import, `errorMessage` = câu lỗi tác vụ. Chỉ người tạo; người khác, không phải import, đã dọn (30 ngày) → `344` |
+| `GET running?projectId=&documentTypeId=` | `{ isRunning, taskId, startedDate, progress }` (Chờ / Đang chạy / Đang thử lại đều là đang import). Admin, Leader dự án, thành viên đang hoạt động của cặp; người khác → `303` như dự án không tồn tại |
 
-- `fileKey` = `construction/submission-import/{yyyyMMdd}/{userId}/{guid}/{tên file đã làm sạch}`. Key đi qua FE nên mọi API nhận key kiểm
-  đúng prefix, đúng 4 phần và phần `userId` là người gọi (`EnsureExcelFileOwnedBy`); sai hoặc file đã bị dọn → `343` "File không tồn tại hoặc
-  đã hết hạn". Tên file lấy từ cuối key cho job và audit, không nhận từ FE.
-- Giới hạn → `343`: chỉ `.xlsx` mở được bằng ClosedXML, ≤ 20 MB, ≤ 100.000 dòng dữ liệu (đếm cả dòng trống giữa). `RequestSizeLimit` = 25 MB để
-  file hơi quá cỡ vẫn vào tới service nhận `343`, không phải HTTP 413.
-- Ô đọc bằng `GetFormattedString`: ngày, số, kết quả công thức đúng như hiển thị; dòng trống giữa vẫn giữ nên `IndexGoogleSheet` đúng dòng thật. Dự án **chưa gắn Google Sheet** vẫn import Excel được.
-- Job (queue `import`, 1 worker vì import khoá theo cặp dự án + loại văn bản) chạy lại toàn bộ kiểm tra (gồm `337` theo `userId` của job, Task 77.10) — dự án có thể vừa sang `DONE` /
-  `ACCEPTING`, người khác vừa import — rồi dựng kế hoạch trong transaction có `LockImportAsync`. `importedBy` và audit là người tải (`userId`
-  truyền vào job, không có HttpContext); nội dung audit thêm "từ file Excel {tên file}, sheet {sheet}".
-- **Không retry với mọi lỗi**: lỗi dữ liệu thử lại vẫn sai, lỗi hạ tầng tự retry dễ ghi 2 lần. Lỗi nghiệp vụ trả đúng câu của mã, lỗi khác →
-  "Import thất bại, hãy thử lại"; người dùng xem lỗi rồi bấm import lại. Kết quả là chuỗi job trả về, Hangfire giữ ở trạng thái Succeeded.
-- Chỉ người tạo xem được job; người khác, job không phải import, hoặc job đã bị Hangfire xoá (Succeeded sau 24 giờ) → `344`.
-- File giữ 1 ngày theo thư mục ngày, dọn chung `SubmissionExportCleanupJob` ([14](14-ho-so-xoa-xuat.md)); không xoá ngay sau import để chạy
-  kiểu khác trên cùng file trong ngày. File tải lên hỏng / không có header cũng nằm lại tới lượt dọn.
-
-| # | Case đã chốt (2026-11-11) | Chốt |
-|---|---|---|
-| 24.1 | Kiểu import | Cả 3 kiểu như Google Sheet; mỗi lần chọn 1 kiểu, chạy thử và import đúng kiểu đó |
-| 24.2 | Cái gì chạy nền | Chạy thử trả ngay; import thật đẩy job Hangfire, FE hỏi trạng thái |
-| 24.3 | Giới hạn file | `.xlsx`, ≤ 20 MB, ≤ 100.000 dòng dữ liệu |
-| 24.4 | Giữ file trên MinIO | 1 ngày rồi xoá (như file export) |
+- Handler `SubmissionImportBackgroundTaskHandler` đọc `ParametersJson` `{ Source GOOGLE / EXCEL, Mode APPEND / BLANK / OVERWRITE, FileName, Request }`
+  (`Request` = DTO route gửi) rồi gọi `Import*FromJob`: kiểm lại toàn bộ theo **người tạo tác vụ** (gồm `337`; dự án có thể vừa sang `DONE` /
+  `ACCEPTING`), đọc nguồn, rồi transaction như [mục trên](#ghi-dữ-liệu--một-transaction). Tiến độ 30 đã đọc nguồn · 60 đã dựng kế hoạch · 90 đã ghi.
+  `importedBy` và audit là người tạo; audit Excel thêm "từ file Excel {tên file}, sheet {sheet}".
+- **Thành công chốt cùng transaction**: ngay trước Commit, `SucceedInTransactionAsync` UPDATE tác vụ `WHERE Status = Đang chạy`; 0 dòng (watchdog
+  đã chốt Lỗi) → `215` "Tác vụ đã bị chốt", Rollback cả import. Nên chạy lại không bao giờ ghi đôi.
+- **Thử lại** chỉ lỗi tạm thời của khung (deadlock / lock timeout, Google 429 / ≥ 500, mất mạng, hết giờ): lỗi nổ trước Commit nên đã Rollback sạch.
+  Lỗi nghiệp vụ và lỗi khác → Lỗi ngay. Route đồng bộ vẫn trả câu cũ `203` (lỗi Google gốc nằm ở `InnerException` cho khung phân loại).
+- Route đồng bộ Google (`import/append` …) giữ tới khi FE chuyển (Task 96); trong lúc đó cặp đang có import nền → `212`, kiểm **trước** khoá cặp
+  (sau khoá thì phải chờ hết 5 giây rồi nhận `310`). Verify không khoá, vẫn chạy khi cặp đang import.
+- Bắt đầu mỗi lần chạy và khi chốt đẩy SignalR `PairImportChanged` `{ projectId, documentTypeId, isRunning, taskId, finishedDate }` tới thành viên
+  đang hoạt động của cặp, Leader dự án, Admin; hẹn thử lại không gửi `false`. Xong / lỗi báo người tạo + Data / QA của cặp ([37](37-thong-bao.md#nguồn-phát-đợt-này)).
+- `fileKey` = `construction/submission-import/{yyyyMMdd}/{userId}/{guid}/{tên file đã làm sạch}`. Key đi qua FE nên mọi API nhận key kiểm đúng
+  prefix, đúng 4 phần và phần `userId` là người gọi (`EnsureExcelFileOwnedBy`); sai hoặc file đã bị dọn → `343`. Tên file lấy từ cuối key.
+- Giới hạn Excel → `343`: chỉ `.xlsx` mở được bằng ClosedXML, ≤ 20 MB, ≤ 100.000 dòng dữ liệu (đếm cả dòng trống giữa); `RequestSizeLimit` = 25 MB
+  để file hơi quá cỡ vẫn nhận `343`, không phải HTTP 413. Ô đọc bằng `GetFormattedString` (ngày, số, công thức như hiển thị); dòng trống giữa
+  vẫn giữ nên `IndexGoogleSheet` đúng dòng thật.
+- File Excel giữ 1 ngày theo thư mục ngày, dọn chung `SubmissionExportCleanupJob` ([14](14-ho-so-xoa-xuat.md)), để chạy kiểu khác trên cùng file trong ngày.
 
 Lưu ý: `S3FileStorageExternal` không tách "không có object" khỏi lỗi khác, nên MinIO sập cũng báo `343` "đã hết hạn". Lưu ý: Chuỗi số theo culture của
-server (`1,234,567.50` hay `1.234.567,50`), có thể khác Google Sheet (theo cài đặt file sheet). Lưu ý: Job đụng import / xoá đồng bộ cùng cặp
-dự án + loại văn bản thì chờ khoá 5 giây rồi Failed `310`, không tự thử lại.
+server, có thể khác Google Sheet. Lưu ý: Excel dùng chung câu `306` "Google Sheet không có dữ liệu" và `Action` audit "…từ Google Sheet".
+Lưu ý: Server import chết đột ngột vẫn coi là sống tới 90 giây (`SERVER_ALIVE_SECONDS`): tác vụ tạo lúc đó nằm Chờ tới khi server lên lại.
 
-Đã kiểm 2026-11-12 gọi API thật trên DB dev (ZZTEST24, đã xoá; MinIO chung đầy ổ nên dùng S3 giả lập cục bộ qua `S3__*`): verify Excel = Google 3 kiểu; 1.000 hồ sơ / 6.000 ô khớp từng ô bản Google; import lại → 0, không audit; overwrite `false` / `true`, blank; `306`–`344`, `211`; job lỗi Failed không retry; dự án sang `DONE` / `ACCEPTING` khi job chờ → Failed; 2 job tuần tự. **Chưa đo** hiệu năng.
-Lưu ý: Server import chết đột ngột vẫn coi là sống tới 90 giây (`SERVER_ALIVE_SECONDS`): job tạo lúc đó nằm chờ tới khi server lên lại. Lưu ý: Excel dùng chung câu `306` "Google Sheet không có dữ liệu" và `Action` audit "…từ Google Sheet" (chỉ `Content` ghi "từ file Excel").
+Đã kiểm 2026-12-02 gọi API thật trên DB dev (ZZTEST92, đã dọn, 32/33 + chạy bù): 3 kiểu Google qua `/job`, `212` (cả route đồng bộ), verify khi đang
+import, `running` + `303`, `PairImportChanged`, chốt Lỗi tay giữa chừng → `215` Rollback, `ACCEPTING` giữa chừng, deadlock thật → thử lại rồi Thành
+công đúng 1 lần, hết lượt → Lỗi, Leader bị gỡ khi chờ thử lại → `337`. **Chưa kiểm** Excel qua khung (MinIO đầy, `209`).
 
 ## Xem file — proxy
 
@@ -162,7 +161,7 @@ dòng trống ở giữa → `IndexGoogleSheet` đúng dòng thật; blank thêm
 `307` (sai tên cột, sai `columnImport`), `308` (kèm số dòng), `309`, `311`, `312`, `313` (cả verify), `314`; 2 append đồng thời
 200 dòng → một tạo 200, một chờ khoá rồi tạo 0, không trùng; proxy PDF → `%PDF` inline, link HTML → `315`, url ngoài hồ sơ → `305`;
 không token → `401`; Swagger nhóm `construction` đủ 7 API. 2026-11-24 (Task 54A, `ZZTEST54A` đã dọn; `348` đã gỡ khỏi import ở 63A):
-proxy: Data giữ → PDF, Data khác → `820`, Leader của cặp / Admin → PDF, file gắn 2 hồ sơ của 2 Data → cả hai PDF. Chưa kiểm import Excel (MinIO đầy, `209`).
+proxy: Data giữ → PDF, Data khác → `820`, Leader của cặp / Admin → PDF, file gắn 2 hồ sơ của 2 Data → cả hai PDF. Excel: xem [mục chạy nền](#import-chạy-nền-google-sheet--excel).
 
 ## Giới hạn
 

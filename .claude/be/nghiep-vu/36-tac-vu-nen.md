@@ -2,7 +2,8 @@
 
 > Cập nhật 2026-12-02. Khung chung cho việc chạy lâu (import, xuất, đóng gói…): một bảng `core.BackgroundTask` theo dõi trạng thái,
 > một job Hangfire chung chọn handler theo `Kind`, thử lại lỗi tạm thời, báo tiến độ qua SignalR, watchdog và job dọn. Task 90 chỉ dựng khung
-> + Kind kiểm thử `DEV_DELAY`; chuyển import / xuất / đóng gói sang khung là việc sau (mục cuối).
+> + Kind kiểm thử `DEV_DELAY`; Task 92 chuyển import hồ sơ sang khung (Kind `SUBMISSION_IMPORT`, [11](11-ho-so-import.md#import-chạy-nền-google-sheet--excel)),
+> xuất / đóng gói là việc sau (mục cuối).
 
 ## Bảng `core.BackgroundTask`
 
@@ -40,20 +41,33 @@ quyền / dữ liệu của mình.
   lại thay đổi dở trên `DbContext` dùng để ghi trạng thái tác vụ.
 - Job **tự bắt mọi lỗi** và ghi vào dòng tác vụ, không ném ra Hangfire nên Hangfire không tự thử lại. Đây là cách thay `[AutomaticRetry(Attempts = 0)]`
   vì tầng applications không tham chiếu Hangfire.
-- Sau lần lưu cuối, tác vụ đã chốt Thành công / Lỗi thì báo người tạo (lỗi: thêm mọi Admin) qua `INotificationService.NotifyAsync`
-  ([37](37-thong-bao.md#nguồn-phát-đợt-này)); ghi thông báo lỗi chỉ log, không đổi trạng thái tác vụ.
+- Gọi `OnRunningChangedAsync(task, true)` của handler khi bắt đầu mỗi lần chạy và `(task, false)` khi chốt Thành công / Lỗi (hẹn thử lại không
+  gọi); lỗi trong hook chỉ log. Import dùng hook này để đẩy `PairImportChanged`.
+- Sau lần lưu cuối, tác vụ đã chốt Thành công / Lỗi thì báo người tạo + thành viên cặp có vai trò trong `NotifiedMemberRoles` (lỗi: thêm mọi Admin)
+  qua `INotificationService.NotifyAsync` ([37](37-thong-bao.md#nguồn-phát-đợt-này)); ghi thông báo lỗi chỉ log, không đổi trạng thái tác vụ.
 
 | Kết quả | Trạng thái | `ErrorMessage` |
 |---|---|---|
-| Handler trả về | Thành công, `Progress = 100`, `ResultJson` | — |
+| Handler trả về | Thành công, `Progress = 100`, `ResultJson` (handler `SucceedsInOwnTransaction`: job chỉ đọc lại dòng, xem mục dưới) | — |
 | Lỗi tạm thời, còn lượt | Đang thử lại, `Attempt + 1`, hẹn chạy lại sau **30 giây / 2 phút / 5 phút** (`RETRY_DELAY_SECONDS`, `IBackgroundJobExternal.Schedule`) | — (`ErrorDetail` giữ lỗi lần trước) |
 | Lỗi tạm thời, hết lượt | Lỗi | `TransientErrorMessages.RetryExhausted` "Hệ thống đang bận, đã thử lại nhiều lần…" |
 | `UserFriendlyException` | Lỗi | Câu của lỗi nghiệp vụ đó |
 | Lỗi khác | Lỗi | `FAILED_MESSAGE` "Tác vụ lỗi do sự cố hệ thống, vui lòng chạy lại" |
 
 **Lỗi tạm thời** (`TransientErrorCodes.IsTransient`, dò cả chuỗi `InnerException`): SQL deadlock `1205`, lock timeout `1222`, HTTP `429` hoặc `≥ 500`
-(`HttpRequestException.StatusCode`, `GoogleApiException.HttpStatusCode`). `sh.be.shared` không tham chiếu SqlClient / Google nên hai kiểu đó đọc
-theo tên kiểu + reflection.
+(`HttpRequestException.StatusCode`, `GoogleApiException.HttpStatusCode`), `HttpRequestException` không có mã HTTP (mất mạng, DNS), `TimeoutException`.
+`sh.be.shared` không tham chiếu SqlClient / Google nên hai kiểu đó đọc theo tên kiểu + reflection. Nơi đổi lỗi kỹ thuật thành câu nghiệp vụ mà vẫn
+muốn khung thử lại thì gắn lỗi gốc làm inner: `new UserFriendlyException(code, ex)` (ví dụ `GoogleSheetReaderExternal` → `203`).
+
+### Chốt Thành công cùng transaction của handler
+
+Handler ghi dữ liệu trong transaction riêng (DbContext khác dòng tác vụ) khai `SucceedsInOwnTransaction = true` và gọi
+`IBackgroundTaskService.SucceedInTransactionAsync(taskId, result)` ngay trước Commit, **cùng DI scope** với service ghi dữ liệu. Hàm chạy một câu
+UPDATE (`TrySucceedRunningAsync`) đặt Thành công / 100 / `ResultJson` / nhả `ExclusiveKey` `WHERE Id AND Status = Đang chạy`; 0 dòng (watchdog
+đã chốt Lỗi) → `215` "Tác vụ đã bị chốt" để handler Rollback. Job thấy cờ thì `ReloadAsync` dòng thay vì gọi `Succeed`, nên không ghi đè.
+
+Lưu ý: báo tiến độ phải xong **trước** câu chốt: sau câu UPDATE dòng tác vụ bị khoá tới Commit, `ReportAsync` (DbContext của job) sẽ chờ chính
+transaction đang giữ nó. Tiến độ gộp chưa lưu không có timer ghi muộn nên không dính khoá này.
 
 ## Tiến độ và SignalR
 
@@ -73,7 +87,8 @@ theo tên kiểu + reflection.
 
 Watchdog không đẩy SignalR; màn hình thấy trạng thái Lỗi ở lần tải lại.
 
-Lưu ý: handler chậm, không báo tiến độ quá 10 phút sẽ bị watchdog chốt Lỗi nhưng vẫn chạy tiếp; khi xong job ghi đè thành Thành công. Handler
+Lưu ý: handler chậm, không báo tiến độ quá 10 phút sẽ bị watchdog chốt Lỗi nhưng vẫn chạy tiếp; khi xong job ghi đè thành Thành công (handler
+`SucceedsInOwnTransaction` như import thì ngược lại: chốt nhận `215`, Rollback, tác vụ giữ Lỗi). Handler
 chạy lâu phải gọi `ReportAsync` đều (dưới 10 phút một lần), đừng nới mốc watchdog để chữa.
 
 ## API
@@ -107,7 +122,8 @@ versioning). Đó vẫn là "không có route", đừng thêm action trả 404 �
 
 1. Hằng `KIND_*` + class `IBackgroundTaskHandler` (`Queue`, `SucceededNotificationType` / `FailedNotificationType` — Type thông báo gửi
    người tạo khi xong / lỗi, [37](37-thong-bao.md#nguồn-phát-đợt-này), `ExecuteAsync`) ở `applications/Module/<M>/Jobs/`; đọc tham số từ
-   `ParametersJson`, gọi `ReportAsync` đều, trả object kết quả (hoặc `null`).
+   `ParametersJson`, gọi `ReportAsync` đều, trả object kết quả (hoặc `null`). Tuỳ chọn (mặc định giữ như cũ): `NotifiedMemberRoles`,
+   `SucceedsInOwnTransaction`, `OnRunningChangedAsync`.
 2. `Program.cs`: `AddKeyedScoped<IBackgroundTaskHandler, XxxHandler>(KIND_XXX)`.
 3. Service nghiệp vụ kiểm quyền / dữ liệu rồi gọi `EnqueueAsync`; việc không được chạy song song trên cặp thì truyền `exclusiveKey`.
 4. Lỗi nghiệp vụ trong handler ném `UserFriendlyException` (không thử lại); lỗi hạ tầng để nguyên cho khung phân loại.
@@ -117,13 +133,17 @@ versioning). Đó vẫn là "không có route", đừng thêm action trả 404 �
 - Kích tay job định kỳ: `POST /hangfire/recurring/trigger` (form `jobs[]=background-task-watchdog`, header `X-Requested-With: XMLHttpRequest`);
   dashboard không cần đăng nhập khi chạy Development. Watchdog thử bằng cách lùi `HeartbeatDate` bằng SQL.
 
+Lưu ý: DB dev dùng chung: máy đồng đội chạy code cũ cũng nghe queue (`HangFire.Server`, cột `Id` có tên máy) và nhận job của mình — Kind
+không có handler bên đó nên tác vụ bị chốt Lỗi `FAILED_MESSAGE` ở tiến độ 0. Khi máy mình đang bận worker, máy kia luôn lấy job chờ. Xem server
+đã chạy job trong `HangFire.State` (`Processing`, `ServerId`) trước khi kết luận lỗi code; tốt nhất nhờ tắt server đó khi test.
+
 Lưu ý: `DELETE` / `UPDATE` trên `core.BackgroundTask` bằng `sqlcmd` lỗi `Msg 1934 … QUOTED_IDENTIFIER` vì bảng có filtered index
 (`IX_BackgroundTask_ExclusiveKey`). Chạy `sqlcmd` với cờ `-I`; đừng gỡ filter của index để chữa.
 
-## Chưa làm (ngoài Task 90)
+## Chưa làm
 
-Chuyển import / xuất Excel / xuất Google Sheet sang khung (Task 92, 93), màn FE Tiến độ xử lý (Task 96), job đóng gói
-(`packaging`) chạy qua khung (task sau). Các job đó hiện vẫn theo cách cũ ở [14](14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền), [29](29-xuat-google-sheet.md),
+Chuyển xuất Excel / xuất Google Sheet sang khung (Task 93), màn FE Tiến độ xử lý và FE import chạy nền (Task 96), job đóng gói (`packaging`)
+chạy qua khung (task sau). Các job đó hiện vẫn theo cách cũ ở [14](14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền), [29](29-xuat-google-sheet.md),
 [32](32-dong-goi-phien-kiem.md), [33](33-dong-goi-dung-goi.md).
 
 > **Tiếp:** [README.md](README.md) — mục lục nghiệp vụ.

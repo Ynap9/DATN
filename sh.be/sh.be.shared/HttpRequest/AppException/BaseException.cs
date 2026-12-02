@@ -41,5 +41,11 @@ namespace sh.be.shared.HttpRequest.AppException
             ErrorCode = errorCode;
             ListParam = listParam;
         }
+
+        // Giữ lỗi gốc ở InnerException để nơi phân loại lỗi (vd. TransientErrorCodes) vẫn đọc được, câu trả người dùng không đổi
+        public BaseException(int errorCode, System.Exception innerException) : base(null, innerException)
+        {
+            ErrorCode = errorCode;
+        }
     }
 }

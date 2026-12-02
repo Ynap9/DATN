@@ -47,7 +47,7 @@ namespace sh.be.infrastructure.external.DataReader.Implements
             catch (GoogleApiException ex)
             {
                 _logger.LogError(ex, $"{nameof(ReadHeaderRowsAsync)}, spreadsheetId={spreadsheetId}");
-                throw new UserFriendlyException(ErrorCodes.CoreErrorReadDataSourceFailed);
+                throw new UserFriendlyException(ErrorCodes.CoreErrorReadDataSourceFailed, ex);
             }
         }
 
@@ -73,7 +73,7 @@ namespace sh.be.infrastructure.external.DataReader.Implements
             catch (GoogleApiException ex)
             {
                 _logger.LogError(ex, $"{nameof(ReadHeaderCellsAsync)}, spreadsheetId={spreadsheetId}, sheetName={sheetName}");
-                throw new UserFriendlyException(ErrorCodes.CoreErrorReadDataSourceFailed);
+                throw new UserFriendlyException(ErrorCodes.CoreErrorReadDataSourceFailed, ex);
             }
         }
 
@@ -102,7 +102,7 @@ namespace sh.be.infrastructure.external.DataReader.Implements
             catch (GoogleApiException ex)
             {
                 _logger.LogError(ex, $"{nameof(ReadRowsAsync)}, spreadsheetId={spreadsheetId}, sheetName={sheetName}");
-                throw new UserFriendlyException(ErrorCodes.CoreErrorReadDataSourceFailed);
+                throw new UserFriendlyException(ErrorCodes.CoreErrorReadDataSourceFailed, ex);
             }
         }
 

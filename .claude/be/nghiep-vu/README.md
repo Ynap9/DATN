@@ -19,7 +19,7 @@
 | [08-cau-hinh-du-an.md](08-cau-hinh-du-an.md) | Cấu hình dự án (`ProjectConfig`): CRUD key-value, xác thực tài khoản Google lấy refresh token |
 | [09-mau-chu-ky.md](09-mau-chu-ky.md) | Mẫu chữ ký (`Template`): tạo / đổi tên / xoá, ghi cấu hình ký kèm ảnh lên MinIO và toạ độ khối |
 | [10-lo-ky.md](10-lo-ky.md) | Lô ký (`SigningBatch`): tạo lô, tải / xoá file PDF, phiên ký, runner 3 chặng, đưa thư plugin, tạm dừng / huỷ, tiến độ, bản ký |
-| [11-ho-so-import.md](11-ho-so-import.md) | Hồ sơ (`Submission`, `SubmissionData`): import append / blank / overwrite từ Google Sheet, hoặc từ file Excel (chạy thử ngay, import chạy nền Hangfire), proxy xem file PDF |
+| [11-ho-so-import.md](11-ho-so-import.md) | Hồ sơ (`Submission`, `SubmissionData`): import append / blank / overwrite từ Google Sheet hoặc file Excel (chạy thử ngay, import chạy trong khung tác vụ nền, `import/running`, SignalR `PairImportChanged`), proxy xem file PDF |
 | [12-ho-so-kiem-tra.md](12-ho-so-kiem-tra.md) | Hồ sơ: danh sách, lọc, chi tiết, hồ sơ liền kề, đếm, kiểm tra / tái kiểm tra (`SubmissionLog`), lịch sử |
 | [13-ho-so-qa.md](13-ho-so-qa.md) | Hồ sơ: QA Đạt / Không đạt, trả lại, `StatusQa` độc lập với `StatusCheck`, lịch sử QA (`SubmissionQaLog`) |
 | [14-ho-so-xoa-xuat.md](14-ho-so-xoa-xuat.md) | Hồ sơ: chỉ Admin xoá mềm nhiều hồ sơ (chặn hồ sơ đã kiểm tra, gỡ người giữ, tự vào nghiệm thu), xuất Excel theo bộ lọc (trả file ngay hoặc chạy nền Hangfire + link tải) |
@@ -44,7 +44,7 @@
 | [33-dong-goi-dung-goi.md](33-dong-goi-dung-goi.md) | Đóng gói (Task 66): dựng mỗi gói không lỗi thành 1 ZIP TT05 (METS, EAD, 8 schemas, PREMIS cho AIP / DIP), job chạy nền, 3 API, cơ quan lưu trữ, khuôn byte gói mẫu, lỗi `710`–`713` |
 | [35-bang-gop-theo-ho-so.md](35-bang-gop-theo-ho-so.md) | Bảng gộp theo hồ sơ (Task 76): `includeProfileSummary` thêm sheet Excel / tab Google "Gom hồ sơ" (mục lục hồ sơ TT05), luật nhóm Hộp + Hồ sơ, đọc ngày / số, cột lấy từ trường, chặn tab chính trùng tên |
 | [34-danh-muc-truong.md](34-danh-muc-truong.md) | Trường kiểu danh mục (Task 75): danh mục theo metadata (bảng `DocumentEnum`), 4 API `document-type/{id}/enum`, trường `enum`, `enumValues` ở văn bản, dòng "Chỉ chọn một trong" của prompt OCR, `outOfEnum` khi chạy thử import, lỗi `350`–`351` |
-| [36-tac-vu-nen.md](36-tac-vu-nen.md) | Core (Task 90): khung tác vụ nền `core.BackgroundTask` — job chung chọn handler theo `Kind`, chống trùng `requestId` / `ExclusiveKey` (`212`), thử lại lỗi tạm thời 30 giây / 2 phút / 5 phút, tiến độ + SignalR `BackgroundTaskUpdated`, watchdog, dọn 30 ngày, API `core/background-task` (Admin + Leader dự án, `213`), Kind kiểm thử `DEV_DELAY` |
+| [36-tac-vu-nen.md](36-tac-vu-nen.md) | Core (Task 90): khung tác vụ nền `core.BackgroundTask` — job chung chọn handler theo `Kind`, chống trùng `requestId` / `ExclusiveKey` (`212`), thử lại lỗi tạm thời 30 giây / 2 phút / 5 phút, tiến độ + SignalR `BackgroundTaskUpdated`, watchdog, dọn 30 ngày, API `core/background-task` (Admin + Leader dự án, `213`), Kind kiểm thử `DEV_DELAY`; Task 92: chốt Thành công cùng transaction của handler (`215`), Kind `SUBMISSION_IMPORT` |
 | [37-thong-bao.md](37-thong-bao.md) | Core (Task 91): thông báo theo vai trò `core.UserNotification` — `NotifyAsync` ghi scope riêng (lỗi chỉ log), câu Leader / Admin khác Data / QA, gom tin 10 phút, báo kết thúc tác vụ nền, tổng hợp QA trả lại 17:30 cho Leader, dọn 30 ngày, 5 API "của tôi" (`214`), SignalR `NotificationCreated` / `NotificationRead` |
 | [36-chia-nhieu-nguoi.md](36-chia-nhieu-nguoi.md) | Chia nhiều người (Task 84A): chia văn bản chưa giao của cặp cho tối đa 50 người theo văn bản / hộp / hồ sơ, chia đều / tuần tự / xoay vòng / nhập tay, trần 1000, tránh 331 theo từng văn bản, đợt QA, mã xem trước, lỗi `827` |
 
@@ -65,7 +65,7 @@
 ## Ba quy tắc xuyên suốt
 
 - Mọi thao tác ghi đều tạo `AuditLog` **trong cùng transaction** với thay đổi dữ liệu (xem [04-nhat-ky-he-thong.md](04-nhat-ky-he-thong.md)).
-- Lỗi nghiệp vụ trả về HTTP 200 với `ApiResponse.Status = 0` và mã trong dải `101`–`109` (Auth), `201`–`213` (Core), `301`–`351` (Construction), `601`–`635` (DigitalSignature), `701`–`709` (Packaging), `801`–`827` (Operation, bỏ `814`) hoặc `901`–`913` (Ai).
+- Lỗi nghiệp vụ trả về HTTP 200 với `ApiResponse.Status = 0` và mã trong dải `101`–`109` (Auth), `201`–`215` (Core), `301`–`351` (Construction), `601`–`635` (DigitalSignature), `701`–`709` (Packaging), `801`–`827` (Operation, bỏ `814`) hoặc `901`–`913` (Ai).
 - Thời gian thao tác lấy theo giờ Việt Nam, người thao tác lấy từ token đăng nhập.
 
 Route trong các file nghiệp vụ viết rút gọn `api/<module>/...`; route thật có version: `api/v1/<module>/...` (từ 2026-10-20,

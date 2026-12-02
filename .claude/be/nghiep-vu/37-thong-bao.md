@@ -1,8 +1,8 @@
 # Core — thông báo theo vai trò (UserNotification)
 
 > Cập nhật 2026-12-02. Thông báo trong ứng dụng cho từng người: một dòng `core.UserNotification` mỗi người nhận, câu dựng theo vai trò,
-> gom tin dồn dập, tổng hợp QA trả lại 17:30 cho Leader, API "của tôi" và SignalR. Đợt này chỉ phát từ 2 nguồn đã có dữ liệu: kết thúc
-> [tác vụ nền](36-tac-vu-nen.md) và job tổng hợp; các nguồn khác (mục cuối) gọi cùng service ở task sau.
+> gom tin dồn dập, tổng hợp QA trả lại 17:30 cho Leader, API "của tôi" và SignalR. Hiện phát từ 2 nguồn: kết thúc
+> [tác vụ nền](36-tac-vu-nen.md) (gồm import hồ sơ, Task 92) và job tổng hợp; các nguồn khác (mục cuối) gọi cùng service ở task sau.
 
 ## Bảng `core.UserNotification`
 
@@ -56,7 +56,7 @@ văn bản (bỏ trùng, giữ 200 mới nhất), dựng lại câu, `CreatedDat
 
 | Nguồn | Luật |
 |---|---|
-| Kết thúc tác vụ nền (`BackgroundTaskJob`) | Sau lần lưu cuối, tác vụ đã chốt và còn handler → báo **người tạo** bằng Type handler khai (`IBackgroundTaskHandler.SucceededNotificationType` / `FailedNotificationType`; `DEV_DELAY` = `IMPORT_DONE` / `IMPORT_FAILED`). Lỗi → thêm `IncludeAdmins` (mỗi Admin một dòng có `BackgroundTaskId`). Hẹn thử lại, watchdog chốt Lỗi, Kind không còn handler: không báo |
+| Kết thúc tác vụ nền (`BackgroundTaskJob`) | Sau lần lưu cuối, tác vụ đã chốt và còn handler → báo **người tạo** + thành viên cặp có vai trò trong `NotifiedMemberRoles` bằng Type handler khai (`SucceededNotificationType` / `FailedNotificationType`). `SUBMISSION_IMPORT` = `IMPORT_DONE` / `IMPORT_FAILED`, thêm Data + QA của cặp (cả xong lẫn lỗi; không phát `IMPORT_STARTED`); `DEV_DELAY` cùng Type, chỉ người tạo. Lỗi → thêm `IncludeAdmins` (mỗi Admin một dòng có `BackgroundTaskId`). Hẹn thử lại, watchdog chốt Lỗi, Kind không còn handler: không báo |
 | `notification-qa-returned-daily` (`30 17 * * *`, `BackgroundJob:Jobs:QaReturnedDailyNotification`) | Đếm văn bản **khác nhau** có lượt QA Không đạt (`SubmissionQaLog.NewStatusQa = QA_FAILED`) trong ngày, theo dự án; văn bản / dự án đã xoá không tính. Mỗi Leader đang hoạt động một dòng `QA_RETURNED_DAILY` gồm các dự án mình được phân, xếp số giảm dần. Ngày trống không gửi; Admin / SuperAdmin không nhận kể cả khi là Leader dự án |
 
 Dọn: gộp vào `background-task-cleanup` (02:00) — xoá cứng dòng có `CreatedDate` quá **30 ngày** (`RETENTION_DAYS`), đã đọc hay chưa.
@@ -89,9 +89,9 @@ không có `backgroundTaskId`. Đừng cấp quyền xem tác vụ nền cho Dat
 Lưu ý: kích tay job tổng hợp trên DB dev chung gửi cả cho Leader thật nếu dự án thật có văn bản bị QA trả hôm nay; dọn theo `CreatedDate` từ
 lúc bắt đầu test.
 
-## Chưa làm (ngoài Task 91)
+## Chưa làm
 
-Phát từ các nguồn khác — import / xuất thật (Task 92, 93: khai Type `EXPORT_*` qua handler), QA trả lại từng văn bản, hạn dự án, phiếu,
+Phát từ các nguồn khác — xuất thật (Task 93: khai Type `EXPORT_*` qua handler), QA trả lại từng văn bản, hạn dự án, phiếu,
 nghiệm thu, thành viên (Task 94) — và màn FE thông báo (Task 95).
 
 > **Tiếp:** [README.md](README.md) — mục lục nghiệp vụ.

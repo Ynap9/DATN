@@ -10,6 +10,7 @@ using sh.be.applications.Module.Construction.Dtos.Submission;
 using sh.be.applications.Module.Construction.Interfaces.Queries;
 using sh.be.applications.Module.Construction.Interfaces.Services;
 using sh.be.applications.Module.Construction.Jobs;
+using sh.be.applications.Module.Core.Interfaces.Services;
 using sh.be.domain.Base;
 using sh.be.domain.Base.Models;
 using sh.be.domain.Module.Auth.Repositories;
@@ -28,7 +29,6 @@ using sh.be.shared.Constants.Core;
 using sh.be.shared.HttpRequest.BaseRequest;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
-using System.Linq.Expressions;
 using System.Text.Json;
 
 namespace sh.be.applications.Module.Construction.Implements
@@ -52,13 +52,16 @@ namespace sh.be.applications.Module.Construction.Implements
         private readonly ISubmissionAssignmentService _submissionAssignmentService;
         private readonly IProjectConfigService _projectConfigService;
         private readonly IGoogleSheetExternal _googleSheetExternal;
+        private readonly IBackgroundTaskService _backgroundTaskService;
+        private readonly IBackgroundTaskRepository _backgroundTaskRepository;
 
         public SubmissionService(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<SubmissionService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             ISubmissionQuery submissionQuery, IProjectQuery projectQuery, ISubmissionRepository submissionRepository, IRoleRepository roleRepository, IUserRepository userRepository,
             SubmissionDomainService submissionDomainService, QaAssignmentDomainService qaAssignmentDomainService, ProjectDomainService projectDomainService,
             IDataReaderExternal dataReaderExternal, IExcelReaderExternal excelReaderExternal, IExcelExternal excelExternal, IBackgroundJobExternal backgroundJobExternal,
             IFileStorageExternal fileStorageExternal, ISubmissionAssignmentService submissionAssignmentService, IProjectConfigService projectConfigService,
-            IGoogleSheetExternal googleSheetExternal, DocumentFieldDomainService documentFieldDomainService
+            IGoogleSheetExternal googleSheetExternal, DocumentFieldDomainService documentFieldDomainService, IBackgroundTaskService backgroundTaskService,
+            IBackgroundTaskRepository backgroundTaskRepository
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider, roleRepository, projectDomainService)
         {
             _submissionQuery = submissionQuery;
@@ -78,7 +81,12 @@ namespace sh.be.applications.Module.Construction.Implements
             _submissionAssignmentService = submissionAssignmentService;
             _projectConfigService = projectConfigService;
             _googleSheetExternal = googleSheetExternal;
+            _backgroundTaskService = backgroundTaskService;
+            _backgroundTaskRepository = backgroundTaskRepository;
         }
+
+        // Import đang chạy trong tác vụ nền: id tác vụ để chốt Thành công trước Commit, và nơi báo tiến độ
+        private record ImportTaskContext(int BackgroundTaskId, IBackgroundTaskProgress Progress);
 
         // Chạy thử import nối thêm hồ sơ mới từ link Google Sheet gửi lên, không ghi DB
         public async Task<ViewVerifyImportAppendSubmissionDto> VerifyImportAppend(ImportSheetSubmissionDto dto)
@@ -96,7 +104,7 @@ namespace sh.be.applications.Module.Construction.Implements
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
             await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
             var source = await LoadAppendSheetAsync(dto, _ => ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
-            return await ImportAppendAsync(dto, source, getCurrentUserId(), ToGoogleAuditSource(dto.Url, dto.SheetName));
+            return await ImportAppendAsync(dto, source, getCurrentUserId(), ToGoogleAuditSource(dto.Url, dto.SheetName), null);
         }
 
         // Chạy thử import điền ô còn trống từ link Google Sheet gửi lên, không ghi DB
@@ -115,7 +123,7 @@ namespace sh.be.applications.Module.Construction.Implements
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
             await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
             var source = await LoadProjectSheetAsync(dto, null, null, _ => ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
-            return await ImportBlankAsync(dto, source, getCurrentUserId(), ToGoogleAuditSource(dto.Url, dto.SheetName));
+            return await ImportBlankAsync(dto, source, getCurrentUserId(), ToGoogleAuditSource(dto.Url, dto.SheetName), null);
         }
 
         // Chạy thử import ghi đè một trường từ sheet chỉ định, không ghi DB
@@ -134,7 +142,7 @@ namespace sh.be.applications.Module.Construction.Implements
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
             await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
             var source = await LoadOverwriteSheetAsync(dto, ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
-            return await ImportOverwriteAsync(dto, source, getCurrentUserId(), ToGoogleAuditSource(dto.Url, dto.SheetName));
+            return await ImportOverwriteAsync(dto, source, getCurrentUserId(), ToGoogleAuditSource(dto.Url, dto.SheetName), null);
         }
 
         // Lấy danh sách sheet và header dòng 1 của link Google Sheet để người dùng chọn sheet khi import
@@ -264,80 +272,180 @@ namespace sh.be.applications.Module.Construction.Implements
             return await VerifyOverwriteAsync(dto, ReadImportExcelTableAsync(dto, getCurrentUserId()));
         }
 
-        // Xếp job nền import nối thêm từ file Excel, trả jobId
+        // Tạo tác vụ nền import nối thêm từ link Google Sheet, trả jobId (id tác vụ)
+        public async Task<ViewSubmissionImportJobDto> CreateImportAppendJob(ImportSheetSubmissionDto dto)
+        {
+            _logger.LogInformation($"{nameof(CreateImportAppendJob)}, dto={JsonSerializer.Serialize(dto)}");
+            await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
+            await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
+            return await EnqueueImportAsync(dto, SubmissionConst.IMPORT_SOURCE_GOOGLE, SubmissionConst.IMPORT_MODE_APPEND, dto.SheetName);
+        }
+
+        // Tạo tác vụ nền import điền ô trống từ link Google Sheet, trả jobId (id tác vụ)
+        public async Task<ViewSubmissionImportJobDto> CreateImportBlankJob(ImportSheetSubmissionDto dto)
+        {
+            _logger.LogInformation($"{nameof(CreateImportBlankJob)}, dto={JsonSerializer.Serialize(dto)}");
+            await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
+            await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
+            return await EnqueueImportAsync(dto, SubmissionConst.IMPORT_SOURCE_GOOGLE, SubmissionConst.IMPORT_MODE_BLANK, dto.SheetName);
+        }
+
+        // Tạo tác vụ nền import ghi đè một trường từ link Google Sheet, trả jobId (id tác vụ)
+        public async Task<ViewSubmissionImportJobDto> CreateImportOverwriteJob(ImportOverwriteSubmissionDto dto)
+        {
+            _logger.LogInformation($"{nameof(CreateImportOverwriteJob)}, dto={JsonSerializer.Serialize(dto)}");
+            await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
+            await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
+            return await EnqueueImportAsync(dto, SubmissionConst.IMPORT_SOURCE_GOOGLE, SubmissionConst.IMPORT_MODE_OVERWRITE, dto.SheetName);
+        }
+
+        // Tạo tác vụ nền import nối thêm từ file Excel, trả jobId (id tác vụ)
         public async Task<ViewSubmissionImportJobDto> CreateImportExcelAppendJob(ImportExcelSubmissionDto dto)
         {
             _logger.LogInformation($"{nameof(CreateImportExcelAppendJob)}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
-            var currentUserId = getCurrentUserId();
-            return await CreateImportExcelJobAsync(dto, currentUserId, job => job.ExecuteAppendAsync(dto, currentUserId));
+            SubmissionImportDomainService.EnsureExcelFileOwnedBy(dto.FileKey, getCurrentUserId());
+            return await EnqueueImportAsync(dto, SubmissionConst.IMPORT_SOURCE_EXCEL, SubmissionConst.IMPORT_MODE_APPEND,
+                SubmissionImportDomainService.GetExcelFileName(dto.FileKey));
         }
 
-        // Xếp job nền import điền ô trống từ file Excel, trả jobId
+        // Tạo tác vụ nền import điền ô trống từ file Excel, trả jobId (id tác vụ)
         public async Task<ViewSubmissionImportJobDto> CreateImportExcelBlankJob(ImportExcelSubmissionDto dto)
         {
             _logger.LogInformation($"{nameof(CreateImportExcelBlankJob)}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
-            var currentUserId = getCurrentUserId();
-            return await CreateImportExcelJobAsync(dto, currentUserId, job => job.ExecuteBlankAsync(dto, currentUserId));
+            SubmissionImportDomainService.EnsureExcelFileOwnedBy(dto.FileKey, getCurrentUserId());
+            return await EnqueueImportAsync(dto, SubmissionConst.IMPORT_SOURCE_EXCEL, SubmissionConst.IMPORT_MODE_BLANK,
+                SubmissionImportDomainService.GetExcelFileName(dto.FileKey));
         }
 
-        // Xếp job nền import ghi đè một trường từ file Excel, trả jobId
+        // Tạo tác vụ nền import ghi đè một trường từ file Excel, trả jobId (id tác vụ)
         public async Task<ViewSubmissionImportJobDto> CreateImportExcelOverwriteJob(ImportExcelOverwriteSubmissionDto dto)
         {
             _logger.LogInformation($"{nameof(CreateImportExcelOverwriteJob)}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
-            var currentUserId = getCurrentUserId();
-            return await CreateImportExcelJobAsync(dto, currentUserId, job => job.ExecuteOverwriteAsync(dto, currentUserId));
+            SubmissionImportDomainService.EnsureExcelFileOwnedBy(dto.FileKey, getCurrentUserId());
+            return await EnqueueImportAsync(dto, SubmissionConst.IMPORT_SOURCE_EXCEL, SubmissionConst.IMPORT_MODE_OVERWRITE,
+                SubmissionImportDomainService.GetExcelFileName(dto.FileKey));
         }
 
-        public Task<ViewSubmissionImportJobDto> FindImportJob(string jobId)
+        // Trạng thái tác vụ import của chính người gọi; trạng thái quy về 4 mức cũ của job import (Đang thử lại tính là đang chạy)
+        public async Task<ViewSubmissionImportJobDto> FindImportJob(string jobId)
         {
             _logger.LogInformation($"{nameof(FindImportJob)}, jobId={jobId}");
-            var job = _backgroundJobExternal.FindJob(jobId, [BackgroundJobConst.PARAMETER_JOB_TYPE, BackgroundJobConst.PARAMETER_USER_ID,
-                BackgroundJobConst.PARAMETER_FILE_NAME]);
-            if (job == null
-                || job.Parameters[BackgroundJobConst.PARAMETER_JOB_TYPE] != SubmissionConst.IMPORT_JOB_TYPE
-                || job.Parameters[BackgroundJobConst.PARAMETER_USER_ID] != getCurrentUserId())
+            var backgroundTask = int.TryParse(jobId, out var backgroundTaskId) ? await _backgroundTaskRepository.FindByIdAsync(backgroundTaskId) : null;
+            if (backgroundTask == null
+                || backgroundTask.Kind != BackgroundTaskConst.KIND_SUBMISSION_IMPORT
+                || backgroundTask.CreatedByUserId != getCurrentUserId())
             {
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorImportJobNotFound);
             }
 
-            return Task.FromResult(new ViewSubmissionImportJobDto
+            var parameters = JsonSerializer.Deserialize<SubmissionImportParametersDto>(backgroundTask.ParametersJson)!;
+            return new ViewSubmissionImportJobDto
             {
-                JobId = job.JobId,
-                Status = job.Status,
-                FileName = job.Parameters[BackgroundJobConst.PARAMETER_FILE_NAME]!,
-                ResultMessage = job.Status == BackgroundJobConst.STATUS_SUCCEEDED ? job.Result : null,
-                ErrorMessage = job.Status == BackgroundJobConst.STATUS_FAILED ? job.ErrorMessage ?? SubmissionConst.IMPORT_FAILED_MESSAGE : null,
-            });
+                JobId = jobId,
+                Status = backgroundTask.Status switch
+                {
+                    BackgroundTaskConst.STATUS_WAITING => BackgroundJobConst.STATUS_WAITING,
+                    BackgroundTaskConst.STATUS_SUCCEEDED => BackgroundJobConst.STATUS_SUCCEEDED,
+                    BackgroundTaskConst.STATUS_FAILED => BackgroundJobConst.STATUS_FAILED,
+                    _ => BackgroundJobConst.STATUS_RUNNING,
+                },
+                FileName = parameters.FileName,
+                ResultMessage = backgroundTask.ResultJson != null
+                    ? JsonSerializer.Deserialize<ViewImportSubmissionResultDto>(backgroundTask.ResultJson)!.Message
+                    : null,
+                ErrorMessage = backgroundTask.ErrorMessage,
+            };
         }
 
-        public async Task<string> ImportExcelAppendFromJob(ImportExcelSubmissionDto dto, string userId)
+        // Cặp có đang import nền không, cho banner Data / QA; chỉ Admin, Leader dự án, thành viên đang hoạt động của cặp xem được
+        public async Task<ViewImportRunningSubmissionDto> FindImportRunning(FindImportRunningSubmissionDto dto)
         {
-            _logger.LogInformation($"{nameof(ImportExcelAppendFromJob)}, userId={userId}, dto={JsonSerializer.Serialize(dto)}");
+            _logger.LogInformation($"{nameof(FindImportRunning)}, dto={JsonSerializer.Serialize(dto)}");
+            var currentUserId = getCurrentUserId();
+            var isAdmin = PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId));
+            await _projectDomainService.EnsurePairViewableAsync(dto.ProjectId, dto.DocumentTypeId, currentUserId, isAdmin);
+
+            var runningTaskId = await _backgroundTaskRepository.FindIdByExclusiveKeyAsync(
+                String.Format(SubmissionConst.IMPORT_EXCLUSIVE_KEY_FORMAT, dto.ProjectId, dto.DocumentTypeId));
+            var runningTask = runningTaskId != null ? await _backgroundTaskRepository.FindByIdAsync(runningTaskId.Value) : null;
+            // Tác vụ có thể vừa chốt giữa hai lần đọc
+            if (runningTask?.IsFinished() == true)
+            {
+                runningTask = null;
+            }
+            return new ViewImportRunningSubmissionDto
+            {
+                IsRunning = runningTask != null,
+                TaskId = runningTask?.Id,
+                StartedDate = runningTask?.StartedDate,
+                Progress = runningTask?.Progress,
+            };
+        }
+
+        // Import nối thêm từ link Google Sheet trong tác vụ nền, kiểm quyền theo người tạo tác vụ
+        public async Task ImportAppendFromJob(ImportSheetSubmissionDto dto, string userId, int backgroundTaskId, IBackgroundTaskProgress progress)
+        {
+            _logger.LogInformation($"{nameof(ImportAppendFromJob)}, userId={userId}, taskId={backgroundTaskId}, dto={JsonSerializer.Serialize(dto)}");
+            await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
+            await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
+            var source = await LoadAppendSheetAsync(dto, _ => ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
+            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT);
+            await ImportAppendAsync(dto, source, userId, ToGoogleAuditSource(dto.Url, dto.SheetName), new ImportTaskContext(backgroundTaskId, progress));
+        }
+
+        // Import điền ô trống từ link Google Sheet trong tác vụ nền, kiểm quyền theo người tạo tác vụ
+        public async Task ImportBlankFromJob(ImportSheetSubmissionDto dto, string userId, int backgroundTaskId, IBackgroundTaskProgress progress)
+        {
+            _logger.LogInformation($"{nameof(ImportBlankFromJob)}, userId={userId}, taskId={backgroundTaskId}, dto={JsonSerializer.Serialize(dto)}");
+            await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
+            await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
+            var source = await LoadProjectSheetAsync(dto, null, null, _ => ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
+            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT);
+            await ImportBlankAsync(dto, source, userId, ToGoogleAuditSource(dto.Url, dto.SheetName), new ImportTaskContext(backgroundTaskId, progress));
+        }
+
+        // Import ghi đè một trường từ link Google Sheet trong tác vụ nền, kiểm quyền theo người tạo tác vụ
+        public async Task ImportOverwriteFromJob(ImportOverwriteSubmissionDto dto, string userId, int backgroundTaskId, IBackgroundTaskProgress progress)
+        {
+            _logger.LogInformation($"{nameof(ImportOverwriteFromJob)}, userId={userId}, taskId={backgroundTaskId}, dto={JsonSerializer.Serialize(dto)}");
+            await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
+            await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
+            var source = await LoadOverwriteSheetAsync(dto, ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
+            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT);
+            await ImportOverwriteAsync(dto, source, userId, ToGoogleAuditSource(dto.Url, dto.SheetName), new ImportTaskContext(backgroundTaskId, progress));
+        }
+
+        // Import nối thêm từ file Excel trong tác vụ nền, kiểm quyền theo người tạo tác vụ
+        public async Task ImportExcelAppendFromJob(ImportExcelSubmissionDto dto, string userId, int backgroundTaskId, IBackgroundTaskProgress progress)
+        {
+            _logger.LogInformation($"{nameof(ImportExcelAppendFromJob)}, userId={userId}, taskId={backgroundTaskId}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
             var source = await LoadAppendSheetAsync(dto, _ => ReadImportExcelTableAsync(dto, userId));
-            var result = await ImportAppendAsync(dto, source, userId, ToExcelAuditSource(dto));
-            return result.Message;
+            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT);
+            await ImportAppendAsync(dto, source, userId, ToExcelAuditSource(dto), new ImportTaskContext(backgroundTaskId, progress));
         }
 
-        public async Task<string> ImportExcelBlankFromJob(ImportExcelSubmissionDto dto, string userId)
+        // Import điền ô trống từ file Excel trong tác vụ nền, kiểm quyền theo người tạo tác vụ
+        public async Task ImportExcelBlankFromJob(ImportExcelSubmissionDto dto, string userId, int backgroundTaskId, IBackgroundTaskProgress progress)
         {
-            _logger.LogInformation($"{nameof(ImportExcelBlankFromJob)}, userId={userId}, dto={JsonSerializer.Serialize(dto)}");
+            _logger.LogInformation($"{nameof(ImportExcelBlankFromJob)}, userId={userId}, taskId={backgroundTaskId}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
             var source = await LoadProjectSheetAsync(dto, null, null, _ => ReadImportExcelTableAsync(dto, userId));
-            var result = await ImportBlankAsync(dto, source, userId, ToExcelAuditSource(dto));
-            return result.Message;
+            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT);
+            await ImportBlankAsync(dto, source, userId, ToExcelAuditSource(dto), new ImportTaskContext(backgroundTaskId, progress));
         }
 
-        public async Task<string> ImportExcelOverwriteFromJob(ImportExcelOverwriteSubmissionDto dto, string userId)
+        // Import ghi đè một trường từ file Excel trong tác vụ nền, kiểm quyền theo người tạo tác vụ
+        public async Task ImportExcelOverwriteFromJob(ImportExcelOverwriteSubmissionDto dto, string userId, int backgroundTaskId, IBackgroundTaskProgress progress)
         {
-            _logger.LogInformation($"{nameof(ImportExcelOverwriteFromJob)}, userId={userId}, dto={JsonSerializer.Serialize(dto)}");
+            _logger.LogInformation($"{nameof(ImportExcelOverwriteFromJob)}, userId={userId}, taskId={backgroundTaskId}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
             var source = await LoadOverwriteSheetAsync(dto, ReadImportExcelTableAsync(dto, userId));
-            var result = await ImportOverwriteAsync(dto, source, userId, ToExcelAuditSource(dto));
-            return result.Message;
+            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT);
+            await ImportOverwriteAsync(dto, source, userId, ToExcelAuditSource(dto), new ImportTaskContext(backgroundTaskId, progress));
         }
 
         // Phân trang hồ sơ theo bộ lọc, chỉ văn bản mình giữ nếu bị giới hạn phân việc
@@ -1059,10 +1167,11 @@ namespace sh.be.applications.Module.Construction.Implements
             return _mapper.Map<List<OutOfEnumFieldDto>>(SubmissionImportDomainService.FindOutOfEnumFields(changedDatas, enumFieldValues));
         }
 
-        private async Task<ViewImportSubmissionResultDto> ImportAppendAsync(ImportSubmissionDto dto, ProjectSheetSource source, string userId, ImportAuditSource auditSource)
+        private async Task<ViewImportSubmissionResultDto> ImportAppendAsync(ImportSubmissionDto dto, ProjectSheetSource source, string userId, ImportAuditSource auditSource,
+            ImportTaskContext? importTask)
         {
             var now = GetVietnamTime();
-            var plan = await ImportInTransactionAsync(dto, nameof(ImportAppendAsync),
+            return await ImportInTransactionAsync(dto, nameof(ImportAppendAsync), importTask,
                 async () =>
                 {
                     var resolvedMapping = await ResolveImportMappingAsync(dto, source.Table, null, null);
@@ -1092,21 +1201,21 @@ namespace sh.be.applications.Module.Construction.Implements
                             appendPlan.MappedFieldCount,
                             appendPlan.PageCountRowCount,
                         }, userId);
+                },
+                appendPlan => new ViewImportSubmissionResultDto
+                {
+                    Message = $"Import hoàn tất. Hồ sơ thêm mới: {appendPlan.NewSubmissions.Count}, "
+                        + $"Dữ liệu thêm mới: {appendPlan.NonEmptyCellCount}, Trường đã map: {appendPlan.MappedFieldCount}"
+                        + (appendPlan.PageCountRowCount > 0 ? $", Có số trang: {appendPlan.PageCountRowCount} văn bản" : String.Empty),
+                    TotalDataFields = appendPlan.NonEmptyCellCount,
                 });
-
-            return new ViewImportSubmissionResultDto
-            {
-                Message = $"Import hoàn tất. Hồ sơ thêm mới: {plan.NewSubmissions.Count}, "
-                    + $"Dữ liệu thêm mới: {plan.NonEmptyCellCount}, Trường đã map: {plan.MappedFieldCount}"
-                    + (plan.PageCountRowCount > 0 ? $", Có số trang: {plan.PageCountRowCount} văn bản" : String.Empty),
-                TotalDataFields = plan.NonEmptyCellCount,
-            };
         }
 
-        private async Task<ViewImportSubmissionResultDto> ImportBlankAsync(ImportSubmissionDto dto, ProjectSheetSource source, string userId, ImportAuditSource auditSource)
+        private async Task<ViewImportSubmissionResultDto> ImportBlankAsync(ImportSubmissionDto dto, ProjectSheetSource source, string userId, ImportAuditSource auditSource,
+            ImportTaskContext? importTask)
         {
             var now = GetVietnamTime();
-            var plan = await ImportInTransactionAsync(dto, nameof(ImportBlankAsync),
+            return await ImportInTransactionAsync(dto, nameof(ImportBlankAsync), importTask,
                 async () =>
                 {
                     var resolvedMapping = await ResolveImportMappingAsync(dto, source.Table, null, null);
@@ -1139,23 +1248,26 @@ namespace sh.be.applications.Module.Construction.Implements
                             changedCheckedAudit.ChangedCheckedTotal,
                             changedCheckedAudit.ChangedChecked,
                         }, userId);
+                },
+                blankPlan =>
+                {
+                    var reQaCount = SubmissionImportDomainService.CountReQa(blankPlan.ChangedCheckedSubmissions, source.Project.IsQaEnabled);
+                    return new ViewImportSubmissionResultDto
+                    {
+                        Message = $"Import bổ sung hoàn tất. Ô trống đã điền: {blankPlan.DatasToUpdate.Count}, "
+                            + $"Dữ liệu thêm mới: {blankPlan.DatasToInsert.Count}{BuildReQaMessage(reQaCount)}",
+                        TotalDataFields = blankPlan.ChangedDataCount,
+                        ReQaCount = reQaCount,
+                    };
                 });
-
-            var reQaCount = SubmissionImportDomainService.CountReQa(plan.ChangedCheckedSubmissions, source.Project.IsQaEnabled);
-            return new ViewImportSubmissionResultDto
-            {
-                Message = $"Import bổ sung hoàn tất. Ô trống đã điền: {plan.DatasToUpdate.Count}, "
-                    + $"Dữ liệu thêm mới: {plan.DatasToInsert.Count}{BuildReQaMessage(reQaCount)}",
-                TotalDataFields = plan.ChangedDataCount,
-                ReQaCount = reQaCount,
-            };
         }
 
-        private async Task<ViewImportSubmissionResultDto> ImportOverwriteAsync<TDto>(TDto dto, OverwriteSheetSource source, string userId, ImportAuditSource auditSource)
+        private async Task<ViewImportSubmissionResultDto> ImportOverwriteAsync<TDto>(TDto dto, OverwriteSheetSource source, string userId, ImportAuditSource auditSource,
+            ImportTaskContext? importTask)
             where TDto : ImportSubmissionDto, IImportOverwriteOptions
         {
             var now = GetVietnamTime();
-            var plan = await ImportInTransactionAsync(dto, nameof(ImportOverwriteAsync),
+            return await ImportInTransactionAsync(dto, nameof(ImportOverwriteAsync), importTask,
                 async () =>
                 {
                     var resolvedMapping = await ResolveImportMappingAsync(dto, source.Table, dto.DocumentFieldId, dto.ColumnImport);
@@ -1185,16 +1297,18 @@ namespace sh.be.applications.Module.Construction.Implements
                             changedCheckedAudit.ChangedChecked,
                         },
                         userId);
+                },
+                overwritePlan =>
+                {
+                    var reQaCount = SubmissionImportDomainService.CountReQa(overwritePlan.ChangedCheckedSubmissions, source.Project.IsQaEnabled);
+                    return new ViewImportSubmissionResultDto
+                    {
+                        Message = $"Ghi đè hoàn tất. Đã ghi đè: {overwritePlan.DatasToUpdate.Count}, "
+                            + $"Thêm mới: {overwritePlan.DatasToInsert.Count}, Bỏ qua do đã kiểm tra: {overwritePlan.SkippedCheckedCount}{BuildReQaMessage(reQaCount)}",
+                        TotalDataFields = overwritePlan.ChangedDataCount,
+                        ReQaCount = reQaCount,
+                    };
                 });
-
-            var reQaCount = SubmissionImportDomainService.CountReQa(plan.ChangedCheckedSubmissions, source.Project.IsQaEnabled);
-            return new ViewImportSubmissionResultDto
-            {
-                Message = $"Ghi đè hoàn tất. Đã ghi đè: {plan.DatasToUpdate.Count}, "
-                    + $"Thêm mới: {plan.DatasToInsert.Count}, Bỏ qua do đã kiểm tra: {plan.SkippedCheckedCount}{BuildReQaMessage(reQaCount)}",
-                TotalDataFields = plan.ChangedDataCount,
-                ReQaCount = reQaCount,
-            };
         }
 
         // Nối vào câu kết quả import số văn bản đã QA về Chờ QA; câu này cũng là kết quả job Excel nên FE không cần đọc riêng reQaCount
@@ -1203,30 +1317,25 @@ namespace sh.be.applications.Module.Construction.Implements
             return reQaCount > 0 ? $", {reQaCount} văn bản về Chờ QA" : String.Empty;
         }
 
-        private async Task<ViewSubmissionImportJobDto> CreateImportExcelJobAsync(ImportExcelSubmissionDto dto, string currentUserId,
-            Expression<Func<SubmissionImportJob, Task>> job)
+        // Kiểm sớm để báo lỗi ngay khi bấm import (handler vẫn kiểm lại vì dự án có thể đổi trong lúc chờ), rồi tạo tác vụ nền
+        // với khoá theo cặp: cặp đang có import → 212
+        private async Task<ViewSubmissionImportJobDto> EnqueueImportAsync(ImportSubmissionDto dto, string source, string mode, string fileName)
         {
-            // Kiểm sớm để báo lỗi ngay khi bấm import; job vẫn kiểm lại toàn bộ vì dự án có thể đổi trạng thái trong lúc job chờ.
             await _submissionDomainService.EnsureImportableProjectAsync(dto.ProjectId);
             await _submissionDomainService.EnsureDocumentTypeInProjectAsync(dto.ProjectId, dto.DocumentTypeId);
-            SubmissionImportDomainService.EnsureExcelFileOwnedBy(dto.FileKey, currentUserId);
-            if (!_backgroundJobExternal.HasServerForQueue(BackgroundJobConst.QUEUE_IMPORT))
+            var parameters = new SubmissionImportParametersDto
             {
-                throw new UserFriendlyException(ErrorCodes.CoreErrorBackgroundJobUnavailable);
-            }
-
-            var fileName = SubmissionImportDomainService.GetExcelFileName(dto.FileKey);
-            var jobId = _backgroundJobExternal.Enqueue(job, BackgroundJobConst.QUEUE_IMPORT,
-                new Dictionary<string, string>
-                {
-                    [BackgroundJobConst.PARAMETER_JOB_TYPE] = SubmissionConst.IMPORT_JOB_TYPE,
-                    [BackgroundJobConst.PARAMETER_USER_ID] = currentUserId,
-                    [BackgroundJobConst.PARAMETER_FILE_NAME] = fileName,
-                });
+                Source = source,
+                Mode = mode,
+                FileName = fileName,
+                Request = JsonSerializer.SerializeToElement<object>(dto),
+            };
+            var backgroundTaskId = await _backgroundTaskService.EnqueueAsync(BackgroundTaskConst.KIND_SUBMISSION_IMPORT, dto.ProjectId, dto.DocumentTypeId,
+                dto.RequestId ?? Guid.NewGuid(), parameters, String.Format(SubmissionConst.IMPORT_EXCLUSIVE_KEY_FORMAT, dto.ProjectId, dto.DocumentTypeId));
 
             return new ViewSubmissionImportJobDto
             {
-                JobId = jobId,
+                JobId = backgroundTaskId.ToString(),
                 Status = BackgroundJobConst.STATUS_WAITING,
                 FileName = fileName,
             };
@@ -1397,20 +1506,43 @@ namespace sh.be.applications.Module.Construction.Implements
             await _submissionAssignmentService.AssignReimportedToQaAsync(submissions, userId, now);
         }
 
-        private async Task<TPlan> ImportInTransactionAsync<TPlan>(ImportSubmissionDto dto, string methodName, Func<Task<TPlan>> buildPlanAsync,
-            Func<TPlan, Task> savePlanAsync)
+        // Khoá cặp, dựng kế hoạch, ghi và dựng kết quả trong một transaction. Chạy trong tác vụ nền thì chốt Thành công ngay trước Commit:
+        // tác vụ đã bị watchdog chốt Lỗi thì Rollback cả import, nên thử lại không bao giờ ghi đôi
+        private async Task<ViewImportSubmissionResultDto> ImportInTransactionAsync<TPlan>(ImportSubmissionDto dto, string methodName, ImportTaskContext? importTask,
+            Func<Task<TPlan>> buildPlanAsync, Func<TPlan, Task> savePlanAsync, Func<TPlan, ViewImportSubmissionResultDto> buildResult)
         {
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
+                // Route đồng bộ không chen ngang cặp đang có import nền (đang chờ / chạy / chờ thử lại vẫn giữ khoá cặp); kiểm trước khoá để báo 212 ngay, không chờ hết giờ khoá
+                if (importTask == null)
+                {
+                    var runningTaskId = await _backgroundTaskRepository.FindIdByExclusiveKeyAsync(
+                        String.Format(SubmissionConst.IMPORT_EXCLUSIVE_KEY_FORMAT, dto.ProjectId, dto.DocumentTypeId));
+                    if (runningTaskId != null)
+                    {
+                        throw new UserFriendlyException(ErrorCodes.CoreErrorBackgroundTaskRunning, String.Format(BackgroundTaskConst.RUNNING_MESSAGE_FORMAT, runningTaskId));
+                    }
+                }
                 await _submissionDomainService.LockImportAsync(dto.ProjectId, dto.DocumentTypeId);
                 await _submissionDomainService.EnsureImportableProjectLockedAsync(dto.ProjectId);
                 var plan = await buildPlanAsync();
+                if (importTask != null)
+                {
+                    await importTask.Progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_PLAN_BUILT, SubmissionConst.IMPORT_PROGRESS_PLAN_BUILT_TEXT);
+                }
                 await savePlanAsync(plan);
                 await _unitOfWork.SaveChangesAsync();
+                var result = buildResult(plan);
 
+                // Báo tiến độ trước khi chốt: sau câu chốt dòng tác vụ bị khoá tới Commit, lần báo tiến độ (DbContext khác) sẽ phải chờ
+                if (importTask != null)
+                {
+                    await importTask.Progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_WRITTEN, SubmissionConst.IMPORT_PROGRESS_WRITTEN_TEXT);
+                    await _backgroundTaskService.SucceedInTransactionAsync(importTask.BackgroundTaskId, result);
+                }
                 await transaction.CommitAsync();
-                return plan;
+                return result;
             }
             catch (Exception ex)
             {

@@ -81,8 +81,17 @@ namespace sh.be.applications.Module.Core.Jobs
             try
             {
                 handler = handlerScope.ServiceProvider.GetRequiredKeyedService<IBackgroundTaskHandler>(backgroundTask.Kind);
+                await NotifyRunningChangedAsync(handler, true);
                 var result = await handler.ExecuteAsync(backgroundTask, this);
-                backgroundTask.Succeed(result != null ? JsonSerializer.Serialize(result) : null, GetVietnamTime());
+                // Handler đã chốt Thành công trong transaction của nó (DbContext khác): đọc lại để không ghi đè, bỏ tiến độ chưa lưu
+                if (handler.SucceedsInOwnTransaction)
+                {
+                    await _backgroundTaskRepository.ReloadAsync(backgroundTask);
+                }
+                else
+                {
+                    backgroundTask.Succeed(result != null ? JsonSerializer.Serialize(result) : null, GetVietnamTime());
+                }
             }
             catch (Exception ex)
             {
@@ -103,10 +112,11 @@ namespace sh.be.applications.Module.Core.Jobs
             }
             await SaveAndNotifyAsync();
 
-            // Đã chốt thì báo người tạo theo Type handler khai; lỗi thì mọi Admin nhận thêm dòng có BackgroundTaskId.
+            // Đã chốt thì báo người tạo và thành viên cặp theo vai trò handler khai, Type theo handler; lỗi thì mọi Admin nhận thêm dòng có BackgroundTaskId.
             // Kind không còn handler thì không biết Type nên không báo
             if (handler != null && backgroundTask.IsFinished())
             {
+                await NotifyRunningChangedAsync(handler, false);
                 var isSucceeded = backgroundTask.Status == BackgroundTaskConst.STATUS_SUCCEEDED;
                 await _notificationService.NotifyAsync(new NotifyRequestDto
                 {
@@ -115,6 +125,7 @@ namespace sh.be.applications.Module.Core.Jobs
                     DocumentTypeId = backgroundTask.DocumentTypeId,
                     BackgroundTaskId = backgroundTask.Id,
                     UserIds = [backgroundTask.CreatedByUserId],
+                    MemberRoles = handler.NotifiedMemberRoles,
                     IncludeAdmins = !isSucceeded,
                     ActorUserId = backgroundTask.CreatedByUserId,
                     ErrorMessage = backgroundTask.ErrorMessage,
@@ -132,6 +143,19 @@ namespace sh.be.applications.Module.Core.Jobs
                 return;
             }
             await SaveAndNotifyAsync();
+        }
+
+        // Báo handler tác vụ bắt đầu chạy / đã chốt; lỗi chỉ ghi log, không làm hỏng tác vụ
+        private async Task NotifyRunningChangedAsync(IBackgroundTaskHandler handler, bool isRunning)
+        {
+            try
+            {
+                await handler.OnRunningChangedAsync(_backgroundTask!, isRunning);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, $"{nameof(NotifyRunningChangedAsync)}, taskId={_backgroundTask!.Id}, isRunning={isRunning}");
+            }
         }
 
         // Lưu trạng thái tác vụ rồi đẩy BackgroundTaskUpdated; lỗi đẩy SignalR chỉ ghi log, không làm hỏng tác vụ

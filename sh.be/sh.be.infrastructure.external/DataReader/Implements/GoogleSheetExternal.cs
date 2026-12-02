@@ -14,7 +14,6 @@ using sh.be.shared.Constants.DataReader;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 using sh.be.shared.Settings;
-using System.Net;
 using DriveFile = Google.Apis.Drive.v3.Data.File;
 
 namespace sh.be.infrastructure.external.DataReader.Implements
@@ -212,7 +211,7 @@ namespace sh.be.infrastructure.external.DataReader.Implements
                 _logger.LogError(ex, $"{nameof(WriteTableAsync)}, error={ex.Error?.Error}");
                 throw new UserFriendlyException(ErrorCodes.CoreErrorAuthorizeDataSourceFailed);
             }
-            catch (GoogleApiException ex) when (!IsTransient(ex))
+            catch (GoogleApiException ex) when (!TransientErrorCodes.IsTransient(ex))
             {
                 _logger.LogError(ex, $"{nameof(WriteTableAsync)}, spreadsheetId={spreadsheetId}, sheetName={sheetName}");
                 throw new UserFriendlyException(ErrorCodes.CoreErrorUpdateDataSourceFailed);
@@ -250,7 +249,7 @@ namespace sh.be.infrastructure.external.DataReader.Implements
                 _logger.LogError(ex, $"{nameof(ReplaceTableAsync)}, error={ex.Error?.Error}");
                 throw new UserFriendlyException(ErrorCodes.CoreErrorAuthorizeDataSourceFailed);
             }
-            catch (GoogleApiException ex) when (!IsTransient(ex))
+            catch (GoogleApiException ex) when (!TransientErrorCodes.IsTransient(ex))
             {
                 _logger.LogError(ex, $"{nameof(ReplaceTableAsync)}, spreadsheetId={spreadsheetId}, sheetName={sheetName}");
                 throw new UserFriendlyException(ErrorCodes.CoreErrorUpdateDataSourceFailed);
@@ -327,12 +326,6 @@ namespace sh.be.infrastructure.external.DataReader.Implements
             {
                 AppendDimension = new AppendDimensionRequest { SheetId = sheetId, Dimension = dimension, Length = length },
             };
-        }
-
-        // Quá giới hạn gọi (429) hoặc Google lỗi máy chủ (5xx) thì thử lại được, khác lỗi quyền / dữ liệu
-        private static bool IsTransient(GoogleApiException ex)
-        {
-            return ex.HttpStatusCode == HttpStatusCode.TooManyRequests || (int)ex.HttpStatusCode >= ExternalErrorCodes.HttpServerError;
         }
 
         // Ghi RAW để giữ nguyên "001", ngày dạng chữ; chia lô để mỗi lần gọi không quá lớn
