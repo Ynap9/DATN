@@ -7,6 +7,10 @@ import {
     IAssignmentPreview,
     IAssignmentRequest,
     IAssignmentTicket,
+    IBulkAssignmentPreview,
+    IBulkAssignmentRequest,
+    IBulkAssignmentResult,
+    IBulkAssignmentSummary,
     IFindAssignmentProfiles,
     IFindAssignmentTicket,
     IFindAssignmentTree,
@@ -46,6 +50,18 @@ export class AssignmentService {
 
     assign(projectId: number, documentTypeId: number, body: IAssignmentRequest) {
         return this.http.post<IBaseResponseWithData<IAssignmentTicket>>(`${this.pairApi(projectId, documentTypeId)}/assignment`, body);
+    }
+
+    findBulkSummary(projectId: number, documentTypeId: number, role: string) {
+        return this.http.get<IBaseResponseWithData<IBulkAssignmentSummary>>(`${this.pairApi(projectId, documentTypeId)}/assignment/bulk/summary`, { params: { role } });
+    }
+
+    previewBulk(projectId: number, documentTypeId: number, body: IBulkAssignmentRequest) {
+        return this.http.post<IBaseResponseWithData<IBulkAssignmentPreview>>(`${this.pairApi(projectId, documentTypeId)}/assignment/bulk/preview`, body);
+    }
+
+    assignBulk(projectId: number, documentTypeId: number, body: IBulkAssignmentRequest) {
+        return this.http.post<IBaseResponseWithData<IBulkAssignmentResult>>(`${this.pairApi(projectId, documentTypeId)}/assignment/bulk`, body);
     }
 
     findTicketPaging(projectId: number, documentTypeId: number, query: IFindAssignmentTicket) {

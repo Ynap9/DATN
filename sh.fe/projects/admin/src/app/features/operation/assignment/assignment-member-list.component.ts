@@ -7,7 +7,9 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { PaginatorState } from 'primeng/paginator';
 import { debounceTime, finalize } from 'rxjs';
+import { IBulkAssignmentSummary } from '@/models/assignment.model';
 import { IViewProjectPair } from '@/models/project.model';
+import { AssignmentService } from '@/services/assignment.service';
 import { ProjectMemberService } from '@/services/project-member.service';
 import { SharedService } from '@/services/shared.service';
 import { BaseComponent } from '@/shared/base/base.component';
@@ -29,10 +31,12 @@ import {
     AssignmentNameCellComponent,
     AssignmentStatusCellComponent,
     IAssignDialogData,
+    IBulkAssignDialogData,
     ITicketDialogData,
     TICKET_DIALOG_RESULT,
 } from './assignment-cells';
 import { AssignDialogComponent } from './assign-dialog/assign-dialog.component';
+import { BulkAssignDialogComponent } from './bulk-assign-dialog/bulk-assign-dialog.component';
 import { TicketDialogComponent } from './ticket-dialog/ticket-dialog.component';
 
 const SEARCH_DEBOUNCE_MS = 400;
@@ -58,6 +62,7 @@ const GUIDES: Record<AssignmentRole, string> = {
 })
 export class AssignmentMemberListComponent extends BaseComponent {
     private readonly _projectMemberService = inject(ProjectMemberService);
+    private readonly _assignmentService = inject(AssignmentService);
     private readonly _sharedService = inject(SharedService);
     private readonly _destroyRef = inject(DestroyRef);
     private readonly _picker = viewChild(ProjectPairPicker);
@@ -80,6 +85,9 @@ export class AssignmentMemberListComponent extends BaseComponent {
     override totalRecords = 0;
     // Cặp + lọc của lần tải gần nhất: picker và URL cùng báo đổi thì chỉ tải một lần
     private _loadedKey = '';
+    // Số chia nhiều người chỉ theo cặp + tab, không tải lại khi đổi lọc trạng thái / từ khoá
+    private _summaryKey = '';
+    bulkSummary: IBulkAssignmentSummary | null = null;
 
     readonly columns: IColumn<AssignmentMemberRow>[] = [
         { header: 'Tài khoản', field: 'userName' },
@@ -112,6 +120,39 @@ export class AssignmentMemberListComponent extends BaseComponent {
 
     get isLeaderView() {
         return this.pair?.viewerRole === MEMBER_ROLE.LEADER;
+    }
+
+    get bulkSummaryText() {
+        const count = (this.bulkSummary?.availableDocuments ?? 0).toLocaleString('vi-VN');
+        return this.role === ASSIGNMENT_ROLE.QA ? `${count} văn bản đã kiểm chưa có QA` : `${count} văn bản chưa giao`;
+    }
+
+    // Không còn văn bản để chia hoặc dự án đã đóng → khoá nút Chia nhiều người
+    get canBulkAssign() {
+        return !!this.bulkSummary?.availableDocuments && !this.isClosed;
+    }
+
+    openBulkAssign() {
+        if (!this.canBulkAssign) return;
+        const data: IBulkAssignDialogData = { pair: this.pair!, role: this.role, summary: this.bulkSummary! };
+        this._dialogService
+            .open(BulkAssignDialogComponent, {
+                width: '1120px',
+                breakpoints: { '1199px': '96vw' },
+                modal: true,
+                showHeader: false,
+                closable: false,
+                closeOnEscape: false,
+                data,
+            })
+            ?.onClose.subscribe((result) => {
+                if (result === ASSIGN_DIALOG_RESULT.RELOAD_PAIRS) {
+                    this._picker()?.reload();
+                } else if (result) {
+                    this.loadPage();
+                    this.loadBulkSummary();
+                }
+            });
     }
 
     override ngOnInit(): void {
@@ -155,6 +196,7 @@ export class AssignmentMemberListComponent extends BaseComponent {
                         this._picker()?.reload();
                     } else if (result) {
                         this.loadPage();
+                        this.loadBulkSummary();
                     }
                 });
             return;
@@ -167,6 +209,7 @@ export class AssignmentMemberListComponent extends BaseComponent {
                     this._picker()?.reload();
                 } else if (result) {
                     this.loadPage();
+                    this.loadBulkSummary();
                 }
             });
     }
@@ -187,6 +230,8 @@ export class AssignmentMemberListComponent extends BaseComponent {
             this.rows = [];
             this.totalRecords = 0;
             this._loadedKey = '';
+            this._summaryKey = '';
+            this.bulkSummary = null;
             return;
         }
         const key = [this.pair.projectId, this.pair.documentTypeId, this.role, this.activeFilter, keyword].join('|');
@@ -196,6 +241,26 @@ export class AssignmentMemberListComponent extends BaseComponent {
         }
         this._loadedKey = key;
         this.loadPage();
+        const summaryKey = [this.pair.projectId, this.pair.documentTypeId, this.role].join('|');
+        if (summaryKey !== this._summaryKey || isForced) {
+            this._summaryKey = summaryKey;
+            this.loadBulkSummary();
+        }
+    }
+
+    // Số văn bản đem chia nhiều người của cặp + tab đang đứng; bỏ kết quả về muộn của cặp / tab cũ
+    private loadBulkSummary() {
+        if (!this.pair) return;
+        const { projectId, documentTypeId } = this.pair;
+        const summaryKey = this._summaryKey;
+        this.bulkSummary = null;
+        this._assignmentService
+            .findBulkSummary(projectId, documentTypeId, this.role)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (summaryKey !== this._summaryKey || !this.isResponseSucceed(res)) return;
+                this.bulkSummary = res.data;
+            });
     }
 
     private loadPage() {

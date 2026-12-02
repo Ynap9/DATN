@@ -136,3 +136,70 @@ export interface IAssignmentChangeResult {
     // Phiếu nhận khi chuyển (QA gộp vào phụ trách sẵn có của người nhận); null khi thu hồi
     newTicket: IAssignmentTicket | null;
 }
+
+// Chia nhiều người: văn bản chưa giao của cặp (Data) / đã kiểm chưa có QA (QA); inPoolDocuments chỉ Data
+export interface IBulkAssignmentSummary {
+    role: string;
+    availableDocuments: number;
+    availableBoxes: number;
+    availableProfiles: number;
+    inPoolDocuments: number;
+    canUseBox: boolean;
+    canUseProfile: boolean;
+}
+
+// quantity chỉ gửi ở cách chia MANUAL: số đơn vị (văn bản / hộp / hồ sơ)
+export interface IBulkAssignee {
+    userId: string;
+    quantity?: number;
+}
+
+// previewToken chỉ gửi khi Giao: mã của lần xem trước, BE tính lại khác mã → 827
+export interface IBulkAssignmentRequest {
+    role: string;
+    unit: string;
+    mode: string;
+    assignees: IBulkAssignee[];
+    previewToken?: string;
+}
+
+// rangeLabel null = người không nhận gì; existingActiveTicketId (Data) / qaBatchLabel (QA)
+export interface IBulkAssignmentPerson {
+    userId: string;
+    fullName: string | null;
+    documents: number;
+    boxes: number;
+    profiles: number;
+    units: number;
+    rangeLabel: string | null;
+    existingActiveTicketId: number | null;
+    qaBatchLabel: string | null;
+    overLimit: boolean;
+}
+
+export interface IBulkAssignmentPreview extends IBulkAssignmentSummary {
+    persons: IBulkAssignmentPerson[];
+    unassignedDocuments: number;
+    skippedSameAsEntry: number;
+    canSave: boolean;
+    blockReasons: string[];
+    warnings: string[];
+    previewToken: string;
+}
+
+export interface IBulkAssignedPerson {
+    userId: string;
+    fullName: string | null;
+    documents: number;
+    assignmentTicketId: number | null;
+    qaTicketIds: number[];
+}
+
+export interface IBulkAssignmentResult {
+    role: string;
+    assignedDocuments: number;
+    unassignedDocuments: number;
+    assignmentTicketIds: number[];
+    qaTicketIds: number[];
+    persons: IBulkAssignedPerson[];
+}

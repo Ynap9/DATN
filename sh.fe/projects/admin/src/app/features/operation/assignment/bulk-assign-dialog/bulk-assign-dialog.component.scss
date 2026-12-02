@@ -1,0 +1,114 @@
+// Tiêu đề bước đánh số 1–4
+.bulk-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.bulk-step-number {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--app-accent-700);
+    color: var(--app-surface);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+// Nút chọn một trong nhiều, chia đều bề ngang
+.bulk-seg {
+    display: flex;
+    overflow: hidden;
+    width: 100%;
+    border: 1px solid var(--app-line);
+    border-radius: 8px;
+
+    button {
+        flex: 1;
+        padding: 7px 10px;
+        border: 0;
+        background: var(--app-surface);
+        color: var(--app-muted);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+
+        & + button {
+            border-left: 1px solid var(--app-line);
+        }
+
+        &:disabled {
+            color: var(--app-line-strong);
+            cursor: not-allowed;
+        }
+
+        &.bulk-seg-on {
+            background: var(--app-accent-700);
+            color: var(--app-surface);
+        }
+    }
+}
+
+// Thanh tỉ lệ: mỗi người một màu, phần chưa giao sọc xám
+.bulk-split {
+    display: flex;
+    overflow: hidden;
+    height: 26px;
+    border: 1px solid var(--app-line);
+    border-radius: 8px;
+    background: var(--app-bg);
+
+    span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: var(--person);
+        color: var(--app-surface);
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .bulk-split-unassigned {
+        background: repeating-linear-gradient(45deg, var(--app-line-strong) 0 6px, var(--app-bg) 6px 12px);
+        color: var(--app-ink);
+    }
+}
+
+// Avatar chữ cái đầu: nền nhạt cùng màu người
+.bulk-avatar {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    margin-right: 8px;
+    border: 1px solid color-mix(in srgb, var(--person) 28%, var(--app-surface));
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--person) 14%, var(--app-surface));
+    color: var(--person);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.bulk-quantity {
+    width: 80px;
+    padding: 4px 8px;
+    text-align: right;
+}
+
+.bulk-quantity-over {
+    border-color: var(--app-red);
+    color: var(--app-red);
+}
+
+@for $i from 1 through 8 {
+    .bulk-person-#{$i} {
+        --person: var(--app-person-#{$i});
+    }
+}
