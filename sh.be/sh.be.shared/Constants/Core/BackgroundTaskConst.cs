@@ -1,0 +1,38 @@
+namespace sh.be.shared.Constants.Core
+{
+    public static class BackgroundTaskConst
+    {
+        public const int STATUS_WAITING = 0;
+        public const int STATUS_RUNNING = 1;
+        public const int STATUS_RETRYING = 2;
+        public const int STATUS_SUCCEEDED = 3;
+        public const int STATUS_FAILED = 4;
+
+        // Kind kiểm thử, chỉ đăng ký khi chạy Development
+        public const string KIND_DEV_DELAY = "DEV_DELAY";
+        public const int DEV_DELAY_MAX_SECONDS = 600;
+        public const string DEV_DELAY_FAIL_MESSAGE = "Giả lỗi tạm thời lần {0}";
+        public const string DEV_DELAY_PROGRESS_FORMAT = "Đã chạy {0}/{1} giây";
+
+        // Số lần thử lại lỗi tạm thời, mỗi lần chờ theo mốc tương ứng
+        public const int MAX_ATTEMPTS = 3;
+        public static readonly int[] RETRY_DELAY_SECONDS = [30, 120, 300];
+
+        // Tiến độ ghi DB tối đa 1 lần trong khoảng này, lần báo dày hơn gộp vào lần ghi sau
+        public const int PROGRESS_SAVE_INTERVAL_MILLISECONDS = 1000;
+        public const int PROGRESS_TEXT_MAX_LENGTH = 500;
+
+        public const string WATCHDOG_RECURRING_JOB_ID = "background-task-watchdog";
+        public const string CLEANUP_RECURRING_JOB_ID = "background-task-cleanup";
+        // Đang chạy mà mất nhịp sống quá ngần này phút thì coi là gián đoạn
+        public const int HEARTBEAT_TIMEOUT_MINUTES = 10;
+        // Chờ quá ngần này phút mà không có server nghe queue thì chốt Lỗi
+        public const int WAITING_TIMEOUT_MINUTES = 30;
+        // Tác vụ đã xong / lỗi giữ lại ngần này ngày rồi xoá
+        public const int RETENTION_DAYS = 30;
+
+        public const string FAILED_MESSAGE = "Tác vụ lỗi do sự cố hệ thống, vui lòng chạy lại";
+        public const string INTERRUPTED_MESSAGE = "Tác vụ bị gián đoạn, vui lòng chạy lại";
+        public const string RUNNING_MESSAGE_FORMAT = "Cặp đang có tác vụ chạy (tác vụ #{0})";
+    }
+}

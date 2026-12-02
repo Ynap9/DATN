@@ -33,6 +33,9 @@ lên `nvarchar(450)` (trần khoá index SQL Server), EF xoá rồi tạo lại 
 `Add_Submission_PageCount` (`Migrations/Construction/`, Task 62) chạy sau `Add_SubmissionLog_ChangedDatas`: chỉ thêm cột `construction.Submission.PageCount` `int` NULL
 (`null` = chưa có số trang, có số thì từ 1 đến 100000; ghi khi import Thêm mới có cột Số trang, Task 62). Văn bản cũ giữ `null`, không cần script dữ liệu.
 
+`Add_BackgroundTask` (`Migrations/Core/`, Task 90) chạy sau `Add_DocumentEnum`: chỉ tạo bảng `core.BackgroundTask` (21 cột, không FK) và 2 index unique —
+`(CreatedByUserId, RequestId)` chống gửi trùng, `ExclusiveKey` lọc `[ExclusiveKey] IS NOT NULL` (khoá độc quyền chỉ giữ khi tác vụ chưa xong). Không đụng bảng cũ.
+
 ## Dữ liệu test hồ sơ (DB dev)
 
 `test-data-ho-so.sql` tạo 15 hồ sơ + 1 hồ sơ khác loại văn bản (dự án 3, loại văn bản 3/4), 5 trường (`Ghi chú` cố ý không cấu hình

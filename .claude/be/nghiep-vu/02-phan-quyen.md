@@ -23,8 +23,9 @@ Menu.Auth                          Menu quản trị hệ thống
     └── Function.Auth.Permission.View
 
 Menu.Core                          Menu hệ thống
-└── Menu.Core.AuditLog             Menu nhật ký hệ thống
-    └── Function.Core.AuditLog.View
+├── Menu.Core.AuditLog             Menu nhật ký hệ thống
+│   └── Function.Core.AuditLog.View
+└── Function.Core.BackgroundTask.View
 
 Menu.Construction                  Menu nghiệp vụ xây dựng
 ├── Menu.Construction.DocumentType Menu quản lý loại văn bản
@@ -98,13 +99,11 @@ Quy ước đặt key: `Menu.<Module>.<Tên>` cho mục menu, `Function.<Module>
 
 ## Luật kiểm quyền khi gọi API
 
-`[Permission(key1, key2, ...)]` trên action:
+`[Permission(key1, key2, ...)]` trên action (cơ chế attribute và cách truy vấn DB: [../architecture/01-api.md](../architecture/01-api.md)):
 
 1. Chưa đăng nhập → `401`.
 2. Vai trò có `SuperAdmin` → qua, không xét quyền (`PermissionDomainService.IsSuperAdmin`).
 3. Còn lại: user có **ít nhất một** key trong danh sách → qua (`HasAnyPermission`); không có → `403`.
-
-Chi tiết cơ chế attribute và cách truy vấn DB: xem [../architecture/01-api.md](../architecture/01-api.md).
 
 ## Bảng endpoint → key yêu cầu
 
@@ -119,8 +118,8 @@ Chi tiết cơ chế attribute và cách truy vấn DB: xem [../architecture/01-
 | `DELETE api/auth/role/{id}` | `Function.Auth.Role.Delete` |
 | `PUT api/auth/role/permission` | `Function.Auth.Role.AssignPermission` |
 | `GET api/auth/permission` | `Menu.Auth` |
-| `GET api/core/audit-log/paging` | `Function.Core.AuditLog.View` |
-| `GET api/core/audit-log/{id}` | `Function.Core.AuditLog.View` |
+| `GET api/core/audit-log/paging`, `GET .../{id}` | `Function.Core.AuditLog.View` |
+| `GET api/core/background-task/paging`, `GET .../{id}`, `POST .../dev-delay` (chỉ Development) | `Function.Core.BackgroundTask.View` (Admin + Leader; Leader chỉ tác vụ dự án mình — `213`, [36](36-tac-vu-nen.md#api)) |
 | `GET api/construction/document-type/paging`, `GET .../{id}`, `GET .../{id}/document-fields` | `Function.Construction.DocumentType.View` |
 | `POST api/construction/document-type` | `Function.Construction.DocumentType.Create` |
 | `PUT api/construction/document-type/{id}` | `Function.Construction.DocumentType.Update` |

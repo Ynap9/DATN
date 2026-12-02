@@ -130,6 +130,12 @@ namespace sh.be.infrastructure.external.BackgroundJob.Implements
                 parameters.ToDictionary(parameter => parameter.Key, parameter => (object)parameter.Value));
         }
 
+        public string Schedule<TJob>(Expression<Func<TJob, Task>> job, string queue, TimeSpan delay)
+        {
+            _logger.LogInformation($"{nameof(Schedule)}, job={typeof(TJob).Name}, queue={queue}, delay={delay}");
+            return _backgroundJobClient.Create(Job.FromExpression(job, queue), new ScheduledState(delay));
+        }
+
         public BackgroundJobDetailDto? FindJob(string jobId, IReadOnlyCollection<string> parameterNames)
         {
             using var connection = _jobStorage.GetConnection();

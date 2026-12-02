@@ -47,6 +47,7 @@ namespace sh.be.infrastructure.data.Persistence.Seeder
                 PermissionConstants.FUNCTION_ASSIGNMENT_MANAGE,
                 PermissionConstants.FUNCTION_ASSIGNMENT_VIEW_ALL_SUBMISSION,
                 PermissionConstants.FUNCTION_WAGE_VIEW,
+                PermissionConstants.FUNCTION_BACKGROUND_TASK_VIEW,
             ],
             [RoleConstants.ROLE_DATA] = [.. StaffPermissions, PermissionConstants.FUNCTION_SUBMISSION_CHECK],
             [RoleConstants.ROLE_QA] = [.. StaffPermissions, PermissionConstants.FUNCTION_SUBMISSION_QA],

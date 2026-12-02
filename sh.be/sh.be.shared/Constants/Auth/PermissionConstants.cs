@@ -29,6 +29,8 @@ namespace sh.be.shared.Constants.Auth
         public const string MENU_AUDIT_LOG = "Menu.Core.AuditLog";
         public const string FUNCTION_AUDIT_LOG_VIEW = "Function.Core.AuditLog.View";
 
+        public const string FUNCTION_BACKGROUND_TASK_VIEW = "Function.Core.BackgroundTask.View";
+
         public const string MODULE_CONSTRUCTION = "Construction";
 
         public const string MENU_CONSTRUCTION = "Menu.Construction";

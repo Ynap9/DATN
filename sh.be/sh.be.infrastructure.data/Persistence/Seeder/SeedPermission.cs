@@ -34,6 +34,7 @@ namespace sh.be.infrastructure.data.Persistence.Seeder
 
             Permission.Create(PermissionConstants.MENU_AUDIT_LOG, "Menu nhật ký hệ thống", PermissionConstants.MENU_CORE, PermissionConstants.MODULE_CORE, null),
             Permission.Create(PermissionConstants.FUNCTION_AUDIT_LOG_VIEW, "Xem danh sách và thông tin chi tiết nhật ký hệ thống", PermissionConstants.MENU_AUDIT_LOG, PermissionConstants.MODULE_CORE, null),
+            Permission.Create(PermissionConstants.FUNCTION_BACKGROUND_TASK_VIEW, "Xem danh sách và chi tiết tác vụ nền", PermissionConstants.MENU_CORE, PermissionConstants.MODULE_CORE, null),
 
             Permission.Create(PermissionConstants.MENU_CONSTRUCTION, "Menu nghiệp vụ xây dựng", null, PermissionConstants.MODULE_CONSTRUCTION, null),
 

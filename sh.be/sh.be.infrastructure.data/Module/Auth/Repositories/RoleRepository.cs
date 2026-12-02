@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using sh.be.domain.Module.Auth.Entities;
 using sh.be.domain.Module.Auth.Repositories;
 using sh.be.infrastructure.data.Persistence.Db;
+using sh.be.shared.Constants.Auth;
 
 namespace sh.be.infrastructure.data.Module.Auth.Repositories
 {
@@ -93,6 +94,15 @@ namespace sh.be.infrastructure.data.Module.Auth.Repositories
                     join rp in _shDbContext.RolePermissions on ur.RoleId equals rp.RoleId
                     where ur.UserId == userId
                     select rp.PermissionKey).Distinct().ToListAsync();
+        }
+
+        // Id người dùng có vai trò SuperAdmin hoặc Admin
+        public Task<List<string>> GetAdminUserIdsAsync()
+        {
+            return (from ur in _shDbContext.UserRoles
+                    join r in _shDbContext.Roles on ur.RoleId equals r.Id
+                    where r.Name == RoleConstants.ROLE_SUPER_ADMIN || r.Name == RoleConstants.ROLE_ADMIN
+                    select ur.UserId).Distinct().ToListAsync();
         }
     }
 }

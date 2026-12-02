@@ -98,6 +98,16 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
                 && m.Role == RoleConstants.ROLE_LEADER && m.IsActive);
         }
 
+        // Id các Leader đang hoạt động ở bất kỳ loại văn bản nào của dự án
+        public Task<List<string>> GetActiveLeaderUserIdsAsync(int projectId)
+        {
+            return _shDbContext.ProjectMembers
+                .Where(m => m.ProjectId == projectId && m.Role == RoleConstants.ROLE_LEADER && m.IsActive)
+                .Select(m => m.UserId)
+                .Distinct()
+                .ToListAsync();
+        }
+
         // Vai trò của người dùng ở mọi loại văn bản của dự án, kể cả đang tắt; người đã gỡ bị query filter loại
         public Task<List<string>> GetMemberRolesAsync(int projectId, string userId)
         {

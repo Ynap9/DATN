@@ -41,6 +41,8 @@ namespace sh.be.shared.HttpRequest.Error
             { ErrorCodes.CoreErrorUploadFileFailed, "Không tải được file lên kho lưu trữ" },
             { ErrorCodes.CoreErrorDownloadFileFailed, "Không đọc được file từ kho lưu trữ" },
             { ErrorCodes.CoreErrorBackgroundJobUnavailable, "Hệ thống xử lý nền đang tắt, hãy thử lại sau" },
+            { ErrorCodes.CoreErrorBackgroundTaskRunning, "Cặp đang có tác vụ chạy" },
+            { ErrorCodes.CoreErrorBackgroundTaskNotFound, "Tác vụ nền không tồn tại" },
             { ErrorCodes.ConstructionErrorDocumentTypeNotFound, "Loại văn bản không tồn tại" },
             { ErrorCodes.ConstructionErrorDocumentFieldNotFound, "Trường của loại văn bản không tồn tại" },
             { ErrorCodes.ConstructionErrorProjectNotFound, "Dự án không tồn tại" },

@@ -29,7 +29,7 @@ Lưu ý: Khoá DataProtection mặc định nằm trong hồ sơ user / containe
 
 - Retry `RETRY_ATTEMPTS = 2`, trừ `UserFriendlyException` (`ExceptOn`: lỗi nghiệp vụ Failed ngay). Khi `BackgroundJob:Enabled` dựng **3 server**: queue
   `default` (`WorkerCount`), `export` (`ExportWorkerCount`, tên `{máy}:export`), `import` (`IMPORT_WORKER_COUNT = 1`, tên `{máy}:import`) → `serverCount = 3`. Job cần **không retry với mọi lỗi** (import Excel) tự bọc lỗi khác thành `UserFriendlyException`: `applications` không tham chiếu Hangfire nên không gắn được `[AutomaticRetry]`.
-- Cổng ra: `AddOrUpdateRecurring` / `TriggerRecurring` / `FindRecurring` (job định kỳ); `Enqueue<TJob>(job, queue, parameters)` (tham số ghi **cùng lúc**
+- Cổng ra: `AddOrUpdateRecurring` / `TriggerRecurring` / `FindRecurring` (job định kỳ); `Schedule<TJob>(job, queue, delay)` (hẹn chạy sau `delay`, trả jobId; tác vụ nền dùng để thử lại); `Enqueue<TJob>(job, queue, parameters)` (tham số ghi **cùng lúc**
   tạo job, `IBackgroundJobClientV2.Create`); `FindJob(jobId, names)` (không có / hết hạn / id không phải số → `null`; `0` chờ, `1` chạy, `2` xong, `3` Failed /
   Deleted; `ErrorMessage` chỉ khi lỗi là `UserFriendlyException`; `Result` = giá trị job trả về khi Succeeded); `HasServerForQueue` (server nghe queue có heartbeat trong `SERVER_ALIVE_SECONDS = 90`).
 - Job là class thường ở `applications/Module/<M>/Jobs/`, `AddScoped` nhóm `// jobs`, người thao tác `SYSTEM_USER`. Định kỳ: thêm cron vào

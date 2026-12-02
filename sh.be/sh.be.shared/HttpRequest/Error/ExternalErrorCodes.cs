@@ -14,5 +14,6 @@ namespace sh.be.shared.HttpRequest.Error
 
         // HTTP: từ mã này trở lên là lỗi phía máy chủ bên thứ 3, được phép thử lại
         public const int HttpServerError = 500;
+        public const int HttpTooManyRequests = 429;
     }
 }

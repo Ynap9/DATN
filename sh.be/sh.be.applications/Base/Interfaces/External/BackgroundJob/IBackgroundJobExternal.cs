@@ -11,6 +11,7 @@ namespace sh.be.applications.Base.Interfaces.External.BackgroundJob
         RecurringJobInfoDto? FindRecurring(string recurringJobId);
         bool HasServerForQueue(string queue);
         string Enqueue<TJob>(Expression<Func<TJob, Task>> job, string queue, IReadOnlyDictionary<string, string> parameters);
+        string Schedule<TJob>(Expression<Func<TJob, Task>> job, string queue, TimeSpan delay);
         BackgroundJobDetailDto? FindJob(string jobId, IReadOnlyCollection<string> parameterNames);
     }
 }

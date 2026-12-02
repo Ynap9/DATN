@@ -30,7 +30,7 @@ Một user không được giữ cùng lúc `Data` và `QA` (`RoleConstants.EXCL
 | `Submission.Import`, `Submission.Export` | x | | |
 | `Submission.Check` | x | x | |
 | `Submission.Qa` | | | x |
-| `StaffGroup.Manage`, `ProjectMember.Manage`, `Price.ManageActual`, `Assignment.Manage`, `Assignment.ViewAllSubmission` | x | | |
+| `StaffGroup.Manage`, `ProjectMember.Manage`, `Price.ManageActual`, `Assignment.Manage`, `Assignment.ViewAllSubmission`, `Core.BackgroundTask.View` ([36](36-tac-vu-nen.md#api)) | x | | |
 | `Assignment.ViewOwn` | | x | x |
 
 - Seed **từng vai trò** khi vai trò đó chưa có dòng `RolePermission` nào, **kể cả dòng xoá mềm** (khoá chính là `(RoleId, PermissionKey)`,

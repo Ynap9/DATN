@@ -12,6 +12,7 @@ using NLog;
 using NLog.Web;
 using OpenIddict.Abstractions;
 using Scalar.AspNetCore;
+using sh.be.api.Attributes;
 using sh.be.api.Services;
 using sh.be.api.Swagger;
 using sh.be.api.Worker;
@@ -30,6 +31,7 @@ using sh.be.applications.Module.Auth.Interfaces.Queries;
 using sh.be.applications.Module.Core.Implements;
 using sh.be.applications.Module.Core.Interfaces.Services;
 using sh.be.applications.Module.Core.Interfaces.Queries;
+using sh.be.applications.Module.Core.Jobs;
 using sh.be.applications.Module.Construction.Implements;
 using sh.be.applications.Module.Construction.Interfaces.Queries;
 using sh.be.applications.Module.Construction.Interfaces.Services;
@@ -102,6 +104,7 @@ using sh.be.infrastructure.external.Storage.Implements;
 using sh.be.infrastructure.external.Ai.Implements;
 using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.BackgroundJob;
+using sh.be.shared.Constants.Core;
 using sh.be.shared.Constants.DigitalSignature;
 using sh.be.shared.Constants.Packaging;
 using sh.be.shared.Constants.SignalR;
@@ -330,6 +333,7 @@ builder.Services.AddScoped<IRoleRepository, RoleRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IPermissionRepository, PermissionRepository>();
 builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+builder.Services.AddScoped<IBackgroundTaskRepository, BackgroundTaskRepository>();
 builder.Services.AddScoped<IDocumentTypeRepository, DocumentTypeRepository>();
 builder.Services.AddScoped<IDocumentFieldRepository, DocumentFieldRepository>();
 builder.Services.AddScoped<IProjectRepository, ProjectRepository>();
@@ -353,6 +357,7 @@ builder.Services.AddScoped<IPromptFieldConfigRepository, PromptFieldConfigReposi
 builder.Services.AddScoped<IRoleQuery, RoleQuery>();
 builder.Services.AddScoped<IUserQuery, UserQuery>();
 builder.Services.AddScoped<IAuditLogQuery, AuditLogQuery>();
+builder.Services.AddScoped<IBackgroundTaskQuery, BackgroundTaskQuery>();
 builder.Services.AddScoped<IDocumentTypeQuery, DocumentTypeQuery>();
 builder.Services.AddScoped<IDocumentFieldQuery, DocumentFieldQuery>();
 builder.Services.AddScoped<IDocumentEnumQuery, DocumentEnumQuery>();
@@ -394,6 +399,7 @@ builder.Services.AddScoped<IRoleService, RoleService>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<IBackgroundJobService, BackgroundJobService>();
+builder.Services.AddScoped<IBackgroundTaskService, BackgroundTaskService>();
 builder.Services.AddScoped<ISignalRService, SignalRService>();
 builder.Services.AddScoped<IDocumentTypeService, DocumentTypeService>();
 builder.Services.AddScoped<IDocumentFieldService, DocumentFieldService>();
@@ -427,6 +433,13 @@ builder.Services.AddScoped<SubmissionExportCleanupJob>();
 builder.Services.AddScoped<PackageVerifyJob>();
 builder.Services.AddScoped<PackageSessionCleanupJob>();
 builder.Services.AddScoped<PackageBuildJob>();
+builder.Services.AddScoped<BackgroundTaskJob>();
+builder.Services.AddScoped<BackgroundTaskWatchdogJob>();
+builder.Services.AddScoped<BackgroundTaskCleanupJob>();
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DevDelayBackgroundTaskHandler>(BackgroundTaskConst.KIND_DEV_DELAY);
+}
 
 // third-party services
 builder.Services.AddScoped<IMailExternal, MailExternal>();
@@ -454,7 +467,11 @@ builder.Services.AddSingleton<ISecretProtectorExternal, DataProtectionSecretProt
 builder.Services.AddHttpClient();
 builder.Services.AddHttpClient(TimestampConst.HTTP_CLIENT_NAME, client => client.Timeout = TimeSpan.FromSeconds(TimestampConst.TIMEOUT_SECONDS));
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddControllers(o => o.Conventions.Add(new ModuleGroupConvention()));
+builder.Services.AddControllers(o =>
+{
+    o.Conventions.Add(new ModuleGroupConvention());
+    o.Conventions.Add(new DevelopmentOnlyConvention(builder.Environment.IsDevelopment()));
+});
 builder.Services.AddHealthChecks();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();

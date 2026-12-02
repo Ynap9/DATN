@@ -16,5 +16,6 @@ namespace sh.be.domain.Module.Auth.Repositories
         Task ReplacePermissionsAsync(int roleId, List<RolePermission> rolePermissions);
         Task<List<string>> GetRoleNamesByUserIdAsync(string userId);
         Task<List<string>> GetPermissionKeysByUserIdAsync(string userId);
+        Task<List<string>> GetAdminUserIdsAsync();
     }
 }

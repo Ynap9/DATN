@@ -1,0 +1,126 @@
+# Core — khung tác vụ nền (BackgroundTask)
+
+> Cập nhật 2026-12-02. Khung chung cho việc chạy lâu (import, xuất, đóng gói…): một bảng `core.BackgroundTask` theo dõi trạng thái,
+> một job Hangfire chung chọn handler theo `Kind`, thử lại lỗi tạm thời, báo tiến độ qua SignalR, watchdog và job dọn. Task 90 chỉ dựng khung
+> + Kind kiểm thử `DEV_DELAY`; chuyển import / xuất / đóng gói sang khung là việc sau (mục cuối).
+
+## Bảng `core.BackgroundTask`
+
+Migration `Add_BackgroundTask`. Entity khuôn như `AuditLog` (setter private, tạo qua `Create`), không xoá mềm (job dọn xoá cứng).
+
+| Cột | Ý nghĩa |
+|---|---|
+| `Kind` (≤ 50) | Loại tác vụ, cũng là key DI của handler |
+| `Status` | `0` Chờ · `1` Đang chạy · `2` Đang thử lại · `3` Thành công · `4` Lỗi (`BackgroundTaskConst.STATUS_*`) |
+| `ProjectId`, `DocumentTypeId` | Cặp tác vụ thuộc về (có thể null); quyết định phạm vi xem |
+| `CreatedByUserId`, `RequestId` | Unique `(CreatedByUserId, RequestId)`: gửi lại cùng `requestId` trả tác vụ cũ |
+| `ExclusiveKey` | Unique có lọc `IS NOT NULL`: cặp chỉ được một tác vụ cùng khoá đang chạy; về `null` khi Thành công / Lỗi |
+| `Attempt`, `MaxAttempts` | Số lần **thử lại** đã dùng / tối đa (`MAX_ATTEMPTS = 3`, tổng tối đa 4 lần chạy) |
+| `Progress`, `ProgressText` | 0–100 và câu mô tả (cắt 500 ký tự) |
+| `ParametersJson`, `ResultJson` | Tham số handler đọc; kết quả handler trả (serialize JSON) |
+| `ErrorMessage`, `ErrorDetail` | Câu cho người dùng; exception đầy đủ (chỉ Admin xem) |
+| `HangfireJobId` | Job Hangfire của lần chạy gần nhất |
+| `CreatedDate`, `StartedDate`, `HeartbeatDate`, `FinishedDate` | Giờ Việt Nam; `HeartbeatDate` là nhịp sống |
+
+## Tạo tác vụ — `IBackgroundTaskService.EnqueueAsync`
+
+`EnqueueAsync(kind, projectId, documentTypeId, requestId, parameters, exclusiveKey)` trả id tác vụ. Service nghiệp vụ gọi hàm này sau khi tự kiểm
+quyền / dữ liệu của mình.
+
+1. Lấy handler theo `Kind` (keyed DI) để biết queue; không có server Hangfire nghe queue → `211`.
+2. Thêm dòng Chờ (`TryAddAsync`). Trùng unique index (kể cả hai request song song):
+   - cùng `requestId` của cùng người → trả **id cũ**, không tạo job mới;
+   - trùng `ExclusiveKey` → `212`, câu ghép id tác vụ đang giữ khoá: "Cặp đang có tác vụ chạy (tác vụ #id)" (`ApiResponse` lỗi không có `data`).
+3. Đưa `BackgroundTaskJob.ExecuteAsync(taskId)` vào queue (tham số duy nhất là id). Không đưa được → chốt Lỗi ngay (nhả khoá) rồi `211`.
+
+## Chạy — `BackgroundTaskJob`
+
+- Một job chung cho mọi Kind. Đọc tác vụ; đã bị dọn hoặc đã chốt (watchdog chuyển Lỗi) thì bỏ lần chạy.
+- Chuyển Đang chạy, rồi gọi `IBackgroundTaskHandler.ExecuteAsync(task, progress)` trong **DI scope riêng**: handler lỗi giữa chừng không để
+  lại thay đổi dở trên `DbContext` dùng để ghi trạng thái tác vụ.
+- Job **tự bắt mọi lỗi** và ghi vào dòng tác vụ, không ném ra Hangfire nên Hangfire không tự thử lại. Đây là cách thay `[AutomaticRetry(Attempts = 0)]`
+  vì tầng applications không tham chiếu Hangfire.
+
+| Kết quả | Trạng thái | `ErrorMessage` |
+|---|---|---|
+| Handler trả về | Thành công, `Progress = 100`, `ResultJson` | — |
+| Lỗi tạm thời, còn lượt | Đang thử lại, `Attempt + 1`, hẹn chạy lại sau **30 giây / 2 phút / 5 phút** (`RETRY_DELAY_SECONDS`, `IBackgroundJobExternal.Schedule`) | — (`ErrorDetail` giữ lỗi lần trước) |
+| Lỗi tạm thời, hết lượt | Lỗi | `TransientErrorMessages.RetryExhausted` "Hệ thống đang bận, đã thử lại nhiều lần…" |
+| `UserFriendlyException` | Lỗi | Câu của lỗi nghiệp vụ đó |
+| Lỗi khác | Lỗi | `FAILED_MESSAGE` "Tác vụ lỗi do sự cố hệ thống, vui lòng chạy lại" |
+
+**Lỗi tạm thời** (`TransientErrorCodes.IsTransient`, dò cả chuỗi `InnerException`): SQL deadlock `1205`, lock timeout `1222`, HTTP `429` hoặc `≥ 500`
+(`HttpRequestException.StatusCode`, `GoogleApiException.HttpStatusCode`). `sh.be.shared` không tham chiếu SqlClient / Google nên hai kiểu đó đọc
+theo tên kiểu + reflection.
+
+## Tiến độ và SignalR
+
+- Handler gọi `IBackgroundTaskProgress.ReportAsync(percent, text)` (tuần tự, không song song). Mỗi lần gọi cập nhật tiến độ + `HeartbeatDate` trên
+  dòng, nhưng **ghi DB tối đa 1 lần / giây** (`PROGRESS_SAVE_INTERVAL_MILLISECONDS`); lần báo dày hơn để lần ghi sau mang theo.
+- Sau **mỗi lần lưu** (bắt đầu, tiến độ, hẹn thử lại, xong, lỗi) đẩy sự kiện `BackgroundTaskUpdated` với
+  `{ id, kind, status, progress, progressText, projectId, documentTypeId }`, **không** có `ErrorDetail`.
+- Người nhận tính một lần lúc bắt đầu chạy: người tạo + Leader đang hoạt động của dự án + mọi Admin / SuperAdmin (gửi người không online là
+  no-op). Lỗi đẩy SignalR chỉ ghi log, không làm hỏng tác vụ.
+
+## Watchdog và dọn
+
+| Job định kỳ (cron trong `BackgroundJob:Jobs`) | Luật |
+|---|---|
+| `background-task-watchdog` (`*/5 * * * *`) | Đang chạy có nhịp sống cuối (chưa báo thì lấy `StartedDate`) cũ hơn **10 phút** → Lỗi "Tác vụ bị gián đoạn, vui lòng chạy lại". Chờ quá **30 phút** mà Kind không có handler hoặc không có server nghe queue → Lỗi câu `211`. Cả hai nhả `ExclusiveKey` |
+| `background-task-cleanup` (`0 2 * * *`) | Xoá cứng tác vụ Thành công / Lỗi có `FinishedDate` quá **30 ngày**. File kết quả do handler tự dọn |
+
+Watchdog không đẩy SignalR; màn hình thấy trạng thái Lỗi ở lần tải lại.
+
+Lưu ý: handler chậm, không báo tiến độ quá 10 phút sẽ bị watchdog chốt Lỗi nhưng vẫn chạy tiếp; khi xong job ghi đè thành Thành công. Handler
+chạy lâu phải gọi `ReportAsync` đều (dưới 10 phút một lần), đừng nới mốc watchdog để chữa.
+
+## API
+
+| Endpoint (`api/v1/core/background-task/...`) | Quyền | Việc |
+|---|---|---|
+| `GET paging` | `Function.Core.BackgroundTask.View` | Lọc `kind`, `status`, `projectId`, `documentTypeId`, `fromDate` / `toDate` (theo ngày tạo, trọn ngày cuối), phân trang; mới nhất trước |
+| `GET {id:int}` | như trên | Thêm `parametersJson`, `resultJson`, `heartbeatDate`, `errorDetail` |
+| `POST dev-delay` | như trên | Chỉ có khi chạy Development (mục dưới) |
+
+Quyền seed cho Admin (tự có) và **Leader** (bộ mặc định), **không** cho Data / QA — người tạo tác vụ chỉ là Admin hoặc Leader được phân. Key nằm
+thẳng dưới `Menu.Core`. Phạm vi lọc ngay trong query (`IBackgroundTaskQuery`), dùng chung cho danh sách và chi tiết:
+
+- Admin / SuperAdmin: mọi tác vụ, có `errorDetail`.
+- Người khác: chỉ tác vụ có `ProjectId` mà mình là Leader đang hoạt động (`ProjectMember`, `IsActive`), kể cả do người khác tạo; `errorDetail = null`.
+  Tác vụ không gắn dự án chỉ Admin thấy. Ngoài phạm vi hoặc không tồn tại → `213` "Tác vụ nền không tồn tại".
+
+## Kind kiểm thử `DEV_DELAY`
+
+`DevDelayBackgroundTaskHandler` (queue `default`) chỉ đăng ký khi `IsDevelopment`. Body `POST dev-delay`: `requestId`, `seconds` (1–600),
+`failTimes`, tuỳ chọn `projectId`, `documentTypeId`, `exclusiveKey`. `failTimes` lần chạy đầu ném `HttpRequestException` 503 (lỗi tạm thời), sau
+đó chạy đủ `seconds` giây, báo tiến độ mỗi giây: `failTimes = 2` → thử lại 2 lần rồi Thành công; `failTimes = 5` → Lỗi sau 3 lần thử lại.
+
+Action gắn `[DevelopmentOnly]`; ngoài Development `DevelopmentOnlyConvention` (`sh.be.api/Attributes`) gỡ hẳn action nên route không tồn tại, Swagger
+không hiện.
+
+Lưu ý: ngoài Development gọi `POST dev-delay` nhận HTTP **405**, không phải 404 — mọi POST không khớp route dưới `api/v1/...` đều ra 405 (API
+versioning). Đó vẫn là "không có route", đừng thêm action trả 404 để chữa.
+
+## Thêm một Kind mới
+
+1. Hằng `KIND_*` + class `IBackgroundTaskHandler` (`Queue`, `ExecuteAsync`) ở `applications/Module/<M>/Jobs/`; đọc tham số từ `ParametersJson`,
+   gọi `ReportAsync` đều, trả object kết quả (hoặc `null`).
+2. `Program.cs`: `AddKeyedScoped<IBackgroundTaskHandler, XxxHandler>(KIND_XXX)`.
+3. Service nghiệp vụ kiểm quyền / dữ liệu rồi gọi `EnqueueAsync`; việc không được chạy song song trên cặp thì truyền `exclusiveKey`.
+4. Lỗi nghiệp vụ trong handler ném `UserFriendlyException` (không thử lại); lỗi hạ tầng để nguyên cho khung phân loại.
+
+## Kiểm thử trên máy dev
+
+- Kích tay job định kỳ: `POST /hangfire/recurring/trigger` (form `jobs[]=background-task-watchdog`, header `X-Requested-With: XMLHttpRequest`);
+  dashboard không cần đăng nhập khi chạy Development. Watchdog thử bằng cách lùi `HeartbeatDate` bằng SQL.
+
+Lưu ý: `DELETE` / `UPDATE` trên `core.BackgroundTask` bằng `sqlcmd` lỗi `Msg 1934 … QUOTED_IDENTIFIER` vì bảng có filtered index
+(`IX_BackgroundTask_ExclusiveKey`). Chạy `sqlcmd` với cờ `-I`; đừng gỡ filter của index để chữa.
+
+## Chưa làm (ngoài Task 90)
+
+Chuyển import / xuất Excel / xuất Google Sheet sang khung (Task 92, 93), thông báo (Task 91), màn FE Tiến độ xử lý (Task 96), job đóng gói
+(`packaging`) chạy qua khung (task sau). Các job đó hiện vẫn theo cách cũ ở [14](14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền), [29](29-xuat-google-sheet.md),
+[32](32-dong-goi-phien-kiem.md), [33](33-dong-goi-dung-goi.md).
+
+> **Tiếp:** [README.md](README.md) — mục lục nghiệp vụ.

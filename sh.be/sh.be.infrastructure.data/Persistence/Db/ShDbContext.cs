@@ -38,6 +38,7 @@ namespace sh.be.infrastructure.data.Persistence.Db
         public DbSet<RolePermission> RolePermissions { get; set; }
         public DbSet<UserRole> UserRoles { get; set; }
         public DbSet<AuditLog> AuditLogs { get; set; }
+        public DbSet<BackgroundTask> BackgroundTasks { get; set; }
         public DbSet<DocumentType> DocumentTypes { get; set; }
         public DbSet<DocumentField> DocumentFields { get; set; }
         public DbSet<DocumentEnum> DocumentEnums { get; set; }
@@ -466,6 +467,12 @@ namespace sh.be.infrastructure.data.Persistence.Db
                     .WithMany()
                     .HasForeignKey(e => e.PromptTemplateId)
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<BackgroundTask>(entity =>
+            {
+                // Khoá độc quyền chỉ giữ khi tác vụ chưa xong; xong / lỗi đặt null để cặp chạy tác vụ mới
+                entity.HasIndex([nameof(BackgroundTask.ExclusiveKey)], BackgroundTask.UniqueExclusiveKeyIndexName)
+                    .HasFilter("[ExclusiveKey] IS NOT NULL");
             });
             modelBuilder.Entity<RolePermission>()
                 .HasKey(rp => new { rp.RoleId, rp.PermissionKey });
