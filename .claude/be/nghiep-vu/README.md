@@ -2,7 +2,7 @@
 
 > Chức năng và luật nghiệp vụ của module `Auth` (người dùng, vai trò, quyền), `Core` (nhật ký hệ thống) và
 > `Construction` (loại văn bản, dự án, hồ sơ), `DigitalSignature` (mẫu chữ ký, lô ký), `Packaging` (cấu hình đóng gói TT05), `Operation` (vận hành — nền móng
-> Task 9, nhóm nhân viên Task 10, thành viên dự án Task 11, đơn giá và thống kê tiền công Task 12, chia phiếu Task 13, plan ở [../plans/van-hanh/README.md](../plans/van-hanh/README.md)) và `Ai` (cửa gọi AI — nhà cung cấp Task 19, prompt OCR Task 21).
+> Task 9, nhóm nhân viên Task 10, thành viên dự án Task 11, đơn giá và thống kê tiền công Task 12, chia phiếu Task 13) và `Ai` (cửa gọi AI — nhà cung cấp Task 19, prompt OCR Task 21).
 > Đối chiếu với code `sh.be` ngày 2026-10-19. Kiến trúc và quy ước code nằm ở [../architecture/README.md](../architecture/README.md).
 
 ## Mục lục

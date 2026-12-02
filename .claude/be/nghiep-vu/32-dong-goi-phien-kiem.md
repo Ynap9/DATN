@@ -1,7 +1,7 @@
 # Đóng gói — phiên kiểm tra thư mục tải lên (Task 65)
 
-> Cập nhật 2026-11-28. Luật gốc: [../plans/dong-goi-tt05.plan.md](../plans/dong-goi-tt05.plan.md) (mã C / N), thi công:
-> [../plans/dong-goi-tt05-thi-cong-65.plan.md](../plans/dong-goi-tt05-thi-cong-65.plan.md). Bộ trường dùng để kiểm: [16](16-dong-goi-cau-hinh.md).
+> Cập nhật 2026-11-28. Luật gốc: [../plans/dong-goi-tt05.plan.md](../plans/dong-goi-tt05.plan.md) (mã C / N).
+> Bộ trường dùng để kiểm: [16](16-dong-goi-cau-hinh.md).
 
 Người dùng tải cả thư mục (Excel mẫu Task 37 + file tài liệu), BE soi từng file, ghép cột Excel, gom file vào gói, kiểm giá trị
 ô rồi trả kết quả theo gói / file. Dựng ZIP là Task 66 ([33](33-dong-goi-dung-goi.md)), dùng lại kết quả này.

@@ -57,6 +57,6 @@ Lưu ý: Đăng nhập sai BE trả HTTP **400** `{ error: 'invalid_grant', erro
 | Thiếu token / hết hạn | HTTP 401 | `logout()` |
 | Thiếu quyền | HTTP 403, body rỗng | Toast "Bạn không có quyền thực hiện thao tác này" |
 
-Phần còn thiếu ghi trong [../plans/khop-voi-be.plan.md](../plans/khop-voi-be.plan.md); BE là nguồn chân lý.
+BE là nguồn chân lý: lệch thì FE sửa theo BE.
 
 > **Tiếp:** [05-conventions.md](05-conventions.md) — quy ước code bắt buộc.
