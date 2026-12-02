@@ -10,8 +10,9 @@ namespace sh.be.domain.Module.Operation.Assignments.Repositories
     {
         Task LockPairAsync(int projectId, int documentTypeId);
         Task<ProjectMember?> FindActiveMemberAsync(int projectId, int documentTypeId, string userId, string role);
-        Task<List<AssignmentSubmissionRow>> GetSubmissionRowsAsync(int projectId, int documentTypeId, List<string> boxes);
+        Task<List<AssignmentSubmissionRow>> GetSubmissionRowsAsync(int projectId, int documentTypeId, List<string>? boxes);
         Task<HashSet<int>> GetSubmissionIdsCheckedByAsync(List<int> submissionIds, string userId);
+        Task<HashSet<(int SubmissionId, string UserId)>> GetSubmissionCheckersAsync(List<int> submissionIds, List<string> userIds);
         Task<List<QaOwnership>> GetActiveQaOwnershipsAsync(int projectId, int documentTypeId);
         Task<string?> FindQaReviewerModeAsync(int projectId, string userId);
         Task<AssignmentTicket?> FindTicketByIdAsync(int id);

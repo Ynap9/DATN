@@ -11,6 +11,8 @@ using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.Operation;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace sh.be.domain.Module.Operation.Assignments.Services
 {
@@ -283,6 +285,301 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             var ownerships = await _assignmentRepository.GetActiveQaOwnershipsAsync(projectId, documentTypeId);
             var reviewerMode = await _assignmentRepository.FindQaReviewerModeAsync(projectId, assigneeUserId);
             return BuildQaPlan(assigneeUserId, nodes, emptyItems, rows, ownerships, sameAsEntryIds, reviewerMode == QaAssignmentConst.MODE_SAMPLE);
+        }
+
+        // Văn bản chưa giao của cặp theo thứ tự Hộp, Hồ sơ, Id; Data lấy văn bản chưa có người giữ (gồm văn bản về pool),
+        // QA lấy văn bản Đã kiểm + Chưa QA chưa có người giữ và không nằm trong nút đã có người phụ trách QA
+        public async Task<BulkAssignmentPool> FindBulkPoolAsync(OperationAccess access, string role)
+        {
+            EnsureAssignableRole(role);
+            ProjectMemberDomainService.EnsureRoleEnabled(access.Project, role);
+            var pairRows = await _assignmentRepository.GetSubmissionRowsAsync(access.Project.Id, access.DocumentType.Id, null);
+
+            List<AssignmentSubmissionRow> candidateRows;
+            if (role == RoleConstants.ROLE_DATA)
+            {
+                candidateRows = pairRows.Where(row => row.DataHolderUserId == null).ToList();
+            }
+            else
+            {
+                var ownedNodeKeys = (await _assignmentRepository.GetActiveQaOwnershipsAsync(access.Project.Id, access.DocumentType.Id))
+                    .Select(ownership => ToNodeKey(ownership.Box, ownership.ProfileRange))
+                    .ToHashSet();
+                candidateRows = pairRows
+                    .Where(row => row.QaHolderUserId == null && row.StatusCheck == SubmissionConst.CHECKED && row.StatusQa == SubmissionConst.QA_NOT_REVIEWED
+                        && !ownedNodeKeys.Contains(ToNodeKey(row.Box, row.ProfileRange)))
+                    .ToList();
+            }
+            candidateRows.Sort((left, right) =>
+            {
+                var result = CompareNatural(left.Box, right.Box);
+                if (result == 0)
+                {
+                    result = CompareNatural(left.ProfileRange, right.ProfileRange);
+                }
+                return result != 0 ? result : left.SubmissionId.CompareTo(right.SubmissionId);
+            });
+
+            return new BulkAssignmentPool
+            {
+                Role = role,
+                CandidateRows = candidateRows,
+                CanUseBox = pairRows.Any(row => row.Box.Trim().Length > 0),
+                CanUseProfile = pairRows.Any(row => row.ProfileRange.Trim().Length > 0),
+                AvailableBoxes = candidateRows.Where(row => row.Box.Trim().Length > 0).Select(row => row.Box.Trim().ToUpperInvariant()).Distinct().Count(),
+                AvailableProfiles = candidateRows.Where(row => row.ProfileRange.Trim().Length > 0).Select(row => ToNodeKey(row.Box, row.ProfileRange)).Distinct().Count(),
+                InPoolDocuments = role == RoleConstants.ROLE_DATA ? candidateRows.Count(row => row.StatusCheck == SubmissionConst.RETURNED) : 0,
+            };
+        }
+
+        public async Task<BulkAssignmentPlan> PlanBulkAsync(OperationAccess access, string role, string unit, string mode, List<BulkAssignee> assignees)
+        {
+            if (!AssignmentConst.BULK_UNITS.Contains(unit))
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, $"unit phải là {string.Join(" / ", AssignmentConst.BULK_UNITS)}");
+            }
+            if (!AssignmentConst.BULK_MODES.Contains(mode))
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, $"mode phải là {string.Join(" / ", AssignmentConst.BULK_MODES)}");
+            }
+            if (assignees.Count is 0 or > AssignmentConst.BULK_ASSIGNEES_MAX)
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, $"Mỗi lượt chia cho 1 đến {AssignmentConst.BULK_ASSIGNEES_MAX} người");
+            }
+            if (assignees.Select(assignee => assignee.UserId).Distinct().Count() != assignees.Count)
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, "Danh sách người nhận bị trùng");
+            }
+
+            var pool = await FindBulkPoolAsync(access, role);
+            if ((unit == AssignmentConst.BULK_UNIT_BOX && !pool.CanUseBox) || (unit == AssignmentConst.BULK_UNIT_PROFILE && !pool.CanUseProfile))
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, "Cặp dự án · loại văn bản không có hộp / hồ sơ để chia theo đơn vị này");
+            }
+            foreach (var assignee in assignees)
+            {
+                await EnsureAssigneeAsync(access, assignee.UserId, role);
+            }
+
+            List<string> sampleModeUserIds = [];
+            HashSet<(int SubmissionId, string UserId)> sameAsEntryKeys = [];
+            if (role == RoleConstants.ROLE_QA)
+            {
+                foreach (var assignee in assignees)
+                {
+                    if (await _assignmentRepository.FindQaReviewerModeAsync(access.Project.Id, assignee.UserId) == QaAssignmentConst.MODE_SAMPLE)
+                    {
+                        sampleModeUserIds.Add(assignee.UserId);
+                    }
+                }
+                sameAsEntryKeys = await _assignmentRepository.GetSubmissionCheckersAsync(
+                    pool.CandidateRows.Select(row => row.SubmissionId).ToList(), assignees.Select(assignee => assignee.UserId).ToList());
+                sameAsEntryKeys.UnionWith(pool.CandidateRows
+                    .Where(row => row.DataHolderUserId != null)
+                    .Select(row => (row.SubmissionId, row.DataHolderUserId!)));
+            }
+            return BuildBulkPlan(pool, unit, mode, assignees, sameAsEntryKeys, sampleModeUserIds);
+        }
+
+        public static BulkAssignmentPlan BuildBulkPlan(BulkAssignmentPool pool, string unit, string mode, List<BulkAssignee> assignees,
+            HashSet<(int SubmissionId, string UserId)> sameAsEntryKeys, List<string> sampleModeUserIds)
+        {
+            var rows = pool.CandidateRows;
+            var personCount = assignees.Count;
+            var cap = pool.Role == RoleConstants.ROLE_DATA ? AssignmentConst.DATA_TICKET_MAX_DOCUMENTS : QaAssignmentConst.TICKET_MAX_DOCUMENTS;
+
+            // Đơn vị là danh sách vị trí văn bản; văn bản không có hộp gom thành một nhóm riêng ở cả BOX và PROFILE
+            List<List<int>> units = [];
+            Dictionary<(string, string), List<int>> unitByKey = [];
+            for (var index = 0; index < rows.Count; index++)
+            {
+                if (unit == AssignmentConst.BULK_UNIT_DOCUMENT)
+                {
+                    units.Add([index]);
+                    continue;
+                }
+                var (boxKey, profileKey) = ToNodeKey(rows[index].Box, rows[index].ProfileRange);
+                var unitKey = unit == AssignmentConst.BULK_UNIT_BOX || boxKey.Length == 0 ? (boxKey, String.Empty) : (boxKey, profileKey);
+                if (!unitByKey.TryGetValue(unitKey, out var unitPositions))
+                {
+                    unitPositions = [];
+                    unitByKey[unitKey] = unitPositions;
+                    units.Add(unitPositions);
+                }
+                unitPositions.Add(index);
+            }
+
+            var unitOwners = Enumerable.Repeat(-1, units.Count).ToArray();
+            switch (mode)
+            {
+                case AssignmentConst.BULK_MODE_EVEN:
+                {
+                    // Mốc cộng dồn của người thứ i là phần chia đều (người đầu nhận phần dư); lấy thêm đơn vị khi tổng sau khi lấy
+                    // gần mốc hơn tổng trước khi lấy, người cuối nhận hết phần còn lại
+                    var unitIndex = 0;
+                    var assignedDocuments = 0;
+                    var target = 0;
+                    for (var person = 0; person < personCount; person++)
+                    {
+                        target += rows.Count / personCount + (person < rows.Count % personCount ? 1 : 0);
+                        while (unitIndex < units.Count)
+                        {
+                            var nextTotal = assignedDocuments + units[unitIndex].Count;
+                            if (person < personCount - 1 && Math.Abs(nextTotal - target) > Math.Abs(assignedDocuments - target))
+                            {
+                                break;
+                            }
+                            unitOwners[unitIndex++] = person;
+                            assignedDocuments = nextTotal;
+                        }
+                    }
+                    break;
+                }
+                case AssignmentConst.BULK_MODE_SEQUENTIAL:
+                {
+                    // Đơn vị không vừa phần trần còn lại thì sang người sau; đơn vị một mình đã vượt trần vẫn giao để báo vượt trần
+                    var person = 0;
+                    var personDocuments = 0;
+                    for (var unitIndex = 0; unitIndex < units.Count; unitIndex++)
+                    {
+                        while (person < personCount && personDocuments > 0 && personDocuments + units[unitIndex].Count > cap)
+                        {
+                            person++;
+                            personDocuments = 0;
+                        }
+                        if (person == personCount)
+                        {
+                            break;
+                        }
+                        unitOwners[unitIndex] = person;
+                        personDocuments += units[unitIndex].Count;
+                    }
+                    break;
+                }
+                case AssignmentConst.BULK_MODE_ROUND_ROBIN:
+                    for (var unitIndex = 0; unitIndex < units.Count; unitIndex++)
+                    {
+                        unitOwners[unitIndex] = unitIndex % personCount;
+                    }
+                    break;
+                default:
+                {
+                    if (assignees.Any(assignee => assignee.Quantity is null or < 0))
+                    {
+                        throw new UserFriendlyException(ErrorCodes.BadRequest, "Chia nhập tay phải nhập số đơn vị (từ 0) cho từng người");
+                    }
+                    var totalQuantity = assignees.Sum(assignee => assignee.Quantity!.Value);
+                    if (totalQuantity > units.Count)
+                    {
+                        throw new UserFriendlyException(ErrorCodes.BadRequest, $"Tổng số đơn vị ({totalQuantity}) vượt số đơn vị có thể chia ({units.Count})");
+                    }
+                    var unitIndex = 0;
+                    for (var person = 0; person < personCount; person++)
+                    {
+                        for (var count = 0; count < assignees[person].Quantity!.Value; count++)
+                        {
+                            unitOwners[unitIndex++] = person;
+                        }
+                    }
+                    break;
+                }
+            }
+
+            var documentOwners = new int[rows.Count];
+            for (var unitIndex = 0; unitIndex < units.Count; unitIndex++)
+            {
+                foreach (var position in units[unitIndex])
+                {
+                    documentOwners[position] = unitOwners[unitIndex];
+                }
+            }
+
+            // QA không chấm văn bản mình đang giữ Data hoặc từng kiểm: văn bản đó sang người kế tiếp đủ điều kiện, không ai nhận thì để chưa giao
+            var skippedSameAsEntry = 0;
+            if (pool.Role == RoleConstants.ROLE_QA)
+            {
+                for (var position = 0; position < rows.Count; position++)
+                {
+                    var owner = documentOwners[position];
+                    var submissionId = rows[position].SubmissionId;
+                    if (owner < 0 || !sameAsEntryKeys.Contains((submissionId, assignees[owner].UserId)))
+                    {
+                        continue;
+                    }
+                    documentOwners[position] = Enumerable.Range(1, personCount - 1)
+                        .Select(offset => (owner + offset) % personCount)
+                        .Where(candidate => !sameAsEntryKeys.Contains((submissionId, assignees[candidate].UserId)))
+                        .DefaultIfEmpty(-1)
+                        .First();
+                    if (documentOwners[position] < 0)
+                    {
+                        skippedSameAsEntry++;
+                    }
+                }
+            }
+
+            var positionsByPerson = Enumerable.Range(0, personCount).Select(_ => new List<int>()).ToList();
+            for (var position = 0; position < rows.Count; position++)
+            {
+                if (documentOwners[position] >= 0)
+                {
+                    positionsByPerson[documentOwners[position]].Add(position);
+                }
+            }
+            string FormatNode(AssignmentSubmissionRow row) => row.Box.Trim().Length == 0
+                ? AssignmentConst.BULK_NO_BOX_LABEL
+                : row.ProfileRange.Trim().Length == 0 ? row.Box.Trim() : string.Format(AssignmentConst.BULK_NODE_LABEL_FORMAT, row.Box.Trim(), row.ProfileRange.Trim());
+
+            var persons = assignees
+                .Select((assignee, person) =>
+                {
+                    var positions = positionsByPerson[person];
+                    var personRows = positions.Select(position => rows[position]).ToList();
+                    return new BulkAssignmentPerson
+                    {
+                        UserId = assignee.UserId,
+                        Rows = personRows,
+                        Units = unitOwners.Count(owner => owner == person),
+                        OverLimit = pool.Role == RoleConstants.ROLE_DATA && personRows.Count > AssignmentConst.DATA_TICKET_MAX_DOCUMENTS,
+                        RangeLabel = positions.Count == 0
+                            ? null
+                            : unit == AssignmentConst.BULK_UNIT_DOCUMENT
+                                ? string.Format(AssignmentConst.BULK_RANGE_DOCUMENT_FORMAT, positions[0] + 1, positions[^1] + 1)
+                                : string.Format(AssignmentConst.BULK_RANGE_NODE_FORMAT, FormatNode(personRows[0]), FormatNode(personRows[^1])),
+                    };
+                })
+                .ToList();
+
+            // Mã xem trước băm danh sách người → văn bản; lúc giao tính lại khác mã là dữ liệu đã đổi
+            var tokenSource = string.Join(";", persons.Select(person =>
+                $"{person.UserId}:{string.Join(",", person.Rows.Select(row => row.SubmissionId).Order())}"));
+            return new BulkAssignmentPlan
+            {
+                Pool = pool,
+                Persons = persons,
+                UnassignedDocuments = documentOwners.Count(owner => owner < 0),
+                SkippedSameAsEntry = skippedSameAsEntry,
+                SampleModeUserIds = sampleModeUserIds,
+                PreviewToken = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(tokenSource))),
+            };
+        }
+
+        public static List<UserFriendlyException> ResolveBulkBlockErrors(BulkAssignmentPlan plan)
+        {
+            List<UserFriendlyException> errors = [];
+            if (plan.SampleModeUserIds.Count > 0)
+            {
+                errors.Add(new UserFriendlyException(ErrorCodes.BadRequest, "Chưa hỗ trợ giao phiếu chế độ SAMPLE"));
+            }
+            if (plan.Persons.All(person => person.Rows.Count == 0))
+            {
+                errors.Add(new UserFriendlyException(ErrorCodes.OperationErrorNothingToAssign));
+            }
+            if (plan.Persons.Any(person => person.OverLimit))
+            {
+                errors.Add(new UserFriendlyException(ErrorCodes.OperationErrorTicketTooLarge));
+            }
+            return errors;
         }
 
         public async Task<string?> ResolveRestrictedUserIdAsync(int projectId, int documentTypeId, string userId)
@@ -718,6 +1015,38 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
         public List<AssignmentNode> NewOwnedNodes { get; init; } = [];
         public int? OwnershipTicketId { get; init; }
         public bool IsSampleMode { get; init; }
+    }
+
+    public record BulkAssignee(string UserId, int? Quantity);
+
+    public record BulkAssignmentPool
+    {
+        public string Role { get; init; } = String.Empty;
+        public List<AssignmentSubmissionRow> CandidateRows { get; init; } = [];
+        public bool CanUseBox { get; init; }
+        public bool CanUseProfile { get; init; }
+        public int AvailableBoxes { get; init; }
+        public int AvailableProfiles { get; init; }
+        public int InPoolDocuments { get; init; }
+    }
+
+    public record BulkAssignmentPerson
+    {
+        public string UserId { get; init; } = String.Empty;
+        public List<AssignmentSubmissionRow> Rows { get; init; } = [];
+        public int Units { get; init; }
+        public bool OverLimit { get; init; }
+        public string? RangeLabel { get; init; }
+    }
+
+    public record BulkAssignmentPlan
+    {
+        public BulkAssignmentPool Pool { get; init; } = new();
+        public List<BulkAssignmentPerson> Persons { get; init; } = [];
+        public int UnassignedDocuments { get; init; }
+        public int SkippedSameAsEntry { get; init; }
+        public List<string> SampleModeUserIds { get; init; } = [];
+        public string PreviewToken { get; init; } = String.Empty;
     }
 
     public record AssignmentChangePlan(string HolderUserId, List<AssignmentTicket> Tickets, List<AssignmentHolderRow> Rows);

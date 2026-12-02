@@ -9,6 +9,9 @@ namespace sh.be.applications.Module.Operation.Interfaces.Services
         Task<BaseResponsePagingDto<AssignmentNodeDto>> FindProfiles(int projectId, int documentTypeId, FindAssignmentProfilesDto dto);
         Task<AssignmentPreviewDto> Preview(int projectId, int documentTypeId, AssignmentRequestDto dto);
         Task<ViewAssignmentTicketDto> Assign(int projectId, int documentTypeId, AssignmentRequestDto dto);
+        Task<BulkAssignmentSummaryDto> FindBulkSummary(int projectId, int documentTypeId, FindBulkAssignmentSummaryDto dto);
+        Task<BulkAssignmentPreviewDto> PreviewBulk(int projectId, int documentTypeId, BulkAssignmentRequestDto dto);
+        Task<BulkAssignmentResultDto> AssignBulk(int projectId, int documentTypeId, BulkAssignmentRequestDto dto);
         Task<ViewAssignmentTicketDto> FindTicketById(int projectId, int documentTypeId, int ticketId);
         Task<BaseResponsePagingDto<ViewAssignmentTicketDto>> FindTicketPaging(int projectId, int documentTypeId, FindPagingAssignmentTicketDto dto);
         Task<AssignmentChangeResultDto> Revoke(int projectId, int documentTypeId, RevokeAssignmentDto dto);
