@@ -18,7 +18,8 @@ Mọi file kỹ thuật nằm ở `infrastructure.external/DigitalSignature/` (`
 | `Implements/PdfSignerExternal` | `IPdfSignerExternal`: `CreateContext`, `Prepare`, `Complete`, `HasSignature` |
 | `Base/PdfPreparer` | Thêm một **revision mới** vào cuối PDF: widget chữ ký, ô hình, ô chữ; giữ nguyên byte cũ |
 | `Base/PdfAppearanceBuilder`, `ImageSizeReader`, `AppearanceFontResolver`, `HexColorReader` | Dựng appearance stream: chữ, con dấu, chữ ký tay |
-| `Base/PdfRevisionReader`, `PdfSignatureReader`, `PdfObjectWriter` (kèm class dữ liệu `Pdf*` cuối mỗi file) | Đọc revision / xref, đọc chữ ký có sẵn, ghi object |
+| `Base/PdfRevisionReader`, `PdfSignatureReader`, `PdfObjectWriter` (kèm class dữ liệu `Pdf*` cuối mỗi file) | Đọc revision / xref, liệt kê mọi chữ ký (`ReadAll`), phân loại phần nối sau chữ ký (`ClassifyAppended`), đọc `/DSS` (`ReadDss`), ghi object |
+| `Implements/SignatureValidatorExternal` | `ISignatureValidatorExternal.ValidateAsync(pdf, online, lastOnly)`: báo cáo từng chữ ký theo 5 điều kiện (toàn vẹn, người ký, thời điểm TSA, hiệu lực lúc ký, chuỗi về Root ghim), mức PAdES, cảnh báo; `Hợp lệ` chỉ khi đủ 5, thiếu dữ liệu điều kiện 4 → `Chưa xác định`. `SigningRunner` gọi với `online=false, lastOnly=true` sau khi ghép CMS, kết luận `Không hợp lệ` → lỗi file |
 | `Base/CmsBuilder` | Dựng `SigningCertificateV2`, signed attributes, gói CMS (detached, CAdES) |
 | `Implements/SigningQueueExternal` | `ISigningQueueExternal`: phiên ký **trong bộ nhớ**, một phiên mỗi lô |
 | `Implements/TimestampExternal` | `ITimestampExternal`: TSA RFC 3161 Ban Cơ yếu (URL từ `DigitalSignatureSettings.Tsa.Url`, mặc định `TimestampConst.DEFAULT_URL`), băm SHA-256, nonce, retry; client `TimestampConst.HTTP_CLIENT_NAME`, timeout 180 s |

@@ -59,11 +59,11 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
             return FindChain(certificate, verificationTimeUtc) != null;
         }
 
-        // Dựng chuỗi người ký → CA trung gian ghim, không gồm Root, để nhúng vào CMS
-        public List<X509Certificate2> BuildTrustedChain(X509Certificate2 certificate, DateTime verificationTimeUtc)
+        // Dựng chuỗi người ký → CA trung gian ghim để nhúng vào CMS; includeRoot thêm cả Root khi cần làm issuer cho bước kiểm sau
+        public List<X509Certificate2> BuildTrustedChain(X509Certificate2 certificate, DateTime verificationTimeUtc, bool includeRoot = false)
         {
             var chain = FindChain(certificate, verificationTimeUtc) ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorUntrustedCertificate);
-            return chain.Take(chain.Count - 1).Select(rawData => X509CertificateLoader.LoadCertificate(rawData)).ToList();
+            return chain.Take(includeRoot ? chain.Count : chain.Count - 1).Select(rawData => X509CertificateLoader.LoadCertificate(rawData)).ToList();
         }
 
         // Kiểm chứng thư trước khi ký: quyền ký, policy, độ dài khoá, trạng thái thu hồi của người ký và từng CA trung gian

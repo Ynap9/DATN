@@ -68,7 +68,7 @@ Yêu cầu lớn hơn cả ngân sách được cấp đúng ngân sách, nên f
 | Nhận việc | Một `UPDATE` chuyển 8 file `PENDING` → `SIGNING` | — |
 | Chuẩn bị (4 worker / lô) | Tải nguồn MinIO, kiểm đã ký, `IPdfSignerExternal.Prepare` (ảnh dấu / chữ ký tay đã vẽ cache theo lô) | PDF hỏng `625`, mã hoá `626`, `/DocMDP /P 1` `627`, `628`, ảnh mẫu `633`, vẽ chữ `635` |
 | Ký (8 yêu cầu đang bay) | `ISigningQueueExternal.RequestSignatureAsync`, chờ plugin tối đa 120 s | Plugin báo lỗi `632`, quá giờ `634`; mất phiên → lô `PAUSED` |
-| Hoàn tất (4 worker / lô) | TSA (3 lần thử) → ghép CMS → tự kiểm → đẩy bản ký riêng tư → ghi DB → xoá nguồn | TSA `630`, chữ ký sai / không phủ trọn file `631`, chữ ký quá chỗ trống `629` |
+| Hoàn tất (4 worker / lô) | TSA (3 lần thử) → ghép CMS → tự kiểm (`ISignatureValidatorExternal`, 5 điều kiện, không gọi mạng; chỉ `Không hợp lệ` mới chặn, `Chưa xác định` vì chưa có DSS vẫn qua) → đẩy bản ký riêng tư → ghi DB → xoá nguồn | TSA `630`, chữ ký sai / không phủ trọn file `631`, chữ ký quá chỗ trống `629` |
 
 - **Cầu dao TSA**: 5 file lỗi TSA **liên tiếp** → lô `PAUSED` lý do TSA; file đó đã `FAILED`, ký tiếp sẽ ký lại.
 - Kết quả và bộ đếm ghi bằng `ExecuteUpdate`; DB ghi trước rồi mới cộng tiến độ trong RAM. `progress` đọc RAM khi lô chạy.

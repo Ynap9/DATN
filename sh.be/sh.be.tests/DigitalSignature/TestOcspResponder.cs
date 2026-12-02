@@ -22,6 +22,23 @@ namespace sh.be.tests.DigitalSignature
         public RSA? SignerKey { get; set; }
         public X509Certificate2? DelegatedCertificate { get; set; }
 
+        // Phản hồi dựng sẵn cho một chứng thư, không cần request (dùng để nhúng vào DSS của test)
+        public byte[] RespondFor(X509Certificate2 subject, X509Certificate2 issuer, RSA issuerKey)
+        {
+            var request = new OcspReqGenerator();
+            request.AddRequest(new CertificateID(CertificateID.HashSha1, new X509CertificateParser().ReadCertificate(issuer.RawData), new X509CertificateParser().ReadCertificate(subject.RawData).SerialNumber));
+            var previousEcho = EchoNonce;
+            EchoNonce = false;
+            try
+            {
+                return Respond(request.Generate().GetEncoded(), issuer, issuerKey);
+            }
+            finally
+            {
+                EchoNonce = previousEcho;
+            }
+        }
+
         public byte[] Respond(byte[] requestBytes, X509Certificate2 issuer, RSA issuerKey)
         {
             var parser = new X509CertificateParser();

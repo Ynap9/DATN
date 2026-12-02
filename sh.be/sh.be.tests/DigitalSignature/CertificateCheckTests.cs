@@ -12,20 +12,6 @@ namespace sh.be.tests.DigitalSignature
 {
     public class CertificateCheckTests
     {
-        private sealed class ScriptedRevocation : IRevocationExternal
-        {
-            public Dictionary<string, RevocationResultDto> Results { get; } = new();
-            public List<string> CheckedSubjects { get; } = [];
-
-            public Task<RevocationResultDto> CheckAsync(X509Certificate2 certificate, IReadOnlyList<X509Certificate2> issuers, CancellationToken cancellationToken)
-            {
-                CheckedSubjects.Add(certificate.Subject);
-                return Task.FromResult(Results.TryGetValue(certificate.Subject, out var result)
-                    ? result
-                    : new RevocationResultDto { Status = RevocationConst.RESULT_GOOD, NextUpdateUtc = DateTime.UtcNow.AddHours(3) });
-            }
-        }
-
         private static CertificateValidatorExternal CreateValidator(TestPki pki, ScriptedRevocation revocation)
         {
             return new CertificateValidatorExternal(Options.Create(pki.Settings), revocation, NullLogger<CertificateValidatorExternal>.Instance);

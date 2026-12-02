@@ -34,67 +34,143 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             }
         }
 
-        // Đọc chữ ký cuối file: tìm ByteRange và Contents cuối bằng so khớp byte, chỉ giải mã đoạn quanh chúng
-        public static PdfSignature? ReadLast(byte[] bytes)
+        // Liệt kê mọi chữ ký theo ByteRange, vùng Contents suy ra từ chính ByteRange nên đọc được cả file nhiều chữ ký và file có DSS nối sau
+        public static List<PdfSignature> ReadAll(byte[] bytes)
         {
-            var byteRangeAt = bytes.AsSpan().LastIndexOf("/ByteRange"u8);
-            if (byteRangeAt < 0)
+            var signatures = new List<PdfSignature>();
+            var from = 0;
+            while (from < bytes.Length)
             {
-                return null;
-            }
-
-            var hexStart = -1;
-            var searchEnd = bytes.Length;
-            while (hexStart < 0)
-            {
-                var contentsAt = bytes.AsSpan(0, searchEnd).LastIndexOf("/Contents"u8);
-                if (contentsAt < 0)
+                var found = bytes.AsSpan(from).IndexOf("/ByteRange"u8);
+                if (found < 0)
                 {
-                    return null;
+                    break;
                 }
-                var next = contentsAt + "/Contents".Length;
-                while (next < bytes.Length && char.IsWhiteSpace((char)bytes[next]))
+                var at = from + found;
+                from = at + 1;
+
+                var byteRange = ByteRangeValue.Match(Encoding.Latin1.GetString(bytes, at, Math.Min(PdfSigningConst.BYTE_RANGE_WINDOW_CHARS, bytes.Length - at)));
+                if (!byteRange.Success || byteRange.Index != 0)
                 {
-                    next++;
+                    continue;
                 }
-                hexStart = next + 1 < bytes.Length && bytes[next] == '<' && bytes[next + 1] != '<' ? next + 1 : -1;
-                searchEnd = contentsAt;
+
+                var windowStart = Math.Max(0, at - SignatureValidationConst.SUB_FILTER_WINDOW_BYTES);
+                var windowText = Encoding.Latin1.GetString(bytes, windowStart, Math.Min(at + PdfSigningConst.BYTE_RANGE_WINDOW_CHARS + SignatureValidationConst.SUB_FILTER_WINDOW_BYTES, bytes.Length) - windowStart);
+                var subFilter = windowText.Length == 0 ? null : Regex.Matches(windowText, @"/SubFilter\s*/([^\s/<>\[\]()]+)").OrderBy(m => Math.Abs(m.Index - (at - windowStart))).FirstOrDefault()?.Groups[1].Value;
+                var claimedSignedAt = Regex.Matches(windowText, @"/M\s*\((D:[^)]*)\)").OrderBy(m => Math.Abs(m.Index - (at - windowStart))).FirstOrDefault()?.Groups[1].Value;
+
+                var range = Enumerable.Range(1, 4).Select(i => long.Parse(byteRange.Groups[i].Value)).ToArray();
+                var isRangeValid = range[0] == 0 && range[1] >= 0 && range[2] > range[1] && range[3] >= 0 && range[2] + range[3] <= bytes.Length
+                    && bytes[range[1]] == '<' && bytes[range[2] - 1] == '>';
+                signatures.Add(new PdfSignature
+                {
+                    Index = signatures.Count,
+                    SubFilter = subFilter,
+                    ClaimedSignedAt = claimedSignedAt,
+                    ByteRange = range,
+                    IsRangeValid = isRangeValid,
+                    Cms = isRangeValid ? TrimDer(Encoding.Latin1.GetString(bytes, (int)range[1] + 1, (int)(range[2] - range[1] - 2))) : [],
+                    SignedEnd = range[2] + range[3],
+                    CoversWholeFile = isRangeValid && range[2] + range[3] == bytes.Length,
+                });
+            }
+            return signatures;
+        }
+
+        // Ghép hai đoạn được ký của một chữ ký thành mảng để SignedCms kiểm
+        public static byte[] ReadSignedContent(byte[] bytes, PdfSignature signature)
+        {
+            var content = new byte[signature.ByteRange[1] + signature.ByteRange[3]];
+            Buffer.BlockCopy(bytes, 0, content, 0, (int)signature.ByteRange[1]);
+            Buffer.BlockCopy(bytes, (int)signature.ByteRange[2], content, (int)signature.ByteRange[1], (int)signature.ByteRange[3]);
+            return content;
+        }
+
+        // Phân loại các object nối sau chữ ký: dữ liệu kiểm tra dài hạn, dấu thời gian tài liệu, chữ ký tiếp theo hay thay đổi không rõ
+        public static PdfAppendedContent ClassifyAppended(byte[] bytes, long signedEnd)
+        {
+            var appended = new PdfAppendedContent();
+            if (signedEnd >= bytes.Length)
+            {
+                return appended;
             }
 
-            var hexEnd = Array.IndexOf(bytes, (byte)'>', hexStart);
-            var byteRange = ByteRangeValue.Match(Encoding.Latin1.GetString(bytes, byteRangeAt, Math.Min(PdfSigningConst.BYTE_RANGE_WINDOW_CHARS, bytes.Length - byteRangeAt)));
-            if (hexEnd <= hexStart || !byteRange.Success)
+            var text = Encoding.Latin1.GetString(bytes, (int)signedEnd, bytes.Length - (int)signedEnd);
+            var objects = Regex.Matches(text, @"(?<!\d)(\d+)\s+\d+\s+obj\b(.*?)endobj", RegexOptions.Singleline).Select(m => (Number: int.Parse(m.Groups[1].Value), Body: m.Groups[2].Value)).ToList();
+            var dataObjects = objects.Where(o => Regex.IsMatch(o.Body, @"/(Certs|OCSPs|CRLs)\s*\[")).SelectMany(o => Regex.Matches(o.Body, @"/(?:Certs|OCSPs|CRLs)\s*\[([^\]]*)\]")
+                .SelectMany(m => Regex.Matches(m.Groups[1].Value, @"(\d+)\s+\d+\s+R").Select(r => int.Parse(r.Groups[1].Value)))).ToHashSet();
+            var pageUpdates = 0;
+            foreach (var (number, body) in objects)
             {
-                return null;
+                if (Regex.IsMatch(body, @"/Type\s*/XRef|/Type\s*/Catalog"))
+                {
+                    appended.HasDss |= body.Contains("/DSS");
+                }
+                else if (Regex.IsMatch(body, @"/Type\s*/DSS|/(Certs|OCSPs|CRLs)\s*\[") || dataObjects.Contains(number))
+                {
+                    appended.HasDss = true;
+                }
+                else if (Regex.IsMatch(body, @"/Type\s*/DocTimeStamp|/SubFilter\s*/ETSI\.RFC3161"))
+                {
+                    appended.HasDocumentTimestamp = true;
+                }
+                else if (Regex.IsMatch(body, @"/Type\s*/Sig\b|/FT\s*/Sig\b"))
+                {
+                    appended.HasLaterSignature = true;
+                }
+                else if (Regex.IsMatch(body, @"/Type\s*/Page\b"))
+                {
+                    pageUpdates++;
+                }
+                else
+                {
+                    appended.HasUnclassified = true;
+                }
+            }
+            appended.HasUnclassified |= pageUpdates > 0 && !appended.HasLaterSignature;
+            return appended;
+        }
+
+        // Đọc dữ liệu kiểm tra dài hạn (/DSS) từ catalog: chứng thư, phản hồi OCSP, CRL; không có /DSS thì không dựng chuỗi cả file
+        public static PdfDss ReadDss(byte[] bytes)
+        {
+            var dss = new PdfDss();
+            if (bytes.AsSpan().IndexOf("/DSS"u8) < 0)
+            {
+                return dss;
             }
 
-            var hex = Encoding.Latin1.GetString(bytes, hexStart, hexEnd - hexStart);
-            if (!hex.All(Uri.IsHexDigit))
+            var revision = PdfRevisionReader.Load(bytes);
+            var catalog = PdfRevisionReader.GetObjectBody(revision, revision.RootObjectNumber) ?? string.Empty;
+            var reference = Regex.Match(catalog, @"/DSS\s+(\d+)\s+\d+\s+R");
+            string? dictionary = null;
+            if (reference.Success)
             {
-                return null;
+                dictionary = PdfRevisionReader.GetObjectBody(revision, int.Parse(reference.Groups[1].Value));
+            }
+            else
+            {
+                var at = catalog.IndexOf("/DSS", StringComparison.Ordinal);
+                var open = at < 0 ? -1 : PdfRevisionReader.SkipWhiteSpace(catalog, at + "/DSS".Length);
+                dictionary = open >= 0 && PdfRevisionReader.IsDictionaryStart(catalog, open) ? PdfRevisionReader.ExtractDictionary(catalog, open) : null;
+            }
+            if (dictionary == null)
+            {
+                return dss;
             }
 
-            var firstOffset = int.Parse(byteRange.Groups[1].Value);
-            var firstLength = int.Parse(byteRange.Groups[2].Value);
-            var secondOffset = int.Parse(byteRange.Groups[3].Value);
-            var secondLength = int.Parse(byteRange.Groups[4].Value);
-            if (firstOffset < 0 || firstLength < 0 || secondLength < 0 || secondOffset < firstOffset + firstLength || secondOffset + secondLength > bytes.Length)
+            List<byte[]> ReadStreams(string key)
             {
-                return null;
+                var array = Regex.Match(dictionary, $@"/{key}\s*\[([^\]]*)\]");
+                return array.Success
+                    ? Regex.Matches(array.Groups[1].Value, @"(\d+)\s+\d+\s+R").Select(m => PdfRevisionReader.GetRawStreamBytes(revision, int.Parse(m.Groups[1].Value))).OfType<byte[]>().ToList()
+                    : [];
             }
-
-            var signedContent = new byte[firstLength + secondLength];
-            Array.Copy(bytes, firstOffset, signedContent, 0, firstLength);
-            Array.Copy(bytes, secondOffset, signedContent, firstLength, secondLength);
-            return new PdfSignature
-            {
-                SignedContent = signedContent,
-                Cms = TrimDer(hex),
-                CoversWholeFile = firstOffset == 0
-                    && firstLength == hexStart - 1
-                    && secondOffset == hexStart + hex.Length + 1
-                    && secondOffset + secondLength == bytes.Length,
-            };
+            dss.Certificates = ReadStreams("Certs");
+            dss.Ocsps = ReadStreams("OCSPs");
+            dss.Crls = ReadStreams("CRLs");
+            return dss;
         }
 
         private static byte[] TrimDer(string hex)
@@ -114,8 +190,28 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
 
     public class PdfSignature
     {
-        public byte[] SignedContent { get; set; } = [];
+        public int Index { get; set; }
+        public string? SubFilter { get; set; }
+        public string? ClaimedSignedAt { get; set; }
+        public long[] ByteRange { get; set; } = [];
+        public bool IsRangeValid { get; set; }
         public byte[] Cms { get; set; } = [];
+        public long SignedEnd { get; set; }
         public bool CoversWholeFile { get; set; }
+    }
+
+    public class PdfAppendedContent
+    {
+        public bool HasDss { get; set; }
+        public bool HasDocumentTimestamp { get; set; }
+        public bool HasLaterSignature { get; set; }
+        public bool HasUnclassified { get; set; }
+    }
+
+    public class PdfDss
+    {
+        public List<byte[]> Certificates { get; set; } = new();
+        public List<byte[]> Ocsps { get; set; } = new();
+        public List<byte[]> Crls { get; set; } = new();
     }
 }

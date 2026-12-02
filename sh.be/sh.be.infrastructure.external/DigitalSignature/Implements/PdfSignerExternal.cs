@@ -6,7 +6,6 @@ using sh.be.shared.Constants.DigitalSignature;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 using System.Security.Cryptography;
-using System.Security.Cryptography.Pkcs;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 
@@ -69,36 +68,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
 
             var output = prepared.Bytes.ToArray();
             Encoding.Latin1.GetBytes(hex).CopyTo(output, prepared.ContentsHexStart);
-            EnsureValid(output);
             return output;
-        }
-
-        private static void EnsureValid(byte[] signedPdf)
-        {
-            var signature = PdfSignatureReader.ReadLast(signedPdf);
-            if (signature == null || !signature.CoversWholeFile)
-            {
-                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSignatureInvalid);
-            }
-
-            try
-            {
-                var cms = new SignedCms(new ContentInfo(signature.SignedContent), true);
-                cms.Decode(signature.Cms);
-                cms.CheckSignature(true);
-                var token = cms.SignerInfos[0].UnsignedAttributes
-                    .Cast<CryptographicAttributeObject>()
-                    .FirstOrDefault(a => a.Oid.Value == PdfSigningConst.OID_SIGNATURE_TIMESTAMP_TOKEN)
-                    ?.Values.Cast<AsnEncodedData>().FirstOrDefault()?.RawData;
-                if (token == null || !Rfc3161TimestampToken.TryDecode(token, out _, out _))
-                {
-                    throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSignatureInvalid);
-                }
-            }
-            catch (CryptographicException)
-            {
-                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSignatureInvalid);
-            }
         }
     }
 }

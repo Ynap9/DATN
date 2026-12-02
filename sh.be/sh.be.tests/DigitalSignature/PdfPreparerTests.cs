@@ -50,7 +50,7 @@ namespace sh.be.tests.DigitalSignature
 
         [Theory]
         [MemberData(nameof(SamplePdfs))]
-        public void ReadLast_ReadsFilledSignatureThatCoversWholeFileAndVerifies(byte[] pdf)
+        public void ReadAll_ReadsFilledSignatureThatCoversWholeFileAndVerifies(byte[] pdf)
         {
             using var rsa = RSA.Create(2048);
             var request = new CertificateRequest("CN=Test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
@@ -61,19 +61,19 @@ namespace sh.be.tests.DigitalSignature
             var cms = CmsBuilder.Assemble(prepared.SignedAttributes, signature, certificate, [certificate], [0x05, 0x00]);
             Encoding.Latin1.GetBytes(Convert.ToHexString(cms)).CopyTo(prepared.Bytes, prepared.ContentsHexStart);
 
-            var read = PdfSignatureReader.ReadLast(prepared.Bytes);
+            var read = PdfSignatureReader.ReadAll(prepared.Bytes).Single();
 
-            Assert.NotNull(read);
+            Assert.True(read.IsRangeValid);
             Assert.True(read.CoversWholeFile);
-            var signedCms = new SignedCms(new ContentInfo(read.SignedContent), true);
+            var signedCms = new SignedCms(new ContentInfo(PdfSignatureReader.ReadSignedContent(prepared.Bytes, read)), true);
             signedCms.Decode(read.Cms);
             signedCms.CheckSignature(true);
         }
 
         [Fact]
-        public void ReadLast_ReturnsNullWhenFileHasNoSignature()
+        public void ReadAll_ReturnsEmptyWhenFileHasNoSignature()
         {
-            Assert.Null(PdfSignatureReader.ReadLast(TestPdfFactory.CreateWithXrefTable()));
+            Assert.Empty(PdfSignatureReader.ReadAll(TestPdfFactory.CreateWithXrefTable()));
         }
 
         [Theory]

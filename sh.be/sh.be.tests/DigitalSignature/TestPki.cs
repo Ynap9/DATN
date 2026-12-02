@@ -45,6 +45,13 @@ namespace sh.be.tests.DigitalSignature
             leafRequest.CertificateExtensions.Add(new X509Extension(new Oid(RevocationConst.OID_CERTIFICATE_POLICIES), policyWriter.Encode(), false));
             Leaf = leafRequest.Create(Intermediate.SubjectName, X509SignatureGenerator.CreateForRSA(IntermediateKey, RSASignaturePadding.Pkcs1), notBefore, notAfter, RandomNumberGenerator.GetBytes(8));
 
+            TsaKey = RSA.Create(2048);
+            var tsaRequest = new CertificateRequest("CN=Test TSA", TsaKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            tsaRequest.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.DigitalSignature, true));
+            tsaRequest.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.8")], true));
+            TsaCertificate = tsaRequest.Create(Root.SubjectName, X509SignatureGenerator.CreateForRSA(RootKey, RSASignaturePadding.Pkcs1), notBefore, notAfter, RandomNumberGenerator.GetBytes(8))
+                .CopyWithPrivateKey(TsaKey);
+
             Settings = new DigitalSignatureSettings();
             Settings.Trust.Cas.Add(WritePin(Root, CertificateConst.ROLE_ROOT));
             Settings.Trust.Cas.Add(WritePin(Intermediate, CertificateConst.ROLE_INTERMEDIATE));
@@ -53,6 +60,8 @@ namespace sh.be.tests.DigitalSignature
         public RSA RootKey { get; }
         public RSA IntermediateKey { get; }
         public RSA? LeafKey { get; }
+        public RSA TsaKey { get; }
+        public X509Certificate2 TsaCertificate { get; }
         public X509Certificate2 Root { get; }
         public X509Certificate2 Intermediate { get; }
         public X509Certificate2 Leaf { get; }
@@ -73,6 +82,8 @@ namespace sh.be.tests.DigitalSignature
             Root.Dispose();
             Intermediate.Dispose();
             Leaf.Dispose();
+            TsaCertificate.Dispose();
+            TsaKey.Dispose();
             RootKey.Dispose();
             IntermediateKey.Dispose();
             LeafKey?.Dispose();

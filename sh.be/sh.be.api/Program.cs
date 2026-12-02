@@ -456,6 +456,7 @@ builder.Services.AddScoped<ISampleFileExternal, SampleFileExternal>();
 builder.Services.AddScoped<IPackageArchiveExternal, PackageArchiveExternal>();
 builder.Services.AddScoped<IPluginSetupExternal, PluginSetupExternal>();
 builder.Services.AddSingleton<IRevocationExternal, RevocationExternal>();
+builder.Services.AddSingleton<ISignatureValidatorExternal, SignatureValidatorExternal>();
 builder.Services.AddSingleton<ICertificateValidatorExternal, CertificateValidatorExternal>();
 builder.Services.AddSingleton<ISigningQueueExternal, SigningQueueExternal>();
 builder.Services.AddSingleton<IPdfSignerExternal, PdfSignerExternal>();

@@ -28,6 +28,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         private readonly ITimestampExternal _timestampExternal;
         private readonly ISigningQueueExternal _signingQueueExternal;
         private readonly ICertificateValidatorExternal _certificateValidatorExternal;
+        private readonly ISignatureValidatorExternal _signatureValidatorExternal;
         private readonly IOptions<DigitalSignatureSettings> _digitalSignatureSettings;
         private readonly ILogger<SigningRunner> _logger;
         private readonly TimeProvider _timeProvider;
@@ -38,9 +39,10 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         private readonly SemaphoreSlim _finishSlots = new(SigningBatchConst.FINISH_SLOTS);
 
         public SigningRunner(IServiceScopeFactory serviceScopeFactory, IPdfSignerExternal pdfSignerExternal, ITimestampExternal timestampExternal, ISigningQueueExternal signingQueueExternal,
-            ICertificateValidatorExternal certificateValidatorExternal, IOptions<DigitalSignatureSettings> digitalSignatureSettings, ILogger<SigningRunner> logger, TimeProvider timeProvider)
+            ICertificateValidatorExternal certificateValidatorExternal, ISignatureValidatorExternal signatureValidatorExternal, IOptions<DigitalSignatureSettings> digitalSignatureSettings, ILogger<SigningRunner> logger, TimeProvider timeProvider)
         {
             _certificateValidatorExternal = certificateValidatorExternal;
+            _signatureValidatorExternal = signatureValidatorExternal;
             _digitalSignatureSettings = digitalSignatureSettings;
             _serviceScopeFactory = serviceScopeFactory;
             _pdfSignerExternal = pdfSignerExternal;
@@ -394,6 +396,11 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         private async Task SaveSignedFileAsync(RunningBatch running, PdfSigningContextDto context, IFileStorageExternal fileStorageExternal, SignedFile item, byte[] timestampToken)
         {
             var signedPdf = _pdfSignerExternal.Complete(item.Prepared, item.Signature, timestampToken, context);
+            var report = (await _signatureValidatorExternal.ValidateAsync(signedPdf, false, true, CancellationToken.None)).LastOrDefault();
+            if (report == null || report.Conclusion == SignatureValidationConst.CONCLUSION_INVALID)
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSignatureInvalid);
+            }
             var signedObjectKey = SigningBatchDomainService.BuildSignedObjectKey(running.Id, item.File.Order);
             using (var content = new MemoryStream(signedPdf))
             {
