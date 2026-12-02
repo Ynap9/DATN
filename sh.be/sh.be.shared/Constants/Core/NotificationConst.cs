@@ -39,6 +39,8 @@ namespace sh.be.shared.Constants.Core
         public const string TITLE_IMPORT_DONE_MANAGER = "Import xong";
         public const string TITLE_IMPORT_FAILED_STAFF = "Dự án đã mở lại nhập liệu";
         public const string TITLE_IMPORT_FAILED_MANAGER = "Import không thành công";
+        public const string TITLE_EXPORT_DONE = "Xuất dữ liệu xong";
+        public const string TITLE_EXPORT_FAILED = "Xuất dữ liệu không thành công";
         public const string TITLE_QA_RETURNED_FORMAT = "{0} văn bản bị QA trả lại";
         public const string TITLE_QA_RETURNED_DAILY = "QA trả lại trong ngày";
         public const string BODY_QA_RETURNED_DAILY_FORMAT = "{0} văn bản ở {1} dự án: {2}";
@@ -47,5 +49,6 @@ namespace sh.be.shared.Constants.Core
         public const string BODY_CONTINUE_ENTRY = "Bạn có thể nhập liệu tiếp.";
         public const string BODY_ACTOR_FORMAT = "Người chạy: {0}";
         public const string BODY_IMPORT_FAILED_FORMAT = "{0}. Dữ liệu chưa thay đổi";
+        public const string BODY_EXPORT_DONE = "Mở màn Nhập / Xuất để lấy kết quả";
     }
 }

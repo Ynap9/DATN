@@ -26,8 +26,9 @@ namespace sh.be.applications.Module.Construction.Interfaces.Queries
         Task<BaseResponsePagingDto<GetListQaEntryUserStatsDto>> FindQaEntryUserStatsPaging(FindPagingQaEntryUserStatsDto dto, DateTime fromDate,
             DateTime toDateExclusive, string? restrictedUserId = null);
         Task<List<GetListSubmissionTimelineDto>> FindTimeline(int submissionId);
-        Task<SubmissionExportTableDto> FindExportTable(ExportSubmissionDto filter);
-        Task<SubmissionProfileSummarySourceDto> FindProfileSummarySource(ExportSubmissionDto filter);
+        Task<int> CountExport(ExportSubmissionDto filter, string? restrictedUserId);
+        Task<SubmissionExportTableDto> FindExportTable(ExportSubmissionDto filter, string? restrictedUserId);
+        Task<SubmissionProfileSummarySourceDto> FindProfileSummarySource(ExportSubmissionDto filter, string? restrictedUserId);
         Task<SubmissionExportNameDto?> FindExportName(int projectId, int documentTypeId);
     }
 }

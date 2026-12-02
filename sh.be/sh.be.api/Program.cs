@@ -436,7 +436,6 @@ builder.Services.AddSingleton<ISigningRunner, SigningRunner>();
 
 // jobs
 builder.Services.AddScoped<ProjectDeadlineJob>();
-builder.Services.AddScoped<SubmissionExportJob>();
 builder.Services.AddScoped<SubmissionExportCleanupJob>();
 builder.Services.AddScoped<PackageVerifyJob>();
 builder.Services.AddScoped<PackageSessionCleanupJob>();
@@ -446,6 +445,8 @@ builder.Services.AddScoped<BackgroundTaskWatchdogJob>();
 builder.Services.AddScoped<BackgroundTaskCleanupJob>();
 builder.Services.AddScoped<QaReturnedDailyNotificationJob>();
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SubmissionImportBackgroundTaskHandler>(BackgroundTaskConst.KIND_SUBMISSION_IMPORT);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SubmissionExportBackgroundTaskHandler>(BackgroundTaskConst.KIND_SUBMISSION_EXPORT_EXCEL);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SubmissionExportBackgroundTaskHandler>(BackgroundTaskConst.KIND_SUBMISSION_EXPORT_SHEET);
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DevDelayBackgroundTaskHandler>(BackgroundTaskConst.KIND_DEV_DELAY);

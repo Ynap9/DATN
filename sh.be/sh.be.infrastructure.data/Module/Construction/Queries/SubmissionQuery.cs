@@ -13,8 +13,6 @@ using sh.be.infrastructure.data.Persistence.Db;
 using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.Construction;
 using sh.be.shared.HttpRequest.BaseRequest;
-using sh.be.shared.HttpRequest.Error;
-using sh.be.shared.HttpRequest.Exception;
 using System.Text.Json;
 
 namespace sh.be.infrastructure.data.Module.Construction.Queries
@@ -1015,16 +1013,17 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                 .ToList();
         }
 
-        public async Task<SubmissionExportTableDto> FindExportTable(ExportSubmissionDto filter)
+        // Số hồ sơ sẽ xuất, cùng tập văn bản với FindExportTable để kiểm trần trước khi đọc dữ liệu
+        public Task<int> CountExport(ExportSubmissionDto filter, string? restrictedUserId)
+        {
+            return ApplyFilter(filter, filter.StatusCheck, filter.StatusQa, restrictedUserId).CountAsync();
+        }
+
+        // restrictedUserId khác null thì chỉ xuất văn bản người đó đang giữ (như số "Sẽ xuất" của Count)
+        public async Task<SubmissionExportTableDto> FindExportTable(ExportSubmissionDto filter, string? restrictedUserId)
         {
             var columns = filter.Columns ?? [];
-            var query = ApplyFilter(filter, filter.StatusCheck, filter.StatusQa, null);
-            if (await query.CountAsync() > SubmissionConst.EXPORT_MAX_ROWS)
-            {
-                throw new UserFriendlyException(ErrorCodes.ConstructionErrorExportTooManyRows,
-                    $"Số hồ sơ cần xuất vượt quá {SubmissionConst.EXPORT_MAX_ROWS}, hãy lọc bớt");
-            }
-
+            var query = ApplyFilter(filter, filter.StatusCheck, filter.StatusQa, restrictedUserId);
             var submissions = await query
                 .OrderBy(s => s.Id)
                 .Select(s => new
@@ -1131,9 +1130,9 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
         }
 
         // Dữ liệu cho bảng gộp theo hồ sơ: đúng tập văn bản của FindExportTable (cùng bộ lọc) nhưng đọc mọi trường của cặp, không phụ thuộc cột đã chọn
-        public async Task<SubmissionProfileSummarySourceDto> FindProfileSummarySource(ExportSubmissionDto filter)
+        public async Task<SubmissionProfileSummarySourceDto> FindProfileSummarySource(ExportSubmissionDto filter, string? restrictedUserId)
         {
-            var query = ApplyFilter(filter, filter.StatusCheck, filter.StatusQa, null);
+            var query = ApplyFilter(filter, filter.StatusCheck, filter.StatusQa, restrictedUserId);
             var submissions = await query
                 .OrderBy(s => s.Id)
                 .Select(s => new { s.Id, s.Box, s.ProfileRange, s.PageCount })

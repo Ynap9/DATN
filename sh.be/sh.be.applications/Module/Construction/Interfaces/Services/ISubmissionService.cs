@@ -58,12 +58,13 @@ namespace sh.be.applications.Module.Construction.Interfaces.Services
         Task<List<GetListSubmissionTimelineDto>> FindTimeline(int id);
         Task<ViewDeleteSubmissionResultDto> Delete(DeleteSubmissionDto dto);
         Task<ExportFileDto> ExportExcel(ExportSubmissionDto dto);
-        Task<ExportFileDto> ExportExcelFromJob(ExportSubmissionDto dto);
+        Task<SubmissionExportResultDto> ExportExcelFromJob(ExportSubmissionDto dto, string userId, string? restrictedUserId, string objectKey,
+            IBackgroundTaskProgress progress);
         Task<ViewSubmissionExportJobDto> CreateExportJob(ExportSubmissionDto dto);
         Task<ViewSubmissionExportJobDto> FindExportJob(string jobId);
         Task<List<string>> GetExportSheetNames(GetExportSheetNamesDto dto);
         Task<ViewSubmissionExportSheetJobDto> CreateExportSheetJob(ExportSheetSubmissionDto dto);
         Task<ViewSubmissionExportSheetJobDto> FindExportSheetJob(string jobId);
-        Task ExportSheetFromJob(ExportSheetSubmissionDto dto);
+        Task ExportSheetFromJob(ExportSheetSubmissionDto dto, string userId, string? restrictedUserId, IBackgroundTaskProgress progress);
     }
 }

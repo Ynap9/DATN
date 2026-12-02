@@ -2,8 +2,8 @@
 
 > **Phần 29/30** · trước: [28-van-ban-dang-lam.md](28-van-ban-dang-lam.md) · mục lục: [README.md](README.md)
 
-Task 56A (2026-11-24): tab Xuất của màn Nhập / Xuất ghi bảng hồ sơ vào **một tab có sẵn** của Google Sheet, chạy nền Hangfire đúng
-khuôn [xuất Excel chạy nền](14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền). Cùng bộ lọc (`SubmissionFilterDto`), cùng cột và tiêu đề như file
+Task 56A (2026-11-24): tab Xuất của màn Nhập / Xuất ghi bảng hồ sơ vào **một tab có sẵn** của Google Sheet, chạy trong khung tác vụ nền
+(Task 93, Kind `SUBMISSION_EXPORT_SHEET`, queue `export`) đúng khuôn [xuất Excel chạy nền](14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền). Cùng bộ lọc (`SubmissionFilterDto`), cùng cột và tiêu đề như file
 Excel vì cùng gọi `ISubmissionQuery.FindExportTable`. Không migration, không key quyền, không mã lỗi mới; API xuất Excel giữ nguyên. Task 76: `includeProfileSummary` ghi thêm tab "Gom hồ sơ" (thay thế), luật ở [35](35-bang-gop-theo-ho-so.md).
 
 ## API
@@ -11,8 +11,8 @@ Excel vì cùng gọi `ISubmissionQuery.FindExportTable`. Không migration, khô
 | Method | Route (`api/construction/submission/...`) | Trả |
 |---|---|---|
 | GET | `export-sheet/sheet-names?projectId=&documentTypeId=&url=` | Tên các tab, đúng thứ tự trong file |
-| POST | `export-sheet/job` — mọi tham số `[FromQuery]`: bộ lọc + `columns` như `export-excel/job`, thêm `url`, `sheetName`, `startRow` | `{ jobId, status: 0, errorMessage: null }` |
-| GET | `export-sheet/job/{jobId}` | `{ jobId, status, errorMessage }`; `status` 0 chờ, 1 chạy, 2 xong, 3 lỗi (có `errorMessage`) |
+| POST | `export-sheet/job` — mọi tham số `[FromQuery]`: bộ lọc + `columns` + `requestId` như `export-excel/job`, thêm `url`, `sheetName`, `startRow` | `{ jobId (id tác vụ), status: 0, errorMessage: null }` |
+| GET | `export-sheet/job/{jobId}` | `{ jobId, status, errorMessage }`; `status` quy đổi như xuất Excel: 0 chờ, 1 chạy (gồm Đang thử lại), 2 xong, 3 lỗi |
 
 Cả ba: `Function.Construction.Submission.Export` + Admin / Leader của dự án (`337`) + loại văn bản đọc được, như xuất Excel.
 API lấy tên tab cũng kiểm đủ vì nó dùng tài khoản Gmail của hệ thống. FE tự giữ link, tên tab, dòng bắt đầu của từng lượt.
@@ -30,30 +30,35 @@ API lấy tên tab cũng kiểm đủ vì nó dùng tài khoản Gmail của h�
   mới xoá giá trị các dòng dư phía dưới tới cuối tab. Kết quả như "xoá từ `startRow` trở xuống rồi ghi" nhưng lỗi giữa chừng không để tab trống; các dòng phía
   trên giữ nguyên. Ghi RAW nên "001", ngày dạng chữ giữ nguyên như file Excel. Tab thiếu dòng / cột thì tự thêm ([05](../architecture/05-infrastructure-external.md)).
 - **`startRow`**: số nguyên ≥ 1 (FE mặc định 1); < 1 hoặc thiếu → `400` "Dòng bắt đầu phải từ 1 trở lên".
-- **Kiểm trước khi tạo job** (trả lỗi ngay, không tạo job), theo thứ tự: quyền, bộ lọc, mã cột, `startRow`, Sheet đồng bộ của dự án, tài khoản
-  Google, đọc tên tab, `sheetName` có trong file, server queue `export`.
-- **Job** `SubmissionExportJob.ExecuteSheetAsync` → `ExportSheetFromJob` (không kiểm user, đã kiểm lúc tạo). Lỗi nghiệp vụ trong job
-  (`204` tab bị xoá sau khi bấm, `206`, `207`, `322`…) → `3` ngay với câu của mã, không retry. Lỗi tạm thời của Google (429 / 5xx) và lỗi khác → retry 2 lần rồi câu chung
-  `Xuất Google Sheet thất bại, hãy thử lại`. Tham số job chỉ có `JobType = submission-export-sheet` + `UserId`; không bảng, không audit.
+- **Kiểm trước khi tạo tác vụ** (trả lỗi ngay, không tạo), theo thứ tự: quyền, bộ lọc, phiếu QA, mã cột, `startRow`, Sheet đồng bộ của dự án,
+  tài khoản Google, đọc tên tab, `sheetName` có trong file, người giữ + trần `EXPORT_SHEET_MAX_ROWS` (1.048.575, câu `322` cũ — không áp trần
+  500.000 của Excel), rồi `EnqueueAsync` (`211` nếu không server nghe `export`).
+- **Khoá theo tab**: `ExclusiveKey = export-sheet:{spreadsheetId}:{sheetName}` → người thứ hai ghi cùng tab nhận `212`; tab khác cùng file vẫn chạy.
+- **Tác vụ** gọi `ExportSheetFromJob`: kiểm lại quyền + bộ lọc + trần theo người tạo, lọc theo `RestrictedUserId` đã lưu (như file Excel), tiến độ
+  30 đã đọc dữ liệu · 60 đã ghi tab dữ liệu (khi kèm Gom hồ sơ). Chỉ lỗi tạm thời (Google 429 / ≥ 500, mất mạng, deadlock) thử lại 3 lần;
+  lỗi nghiệp vụ (`204` tab bị xoá sau khi bấm, `206`, `207`, `322`, `337`…) → Lỗi ngay với câu của mã. Chạy lại ghi đúng vùng cũ nên ra cùng
+  kết quả. Xong / lỗi báo `EXPORT_DONE` / `EXPORT_FAILED` cho người tạo (lỗi thêm Admin).
 
 | Lỗi | Mã |
 |---|---|
 | Link sai định dạng, hoặc là Sheet đồng bộ của một dự án | `202` |
 | Gmail không đọc được file (chưa chia sẻ, không tồn tại) khi lấy tên tab | `203` |
 | `sheetName` không có trong file | `204` |
-| Ghi thất bại trong job (thiếu quyền Chỉnh sửa…) | `206` |
+| Ghi thất bại trong tác vụ (thiếu quyền Chỉnh sửa…) | `206` |
+| Đang có người ghi cùng tab (tác vụ Chờ / Đang chạy / Đang thử lại) | `212` |
 | Refresh token Google hết hạn / bị thu hồi | `207` |
-| Không có server Hangfire nghe queue `export` | `211` |
+| Không có server nghe queue `export` | `211` |
 | Thiếu cấu hình Google / chưa kết nối | `304` |
-| `jobId` không có, hết hạn, của người khác, hoặc là job xuất Excel (và ngược lại) | `326` — câu dùng chung "Không tìm thấy yêu cầu xuất dữ liệu…" |
+| `jobId` không có, đã dọn (30 ngày), của người khác, hoặc là tác vụ xuất Excel (và ngược lại) | `326` — câu dùng chung "Không tìm thấy yêu cầu xuất dữ liệu…" |
 
-Lưu ý: Hai job xuất ghi cùng một tab không khoá nhau (FE khoá nút khi còn dòng "Đang ghi…" cùng link và tab, nhưng gọi API thẳng vẫn được): kết quả là bản ghi sau cùng đè lên.
+Lưu ý: Khoá chỉ theo tab dữ liệu. Hai người xuất **hai tab khác nhau** của cùng file, cả hai kèm Gom hồ sơ, vẫn ghi chồng tab "Gom hồ sơ"
+(bản ghi sau cùng đè lên). Đã chốt giữ khoá theo spec, không khoá cả file.
 
 Lưu ý: Ghi không nguyên tử, chia lô 5.000 dòng: lỗi giữa chừng để lại tab ghi dở (đầu là dữ liệu mới, sau là dữ liệu cũ) nhưng không bao giờ trống; xuất lại là đúng. Chỉ xoá giá trị, định dạng ô cũ còn.
 Chưa xử lý giới hạn 10 triệu ô của Google — lỗi Google trả về thành `206`.
 
 Lưu ý: Chặn Sheet dự án so `UrlGoogleSheetSync` chứa `spreadsheetId` (id Google dài cố định nên không nhầm); Sheet của dự án **đã xoá** không
-bị chặn. Máy đồng đội chạy code cũ cùng DB vẫn có thể nhặt job (bẫy ở [14](14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền)).
+bị chặn. Máy đồng đội chạy code cũ cùng DB vẫn có thể nhặt tác vụ (bẫy ở [36](36-tac-vu-nen.md)).
 
 ## Đã kiểm thực tế
 

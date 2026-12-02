@@ -31,13 +31,22 @@ namespace sh.be.infrastructure.external.DataReader.Implements
 
         public ExportFileDto CreateMultiSheetTable(string fileName, IReadOnlyList<ExcelTableDto> sheets)
         {
-            return CreateWorkbook(ExcelNaming.ToFileName(fileName), workbook =>
+            return CreateWorkbook(ExcelNaming.ToFileName(fileName), workbook => AddTables(workbook, sheets));
+        }
+
+        public void WriteMultiSheetTable(Stream destination, IReadOnlyList<ExcelTableDto> sheets)
+        {
+            using var workbook = new XLWorkbook();
+            AddTables(workbook, sheets);
+            workbook.SaveAs(destination);
+        }
+
+        private static void AddTables(XLWorkbook workbook, IReadOnlyList<ExcelTableDto> sheets)
+        {
+            foreach (var sheet in sheets)
             {
-                foreach (var sheet in sheets)
-                {
-                    AddWorksheet(workbook, sheet.SheetName, sheet.Headers, sheet.Rows, sheet.RightAlignedColumnIndexes);
-                }
-            });
+                AddWorksheet(workbook, sheet.SheetName, sheet.Headers, sheet.Rows, sheet.RightAlignedColumnIndexes);
+            }
         }
 
         private static ExportFileDto CreateWorkbook(string fileName, Action<XLWorkbook> addWorksheets)

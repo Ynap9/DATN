@@ -2,7 +2,7 @@
 
 > Cập nhật 2026-12-02. Thông báo trong ứng dụng cho từng người: một dòng `core.UserNotification` mỗi người nhận, câu dựng theo vai trò,
 > gom tin dồn dập, tổng hợp QA trả lại 17:30 cho Leader, API "của tôi" và SignalR. Hiện phát từ 2 nguồn: kết thúc
-> [tác vụ nền](36-tac-vu-nen.md) (gồm import hồ sơ, Task 92) và job tổng hợp; các nguồn khác (mục cuối) gọi cùng service ở task sau.
+> [tác vụ nền](36-tac-vu-nen.md) (gồm import hồ sơ Task 92, xuất Excel / Google Sheet Task 93) và job tổng hợp; các nguồn khác (mục cuối) gọi cùng service ở task sau.
 
 ## Bảng `core.UserNotification`
 
@@ -12,7 +12,7 @@ Index `(UserId, IsRead, CreatedDate)` phục vụ đếm chưa đọc và danh s
 | Cột | Ý nghĩa |
 |---|---|
 | `UserId` | Người nhận; mỗi người nhận một dòng |
-| `Type` (≤ 50) | `NotificationConst.TYPE_*` (16 Type khai sẵn, đợt này phát `IMPORT_DONE`, `IMPORT_FAILED`, `QA_RETURNED`, `QA_RETURNED_DAILY`) |
+| `Type` (≤ 50) | `NotificationConst.TYPE_*` (16 Type khai sẵn, đợt này phát `IMPORT_DONE`, `IMPORT_FAILED`, `EXPORT_DONE`, `EXPORT_FAILED`, `QA_RETURNED`, `QA_RETURNED_DAILY`) |
 | `Title` (≤ 200), `Body` (≤ 1000) | Câu đã dựng sẵn theo vai trò người nhận; dài hơn thì cắt |
 | `ProjectId`, `DocumentTypeId` | Cặp (có thể null); khoá gom tin |
 | `BackgroundTaskId` | Chỉ ghi ở dòng của Admin / SuperAdmin để mở chi tiết kỹ thuật ([36](36-tac-vu-nen.md#api)) |
@@ -41,6 +41,8 @@ Admin / SuperAdmin hệ thống và Leader của cặp nhận **câu quản lý*
 |---|---|---|
 | `IMPORT_DONE` | "Import xong" — "cặp. Người chạy: X" | "Đã cập nhật xong dữ liệu" — "cặp. Bạn có thể nhập liệu tiếp." |
 | `IMPORT_FAILED` | "Import không thành công" — "cặp. lý do. Dữ liệu chưa thay đổi" | "Dự án đã mở lại nhập liệu" — "cặp. Bạn có thể nhập liệu tiếp." |
+| `EXPORT_DONE` | "Xuất dữ liệu xong" — "cặp. Mở màn Nhập / Xuất để lấy kết quả" | không nhận (không xuất) |
+| `EXPORT_FAILED` | "Xuất dữ liệu không thành công" — "cặp. lý do" | không nhận |
 | `QA_RETURNED` | "n văn bản bị QA trả lại" — "cặp" (n = số văn bản khác nhau trong payload) | như cột trái |
 | `QA_RETURNED_DAILY` | "QA trả lại trong ngày" — "n văn bản ở m dự án: A (x), B (y)" | không nhận |
 
@@ -56,7 +58,7 @@ văn bản (bỏ trùng, giữ 200 mới nhất), dựng lại câu, `CreatedDat
 
 | Nguồn | Luật |
 |---|---|
-| Kết thúc tác vụ nền (`BackgroundTaskJob`) | Sau lần lưu cuối, tác vụ đã chốt và còn handler → báo **người tạo** + thành viên cặp có vai trò trong `NotifiedMemberRoles` bằng Type handler khai (`SucceededNotificationType` / `FailedNotificationType`). `SUBMISSION_IMPORT` = `IMPORT_DONE` / `IMPORT_FAILED`, thêm Data + QA của cặp (cả xong lẫn lỗi; không phát `IMPORT_STARTED`); `DEV_DELAY` cùng Type, chỉ người tạo. Lỗi → thêm `IncludeAdmins` (mỗi Admin một dòng có `BackgroundTaskId`). Hẹn thử lại, watchdog chốt Lỗi, Kind không còn handler: không báo |
+| Kết thúc tác vụ nền (`BackgroundTaskJob`) | Sau lần lưu cuối, tác vụ đã chốt và còn handler → báo **người tạo** + thành viên cặp có vai trò trong `NotifiedMemberRoles` bằng Type handler khai (`SucceededNotificationType` / `FailedNotificationType`). `SUBMISSION_IMPORT` = `IMPORT_DONE` / `IMPORT_FAILED`, thêm Data + QA của cặp (cả xong lẫn lỗi; không phát `IMPORT_STARTED`); `SUBMISSION_EXPORT_EXCEL` / `SUBMISSION_EXPORT_SHEET` = `EXPORT_DONE` / `EXPORT_FAILED`, chỉ người tạo, không gom tin; `DEV_DELAY` = Type import, chỉ người tạo. Lỗi → thêm `IncludeAdmins` (mỗi Admin một dòng có `BackgroundTaskId`). Hẹn thử lại, watchdog chốt Lỗi, Kind không còn handler: không báo |
 | `notification-qa-returned-daily` (`30 17 * * *`, `BackgroundJob:Jobs:QaReturnedDailyNotification`) | Đếm văn bản **khác nhau** có lượt QA Không đạt (`SubmissionQaLog.NewStatusQa = QA_FAILED`) trong ngày, theo dự án; văn bản / dự án đã xoá không tính. Mỗi Leader đang hoạt động một dòng `QA_RETURNED_DAILY` gồm các dự án mình được phân, xếp số giảm dần. Ngày trống không gửi; Admin / SuperAdmin không nhận kể cả khi là Leader dự án |
 
 Dọn: gộp vào `background-task-cleanup` (02:00) — xoá cứng dòng có `CreatedDate` quá **30 ngày** (`RETENTION_DAYS`), đã đọc hay chưa.
@@ -91,7 +93,7 @@ lúc bắt đầu test.
 
 ## Chưa làm
 
-Phát từ các nguồn khác — xuất thật (Task 93: khai Type `EXPORT_*` qua handler), QA trả lại từng văn bản, hạn dự án, phiếu,
+Phát từ các nguồn khác — QA trả lại từng văn bản, hạn dự án, phiếu,
 nghiệm thu, thành viên (Task 94) — và màn FE thông báo (Task 95).
 
 > **Tiếp:** [README.md](README.md) — mục lục nghiệp vụ.

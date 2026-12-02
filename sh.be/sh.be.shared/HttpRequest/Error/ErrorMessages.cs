@@ -96,6 +96,7 @@ namespace sh.be.shared.HttpRequest.Error
             { ErrorCodes.ConstructionErrorQaSampleNotSupported, "Chế độ chấm mẫu chưa được hỗ trợ, chỉ dùng chế độ chấm toàn bộ" },
             { ErrorCodes.ConstructionErrorDocumentEnumInUse, "Danh mục đang được dùng bởi trường" },
             { ErrorCodes.ConstructionErrorDocumentEnumNotFound, "Không tìm thấy danh mục" },
+            { ErrorCodes.ConstructionErrorExportFileExpired, "File đã hết hạn" },
             { ErrorCodes.DigitalSignatureErrorTemplateNotFound, "Mẫu chữ ký không tồn tại" },
             { ErrorCodes.DigitalSignatureErrorInvalidTemplatePositionKind, "Loại khối chữ ký không hợp lệ" },
             { ErrorCodes.DigitalSignatureErrorTemplatePositionOutOfPage, "Tọa độ khối chữ ký nằm ngoài trang hoặc có kích thước bằng 0" },

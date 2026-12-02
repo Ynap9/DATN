@@ -3,7 +3,7 @@
 > Cập nhật 2026-12-02. Khung chung cho việc chạy lâu (import, xuất, đóng gói…): một bảng `core.BackgroundTask` theo dõi trạng thái,
 > một job Hangfire chung chọn handler theo `Kind`, thử lại lỗi tạm thời, báo tiến độ qua SignalR, watchdog và job dọn. Task 90 chỉ dựng khung
 > + Kind kiểm thử `DEV_DELAY`; Task 92 chuyển import hồ sơ sang khung (Kind `SUBMISSION_IMPORT`, [11](11-ho-so-import.md#import-chạy-nền-google-sheet--excel)),
-> xuất / đóng gói là việc sau (mục cuối).
+> Task 93 chuyển xuất (`SUBMISSION_EXPORT_EXCEL`, `SUBMISSION_EXPORT_SHEET`, [14](14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền), [29](29-xuat-google-sheet.md)); đóng gói là việc sau.
 
 ## Bảng `core.BackgroundTask`
 
@@ -142,8 +142,7 @@ Lưu ý: `DELETE` / `UPDATE` trên `core.BackgroundTask` bằng `sqlcmd` lỗi `
 
 ## Chưa làm
 
-Chuyển xuất Excel / xuất Google Sheet sang khung (Task 93), màn FE Tiến độ xử lý và FE import chạy nền (Task 96), job đóng gói (`packaging`)
-chạy qua khung (task sau). Các job đó hiện vẫn theo cách cũ ở [14](14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền), [29](29-xuat-google-sheet.md),
-[32](32-dong-goi-phien-kiem.md), [33](33-dong-goi-dung-goi.md).
+Màn FE Tiến độ xử lý và FE import / xuất chạy nền (Task 96), job đóng gói (`packaging`) chạy qua khung (task sau, hiện vẫn theo cách cũ ở
+[32](32-dong-goi-phien-kiem.md), [33](33-dong-goi-dung-goi.md)). Kiểm MinIO thật cho xuất Excel là Task 98.
 
 > **Tiếp:** [README.md](README.md) — mục lục nghiệp vụ.
