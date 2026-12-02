@@ -4,22 +4,29 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using sh.be.applications.Base;
 using sh.be.applications.Base.Dtos.DigitalSignature;
+using sh.be.applications.Base.Interfaces.External.BackgroundJob;
 using sh.be.applications.Base.Interfaces.External.DigitalSignature;
 using sh.be.applications.Base.Interfaces.Api;
 using sh.be.applications.Base.Interfaces.External.Storage;
 using sh.be.applications.Module.DigitalSignature.Dtos.SigningBatch;
+using sh.be.applications.Module.DigitalSignature.Jobs;
 using sh.be.applications.Module.DigitalSignature.Interfaces.Queries;
 using sh.be.applications.Module.DigitalSignature.Interfaces.Services;
 using sh.be.domain.Base;
+using sh.be.domain.Module.Auth.Repositories;
+using sh.be.domain.Module.Auth.Services;
 using sh.be.domain.Module.Core.Repositories;
 using sh.be.domain.Module.DigitalSignature.Entities;
 using sh.be.domain.Module.DigitalSignature.Repositories;
 using sh.be.domain.Module.DigitalSignature.Services;
+using sh.be.shared.Constants.BackgroundJob;
 using sh.be.shared.Constants.Core;
 using sh.be.shared.Constants.DigitalSignature;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
+using sh.be.shared.HttpRequest.BaseRequest;
 using sh.be.shared.Settings;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace sh.be.applications.Module.DigitalSignature.Implements
@@ -34,11 +41,13 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         private readonly ISigningQueueExternal _signingQueueExternal;
         private readonly ISigningRunner _signingRunner;
         private readonly IOptions<DigitalSignatureSettings> _digitalSignatureSettings;
+        private readonly IRoleRepository _roleRepository;
+        private readonly IBackgroundJobExternal _backgroundJobExternal;
 
         public SigningBatchService(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<SigningBatchService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             ISigningBatchRepository signingBatchRepository, ISigningBatchQuery signingBatchQuery, ITemplateRepository templateRepository, IFileStorageExternal fileStorageExternal,
             ICertificateValidatorExternal certificateValidatorExternal, ISigningQueueExternal signingQueueExternal, ISigningRunner signingRunner,
-            IOptions<DigitalSignatureSettings> digitalSignatureSettings
+            IOptions<DigitalSignatureSettings> digitalSignatureSettings, IRoleRepository roleRepository, IBackgroundJobExternal backgroundJobExternal
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider)
         {
             _signingBatchRepository = signingBatchRepository;
@@ -49,6 +58,8 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             _signingQueueExternal = signingQueueExternal;
             _signingRunner = signingRunner;
             _digitalSignatureSettings = digitalSignatureSettings;
+            _roleRepository = roleRepository;
+            _backgroundJobExternal = backgroundJobExternal;
         }
 
         public async Task<FindSigningBatchByIdDto?> FindRunning()
@@ -57,10 +68,24 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             return await _signingBatchQuery.FindRunning(getCurrentUserId());
         }
 
+        // Admin xem mọi lô, người khác chỉ lô mình tạo
+        public async Task<BaseResponsePagingDto<GetListSigningBatchDto>> FindPaging(FindPagingSigningBatchDto dto)
+        {
+            _logger.LogInformation($"{nameof(FindPaging)}, dto={JsonSerializer.Serialize(dto)}");
+            return await _signingBatchQuery.FindPaging(dto, await IsAdminAsync() ? null : getCurrentUserId());
+        }
+
+        public async Task<FindSigningBatchByIdDto> Find(int id)
+        {
+            _logger.LogInformation($"{nameof(Find)}, id={id}");
+            await FindViewableSigningBatchAsync(id);
+            return await FindById(id);
+        }
+
         public async Task<List<GetListSigningBatchFileDto>> GetFiles(int id)
         {
             _logger.LogInformation($"{nameof(GetFiles)}, id={id}");
-            await FindOwnedSigningBatchAsync(id);
+            await FindViewableSigningBatchAsync(id);
             return await _signingBatchQuery.GetFiles(id);
         }
 
@@ -96,7 +121,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             var order = await _signingBatchRepository.GetLastFileOrderAsync(id);
             var maxFileBytes = _digitalSignatureSettings.Value.Files.MaxMegabytes * SigningBatchConst.BYTES_PER_MEGABYTE;
             var skippedFiles = new List<SkippedFileDto>();
-            var uploads = new List<(IFormFile FormFile, SigningBatchFile File)>();
+            var accepted = new List<(IFormFile FormFile, int Order, string SourceObjectKey)>();
             foreach (var formFile in dto.Files)
             {
                 var rejectReason = SigningBatchDomainService.FindRejectReason(formFile.FileName, formFile.Length, maxFileBytes, fileNames);
@@ -106,21 +131,27 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                     continue;
                 }
                 order++;
-                var sourceObjectKey = SigningBatchDomainService.BuildSourceObjectKey(id, order);
-                uploads.Add((formFile, signingBatch.CreateFile(order, formFile.FileName, sourceObjectKey, null, currentUserId, now)));
+                accepted.Add((formFile, order, SigningBatchDomainService.BuildSourceObjectKey(id, order)));
             }
 
-            await Parallel.ForEachAsync(uploads, new ParallelOptions { MaxDegreeOfParallelism = SigningBatchConst.UPLOAD_PARALLELISM },
-                async (upload, _) =>
+            // Băm file nguồn ngay lúc nhận để hồ sơ bằng chứng chứng minh được file đã ký là file đã tải lên
+            var sourceHashes = new string[accepted.Count];
+            await Parallel.ForEachAsync(Enumerable.Range(0, accepted.Count), new ParallelOptions { MaxDegreeOfParallelism = SigningBatchConst.UPLOAD_PARALLELISM },
+                async (index, token) =>
                 {
-                    await using var content = upload.FormFile.OpenReadStream();
-                    await _fileStorageExternal.UploadPrivateAsync(content, upload.File.SourceObjectKey, SigningBatchConst.PDF_CONTENT_TYPE);
+                    await using var content = accepted[index].FormFile.OpenReadStream();
+                    sourceHashes[index] = Convert.ToHexString(await SHA256.HashDataAsync(content, token));
+                    content.Position = 0;
+                    await _fileStorageExternal.UploadPrivateAsync(content, accepted[index].SourceObjectKey, SigningBatchConst.PDF_CONTENT_TYPE);
                 });
 
-            _signingBatchRepository.AddFiles(uploads.Select(u => u.File).ToList());
+            var files = accepted
+                .Select((upload, index) => signingBatch.CreateFile(upload.Order, upload.FormFile.FileName, upload.SourceObjectKey, sourceHashes[index], null, currentUserId, now))
+                .ToList();
+            _signingBatchRepository.AddFiles(files);
             _signingBatchRepository.Update(signingBatch);
-            AddAuditLog(AuditLogConstants.ACTION_SIGNING_BATCH_ADD_FILES, AuditLogConstants.ACTION_TYPE_CREATE, $"Thêm {uploads.Count} file vào lô ký {signingBatch.SignedFolderName}",
-                null, new { signingBatch.Id, AddedFiles = uploads.Count, signingBatch.TotalFiles });
+            AddAuditLog(AuditLogConstants.ACTION_SIGNING_BATCH_ADD_FILES, AuditLogConstants.ACTION_TYPE_CREATE, $"Thêm {files.Count} file vào lô ký {signingBatch.SignedFolderName}",
+                null, new { signingBatch.Id, AddedFiles = files.Count, signingBatch.TotalFiles });
             await _unitOfWork.SaveChangesAsync();
 
             var result = await FindById(id);
@@ -171,12 +202,12 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             }
             var oldData = new { signingBatch.Id, signingBatch.CertificateThumbprint };
 
-            signingBatch.ChangeCertificate(certificate.Thumbprint, getCurrentUserId(), GetVietnamTime());
+            signingBatch.ChangeCertificate(certificate.Thumbprint, certificate.SerialNumber, certificate.Subject, certificate.Issuer, getCurrentUserId(), GetVietnamTime());
             _signingQueueExternal.OpenSession(id, certificate, check.NextCheckAtUtc);
 
             _signingBatchRepository.Update(signingBatch);
             AddAuditLog(AuditLogConstants.ACTION_SIGNING_BATCH_OPEN_SESSION, AuditLogConstants.ACTION_TYPE_UPDATE, $"Mở phiên ký lô {signingBatch.SignedFolderName}",
-                oldData, new { signingBatch.Id, signingBatch.CertificateThumbprint, certificate.Subject });
+                oldData, new { signingBatch.Id, signingBatch.CertificateThumbprint, certificate.Subject, dto.IsOwnerConfirmed });
             await _unitOfWork.SaveChangesAsync();
 
             return await FindById(id);
@@ -242,7 +273,26 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
 
             _signingRunner.Stop(id);
             _signingQueueExternal.CloseSession(id);
+            // Lô đã hủy không ký tiếp được nên file nguồn hết tác dụng; file đã ký vẫn giữ để tải
+            await _fileStorageExternal.DeleteByPrefixAsync(SigningBatchDomainService.BuildSourceObjectKeyPrefix(id));
             return await FindById(id);
+        }
+
+        // Xóa mềm lô cùng file của lô, rồi dọn file nguồn và file đã ký trên kho
+        public async Task Delete(int id)
+        {
+            _logger.LogInformation($"{nameof(Delete)}, id={id}");
+            var signingBatch = await FindOwnedSigningBatchAsync(id);
+            var now = GetVietnamTime();
+            var oldData = new { signingBatch.Id, signingBatch.Status, signingBatch.TotalFiles, signingBatch.SignedFiles };
+            signingBatch.Delete(getCurrentUserId(), now);
+
+            _signingBatchRepository.Update(signingBatch);
+            await _signingBatchRepository.DeleteFilesAsync(id, getCurrentUserId(), now);
+            AddAuditLog(AuditLogConstants.ACTION_SIGNING_BATCH_DELETE, AuditLogConstants.ACTION_TYPE_DELETE, $"Xóa lô ký {signingBatch.SignedFolderName}", oldData, null);
+            await _unitOfWork.SaveChangesAsync();
+
+            await _fileStorageExternal.DeleteByPrefixAsync(SigningBatchDomainService.BuildBatchObjectKeyPrefix(id));
         }
 
         public async Task<SigningBatchProgressDto> GetProgress(int id)
@@ -268,16 +318,86 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         public async Task<string> GetSignedFileUrl(int id, int fileId)
         {
             _logger.LogInformation($"{nameof(GetSignedFileUrl)}, id={id}, fileId={fileId}");
-            await FindOwnedSigningBatchAsync(id);
+            await FindViewableSigningBatchAsync(id);
             var file = await _signingBatchRepository.FindFileAsync(id, fileId)
                 ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSigningBatchFileNotFound);
             return _fileStorageExternal.GetTemporaryUrl(file.GetSignedObjectKey(), file.FileName, TimeSpan.FromMinutes(SigningBatchConst.SIGNED_URL_MINUTES));
+        }
+
+        // Xếp job nền nén các file đã ký của lô thành một file ZIP, trả jobId để hỏi tiến độ
+        public async Task<ViewSigningBatchZipJobDto> CreateZipJob(int id)
+        {
+            _logger.LogInformation($"{nameof(CreateZipJob)}, id={id}");
+            var signingBatch = await FindViewableSigningBatchAsync(id);
+            if ((await _signingBatchRepository.GetSignedFilesAsync(id)).Count == 0)
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorZipNoSignedFile);
+            }
+            if (!_backgroundJobExternal.HasServerForQueue(BackgroundJobConst.QUEUE_EXPORT))
+            {
+                throw new UserFriendlyException(ErrorCodes.CoreErrorBackgroundJobUnavailable);
+            }
+
+            var fileName = $"{signingBatch.SignedFolderName}{SigningBatchConst.ZIP_EXTENSION}";
+            var objectKey = $"{SigningBatchDomainService.BuildBatchObjectKeyPrefix(id)}{SigningBatchConst.ZIP_FOLDER}/{Guid.NewGuid():N}{SigningBatchConst.ZIP_EXTENSION}";
+            var jobId = _backgroundJobExternal.Enqueue<SigningBatchZipJob>(job => job.ExecuteAsync(id, objectKey), BackgroundJobConst.QUEUE_EXPORT,
+                new Dictionary<string, string>
+                {
+                    [BackgroundJobConst.PARAMETER_JOB_TYPE] = SigningBatchConst.ZIP_JOB_TYPE,
+                    [BackgroundJobConst.PARAMETER_USER_ID] = getCurrentUserId(),
+                    [BackgroundJobConst.PARAMETER_FILE_NAME] = fileName,
+                    [BackgroundJobConst.PARAMETER_OBJECT_KEY] = objectKey,
+                });
+
+            return new ViewSigningBatchZipJobDto { JobId = jobId, Status = BackgroundJobConst.STATUS_WAITING, FileName = fileName };
+        }
+
+        public Task<ViewSigningBatchZipJobDto> FindZipJob(string jobId)
+        {
+            _logger.LogInformation($"{nameof(FindZipJob)}, jobId={jobId}");
+            var job = _backgroundJobExternal.FindJob(jobId, [BackgroundJobConst.PARAMETER_JOB_TYPE, BackgroundJobConst.PARAMETER_USER_ID,
+                BackgroundJobConst.PARAMETER_FILE_NAME, BackgroundJobConst.PARAMETER_OBJECT_KEY]);
+            if (job == null
+                || job.Parameters[BackgroundJobConst.PARAMETER_JOB_TYPE] != SigningBatchConst.ZIP_JOB_TYPE
+                || job.Parameters[BackgroundJobConst.PARAMETER_USER_ID] != getCurrentUserId())
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorZipJobNotFound);
+            }
+
+            var fileName = job.Parameters[BackgroundJobConst.PARAMETER_FILE_NAME]!;
+            return Task.FromResult(new ViewSigningBatchZipJobDto
+            {
+                JobId = job.JobId,
+                Status = job.Status,
+                FileName = fileName,
+                DownloadUrl = job.Status == BackgroundJobConst.STATUS_SUCCEEDED
+                    ? _fileStorageExternal.GetTemporaryUrl(job.Parameters[BackgroundJobConst.PARAMETER_OBJECT_KEY]!, fileName, TimeSpan.FromMinutes(SigningBatchConst.ZIP_URL_MINUTES))
+                    : null,
+                ErrorMessage = job.Status == BackgroundJobConst.STATUS_FAILED ? job.ErrorMessage ?? SigningBatchConst.ZIP_FAILED_MESSAGE : null,
+            });
         }
 
         private async Task<FindSigningBatchByIdDto> FindById(int id)
         {
             return await _signingBatchQuery.FindById(id)
                 ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSigningBatchNotFound);
+        }
+
+        private async Task<bool> IsAdminAsync()
+        {
+            return PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(getCurrentUserId()));
+        }
+
+        // Chỉ đọc và tải: chủ lô hoặc Admin; thao tác ghi vẫn qua FindOwnedSigningBatchAsync
+        private async Task<SigningBatch> FindViewableSigningBatchAsync(int id)
+        {
+            var signingBatch = await _signingBatchRepository.FindByIdAsync(id)
+                ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSigningBatchNotFound);
+            if (signingBatch.CreatedBy != getCurrentUserId() && !await IsAdminAsync())
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSigningBatchNotOwned);
+            }
+            return signingBatch;
         }
 
         private async Task<SigningBatch> FindOwnedSigningBatchAsync(int id)

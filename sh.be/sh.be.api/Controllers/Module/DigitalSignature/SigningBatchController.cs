@@ -26,6 +26,81 @@ namespace sh.be.api.Controllers.Module.DigitalSignature
             _signingBatchService = signingBatchService;
         }
 
+        [HttpGet("paging")]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW)]
+        public async Task<ApiResponse> FindPaging([FromQuery] FindPagingSigningBatchDto dto)
+        {
+            try
+            {
+                var data = await _signingBatchService.FindPaging(dto);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("{id:int}")]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW)]
+        public async Task<ApiResponse> Find([FromRoute] int id)
+        {
+            try
+            {
+                var data = await _signingBatchService.Find(id);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpDelete("{id:int}")]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_DELETE)]
+        public async Task<ApiResponse> Delete([FromRoute] int id)
+        {
+            try
+            {
+                await _signingBatchService.Delete(id);
+                return new();
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpPost("{id:int}/zip")]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW)]
+        public async Task<ApiResponse> CreateZipJob([FromRoute] int id)
+        {
+            try
+            {
+                var data = await _signingBatchService.CreateZipJob(id);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("zip/{jobId}")]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW)]
+        public async Task<ApiResponse> FindZipJob([FromRoute] string jobId)
+        {
+            try
+            {
+                var data = await _signingBatchService.FindZipJob(jobId);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
         [HttpGet("running")]
         [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW)]
         public async Task<ApiResponse> FindRunning()

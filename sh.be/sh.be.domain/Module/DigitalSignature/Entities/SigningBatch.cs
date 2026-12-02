@@ -20,6 +20,12 @@ namespace sh.be.domain.Module.DigitalSignature.Entities
         public string? ProjectName { get; private set; }
         [MaxLength(100)]
         public string? CertificateThumbprint { get; private set; }
+        [MaxLength(64)]
+        public string? CertificateSerialNumber { get; private set; }
+        [MaxLength(500)]
+        public string? CertificateSubject { get; private set; }
+        [MaxLength(500)]
+        public string? CertificateIssuer { get; private set; }
         public int Status { get; private set; }
         public int TotalFiles { get; private set; }
         public int SignedFiles { get; private set; }
@@ -87,7 +93,7 @@ namespace sh.be.domain.Module.DigitalSignature.Entities
             }
         }
 
-        public SigningBatchFile CreateFile(int order, string fileName, string sourceObjectKey, string? documentId, string? createdBy, DateTime? createdDate)
+        public SigningBatchFile CreateFile(int order, string fileName, string sourceObjectKey, string sourceSha256, string? documentId, string? createdBy, DateTime? createdDate)
         {
             if (Status != SigningBatchConst.NEW)
             {
@@ -95,7 +101,7 @@ namespace sh.be.domain.Module.DigitalSignature.Entities
             }
 
             TotalFiles++;
-            return SigningBatchFile.Create(Id, order, fileName, sourceObjectKey, documentId, createdBy, createdDate);
+            return SigningBatchFile.Create(Id, order, fileName, sourceObjectKey, sourceSha256, documentId, createdBy, createdDate);
         }
 
         public void RemoveFile(SigningBatchFile file, string? deletedBy, DateTime deletedDate)
@@ -115,7 +121,7 @@ namespace sh.be.domain.Module.DigitalSignature.Entities
             ModifiedDate = deletedDate;
         }
 
-        public void ChangeCertificate(string certificateThumbprint, string? modifiedBy, DateTime modifiedDate)
+        public void ChangeCertificate(string certificateThumbprint, string serialNumber, string subject, string issuer, string? modifiedBy, DateTime modifiedDate)
         {
             if (!SigningBatchConst.SESSION_OPENABLE_STATUSES.Contains(Status))
             {
@@ -123,6 +129,9 @@ namespace sh.be.domain.Module.DigitalSignature.Entities
             }
 
             CertificateThumbprint = certificateThumbprint;
+            CertificateSerialNumber = serialNumber;
+            CertificateSubject = subject;
+            CertificateIssuer = issuer;
             ModifiedBy = modifiedBy;
             ModifiedDate = modifiedDate;
         }
@@ -235,6 +244,11 @@ namespace sh.be.domain.Module.DigitalSignature.Entities
 
         public void Delete(string? deletedBy, DateTime deletedDate)
         {
+            if (!SigningBatchConst.DELETABLE_STATUSES.Contains(Status))
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSigningBatchNotDeletable);
+            }
+
             Deleted = true;
             DeletedDate = deletedDate;
             DeletedBy = deletedBy;

@@ -32,6 +32,17 @@ namespace sh.be.infrastructure.data.Module.DigitalSignature.Queries
                 .ProjectTo<GetListTemplateDto>(_mapper.ConfigurationProvider)
                 .ToListAsync();
 
+            var templateIds = templates.Select(t => t.Id).ToList();
+            var creators = await _shDbContext.Templates.AsNoTracking()
+                .Where(t => templateIds.Contains(t.Id))
+                .Select(t => new
+                {
+                    t.Id,
+                    Name = _shDbContext.Users.Where(u => u.Id == t.CreatedBy).Select(u => u.FullName != "" ? u.FullName : u.UserName).FirstOrDefault(),
+                })
+                .ToDictionaryAsync(x => x.Id, x => x.Name);
+            templates.ForEach(t => t.CreatedByName = creators.GetValueOrDefault(t.Id));
+
             return new BaseResponsePagingDto<GetListTemplateDto>
             {
                 Items = templates,

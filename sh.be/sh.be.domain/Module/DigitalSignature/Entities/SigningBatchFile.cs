@@ -27,6 +27,15 @@ namespace sh.be.domain.Module.DigitalSignature.Entities
         public string SourceObjectKey { get; private set; } = String.Empty;
         [MaxLength(1000)]
         public string? SignedObjectKey { get; private set; }
+        [Column(TypeName = "char(64)")]
+        [MaxLength(64)]
+        public string? SourceSha256 { get; private set; }
+        [Column(TypeName = "char(64)")]
+        [MaxLength(64)]
+        public string? SignedSha256 { get; private set; }
+        public DateTime? OcspProducedAt { get; private set; }
+        [MaxLength(10)]
+        public string? PadesLevel { get; private set; }
         public int Status { get; private set; }
         [MaxLength(1000)]
         public string? ErrorMessage { get; private set; }
@@ -47,7 +56,7 @@ namespace sh.be.domain.Module.DigitalSignature.Entities
         {
         }
 
-        public static SigningBatchFile Create(int signingBatchId, int order, string fileName, string sourceObjectKey, string? documentId,
+        public static SigningBatchFile Create(int signingBatchId, int order, string fileName, string sourceObjectKey, string sourceSha256, string? documentId,
             string? createdBy, DateTime? createdDate)
         {
             return new SigningBatchFile
@@ -56,6 +65,7 @@ namespace sh.be.domain.Module.DigitalSignature.Entities
                 Order = order,
                 FileName = fileName,
                 SourceObjectKey = sourceObjectKey,
+                SourceSha256 = sourceSha256,
                 DocumentId = documentId,
                 Status = SigningBatchFileConst.PENDING,
                 CreatedBy = createdBy,

@@ -1,0 +1,91 @@
+<app-page-header title="Kiểm tra chữ ký" description="Kiểm chữ ký số của một file PDF theo 5 điều kiện" [breadcrumbs]="breadcrumbs" />
+
+<div class="mb-4 flex items-center justify-end">
+    <p-button icon="pi pi-heart" label="Chẩn đoán dịch vụ ký" severity="secondary" [outlined]="true" size="small" (onClick)="toggleDiagnostic()" />
+</div>
+
+@if (showDiagnostic) {
+    <div class="mb-5 rounded-lg border border-[var(--app-line)]">
+        <div class="flex items-center gap-3 border-b border-[var(--app-line)] px-4 py-2.5">
+            <b class="text-sm">Chẩn đoán dịch vụ ký</b>
+            <span class="text-[12.5px] text-[var(--app-muted)]">Hỏi thật OCSP và TSA nên mất vài giây</span>
+            <p-button class="ml-auto" icon="pi pi-refresh" label="Chạy lại" size="small" severity="secondary" [text]="true" [loading]="loading" (onClick)="diagnose()" />
+        </div>
+        @if (diagnostic) {
+            @for (item of diagnostic.items; track item.key) {
+                <div class="flex items-center gap-3 border-b border-[var(--app-line)] px-4 py-2.5 text-[13px] last:border-b-0">
+                    <i class="pi" [ngClass]="[diagnosticTone(item.status).icon, diagnosticTone(item.status).cls]"></i>
+                    <b class="w-60 flex-none">{{ item.name }}</b>
+                    <span class="text-[var(--app-muted)]">{{ item.message }}</span>
+                </div>
+            }
+        }
+    </div>
+}
+
+<label class="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors"
+    [ngClass]="dragging ? 'border-[var(--p-primary-color)] bg-[var(--app-bg)]' : 'border-[var(--app-line)] hover:bg-[var(--app-bg)]'"
+    (dragover)="onDragOver($event)" (dragleave)="dragging = false" (drop)="onDrop($event)">
+    <i class="pi pi-file-pdf text-4xl text-[var(--app-muted)]"></i>
+    <span class="font-semibold">Kéo thả file PDF vào đây hoặc bấm để chọn</span>
+    <span class="text-[13px] text-[var(--app-muted)]">Máy chủ chỉ đọc file để kiểm tra, không lưu lại</span>
+    <input type="file" class="hidden" [accept]="accept" (change)="onFileSelected($event)" />
+</label>
+
+@if (verifying) {
+    <p class="mt-4 text-sm text-[var(--app-muted)]">Đang kiểm tra, có hỏi OCSP của CA nên có thể mất vài giây…</p>
+}
+
+@if (result; as r) {
+    <div class="mt-6 flex flex-col gap-5">
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+            <i class="pi pi-file-pdf text-xl text-[var(--app-red)]"></i>
+            <b>{{ r.fileName }}</b>
+            <span class="text-[var(--app-muted)]">{{ formatSize(r.sizeBytes) }}</span>
+            <span class="text-[var(--app-muted)]">{{ r.reports.length }} chữ ký</span>
+            <p-button class="ml-auto" icon="pi pi-download" label="Báo cáo JSON" severity="secondary" [outlined]="true" size="small" (onClick)="downloadReport()" />
+        </div>
+        <div class="break-all rounded-md border border-[var(--app-line)] bg-[var(--app-bg)] px-3 py-2 font-mono text-[11.5px] text-[var(--app-muted)]">SHA-256 {{ r.sha256 }}</div>
+
+        @if (r.message) {
+            <div class="flex items-center gap-2 rounded-lg bg-[#fff6e5] px-4 py-3 text-sm text-[var(--app-amber)]"><i class="pi pi-info-circle"></i>{{ r.message }}</div>
+        }
+
+        @for (report of r.reports; track report.index) {
+            <div class="overflow-hidden rounded-xl border border-[var(--app-line)]">
+                <div class="flex flex-wrap items-center gap-3 px-5 py-3.5" [ngClass]="bannerClass(report.conclusion)">
+                    <i class="pi text-2xl" [ngClass]="report.conclusion === 1 ? 'pi-verified' : report.conclusion === 3 ? 'pi-times-circle' : 'pi-exclamation-triangle'"></i>
+                    <div class="flex flex-col leading-tight">
+                        <b class="text-base">Chữ ký {{ report.index + 1 }}: {{ conclusionBadge(report.conclusion).label }}</b>
+                        <span class="text-[12.5px] opacity-80">mức {{ report.padesLevel || '—' }}{{ report.subFilter ? ' · ' + report.subFilter : '' }}</span>
+                    </div>
+                </div>
+
+                <div class="grid gap-x-8 gap-y-3 px-5 py-4 text-[13px] sm:grid-cols-2 lg:grid-cols-3">
+                    <div><div class="text-[11.5px] uppercase tracking-wide text-[var(--app-muted)]">Người ký</div><b>{{ report.signerName || '—' }}</b></div>
+                    <div><div class="text-[11.5px] uppercase tracking-wide text-[var(--app-muted)]">Cơ quan</div>{{ report.signerOrganization || '—' }}</div>
+                    <div><div class="text-[11.5px] uppercase tracking-wide text-[var(--app-muted)]">Giờ TSA</div>{{ report.timestampUtc ? (report.timestampUtc | date: 'dd/MM/yyyy HH:mm:ss') : '—' }}</div>
+                    <div><div class="text-[11.5px] uppercase tracking-wide text-[var(--app-muted)]">CA phát hành</div>{{ report.issuer || '—' }}</div>
+                    <div><div class="text-[11.5px] uppercase tracking-wide text-[var(--app-muted)]">Số seri</div><span class="break-all font-mono text-[12px]">{{ report.serialNumber || '—' }}</span></div>
+                    <div><div class="text-[11.5px] uppercase tracking-wide text-[var(--app-muted)]">Khóa</div>{{ report.keyBits ? report.keyBits + ' bit' : '—' }}</div>
+                </div>
+
+                <div class="border-t border-[var(--app-line)] px-5 py-3">
+                    @for (condition of report.conditions; track condition.code) {
+                        <div class="flex items-start gap-3 py-2 text-[13px]">
+                            <i class="pi mt-0.5 text-lg" [ngClass]="[conditionTone(condition.status).icon, conditionTone(condition.status).cls]"></i>
+                            <div>
+                                <b>{{ conditionNames[condition.code] }}</b>
+                                <div class="text-[var(--app-muted)]">{{ condition.message }}</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                @for (warning of report.warnings; track warning) {
+                    <div class="flex items-center gap-2 border-t border-[var(--app-line)] bg-[#fff6e5] px-5 py-2.5 text-[13px] text-[var(--app-amber)]"><i class="pi pi-exclamation-triangle"></i>{{ warning }}</div>
+                }
+            </div>
+        }
+    </div>
+}

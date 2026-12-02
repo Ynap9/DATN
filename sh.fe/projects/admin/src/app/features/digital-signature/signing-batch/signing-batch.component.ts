@@ -1,0 +1,485 @@
+import { Component, DestroyRef, inject, OnDestroy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { MenuItem } from 'primeng/api';
+import { firstValueFrom } from 'rxjs';
+import { IPluginCertificate } from '@/models/plugin.model';
+import { ISkippedSigningFile, IViewSigningBatch, IViewSigningBatchFile } from '@/models/signing-batch.model';
+import { IViewTemplate } from '@/models/template.model';
+import { PluginAgentService } from '@/services/plugin-agent.service';
+import { SigningBatchService } from '@/services/signing-batch.service';
+import { TemplateService } from '@/services/template.service';
+import { BaseComponent } from '@/shared/base/base.component';
+import { PageHeader } from '@/shared/components/page-header/page-header.component';
+import { StatusBadge } from '@/shared/components/status-badge/status-badge.component';
+import {
+    getSigningBatchStatusBadge,
+    PADES_LEVEL_B_T,
+    PADES_LEVEL_HINT,
+    SIGNING_BATCH_STATUS,
+    SIGNING_FILE_STATUS,
+    SIGNING_UPLOAD_CHUNK_SIZE,
+    TEMPLATE_KIND,
+    TEMPLATE_URL,
+} from '@/shared/constants/digital-signature.constants';
+import { SharedImports } from '@/shared/import.shared';
+import { PluginSetupDialogComponent } from '../plugin/plugin-setup-dialog.component';
+import { PLUGIN_STATE, PluginStateService } from '../plugin/plugin-state.service';
+import { SigningEvidenceComponent } from './signing-evidence.component';
+import { SigningRunService } from './signing-run.service';
+
+const FILE_REFRESH_INTERVAL_MS = 3000;
+const FILES_PAGE_SIZE = 20;
+// Số file đã ký tối thiểu trước khi tin vào tốc độ đo được
+const MIN_SIGNED_FOR_SPEED = 3;
+
+// Tên cơ quan của chứng thư theo luật của máy chủ: OU đầu tiên theo thứ tự DER (cấp cao nhất), không có thì O.
+// Subject của .NET in ngược thứ tự DER nên OU cấp cao nhất là OU cuối chuỗi
+export function organizationOf(subject: string): string | null {
+    const values = Array.from(subject.matchAll(/(?:^|,\s*)(CN|OU|O)=((?:[^,\\]|\\.)*)/g)).map((match) => ({ key: match[1], value: match[2].replace(/\\(.)/g, '$1') }));
+    const units = values.filter((item) => item.key === 'OU');
+    return units.length > 0 ? units[units.length - 1].value : (values.find((item) => item.key === 'O')?.value ?? null);
+}
+
+type FileFilter = 'all' | 'done' | 'pending' | 'failed';
+
+@Component({
+    selector: 'app-signing-batch',
+    imports: [SharedImports, PageHeader, StatusBadge, RouterLink],
+    templateUrl: './signing-batch.component.html',
+})
+export class SigningBatchComponent extends BaseComponent implements OnDestroy {
+    private readonly _templateService = inject(TemplateService);
+    private readonly _batchService = inject(SigningBatchService);
+    private readonly _agent = inject(PluginAgentService);
+    private readonly _destroyRef = inject(DestroyRef);
+
+    readonly pluginState = inject(PluginStateService);
+    readonly run = inject(SigningRunService);
+    readonly pluginReady = PLUGIN_STATE.READY;
+    readonly templateUrl = TEMPLATE_URL;
+    readonly archiveKind = TEMPLATE_KIND.ARCHIVE;
+    readonly fileStatus = SIGNING_FILE_STATUS;
+    readonly batchStatus = SIGNING_BATCH_STATUS;
+    readonly padesHint = PADES_LEVEL_HINT;
+    readonly pageSize = FILES_PAGE_SIZE;
+    readonly breadcrumbs: MenuItem[] = [{ label: 'Ký số' }, { label: 'Lô ký' }];
+    readonly steps = [
+        { title: 'Mẫu chữ ký', hint: 'Chọn kiểu ký' },
+        { title: 'File cần ký', hint: 'Tải PDF lên' },
+        { title: 'Chứng thư', hint: 'Chọn token và xác nhận' },
+        { title: 'Ký', hint: 'Theo dõi tiến độ' },
+    ];
+
+    templates: IViewTemplate[] = [];
+    templateId: number | null = null;
+    signedFolderName = '';
+    creating = false;
+
+    batch: IViewSigningBatch | null = null;
+    // Bước đang xem khi lô còn mới: 2 = tải file, 3 = chứng thư
+    stage: 2 | 3 = 2;
+    // Lô tạm dừng đang chọn lại chứng thư để ký tiếp
+    resuming = false;
+    files: IViewSigningBatchFile[] = [];
+    skipped: ISkippedSigningFile[] = [];
+    // null = không tải; có số = đang tải lượt thứ i trên n
+    uploadStep: { current: number; total: number; percent: number } | null = null;
+    isDragging = false;
+    filter: FileFilter = 'all';
+    page = 1;
+
+    certificates: IPluginCertificate[] = [];
+    certificatesLoading = false;
+    certificatesError: string | null = null;
+    thumbprint: string | null = null;
+    isOwnerConfirmed = false;
+
+    private _filesTimer: ReturnType<typeof setInterval> | null = null;
+
+    get current() {
+        return this.run.batch ?? this.batch;
+    }
+
+    get selectedTemplate() {
+        return this.templates.find((template) => template.id === this.templateId) ?? null;
+    }
+
+    get batchTemplate() {
+        return this.templates.find((template) => template.id === this.batch?.templateId) ?? null;
+    }
+
+    get selectedCertificate() {
+        return this.certificates.find((certificate) => certificate.thumbprint === this.thumbprint) ?? null;
+    }
+
+    get isArchive() {
+        return this.batchTemplate?.kind === TEMPLATE_KIND.ARCHIVE;
+    }
+
+    get certificateOrganization() {
+        return this.selectedCertificate ? organizationOf(this.selectedCertificate.subject) : null;
+    }
+
+    // Tên in trên chữ ký: mẫu TT05 in tên cơ quan nếu chứng thư có, còn lại in tên người ký
+    get previewName() {
+        const certificate = this.selectedCertificate;
+        if (!certificate) return 'Tên người ký';
+        return (this.isArchive ? this.certificateOrganization : null) ?? certificate.commonName;
+    }
+
+    get signableFiles() {
+        return this.files.filter((file) => file.status === SIGNING_FILE_STATUS.PENDING || file.status === SIGNING_FILE_STATUS.FAILED);
+    }
+
+    get isNew() {
+        return this.batch?.status === SIGNING_BATCH_STATUS.NEW && !this.run.running;
+    }
+
+    // 1 chưa có lô, 2 tải file, 3 chứng thư, 4 ký, 5 xong
+    get currentStep() {
+        if (!this.batch) return 1;
+        if (this.resuming) return 3;
+        if (this.isNew) return this.stage;
+        return this.batch.status === SIGNING_BATCH_STATUS.DONE ? 5 : 4;
+    }
+
+    // Lô dừng giữa chừng (tạm dừng, lỗi) được ký tiếp bằng cách mở phiên mới
+    get canResume() {
+        return !!this.batch && !this.run.running && [SIGNING_BATCH_STATUS.PAUSED, SIGNING_BATCH_STATUS.FAILED].includes(this.batch.status as 5 | 4);
+    }
+
+    get canStart() {
+        return this.pluginState.state === PLUGIN_STATE.READY && !!this.selectedCertificate?.allowsSigning && this.isOwnerConfirmed && this.signableFiles.length > 0;
+    }
+
+    get progressPercent() {
+        const batch = this.current;
+        return batch && batch.totalFiles > 0 ? Math.round(((batch.signedFiles + batch.failedFiles) / batch.totalFiles) * 100) : 0;
+    }
+
+    get pendingCount() {
+        return this.files.filter((file) => file.status === SIGNING_FILE_STATUS.PENDING || file.status === SIGNING_FILE_STATUS.SIGNING).length;
+    }
+
+    // Tốc độ đo từ lần chạy hiện tại; chưa đủ file thì không đoán
+    get filesPerMinute() {
+        const batch = this.current;
+        const minutes = (Date.now() - this.run.startedAtMs) / 60000;
+        const signed = batch ? batch.signedFiles - this.run.baseSigned : 0;
+        return this.run.phase === 'running' && signed >= MIN_SIGNED_FOR_SPEED && minutes > 0 ? signed / minutes : null;
+    }
+
+    get remainingMinutes() {
+        const speed = this.filesPerMinute;
+        return speed ? Math.max(1, Math.ceil(this.pendingCount / speed)) : null;
+    }
+
+    get batchBadge() {
+        return getSigningBatchStatusBadge(this.current?.status ?? SIGNING_BATCH_STATUS.NEW);
+    }
+
+    get filteredFiles() {
+        return this.files.filter((file) => {
+            switch (this.filter) {
+                case 'done':
+                    return file.status === SIGNING_FILE_STATUS.DONE;
+                case 'pending':
+                    return file.status === SIGNING_FILE_STATUS.PENDING || file.status === SIGNING_FILE_STATUS.SIGNING;
+                case 'failed':
+                    return file.status === SIGNING_FILE_STATUS.FAILED;
+                default:
+                    return true;
+            }
+        });
+    }
+
+    get pagedFiles() {
+        return this.filteredFiles.slice((this.page - 1) * this.pageSize, this.page * this.pageSize);
+    }
+
+    get pageCount() {
+        return Math.max(1, Math.ceil(this.filteredFiles.length / this.pageSize));
+    }
+
+    get counts() {
+        const done = this.files.filter((file) => file.status === SIGNING_FILE_STATUS.DONE);
+        return {
+            all: this.files.length,
+            done: done.length,
+            pending: this.pendingCount,
+            failed: this.files.filter((file) => file.status === SIGNING_FILE_STATUS.FAILED).length,
+            longTerm: done.filter((file) => file.padesLevel && file.padesLevel !== PADES_LEVEL_B_T).length,
+            timestampOnly: done.filter((file) => file.padesLevel === PADES_LEVEL_B_T).length,
+        };
+    }
+
+    override ngOnInit() {
+        this._templateService
+            .findPaging({ pageNumber: this.START_PAGE_NUMBER, pageSize: -1, keyword: '' })
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (this.isResponseSucceed(res)) {
+                    this.templates = res.data.items;
+                    this.templateId ??= this.templates[0]?.id ?? null;
+                }
+            });
+
+        // Vòng ký có thể đang chạy từ lần vào trước (service gốc): lấy lại lô đó thay vì hỏi máy chủ
+        if (this.run.batch) {
+            this.openBatch(this.run.batch);
+        } else {
+            this._batchService
+                .findRunning()
+                .pipe(takeUntilDestroyed(this._destroyRef))
+                .subscribe((res) => res.data && this.openBatch(res.data));
+        }
+        this.pluginState.check().then((state) => this.promptPluginOnce(state));
+        this._filesTimer = setInterval(() => this.batch && this.shouldRefreshFiles() && this.loadFiles(), FILE_REFRESH_INTERVAL_MS);
+    }
+
+    ngOnDestroy() {
+        if (this._filesTimer) {
+            clearInterval(this._filesTimer);
+        }
+    }
+
+    createBatch() {
+        if (!this.templateId) {
+            this.messageWarning('Chọn mẫu chữ ký trước.');
+            return;
+        }
+        this.creating = true;
+        this._batchService
+            .create({ templateId: this.templateId, signedFolderName: this.signedFolderName.trim() || null })
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                this.creating = false;
+                if (this.isResponseSucceed(res)) {
+                    this.stage = 2;
+                    this.openBatch(res.data);
+                }
+            });
+    }
+
+    // Popup cài plugin: bấm chip trạng thái / nút Cài plugin; đóng với true thì đọc lại chứng thư
+    openPluginSetup() {
+        this._dialogService
+            .open(PluginSetupDialogComponent, { header: 'Cài plugin ký số', width: '34rem', modal: true, closable: true, dismissableMask: true })
+            ?.onClose.subscribe((ready: boolean) => ready && this.loadCertificates());
+    }
+
+    goStage(stage: 2 | 3) {
+        this.stage = stage;
+        if (stage === 3) {
+            this.pluginState.check();
+            this.loadCertificates();
+        }
+    }
+
+    onFilesSelected(event: Event) {
+        const input = event.target as HTMLInputElement;
+        const files = Array.from(input.files ?? []);
+        input.value = '';
+        this.upload(files);
+    }
+
+    onDrop(event: DragEvent) {
+        event.preventDefault();
+        this.isDragging = false;
+        this.upload(Array.from(event.dataTransfer?.files ?? []));
+    }
+
+    // Gửi tuần tự từng lượt ≤ 200 file: hai lượt song song sẽ lấy trùng số thứ tự; file bị bỏ hiện kèm lý do
+    async upload(files: File[]) {
+        if (!this.batch || !this.isNew || files.length === 0) return;
+        const chunks: File[][] = [];
+        for (let i = 0; i < files.length; i += SIGNING_UPLOAD_CHUNK_SIZE) {
+            chunks.push(files.slice(i, i + SIGNING_UPLOAD_CHUNK_SIZE));
+        }
+        this.skipped = [];
+
+        for (let index = 0; index < chunks.length; index++) {
+            this.uploadStep = { current: index + 1, total: chunks.length, percent: Math.round((index / chunks.length) * 100) };
+            try {
+                const res = await firstValueFrom(this._batchService.addFiles(this.batch.id, chunks[index]));
+                if (res.status !== 1) {
+                    this.messageError(res.message);
+                    break;
+                }
+                this.batch = res.data;
+                this.skipped = [...this.skipped, ...res.data.skippedFiles];
+            } catch {
+                this.messageError(`Tải lên lỗi ở lượt ${index + 1}/${chunks.length}. Các lượt trước đã nhận, chọn lại file còn thiếu.`);
+                break;
+            }
+        }
+        this.uploadStep = null;
+        this.loadFiles();
+        if (this.skipped.length > 0) {
+            this.messageWarning(`${this.skipped.length} file không được nhận, xem lý do bên dưới.`);
+        }
+    }
+
+    removeFile(file: IViewSigningBatchFile) {
+        if (!this.batch) return;
+        this._batchService
+            .removeFile(this.batch.id, file.id)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (this.isResponseSucceed(res)) {
+                    this.batch = res.data;
+                    this.loadFiles();
+                }
+            });
+    }
+
+    async loadCertificates() {
+        this.certificatesLoading = true;
+        this.certificatesError = null;
+        try {
+            const res = await firstValueFrom(this._agent.getCertificates());
+            this.certificates = res.status === 1 ? res.data.certificates : [];
+            this.certificatesError = res.status === 1 ? null : res.message;
+            if (!this.certificates.some((certificate) => certificate.thumbprint === this.thumbprint)) {
+                this.thumbprint = this.certificates.find((certificate) => certificate.allowsSigning)?.thumbprint ?? null;
+            }
+        } catch {
+            this.certificates = [];
+            this.certificatesError = 'Không đọc được danh sách chứng thư. Kiểm tra plugin ký số đang chạy.';
+        }
+        this.certificatesLoading = false;
+    }
+
+    selectCertificate(certificate: IPluginCertificate) {
+        if (certificate.allowsSigning) {
+            this.thumbprint = certificate.thumbprint;
+        }
+    }
+
+    async start() {
+        const batch = this.batch;
+        const certificate = this.selectedCertificate;
+        if (!batch || !certificate || !this.canStart) return;
+        this.resuming = false;
+        await this.run.run(batch, certificate, this.signableFiles.length, this.isOwnerConfirmed);
+        this.afterRun();
+    }
+
+    // Ký tiếp: chọn lại chứng thư rồi mở phiên mới ở bước 3
+    resume() {
+        this.resuming = true;
+        this.goStage(3);
+    }
+
+    pause() {
+        if (!this.batch) return;
+        this.run.pause(this.batch.id).then(() => this.afterRun());
+    }
+
+    cancel() {
+        if (!this.batch) return;
+        this.confirmDelete({ header: 'Huỷ lô ký', message: 'Huỷ lô này? File đã ký được giữ, file chưa ký sẽ không ký nữa.' }, () => {
+            this.run.stop();
+            this._batchService
+                .cancel(this.batch!.id)
+                .pipe(takeUntilDestroyed(this._destroyRef))
+                .subscribe((res) => {
+                    if (this.isResponseSucceed(res, true, 'Đã huỷ lô ký')) {
+                        this.batch = res.data;
+                        this.afterRun();
+                    }
+                });
+        });
+    }
+
+    newBatch() {
+        this.run.attach(null);
+        this.batch = null;
+        this.files = [];
+        this.skipped = [];
+        this.thumbprint = null;
+        this.isOwnerConfirmed = false;
+        this.signedFolderName = '';
+        this.filter = 'all';
+        this.page = 1;
+        this.stage = 2;
+        this.resuming = false;
+    }
+
+    setFilter(filter: FileFilter) {
+        this.filter = filter;
+        this.page = 1;
+    }
+
+    downloadSigned(file: IViewSigningBatchFile) {
+        if (!this.batch) return;
+        this._batchService
+            .getSignedFileUrl(this.batch.id, file.id)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (this.isResponseSucceed(res)) {
+                    window.open(res.data, '_blank');
+                }
+            });
+    }
+
+    // Hộp bằng chứng dạng ngăn kéo bên phải
+    openEvidence(file: IViewSigningBatchFile) {
+        this._dialogService.open(SigningEvidenceComponent, {
+            header: 'Bằng chứng ký số',
+            position: 'right',
+            width: '30rem',
+            height: '100%',
+            modal: true,
+            closable: true,
+            dismissableMask: true,
+            data: { file, batch: this.current, onDownload: () => this.downloadSigned(file) },
+        });
+    }
+
+    isLowLevel(file: IViewSigningBatchFile) {
+        return file.status === SIGNING_FILE_STATUS.DONE && file.padesLevel === PADES_LEVEL_B_T;
+    }
+
+    // Vào màn mà plugin chưa sẵn sàng thì nhắc một lần, không bật lại mỗi lần đổi bước
+    private promptPluginOnce(state: string) {
+        if (state !== PLUGIN_STATE.READY && state !== PLUGIN_STATE.CHECKING && !this.pluginState.hasPrompted) {
+            this.pluginState.hasPrompted = true;
+            this.openPluginSetup();
+        }
+    }
+
+    private openBatch(batch: IViewSigningBatch) {
+        this.batch = batch;
+        this.run.attach(this.run.running ? this.run.batch : batch);
+        this.loadFiles();
+        this.loadCertificates();
+    }
+
+    private loadFiles() {
+        if (!this.batch) return;
+        this._batchService
+            .getFiles(this.batch.id)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (res.status === 1) {
+                    this.files = res.data;
+                }
+            });
+    }
+
+    // Bảng file chỉ tự làm mới khi lô đang ký, tránh gọi thừa khi đứng yên
+    private shouldRefreshFiles() {
+        return this.run.running || this.batch?.status === SIGNING_BATCH_STATUS.SIGNING;
+    }
+
+    private async afterRun() {
+        if (!this.batch) return;
+        const res = await firstValueFrom(this._batchService.getProgress(this.batch.id));
+        if (res.status === 1) {
+            this.batch = { ...this.batch, ...res.data };
+        }
+        this.loadFiles();
+    }
+}

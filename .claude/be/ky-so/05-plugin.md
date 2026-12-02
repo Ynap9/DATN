@@ -35,7 +35,7 @@ Máy chủ **không bao giờ có khoá bí mật**, nên cũng không thể t�
    - macOS: plugin phải tự gửi `VERIFY` nên PIN có đi qua tiến trình. PIN được bọc `Zeroizing` (xoá khỏi RAM sau
      khi dùng). Plugin cũng tự từ chối thử PIN khi thẻ còn dưới 2 lần thử, để người dùng không tự khoá thẻ.
 
-Kết luận: **khoá không thể bị lấy ra**, kể cả khi máy chủ hoặc máy người ký bị chiếm. Rủi ro thật nằm ở chỗ khác:
+Kết luận: **khoá không thể bị lấy ra**, kể cả khi máy chủ hoặc máy người ký bị chiếm. Từ plugin 3.1.0 (02/12) có thêm bốn lớp trước khi chip ký: lọc `Host`, hộp đồng ý hiện origin và số file, mã phiên `X-Phien-Ky` kèm số lượt = `soFile`, và chỉ ký DER SET OF thuộc tính CMS có `signingCertificateV2` đúng chứng thư phiên. Rủi ro thật nằm ở chỗ khác:
 khoá có thể **bị mượn để ký** trong lúc phiên đang mở. Nghĩa là có người nhờ chip ký một giá trị băm mà người dùng
 không biết. Tài liệu `Window/docs/bao-mat-agent-ky-so.md` của bạn đã gọi đúng tên rủi ro này ("signing oracle",
 T1–T3). Bảng dưới bổ sung những gì tài liệu đó chưa có.
@@ -58,7 +58,7 @@ Phần làm tốt, giữ khi sửa:
 - ký thử để bật hộp PIN ngay lúc mở phiên;
 - giữ handle một phiên (không cache PIN);
 - tự đóng phiên khi rút token hoặc để rảnh 15 phút;
-- từ chối khoá phần mềm ở `kiem-tra-token` (`mo-phien` chưa chặn, sửa ở PL-05, [07](07-ra-soat-truoc-thi-cong.md) R6);
+- từ chối khoá không phải RSA hoặc khoá phần mềm ngay ở `mo-phien` (từ plugin 3.1.0);
 - chỉ chạy một bản;
 - cài theo người dùng, không cần quyền quản trị.
 

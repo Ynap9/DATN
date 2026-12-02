@@ -54,7 +54,8 @@ namespace sh.be.applications.Base
                     ? ProjectConfigConst.MASKED_VALUE : s.Value));
             CreateMap<QaSamplingConfig, ViewQaSamplingConfigDto>()
                 .ForMember(d => d.IsDefault, o => o.MapFrom(s => s.Id == 0));
-            CreateMap<Template, GetListTemplateDto>();
+            CreateMap<Template, GetListTemplateDto>()
+                .ForMember(d => d.CreatedByName, o => o.Ignore());
             CreateMap<Template, FindTemplateByIdDto>()
                 .ForMember(d => d.Positions, o => o.Ignore());
             CreateMap<TemplatePosition, TemplatePositionDto>();

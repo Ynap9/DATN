@@ -2,7 +2,7 @@
 
 > **Phần 1/4** · trước: [ky-so-thi-cong-0-nen.plan.md](ky-so-thi-cong-0-nen.plan.md) · mục lục: [ky-so-thi-cong.plan.md](ky-so-thi-cong.plan.md)
 >
-> Trạng thái: **sửa lại 02/12 sau rà soát, đã duyệt 02/12; bước 1–4 và 8 (KY-01, KY-03, KY-08, KY-02, SV-01) đã thi công 02/12 (KS-01), bước 5–7 chưa làm** (bản 28/11 đã duyệt, chưa code). Lỗi gốc: [../ky-so/03-review-loi.md](../ky-so/03-review-loi.md)
+> Trạng thái: **sửa lại 02/12 sau rà soát, đã duyệt 02/12; bước 1–4 và 8 (KY-01, KY-03, KY-08, KY-02, SV-01) đã thi công 02/12 (KS-01), bước 5–7 (KY-04, KY-05, KY-07) đã thi công 02/12 (đợt B)** (bản 28/11 đã duyệt, chưa code). Lỗi gốc: [../ky-so/03-review-loi.md](../ky-so/03-review-loi.md)
 > (P1–P4, K2, K4, K6) và [../ky-so/07-ra-soat-truoc-thi-cong.md](../ky-so/07-ra-soat-truoc-thi-cong.md) (R4, R5, R8, R12, R14, R16, R17). Căn cứ pháp lý đã đối chiếu: [../ky-so/01-phap-ly-va-chuan.md](../ky-so/01-phap-ly-va-chuan.md).
 
 ## Input
@@ -26,15 +26,15 @@
    `Trust:AllowedPolicies` (mặc định `2.16.704.1.1.1.1.1`), sai → `642`; vì chưa có CP / CPS nên bước này **chạy ở chế độ cảnh báo** (ghi nhật ký, không chặn) cho tới khi KS-07 thử đủ chứng thư cá nhân và cơ quan, rồi mới bật chặn bằng cấu hình `Trust:EnforcePolicies`. Khoá RSA dưới 3072 bit chỉ **cảnh báo** (QCVN 16 mục 2.3), không chặn.
    `revoked` → `636`; không gọi được / `unknown` → `637`. Không có chế độ bỏ qua. OCSP ở bước này chỉ là cổng chặn; bản nhúng DSS lấy lại ở bước 5.
 5. **KY-04 nối bản DSS ⇒ PAdES-B-LT** (10 giờ). Sau `Complete`, `PdfPreparer.AppendDss` nối 1 bản `/DSS << /Certs /OCSPs /CRLs >>` (không `/VRI`).
-   **OCSP nhúng lấy sau token TSA của file**: runner giữ một bản OCSP đệm theo lô (nonce, lấy thật); file `Finish` xong TSA thì dùng bản đệm nếu
-   thời điểm **tải về** (đồng hồ máy chủ) sau giờ TSA của file đó, không thì lấy bản mới; mọi file hoàn tất cùng lúc dùng chung, nên số lần gọi OCSP của
+   **OCSP nhúng lấy sau token TSA của file**: `SigningEvidenceExternal` đệm OCSP theo chứng thư (nonce, lấy thật), dùng chung mọi lô; file `Finish` xong TSA thì dùng bản đệm nếu
+   nó được **yêu cầu** sau lúc file nhận token (đồng hồ máy chủ so với đồng hồ máy chủ, không so `genTime` TSA để khỏi phụ thuộc lệch đồng hồ), không thì hỏi lại; các file hoàn tất cùng lúc chờ chung một lần hỏi, nên số lần gọi OCSP của
    lô nhỏ so với số file. Nội dung DSS theo QCVN 16 mục 2.1.2 (ba tầng): chuỗi người ký + OCSP người ký; CA trung gian + OCSP của nó (đã kiểm: trả lời được) **và CRL của Root** `rootcag2.crl` (đã kiểm: tải được, 879 byte, host `ca.gov.vn` trong danh sách cho phép);
    chuỗi + OCSP của chứng thư TSA. CRL của CA phục vụ (`cpcag2.crl`) không dùng vì trả 404. Revocation cho chính Root: chưa có nguồn công bố; không hỏi được Ban Cơ yếu nên chỉ nhúng CRL Root đã tải được và ghi giới hạn này vào tài liệu 10 và báo cáo. Lấy OCSP lỗi sau khi đã ký → file vẫn `DONE` mức B-T kèm cờ `PadesLevel = B-T` và cảnh báo, ký tiếp không tự sửa (xem Điểm cần chú ý).
-6. **KY-05 hai kiểu mẫu** (7 giờ, Q5, R12). `Template.Kind` int (1 = Tài liệu lưu trữ TT05, 2 = Văn bản thường, mặc định 2). Kiểu 1 khoá ở domain: chỉ khối chữ ký số, chữ
-   đen `#000000`, Times New Roman 10, chữ thường, trang 1 góc trên phải; không ảnh dấu / chữ ký tay (gửi lên → `638`). Dòng hiển thị: **tên cơ quan nếu có, không thì tên
+6. **KY-05 hai kiểu mẫu** (7 giờ, Q5, R12). `Template.Kind` int (1 = Tài liệu lưu trữ TT05, 2 = Văn bản thường, mặc định 2). Kiểu 1 khoá ở domain khối chữ ký số: chữ
+   đen `#000000`, Times New Roman 10, chữ thường, trang 1 góc trên phải. **Đã chốt 02/12 khi thi công: vẫn cho thêm ảnh dấu và chữ ký tay như soHoaSaoMai, không chặn** (bỏ mã `638` cũ; `638` nay là kiểu mẫu ngoài 1, 2). Dòng hiển thị: **tên cơ quan nếu có, không thì tên
    người** (cơ quan = `OU` đầu tiên, rồi `O`, rồi `CN`) + thời gian ISO 8601 `yyyy-MM-ddTHH:mm:ss+07:00` (bỏ phần lẻ giây của `APPEARANCE_TIME_FORMAT`).
    `PdfPreparer`: tính vị trí theo `/Rotate` và `CropBox` để "góc trên bên phải" đúng theo mắt người; bỏ `Math.Clamp` số trang: mẫu đặt ở trang X mà file có Y trang →
-   file `FAILED` "Mẫu đặt ở trang X, file có Y trang" (K6).
+   file `FAILED` "Mẫu đặt ở trang X, file có Y trang" (K6, mã `643`).
 7. **KY-07 giữ PDF/A-2b** (2 giờ). Font nhúng (Times New Roman từ Phần 0), annotation `/F 4`, không làm mất `OutputIntent` / XMP; đo veraPDF ở KS-07.
 8. **SV-01 một phiên một lúc** (2 giờ, R8). `OpenSession` từ chối nếu người dùng đã có lô khác `SIGNING` / `PAUSED` còn phiên sống: mã `640`
    "Đang ký lô khác, ký xong hoặc đóng phiên rồi mở lô này". Lý do: plugin chỉ giữ một phiên cho cả máy.

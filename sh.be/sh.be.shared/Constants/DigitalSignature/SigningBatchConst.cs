@@ -14,6 +14,7 @@ namespace sh.be.shared.Constants.DigitalSignature
         public static readonly IReadOnlyList<int> SESSION_OPENABLE_STATUSES = [NEW, PAUSED, FAILED];
         public static readonly IReadOnlyList<int> SESSION_CAPABLE_STATUSES = [NEW, SIGNING, PAUSED, FAILED];
         public static readonly IReadOnlyList<int> FINISHED_STATUSES = [DONE, CANCELLED];
+        public static readonly IReadOnlyList<int> DELETABLE_STATUSES = [NEW, DONE, CANCELLED, FAILED];
 
         public const int MAX_FILES_PER_UPLOAD = 200;
         public const long MAX_UPLOAD_BYTES = 512L * 1024 * 1024;
@@ -28,6 +29,14 @@ namespace sh.be.shared.Constants.DigitalSignature
         public const string SOURCE_FOLDER = "source";
         public const string SIGNED_FOLDER = "signed";
         public const int SIGNED_URL_MINUTES = 15;
+        public const int ABANDONED_DAYS = 7;
+        public const string CLEANUP_RECURRING_JOB_ID = "signing-batch-cleanup";
+        public const string ZIP_JOB_TYPE = "signing-batch-zip";
+        public const string ZIP_FOLDER = "zip";
+        public const string ZIP_EXTENSION = ".zip";
+        public const string ZIP_CONTENT_TYPE = "application/zip";
+        public const int ZIP_URL_MINUTES = 15;
+        public const string ZIP_FAILED_MESSAGE = "Không nén được các file đã ký, vui lòng thử lại";
 
         public const int MAX_RUNNING_BATCHES = 3;
         public const int PREPARE_WORKERS = 4;

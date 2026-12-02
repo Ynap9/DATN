@@ -15,9 +15,12 @@ namespace sh.be.domain.Module.DigitalSignature.Repositories
         Task<List<SigningBatchFile>> GetFailedFilesAsync(int signingBatchId);
         Task<int> CountPendingFilesAsync(int signingBatchId);
         Task<List<SigningBatchFile>> ClaimFilesAsync(int signingBatchId, int take, string? modifiedBy, DateTime modifiedDate);
-        Task MarkFileSignedAsync(SigningBatchFile file, string signedObjectKey, DateTime signedAt, DateTime? timestampedAt, string? modifiedBy, DateTime modifiedDate);
+        Task MarkFileSignedAsync(SigningBatchFile file, string signedObjectKey, string signedSha256, string padesLevel, DateTime? ocspProducedAt, DateTime signedAt, DateTime? timestampedAt, string? modifiedBy, DateTime modifiedDate);
         Task MarkFileFailedAsync(SigningBatchFile file, string errorMessage, string? modifiedBy, DateTime modifiedDate);
         Task ReturnSigningFilesAsync(int signingBatchId, string? modifiedBy, DateTime modifiedDate);
+        Task<List<SigningBatchFile>> GetSignedFilesAsync(int signingBatchId);
+        Task<List<SigningBatch>> GetAbandonedNewBatchesAsync(DateTime modifiedBefore);
+        Task DeleteFilesAsync(int signingBatchId, string? deletedBy, DateTime deletedDate);
         Task PauseInterruptedAsync(string stopReason, DateTime modifiedDate);
     }
 }

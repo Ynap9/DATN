@@ -32,7 +32,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
         }
 
         public PdfAppearance BuildText(string firstLine, string secondLine, string? color, string fontFamily, double fontSize,
-            int firstObjectNumber, double width, double height)
+            int firstObjectNumber, double width, double height, int rotation = 0)
         {
             var textColor = HexColorReader.Read(color);
             var tempPdf = Draw(width, height, (gfx, box) =>
@@ -46,7 +46,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
                 gfx.DrawString(firstLine, font, brush, new XRect(padding, padding, box.Width - padding * 2, lineHeight), XStringFormats.TopLeft);
                 gfx.DrawString(secondLine, font, brush, new XRect(padding, padding + lineHeight, box.Width - padding * 2, lineHeight), XStringFormats.TopLeft);
             });
-            return Transplant(tempPdf, firstObjectNumber, width, height);
+            return Transplant(tempPdf, firstObjectNumber, width, height, rotation);
         }
 
         public PdfAppearance BuildEmpty(int firstObjectNumber, double width, double height)
@@ -67,9 +67,9 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             });
         }
 
-        public PdfAppearance BuildImage(byte[] drawnImagePdf, int intensity, string? color, int firstObjectNumber, double width, double height)
+        public PdfAppearance BuildImage(byte[] drawnImagePdf, int intensity, string? color, int firstObjectNumber, double width, double height, int rotation = 0)
         {
-            var appearance = Transplant(drawnImagePdf, firstObjectNumber, width, height);
+            var appearance = Transplant(drawnImagePdf, firstObjectNumber, width, height, rotation);
             ApplyIntensityAndColor(appearance, intensity, color);
             return appearance;
         }
@@ -120,7 +120,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             }
         }
 
-        private static PdfAppearance Transplant(byte[] tempPdf, int firstObjectNumber, double width, double height)
+        private static PdfAppearance Transplant(byte[] tempPdf, int firstObjectNumber, double width, double height, int rotation = 0)
         {
             var temp = PdfRevisionReader.Load(tempPdf);
             var catalog = PdfRevisionReader.GetObjectBody(temp, temp.RootObjectNumber) ?? String.Empty;
@@ -171,6 +171,10 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             var formDict = new StringBuilder("<</Type /XObject/Subtype /Form/FormType 1/BBox [0 0 ")
                 .Append(PdfObjectWriter.FormatNumber(width)).Append(' ').Append(PdfObjectWriter.FormatNumber(height))
                 .Append("]/Resources ").Append(Renumber(resources, map));
+            if (PdfSigningConst.ROTATION_MATRICES.TryGetValue(rotation, out var matrix))
+            {
+                formDict.Append("/Matrix ").Append(matrix);
+            }
             var filter = Regex.Match(contentDict, @"/Filter\s*(/\w+|\[[^\]]*\])");
             if (filter.Success)
             {

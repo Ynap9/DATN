@@ -67,11 +67,12 @@ Menu.DigitalSignature              Menu ký số
 │   ├── Function.DigitalSignature.Template.Create
 │   ├── Function.DigitalSignature.Template.Update   (gồm ghi cấu hình ký)
 │   └── Function.DigitalSignature.Template.Delete
-└── Menu.DigitalSignature.SigningBatch Menu lô ký số
-    ├── Function.DigitalSignature.SigningBatch.View     (lô đang dở, danh sách file, tiến độ, link bản ký)
-    ├── Function.DigitalSignature.SigningBatch.Create   (tạo lô, tải file lên)
-    ├── Function.DigitalSignature.SigningBatch.Sign     (phiên ký, bắt đầu / tạm dừng / huỷ, đưa thư plugin)
-    └── Function.DigitalSignature.SigningBatch.Delete   (xoá file khỏi lô)
+├── Menu.DigitalSignature.SigningBatch Menu lô ký số
+│   ├── Function.DigitalSignature.SigningBatch.View     (lô đang dở, danh sách file, tiến độ, link bản ký)
+│   ├── Function.DigitalSignature.SigningBatch.Create   (tạo lô, tải file lên)
+│   ├── Function.DigitalSignature.SigningBatch.Sign     (phiên ký, bắt đầu / tạm dừng / huỷ, đưa thư plugin)
+│   └── Function.DigitalSignature.SigningBatch.Delete   (xoá file khỏi lô, xoá lô)
+└── Function.DigitalSignature.Verify   (kiểm chữ ký một PDF, chẩn đoán dịch vụ ký; thẳng dưới Menu.DigitalSignature, chỉ Admin)
 
 Menu.Packaging                     Menu đóng gói
 └── Menu.Packaging.Config          Menu cấu hình metadata đóng gói
@@ -151,9 +152,10 @@ Quy ước đặt key: `Menu.<Module>.<Tên>` cho mục menu, `Function.<Module>
 | `GET api/construction/submission/progress-stats/daily`, `.../progress-stats/users` | `Function.Construction.Submission.ProgressStats` (Admin có qua seeder, Leader gán tay — [17](17-thong-ke-qa.md#tiến-độ-theo-ngày--progress-statsdaily-task-46a)) |
 | `GET api/digital-signature/template/paging`, `GET .../{id}`, `GET .../sample-file` | `Function.DigitalSignature.Template.View` |
 | `POST` / `PUT {id}` + `PUT {id}/config` / `DELETE {id}` `api/digital-signature/template` | `...Template.Create` / `.Update` / `.Delete` |
-| `GET api/digital-signature/signing-batch/running`, `GET .../{id}/files`, `.../{id}/progress`, `.../{id}/files/{fileId}/signed-url` | `Function.DigitalSignature.SigningBatch.View` |
+| `GET api/digital-signature/signing-batch/running`, `.../paging`, `.../{id}`, `.../{id}/files`, `.../{id}/progress`, `.../{id}/files/{fileId}/signed-url`, `POST .../{id}/zip`, `GET .../zip/{jobId}` | `Function.DigitalSignature.SigningBatch.View` |
+| `POST api/digital-signature/verify`, `GET api/digital-signature/diagnostics` | `Function.DigitalSignature.Verify` |
 | `POST` / `DELETE .../{id}/session`, `POST .../{id}/start` / `pause` / `cancel`, `GET .../{id}/requests`, `POST .../{id}/signatures` | `...SigningBatch.Sign` |
-| `POST api/digital-signature/signing-batch`, `POST .../{id}/files` / `DELETE .../{id}/files/{fileId}` | `...SigningBatch.Create` / `.Delete` |
+| `POST api/digital-signature/signing-batch`, `POST .../{id}/files` / `DELETE .../{id}/files/{fileId}` / `DELETE .../{id}` | `...SigningBatch.Create` / `.Delete` / `.Delete` |
 | `GET api/packaging/config/dropdown`, `GET .../paging`, `GET .../excel-template` | `Function.Packaging.Config.View` |
 | `GET api/digital-signature/plugin/version`, `.../setup`, `.../setup/content` | — (chỉ cần đăng nhập) |
 | `api/operation/staff-group`: `GET paging`, `GET candidates`, `GET owners`, `GET` / `PUT` / `DELETE {id}`, `POST`, `POST` / `DELETE {id}/members` | `Function.Operation.StaffGroup.Manage` (Leader còn bị lọc theo chủ nhóm ở service, [19](19-nhom-nhan-vien.md)) |

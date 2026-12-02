@@ -6,6 +6,9 @@ namespace sh.be.applications.Module.DigitalSignature.Dtos.SigningBatch
         public int TemplateId { get; set; }
         public string? SignedFolderName { get; set; }
         public string? CertificateThumbprint { get; set; }
+        public string? CertificateSerialNumber { get; set; }
+        public string? CertificateSubject { get; set; }
+        public string? CertificateIssuer { get; set; }
         public int Status { get; set; }
         public int TotalFiles { get; set; }
         public int SignedFiles { get; set; }

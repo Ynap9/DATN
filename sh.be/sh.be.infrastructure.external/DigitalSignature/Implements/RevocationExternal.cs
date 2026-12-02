@@ -5,6 +5,7 @@ using Org.BouncyCastle.Asn1.Ocsp;
 using Org.BouncyCastle.Asn1.X509;
 using Org.BouncyCastle.Ocsp;
 using Org.BouncyCastle.X509;
+using Org.BouncyCastle.X509.Extension;
 using sh.be.applications.Base.Dtos.DigitalSignature;
 using sh.be.applications.Base.Interfaces.External.DigitalSignature;
 using sh.be.shared.Constants.DigitalSignature;
@@ -31,6 +32,74 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
             _settings = settings;
             _timeProvider = timeProvider;
             _logger = logger;
+        }
+
+        // Tải CRL của CA phát hành chứng thư từ địa chỉ trong chứng thư (chỉ host cho phép), kiểm chữ ký CA và thời hiệu
+        public async Task<CrlResultDto> FetchCrlAsync(X509Certificate2 certificate, X509Certificate2 issuer, CancellationToken cancellationToken)
+        {
+            UserFriendlyException Unavailable(string reason)
+            {
+                _logger.LogWarning($"{nameof(FetchCrlAsync)}, subject={certificate.Subject}, reason={reason}");
+                return new UserFriendlyException(ErrorCodes.DigitalSignatureErrorCertificateStatusUnavailable);
+            }
+
+            var settings = _settings.Value.Revocation;
+            var allowedHosts = settings.AllowedHosts.Count > 0 ? settings.AllowedHosts : RevocationConst.DEFAULT_ALLOWED_HOSTS;
+            var parser = new X509CertificateParser();
+            var subject = parser.ReadCertificate(certificate.RawData);
+            var distributionPoints = subject.GetExtensionValue(X509Extensions.CrlDistributionPoints);
+            var crlUrl = (distributionPoints == null ? [] : CrlDistPoint.GetInstance(X509ExtensionUtilities.FromExtensionValue(distributionPoints)).GetDistributionPoints()
+                    .Select(point => point.DistributionPointName)
+                    .Where(name => name?.PointType == DistributionPointName.FullName)
+                    .SelectMany(name => GeneralNames.GetInstance(name.Name).GetNames())
+                    .Where(name => name.TagNo == GeneralName.UniformResourceIdentifier)
+                    .Select(name => DerIA5String.GetInstance(name.Name).GetString()))
+                .Select(uri => new Uri(uri))
+                .FirstOrDefault(uri => allowedHosts.Contains(uri.Host, StringComparer.OrdinalIgnoreCase))
+                ?? throw Unavailable("không có địa chỉ CRL thuộc host cho phép");
+
+            byte[] crlBytes;
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    using var response = await _httpClientFactory.CreateClient(RevocationConst.HTTP_CLIENT_NAME).GetAsync(crlUrl, cancellationToken);
+                    response.EnsureSuccessStatusCode();
+                    crlBytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+                    break;
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+                {
+                    _logger.LogWarning(ex, $"{nameof(FetchCrlAsync)}, url={crlUrl}, attempt={attempt}");
+                    if (attempt >= RevocationConst.MAX_ATTEMPTS)
+                    {
+                        throw Unavailable("không tải được CRL");
+                    }
+                }
+            }
+            if (crlBytes.Length == 0 || crlBytes.Length > RevocationConst.CRL_MAX_BYTES)
+            {
+                throw Unavailable($"CRL có cỡ {crlBytes.Length} byte, ngoài giới hạn nhúng");
+            }
+
+            try
+            {
+                var crl = new X509CrlParser().ReadCrl(crlBytes);
+                crl.Verify(parser.ReadCertificate(issuer.RawData).GetPublicKey());
+                var now = _timeProvider.GetUtcNow().UtcDateTime;
+                var skew = TimeSpan.FromMinutes(settings.ClockSkewMinutes);
+                var thisUpdate = DateTime.SpecifyKind(crl.ThisUpdate, DateTimeKind.Utc);
+                var nextUpdate = crl.NextUpdate == null ? (DateTime?)null : DateTime.SpecifyKind(crl.NextUpdate.Value, DateTimeKind.Utc);
+                if (thisUpdate > now + skew || nextUpdate == null || nextUpdate < now - skew)
+                {
+                    throw Unavailable($"CRL ngoài thời hiệu, thisUpdate={thisUpdate:O}, nextUpdate={nextUpdate:O}");
+                }
+                return new CrlResultDto { Bytes = crlBytes, ThisUpdateUtc = thisUpdate, NextUpdateUtc = nextUpdate.Value };
+            }
+            catch (Exception ex) when (ex is not UserFriendlyException)
+            {
+                throw Unavailable($"không đọc được CRL: {ex.GetType().Name} {ex.Message}");
+            }
         }
 
         // Hỏi OCSP có nonce tới host cho phép, kiểm chữ ký responder, nonce, thời hiệu rồi trả trạng thái của chứng thư

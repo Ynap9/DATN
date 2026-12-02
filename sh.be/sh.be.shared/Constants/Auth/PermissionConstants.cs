@@ -88,6 +88,8 @@ namespace sh.be.shared.Constants.Auth
         public const string FUNCTION_SIGNING_BATCH_SIGN = "Function.DigitalSignature.SigningBatch.Sign";
         public const string FUNCTION_SIGNING_BATCH_DELETE = "Function.DigitalSignature.SigningBatch.Delete";
 
+        public const string FUNCTION_DIGITAL_SIGNATURE_VERIFY = "Function.DigitalSignature.Verify";
+
         public const string MODULE_PACKAGING = "Packaging";
 
         public const string MENU_PACKAGING = "Menu.Packaging";

@@ -49,3 +49,6 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Worker pdf.js chép từ node_modules bởi scripts/copy-pdf-worker.mjs
+projects/shared/assets/pdf.worker.min.js

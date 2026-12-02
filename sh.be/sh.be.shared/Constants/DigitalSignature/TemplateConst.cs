@@ -18,6 +18,16 @@ namespace sh.be.shared.Constants.DigitalSignature
 
         public static readonly IReadOnlyList<string> DIGITAL_SIGNATURE_FONTS = [DEFAULT_DIGITAL_SIGNATURE_FONT, "Arial", "Verdana", "Georgia", "Courier New"];
 
+        public const int KIND_ARCHIVE = 1;
+        public const int KIND_STANDARD = 2;
+        public static readonly IReadOnlyList<int> KINDS = [KIND_ARCHIVE, KIND_STANDARD];
+
+        public const int ARCHIVE_SIGNATURE_PAGE = 1;
+        public const double ARCHIVE_SIGNATURE_X_RATIO = 0.55;
+        public const double ARCHIVE_SIGNATURE_Y_RATIO = 0.03;
+        public const double ARCHIVE_SIGNATURE_WIDTH_RATIO = 0.4;
+        public const double ARCHIVE_SIGNATURE_HEIGHT_RATIO = 0.06;
+
         public const string COLOR_PATTERN = "^#[0-9A-Fa-f]{6}$";
 
         public const string IMAGE_OBJECT_KEY_PREFIX = "digital-signature/template";

@@ -2,13 +2,13 @@
 
 > **Phần 4/4** · trước: [ky-so-thi-cong-3-kiem-tra.plan.md](ky-so-thi-cong-3-kiem-tra.plan.md) · mục lục: [ky-so-thi-cong.plan.md](ky-so-thi-cong.plan.md)
 >
-> Trạng thái: **sửa lại 02/12, đã duyệt 02/12** (bản 28/11 đã duyệt, chưa code). Chi tiết từng KS ở `Downloads\Cường\M3_KySo_KhoLuuTru_DanhSachTask.txt`; mục dưới chỉ ghi
+> Trạng thái: **sửa lại 02/12, đã duyệt 02/12; bước 1–5 (KS-01…KS-06, NV-03…NV-05) và cột Bằng chứng của bước 6 đã dựng 02/12 (đợt D, chưa chạy với token thật), NV-01 mới có phần tóm tắt, chưa có xem trước PDF; NV-02 (BE + FE), KS-08, KS-09, KS-10, KS-11, KS-15 đã dựng 02/12 (nhóm A của đợt G, chưa gọi thử); KS-12…KS-14, KS-16, bước 7, 8 chưa làm** (bản 28/11 đã duyệt, chưa code). Chi tiết từng KS ở `Downloads\Cường\M3_KySo_KhoLuuTru_DanhSachTask.txt`; mục dưới chỉ ghi
 > **phần đổi** do mô hình mới và nghiệp vụ nghiệm thu ([../nghiep-vu/22-nghiem-thu-du-an.md](../nghiep-vu/22-nghiem-thu-du-an.md)). Giao diện bám màn ký số của soHoaSaoMai.
 
 ## Input
 
 - FE: `DIGITAL_SIGNATURE_ROUTES = []`, chưa có `pluginUrl`, chưa có pdf.js. Quy ước FE: [../../fe/architecture/README.md](../../fe/architecture/README.md).
-- Phần 0–3 xong: plugin 3.1.0 (`maPhien`, `soFile`, mã lỗi), `SV-01` (640), lỗi `636` / `637` / `638` / `641`, bộ kiểm và cột bằng chứng, `verify`. **Không có vé ký**: API `requests` / `signatures` giữ dạng mảng.
+- Phần 0–3 xong: plugin 3.1.0 (`maPhien`, `soFile`, mã lỗi), `SV-01` (640), lỗi `636` / `637` / `641`, `638` (kiểu mẫu không hợp lệ), `643` (mẫu đặt khối ở trang không có trong file), bộ kiểm và cột bằng chứng, `verify`. **Không có vé ký**: API `requests` / `signatures` giữ dạng mảng.
 - Tham khảo vòng ký của soHoaSaoMai (`phien-ky.service.ts`): service gốc `providedIn: 'root'` để vòng ký sống qua điều hướng; `pagehide` đưa lô về tạm dừng.
 
 ## Steps
@@ -17,7 +17,7 @@
 2. **KS-02 PluginService** (5 giờ + 1 giờ NV-03). `openSession(thumbprint, fileCount)` trả `maPhien`, giữ trong service (không localStorage), mọi lời gọi `ky` / `dong-phien` gửi header
    `X-Phien-Ky`. Dò trạng thái timeout ≥ 3 giây. **NV-03** phân biệt: gọi được; không kết nối (`TypeError` sau ≥ 3 giây) → "Chưa cài / chưa chạy plugin"; Chrome chặn quyền mạng cục bộ
    (`navigator.permissions.query({ name: 'loopback-network' })` = `denied`) → hướng dẫn mở lại quyền. Plugin báo phiên bản lỗi thời → nút tải bộ cài. Thử trên Chrome và Edge hiện hành.
-3. **KS-03 + KS-04 mẫu chữ ký** (16 giờ + 1 giờ). Chọn kiểu khi tạo, không đổi sau: **Tài liệu lưu trữ (TT05)** → chỉ còn khối chữ ký số, khoá góc trên phải trang 1, ẩn màu / font / cỡ / ảnh,
+3. **KS-03 + KS-04 mẫu chữ ký** (16 giờ + 1 giờ). Chọn kiểu khi tạo, không đổi sau: **Tài liệu lưu trữ (TT05)** → khối chữ ký số khoá góc trên phải trang 1, ẩn màu / font / cỡ (ảnh dấu và chữ ký tay vẫn cho thêm, chốt 02/12),
    hiện dòng "Theo TT05/2025 Điều 8: hiển thị tên cơ quan nếu chứng thư có, không thì tên người"; **Văn bản thường** giữ đủ như danh sách task.
 4. **KS-05 tạo lô** (5 giờ): như danh sách task. Kết quả `AddFiles` hiện số file bị bỏ **kèm lý do** (trùng tên, không PDF, quá cỡ), không bỏ lặng.
 5. **KS-06 vòng ký** (10 giờ + 3 giờ NV-01 + 1 giờ NV-04 + 1 giờ NV-05).

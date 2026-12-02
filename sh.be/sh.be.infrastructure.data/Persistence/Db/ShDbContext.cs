@@ -263,6 +263,7 @@ namespace sh.be.infrastructure.data.Persistence.Db
                 entity.HasQueryFilter(e => !e.Deleted);
                 entity.Property(e => e.Deleted).HasDefaultValue(0);
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.Property(e => e.Kind).HasDefaultValue(TemplateConst.KIND_STANDARD);
                 entity.Property(e => e.IsShowDigitalSignature).HasDefaultValue(true).HasSentinel(true);
                 entity.Property(e => e.StampIntensity).HasDefaultValue(TemplateConst.DEFAULT_INTENSITY).HasSentinel(-1);
                 entity.Property(e => e.WetSignatureIntensity).HasDefaultValue(TemplateConst.DEFAULT_INTENSITY).HasSentinel(-1);

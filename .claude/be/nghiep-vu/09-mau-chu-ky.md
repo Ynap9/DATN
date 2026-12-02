@@ -13,12 +13,22 @@ Port từ module template của `kssm.be` (2026-10-17); khác kssm ở chỗ có
 | Danh sách (phân trang, `keyword` lọc theo tên, mới tạo trước) | `GET api/digital-signature/template/paging` | `Function.DigitalSignature.Template.View` |
 | Xem chi tiết kèm toạ độ (sắp theo `Kind`) | `GET api/digital-signature/template/{id}` | `Function.DigitalSignature.Template.View` |
 | Tải file PDF mẫu để thử đặt khối | `GET api/digital-signature/template/sample-file` | `Function.DigitalSignature.Template.View` |
-| Tạo (chỉ tên + mô tả), trả chi tiết | `POST api/digital-signature/template` | `Function.DigitalSignature.Template.Create` |
+| Tạo (tên, mô tả, `kind`), trả chi tiết | `POST api/digital-signature/template` | `Function.DigitalSignature.Template.Create` |
 | Đổi tên | `PUT api/digital-signature/template/{id}` | `Function.DigitalSignature.Template.Update` |
 | Ghi cấu hình ký (multipart), trả chi tiết | `PUT api/digital-signature/template/{id}/config` | `Function.DigitalSignature.Template.Update` |
 | Xoá | `DELETE api/digital-signature/template/{id}` | `Function.DigitalSignature.Template.Delete` |
 
 `sample-file` trả thẳng bytes PDF khi thành công (như `excel-template`), lỗi vẫn là `ApiResponse`.
+
+## Kiểu mẫu (`kind`)
+
+| `kind` | Tên | Luật |
+|---|---|---|
+| `1` | Tài liệu lưu trữ (TT05) | Khối chữ ký số khoá: chữ đen `#000000`, Times New Roman cỡ 10, góc trên bên phải trang 1, hiện dòng chữ ký số (không đặt chữ ký số vào ảnh); dòng chữ hiện **tên cơ quan** nếu chứng thư có (`OU` đầu, rồi `O`), không thì tên người ký. Vẫn cho thêm ảnh dấu đỏ và chữ ký tay |
+| `2` | Văn bản thường (mặc định) | Cấu hình tự do như trước; dòng chữ hiện tên người ký |
+
+Chọn lúc tạo, **không đổi sau khi tạo**; `kind` ngoài `1`, `2` → `638`. Kiểu `1`: `PUT {id}/config` bỏ mọi khối chữ ký số trong payload, bỏ màu / font / cỡ / `isShowDigitalSignature` / `isDigitalSignatureInImage` gửi lên và ghi lại đúng khối cố định
+(`Template.UpdateConfig`, `Template.CreateArchiveSignaturePosition`). Dòng thời gian dạng ISO 8601 `yyyy-MM-ddTHH:mm:ss+07:00` ở cả hai kiểu. Mẫu đặt khối ở trang lớn hơn số trang của file ký → file `FAILED` (`643`).
 
 **Tạo trước, cấu hình sau:** object key của ảnh chứa `templateId`, nên phải có `Id` rồi mới lưu được ảnh. Màn hình gọi
 `POST` lấy `id`, rồi `PUT {id}/config`.

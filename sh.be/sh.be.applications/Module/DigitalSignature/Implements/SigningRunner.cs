@@ -17,6 +17,7 @@ using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 using sh.be.shared.Settings;
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
 using System.Threading.Channels;
 
 namespace sh.be.applications.Module.DigitalSignature.Implements
@@ -29,6 +30,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         private readonly ISigningQueueExternal _signingQueueExternal;
         private readonly ICertificateValidatorExternal _certificateValidatorExternal;
         private readonly ISignatureValidatorExternal _signatureValidatorExternal;
+        private readonly ISigningEvidenceExternal _signingEvidenceExternal;
         private readonly IOptions<DigitalSignatureSettings> _digitalSignatureSettings;
         private readonly ILogger<SigningRunner> _logger;
         private readonly TimeProvider _timeProvider;
@@ -39,8 +41,10 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         private readonly SemaphoreSlim _finishSlots = new(SigningBatchConst.FINISH_SLOTS);
 
         public SigningRunner(IServiceScopeFactory serviceScopeFactory, IPdfSignerExternal pdfSignerExternal, ITimestampExternal timestampExternal, ISigningQueueExternal signingQueueExternal,
-            ICertificateValidatorExternal certificateValidatorExternal, ISignatureValidatorExternal signatureValidatorExternal, IOptions<DigitalSignatureSettings> digitalSignatureSettings, ILogger<SigningRunner> logger, TimeProvider timeProvider)
+            ICertificateValidatorExternal certificateValidatorExternal, ISignatureValidatorExternal signatureValidatorExternal, ISigningEvidenceExternal signingEvidenceExternal,
+            IOptions<DigitalSignatureSettings> digitalSignatureSettings, ILogger<SigningRunner> logger, TimeProvider timeProvider)
         {
+            _signingEvidenceExternal = signingEvidenceExternal;
             _certificateValidatorExternal = certificateValidatorExternal;
             _signatureValidatorExternal = signatureValidatorExternal;
             _digitalSignatureSettings = digitalSignatureSettings;
@@ -344,9 +348,11 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             await foreach (var item in reader.ReadAllAsync(token))
             {
                 byte[] timestampToken;
+                DateTime timestampReceivedUtc;
                 try
                 {
                     timestampToken = await RequestTimestampAsync(item.Signature, token);
+                    timestampReceivedUtc = _timeProvider.GetUtcNow().UtcDateTime;
                     running.ResetTimestampFailures();
                 }
                 catch (UserFriendlyException ex) when (ex.ErrorCode == ErrorCodes.DigitalSignatureErrorTimestampFailed)
@@ -365,7 +371,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                     await _finishSlots.WaitAsync(token);
                     try
                     {
-                        await SaveSignedFileAsync(running, context, fileStorageExternal, item, timestampToken);
+                        await SaveSignedFileAsync(running, context, fileStorageExternal, item, timestampToken, timestampReceivedUtc);
                     }
                     finally
                     {
@@ -393,9 +399,23 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             }
         }
 
-        private async Task SaveSignedFileAsync(RunningBatch running, PdfSigningContextDto context, IFileStorageExternal fileStorageExternal, SignedFile item, byte[] timestampToken)
+        private async Task SaveSignedFileAsync(RunningBatch running, PdfSigningContextDto context, IFileStorageExternal fileStorageExternal, SignedFile item, byte[] timestampToken,
+            DateTime timestampReceivedUtc)
         {
             var signedPdf = _pdfSignerExternal.Complete(item.Prepared, item.Signature, timestampToken, context);
+            // Bằng chứng thu hồi lấy sau token TSA; lỗi thì file đã ký giữ mức B-T, không làm hỏng chữ ký đã có dấu thời gian
+            DateTime? ocspProducedAtUtc = null;
+            try
+            {
+                var evidence = await _signingEvidenceExternal.CollectAsync(context.Certificate, timestampToken, timestampReceivedUtc, CancellationToken.None);
+                signedPdf = _pdfSignerExternal.AppendDss(signedPdf, evidence);
+                ocspProducedAtUtc = evidence.SignerOcspProducedAtUtc;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, $"{nameof(SaveSignedFileAsync)}, id={running.Id}, fileId={item.File.Id}, không nhúng được DSS, file giữ mức B-T");
+            }
+
             var report = (await _signatureValidatorExternal.ValidateAsync(signedPdf, false, true, CancellationToken.None)).LastOrDefault();
             if (report == null || report.Conclusion == SignatureValidationConst.CONCLUSION_INVALID)
             {
@@ -412,7 +432,9 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             using (var scope = _serviceScopeFactory.CreateScope())
             {
                 await scope.ServiceProvider.GetRequiredService<ISigningBatchRepository>()
-                    .MarkFileSignedAsync(item.File, signedObjectKey, item.Prepared.SignedAt, timestampedAt, running.CreatedBy, GetVietnamTime());
+                    .MarkFileSignedAsync(item.File, signedObjectKey, Convert.ToHexString(SHA256.HashData(signedPdf)), report.PadesLevel,
+                        ocspProducedAtUtc.HasValue ? TimeZoneInfo.ConvertTimeFromUtc(ocspProducedAtUtc.Value, BaseService.VietnamTimeZone) : null,
+                        item.Prepared.SignedAt, timestampedAt, running.CreatedBy, GetVietnamTime());
             }
             running.CountSigned();
             await fileStorageExternal.DeleteAsync(item.File.SourceObjectKey);

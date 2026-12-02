@@ -20,7 +20,7 @@
 |---|---|---|---|
 | 0 | Phần 0 | ~24 (+8 nếu phải tối ưu RAM) | Lỗi vận hành (font, RAM, PDF lạ) làm hỏng ký thật; phải lộ ra trước khi sửa mật mã |
 | A | Phần 1 bước 1–4, 8 + Phần 3 bước 1 | ~22 | Đúng chuẩn và chặn sớm, có bộ kiểm để tự đo, không cần token |
-| B | Phần 3 bước 2 (schema) + Phần 1 bước 5–7 | ~23 | Migration một lần, trước khi có dữ liệu ký thật |
+| B | Phần 3 bước 2 (schema) + Phần 1 bước 5–7 | ~23 | Migration một lần, trước khi có dữ liệu ký thật. **Đã thi công 02/12** (migration `Add_Signing_Evidence`) |
 | C | Phần 2 | ~16 | Đổi giao thức plugin trước khi FE gọi, để FE viết một lần |
 | D | Phần 4 bước 1–6 | ~51 | Theo giao thức mới |
 | E | Phần 4 bước 7 (KS-07) | ~8 | Cột mốc "ký số demo được": Adobe, pyHanko, veraPDF, container, lô 1.000 file |
@@ -65,6 +65,6 @@ Kho (KHO-*) không nằm trong plan này. KY-06 (B-LTA) làm ở KHO-18 / KHO-23
 
 ## Mã lỗi mới (hỏi duyệt khi viết code vì là hợp đồng với FE)
 
-`636` chứng thư bị thu hồi · `637` không kiểm được trạng thái · `638` mẫu TT05 chứa khối không cho phép · `639` thiếu khoá vé (đợt H) · `640` đang ký lô khác · `641` khoá không phải RSA · `642` chứng thư sai phạm vi sử dụng (policy; chỉ chặn khi bật `Trust:EnforcePolicies`).
+`636` chứng thư bị thu hồi · `637` không kiểm được trạng thái · `638` kiểu mẫu chữ ký không hợp lệ · `639` thiếu khoá vé (đợt H) · `640` đang ký lô khác · `641` khoá không phải RSA · `642` chứng thư sai phạm vi sử dụng (policy; chỉ chặn khi bật `Trust:EnforcePolicies`) · `643` mẫu đặt khối ở trang không có trong file.
 
 > **Tiếp:** [ky-so-thi-cong-0-nen.plan.md](ky-so-thi-cong-0-nen.plan.md) — đợt 0: nền vận hành.

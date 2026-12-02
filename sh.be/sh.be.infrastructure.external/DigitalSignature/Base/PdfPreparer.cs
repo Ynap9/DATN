@@ -95,37 +95,44 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
                     continue;
                 }
 
-                var pageIndex = Math.Clamp(position.PageNumber - 1, 0, pageOrder.Count - 1);
-                var pageNumber = pageOrder[pageIndex];
+                if (position.PageNumber > pageOrder.Count)
+                {
+                    throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorTemplatePageNotFound,
+                        string.Format(PdfSigningConst.TEMPLATE_PAGE_MISSING_MESSAGE, position.PageNumber, pageOrder.Count));
+                }
+
+                var pageNumber = pageOrder[position.PageNumber - 1];
                 var page = PdfRevisionReader.GetObjectBody(revision, pageNumber)
                     ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorPdfUnsupported);
-                var pageBox = ReadPageBox(revision, page, pagesNumber);
-                var fontSize = options.DigitalSignatureFontSize * Math.Min(pageBox.Width / PdfSigningConst.REFERENCE_PAGE_WIDTH, pageBox.Height / PdfSigningConst.REFERENCE_PAGE_HEIGHT);
-                var rect = ToPoints(position, pageBox);
+                var geometry = ReadPageGeometry(revision, page, pagesNumber);
+                // Vị trí tính theo trang như mắt người thấy (đã xoay, đã cắt CropBox), đổi về toạ độ trang gốc sau cùng
+                var shown = new PdfRect { Width = geometry.ShownWidth, Height = geometry.ShownHeight };
+                var fontSize = options.DigitalSignatureFontSize * Math.Min(shown.Width / PdfSigningConst.REFERENCE_PAGE_WIDTH, shown.Height / PdfSigningConst.REFERENCE_PAGE_HEIGHT);
+                var rect = ToPoints(position, shown);
                 if (isText)
                 {
-                    rect = FitText(rect, _appearanceBuilder.MeasureText(context.SignerName, signedAtText, options.DigitalSignatureFont, fontSize), pageBox);
+                    rect = FitText(rect, _appearanceBuilder.MeasureText(context.DisplayName, signedAtText, options.DigitalSignatureFont, fontSize), shown);
                 }
                 else
                 {
-                    rect = position.Kind == TemplatePositionConst.STAMP ? FitStamp(rect, image!) : FitWetSignature(rect, pageBox, image!);
+                    rect = position.Kind == TemplatePositionConst.STAMP ? FitStamp(rect, image!) : FitWetSignature(rect, shown, image!);
                 }
-                rect = ClampToPage(rect, pageBox);
+                rect = ClampToPage(rect, shown);
                 if (rect.Width <= 0 || rect.Height <= 0)
                 {
                     continue;
                 }
 
                 var appearance = isText
-                    ? _appearanceBuilder.BuildText(context.SignerName, signedAtText, options.DigitalSignatureColor, options.DigitalSignatureFont, fontSize,
-                        plan.NextObjectNumber, rect.Width, rect.Height)
-                    : BuildImageAppearance(context, position.Kind, image!, plan.NextObjectNumber, rect);
+                    ? _appearanceBuilder.BuildText(context.DisplayName, signedAtText, options.DigitalSignatureColor, options.DigitalSignatureFont, fontSize,
+                        plan.NextObjectNumber, rect.Width, rect.Height, geometry.Rotation)
+                    : BuildImageAppearance(context, position.Kind, image!, plan.NextObjectNumber, rect, geometry.Rotation);
                 plan.AppearanceObjects.AddRange(appearance.Objects);
                 plan.NextObjectNumber = appearance.Objects.Max(o => o.Number) + 1;
                 plan.Annotations.Add(new PdfAnnotation
                 {
                     PageObjectNumber = pageNumber,
-                    Rect = rect,
+                    Rect = ToPageSpace(rect, geometry),
                     AppearanceObjectNumber = appearance.FormObjectNumber,
                     IsSignature = isText || options.IsDigitalSignatureInImage,
                 });
@@ -138,7 +145,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             return plan;
         }
 
-        private PdfAppearance BuildImageAppearance(PdfSigningContextDto context, int kind, byte[] image, int firstObjectNumber, PdfRect rect)
+        private PdfAppearance BuildImageAppearance(PdfSigningContextDto context, int kind, byte[] image, int firstObjectNumber, PdfRect rect, int rotation)
         {
             var options = context.Options;
             var isStamp = kind == TemplatePositionConst.STAMP;
@@ -146,7 +153,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             var drawn = context.AppearanceCache.GetOrAdd(cacheKey, _ => _appearanceBuilder.DrawImage(image,
                 isStamp ? TemplateConst.MIN_STROKE_WIDTH : options.WetSignatureStrokeWidth, rect.Width, rect.Height));
             return _appearanceBuilder.BuildImage(drawn, isStamp ? options.StampIntensity : options.WetSignatureIntensity,
-                isStamp ? null : options.WetSignatureColor, firstObjectNumber, rect.Width, rect.Height);
+                isStamp ? null : options.WetSignatureColor, firstObjectNumber, rect.Width, rect.Height, rotation);
         }
 
         private static List<PdfIndirectObject> BuildSignatureField(List<PdfAnnotation> widgets, int fieldNumber, int valueNumber)
@@ -208,7 +215,60 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             return "/ByteRange [" + string.Join(" ", Enumerable.Repeat(new string(' ', PdfSigningConst.BYTE_RANGE_FIELD_WIDTH), 4)) + "]";
         }
 
+        // Nối bản /DSS (chứng thư, OCSP, CRL, không /VRI) sau chữ ký; /DSS đã có thì gộp thêm vào các mảng cũ
+        public byte[] AppendDss(byte[] pdf, DssEvidenceDto evidence)
+        {
+            var revision = PdfRevisionReader.Load(pdf);
+            var catalog = PdfRevisionReader.GetObjectBody(revision, revision.RootObjectNumber)
+                ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorPdfUnsupported);
+            var next = revision.Size;
+            var objects = new List<PdfIndirectObject>();
+            List<int> Embed(List<byte[]> items)
+            {
+                var numbers = new List<int>();
+                foreach (var item in items)
+                {
+                    objects.Add(new PdfIndirectObject { Number = next, DictText = "<</Length " + item.Length + ">>", StreamData = item });
+                    numbers.Add(next++);
+                }
+                return numbers;
+            }
+            var embedded = new[] { ("Certs", Embed(evidence.Certificates)), ("OCSPs", Embed(evidence.Ocsps)), ("CRLs", Embed(evidence.Crls)) };
+
+            var reference = Regex.Match(catalog, @"/DSS\s+(\d+)\s+\d+\s+R");
+            var inlineAt = reference.Success ? -1 : catalog.IndexOf("/DSS", StringComparison.Ordinal);
+            var inlineStart = inlineAt < 0 ? -1 : PdfRevisionReader.SkipWhiteSpace(catalog, inlineAt + "/DSS".Length);
+            var isInline = inlineStart >= 0 && PdfRevisionReader.IsDictionaryStart(catalog, inlineStart);
+            var dssNumber = reference.Success ? int.Parse(reference.Groups[1].Value) : next++;
+            var dss = reference.Success ? PdfRevisionReader.GetObjectBody(revision, dssNumber)
+                : isInline ? PdfRevisionReader.ExtractDictionary(catalog, inlineStart) : "<<>>";
+            foreach (var (key, numbers) in embedded)
+            {
+                foreach (var number in numbers)
+                {
+                    dss = PdfObjectWriter.AppendToArray(dss ?? String.Empty, key, number)
+                        ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorPdfUnsupported);
+                }
+            }
+
+            objects.Add(new PdfIndirectObject { Number = dssNumber, DictText = dss! });
+            if (!reference.Success)
+            {
+                var updatedCatalog = isInline
+                    ? catalog[..inlineAt] + "/DSS " + dssNumber + " 0 R" + catalog[(inlineStart + PdfRevisionReader.ExtractDictionary(catalog, inlineStart).Length)..]
+                    : catalog[..catalog.LastIndexOf(">>", StringComparison.Ordinal)] + "/DSS " + dssNumber + " 0 R" + catalog[catalog.LastIndexOf(">>", StringComparison.Ordinal)..];
+                objects.Add(new PdfIndirectObject { Number = revision.RootObjectNumber, DictText = updatedCatalog });
+            }
+
+            return AppendRevision(pdf, revision, objects, next);
+        }
+
         private static PdfPrepared WriteRevision(byte[] pdf, PdfRevision revision, List<PdfIndirectObject> objects, int xrefNumber)
+        {
+            return PatchByteRange(AppendRevision(pdf, revision, objects, xrefNumber), pdf.Length);
+        }
+
+        private static byte[] AppendRevision(byte[] pdf, PdfRevision revision, List<PdfIndirectObject> objects, int xrefNumber)
         {
             var builder = new StringBuilder();
             var offsets = new Dictionary<int, long>();
@@ -243,7 +303,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             var output = new byte[baseLength + appended.Length];
             Buffer.BlockCopy(pdf, 0, output, 0, baseLength);
             Buffer.BlockCopy(appended, 0, output, baseLength, appended.Length);
-            return PatchByteRange(output, baseLength);
+            return output;
         }
 
         private static PdfPrepared PatchByteRange(byte[] output, int baseLength)
@@ -309,12 +369,18 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             return order;
         }
 
-        private static PdfRect ReadPageBox(PdfRevision revision, string page, int pagesNumber)
+        // Vùng hiển thị của trang: CropBox nếu có, không thì MediaBox; /Rotate và hai hộp có thể kế thừa từ nút Pages gốc
+        private static PdfPageGeometry ReadPageGeometry(PdfRevision revision, string page, int pagesNumber)
         {
-            var match = Regex.Match(page, @"/MediaBox\s*\[([^\]]*)\]");
-            if (!match.Success)
+            var parent = PdfRevisionReader.GetObjectBody(revision, pagesNumber) ?? String.Empty;
+            var match = Match.Empty;
+            foreach (var (text, key) in new[] { (page, "CropBox"), (parent, "CropBox"), (page, "MediaBox"), (parent, "MediaBox") })
             {
-                match = Regex.Match(PdfRevisionReader.GetObjectBody(revision, pagesNumber) ?? String.Empty, @"/MediaBox\s*\[([^\]]*)\]");
+                match = Regex.Match(text, @"/" + key + @"\s*\[([^\]]*)\]");
+                if (match.Success)
+                {
+                    break;
+                }
             }
 
             var box = match.Success
@@ -325,12 +391,38 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
                 box = [0d, 0d, PdfSigningConst.REFERENCE_PAGE_WIDTH, PdfSigningConst.REFERENCE_PAGE_HEIGHT];
             }
 
-            return new PdfRect
+            var rotate = Regex.Match(page, @"/Rotate\s+(-?\d+)");
+            if (!rotate.Success)
             {
-                X = Math.Min(box[0], box[2]),
-                Y = Math.Min(box[1], box[3]),
-                Width = Math.Abs(box[2] - box[0]),
-                Height = Math.Abs(box[3] - box[1]),
+                rotate = Regex.Match(parent, @"/Rotate\s+(-?\d+)");
+            }
+            var rotation = rotate.Success ? (int.Parse(rotate.Groups[1].Value, CultureInfo.InvariantCulture) % 360 + 360) % 360 : 0;
+
+            return new PdfPageGeometry
+            {
+                Box = new PdfRect
+                {
+                    X = Math.Min(box[0], box[2]),
+                    Y = Math.Min(box[1], box[3]),
+                    Width = Math.Abs(box[2] - box[0]),
+                    Height = Math.Abs(box[3] - box[1]),
+                },
+                Rotation = rotation % 90 == 0 ? rotation : 0,
+            };
+        }
+
+        // Đổi khung theo mắt người (gốc dưới-trái của trang đã xoay) về khung trang gốc chưa xoay
+        private static PdfRect ToPageSpace(PdfRect rect, PdfPageGeometry geometry)
+        {
+            var box = geometry.Box;
+            var fromLeft = rect.X;
+            var fromTop = geometry.ShownHeight - rect.Y - rect.Height;
+            return geometry.Rotation switch
+            {
+                90 => new PdfRect { X = box.X + fromTop, Y = box.Y + fromLeft, Width = rect.Height, Height = rect.Width },
+                180 => new PdfRect { X = box.X + box.Width - fromLeft - rect.Width, Y = box.Y + fromTop, Width = rect.Width, Height = rect.Height },
+                270 => new PdfRect { X = box.X + box.Width - fromTop - rect.Height, Y = box.Y + box.Height - fromLeft - rect.Width, Width = rect.Height, Height = rect.Width },
+                _ => new PdfRect { X = box.X + rect.X, Y = box.Y + rect.Y, Width = rect.Width, Height = rect.Height },
             };
         }
 
@@ -507,6 +599,14 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
                 i += count;
             }
         }
+    }
+
+    public class PdfPageGeometry
+    {
+        public PdfRect Box { get; set; } = new();
+        public int Rotation { get; set; }
+        public double ShownWidth => Rotation is 90 or 270 ? Box.Height : Box.Width;
+        public double ShownHeight => Rotation is 90 or 270 ? Box.Width : Box.Height;
     }
 
     public class PdfPrepared

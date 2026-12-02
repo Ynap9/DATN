@@ -2290,6 +2290,18 @@ namespace sh.be.infrastructure.data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("CertificateIssuer")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("CertificateSerialNumber")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("CertificateSubject")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("CertificateThumbprint")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -2412,8 +2424,15 @@ namespace sh.be.infrastructure.data.Migrations
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("OcspProducedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("Order")
                         .HasColumnType("int");
+
+                    b.Property<string>("PadesLevel")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<string>("SignatureValidationMessage")
                         .HasMaxLength(500)
@@ -2426,6 +2445,10 @@ namespace sh.be.infrastructure.data.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<string>("SignedSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("char(64)");
+
                     b.Property<int>("SigningBatchId")
                         .HasColumnType("int");
 
@@ -2433,6 +2456,10 @@ namespace sh.be.infrastructure.data.Migrations
                         .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("SourceSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("char(64)");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
@@ -2506,6 +2533,11 @@ namespace sh.be.infrastructure.data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
+
+                    b.Property<int>("Kind")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(2);
 
                     b.Property<string>("ModifiedBy")
                         .HasColumnType("nvarchar(max)");

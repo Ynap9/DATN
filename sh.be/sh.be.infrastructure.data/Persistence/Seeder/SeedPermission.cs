@@ -87,7 +87,9 @@ namespace sh.be.infrastructure.data.Persistence.Seeder
             Permission.Create(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW, "Xem lô ký và danh sách file", PermissionConstants.MENU_SIGNING_BATCH, PermissionConstants.MODULE_DIGITAL_SIGNATURE, null),
             Permission.Create(PermissionConstants.FUNCTION_SIGNING_BATCH_CREATE, "Tạo lô ký và tải file lên", PermissionConstants.MENU_SIGNING_BATCH, PermissionConstants.MODULE_DIGITAL_SIGNATURE, null),
             Permission.Create(PermissionConstants.FUNCTION_SIGNING_BATCH_SIGN, "Ký số lô (mở / đóng phiên, bắt đầu, tạm dừng, huỷ)", PermissionConstants.MENU_SIGNING_BATCH, PermissionConstants.MODULE_DIGITAL_SIGNATURE, null),
-            Permission.Create(PermissionConstants.FUNCTION_SIGNING_BATCH_DELETE, "Xóa file khỏi lô ký", PermissionConstants.MENU_SIGNING_BATCH, PermissionConstants.MODULE_DIGITAL_SIGNATURE, null),
+            Permission.Create(PermissionConstants.FUNCTION_SIGNING_BATCH_DELETE, "Xóa lô ký và file khỏi lô ký", PermissionConstants.MENU_SIGNING_BATCH, PermissionConstants.MODULE_DIGITAL_SIGNATURE, null),
+
+            Permission.Create(PermissionConstants.FUNCTION_DIGITAL_SIGNATURE_VERIFY, "Kiểm tra chữ ký số của một file PDF và chẩn đoán dịch vụ ký", PermissionConstants.MENU_DIGITAL_SIGNATURE, PermissionConstants.MODULE_DIGITAL_SIGNATURE, null),
 
             Permission.Create(PermissionConstants.MENU_PACKAGING, "Menu đóng gói", null, PermissionConstants.MODULE_PACKAGING, null),
 

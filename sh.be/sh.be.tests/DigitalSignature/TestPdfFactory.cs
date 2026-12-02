@@ -1,4 +1,5 @@
 using PdfSharp.Pdf;
+using PdfSharp.Pdf.Advanced;
 using System.Text;
 
 namespace sh.be.tests.DigitalSignature
@@ -9,6 +10,34 @@ namespace sh.be.tests.DigitalSignature
         {
             using var document = new PdfDocument();
             document.AddPage();
+            using var stream = new MemoryStream();
+            document.Save(stream, false);
+            return stream.ToArray();
+        }
+
+        public static byte[] CreateWithPages(int pageCount, int rotate = 0, PdfRectangle? cropBox = null)
+        {
+            using var document = new PdfDocument();
+            for (var i = 0; i < pageCount; i++)
+            {
+                var page = document.AddPage();
+                page.Rotate = rotate;
+                if (cropBox != null)
+                {
+                    page.CropBox = cropBox;
+                }
+            }
+            using var stream = new MemoryStream();
+            document.Save(stream, false);
+            return stream.ToArray();
+        }
+
+        public static byte[] CreateWithCatalogEntries()
+        {
+            using var document = new PdfDocument();
+            document.AddPage();
+            document.Internals.Catalog.Elements["/OutputIntents"] = new PdfArray(document);
+            document.Internals.Catalog.Elements["/Lang"] = new PdfString("vi");
             using var stream = new MemoryStream();
             document.Save(stream, false);
             return stream.ToArray();

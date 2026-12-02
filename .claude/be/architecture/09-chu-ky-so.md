@@ -15,8 +15,8 @@ Mọi file kỹ thuật nằm ở `infrastructure.external/DigitalSignature/` (`
 
 | File | Chứa gì |
 |---|---|
-| `Implements/PdfSignerExternal` | `IPdfSignerExternal`: `CreateContext`, `Prepare`, `Complete`, `HasSignature` |
-| `Base/PdfPreparer` | Thêm một **revision mới** vào cuối PDF: widget chữ ký, ô hình, ô chữ; giữ nguyên byte cũ |
+| `Implements/PdfSignerExternal` | `IPdfSignerExternal`: `CreateContext` (kèm `DisplayName`: mẫu TT05 hiện tên cơ quan, mẫu thường hiện tên người), `Prepare`, `Complete`, `AppendDss`, `HasSignature` |
+| `Base/PdfPreparer` | Thêm một **revision mới** vào cuối PDF: widget chữ ký, ô hình, ô chữ; giữ nguyên byte cũ. Vị trí khối tính theo trang như mắt người thấy (`CropBox`, `/Rotate`) rồi đổi về toạ độ trang gốc, nội dung quay ngược chiều trang bằng `/Matrix` của appearance. `AppendDss` nối một revision `/DSS` |
 | `Base/PdfAppearanceBuilder`, `ImageSizeReader`, `AppearanceFontResolver`, `HexColorReader` | Dựng appearance stream: chữ, con dấu, chữ ký tay |
 | `Base/PdfRevisionReader`, `PdfSignatureReader`, `PdfObjectWriter` (kèm class dữ liệu `Pdf*` cuối mỗi file) | Đọc revision / xref, liệt kê mọi chữ ký (`ReadAll`), phân loại phần nối sau chữ ký (`ClassifyAppended`), đọc `/DSS` (`ReadDss`), ghi object |
 | `Implements/SignatureValidatorExternal` | `ISignatureValidatorExternal.ValidateAsync(pdf, online, lastOnly)`: báo cáo từng chữ ký theo 5 điều kiện (toàn vẹn, người ký, thời điểm TSA, hiệu lực lúc ký, chuỗi về Root ghim), mức PAdES, cảnh báo; `Hợp lệ` chỉ khi đủ 5, thiếu dữ liệu điều kiện 4 → `Chưa xác định`. `SigningRunner` gọi với `online=false, lastOnly=true` sau khi ghép CMS, kết luận `Không hợp lệ` → lỗi file |
@@ -24,7 +24,8 @@ Mọi file kỹ thuật nằm ở `infrastructure.external/DigitalSignature/` (`
 | `Implements/SigningQueueExternal` | `ISigningQueueExternal`: phiên ký **trong bộ nhớ**, một phiên mỗi lô |
 | `Implements/TimestampExternal` | `ITimestampExternal`: TSA RFC 3161 Ban Cơ yếu (URL từ `DigitalSignatureSettings.Tsa.Url`, mặc định `TimestampConst.DEFAULT_URL`), băm SHA-256, nonce, retry; client `TimestampConst.HTTP_CLIENT_NAME`, timeout 180 s |
 | `Implements/CertificateValidatorExternal` | `ICertificateValidatorExternal`: đọc chứng thư base64 (`LoadTrusted`), dựng chuỗi về CA ghim (`IsTrusted`, `BuildTrustedChain` cho CMS), kiểm trước khi ký (`CheckForSigningAsync`) |
-| `Implements/RevocationExternal` | `IRevocationExternal`: OCSP có nonce (BouncyCastle) tới host trong `Revocation:AllowedHosts`, kiểm chữ ký responder / nonce / thời hiệu, trả good / revoked / unknown |
+| `Implements/RevocationExternal` | `IRevocationExternal`: OCSP có nonce (BouncyCastle) tới host trong `Revocation:AllowedHosts`, kiểm chữ ký responder / nonce / thời hiệu, trả good / revoked / unknown; `FetchCrlAsync` tải CRL theo địa chỉ trong chứng thư (cùng danh sách host, tối đa 1 MB), kiểm chữ ký CA và thời hiệu |
+| `Implements/SigningEvidenceExternal` | `ISigningEvidenceExternal.CollectAsync`: gom chứng thư, OCSP, CRL để nhúng DSS cho một file đã có token TSA; đệm OCSP và CRL theo chứng thư, dùng chung mọi file và mọi lô |
 
 ## Pipeline của một lô
 
@@ -44,8 +45,8 @@ lô song song, số worker prepare = số core CPU, `FINISH_SLOTS = 4` cho bư�
 3. **Sign** — `RequestSignatureAsync` đưa `signedAttributes` vào hàng đợi phiên. Plugin trên máy người dùng long-poll
    `TakeRequestsAsync` (25 giây) rồi trả về `SubmitSignatures`. Quá 120 giây → `634`.
 4. **Finish** — `RequestTimestampAsync` xin token TSA trên băm chữ ký, retry với thời gian chờ nhân đôi.
-   `PdfSignerExternal.Complete` ghép CMS vào vùng placeholder hex (quá chỗ → `629`), kiểm lại chữ ký phủ toàn file và token
-   timestamp (`631`). Upload private với key `SigningBatchDomainService.BuildSignedObjectKey(lô, thứ tự)`, ghi DB qua
+   `PdfSignerExternal.Complete` ghép CMS vào vùng placeholder hex (quá chỗ → `629`). Sau token, `CollectAsync` + `AppendDss` nối bản `/DSS`
+   (xem [Dữ liệu kiểm tra dài hạn](#dữ-liệu-kiểm-tra-dài-hạn-dss-pades-b-lt)); rồi `ISignatureValidatorExternal` kiểm lại file cuối (không hợp lệ → `631`). Upload private với key `SigningBatchDomainService.BuildSignedObjectKey(lô, thứ tự)`, ghi DB qua
    `MarkFileSignedAsync`, rồi xoá file nguồn.
 
 Hết file: lô `DONE`, `CloseSession`. Lô dừng giữa chừng thì `Pause` hoặc `Fail`.
@@ -65,6 +66,22 @@ Hết file: lô `DONE`, `CloseSession`. Lô dừng giữa chừng thì `Pause` h
 - **Được:** chỉ `SigningRunner` gọi `ISigningQueueExternal` và `ITimestampExternal`. Controller chỉ mở / đóng phiên và đọc tiến độ.
 - **Không được:** thêm I/O DB hoặc gọi chậm vào `SignAsync` — nó giữ phiên plugin, làm chậm mọi file của lô.
 - **Không được:** tin cờ "đã tin cậy" từ client. Chứng thư chỉ qua `ICertificateValidatorExternal` (`LoadTrusted`, `CheckForSigningAsync`).
+
+## Dữ liệu kiểm tra dài hạn (DSS, PAdES B-LT)
+
+Sau khi có token TSA, `SigningRunner.SaveSignedFileAsync` gom bằng chứng và nối **một revision** `/DSS << /Certs /OCSPs /CRLs >>` (không `/VRI`) vào file đã ký; chữ ký cũ không đổi một byte.
+
+| Bằng chứng | Nguồn | Bắt buộc |
+|---|---|---|
+| Chứng thư người ký, CA trung gian, Root | Chuỗi dựng từ CA ghim | Có |
+| OCSP của người ký (do CA trung gian phát) và của CA trung gian (do Root phát) | `IRevocationExternal.CheckAsync` | Có: lỗi thì không nhúng được DSS |
+| CRL do Root phát (địa chỉ trong chứng thư CA trung gian, ví dụ `rootcag2.crl`) | `FetchCrlAsync` | Không: tải lỗi thì bỏ, ghi log |
+| Chuỗi chứng thư TSA và OCSP của chứng thư TSA | Token TSA + `CheckAsync` | Không: lỗi thì bỏ, ghi log |
+
+- OCSP chỉ dùng lại khi được yêu cầu **sau lúc file nhận token TSA** (đồng hồ máy chủ so với đồng hồ máy chủ, không so với `genTime` của TSA): phản hồi cũ hơn token không chứng minh được chứng thư chưa bị thu hồi lúc ký. Các file hoàn tất cùng lúc chờ chung một lần hỏi.
+- Không lấy được bằng chứng bắt buộc thì file vẫn `DONE` ở mức **B-T** (`SigningBatchFile.PadesLevel`), chữ ký đã có dấu thời gian không bị bỏ; ký tiếp không tự bổ sung DSS.
+- File đã có `/DSS` (ký chồng) thì gộp thêm vào các mảng cũ; mảng cũ là tham chiếu gián tiếp thì không gộp được, file giữ mức B-T.
+- Revocation của chính Root: chưa có nguồn công bố, chỉ nhúng CRL Root khi tải được.
 
 ## Chứng thư tin cậy
 
@@ -96,6 +113,8 @@ mà không xét lại chuyện này.
 
 Lưu ý: Đừng dùng `GetSession(...).Certificate` ngoài phiên. Dùng `CopySessionCertificate`, vì pipeline dispose bản
 copy của nó khi kết thúc (`using var certificate`).
+
+Lưu ý: Vị trí khối theo `Template` là tỉ lệ trên trang **như mắt người thấy** (pdf.js đã xoay và cắt theo `CropBox`). Đừng đổi `PdfPreparer` về `MediaBox`: trang xoay 90 / 270 sẽ đặt khối sai góc. Mẫu đặt ở trang lớn hơn số trang của file thì file `FAILED` (`643`), không kẹp về trang cuối.
 
 Lưu ý: `signedAttributes` chỉ có `contentType`, `messageDigest`, `signingCertificateV2`, **không** có `signing-time` (ETSI EN 319 142-1 cấm); giờ ký là `/M` (`signedAt`, giờ Việt Nam,
 hiện trong mặt chữ ký) và `genTime` của token TSA. Đừng thêm lại signing-time.

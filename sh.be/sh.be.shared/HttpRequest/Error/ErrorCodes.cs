@@ -132,9 +132,15 @@ namespace sh.be.shared.HttpRequest.Error
         public const int DigitalSignatureErrorAppearanceBuildFailed = 635;
         public const int DigitalSignatureErrorCertificateRevoked = 636;
         public const int DigitalSignatureErrorCertificateStatusUnavailable = 637;
+        public const int DigitalSignatureErrorInvalidTemplateKind = 638;
         public const int DigitalSignatureErrorOtherBatchSigning = 640;
         public const int DigitalSignatureErrorCertificateNotRsa = 641;
         public const int DigitalSignatureErrorCertificatePolicyNotAllowed = 642;
+        public const int DigitalSignatureErrorTemplatePageNotFound = 643;
+        public const int DigitalSignatureErrorVerifyFileInvalid = 644;
+        public const int DigitalSignatureErrorZipNoSignedFile = 645;
+        public const int DigitalSignatureErrorZipJobNotFound = 646;
+        public const int DigitalSignatureErrorSigningBatchNotDeletable = 647;
 
         public const int PackagingErrorPackageTypeInvalid = 701;
         public const int PackagingErrorMetadataTypeInvalid = 702;

@@ -61,11 +61,11 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         public async Task<FindTemplateByIdDto> Create(CreateTemplateDto dto)
         {
             _logger.LogInformation($"{nameof(Create)}, dto={JsonSerializer.Serialize(dto)}");
-            var template = Template.Create(dto.Name, dto.Description, getCurrentUserId(), GetVietnamTime());
+            var template = Template.Create(dto.Name, dto.Description, dto.Kind, getCurrentUserId(), GetVietnamTime());
 
             _templateRepository.Add(template);
             AddAuditLog(AuditLogConstants.ACTION_TEMPLATE_CREATE, AuditLogConstants.ACTION_TYPE_CREATE, $"Tạo mẫu chữ ký {template.Name}",
-                null, new { template.Name, template.Description });
+                null, new { template.Name, template.Description, template.Kind });
             await _unitOfWork.SaveChangesAsync();
 
             return await FindById(template.Id);
@@ -102,8 +102,13 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                 dto.DigitalSignatureColor, dto.WetSignatureColor, dto.DigitalSignatureFont, dto.DigitalSignatureFontSize,
                 currentUserId, now);
             var positions = dto.Positions
+                .Where(p => !template.IsArchive || p.Kind != TemplatePositionConst.DIGITAL_SIGNATURE)
                 .Select(p => template.CreatePosition(p.Kind, p.PageNumber, p.XRatio, p.YRatio, p.WidthRatio, p.HeightRatio, currentUserId, now))
                 .ToList();
+            if (template.IsArchive)
+            {
+                positions.Add(template.CreateArchiveSignaturePosition(currentUserId, now));
+            }
             await ChangeImagesAsync(template, dto);
 
             await using var transaction = await _unitOfWork.BeginTransactionAsync();

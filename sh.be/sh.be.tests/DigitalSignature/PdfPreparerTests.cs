@@ -1,8 +1,12 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
 using sh.be.applications.Base.Dtos.DigitalSignature;
 using sh.be.infrastructure.external.DigitalSignature.Base;
 using sh.be.infrastructure.external.DigitalSignature.Implements;
 using sh.be.shared.Constants.DigitalSignature;
+using sh.be.shared.HttpRequest.Error;
+using sh.be.shared.HttpRequest.Exception;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Security.Cryptography.Pkcs;
@@ -95,6 +99,130 @@ namespace sh.be.tests.DigitalSignature
             var bytes = Encoding.Latin1.GetBytes("<< /AcroForm << /SigFlags 3 >> >>");
 
             Assert.False(_pdfSigner.HasSignature(bytes));
+        }
+
+        private static PdfSigningOptionsDto ArchiveOptions(int pageNumber = TemplateConst.ARCHIVE_SIGNATURE_PAGE)
+        {
+            return new PdfSigningOptionsDto
+            {
+                IsArchive = true,
+                IsShowDigitalSignature = true,
+                DigitalSignatureColor = TemplateConst.DEFAULT_DIGITAL_SIGNATURE_COLOR,
+                DigitalSignatureFont = "Arial",
+                DigitalSignatureFontSize = TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT_SIZE,
+                Positions =
+                [
+                    new PdfSigningPositionDto
+                    {
+                        Kind = TemplatePositionConst.DIGITAL_SIGNATURE,
+                        PageNumber = pageNumber,
+                        XRatio = TemplateConst.ARCHIVE_SIGNATURE_X_RATIO,
+                        YRatio = TemplateConst.ARCHIVE_SIGNATURE_Y_RATIO,
+                        WidthRatio = TemplateConst.ARCHIVE_SIGNATURE_WIDTH_RATIO,
+                        HeightRatio = TemplateConst.ARCHIVE_SIGNATURE_HEIGHT_RATIO,
+                    },
+                ],
+            };
+        }
+
+        [Theory]
+        [InlineData("CN=Nguyen Van A, OU=Phong Luu tru, OU=Truong A, O=Bo B", true, "Truong A")]
+        [InlineData("CN=Nguyen Van A, O=Bo B", true, "Bo B")]
+        [InlineData("CN=Nguyen Van A", true, "Nguyen Van A")]
+        [InlineData("CN=Nguyen Van A, OU=Truong A, O=Bo B", false, "Nguyen Van A")]
+        public void CreateContext_ShowsOrganizationOnlyForArchiveTemplate(string subject, bool isArchive, string expected)
+        {
+            using var rsa = RSA.Create(2048);
+            var request = new CertificateRequest(subject, rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+
+            var context = _pdfSigner.CreateContext(certificate, [certificate], new PdfSigningOptionsDto { IsArchive = isArchive });
+
+            Assert.Equal(expected, context.DisplayName);
+            Assert.Equal("Nguyen Van A", context.SignerName);
+        }
+
+        [Fact]
+        public void Prepare_RejectsTemplatePageBeyondFileWithPageCountInMessage()
+        {
+            using var rsa = RSA.Create(2048);
+            var request = new CertificateRequest("CN=Test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+            var context = _pdfSigner.CreateContext(certificate, [certificate], ArchiveOptions(pageNumber: 3));
+
+            var exception = Assert.Throws<UserFriendlyException>(() => _pdfSigner.Prepare(TestPdfFactory.CreateWithPages(1), context, DateTime.Now));
+
+            Assert.Equal(ErrorCodes.DigitalSignatureErrorTemplatePageNotFound, exception.ErrorCode);
+            Assert.Equal("Mẫu đặt ở trang 3, file có 1 trang", exception.Message);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(90)]
+        [InlineData(180)]
+        [InlineData(270)]
+        public void Prepare_PlacesArchiveSignatureAtTopRightAsSeenOnRotatedPage(int rotate)
+        {
+            using var rsa = RSA.Create(2048);
+            var request = new CertificateRequest("CN=Test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+            var context = _pdfSigner.CreateContext(certificate, [certificate], ArchiveOptions());
+
+            var prepared = _pdfSigner.Prepare(TestPdfFactory.CreateWithPages(1, rotate), context, DateTime.Now);
+
+            var text = Encoding.Latin1.GetString(prepared.Bytes);
+            var rect = Regex.Matches(text, @"/Rect\s*\[([^\]]+)\]").Last().Groups[1].Value
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(v => double.Parse(v, CultureInfo.InvariantCulture)).ToArray();
+            var (pageWidth, pageHeight) = (595d, 842d);
+            var (shownWidth, shownHeight) = rotate is 90 or 270 ? (pageHeight, pageWidth) : (pageWidth, pageHeight);
+            // Đổi khung về toạ độ người nhìn thấy: u từ mép trái, v từ mép trên của trang đã xoay
+            var (left, right, top) = rotate switch
+            {
+                90 => (rect[1], rect[3], rect[0]),
+                180 => (pageWidth - rect[2], pageWidth - rect[0], rect[1]),
+                270 => (pageHeight - rect[3], pageHeight - rect[1], pageWidth - rect[2]),
+                _ => (rect[0], rect[2], pageHeight - rect[3]),
+            };
+
+            Assert.Equal(shownWidth * (TemplateConst.ARCHIVE_SIGNATURE_X_RATIO + TemplateConst.ARCHIVE_SIGNATURE_WIDTH_RATIO), right, 0.5);
+            Assert.Equal(shownHeight * TemplateConst.ARCHIVE_SIGNATURE_Y_RATIO, top, 0.5);
+            Assert.True(left > shownWidth / 2);
+            Assert.Equal(rotate != 0, text.Contains("/Matrix [", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void Prepare_PlacesArchiveSignatureInsideCropBox()
+        {
+            using var rsa = RSA.Create(2048);
+            var request = new CertificateRequest("CN=Test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+            var context = _pdfSigner.CreateContext(certificate, [certificate], ArchiveOptions());
+
+            var prepared = _pdfSigner.Prepare(TestPdfFactory.CreateWithPages(1, cropBox: new PdfRectangle(new XPoint(100, 200), new XPoint(400, 700))), context, DateTime.Now);
+
+            var rect = Regex.Matches(Encoding.Latin1.GetString(prepared.Bytes), @"/Rect\s*\[([^\]]+)\]").Last().Groups[1].Value
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(v => double.Parse(v, CultureInfo.InvariantCulture)).ToArray();
+            Assert.Equal(100 + 300 * (TemplateConst.ARCHIVE_SIGNATURE_X_RATIO + TemplateConst.ARCHIVE_SIGNATURE_WIDTH_RATIO), rect[2], 0.5);
+            Assert.Equal(700 - 500 * TemplateConst.ARCHIVE_SIGNATURE_Y_RATIO, rect[3], 0.5);
+        }
+
+        [Fact]
+        public void Prepare_KeepsPdfAConditions()
+        {
+            using var rsa = RSA.Create(2048);
+            var request = new CertificateRequest("CN=Test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+            var context = _pdfSigner.CreateContext(certificate, [certificate], ArchiveOptions());
+
+            var text = Encoding.Latin1.GetString(_pdfSigner.Prepare(TestPdfFactory.CreateWithCatalogEntries(), context, DateTime.Now).Bytes);
+
+            Assert.Contains("/FontFile2", text);
+            Assert.Matches(@"/Widget/P \d+ 0 R/F 4/", text);
+            var catalog = Regex.Matches(text, @"/Type\s*/Catalog[^
+]*").Last().Value;
+            Assert.Contains("/OutputIntents", catalog);
+            Assert.Contains("/Lang", catalog);
+            Assert.Contains("/AcroForm", catalog);
         }
 
         [Theory]

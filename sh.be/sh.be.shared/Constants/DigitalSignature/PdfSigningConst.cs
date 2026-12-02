@@ -27,7 +27,7 @@ namespace sh.be.shared.Constants.DigitalSignature
         public const string OID_SHA256 = "2.16.840.1.101.3.4.2.1";
         public const string OID_RSA_ENCRYPTION = "1.2.840.113549.1.1.1";
 
-        public const string APPEARANCE_TIME_FORMAT = "yyyy-MM-ddTHH:mm:ss.fffffff'+07:00'";
+        public const string APPEARANCE_TIME_FORMAT = "yyyy-MM-ddTHH:mm:ss'+07:00'";
         public const double APPEARANCE_PADDING_RATIO = 0.2;
         public const double REFERENCE_PAGE_WIDTH = 595;
         public const double REFERENCE_PAGE_HEIGHT = 842;
@@ -57,6 +57,14 @@ namespace sh.be.shared.Constants.DigitalSignature
         public const byte CMS_TAG_SET_OF = 0x31;
         public const byte CMS_TAG_CONTEXT_0 = 0xA0;
         public const string PDF_NAME_DELIMITERS = "()<>[]{}/%#";
+        // Quay nội dung ngược chiều /Rotate của trang để chữ đứng thẳng khi trang hiển thị xoay
+        public static readonly IReadOnlyDictionary<int, string> ROTATION_MATRICES = new Dictionary<int, string>
+        {
+            [90] = "[0 1 -1 0 0 0]",
+            [180] = "[-1 0 0 -1 0 0]",
+            [270] = "[0 -1 1 0 0 0]",
+        };
+        public const string TEMPLATE_PAGE_MISSING_MESSAGE = "Mẫu đặt ở trang {0}, file có {1} trang";
         public const string FONT_MISSING_MESSAGE = "Không dựng được hình chữ ký: máy chủ thiếu font {0}";
         public const string FONT_MISSING_WARNING = "Máy chủ thiếu font {0}: mọi file ký có mặt chữ ký sẽ lỗi cho tới khi cài font";
     }

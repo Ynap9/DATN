@@ -4,6 +4,7 @@ namespace sh.be.applications.Base.Dtos.DigitalSignature
     {
         public string? SigningReason { get; set; }
         public string? SigningLocation { get; set; }
+        public bool IsArchive { get; set; }
         public bool IsShowDigitalSignature { get; set; }
         public bool IsDigitalSignatureInImage { get; set; }
         public byte[]? StampImage { get; set; }

@@ -3,9 +3,11 @@ using sh.be.applications.Base;
 using sh.be.applications.Base.Interfaces.External.BackgroundJob;
 using sh.be.applications.Module.Construction.Jobs;
 using sh.be.applications.Module.Core.Jobs;
+using sh.be.applications.Module.DigitalSignature.Jobs;
 using sh.be.applications.Module.Packaging.Jobs;
 using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.Core;
+using sh.be.shared.Constants.DigitalSignature;
 using sh.be.shared.Constants.Packaging;
 using sh.be.shared.Settings;
 
@@ -37,6 +39,8 @@ namespace sh.be.api.Worker
                 job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.SubmissionExportCleanup, BaseService.VietnamTimeZone);
             backgroundJobExternal.AddOrUpdateRecurring<PackageSessionCleanupJob>(PackageSessionConst.CLEANUP_RECURRING_JOB_ID,
                 job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.PackageSessionCleanup, BaseService.VietnamTimeZone);
+            backgroundJobExternal.AddOrUpdateRecurring<SigningBatchCleanupJob>(SigningBatchConst.CLEANUP_RECURRING_JOB_ID,
+                job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.SigningBatchCleanup, BaseService.VietnamTimeZone);
             backgroundJobExternal.AddOrUpdateRecurring<BackgroundTaskWatchdogJob>(BackgroundTaskConst.WATCHDOG_RECURRING_JOB_ID,
                 job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.BackgroundTaskWatchdog, BaseService.VietnamTimeZone);
             backgroundJobExternal.AddOrUpdateRecurring<BackgroundTaskCleanupJob>(BackgroundTaskConst.CLEANUP_RECURRING_JOB_ID,

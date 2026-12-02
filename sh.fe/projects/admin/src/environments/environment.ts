@@ -7,4 +7,5 @@ export const environment: IEnvironment = {
     authClientId: 'client-web2',
     authScope: 'openid offline_access',
     appUrl: 'http://localhost:4200',
+    pluginUrl: 'http://127.0.0.1:17739',
 };

@@ -58,4 +58,4 @@ F5 sau dựng; phiên DIP thiếu `YC2025001.pdf` → gói lỗi đúng lý do, 
 
 Lưu ý: chưa chạy với MinIO thật của nhóm (link ký sẵn, giới hạn dung lượng thật).
 
-> **Tiếp:** hết bộ tài liệu — quay lại [README.md](README.md).
+> **Tiếp:** [18-man-ky-so.md](18-man-ky-so.md) — màn Ký số: mẫu chữ ký, cài plugin, lô ký.

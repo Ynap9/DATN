@@ -31,6 +31,16 @@ namespace sh.be.domain.Module.DigitalSignature.Services
             return acceptedFileNames.Add(fileName) ? null : SigningBatchConst.SKIP_REASON_DUPLICATE;
         }
 
+        public static string BuildBatchObjectKeyPrefix(int signingBatchId)
+        {
+            return $"{SigningBatchConst.OBJECT_KEY_PREFIX}/{signingBatchId}/";
+        }
+
+        public static string BuildSourceObjectKeyPrefix(int signingBatchId)
+        {
+            return $"{SigningBatchConst.OBJECT_KEY_PREFIX}/{signingBatchId}/{SigningBatchConst.SOURCE_FOLDER}/";
+        }
+
         public static string BuildSourceObjectKey(int signingBatchId, int order)
         {
             return $"{SigningBatchConst.OBJECT_KEY_PREFIX}/{signingBatchId}/{SigningBatchConst.SOURCE_FOLDER}/{order:D6}{SigningBatchConst.PDF_EXTENSION}";

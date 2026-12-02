@@ -19,6 +19,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
         private readonly DigitalSignatureSettings _settings;
         private readonly X509Certificate2Collection _roots = new();
         private readonly X509Certificate2Collection _intermediateCas = new();
+        private readonly int _configuredCount;
 
         public CertificateValidatorExternal(IOptions<DigitalSignatureSettings> settings, IRevocationExternal revocationExternal, ILogger<CertificateValidatorExternal> logger)
         {
@@ -26,6 +27,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
             _revocationExternal = revocationExternal;
             _settings = settings.Value;
             var pins = _settings.Trust.Cas.Count > 0 ? _settings.Trust.Cas : CertificateConst.DEFAULT_CAS;
+            _configuredCount = pins.Count;
             foreach (var pin in pins)
             {
                 var ca = LoadPinned(pin.File, pin.Sha256);
@@ -35,6 +37,27 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
                 }
             }
             _logger.LogInformation($"{nameof(CertificateValidatorExternal)}, roots={_roots.Count}, intermediateCas={_intermediateCas.Count}");
+        }
+
+        // Số CA ghim cấu hình so với số nạp được, để chẩn đoán thiếu file hoặc sai mã SHA-256
+        public PinnedCaSummaryDto GetPinnedSummary()
+        {
+            return new PinnedCaSummaryDto { ConfiguredCount = _configuredCount, RootCount = _roots.Count, IntermediateCount = _intermediateCas.Count };
+        }
+
+        // Hỏi OCSP cho CA trung gian đầu tiên (do Root ghim phát hành); không có CA trung gian thì null
+        public async Task<RevocationResultDto?> CheckPinnedOcspAsync(CancellationToken cancellationToken)
+        {
+            var intermediate = _intermediateCas.Count > 0 ? _intermediateCas[0] : null;
+            var chain = intermediate == null ? null : FindChain(intermediate, DateTime.UtcNow);
+            if (chain == null || chain.Count < 2)
+            {
+                return null;
+            }
+
+            using var subject = X509CertificateLoader.LoadCertificate(chain[0]);
+            using var issuer = X509CertificateLoader.LoadCertificate(chain[1]);
+            return await _revocationExternal.CheckAsync(subject, [issuer], cancellationToken);
         }
 
         public X509Certificate2 LoadTrusted(string base64, DateTime verificationTimeUtc)

@@ -1,10 +1,13 @@
 using sh.be.applications.Base.Dtos.DigitalSignature;
 using sh.be.applications.Module.DigitalSignature.Dtos.SigningBatch;
+using sh.be.shared.HttpRequest.BaseRequest;
 
 namespace sh.be.applications.Module.DigitalSignature.Interfaces.Services
 {
     public interface ISigningBatchService
     {
+        Task<BaseResponsePagingDto<GetListSigningBatchDto>> FindPaging(FindPagingSigningBatchDto dto);
+        Task<FindSigningBatchByIdDto> Find(int id);
         Task<FindSigningBatchByIdDto?> FindRunning();
         Task<List<GetListSigningBatchFileDto>> GetFiles(int id);
         Task<FindSigningBatchByIdDto> Create(CreateSigningBatchDto dto);
@@ -19,5 +22,8 @@ namespace sh.be.applications.Module.DigitalSignature.Interfaces.Services
         Task<List<SignatureRequestDto>> TakeRequests(int id, CancellationToken cancellationToken);
         Task<List<SignatureRequestDto>> SubmitSignatures(int id, List<SignatureResultDto> results, CancellationToken cancellationToken);
         Task<string> GetSignedFileUrl(int id, int fileId);
+        Task Delete(int id);
+        Task<ViewSigningBatchZipJobDto> CreateZipJob(int id);
+        Task<ViewSigningBatchZipJobDto> FindZipJob(string jobId);
     }
 }

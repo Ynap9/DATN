@@ -96,13 +96,16 @@ namespace sh.be.infrastructure.data.Module.DigitalSignature.Repositories
             return files;
         }
 
-        public async Task MarkFileSignedAsync(SigningBatchFile file, string signedObjectKey, DateTime signedAt, DateTime? timestampedAt, string? modifiedBy, DateTime modifiedDate)
+        public async Task MarkFileSignedAsync(SigningBatchFile file, string signedObjectKey, string signedSha256, string padesLevel, DateTime? ocspProducedAt, DateTime signedAt, DateTime? timestampedAt, string? modifiedBy, DateTime modifiedDate)
         {
             await _shDbContext.SigningBatchFiles
                 .Where(sbf => sbf.Id == file.Id)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(sbf => sbf.Status, SigningBatchFileConst.DONE)
                     .SetProperty(sbf => sbf.SignedObjectKey, signedObjectKey)
+                    .SetProperty(sbf => sbf.SignedSha256, signedSha256)
+                    .SetProperty(sbf => sbf.PadesLevel, padesLevel)
+                    .SetProperty(sbf => sbf.OcspProducedAt, ocspProducedAt)
                     .SetProperty(sbf => sbf.SignedAt, signedAt)
                     .SetProperty(sbf => sbf.TimestampedAt, timestampedAt)
                     .SetProperty(sbf => sbf.IsSignatureValid, true)
@@ -141,6 +144,33 @@ namespace sh.be.infrastructure.data.Module.DigitalSignature.Repositories
                     .SetProperty(sbf => sbf.Status, SigningBatchFileConst.PENDING)
                     .SetProperty(sbf => sbf.ModifiedBy, modifiedBy)
                     .SetProperty(sbf => sbf.ModifiedDate, modifiedDate));
+        }
+
+        public Task<List<SigningBatchFile>> GetSignedFilesAsync(int signingBatchId)
+        {
+            return _shDbContext.SigningBatchFiles
+                .AsNoTracking()
+                .Where(sbf => sbf.SigningBatchId == signingBatchId && sbf.Status == SigningBatchFileConst.DONE && sbf.SignedObjectKey != null)
+                .OrderBy(sbf => sbf.Order)
+                .ToListAsync();
+        }
+
+        // Lô còn trạng thái mới mà lần thao tác cuối (hoặc lúc tạo) đã quá hạn bỏ dở
+        public Task<List<SigningBatch>> GetAbandonedNewBatchesAsync(DateTime modifiedBefore)
+        {
+            return _shDbContext.SigningBatches
+                .Where(sb => sb.Status == SigningBatchConst.NEW && (sb.ModifiedDate ?? sb.CreatedDate) < modifiedBefore)
+                .ToListAsync();
+        }
+
+        public Task DeleteFilesAsync(int signingBatchId, string? deletedBy, DateTime deletedDate)
+        {
+            return _shDbContext.SigningBatchFiles
+                .Where(sbf => sbf.SigningBatchId == signingBatchId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(sbf => sbf.Deleted, true)
+                    .SetProperty(sbf => sbf.DeletedBy, deletedBy)
+                    .SetProperty(sbf => sbf.DeletedDate, deletedDate));
         }
 
         public async Task PauseInterruptedAsync(string stopReason, DateTime modifiedDate)

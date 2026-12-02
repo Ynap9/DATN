@@ -14,12 +14,12 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
     public class PdfSignerExternal : IPdfSignerExternal
     {
         private readonly PdfPreparer _pdfPreparer;
+        private readonly AppearanceFontResolver _fontResolver = new();
 
         public PdfSignerExternal(ILogger<PdfSignerExternal> logger)
         {
-            var fontResolver = new AppearanceFontResolver();
-            _pdfPreparer = new(new PdfAppearanceBuilder(fontResolver));
-            if (!fontResolver.HasFont(TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT))
+            _pdfPreparer = new(new PdfAppearanceBuilder(_fontResolver));
+            if (!_fontResolver.HasFont(TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT))
             {
                 logger.LogWarning(string.Format(PdfSigningConst.FONT_MISSING_WARNING, TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT));
             }
@@ -28,14 +28,22 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
         // Dựng ngữ cảnh ký với chuỗi chứng thư đã dựng từ CA ghim
         public PdfSigningContextDto CreateContext(X509Certificate2 certificate, IReadOnlyList<X509Certificate2> chain, PdfSigningOptionsDto options)
         {
+            var signerName = certificate.GetNameInfo(X509NameType.SimpleName, false);
             return new PdfSigningContextDto
             {
                 Certificate = certificate,
                 Chain = chain,
-                SignerName = certificate.GetNameInfo(X509NameType.SimpleName, false),
+                SignerName = signerName,
+                // Tài liệu lưu trữ ký thay cơ quan có thẩm quyền: hiện tên cơ quan nếu chứng thư có, không thì tên người ký
+                DisplayName = options.IsArchive ? CertificateNameReader.ReadOrganization(certificate) ?? signerName : signerName,
                 SigningCertificateV2 = CmsBuilder.BuildSigningCertificateV2(certificate),
                 Options = options,
             };
+        }
+
+        public bool HasFont(string fontFamily)
+        {
+            return _fontResolver.HasFont(fontFamily);
         }
 
         public bool HasSignature(byte[] pdf)
@@ -55,6 +63,12 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
                 SignedAttributes = CmsBuilder.BuildSignedAttributes(prepared.SignedContentHash, context.SigningCertificateV2),
                 SignedAt = signedAt,
             };
+        }
+
+        // Nối bản /DSS chứa dữ liệu kiểm tra dài hạn vào file đã ký để lên PAdES B-LT
+        public byte[] AppendDss(byte[] signedPdf, DssEvidenceDto evidence)
+        {
+            return _pdfPreparer.AppendDss(signedPdf, evidence);
         }
 
         public byte[] Complete(PdfPreparedSignatureDto prepared, byte[] signature, byte[] timestampToken, PdfSigningContextDto context)

@@ -1,5 +1,7 @@
 ﻿using sh.be.shared.Constants.Db;
 using sh.be.shared.Constants.DigitalSignature;
+using sh.be.shared.HttpRequest.Error;
+using sh.be.shared.HttpRequest.Exception;
 using sh.be.shared.Interfaces;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -16,6 +18,7 @@ namespace sh.be.domain.Module.DigitalSignature.Entities
         [MaxLength(250)]
         public string Name { get; private set; } = String.Empty;
         public string? Description { get; private set; }
+        public int Kind { get; private set; } = TemplateConst.KIND_STANDARD;
         [MaxLength(500)]
         public string? SigningReason { get; private set; }
         [MaxLength(500)]
@@ -53,12 +56,20 @@ namespace sh.be.domain.Module.DigitalSignature.Entities
         {
         }
 
-        public static Template Create(string name, string? description, string? createdBy, DateTime? createdDate)
+        public bool IsArchive => Kind == TemplateConst.KIND_ARCHIVE;
+
+        public static Template Create(string name, string? description, int kind, string? createdBy, DateTime? createdDate)
         {
+            if (!TemplateConst.KINDS.Contains(kind))
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorInvalidTemplateKind);
+            }
+
             return new Template
             {
                 Name = name.Trim(),
                 Description = description?.Trim(),
+                Kind = kind,
                 CreatedBy = createdBy,
                 CreatedDate = createdDate,
             };
@@ -91,6 +102,15 @@ namespace sh.be.domain.Module.DigitalSignature.Entities
                 ?? TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT;
             DigitalSignatureFontSize = Math.Clamp(digitalSignatureFontSize,
                 TemplateConst.MIN_DIGITAL_SIGNATURE_FONT_SIZE, TemplateConst.MAX_DIGITAL_SIGNATURE_FONT_SIZE);
+            if (IsArchive)
+            {
+                // Tài liệu lưu trữ: dòng chữ ký số cố định chữ đen Times New Roman 10, không đặt chữ ký số vào ảnh
+                IsShowDigitalSignature = true;
+                IsDigitalSignatureInImage = false;
+                DigitalSignatureColor = TemplateConst.DEFAULT_DIGITAL_SIGNATURE_COLOR;
+                DigitalSignatureFont = TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT;
+                DigitalSignatureFontSize = TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT_SIZE;
+            }
             ModifiedBy = modifiedBy;
             ModifiedDate = modifiedDate;
         }
@@ -132,6 +152,14 @@ namespace sh.be.domain.Module.DigitalSignature.Entities
             string? createdBy, DateTime? createdDate)
         {
             return TemplatePosition.Create(Id, kind, pageNumber, xRatio, yRatio, widthRatio, heightRatio, createdBy, createdDate);
+        }
+
+        // Tài liệu lưu trữ: khối chữ ký số duy nhất ở góc trên bên phải trang đầu
+        public TemplatePosition CreateArchiveSignaturePosition(string? createdBy, DateTime? createdDate)
+        {
+            return CreatePosition(TemplatePositionConst.DIGITAL_SIGNATURE, TemplateConst.ARCHIVE_SIGNATURE_PAGE,
+                TemplateConst.ARCHIVE_SIGNATURE_X_RATIO, TemplateConst.ARCHIVE_SIGNATURE_Y_RATIO,
+                TemplateConst.ARCHIVE_SIGNATURE_WIDTH_RATIO, TemplateConst.ARCHIVE_SIGNATURE_HEIGHT_RATIO, createdBy, createdDate);
         }
 
         private static string? NormalizeColor(string? color)

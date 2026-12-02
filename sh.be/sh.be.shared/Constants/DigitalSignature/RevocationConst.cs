@@ -11,6 +11,7 @@ namespace sh.be.shared.Constants.DigitalSignature
         public const int DEFAULT_CLOCK_SKEW_MINUTES = 5;
         public const int REFRESH_BEFORE_MINUTES = 10;
         public const int MIN_RSA_KEY_BITS = 3072;
+        public const int CRL_MAX_BYTES = 1024 * 1024;
 
         public const string OID_OCSP_SIGNING = "1.3.6.1.5.5.7.3.9";
         public const string OID_CERTIFICATE_POLICIES = "2.5.29.32";

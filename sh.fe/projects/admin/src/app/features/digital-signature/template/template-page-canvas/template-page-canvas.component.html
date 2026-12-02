@@ -1,0 +1,65 @@
+<div class="relative flex min-h-[220px] flex-col items-center gap-3" (pointermove)="onPointerMove($event)" (pointerup)="endDrag()" (pointercancel)="endDrag()">
+    @for (page of pages(); track page.number) {
+        <div class="relative border border-[var(--app-line)] bg-white shadow-[var(--app-shadow)]" [style.width.px]="page.width" [style.height.px]="page.height" style="touch-action: none"
+            (dragover)="onDragOver($event)" (drop)="onDrop($event, page)">
+            <canvas #pageCanvas class="block"></canvas>
+
+            @for (position of pageLocked(page.number); track $index) {
+                <div class="pointer-events-none absolute border border-dashed border-[var(--app-blue-line)] bg-[var(--app-blue-soft)]/50"
+                    [style.left.%]="position.xRatio * 100" [style.top.%]="position.yRatio * 100" [style.width.%]="position.widthRatio * 100" [style.height.%]="position.heightRatio * 100">
+                    <div class="size-full whitespace-nowrap p-[0.2em] leading-[1.15]" [style.color]="signatureColor()" [style.font-family]="signatureFont()" [style.font-size.px]="textSize(page)"
+                        [class.text-right]="alignRight(position)">
+                        <div class="font-semibold">{{ signatureText() }}</div>
+                        <div>2026-12-02T10:15:30+07:00</div>
+                    </div>
+                    <span class="absolute -top-5 right-0 inline-flex items-center gap-1 rounded bg-[var(--app-blue)] px-1.5 py-px text-[10px] font-semibold text-white"><i class="pi pi-lock text-[9px]"></i>Cố định</span>
+                </div>
+            }
+
+            @for (item of pagePositions(page.number); track item.index) {
+                @let position = item.position;
+                <div class="group absolute cursor-move" [style.left.%]="position.xRatio * 100" [style.top.%]="position.yRatio * 100" [style.width.%]="position.widthRatio * 100"
+                    [style.height.%]="position.heightRatio * 100" (pointerdown)="startDrag($event, item.index, 'move', page)">
+                    @switch (position.kind) {
+                        @case (kind.DIGITAL_SIGNATURE) {
+                            <div class="pointer-events-none size-full whitespace-nowrap p-[0.2em] leading-[1.15]" [style.color]="signatureColor()" [style.font-family]="signatureFont()" [style.font-size.px]="textSize(page)"
+                                [class.text-right]="alignRight(position)">
+                                <div class="font-semibold">{{ signatureText() }}</div>
+                                <div>2026-12-02T10:15:30+07:00</div>
+                            </div>
+                        }
+                        @case (kind.STAMP) {
+                            @if (stampUrl()) {
+                                <img class="pointer-events-none size-full object-contain" [src]="stampUrl()" alt="Dấu đỏ" />
+                            }
+                        }
+                        @case (kind.WET_SIGNATURE) {
+                            @if (wetSignatureUrl()) {
+                                <img class="pointer-events-none size-full object-contain" [src]="wetSignatureUrl()" alt="Chữ ký tay" />
+                            }
+                        }
+                    }
+                    <span class="pointer-events-none absolute inset-0 border border-dashed border-transparent group-hover:border-[var(--app-accent)]"></span>
+                    <span class="absolute -top-6 left-1/2 hidden size-4 -translate-x-1/2 cursor-pointer place-items-center rounded-full bg-[var(--app-red)] text-[11px] leading-none text-white group-hover:grid"
+                        (pointerdown)="$event.stopPropagation()" (click)="remove(item.index)">×</span>
+                    @for (corner of corners; track corner.name) {
+                        <span class="absolute z-[1] hidden size-3.5 rounded-[3px] border-2 border-[var(--app-accent)] bg-white shadow group-hover:block hover:bg-[var(--app-accent)]" [ngClass]="corner.style"
+                            (pointerdown)="startDrag($event, item.index, corner.name, page)"></span>
+                    }
+                </div>
+            }
+
+            <span class="pointer-events-none absolute bottom-1.5 right-1.5 rounded-full bg-[rgba(16,32,28,0.55)] px-[7px] py-px text-[10.5px] text-white">{{ page.number }}/{{ pages().length }}</span>
+        </div>
+    }
+
+    @if (loading() && pages().length === 0) {
+        <span class="absolute inset-0 grid place-items-center text-[12.5px] text-[var(--app-faint)]">Đang mở file…</span>
+    }
+    @if (loadError(); as error) {
+        <span class="absolute inset-0 grid place-items-center text-[12.5px] text-[var(--app-red)]">{{ error }}</span>
+    }
+    @if (!loading() && pages().length === 0 && !loadError()) {
+        <span class="absolute inset-0 grid place-items-center text-[12.5px] text-[var(--app-faint)]">Chưa mở được file nào để xem trước</span>
+    }
+</div>

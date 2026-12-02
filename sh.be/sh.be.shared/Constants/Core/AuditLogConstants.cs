@@ -87,6 +87,7 @@ namespace sh.be.shared.Constants.Core
         public const string ACTION_SIGNING_BATCH_START = "Bắt đầu ký lô";
         public const string ACTION_SIGNING_BATCH_PAUSE = "Tạm dừng lô ký";
         public const string ACTION_SIGNING_BATCH_CANCEL = "Hủy lô ký";
+        public const string ACTION_SIGNING_BATCH_DELETE = "Xóa lô ký";
 
         public const string ACTION_PACKAGE_SESSION_CREATE = "Tạo phiên đóng gói";
         public const string ACTION_PACKAGE_SESSION_ADD_FILES = "Tải file lên phiên đóng gói";

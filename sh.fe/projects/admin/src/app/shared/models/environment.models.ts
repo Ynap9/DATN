@@ -5,4 +5,5 @@ export interface IEnvironment {
   authClientId: string,
   authScope: string,
   appUrl: string,
+  pluginUrl: string,
 }

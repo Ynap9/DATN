@@ -13,6 +13,7 @@ namespace sh.be.shared.Settings
         public string ProjectDeadlineCheck { get; set; } = "0 7 * * *";
         public string SubmissionExportCleanup { get; set; } = "0 2 * * *";
         public string PackageSessionCleanup { get; set; } = "0 2 * * *";
+        public string SigningBatchCleanup { get; set; } = "30 2 * * *";
         public string BackgroundTaskWatchdog { get; set; } = "*/5 * * * *";
         public string BackgroundTaskCleanup { get; set; } = "0 2 * * *";
     }

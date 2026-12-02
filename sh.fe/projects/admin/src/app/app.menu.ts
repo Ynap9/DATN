@@ -34,6 +34,8 @@ export const APP_MENU_ITEMS: MenuItem[] = [
         items: [
             { label: 'Mẫu chữ ký', icon: 'pi pi-pen-to-square', routerLink: ['/admin/digital-signature/template'], permission: PermissionConstants.MENU_TEMPLATE },
             { label: 'Lô ký', icon: 'pi pi-verified', routerLink: ['/admin/digital-signature/signing-batch'], permission: PermissionConstants.MENU_SIGNING_BATCH },
+            { label: 'Lịch sử lô ký', icon: 'pi pi-history', routerLink: ['/admin/digital-signature/signing-batch-list'], permission: PermissionConstants.MENU_SIGNING_BATCH },
+            { label: 'Kiểm tra chữ ký', icon: 'pi pi-shield', routerLink: ['/admin/digital-signature/signature-check'], permission: PermissionConstants.FUNCTION_DIGITAL_SIGNATURE_VERIFY },
         ],
     },
     {

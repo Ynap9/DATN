@@ -20,6 +20,11 @@ namespace sh.be.tests.DigitalSignature
             {
                 throw new NotSupportedException();
             }
+
+            public Task<CrlResultDto> FetchCrlAsync(X509Certificate2 certificate, X509Certificate2 issuer, CancellationToken cancellationToken)
+            {
+                throw new NotSupportedException();
+            }
         }
 
         private static CertificateValidatorExternal CreateValidator(DigitalSignatureSettings? settings = null)

@@ -11,6 +11,8 @@ dotnet ef migrations remove --project sh.be/sh.be.infrastructure.data --startup-
 
 Thứ tự: `add` → xem lại file sinh ra → `database update` (dùng connection string `SO_HOA_DB` của `sh.be.api`); `remove` chỉ gỡ migration **chưa** update vào DB.
 
+Lưu ý: `migrations remove` nối vào database để kiểm migration đã áp chưa; máy không tới được SQL Server thì lệnh treo tới hết thời gian chờ. Migration vừa `add` mà sai (chưa update DB) thì xoá tay hai file `.cs` / `.Designer.cs` và `git checkout` `ShDbContextModelSnapshot.cs`, rồi `add` lại.
+
 Cần `dotnet-ef` đúng bản EF của dự án: `dotnet tool install --global dotnet-ef --version 9.0.8`.
 
 `Add_OperationModule` (`Migrations/Operation/`, Task 9) phải chạy **sau** `Add_QaAssignment` (bảng `SubmissionUser`): tạo schema `operation`,
@@ -35,6 +37,10 @@ lên `nvarchar(450)` (trần khoá index SQL Server), EF xoá rồi tạo lại 
 
 `Add_BackgroundTask` (`Migrations/Core/`, Task 90) chạy sau `Add_DocumentEnum`: chỉ tạo bảng `core.BackgroundTask` (21 cột, không FK) và 2 index unique —
 `(CreatedByUserId, RequestId)` chống gửi trùng, `ExclusiveKey` lọc `[ExclusiveKey] IS NOT NULL` (khoá độc quyền chỉ giữ khi tác vụ chưa xong). Không đụng bảng cũ.
+
+`Add_Signing_Evidence` (`Migrations/DigitalSignature/`) chạy sau `Add_DigitalSignature`: thêm `Template.Kind` `int` NOT NULL mặc định `2` (mẫu cũ thành "Văn bản thường");
+`SigningBatch.CertificateSerialNumber` / `CertificateSubject` / `CertificateIssuer` (NULL, ghi khi mở phiên); `SigningBatchFile.SourceSha256` / `SignedSha256` `char(64)` NULL (HOA),
+`OcspProducedAt` `datetime2` NULL, `PadesLevel` `nvarchar(10)` NULL. File đã có trước migration giữ `null`, không cần script dữ liệu.
 
 ## Dữ liệu test hồ sơ (DB dev)
 
