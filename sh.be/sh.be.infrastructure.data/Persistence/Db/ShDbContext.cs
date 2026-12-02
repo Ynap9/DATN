@@ -39,6 +39,7 @@ namespace sh.be.infrastructure.data.Persistence.Db
         public DbSet<UserRole> UserRoles { get; set; }
         public DbSet<AuditLog> AuditLogs { get; set; }
         public DbSet<BackgroundTask> BackgroundTasks { get; set; }
+        public DbSet<UserNotification> UserNotifications { get; set; }
         public DbSet<DocumentType> DocumentTypes { get; set; }
         public DbSet<DocumentField> DocumentFields { get; set; }
         public DbSet<DocumentEnum> DocumentEnums { get; set; }

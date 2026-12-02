@@ -35,6 +35,8 @@ lên `nvarchar(450)` (trần khoá index SQL Server), EF xoá rồi tạo lại 
 
 `Add_BackgroundTask` (`Migrations/Core/`, Task 90) chạy sau `Add_DocumentEnum`: chỉ tạo bảng `core.BackgroundTask` (21 cột, không FK) và 2 index unique —
 `(CreatedByUserId, RequestId)` chống gửi trùng, `ExclusiveKey` lọc `[ExclusiveKey] IS NOT NULL` (khoá độc quyền chỉ giữ khi tác vụ chưa xong). Không đụng bảng cũ.
+`Add_UserNotification` (`Migrations/Core/`, Task 91) chạy sau `Add_BackgroundTask`: chỉ tạo bảng `core.UserNotification` (13 cột, không FK) và index
+`(UserId, IsRead, CreatedDate)` cho danh sách / đếm chưa đọc của từng người. Không đụng bảng cũ.
 
 ## Dữ liệu test hồ sơ (DB dev)
 

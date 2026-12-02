@@ -43,6 +43,7 @@ namespace sh.be.shared.HttpRequest.Error
             { ErrorCodes.CoreErrorBackgroundJobUnavailable, "Hệ thống xử lý nền đang tắt, hãy thử lại sau" },
             { ErrorCodes.CoreErrorBackgroundTaskRunning, "Cặp đang có tác vụ chạy" },
             { ErrorCodes.CoreErrorBackgroundTaskNotFound, "Tác vụ nền không tồn tại" },
+            { ErrorCodes.CoreErrorNotificationNotFound, "Thông báo không tồn tại" },
             { ErrorCodes.ConstructionErrorDocumentTypeNotFound, "Loại văn bản không tồn tại" },
             { ErrorCodes.ConstructionErrorDocumentFieldNotFound, "Trường của loại văn bản không tồn tại" },
             { ErrorCodes.ConstructionErrorProjectNotFound, "Dự án không tồn tại" },

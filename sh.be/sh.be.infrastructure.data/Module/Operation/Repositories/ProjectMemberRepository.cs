@@ -69,6 +69,15 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
             return userIds.ToHashSet();
         }
 
+        // Thành viên đang hoạt động của cặp; không truyền loại văn bản thì lấy mọi loại của dự án
+        public Task<List<ProjectMember>> GetActiveMembersAsync(int projectId, int? documentTypeId)
+        {
+            return _shDbContext.ProjectMembers
+                .AsNoTracking()
+                .Where(m => m.ProjectId == projectId && (documentTypeId == null || m.DocumentTypeId == documentTypeId) && m.IsActive)
+                .ToListAsync();
+        }
+
         public Task<List<ProjectMember>> GetRemovedMembersAsync(int projectId, int documentTypeId, List<string> userIds)
         {
             return _shDbContext.ProjectMembers

@@ -15,5 +15,6 @@ namespace sh.be.shared.Settings
         public string PackageSessionCleanup { get; set; } = "0 2 * * *";
         public string BackgroundTaskWatchdog { get; set; } = "*/5 * * * *";
         public string BackgroundTaskCleanup { get; set; } = "0 2 * * *";
+        public string QaReturnedDailyNotification { get; set; } = "30 17 * * *";
     }
 }

@@ -40,6 +40,8 @@ quyền / dữ liệu của mình.
   lại thay đổi dở trên `DbContext` dùng để ghi trạng thái tác vụ.
 - Job **tự bắt mọi lỗi** và ghi vào dòng tác vụ, không ném ra Hangfire nên Hangfire không tự thử lại. Đây là cách thay `[AutomaticRetry(Attempts = 0)]`
   vì tầng applications không tham chiếu Hangfire.
+- Sau lần lưu cuối, tác vụ đã chốt Thành công / Lỗi thì báo người tạo (lỗi: thêm mọi Admin) qua `INotificationService.NotifyAsync`
+  ([37](37-thong-bao.md#nguồn-phát-đợt-này)); ghi thông báo lỗi chỉ log, không đổi trạng thái tác vụ.
 
 | Kết quả | Trạng thái | `ErrorMessage` |
 |---|---|---|
@@ -67,7 +69,7 @@ theo tên kiểu + reflection.
 | Job định kỳ (cron trong `BackgroundJob:Jobs`) | Luật |
 |---|---|
 | `background-task-watchdog` (`*/5 * * * *`) | Đang chạy có nhịp sống cuối (chưa báo thì lấy `StartedDate`) cũ hơn **10 phút** → Lỗi "Tác vụ bị gián đoạn, vui lòng chạy lại". Chờ quá **30 phút** mà Kind không có handler hoặc không có server nghe queue → Lỗi câu `211`. Cả hai nhả `ExclusiveKey` |
-| `background-task-cleanup` (`0 2 * * *`) | Xoá cứng tác vụ Thành công / Lỗi có `FinishedDate` quá **30 ngày**. File kết quả do handler tự dọn |
+| `background-task-cleanup` (`0 2 * * *`) | Xoá cứng tác vụ Thành công / Lỗi có `FinishedDate` quá **30 ngày**, cùng thông báo quá 30 ngày ([37](37-thong-bao.md#nguồn-phát-đợt-này)). File kết quả do handler tự dọn |
 
 Watchdog không đẩy SignalR; màn hình thấy trạng thái Lỗi ở lần tải lại.
 
@@ -103,8 +105,9 @@ versioning). Đó vẫn là "không có route", đừng thêm action trả 404 �
 
 ## Thêm một Kind mới
 
-1. Hằng `KIND_*` + class `IBackgroundTaskHandler` (`Queue`, `ExecuteAsync`) ở `applications/Module/<M>/Jobs/`; đọc tham số từ `ParametersJson`,
-   gọi `ReportAsync` đều, trả object kết quả (hoặc `null`).
+1. Hằng `KIND_*` + class `IBackgroundTaskHandler` (`Queue`, `SucceededNotificationType` / `FailedNotificationType` — Type thông báo gửi
+   người tạo khi xong / lỗi, [37](37-thong-bao.md#nguồn-phát-đợt-này), `ExecuteAsync`) ở `applications/Module/<M>/Jobs/`; đọc tham số từ
+   `ParametersJson`, gọi `ReportAsync` đều, trả object kết quả (hoặc `null`).
 2. `Program.cs`: `AddKeyedScoped<IBackgroundTaskHandler, XxxHandler>(KIND_XXX)`.
 3. Service nghiệp vụ kiểm quyền / dữ liệu rồi gọi `EnqueueAsync`; việc không được chạy song song trên cặp thì truyền `exclusiveKey`.
 4. Lỗi nghiệp vụ trong handler ném `UserFriendlyException` (không thử lại); lỗi hạ tầng để nguyên cho khung phân loại.
@@ -119,7 +122,7 @@ Lưu ý: `DELETE` / `UPDATE` trên `core.BackgroundTask` bằng `sqlcmd` lỗi `
 
 ## Chưa làm (ngoài Task 90)
 
-Chuyển import / xuất Excel / xuất Google Sheet sang khung (Task 92, 93), thông báo (Task 91), màn FE Tiến độ xử lý (Task 96), job đóng gói
+Chuyển import / xuất Excel / xuất Google Sheet sang khung (Task 92, 93), màn FE Tiến độ xử lý (Task 96), job đóng gói
 (`packaging`) chạy qua khung (task sau). Các job đó hiện vẫn theo cách cũ ở [14](14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền), [29](29-xuat-google-sheet.md),
 [32](32-dong-goi-phien-kiem.md), [33](33-dong-goi-dung-goi.md).
 

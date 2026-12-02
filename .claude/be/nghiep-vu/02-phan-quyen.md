@@ -119,6 +119,7 @@ Quy ước đặt key: `Menu.<Module>.<Tên>` cho mục menu, `Function.<Module>
 | `PUT api/auth/role/permission` | `Function.Auth.Role.AssignPermission` |
 | `GET api/auth/permission` | `Menu.Auth` |
 | `GET api/core/audit-log/paging`, `GET .../{id}` | `Function.Core.AuditLog.View` |
+| `GET api/core/notification/my/paging`, `.../my/unread-count`, `.../my/read-all`, `.../{id}/read`, `.../{id}/returned-submissions`, `POST .../dev-notify` (chỉ Development) | — (chỉ cần đăng nhập; chỉ dòng của mình, khác → `214`, [37](37-thong-bao.md#api)) |
 | `GET api/core/background-task/paging`, `GET .../{id}`, `POST .../dev-delay` (chỉ Development) | `Function.Core.BackgroundTask.View` (Admin + Leader; Leader chỉ tác vụ dự án mình — `213`, [36](36-tac-vu-nen.md#api)) |
 | `GET api/construction/document-type/paging`, `GET .../{id}`, `GET .../{id}/document-fields` | `Function.Construction.DocumentType.View` |
 | `POST api/construction/document-type` | `Function.Construction.DocumentType.Create` |
