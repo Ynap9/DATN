@@ -1,6 +1,6 @@
 # Kiểm chứng: chứng minh một file đã được ký số
 
-> **Phần 2/6** · trước: [01-phap-ly-va-chuan.md](01-phap-ly-va-chuan.md) · mục lục: [README.md](README.md)
+> **Phần 2/7** · trước: [01-phap-ly-va-chuan.md](01-phap-ly-va-chuan.md) · mục lục: [README.md](README.md)
 
 ## "Đã ký số" nghĩa là chứng minh được 5 điều
 

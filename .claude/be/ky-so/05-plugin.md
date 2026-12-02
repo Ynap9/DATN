@@ -1,6 +1,6 @@
 # Plugin ký số: luồng ký tại máy người ký và vì sao khoá không lộ
 
-> **Phần 5/6** · trước: [04-dua-ve-sh.md](04-dua-ve-sh.md) · mục lục: [README.md](README.md)
+> **Phần 5/7** · trước: [04-dua-ve-sh.md](04-dua-ve-sh.md) · mục lục: [README.md](README.md)
 >
 > Review repo `workspace/Ký số Plugin` ngày 28/11/2026, gồm bản Windows `Window/ks.plugin` (.NET 9, đang chạy thật)
 > và bản macOS `MacOS/ks-plugin` (Rust, mới có lõi đọc thẻ). Tài liệu riêng của repo đó: `Window/docs/*`.
@@ -58,7 +58,7 @@ Phần làm tốt, giữ khi sửa:
 - ký thử để bật hộp PIN ngay lúc mở phiên;
 - giữ handle một phiên (không cache PIN);
 - tự đóng phiên khi rút token hoặc để rảnh 15 phút;
-- từ chối khoá phần mềm;
+- từ chối khoá phần mềm ở `kiem-tra-token` (`mo-phien` chưa chặn, sửa ở PL-05, [07](07-ra-soat-truoc-thi-cong.md) R6);
 - chỉ chạy một bản;
 - cài theo người dùng, không cần quyền quản trị.
 

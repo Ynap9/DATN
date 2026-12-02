@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using sh.be.applications.Base.Interfaces.External.DigitalSignature;
 using sh.be.shared.Constants.DigitalSignature;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
+using sh.be.shared.Settings;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Security.Cryptography.Pkcs;
@@ -12,11 +14,13 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
     public class TimestampExternal : ITimestampExternal
     {
         private readonly IHttpClientFactory _httpClientFactory;
+        private readonly IOptions<DigitalSignatureSettings> _settings;
         private readonly ILogger<TimestampExternal> _logger;
 
-        public TimestampExternal(IHttpClientFactory httpClientFactory, ILogger<TimestampExternal> logger)
+        public TimestampExternal(IHttpClientFactory httpClientFactory, IOptions<DigitalSignatureSettings> settings, ILogger<TimestampExternal> logger)
         {
             _httpClientFactory = httpClientFactory;
+            _settings = settings;
             _logger = logger;
         }
 
@@ -48,6 +52,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
             return Rfc3161TimestampToken.TryDecode(token, out var decoded, out _) ? decoded!.TokenInfo.Timestamp.UtcDateTime : null;
         }
 
+        // Xin một token dấu thời gian cho hash của chữ ký tới URL TSA đã cấu hình
         private async Task<byte[]> RequestOnceAsync(byte[] hash, CancellationToken cancellationToken)
         {
             var request = Rfc3161TimestampRequest.CreateFromHash(hash, HashAlgorithmName.SHA256, nonce: RandomNumberGenerator.GetBytes(8), requestSignerCertificates: true);
@@ -55,7 +60,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
             content.Headers.ContentType = new MediaTypeHeaderValue(TimestampConst.CONTENT_TYPE);
 
             var client = _httpClientFactory.CreateClient(TimestampConst.HTTP_CLIENT_NAME);
-            using var response = await client.PostAsync(TimestampConst.URL, content, cancellationToken);
+            using var response = await client.PostAsync(_settings.Value.Tsa.Url, content, cancellationToken);
             response.EnsureSuccessStatusCode();
             var reply = await response.Content.ReadAsByteArrayAsync(cancellationToken);
             return request.ProcessResponse(reply, out _).AsSignedCms().Encode();

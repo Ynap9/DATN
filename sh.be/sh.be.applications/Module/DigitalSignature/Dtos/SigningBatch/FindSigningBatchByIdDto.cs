@@ -14,5 +14,6 @@ namespace sh.be.applications.Module.DigitalSignature.Dtos.SigningBatch
         public DateTime? StartedAt { get; set; }
         public DateTime? FinishedAt { get; set; }
         public DateTime? CreatedDate { get; set; }
+        public List<SkippedFileDto> SkippedFiles { get; set; } = new();
     }
 }

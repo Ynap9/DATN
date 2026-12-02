@@ -16,6 +16,9 @@ sh.be.infrastructure.external  Dịch vụ ngoài theo mục: Ai (mã hoá khoá
 sh.be.shared                   Shared kernel: ApiResponse, ErrorCodes, exception, hằng số, settings, utils
 ```
 
+Ngoài sáu project: `sh.be/sh.be.tests` (xUnit, chạy `dotnet test sh.be/sh.be.tests/sh.be.tests.csproj`; hiện chứa test mật mã ký số, không chạm mạng và DB) và
+`sh.be/tools/ky-so-corpus` (console thử ký hàng loạt trên thư mục PDF thật, kèm `kiem-pyhanko.py` kiểm chéo; không thuộc solution).
+
 ## Chiều phụ thuộc
 
 ```text

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using sh.be.applications.Base.Dtos.DigitalSignature;
 using sh.be.applications.Base.Interfaces.External.DigitalSignature;
 using sh.be.infrastructure.external.DigitalSignature.Base;
@@ -13,7 +14,17 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
 {
     public class PdfSignerExternal : IPdfSignerExternal
     {
-        private readonly PdfPreparer _pdfPreparer = new(new PdfAppearanceBuilder(new AppearanceFontResolver()));
+        private readonly PdfPreparer _pdfPreparer;
+
+        public PdfSignerExternal(ILogger<PdfSignerExternal> logger)
+        {
+            var fontResolver = new AppearanceFontResolver();
+            _pdfPreparer = new(new PdfAppearanceBuilder(fontResolver));
+            if (!fontResolver.HasFont(TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT))
+            {
+                logger.LogWarning(string.Format(PdfSigningConst.FONT_MISSING_WARNING, TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT));
+            }
+        }
 
         public PdfSigningContextDto CreateContext(X509Certificate2 certificate, PdfSigningOptionsDto options)
         {
@@ -32,6 +43,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
             return PdfSignatureReader.HasSignature(pdf);
         }
 
+        // Dựng bản nối chờ chữ ký và signedAttributes từ hash hai đoạn ByteRange
         public PdfPreparedSignatureDto Prepare(byte[] pdf, PdfSigningContextDto context, DateTime signedAt, DateTime signedAtUtc)
         {
             var prepared = _pdfPreparer.Prepare(pdf, context, signedAt);
@@ -40,7 +52,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
                 Bytes = prepared.Bytes,
                 ContentsHexStart = prepared.ContentsHexStart,
                 ContentsHexLength = prepared.ContentsHexLength,
-                SignedAttributes = CmsBuilder.BuildSignedAttributes(SHA256.HashData(prepared.SignedContent), context.SigningCertificateV2, signedAtUtc),
+                SignedAttributes = CmsBuilder.BuildSignedAttributes(prepared.SignedContentHash, context.SigningCertificateV2, signedAtUtc),
                 SignedAt = signedAt,
             };
         }

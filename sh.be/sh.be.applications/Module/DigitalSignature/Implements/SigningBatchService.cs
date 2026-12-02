@@ -1,6 +1,7 @@
 using AutoMapper;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using sh.be.applications.Base;
 using sh.be.applications.Base.Dtos.DigitalSignature;
 using sh.be.applications.Base.Interfaces.External.DigitalSignature;
@@ -18,6 +19,7 @@ using sh.be.shared.Constants.Core;
 using sh.be.shared.Constants.DigitalSignature;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
+using sh.be.shared.Settings;
 using System.Text.Json;
 
 namespace sh.be.applications.Module.DigitalSignature.Implements
@@ -31,10 +33,12 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         private readonly ICertificateValidatorExternal _certificateValidatorExternal;
         private readonly ISigningQueueExternal _signingQueueExternal;
         private readonly ISigningRunner _signingRunner;
+        private readonly IOptions<DigitalSignatureSettings> _digitalSignatureSettings;
 
         public SigningBatchService(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<SigningBatchService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             ISigningBatchRepository signingBatchRepository, ISigningBatchQuery signingBatchQuery, ITemplateRepository templateRepository, IFileStorageExternal fileStorageExternal,
-            ICertificateValidatorExternal certificateValidatorExternal, ISigningQueueExternal signingQueueExternal, ISigningRunner signingRunner
+            ICertificateValidatorExternal certificateValidatorExternal, ISigningQueueExternal signingQueueExternal, ISigningRunner signingRunner,
+            IOptions<DigitalSignatureSettings> digitalSignatureSettings
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider)
         {
             _signingBatchRepository = signingBatchRepository;
@@ -44,6 +48,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             _certificateValidatorExternal = certificateValidatorExternal;
             _signingQueueExternal = signingQueueExternal;
             _signingRunner = signingRunner;
+            _digitalSignatureSettings = digitalSignatureSettings;
         }
 
         public async Task<FindSigningBatchByIdDto?> FindRunning()
@@ -76,6 +81,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             return await FindById(signingBatch.Id);
         }
 
+        // Thêm file PDF vào lô, file không nhận được thì trả kèm lý do
         public async Task<FindSigningBatchByIdDto> AddFiles(int id, AddFilesSigningBatchDto dto)
         {
             _logger.LogInformation($"{nameof(AddFiles)}, id={id}, fileCount={dto.Files.Count}");
@@ -88,9 +94,17 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
 
             var fileNames = (await _signingBatchRepository.GetFileNamesAsync(id)).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var order = await _signingBatchRepository.GetLastFileOrderAsync(id);
+            var maxFileBytes = _digitalSignatureSettings.Value.Files.MaxMegabytes * SigningBatchConst.BYTES_PER_MEGABYTE;
+            var skippedFiles = new List<SkippedFileDto>();
             var uploads = new List<(IFormFile FormFile, SigningBatchFile File)>();
-            foreach (var formFile in dto.Files.Where(f => SigningBatchDomainService.IsAcceptedFile(f.FileName, f.Length) && fileNames.Add(f.FileName)))
+            foreach (var formFile in dto.Files)
             {
+                var rejectReason = SigningBatchDomainService.FindRejectReason(formFile.FileName, formFile.Length, maxFileBytes, fileNames);
+                if (rejectReason != null)
+                {
+                    skippedFiles.Add(new SkippedFileDto { FileName = formFile.FileName, Reason = rejectReason });
+                    continue;
+                }
                 order++;
                 var sourceObjectKey = SigningBatchDomainService.BuildSourceObjectKey(id, order);
                 uploads.Add((formFile, signingBatch.CreateFile(order, formFile.FileName, sourceObjectKey, null, currentUserId, now)));
@@ -109,7 +123,9 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                 null, new { signingBatch.Id, AddedFiles = uploads.Count, signingBatch.TotalFiles });
             await _unitOfWork.SaveChangesAsync();
 
-            return await FindById(id);
+            var result = await FindById(id);
+            result.SkippedFiles = skippedFiles;
+            return result;
         }
 
         public async Task<FindSigningBatchByIdDto> RemoveFile(int id, int fileId)
