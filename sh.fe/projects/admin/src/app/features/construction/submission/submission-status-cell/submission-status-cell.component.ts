@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { TagModule } from 'primeng/tag';
 import { TooltipModule } from 'primeng/tooltip';
-import { SUBMISSION_CHECK_STATUSES, SUBMISSION_QA_STATUS, SUBMISSION_QA_STATUSES } from '@/shared/constants/submission.constants';
+import { ENTRY_RETURN_LIMIT, SUBMISSION_CHECK_STATUSES, SUBMISSION_QA_STATUS, SUBMISSION_QA_STATUSES } from '@/shared/constants/submission.constants';
 
 type StatusRow = { statusCheck: number; statusQa: number; qaReason: string | null };
 
@@ -35,4 +35,42 @@ export class SubmissionQaStatusCellComponent {
 
     status = computed(() => SUBMISSION_QA_STATUSES.find((item) => item.value === this.row().statusQa));
     tooltip = computed(() => (this.row().statusQa === SUBMISSION_QA_STATUS.FAILED ? this.row().qaReason ?? '' : ''));
+}
+
+// Ô "Lần trả" của người nhập: "n / 3", còn 1 lần trước khi về pool thì cam; chưa bị trả thì trống
+@Component({
+    selector: 'app-submission-return-count-cell',
+    imports: [TagModule],
+    template: `@if (row().returnCount) {
+        <p-tag
+            [value]="row().returnCount + ' / ' + limit"
+            [severity]="row().returnCount === limit - 1 ? 'warn' : 'secondary'"
+            [rounded]="true"
+        />
+    }`,
+})
+export class SubmissionReturnCountCellComponent {
+    row = input.required<{ returnCount: number | null }>();
+    rowIndex = input<number>();
+    data = input<unknown>();
+
+    readonly limit = ENTRY_RETURN_LIMIT;
+}
+
+// Ô "Người giữ" của quản lý: tên người nhập đang giữ; không ai giữ mà đang bị trả thì tag "Về pool"
+@Component({
+    selector: 'app-submission-holder-cell',
+    imports: [TagModule],
+    template: `@if (row().holderUserName) {
+        {{ row().holderUserName }}
+    } @else if (row().isInPool) {
+        <p-tag value="Về pool" severity="warn" [rounded]="true" />
+    } @else {
+        —
+    }`,
+})
+export class SubmissionHolderCellComponent {
+    row = input.required<{ holderUserName: string | null; isInPool: boolean }>();
+    rowIndex = input<number>();
+    data = input<unknown>();
 }

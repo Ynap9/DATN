@@ -44,6 +44,8 @@ Task 43, giao diện làm lại ở Task 53 (cập nhật 2026-11-23). Màn làm
   `buildLocationText` (`submission-location.ts`, chung màn Nhập liệu và QA): giá trị đã bắt đầu bằng hồ sơ / hs / hộp thì giữ nguyên.
 - Phải: cụm [trước | x / y | sau], các nút text Chia / A− / A+ / Lịch sử, nút Lưu. Văn bản đang bị trả thì nhãn nút là
   "Lưu · gửi QA lại". Chỉ đọc thì ẩn nút Lưu, chân form bỏ vế "Ctrl + Enter: Lưu".
+- Data mở văn bản bị trả (không chỉ đọc): thêm tag "Trả n / 3" sau tag trạng thái (`returnCount`), n = 2 thì tag cam và dưới tiêu đề
+  form có dòng cam "QA trả thêm 1 lần nữa thì văn bản về pool, không còn thuộc bạn." — chỉ báo, không chặn Lưu. Quản lý không thấy.
 - Tiêu đề form có dòng tóm tắt (`formSummary`). Chỉ đọc → xám + khoá. Trả lại còn trường sai → đỏ "Còn X / Y trường QA đánh sai".
   Trả lại và đã sửa hết → cam. Các trường hợp khác → "N trường".
 - Không còn khối đỏ "QA trả lại" và chip cạnh nhãn. Trường sai có **một dòng** chú thích dưới ô (`wrongFieldNote`), cắt "…",

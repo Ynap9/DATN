@@ -1,7 +1,12 @@
 import { IListSubmission, ISubmissionColumn } from '@/models/submission.model';
 import { CellViewTypes } from '@/shared/constants/data-table.constants';
 import { IColumn, ITableAction } from '@/shared/models/data-table.models';
-import { SubmissionCheckStatusCellComponent, SubmissionQaStatusCellComponent } from './submission-status-cell/submission-status-cell.component';
+import {
+    SubmissionCheckStatusCellComponent,
+    SubmissionHolderCellComponent,
+    SubmissionQaStatusCellComponent,
+    SubmissionReturnCountCellComponent,
+} from './submission-status-cell/submission-status-cell.component';
 
 // Dòng bảng Nhập liệu: thêm giá trị trường theo documentFieldId để cột động đọc bằng field 'fieldValues.<id>'
 export type SubmissionRow = IListSubmission & { fieldValues: Record<number, string> };
@@ -28,6 +33,21 @@ function leadingColumns(): IColumn[] {
     ];
 }
 
+function returnCountColumn(): IColumn {
+    return {
+        header: 'Lần trả',
+        key: 'returnCount',
+        cellViewType: CellViewTypes.CUSTOM_COMP,
+        customComponent: SubmissionReturnCountCellComponent,
+        locked: true,
+        cellStyle: CENTER_STYLE,
+    };
+}
+
+function holderColumn(): IColumn {
+    return { header: 'Người giữ', key: 'holder', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: SubmissionHolderCellComponent };
+}
+
 function actionColumn(actions: ITableAction[]): IColumn {
     return {
         header: 'Thao tác',
@@ -41,8 +61,15 @@ function actionColumn(actions: ITableAction[]): IColumn {
     };
 }
 
-// Bảng Nhập liệu (42.9). Cột động khoá để số cột động đổi không xoá cấu hình các cột cố định của tableKey
-export function buildCheckColumns(fieldColumns: ISubmissionColumn[], isQaEnabled: boolean, actions: ITableAction[]): IColumn<SubmissionRow>[] {
+// Cột thêm theo vai trò người xem: Lần trả (Data, tab Trả lại), Người giữ (quản lý)
+export interface ICheckColumnOptions {
+    isQaEnabled: boolean;
+    showReturnCount: boolean;
+    showHolder: boolean;
+}
+
+// Bảng Nhập liệu (42.9). Cột động và cột Lần trả (chỉ có ở một tab) khoá để bộ cột đổi không xoá cấu hình các cột cố định của tableKey
+export function buildCheckColumns(fieldColumns: ISubmissionColumn[], options: ICheckColumnOptions, actions: ITableAction[]): IColumn<SubmissionRow>[] {
     return [
         ...leadingColumns(),
         ...fieldColumns.map((column) => ({
@@ -53,7 +80,9 @@ export function buildCheckColumns(fieldColumns: ISubmissionColumn[], isQaEnabled
             headerContainerStyle: column.width ? `width: ${column.width}px` : `min-width: ${FIELD_MIN_WIDTH}px`,
         })),
         { header: 'Kiểm', key: 'statusCheck', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: SubmissionCheckStatusCellComponent },
-        ...(isQaEnabled ? [{ header: 'QA', key: 'statusQa', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: SubmissionQaStatusCellComponent }] : []),
+        ...(options.showReturnCount ? [returnCountColumn()] : []),
+        ...(options.showHolder ? [holderColumn()] : []),
+        ...(options.isQaEnabled ? [{ header: 'QA', key: 'statusQa', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: SubmissionQaStatusCellComponent }] : []),
         { header: 'Sửa lúc', field: 'modifiedDate', cellViewType: CellViewTypes.DATE, dateFormat: DATE_TIME_FORMAT },
         actionColumn(actions),
     ];

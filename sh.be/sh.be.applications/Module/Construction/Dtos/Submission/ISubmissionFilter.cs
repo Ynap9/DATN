@@ -15,5 +15,6 @@ namespace sh.be.applications.Module.Construction.Dtos.Submission
         string? Keyword { get; }
         int? QaTicketId { get; }
         int? AssignmentTicketId { get; }
+        bool? InPool { get; }
     }
 }

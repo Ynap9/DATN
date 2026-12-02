@@ -7,6 +7,8 @@ namespace sh.be.applications.Module.Operation.Dtos.Assignment
         public int Total { get; set; }
         public int Assigned { get; set; }
         public int Unassigned { get; set; }
+        // Văn bản về pool (bị trả, không còn người nhập giữ), nằm trong Unassigned; chỉ tính ở chế độ Data
+        public int InPool { get; set; }
         public int Checked { get; set; }
         public int Returned { get; set; }
         public int QaPassed { get; set; }

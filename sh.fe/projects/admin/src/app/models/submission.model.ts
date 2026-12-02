@@ -13,6 +13,8 @@ export interface ISubmissionFilter {
     documentFieldId2?: number;
     fieldValue2?: string;
     isEmpty2?: boolean;
+    // true: chỉ văn bản về pool (bị trả, không còn người nhập giữ); BE bỏ qua với Data / QA
+    inPool?: boolean;
 }
 
 export type IFindPagingSubmission = ISubmissionFilter & IBaseRequestPaging;
@@ -38,6 +40,9 @@ export interface IListSubmission {
     createdDate: string | null;
     modifiedDate: string | null;
     holderUserName: string | null;
+    // Số lần bị trả với người nhập đang giữ; null khi không ai giữ
+    returnCount: number | null;
+    isInPool: boolean;
     submissionDatas: ISubmissionData[];
 }
 
@@ -133,6 +138,8 @@ export interface ISubmissionDetail {
     createdDate: string | null;
     modifiedDate: string | null;
     modifiedBy: string | null;
+    // Số lần bị trả với người nhập đang giữ; null khi không ai giữ
+    returnCount: number | null;
     position: number | null;
     totalItems: number | null;
     fields: ISubmissionField[];

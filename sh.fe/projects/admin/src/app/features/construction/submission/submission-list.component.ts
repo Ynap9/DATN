@@ -31,6 +31,7 @@ import {
     SUBMISSION_CHECK_STATUS,
     SUBMISSION_CHECK_TABS,
     SUBMISSION_ERROR_CODE,
+    SUBMISSION_HOLDER_FILTERS,
     SUBMISSION_QA_TABS,
     SUBMISSION_ROLE,
     SUBMISSION_ROLE_BY_VIEWER_ROLE,
@@ -109,6 +110,7 @@ export class SubmissionListComponent extends BaseComponent {
     readonly canFilterByField = this._sharedService.isGranted(PermissionConstants.FUNCTION_DOCUMENT_FIELD_VIEW);
     readonly keyword = new FormControl('', { nonNullable: true });
     readonly searchDelay = SEARCH_DEBOUNCE_MS;
+    readonly holderFilters = SUBMISSION_HOLDER_FILTERS;
     documentFields: IDocumentFieldDropdown[] = [];
     fieldPairs: IFieldPair[] = [];
     rows: (SubmissionRow | IListQaSubmission)[] = [];
@@ -196,7 +198,11 @@ export class SubmissionListComponent extends BaseComponent {
     }
 
     get hasFilter() {
-        return !!this.query.keyword || FIELD_PAIR_KEYS.some((keys) => this.query[keys.documentFieldId]);
+        return !!this.query.keyword || !!this.query.inPool || FIELD_PAIR_KEYS.some((keys) => this.query[keys.documentFieldId]);
+    }
+
+    get isManager() {
+        return this.role === SUBMISSION_ROLE.MANAGER;
     }
 
     // Query không khớp tab nào (vd. chế độ QA chưa chọn tab) thì lấy tab đầu
@@ -307,8 +313,16 @@ export class SubmissionListComponent extends BaseComponent {
     }
 
     // Đổi chế độ thì bỏ tab của chế độ cũ
+    // Đổi chế độ thì bỏ tab của chế độ cũ; lọc về pool chỉ có ở chế độ Nhập liệu
     setQaView(isQaView: boolean) {
-        this.setQuery({ view: isQaView ? SUBMISSION_VIEW.QA : undefined, statusCheck: undefined, statusQa: undefined });
+        this.setQuery({ view: isQaView ? SUBMISSION_VIEW.QA : undefined, statusCheck: undefined, statusQa: undefined, inPool: undefined });
+    }
+
+    // sh-select phát lại giá trị lúc khởi tạo nên so với state trước
+    setInPool(inPool: boolean | null) {
+        if ((inPool || undefined) !== this.query.inPool) {
+            this.setQuery({ inPool: inPool || undefined });
+        }
     }
 
     // Đổi trường thì bỏ giá trị / (Trống) cũ của cặp; sh-select phát lại giá trị lúc khởi tạo nên so với state trước
@@ -338,7 +352,7 @@ export class SubmissionListComponent extends BaseComponent {
 
     clearFilters() {
         const patch = FIELD_PAIR_KEYS.reduce((result, keys) => ({ ...result, ...this.pairPatch(keys, undefined) }), {} as SubmissionQuery);
-        this.setQuery({ ...patch, keyword: undefined });
+        this.setQuery({ ...patch, keyword: undefined, inPool: undefined });
     }
 
     // Sang màn Nhập liệu / QA kèm bộ lọc + tab đang chọn (bỏ trang, giữ view để nút ← về đúng chế độ) và tên metadata cho thanh trên
@@ -466,7 +480,15 @@ export class SubmissionListComponent extends BaseComponent {
             .subscribe((res) => {
                 if (!this.isResponseSucceed(res, false)) return this.handleError(res);
                 const fieldColumns: ISubmissionColumn[] = res.data.customData ?? [];
-                this.columns = buildCheckColumns(fieldColumns, this.project!.isQaEnabled, this.rowActions);
+                this.columns = buildCheckColumns(
+                    fieldColumns,
+                    {
+                        isQaEnabled: this.project!.isQaEnabled,
+                        showReturnCount: this.role === SUBMISSION_ROLE.DATA && this.activeTab.statusCheck === SUBMISSION_CHECK_STATUS.RETURNED,
+                        showHolder: this.isManager,
+                    },
+                    this.rowActions,
+                );
                 this.rows = res.data.items.map((item) => ({
                     ...item,
                     fieldValues: Object.fromEntries(item.submissionDatas.map((submissionData) => [submissionData.documentFieldId, submissionData.data])),

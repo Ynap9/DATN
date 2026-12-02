@@ -23,6 +23,7 @@ chỉ dùng khi Admin xoá dự án ([25](25-xoa-du-an-danh-sach-cap.md)); về 
 | `Total` | Số văn bản | Số văn bản `CHECKED` |
 | `Assigned` | Có người giữ Data | `CHECKED` có người giữ QA |
 | `Unassigned` | `Total − Assigned` (gồm văn bản về pool) | `CHECKED`, `QA_NOT_REVIEWED`, chưa ai giữ QA |
+| `InPool` | Văn bản về pool (`RETURNED`, chưa ai giữ Data), nằm trong `Unassigned` | Luôn `0` |
 | `NotChecked` | `StatusCheck = NOT_CHECKED` | Văn bản chưa `CHECKED` của nút (còn đang nhập) |
 | `OwnerUserId` | — | QA phụ trách nút; cấp Hộp chỉ có khi **mọi** hồ sơ của hộp cùng một người |
 | `Holders` | Tối đa 5 người giữ nhiều nhất + `HolderCount` | Như bên trái, theo người giữ QA |

@@ -16,6 +16,7 @@ import { DOCUMENT_ENUM_OUT_OF_TEXT } from '@/shared/constants/document-field.con
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { PROJECT_STATUS, PROJECT_URL } from '@/shared/constants/project.constants';
 import {
+    ENTRY_RETURN_LIMIT,
     SUBMISSION_CHECK_STATUS,
     SUBMISSION_CHECK_STATUSES,
     SUBMISSION_ERROR_CODE,
@@ -115,6 +116,7 @@ export class SubmissionCheckComponent extends BaseComponent {
     resizing = false;
     readonly fontSizeMin = FONT_SIZE_MIN;
     readonly fontSizeMax = FONT_SIZE_MAX;
+    readonly entryReturnLimit = ENTRY_RETURN_LIMIT;
 
     get checkStatus() {
         return SUBMISSION_CHECK_STATUSES.find((status) => status.value === this.submission?.statusCheck);
@@ -137,6 +139,16 @@ export class SubmissionCheckComponent extends BaseComponent {
     // Văn bản bị QA trả lại và form sửa được (chỉ đọc thắng QA trả lại): đổi nhãn Lưu, tóm tắt số trường sai còn lại
     get isReturned() {
         return !this.readonlyBanner && this.submission?.statusCheck === SUBMISSION_CHECK_STATUS.RETURNED;
+    }
+
+    // Người nhập đang sửa văn bản bị trả: số lần bị trả với mình (0 = không hiện)
+    get returnCount() {
+        return this.role === SUBMISSION_ROLE.DATA && this.isReturned ? (this.submission?.returnCount ?? 0) : 0;
+    }
+
+    // Còn 1 lần trả nữa là văn bản về pool
+    get isLastReturn() {
+        return this.returnCount === ENTRY_RETURN_LIMIT - 1;
     }
 
     get wrongFields() {
