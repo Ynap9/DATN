@@ -46,10 +46,11 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
                     && m.Role == role && m.IsActive);
         }
 
-        public Task<List<AssignmentSubmissionRow>> GetSubmissionRowsAsync(int projectId, int documentTypeId, List<string> boxes)
+        // Văn bản của cặp kèm người giữ Data / QA; boxes null thì lấy cả cặp
+        public Task<List<AssignmentSubmissionRow>> GetSubmissionRowsAsync(int projectId, int documentTypeId, List<string>? boxes)
         {
             return (from s in _shDbContext.Submissions.AsNoTracking()
-                    where s.ProjectId == projectId && s.DocumentTypeId == documentTypeId && boxes.Contains(s.Box)
+                    where s.ProjectId == projectId && s.DocumentTypeId == documentTypeId && (boxes == null || boxes.Contains(s.Box))
                     join dataHolder in _shDbContext.SubmissionUsers.Where(u => u.Role == RoleConstants.ROLE_DATA) on s.Id equals dataHolder.SubmissionId into dataHolders
                     from dataHolder in dataHolders.DefaultIfEmpty()
                     join qaHolder in _shDbContext.SubmissionUsers.Where(u => u.Role == RoleConstants.ROLE_QA) on s.Id equals qaHolder.SubmissionId into qaHolders
@@ -72,6 +73,23 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
                     .ToListAsync());
             }
             return checkedIds;
+        }
+
+        // Cặp (văn bản, người) mà người đó từng kiểm văn bản, chỉ xét trong danh sách người cho trước
+        public async Task<HashSet<(int SubmissionId, string UserId)>> GetSubmissionCheckersAsync(List<int> submissionIds, List<string> userIds)
+        {
+            HashSet<(int SubmissionId, string UserId)> checkers = [];
+            foreach (var submissionIdChunk in submissionIds.Chunk(AssignmentConst.ID_CHUNK_SIZE))
+            {
+                var chunkCheckers = await _shDbContext.SubmissionLogs
+                    .AsNoTracking()
+                    .Where(l => submissionIdChunk.Contains(l.SubmissionId) && userIds.Contains(l.UserId))
+                    .Select(l => new { l.SubmissionId, l.UserId })
+                    .Distinct()
+                    .ToListAsync();
+                checkers.UnionWith(chunkCheckers.Select(checker => (checker.SubmissionId, checker.UserId)));
+            }
+            return checkers;
         }
 
         public Task<List<QaOwnership>> GetActiveQaOwnershipsAsync(int projectId, int documentTypeId)

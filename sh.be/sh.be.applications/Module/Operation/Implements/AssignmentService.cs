@@ -14,6 +14,7 @@ using sh.be.domain.Module.Operation.Assignments.Repositories;
 using sh.be.domain.Module.Operation.Assignments.Services;
 using sh.be.domain.Module.Operation.ProjectMembers.Services;
 using sh.be.shared.Constants.Auth;
+using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.Core;
 using sh.be.shared.Constants.Operation;
 using sh.be.shared.HttpRequest.BaseRequest;
@@ -195,6 +196,214 @@ namespace sh.be.applications.Module.Operation.Implements
 
             return await _assignmentQuery.FindTicketById(ticket.Id)
                 ?? throw new UserFriendlyException(ErrorCodes.OperationErrorTicketNotFound);
+        }
+
+        // Số văn bản / hộp / hồ sơ chưa giao của cặp để chia nhiều người, và cặp có dùng được đơn vị hộp / hồ sơ không
+        public async Task<BulkAssignmentSummaryDto> FindBulkSummary(int projectId, int documentTypeId, FindBulkAssignmentSummaryDto dto)
+        {
+            _logger.LogInformation($"{nameof(FindBulkSummary)}, projectId={projectId}, documentTypeId={documentTypeId}, dto={JsonSerializer.Serialize(dto)}");
+            var access = await _projectMemberDomainService.EnsureCanManageAsync(projectId, documentTypeId, getCurrentUserId(), false);
+            var pool = await _assignmentDomainService.FindBulkPoolAsync(access, dto.Role);
+            return new BulkAssignmentSummaryDto
+            {
+                Role = pool.Role,
+                AvailableDocuments = pool.CandidateRows.Count,
+                AvailableBoxes = pool.AvailableBoxes,
+                AvailableProfiles = pool.AvailableProfiles,
+                InPoolDocuments = pool.InPoolDocuments,
+                CanUseBox = pool.CanUseBox,
+                CanUseProfile = pool.CanUseProfile,
+            };
+        }
+
+        // Xem trước chia văn bản chưa giao cho nhiều người: phần của từng người, lý do chặn, cảnh báo và mã xem trước
+        public async Task<BulkAssignmentPreviewDto> PreviewBulk(int projectId, int documentTypeId, BulkAssignmentRequestDto dto)
+        {
+            _logger.LogInformation($"{nameof(PreviewBulk)}, projectId={projectId}, documentTypeId={documentTypeId}, dto={JsonSerializer.Serialize(dto)}");
+            var access = await _projectMemberDomainService.EnsureCanManageAsync(projectId, documentTypeId, getCurrentUserId(), true);
+            var plan = await _assignmentDomainService.PlanBulkAsync(access, dto.Role, dto.Unit, dto.Mode,
+                dto.Assignees.Select(assignee => new BulkAssignee(assignee.UserId, assignee.Quantity)).ToList());
+
+            var userIds = plan.Persons.Select(person => person.UserId).ToList();
+            var fullNames = await _assignmentQuery.FindFullNames(userIds);
+            var activeTicketIds = plan.Pool.Role == RoleConstants.ROLE_DATA
+                ? await _assignmentQuery.FindActiveTicketIds(projectId, documentTypeId, RoleConstants.ROLE_DATA, userIds)
+                : [];
+            Dictionary<string, string> qaBatchLabels = [];
+            if (plan.Pool.Role == RoleConstants.ROLE_QA)
+            {
+                foreach (var person in plan.Persons.Where(person => person.Rows.Count > 0))
+                {
+                    var openBatch = await _assignmentRepository.FindOpenQaBatchAsync(projectId, documentTypeId, person.UserId, 1);
+                    qaBatchLabels[person.UserId] = openBatch == null
+                        ? AssignmentConst.BULK_QA_BATCH_NEW_LABEL
+                        : string.Format(AssignmentConst.BULK_QA_BATCH_OPEN_FORMAT, openBatch.Id);
+                }
+            }
+
+            var blockErrors = AssignmentDomainService.ResolveBulkBlockErrors(plan);
+            return new BulkAssignmentPreviewDto
+            {
+                Role = plan.Pool.Role,
+                AvailableDocuments = plan.Pool.CandidateRows.Count,
+                AvailableBoxes = plan.Pool.AvailableBoxes,
+                AvailableProfiles = plan.Pool.AvailableProfiles,
+                InPoolDocuments = plan.Pool.InPoolDocuments,
+                CanUseBox = plan.Pool.CanUseBox,
+                CanUseProfile = plan.Pool.CanUseProfile,
+                Persons = plan.Persons
+                    .Select(person => new BulkAssignmentPersonDto
+                    {
+                        UserId = person.UserId,
+                        FullName = fullNames.GetValueOrDefault(person.UserId),
+                        Documents = person.Rows.Count,
+                        Boxes = person.Rows.Where(row => row.Box.Trim().Length > 0).Select(row => row.Box.Trim().ToUpperInvariant()).Distinct().Count(),
+                        Profiles = person.Rows.Where(row => row.ProfileRange.Trim().Length > 0)
+                            .Select(row => AssignmentDomainService.ToNodeKey(row.Box, row.ProfileRange)).Distinct().Count(),
+                        Units = person.Units,
+                        RangeLabel = person.RangeLabel,
+                        ExistingActiveTicketId = activeTicketIds.TryGetValue(person.UserId, out var ticketId) ? ticketId : null,
+                        QaBatchLabel = qaBatchLabels.GetValueOrDefault(person.UserId),
+                        OverLimit = person.OverLimit,
+                    })
+                    .ToList(),
+                UnassignedDocuments = plan.UnassignedDocuments,
+                SkippedSameAsEntry = plan.SkippedSameAsEntry,
+                CanSave = blockErrors.Count == 0,
+                BlockReasons = blockErrors.Select(error => error.Message).ToList(),
+                Warnings = plan.SkippedSameAsEntry > 0
+                    ? [string.Format(AssignmentConst.BULK_SAME_AS_ENTRY_WARNING_FORMAT, plan.SkippedSameAsEntry)]
+                    : [],
+                PreviewToken = plan.PreviewToken,
+            };
+        }
+
+        // Giao văn bản chưa giao cho nhiều người một lượt: Data mỗi người một phiếu mới, QA thêm vào đợt đang mở rồi mở đợt mới
+        public async Task<BulkAssignmentResultDto> AssignBulk(int projectId, int documentTypeId, BulkAssignmentRequestDto dto)
+        {
+            _logger.LogInformation($"{nameof(AssignBulk)}, projectId={projectId}, documentTypeId={documentTypeId}, dto={JsonSerializer.Serialize(dto)}");
+            var currentUserId = getCurrentUserId();
+            var access = await _projectMemberDomainService.EnsureCanManageAsync(projectId, documentTypeId, currentUserId, true);
+            var assignees = dto.Assignees.Select(assignee => new BulkAssignee(assignee.UserId, assignee.Quantity)).ToList();
+            var fullNames = await _assignmentQuery.FindFullNames(assignees.Select(assignee => assignee.UserId).ToList());
+            var now = GetVietnamTime();
+            var result = new BulkAssignmentResultDto { Role = dto.Role };
+
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                // Khoá cặp rồi mới tính lại phương án, để phương án lúc ghi đúng với dữ liệu không ai đổi được nữa
+                await _assignmentRepository.LockPairAsync(projectId, documentTypeId);
+                var plan = await _assignmentDomainService.PlanBulkAsync(access, dto.Role, dto.Unit, dto.Mode, assignees);
+                if (plan.PreviewToken != dto.PreviewToken)
+                {
+                    throw new UserFriendlyException(ErrorCodes.OperationErrorBulkPlanChanged);
+                }
+                var firstError = AssignmentDomainService.ResolveBulkBlockErrors(plan).FirstOrDefault();
+                if (firstError != null)
+                {
+                    throw firstError;
+                }
+
+                var persons = plan.Persons.Where(person => person.Rows.Count > 0).ToList();
+                List<SubmissionUser> holders = [];
+                if (plan.Pool.Role == RoleConstants.ROLE_DATA)
+                {
+                    var tickets = persons
+                        .Select(person => AssignmentTicket.CreateManual(projectId, documentTypeId, person.UserId, RoleConstants.ROLE_DATA,
+                            person.Rows.Count, null, currentUserId, now))
+                        .ToList();
+                    tickets.ForEach(_assignmentRepository.AddTicket);
+                    await _unitOfWork.SaveChangesAsync();
+
+                    for (var index = 0; index < persons.Count; index++)
+                    {
+                        var person = persons[index];
+                        var ticket = tickets[index];
+                        var fullName = fullNames.GetValueOrDefault(person.UserId) ?? person.UserId;
+                        var nodes = person.Rows
+                            .DistinctBy(row => AssignmentDomainService.ToNodeKey(row.Box, row.ProfileRange))
+                            .Select(row => new AssignmentNode(row.Box, row.ProfileRange))
+                            .ToList();
+                        var submissionIds = person.Rows.Select(row => row.SubmissionId).ToList();
+                        _assignmentRepository.AddTicketItems(nodes.Select(node => AssignmentTicketItem.Create(ticket.Id, node.Box, node.ProfileRange)).ToList());
+                        holders.AddRange(submissionIds.Select(submissionId =>
+                            SubmissionUser.CreateEntry(submissionId, projectId, documentTypeId, person.UserId, ticket.Id, currentUserId, now)));
+                        AddAuditLog(AuditLogConstants.ACTION_ASSIGNMENT_CREATE, AuditLogConstants.ACTION_TYPE_CREATE,
+                            $"Chia nhiều người: giao {submissionIds.Count} văn bản nhập liệu cho {fullName}, phiếu #{ticket.Id}, dự án {access.Project.Name}",
+                            null, new { ticket.Id, ticket.Role, ticket.AssigneeUserId, Nodes = nodes, SubmissionIds = submissionIds });
+                        result.Persons.Add(new BulkAssignedPersonDto
+                        {
+                            UserId = person.UserId,
+                            FullName = fullName,
+                            Documents = submissionIds.Count,
+                            AssignmentTicketId = ticket.Id,
+                        });
+                    }
+                }
+                else
+                {
+                    foreach (var person in persons)
+                    {
+                        var fullName = fullNames.GetValueOrDefault(person.UserId) ?? person.UserId;
+                        var submissionIds = person.Rows.Select(row => row.SubmissionId).ToList();
+                        List<int> qaTicketIds = [];
+                        // Thêm vào đợt đang mở tới trần đợt, phần còn lại mở đợt mới
+                        var openBatch = await _assignmentRepository.FindOpenQaBatchAsync(projectId, documentTypeId, person.UserId, 1);
+                        var assignedCount = 0;
+                        while (assignedCount < submissionIds.Count)
+                        {
+                            QaTicket qaBatch;
+                            int batchCount;
+                            if (openBatch != null)
+                            {
+                                batchCount = Math.Min(submissionIds.Count - assignedCount, QaAssignmentConst.TICKET_MAX_DOCUMENTS - openBatch.DocumentCount);
+                                openBatch.AddDocuments(batchCount, currentUserId, now);
+                                qaBatch = openBatch;
+                                openBatch = null;
+                            }
+                            else
+                            {
+                                batchCount = Math.Min(submissionIds.Count - assignedCount, QaAssignmentConst.TICKET_MAX_DOCUMENTS);
+                                qaBatch = QaTicket.CreateFull(projectId, documentTypeId, person.UserId, batchCount, currentUserId, now);
+                                _assignmentRepository.AddQaTicket(qaBatch);
+                                await _unitOfWork.SaveChangesAsync();
+                            }
+                            holders.AddRange(submissionIds.Skip(assignedCount).Take(batchCount).Select(submissionId =>
+                                SubmissionUser.Create(submissionId, projectId, documentTypeId, RoleConstants.ROLE_QA, person.UserId, qaBatch.Id, currentUserId, now)));
+                            qaTicketIds.Add(qaBatch.Id);
+                            assignedCount += batchCount;
+                        }
+                        AddAuditLog(AuditLogConstants.ACTION_ASSIGNMENT_CREATE, AuditLogConstants.ACTION_TYPE_CREATE,
+                            $"Chia nhiều người: giao QA {fullName} {submissionIds.Count} văn bản đã kiểm, đợt #{string.Join(", #", qaTicketIds)}, dự án {access.Project.Name}",
+                            null, new { QaUserId = person.UserId, QaTicketIds = qaTicketIds, SubmissionIds = submissionIds });
+                        result.Persons.Add(new BulkAssignedPersonDto
+                        {
+                            UserId = person.UserId,
+                            FullName = fullName,
+                            Documents = submissionIds.Count,
+                            QaTicketIds = qaTicketIds,
+                        });
+                    }
+                }
+                await _assignmentRepository.AddHoldersAsync(holders);
+                await _unitOfWork.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+                result.UnassignedDocuments = plan.UnassignedDocuments;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"{nameof(AssignBulk)}, projectId={projectId}, documentTypeId={documentTypeId}");
+                await transaction.RollbackAsync();
+                throw;
+            }
+
+            // Sau commit, result.Persons là danh sách người vừa được giao kèm phiếu / đợt: điểm phát thông báo "được giao phiếu"
+            result.AssignedDocuments = result.Persons.Sum(person => person.Documents);
+            result.AssignmentTicketIds = result.Persons.Where(person => person.AssignmentTicketId != null).Select(person => person.AssignmentTicketId!.Value).ToList();
+            result.QaTicketIds = result.Persons.SelectMany(person => person.QaTicketIds).Distinct().ToList();
+            return result;
         }
 
         public async Task<ViewAssignmentTicketDto> FindTicketById(int projectId, int documentTypeId, int ticketId)

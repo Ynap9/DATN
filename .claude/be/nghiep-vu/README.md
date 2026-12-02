@@ -45,6 +45,7 @@
 | [35-bang-gop-theo-ho-so.md](35-bang-gop-theo-ho-so.md) | Bảng gộp theo hồ sơ (Task 76): `includeProfileSummary` thêm sheet Excel / tab Google "Gom hồ sơ" (mục lục hồ sơ TT05), luật nhóm Hộp + Hồ sơ, đọc ngày / số, cột lấy từ trường, chặn tab chính trùng tên |
 | [34-danh-muc-truong.md](34-danh-muc-truong.md) | Trường kiểu danh mục (Task 75): danh mục theo metadata (bảng `DocumentEnum`), 4 API `document-type/{id}/enum`, trường `enum`, `enumValues` ở văn bản, dòng "Chỉ chọn một trong" của prompt OCR, `outOfEnum` khi chạy thử import, lỗi `350`–`351` |
 | [36-tac-vu-nen.md](36-tac-vu-nen.md) | Core (Task 90): khung tác vụ nền `core.BackgroundTask` — job chung chọn handler theo `Kind`, chống trùng `requestId` / `ExclusiveKey` (`212`), thử lại lỗi tạm thời 30 giây / 2 phút / 5 phút, tiến độ + SignalR `BackgroundTaskUpdated`, watchdog, dọn 30 ngày, API `core/background-task` (Admin + Leader dự án, `213`), Kind kiểm thử `DEV_DELAY` |
+| [36-chia-nhieu-nguoi.md](36-chia-nhieu-nguoi.md) | Chia nhiều người (Task 84A): chia văn bản chưa giao của cặp cho tối đa 50 người theo văn bản / hộp / hồ sơ, chia đều / tuần tự / xoay vòng / nhập tay, trần 1000, tránh 331 theo từng văn bản, đợt QA, mã xem trước, lỗi `827` |
 
 ## Thuật ngữ
 
@@ -63,7 +64,7 @@
 ## Ba quy tắc xuyên suốt
 
 - Mọi thao tác ghi đều tạo `AuditLog` **trong cùng transaction** với thay đổi dữ liệu (xem [04-nhat-ky-he-thong.md](04-nhat-ky-he-thong.md)).
-- Lỗi nghiệp vụ trả về HTTP 200 với `ApiResponse.Status = 0` và mã trong dải `101`–`109` (Auth), `201`–`213` (Core), `301`–`351` (Construction), `601`–`635` (DigitalSignature), `701`–`709` (Packaging), `801`–`826` (Operation, bỏ `814`) hoặc `901`–`913` (Ai).
+- Lỗi nghiệp vụ trả về HTTP 200 với `ApiResponse.Status = 0` và mã trong dải `101`–`109` (Auth), `201`–`213` (Core), `301`–`351` (Construction), `601`–`635` (DigitalSignature), `701`–`709` (Packaging), `801`–`827` (Operation, bỏ `814`) hoặc `901`–`913` (Ai).
 - Thời gian thao tác lấy theo giờ Việt Nam, người thao tác lấy từ token đăng nhập.
 
 Route trong các file nghiệp vụ viết rút gọn `api/<module>/...`; route thật có version: `api/v1/<module>/...` (từ 2026-10-20,

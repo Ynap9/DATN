@@ -286,6 +286,18 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
                 .ToDictionaryAsync(u => u.Id, u => u.FullName);
         }
 
+        public async Task<Dictionary<string, int>> FindActiveTicketIds(int projectId, int documentTypeId, string role, List<string> userIds)
+        {
+            var tickets = await _shDbContext.AssignmentTickets
+                .AsNoTracking()
+                .Where(t => t.ProjectId == projectId && t.DocumentTypeId == documentTypeId && t.Role == role
+                    && t.Status == AssignmentConst.STATUS_ACTIVE && userIds.Contains(t.AssigneeUserId))
+                .GroupBy(t => t.AssigneeUserId)
+                .Select(g => new { UserId = g.Key, TicketId = g.Max(t => t.Id) })
+                .ToListAsync();
+            return tickets.ToDictionary(ticket => ticket.UserId, ticket => ticket.TicketId);
+        }
+
         private async Task<BaseResponsePagingDto<AssignmentNodeDto>> FindNodesAsync(int projectId, int documentTypeId, FindAssignmentTreeDto dto, string? box)
         {
             var isQa = dto.Role == RoleConstants.ROLE_QA;

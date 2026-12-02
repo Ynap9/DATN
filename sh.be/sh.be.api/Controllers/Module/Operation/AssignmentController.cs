@@ -84,6 +84,51 @@ namespace sh.be.api.Controllers.Module.Operation
             }
         }
 
+        [HttpGet("project/{projectId:int}/document-type/{documentTypeId:int}/assignment/bulk/summary")]
+        [Permission(PermissionConstants.FUNCTION_ASSIGNMENT_MANAGE)]
+        public async Task<ApiResponse> FindBulkSummary([FromRoute] int projectId, [FromRoute] int documentTypeId, [FromQuery] FindBulkAssignmentSummaryDto dto)
+        {
+            try
+            {
+                var data = await _assignmentService.FindBulkSummary(projectId, documentTypeId, dto);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpPost("project/{projectId:int}/document-type/{documentTypeId:int}/assignment/bulk/preview")]
+        [Permission(PermissionConstants.FUNCTION_ASSIGNMENT_MANAGE)]
+        public async Task<ApiResponse> PreviewBulk([FromRoute] int projectId, [FromRoute] int documentTypeId, [FromBody] BulkAssignmentRequestDto dto)
+        {
+            try
+            {
+                var data = await _assignmentService.PreviewBulk(projectId, documentTypeId, dto);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpPost("project/{projectId:int}/document-type/{documentTypeId:int}/assignment/bulk")]
+        [Permission(PermissionConstants.FUNCTION_ASSIGNMENT_MANAGE)]
+        public async Task<ApiResponse> AssignBulk([FromRoute] int projectId, [FromRoute] int documentTypeId, [FromBody] BulkAssignmentRequestDto dto)
+        {
+            try
+            {
+                var data = await _assignmentService.AssignBulk(projectId, documentTypeId, dto);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
         [HttpPost("project/{projectId:int}/document-type/{documentTypeId:int}/assignment/revoke")]
         [Permission(PermissionConstants.FUNCTION_ASSIGNMENT_MANAGE)]
         public async Task<ApiResponse> Revoke([FromRoute] int projectId, [FromRoute] int documentTypeId, [FromBody] RevokeAssignmentDto dto)

@@ -11,5 +11,6 @@ namespace sh.be.applications.Module.Operation.Interfaces.Queries
         Task<BaseResponsePagingDto<ViewAssignmentTicketDto>> FindTicketPaging(int projectId, int documentTypeId, FindPagingAssignmentTicketDto dto, string? managedByLeaderUserId);
         Task<BaseResponsePagingDto<GetListMyAssignmentDto>> FindMyAssignments(string userId, FindMyAssignmentDto dto);
         Task<Dictionary<string, string>> FindFullNames(List<string> userIds);
+        Task<Dictionary<string, int>> FindActiveTicketIds(int projectId, int documentTypeId, string role, List<string> userIds);
     }
 }

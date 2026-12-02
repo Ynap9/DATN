@@ -101,6 +101,7 @@ huỷ luôn ẩn, phiếu của dự án đã xoá không hiện, phiếu phụ 
 | 24 | GET | `assignment/{ticketId}` | `Assignment.Manage` | Chi tiết phiếu Data / phụ trách QA |
 | 29–33 | POST / GET | `assignment/revoke`, `/transfer`, `/qa/revoke`, `/qa/transfer`, `assignment/ticket/paging` | `Assignment.Manage` | Thu hồi / chuyển, danh sách phiếu ([26](26-thu-hoi-chuyen-phieu.md)) |
 | 28 | GET | `api/v1/operation/my-assignment` | `Assignment.ViewOwn` | Phiếu của tôi |
+| — | GET / POST | `assignment/bulk/summary`, `/bulk/preview`, `/bulk` | `Assignment.Manage` | Chia nhiều người một lượt ([36](36-chia-nhieu-nguoi.md)) |
 
 Phiếu QA trong API 24 đếm văn bản QA đó đang giữ thuộc các nút phụ trách. Mã mới: `824` không có văn bản mới để giao, `825` phiếu
 nhập liệu quá 1000 văn bản.
