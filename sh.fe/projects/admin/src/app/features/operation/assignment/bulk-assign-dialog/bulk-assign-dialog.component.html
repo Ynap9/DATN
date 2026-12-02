@@ -1,0 +1,206 @@
+<!-- Dialog không có header PrimeNG: tự vẽ tiêu đề + nút × như dialog Chia phiếu một người -->
+<div class="flex flex-col gap-4 pt-5 text-[var(--app-ink)]">
+    <div class="flex items-start justify-between gap-3">
+        <div>
+            <h2 class="m-0 text-lg font-semibold">Chia nhiều người</h2>
+            <p class="m-0 mt-1 text-[13px] text-[var(--app-muted)]">{{ subtitle }}</p>
+        </div>
+        <p-button icon="pi pi-times" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Đóng" (onClick)="close()" />
+    </div>
+
+    <div class="flex overflow-hidden rounded-[10px] border border-[var(--app-line)]">
+        @for (stat of stats; track stat.label) {
+            <div class="flex-1 border-l border-[var(--app-line)] px-4 py-2.5 first:border-l-0">
+                <b class="block text-[22px] leading-tight font-bold" [class]="stat.accent ? 'text-[var(--app-amber)]' : 'text-[var(--app-ink)]'">
+                    {{ formatNumber(stat.value) }}
+                </b>
+                <span class="text-xs text-[var(--app-muted)]">{{ stat.label }}</span>
+            </div>
+        }
+    </div>
+
+    <div class="grid grid-cols-1 items-start gap-[18px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div class="flex flex-col gap-5 rounded-[10px] border border-[var(--app-line)] p-3.5">
+            <section>
+                <div class="bulk-step">
+                    <span class="bulk-step-number">1</span>
+                    <span class="font-semibold">Chọn người nhận phiếu</span>
+                    <span class="ml-auto text-xs text-[var(--app-muted)]">{{ userIds.value.length }} người</span>
+                </div>
+                <sh-multi-select placeholder="Gõ tài khoản / họ tên…" display="chip" [formControl]="userIds" [options]="members" optionLabel="label"
+                    optionValue="userId" [filter]="true" [showToggleAll]="false" [selectionLimit]="assigneesMax"
+                    emptyFilterMessage="Không có người phù hợp" emptyMessage="Không có thành viên đang hoạt động" />
+                @if (canPickGroup) {
+                    <div class="mt-2.5 text-xs text-[var(--app-muted)]">hoặc thêm nhanh cả nhóm</div>
+                    <sh-select placeholder="Chọn nhóm" [formControl]="staffGroupId" [options]="staffGroups" optionLabel="label" optionValue="id" />
+                }
+            </section>
+
+            <section>
+                <div class="bulk-step">
+                    <span class="bulk-step-number">2</span>
+                    <span class="font-semibold">Chia theo</span>
+                </div>
+                <div class="bulk-seg" role="radiogroup" aria-label="Chia theo">
+                    @for (option of unitOptions; track option.value) {
+                        <button type="button" role="radio" [attr.aria-checked]="unit === option.value" [class.bulk-seg-on]="unit === option.value"
+                            [disabled]="!isUnitEnabled(option.value)" (click)="selectUnit(option.value)">
+                            {{ option.label }}
+                        </button>
+                    }
+                </div>
+                <div class="mt-1.5 text-xs text-[var(--app-muted)]">{{ unitHint }}</div>
+            </section>
+
+            <section>
+                <div class="bulk-step">
+                    <span class="bulk-step-number">3</span>
+                    <span class="font-semibold">Cách chia</span>
+                </div>
+                <div class="bulk-seg" role="radiogroup" aria-label="Cách chia">
+                    @for (option of modeOptions; track option.value) {
+                        <button type="button" role="radio" [attr.aria-checked]="mode === option.value" [class.bulk-seg-on]="mode === option.value"
+                            (click)="selectMode(option.value)">
+                            {{ option.label }}
+                        </button>
+                    }
+                </div>
+                <div class="mt-1.5 text-xs text-[var(--app-muted)]">{{ modeHint }}</div>
+            </section>
+        </div>
+
+        <div class="flex min-w-0 flex-col rounded-[10px] border border-[var(--app-line)] p-3.5">
+            <div class="bulk-step">
+                <span class="bulk-step-number">4</span>
+                <span class="font-semibold">Phương án chia</span>
+                @if (previewing) {
+                    <span class="ml-auto text-xs text-[var(--app-muted)]"><i class="pi pi-spin pi-spinner mr-1 text-xs"></i>Đang tính…</span>
+                } @else if (previewStatus; as status) {
+                    <span class="ml-auto text-xs" [ngClass]="{
+                        'text-[var(--app-green)]': status.tone === 'ok',
+                        'text-[var(--app-amber)]': status.tone === 'warn',
+                        'font-semibold text-[var(--app-red)]': status.tone === 'err'
+                    }">{{ status.text }}</span>
+                }
+            </div>
+
+            @if (!rows.length) {
+                <div class="flex flex-col items-center gap-2 rounded-md border border-dashed border-[var(--app-line-strong)] py-12 text-[13px] text-[var(--app-faint)]">
+                    <i class="pi pi-users text-2xl"></i>
+                    Chọn người nhận để xem phương án
+                </div>
+            } @else {
+                <div [class.opacity-60]="previewing">
+                    @if (splitSegments.length) {
+                        <div class="bulk-split mb-2.5">
+                            @for (segment of splitSegments; track segment.title) {
+                                <span [class]="segment.colorClass" [style.width.%]="segment.percent" [title]="segment.title">{{ segment.percent >= SPLIT_LABEL_MIN_PERCENT ? segment.label : '' }}</span>
+                            }
+                        </div>
+                    }
+
+                    <div class="overflow-hidden rounded-md border border-[var(--app-line)]">
+                        <div class="max-h-[340px] overflow-auto">
+                            <table class="w-full border-collapse text-[13px]">
+                                <thead class="sticky top-0 z-[1] bg-[var(--app-bg)] text-xs whitespace-nowrap text-[var(--app-muted)]">
+                                    <tr>
+                                        <th class="px-3 py-2 text-left font-semibold">Người nhận</th>
+                                        @if (!isQa) {
+                                            <th class="px-3 py-2 text-left font-semibold">{{ unit === UNIT.DOCUMENT ? 'Khoảng văn bản' : 'Hồ sơ được giao' }}</th>
+                                            <th class="w-20 px-3 py-2 text-right font-semibold">{{ isManual && unit === UNIT.BOX ? 'Số hộp' : 'Hộp' }}</th>
+                                            <th class="w-20 px-3 py-2 text-right font-semibold">{{ unit === UNIT.PROFILE ? 'Số hồ sơ' : 'Hồ sơ' }}</th>
+                                        } @else if (isManual && unit !== UNIT.DOCUMENT) {
+                                            <th class="w-24 px-3 py-2 text-right font-semibold">Số {{ unitName }}</th>
+                                        }
+                                        <th class="w-24 px-3 py-2 text-right font-semibold">Số văn bản</th>
+                                        @if (isQa) {
+                                            <th class="px-3 py-2 text-left font-semibold">Vào đợt QA</th>
+                                        }
+                                        <th class="w-10"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (row of rows; track row.userId) {
+                                        <tr class="border-t border-[var(--app-line)]">
+                                            <td class="px-3 py-2">
+                                                <span class="flex items-center whitespace-nowrap">
+                                                    <span class="bulk-avatar" [class]="row.colorClass">{{ toInitial(row.name) }}</span>
+                                                    {{ row.name }}
+                                                </span>
+                                            </td>
+                                            @if (!isQa) {
+                                                <td class="px-3 py-2 whitespace-nowrap text-[var(--app-muted)]">{{ row.person?.rangeLabel || '—' }}</td>
+                                                <td class="px-3 py-2 text-right">
+                                                    @if (isManual && unit === UNIT.BOX) {
+                                                        <ng-container *ngTemplateOutlet="quantityInput; context: { $implicit: row }" />
+                                                    } @else {
+                                                        {{ row.person ? formatNumber(row.person.boxes) : '—' }}
+                                                    }
+                                                </td>
+                                                <td class="px-3 py-2 text-right">
+                                                    @if (isManual && unit === UNIT.PROFILE) {
+                                                        <ng-container *ngTemplateOutlet="quantityInput; context: { $implicit: row }" />
+                                                    } @else {
+                                                        {{ row.person ? formatNumber(row.person.profiles) : '—' }}
+                                                    }
+                                                </td>
+                                            } @else if (isManual && unit !== UNIT.DOCUMENT) {
+                                                <td class="px-3 py-2 text-right">
+                                                    <ng-container *ngTemplateOutlet="quantityInput; context: { $implicit: row }" />
+                                                </td>
+                                            }
+                                            <td class="px-3 py-2 text-right" [ngClass]="{ 'font-semibold text-[var(--app-red)]': row.person?.overLimit }">
+                                                @if (isManual && unit === UNIT.DOCUMENT) {
+                                                    <ng-container *ngTemplateOutlet="quantityInput; context: { $implicit: row }" />
+                                                } @else {
+                                                    {{ row.person ? formatNumber(row.person.documents) : '—' }}
+                                                }
+                                            </td>
+                                            @if (isQa) {
+                                                <td class="px-3 py-2 text-[var(--app-muted)]">{{ row.person?.documents ? row.person?.qaBatchLabel : '—' }}</td>
+                                            }
+                                            <td class="px-1 py-2 text-right">
+                                                <p-button icon="pi pi-times" [text]="true" [rounded]="true" size="small" severity="secondary"
+                                                    [ariaLabel]="'Bỏ ' + row.name" (onClick)="removePerson(row.userId)" />
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                @if (warnings.length) {
+                    <div class="mt-2.5 flex flex-col gap-1 rounded-md border border-[var(--app-amber)] bg-[var(--app-amber-soft)] p-2.5 text-[13px] text-[var(--app-amber)]">
+                        @for (warning of warnings; track $index) {
+                            <div><i class="pi pi-exclamation-triangle mr-1.5 text-xs"></i>{{ warning }}</div>
+                        }
+                    </div>
+                }
+                @if (previewError || (preview && !preview.canSave && preview.blockReasons.length)) {
+                    <div class="mt-2.5 flex flex-col gap-1 rounded-md border border-[var(--app-red-line)] bg-[var(--app-red-soft)] p-2.5 text-[13px] text-[var(--app-red)]">
+                        @if (previewError) {
+                            <div>{{ previewError }}</div>
+                        } @else {
+                            @for (reason of preview!.blockReasons; track $index) {
+                                <div>• {{ reason }}</div>
+                            }
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="flex justify-end gap-2 border-t border-[var(--app-line)] pt-4">
+        <p-button label="Huỷ" severity="secondary" [outlined]="true" (onClick)="close()" />
+        <p-button [label]="assignLabel" [disabled]="!canAssign" [loading]="assigning" (onClick)="assign()" />
+    </div>
+</div>
+
+<!-- Ô nhập số đơn vị của một người (cách chia Nhập tay); viền đỏ khi người đó vượt trần -->
+<ng-template #quantityInput let-row>
+    <input pInputText type="number" min="0" class="bulk-quantity" [class.bulk-quantity-over]="row.person?.overLimit" [value]="quantities[row.userId] ?? 0"
+        [attr.aria-label]="'Số ' + unitName + ' của ' + row.name" (input)="onQuantityChange(row.userId, $any($event.target).valueAsNumber)" />
+</ng-template>

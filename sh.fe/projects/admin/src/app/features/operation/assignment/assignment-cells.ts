@@ -1,7 +1,7 @@
 import { Component, inject, input } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
-import { IAssignmentItem, IAssignmentTicket } from '@/models/assignment.model';
+import { IAssignmentItem, IAssignmentTicket, IBulkAssignmentSummary } from '@/models/assignment.model';
 import { IViewProjectPair } from '@/models/project.model';
 import { IViewProjectMember } from '@/models/project-member.model';
 import { TBL_CUSTOM_COMP_EMIT } from '@/shared/components/data-table/data-table.component';
@@ -16,7 +16,14 @@ export interface IAssignDialogData {
     role: AssignmentRole;
 }
 
-// Kết quả đóng dialog: đã giao / cần tải lại bảng (811, 821) / cần tải lại cặp (818, 805); undefined = đóng tay
+// summary = số của lần tải ở màn (BE gửi lại số mới mỗi lần xem trước)
+export interface IBulkAssignDialogData {
+    pair: IViewProjectPair;
+    role: AssignmentRole;
+    summary: IBulkAssignmentSummary;
+}
+
+// Kết quả đóng dialog (giao một người và chia nhiều người): đã giao / cần tải lại bảng (811, 821) / cần tải lại cặp (818, 805); undefined = đóng tay
 export const ASSIGN_DIALOG_RESULT = {
     ASSIGNED: 'assigned',
     RELOAD_MEMBERS: 'reload-members',

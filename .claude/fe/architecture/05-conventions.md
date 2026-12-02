@@ -98,7 +98,7 @@ quá 6–7 file mới chia thư mục con (`components/`).
   nút. Height, cỡ icon `.pi` thì không cần `!`. Ví dụ ở thanh trên màn Nhập liệu ([08-man-nhap-lieu.md](08-man-nhap-lieu.md)).
 - Lưu ý: Token màu `--app-*` khai ở `:root` (`shared/assets/layout/_main.scss`, Task 64) nên dialog `DialogService` (gắn thẳng vào
   `body`) cũng dùng được; dùng token, không viết mã màu. Viền khung báo dùng `--app-accent-line` / `--app-blue-line` / `--app-red-line`
-  (thêm 2026-12-02 khi gỡ mã hex ở màn Nhập / Xuất, Cấu hình, Operation). Bẫy: đừng dời lại vào `.layout-wrapper` — dialog sẽ rỗng biến, viền thành
+  (từ 2026-12-02); màu phân biệt người `--app-person-1..8` xoay vòng theo thứ tự (dialog Chia nhiều người). Bẫy: đừng dời lại vào `.layout-wrapper` — dialog sẽ rỗng biến, viền thành
   đen. Kích thước `--app-sidebar-w` / `--app-topbar-h` vẫn ở `.layout-wrapper`. Đừng dùng `-mt-*` cho dòng đầu nội dung dialog: header che mất nửa.
 - Bảng: cột chữ dài không khai `width` thì đặt `min-width` (vd. cột trường động của bảng văn bản 180px); cột ngắn (mã, hồ sơ,
   hộp, ngày) `cellStyle: 'white-space: nowrap'`. `.p-tag` đã `nowrap` toàn cục.

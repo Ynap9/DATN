@@ -36,10 +36,16 @@
                     <sh-select class="w-full sm:w-48" [options]="activeOptions" optionLabel="label" optionValue="value" [ngModel]="activeFilter"
                         (ngModelChange)="onActiveChange($event)" />
                 </div>
-                <p-iconfield class="w-full sm:w-72">
-                    <p-inputicon class="pi pi-search" />
-                    <input pInputText class="w-full" placeholder="Tài khoản / họ tên" [formControl]="keyword" />
-                </p-iconfield>
+                <div class="flex flex-wrap items-center gap-3">
+                    @if (bulkSummary) {
+                        <span class="text-[13px] text-[var(--app-muted)]">{{ bulkSummaryText }}</span>
+                    }
+                    <p-button label="Chia nhiều người" icon="pi pi-users" [disabled]="!canBulkAssign" (onClick)="openBulkAssign()" />
+                    <p-iconfield class="w-full sm:w-72">
+                        <p-inputicon class="pi pi-search" />
+                        <input pInputText class="w-full" placeholder="Tài khoản / họ tên" [formControl]="keyword" />
+                    </p-iconfield>
+                </div>
             </div>
         }
 

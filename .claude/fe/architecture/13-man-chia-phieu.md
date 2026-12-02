@@ -2,7 +2,7 @@
 
 > **Phần 13/14** · trước: [12-man-cau-hinh.md](12-man-cau-hinh.md) · mục lục: [README.md](README.md)
 
-Task 51 (giao phiếu) và Task 52 (phiếu của một người, chuyển, thu hồi), 2026-11-23 → 25. BE ở
+Task 51 (giao phiếu), Task 52 (phiếu của một người, chuyển, thu hồi), 2026-11-23 → 25; Task 84 (chia nhiều người), 2026-12-02. BE ở
 [23-chia-phieu.md](../../be/nghiep-vu/23-chia-phieu.md) và [26-thu-hoi-chuyen-phieu.md](../../be/nghiep-vu/26-thu-hoi-chuyen-phieu.md).
 Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md).
 
@@ -11,9 +11,9 @@ Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md)
 | Route | `/admin/operation/assignment?projectId=&documentTypeId=&role=&isActive=&keyword=`, `permissionGuard` [`MENU_OPERATION_ASSIGNMENT`, `FUNCTION_ASSIGNMENT_MANAGE`]; menu đổi chữ "Chia phiếu" |
 | Màn | `features/operation/assignment/assignment-member-list.component.*` (bảng người = `member/paging` của Thành viên dự án) |
 | Ô bảng | `assignment-cells.ts`: tên, trạng thái, nút Phiếu + Chia phiếu (tooltip lý do khoá); kiểu data / kết quả của 3 dialog |
-| Dialog | `assign-dialog/` (860px, cây 2 cấp), `ticket-dialog/` (860px, phiếu của một người), `move-dialog/` (520px, chuyển / thu hồi) |
-| Service / model | `services/assignment.service.ts` (cây, xem trước, giao, phiếu, 4 API chuyển / thu hồi), `models/assignment.model.ts` |
-| Hằng | `shared/constants/assignment.constants.ts` (vai trò, trần 1000 nút, trạng thái phiếu, mã lỗi) |
+| Dialog | `assign-dialog/` (860px, cây 2 cấp), `ticket-dialog/` (860px, phiếu của một người), `move-dialog/` (520px, chuyển / thu hồi), `bulk-assign-dialog/` (1120px, chia nhiều người) |
+| Service / model | `services/assignment.service.ts` (cây, xem trước, giao, phiếu, 4 API chuyển / thu hồi, 3 API `bulk`), `models/assignment.model.ts` |
+| Hằng | `shared/constants/assignment.constants.ts` (vai trò, trần 1000 nút, trạng thái phiếu, mã lỗi, `BULK_*`) |
 
 ## Bảng người và giao phiếu (Task 51)
 
@@ -53,7 +53,27 @@ Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md)
 - Lưu ý: Dev server (`ng serve`) mở lâu không thấy file mới được import lúc file đó chưa tồn tại: bấm Phiếu lại mở dialog Chia phiếu (code
   bảng người cũ). Chạm lại file import (lưu lại) để build lại; `npm run build:admin` không bị.
 
+## Chia nhiều người (Task 84)
+
+- Hàng lọc bên phải: chữ "{n} văn bản chưa giao" (QA: "đã kiểm chưa có QA") từ `bulk/summary?role=` + nút **Chia nhiều người**, khoá
+  khi n = 0 hoặc dự án đóng. Summary tải lại khi đổi cặp / tab, sau mọi dialog đóng có kết quả; chặn kết quả về muộn theo khoá cặp + vai trò.
+- Dialog 4 bước, lưới `minmax(0,5fr) minmax(0,7fr)`: chọn người (`sh-multi-select` chip, ≤ 50; "thêm nhanh cả nhóm" chỉ khi có
+  `FUNCTION_STAFF_GROUP_MANAGE`, chỉ thêm người có trong danh sách hợp lệ, bỏ trùng), Chia theo (Hộp / Hồ sơ khoá khi summary = 0),
+  Cách chia, Phương án. Dải 4 ô luôn theo CASE 84.2: ô cuối Data = Về pool, QA = số QA đang chọn.
+- Mọi đổi (người, đơn vị, cách chia, số nhập tay) đẩy vào `_previewTrigger` → debounce 400 ms + `switchMap` gọi `bulk/preview`, không có
+  nút Xem trước. Lỗi xem trước hiện câu BE trong hộp đỏ dưới bảng (không toast); `818 805` → đóng, `reload()` picker; `811 821` → đóng, tải lại bảng.
+- Bảng xếp theo thứ tự chip, màu `bulk-person-{(i % 8) + 1}` → token `--app-person-1..8` (khai ở `:root`). Sang Nhập tay thì điền sẵn số từ
+  phương án đang xem; đổi đơn vị xoá số nhập tay. Ô nhập đỏ khi phiếu Data > 1000 văn bản. Đoạn thanh tỉ lệ < 12% chỉ để `title`.
+- Giao gửi kèm `previewToken`; `827` (dữ liệu đổi giữa lúc xem và lúc giao) → toast cảnh báo câu BE, giữ dialog, tự xem trước lại.
+  Thành công → "Đã giao {k} phiếu", bảng người + summary tải lại.
+- Lệch thiết kế: gợi ý của Hộp / Tuần tự tự viết (thiết kế chưa có); màu người dùng token thay mã màu cứng.
+- Lưu ý: Lần đầu chạy `npm install` thiếu gói thì dev server 4200 đang mở hiện lớp lỗi Vite che mọi cú bấm tới khi nạp lại trang.
+
 ## Đã kiểm
+
+Task 84, 2026-12-02, Chrome headless trên LocalDB riêng (đã xoá): 25 ca, gồm chia đều 494 / 493 / 493, Hồ sơ + Nhập tay vượt trần,
+tổng vượt số hồ sơ (lỗi BE dưới bảng), bỏ người bằng ×, hai tab giao chồng → `827` thật rồi giao lại đúng 160 / 160 / 160 (đối chiếu DB),
+metadata không hộp, QA có văn bản `331`, Leader chỉ thấy người mình quản lý và thêm cả nhóm không trùng.
 
 Chrome headless trên dự án test riêng (đã xoá), 2026-11-23: đủ 13 ca mục 51.3. 2026-11-25: đủ 11 ca mục 52.3 (16 bước) + 14 ca bổ
 sung: đủ 6 dạng body của 52.7 (bắt request), lỗi thật `815` (phiếu xoá mềm bằng SQL) / `816` / `817` / `818` / `811` / `821` / `331`,
