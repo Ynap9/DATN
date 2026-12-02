@@ -2,7 +2,7 @@
 
 > **Phần 1/4** · trước: [ky-so-thi-cong-0-nen.plan.md](ky-so-thi-cong-0-nen.plan.md) · mục lục: [ky-so-thi-cong.plan.md](ky-so-thi-cong.plan.md)
 >
-> Trạng thái: **sửa lại 02/12 sau rà soát, đã duyệt 02/12** (bản 28/11 đã duyệt, chưa code). Lỗi gốc: [../ky-so/03-review-loi.md](../ky-so/03-review-loi.md)
+> Trạng thái: **sửa lại 02/12 sau rà soát, đã duyệt 02/12; bước 1–4 và 8 (KY-01, KY-03, KY-08, KY-02, SV-01) đã thi công 02/12 (KS-01), bước 5–7 chưa làm** (bản 28/11 đã duyệt, chưa code). Lỗi gốc: [../ky-so/03-review-loi.md](../ky-so/03-review-loi.md)
 > (P1–P4, K2, K4, K6) và [../ky-so/07-ra-soat-truoc-thi-cong.md](../ky-so/07-ra-soat-truoc-thi-cong.md) (R4, R5, R8, R12, R14, R16, R17). Căn cứ pháp lý đã đối chiếu: [../ky-so/01-phap-ly-va-chuan.md](../ky-so/01-phap-ly-va-chuan.md).
 
 ## Input

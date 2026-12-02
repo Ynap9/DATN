@@ -46,12 +46,14 @@ rảnh) bằng `isSessionLost = true` → server đóng phiên, lô tự `PAUSED
 | Chỉ thêm file khi lô `NEW` → `607`; lô dự án → `606`; tối đa **200 file / lượt** → `617`, thân request ≤ 512 MB | `CreateFile`, `EnsureAcceptUpload`, `SigningBatchDomainService` |
 | File rỗng, không đuôi `.pdf`, lớn hơn `Files:MaxMegabytes` (mặc định 150 MB) hoặc **trùng tên trong lô** (không phân biệt hoa thường) không được nhận; `AddFiles` trả `skippedFiles` `[{ fileName, reason }]` (rỗng ở API khác) | `SigningBatchDomainService.FindRejectReason`, `SigningBatchService.AddFiles` |
 | Xoá file: lô `SIGNING` → `608`; không thuộc lô → `610`; chỉ file `PENDING` / `FAILED` → `611`. Xoá file cuối **không** xoá lô | `RemoveFile`, `SigningBatchFile.Delete` |
-| Mở phiên: chứng thư hỏng → `614`, không chuỗi về CA Ban Cơ yếu đã ghim hoặc hết hạn → `615`; lô phải `NEW` / `PAUSED` / `FAILED` → `618`; lưu thumbprint | `ICertificateValidatorExternal.LoadTrusted`, `ChangeCertificate` |
+| Mở phiên: mỗi người một lô còn phiên, lô khác đang giữ phiên → `640` (plugin chỉ có một phiên cho cả máy); chứng thư hỏng hoặc không có `digitalSignature` / `nonRepudiation` → `614`, không chuỗi về CA Ban Cơ yếu đã ghim hoặc hết hạn → `615`, khoá không phải RSA → `641`, policy ngoài `Trust:AllowedPolicies` → `642` (chỉ chặn khi `Trust:EnforcePolicies`, mặc định chỉ cảnh báo), OCSP của người ký **hoặc CA trung gian** báo thu hồi → `636`, không gọi được / không hợp lệ / `unknown` → `637` (không có chế độ bỏ qua); lô phải `NEW` / `PAUSED` / `FAILED` → `618`; lưu thumbprint | `ICertificateValidatorExternal.LoadTrusted`, `ChangeCertificate` |
 | Bắt đầu: đúng trạng thái trên → `618`; chưa chọn chứng thư → `609`; không có phiên → `619`; phiên khác chứng thư đã lưu → `620`; không còn file chờ → `621`; runner còn đang chạy lô → `608`. File `FAILED` được đưa lại `PENDING` | `SigningBatch.Start`, `ISigningRunner.EnsureNotRunning` |
 | Tạm dừng chỉ khi `SIGNING` → `622`; huỷ khi chưa `DONE` / `CANCELLED` → `623` (huỷ đóng luôn phiên) | `Pause`, `Cancel` |
 | Hết file: còn file lỗi → `FAILED` kèm lý do (ký tiếp để ký lại), không thì `DONE`; đóng phiên | `SigningBatch.Complete` |
 | File đã có chữ ký mà mẫu tắt "cho phép ký đè" → `628` | `SigningBatchDomainService.EnsureSignable` |
 | Link bản ký chỉ cho file `DONE` → `624` | `SigningBatchFile.GetSignedObjectKey` |
+| Chữ ký plugin nộp lên được kiểm ngay bằng khoá công khai của chứng thư phiên; sai hoặc rác → file `632`, **không gọi TSA** | `SigningQueueExternal.SubmitSignatures` |
+| Lô chạy tới hạn kiểm lại (`NextCheckAtUtc` = `nextUpdate` sớm nhất của các phản hồi OCSP trừ 10 phút, lô nhiều giờ): kiểm lại lỗi thì lô `PAUSED` kèm lý do `636` / `637` | `SigningRunner.ClaimAsync` |
 
 ## Runner — một file đi qua 3 chặng
 
@@ -102,7 +104,7 @@ Runner **không** ghi nhật ký từng file (lô 1000 file sẽ là 1000 dòng)
   Thời gian một file 70 MB khoảng 0,2 giây (không tính token). Cấp phát bộ nhớ trước sửa: 11 lần cỡ file; sau sửa so khớp byte: 6 lần; đỉnh working set đo được tới ~6 lần cỡ file do GC chưa kịp thu, vì vậy
   trần RAM dựa vào `ByteBudget` chứ không dựa vào số file.
 - Lưu ý: Đồng hồ responder OCSP `ocsp.ca.gov.vn` chạy **nhanh hơn giờ thật 87–153 giây**, nhiều node lệch khác nhau (6 lần gọi liền, 02/12). Khi kiểm `thisUpdate` / `nextUpdate` phải có dung sai, đừng so chặt với giờ máy chủ.
-- Lưu ý: Revocation đang `NoCheck`: chứng thư đã thu hồi vẫn mở được phiên. Chưa có WYSIWYS: plugin ký mọi yêu cầu nhận được.
+- Lưu ý: Chưa có WYSIWYS: plugin ký mọi yêu cầu nhận được (plan đợt C lọc SET OF và mã phiên). OCSP của Ban Cơ yếu cần mạng: không ra được `ocsp.ca.gov.vn` thì không mở được phiên, kể cả máy dev.
 - Lưu ý: Hai lượt thêm file **đồng thời** vào cùng lô có thể lấy trùng `Order`; FE phải gửi tuần tự từng đợt.
 - Huỷ lô chưa dọn bản nguồn còn lại; lô `NEW` bỏ dở không bị dọn; chưa có API xoá lô, danh sách lô.
 - Luồng đầy đủ qua API với USB token thật **chưa chạy thử**; phần mật mã đã ký thật qua TSA và OpenSSL xác nhận

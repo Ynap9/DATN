@@ -22,7 +22,8 @@ Mọi file kỹ thuật nằm ở `infrastructure.external/DigitalSignature/` (`
 | `Base/CmsBuilder` | Dựng `SigningCertificateV2`, signed attributes, gói CMS (detached, CAdES) |
 | `Implements/SigningQueueExternal` | `ISigningQueueExternal`: phiên ký **trong bộ nhớ**, một phiên mỗi lô |
 | `Implements/TimestampExternal` | `ITimestampExternal`: TSA RFC 3161 Ban Cơ yếu (URL từ `DigitalSignatureSettings.Tsa.Url`, mặc định `TimestampConst.DEFAULT_URL`), băm SHA-256, nonce, retry; client `TimestampConst.HTTP_CLIENT_NAME`, timeout 180 s |
-| `Implements/CertificateValidatorExternal` | `ICertificateValidatorExternal`: đọc chứng thư base64, dựng chuỗi tin cậy về CA đã ghim |
+| `Implements/CertificateValidatorExternal` | `ICertificateValidatorExternal`: đọc chứng thư base64 (`LoadTrusted`), dựng chuỗi về CA ghim (`IsTrusted`, `BuildTrustedChain` cho CMS), kiểm trước khi ký (`CheckForSigningAsync`) |
+| `Implements/RevocationExternal` | `IRevocationExternal`: OCSP có nonce (BouncyCastle) tới host trong `Revocation:AllowedHosts`, kiểm chữ ký responder / nonce / thời hiệu, trả good / revoked / unknown |
 
 ## Pipeline của một lô
 
@@ -62,15 +63,15 @@ Hết file: lô `DONE`, `CloseSession`. Lô dừng giữa chừng thì `Pause` h
 
 - **Được:** chỉ `SigningRunner` gọi `ISigningQueueExternal` và `ITimestampExternal`. Controller chỉ mở / đóng phiên và đọc tiến độ.
 - **Không được:** thêm I/O DB hoặc gọi chậm vào `SignAsync` — nó giữ phiên plugin, làm chậm mọi file của lô.
-- **Không được:** tin cờ "đã tin cậy" từ client. Chứng thư chỉ qua `ICertificateValidatorExternal.IsTrusted`.
+- **Không được:** tin cờ "đã tin cậy" từ client. Chứng thư chỉ qua `ICertificateValidatorExternal` (`LoadTrusted`, `CheckForSigningAsync`).
 
 ## Chứng thư tin cậy
 
 `CertificateValidatorExternal` (singleton) nạp **một lần** danh sách CA ghim từ `DigitalSignatureSettings.Trust.Cas` (mỗi dòng `File`, `Sha256`, `Role`
 = `Root` hoặc `Intermediate`); cấu hình rỗng thì dùng `CertificateConst.DEFAULT_CAS` (5 file `sh.be.api/Cert/*.crt` của Ban Cơ yếu). Mỗi file đối chiếu
 SHA-256 — thiếu file / sai pin thì dòng đó bị bỏ (fail-closed, log cảnh báo). `LoadTrusted(base64)` hỏng → `614`. `IsTrusted` đạt khi dựng được chuỗi
-tới **một** Root ghim, `ExtraStore` là mọi Intermediate ghim; `CustomRootTrust` nên **không** tin kho chứng thư Windows, revocation `NoCheck`
-(chứng thư bị thu hồi vẫn qua). Thêm CA mới = thêm dòng cấu hình + file `.crt`, không sửa mã. Plugin liệt kê chứng thư ở máy người dùng, server không đọc kho chứng thư.
+tới **một** Root ghim, `ExtraStore` là mọi Intermediate ghim; `CustomRootTrust` nên **không** tin kho chứng thư Windows, chuỗi dựng với `NoCheck`;
+trạng thái thu hồi kiểm riêng bằng OCSP ở `CheckForSigningAsync` (người ký và từng CA trung gian, fail-closed `636` / `637`). Thêm CA mới = thêm dòng cấu hình + file `.crt`, không sửa mã. Plugin liệt kê chứng thư ở máy người dùng, server không đọc kho chứng thư.
 
 Lưu ý: `Trust:Cas` trong `appsettings.json` **thay** danh sách mặc định (mặc định nằm trong mã vì binder .NET nối thêm vào danh sách có sẵn, khai cả hai sẽ trùng dòng).
 
@@ -95,5 +96,5 @@ mà không xét lại chuyện này.
 Lưu ý: Đừng dùng `GetSession(...).Certificate` ngoài phiên. Dùng `CopySessionCertificate`, vì pipeline dispose bản
 copy của nó khi kết thúc (`using var certificate`).
 
-Lưu ý: Thời gian có hai dạng: `signedAt` theo giờ Việt Nam đưa vào appearance, `signedAtUtc` đưa vào signed attributes.
-Đừng gộp một giá trị cho cả hai.
+Lưu ý: `signedAttributes` chỉ có `contentType`, `messageDigest`, `signingCertificateV2`, **không** có `signing-time` (ETSI EN 319 142-1 cấm); giờ ký là `/M` (`signedAt`, giờ Việt Nam,
+hiện trong mặt chữ ký) và `genTime` của token TSA. Đừng thêm lại signing-time.
