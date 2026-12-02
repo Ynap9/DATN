@@ -8,8 +8,10 @@ import { finalize, Observable } from 'rxjs';
 import { IAssignmentChangeResult, IAssignmentItem } from '@/models/assignment.model';
 import { AssignmentService } from '@/services/assignment.service';
 import { ProjectMemberService } from '@/services/project-member.service';
+import { SharedService } from '@/services/shared.service';
 import { BaseComponent } from '@/shared/base/base.component';
 import { ASSIGNMENT_ERROR_CODE, ASSIGNMENT_ROLE } from '@/shared/constants/assignment.constants';
+import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { IBaseResponse, IBaseResponseWithData } from '@/shared/models/request-paging.base.models';
 import { SharedImports } from '@/shared/import.shared';
 import { getBoxLabel, getProfileLabel } from '../assign-dialog/assign-dialog.component';
@@ -57,6 +59,7 @@ export class MoveDialogComponent extends BaseComponent {
     private readonly _data: IMoveDialogData = inject(DynamicDialogConfig).data;
     private readonly _assignmentService = inject(AssignmentService);
     private readonly _projectMemberService = inject(ProjectMemberService);
+    private readonly _sharedService = inject(SharedService);
     private readonly _destroyRef = inject(DestroyRef);
 
     readonly pair = this._data.pair;
@@ -70,6 +73,8 @@ export class MoveDialogComponent extends BaseComponent {
     readonly subtitle = `Của ${this.memberName} · ${this.ticket.documentCount} văn bản`;
     readonly note = NOTES[this._data.role][this._data.mode](this.memberName);
     readonly recipientId = new FormControl<string | null>(null);
+    // Danh sách người nhận lấy từ member/paging, cần quyền Quản lý thành viên dự án
+    readonly canViewMembers = this._sharedService.isGranted(PermissionConstants.FUNCTION_PROJECT_MEMBER_MANAGE);
 
     scope: string = SCOPE.ALL;
     items: IAssignmentItem[] | null = this._data.items;
@@ -82,11 +87,11 @@ export class MoveDialogComponent extends BaseComponent {
     get canSubmit() {
         if (this.submitting) return false;
         if (this.scope === SCOPE.ITEMS && !this.selectedIndexes.size) return false;
-        return !this.isTransfer || !!this.recipientId.value;
+        return !this.isTransfer || (this.canViewMembers && !!this.recipientId.value);
     }
 
     override ngOnInit(): void {
-        if (this.isTransfer) {
+        if (this.isTransfer && this.canViewMembers) {
             this.loadRecipients();
         }
     }

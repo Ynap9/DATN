@@ -154,6 +154,11 @@ giới hạn như chốt đợt QA FULL 18C). Đừng thêm khoá ở nhánh Đ�
 |---|---|---|
 | GET cây Data / QA trang 50 | 1,2 s / 1,6 s (câu gộp SQL 320–560 ms) | 500 ms |
 | Lưu Data 1 hộp 50 / 1000 văn bản | 3,0 s / 4,2 s | 300 ms / 1 s |
+| Chuyển QA cả phiếu 1200 văn bản (`qa/transfer`) | 309 / 417 / 502 ms (3 lần, min / TB / max) | 3 s |
+| Thu hồi QA cả phiếu 1200 văn bản (`qa/revoke`) | 200 / 213 / 228 ms (3 lần) | 3 s |
+
+Đo 2026-12-02 trên LocalDB riêng ZZTEST80P (đã xoá), tổng một request phía client, không tính bước giao lại. Đạt ngưỡng nên chưa tối ưu.
+Số ~11 s / ~6 s đo trước đó qua tunnel tới DB chung, không dùng để kết luận code chậm.
 
 Lưu ý: DB local này trễ ~130 ms **mỗi** lượt gọi DB (API có sẵn `auth/role/dropdown`, 2 câu SQL, mất 260–330 ms), nên số trên chủ yếu là
 độ trễ môi trường; cần đo lại trên DB thật trước khi kết luận chậm.
