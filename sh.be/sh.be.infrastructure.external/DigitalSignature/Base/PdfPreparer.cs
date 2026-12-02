@@ -3,6 +3,7 @@ using sh.be.shared.Constants.DigitalSignature;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -247,9 +248,8 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
 
         private static PdfPrepared PatchByteRange(byte[] output, int baseLength)
         {
-            var text = Encoding.Latin1.GetString(output);
-            var contentsAt = text.LastIndexOf("/Contents <", StringComparison.Ordinal);
-            var byteRangeAt = text.LastIndexOf("/ByteRange [", StringComparison.Ordinal);
+            var contentsAt = output.AsSpan().LastIndexOf("/Contents <"u8);
+            var byteRangeAt = output.AsSpan().LastIndexOf("/ByteRange ["u8);
             if (contentsAt < baseLength || byteRangeAt < baseLength)
             {
                 throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorPdfUnsupported);
@@ -266,13 +266,13 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             }
             Encoding.Latin1.GetBytes(byteRange).CopyTo(output, byteRangeAt);
 
-            var signedContent = new byte[ranges[1] + ranges[3]];
-            Buffer.BlockCopy(output, 0, signedContent, 0, (int)ranges[1]);
-            Buffer.BlockCopy(output, (int)ranges[2], signedContent, (int)ranges[1], (int)ranges[3]);
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            hash.AppendData(output, 0, (int)ranges[1]);
+            hash.AppendData(output, (int)ranges[2], (int)ranges[3]);
             return new PdfPrepared
             {
                 Bytes = output,
-                SignedContent = signedContent,
+                SignedContentHash = hash.GetHashAndReset(),
                 ContentsHexStart = gapStart + 1,
                 ContentsHexLength = hexLength,
             };
@@ -512,7 +512,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
     public class PdfPrepared
     {
         public byte[] Bytes { get; set; } = [];
-        public byte[] SignedContent { get; set; } = [];
+        public byte[] SignedContentHash { get; set; } = [];
         public int ContentsHexStart { get; set; }
         public int ContentsHexLength { get; set; }
     }

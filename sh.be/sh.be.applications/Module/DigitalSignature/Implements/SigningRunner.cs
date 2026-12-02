@@ -1,6 +1,7 @@
 using AutoMapper;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using sh.be.applications.Base;
 using sh.be.applications.Base.Dtos.DigitalSignature;
 using sh.be.applications.Base.Interfaces.External.DigitalSignature;
@@ -14,6 +15,7 @@ using sh.be.domain.Module.DigitalSignature.Services;
 using sh.be.shared.Constants.DigitalSignature;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
+using sh.be.shared.Settings;
 using System.Collections.Concurrent;
 using System.Threading.Channels;
 
@@ -25,6 +27,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         private readonly IPdfSignerExternal _pdfSignerExternal;
         private readonly ITimestampExternal _timestampExternal;
         private readonly ISigningQueueExternal _signingQueueExternal;
+        private readonly IOptions<DigitalSignatureSettings> _digitalSignatureSettings;
         private readonly ILogger<SigningRunner> _logger;
         private readonly TimeProvider _timeProvider;
         private readonly ConcurrentDictionary<int, RunningBatch> _runningBatches = new();
@@ -34,8 +37,9 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         private readonly SemaphoreSlim _finishSlots = new(SigningBatchConst.FINISH_SLOTS);
 
         public SigningRunner(IServiceScopeFactory serviceScopeFactory, IPdfSignerExternal pdfSignerExternal, ITimestampExternal timestampExternal, ISigningQueueExternal signingQueueExternal,
-            ILogger<SigningRunner> logger, TimeProvider timeProvider)
+            IOptions<DigitalSignatureSettings> digitalSignatureSettings, ILogger<SigningRunner> logger, TimeProvider timeProvider)
         {
+            _digitalSignatureSettings = digitalSignatureSettings;
             _serviceScopeFactory = serviceScopeFactory;
             _pdfSignerExternal = pdfSignerExternal;
             _timestampExternal = timestampExternal;
@@ -44,10 +48,12 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             _timeProvider = timeProvider;
         }
 
+        // Khởi chạy lô ký ở nền với ngân sách RAM riêng của lô
         public void Start(SigningBatch signingBatch)
         {
             _logger.LogInformation($"{nameof(Start)}, id={signingBatch.Id}");
-            var running = new RunningBatch(signingBatch);
+            var budgetBytes = _digitalSignatureSettings.Value.Files.InflightMegabytes * SigningBatchConst.BYTES_PER_MEGABYTE / SigningBatchConst.MAX_RUNNING_BATCHES;
+            var running = new RunningBatch(signingBatch, budgetBytes);
             if (_runningBatches.TryAdd(signingBatch.Id, running))
             {
                 _ = Task.Run(() => RunAsync(running));
@@ -248,15 +254,20 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             }
         }
 
+        // Chặng chuẩn bị: tải nguồn, xin RAM theo cỡ file, dựng bản nối chờ chữ ký
         private async Task PrepareAsync(RunningBatch running, PdfSigningContextDto context, IFileStorageExternal fileStorageExternal, ChannelReader<SigningBatchFile> reader,
             ChannelWriter<PreparedFile> writer, CancellationToken token)
         {
             await foreach (var file in reader.ReadAllAsync(token))
             {
                 PdfPreparedSignatureDto preparedSignature;
+                long grantedBytes = 0;
+                long heldBytes;
                 try
                 {
                     var pdf = await fileStorageExternal.DownloadAsync(file.SourceObjectKey, token);
+                    grantedBytes = await running.Budget.AcquireAsync(pdf.Length * SigningBatchConst.PREPARE_BYTES_FACTOR, token);
+                    heldBytes = Math.Min(grantedBytes, pdf.Length);
                     await _prepareSlots.WaitAsync(token);
                     try
                     {
@@ -271,13 +282,16 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                 }
                 catch (Exception ex) when (!token.IsCancellationRequested)
                 {
+                    running.Budget.Release(grantedBytes);
                     await MarkFailedAsync(running, file, ex);
                     continue;
                 }
-                await writer.WriteAsync(new PreparedFile(file, preparedSignature), token);
+                running.Budget.Release(grantedBytes - heldBytes);
+                await writer.WriteAsync(new PreparedFile(file, preparedSignature, heldBytes), token);
             }
         }
 
+        // Chặng ký: đưa signedAttributes cho plugin ký, file lỗi thì trả RAM đã giữ
         private async Task SignAsync(RunningBatch running, ChannelReader<PreparedFile> reader, ChannelWriter<SignedFile> writer, CancellationToken token)
         {
             await foreach (var item in reader.ReadAllAsync(token))
@@ -294,13 +308,15 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                 }
                 catch (Exception ex) when (!token.IsCancellationRequested)
                 {
+                    running.Budget.Release(item.HeldBytes);
                     await MarkFailedAsync(running, item.File, ex);
                     continue;
                 }
-                await writer.WriteAsync(new SignedFile(item.File, item.Prepared, signature), token);
+                await writer.WriteAsync(new SignedFile(item.File, item.Prepared, signature, item.HeldBytes), token);
             }
         }
 
+        // Chặng hoàn tất: xin dấu thời gian, ghép CMS, lưu bản ký rồi trả RAM của file
         private async Task FinishAsync(RunningBatch running, PdfSigningContextDto context, IFileStorageExternal fileStorageExternal, ChannelReader<SignedFile> reader, CancellationToken token)
         {
             await foreach (var item in reader.ReadAllAsync(token))
@@ -313,6 +329,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                 }
                 catch (UserFriendlyException ex) when (ex.ErrorCode == ErrorCodes.DigitalSignatureErrorTimestampFailed)
                 {
+                    running.Budget.Release(item.HeldBytes);
                     await MarkFailedAsync(running, item.File, ex);
                     if (running.CountTimestampFailure() >= SigningBatchConst.TSA_FAILURES_TO_PAUSE)
                     {
@@ -337,6 +354,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                 {
                     await MarkFailedAsync(running, item.File, ex);
                 }
+                running.Budget.Release(item.HeldBytes);
             }
         }
 
@@ -456,11 +474,11 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             return TimeZoneInfo.ConvertTime(_timeProvider.GetUtcNow(), BaseService.VietnamTimeZone).DateTime;
         }
 
-        private sealed record PreparedFile(SigningBatchFile File, PdfPreparedSignatureDto Prepared);
+        private sealed record PreparedFile(SigningBatchFile File, PdfPreparedSignatureDto Prepared, long HeldBytes);
 
-        private sealed record SignedFile(SigningBatchFile File, PdfPreparedSignatureDto Prepared, byte[] Signature);
+        private sealed record SignedFile(SigningBatchFile File, PdfPreparedSignatureDto Prepared, byte[] Signature, long HeldBytes);
 
-        private sealed class RunningBatch(SigningBatch signingBatch)
+        private sealed class RunningBatch(SigningBatch signingBatch, long budgetBytes)
         {
             private int _signedFiles = signingBatch.SignedFiles;
             private int _failedFiles = signingBatch.FailedFiles;
@@ -475,6 +493,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             public bool AllowSigningSignedPdf { get; set; }
             public string? PauseReason { get; private set; }
             public CancellationTokenSource Cancellation { get; } = new();
+            public ByteBudget Budget { get; } = new(budgetBytes);
 
             public void CountSigned()
             {

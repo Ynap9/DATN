@@ -14,9 +14,21 @@ namespace sh.be.domain.Module.DigitalSignature.Services
             }
         }
 
-        public static bool IsAcceptedFile(string fileName, long length)
+        public static string? FindRejectReason(string fileName, long length, long maxLength, HashSet<string> acceptedFileNames)
         {
-            return length > 0 && fileName.EndsWith(SigningBatchConst.PDF_EXTENSION, StringComparison.OrdinalIgnoreCase);
+            if (length <= 0)
+            {
+                return SigningBatchConst.SKIP_REASON_EMPTY;
+            }
+            if (!fileName.EndsWith(SigningBatchConst.PDF_EXTENSION, StringComparison.OrdinalIgnoreCase))
+            {
+                return SigningBatchConst.SKIP_REASON_NOT_PDF;
+            }
+            if (length > maxLength)
+            {
+                return string.Format(SigningBatchConst.SKIP_REASON_TOO_LARGE, maxLength / SigningBatchConst.BYTES_PER_MEGABYTE);
+            }
+            return acceptedFileNames.Add(fileName) ? null : SigningBatchConst.SKIP_REASON_DUPLICATE;
         }
 
         public static string BuildSourceObjectKey(int signingBatchId, int order)
@@ -40,7 +52,7 @@ namespace sh.be.domain.Module.DigitalSignature.Services
         public static string ToErrorMessage(Exception exception)
         {
             var message = exception is UserFriendlyException userFriendlyException
-                ? ErrorMessages.GetMessage(userFriendlyException.ErrorCode)
+                ? userFriendlyException.Message
                 : exception.Message;
             return message.Length > SigningBatchConst.MAX_ERROR_MESSAGE_LENGTH ? message[..SigningBatchConst.MAX_ERROR_MESSAGE_LENGTH] : message;
         }

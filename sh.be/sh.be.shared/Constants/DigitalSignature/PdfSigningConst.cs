@@ -13,7 +13,9 @@ namespace sh.be.shared.Constants.DigitalSignature
 
         public const string SIGNATURE_MARKER_PATTERN = @"/ByteRange\s*\[|/Type\s*/Sig\b";
         public const string BYTE_RANGE_PATTERN = @"/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]";
-        public const string CONTENTS_PATTERN = @"/Contents\s*<([0-9A-Fa-f]+)>";
+        public const int SIGNATURE_SCAN_CHUNK_CHARS = 262144;
+        public const int SIGNATURE_SCAN_OVERLAP_CHARS = 64;
+        public const int BYTE_RANGE_WINDOW_CHARS = 256;
 
         public const string OID_DATA = "1.2.840.113549.1.7.1";
         public const string OID_SIGNED_DATA = "1.2.840.113549.1.7.2";
@@ -55,5 +57,7 @@ namespace sh.be.shared.Constants.DigitalSignature
         public const byte CMS_TAG_SET_OF = 0x31;
         public const byte CMS_TAG_CONTEXT_0 = 0xA0;
         public const string PDF_NAME_DELIMITERS = "()<>[]{}/%#";
+        public const string FONT_MISSING_MESSAGE = "Không dựng được hình chữ ký: máy chủ thiếu font {0}";
+        public const string FONT_MISSING_WARNING = "Máy chủ thiếu font {0}: mọi file ký có mặt chữ ký sẽ lỗi cho tới khi cài font";
     }
 }

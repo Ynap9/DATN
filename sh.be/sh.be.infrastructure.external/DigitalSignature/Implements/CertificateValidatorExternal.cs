@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using sh.be.applications.Base.Interfaces.External.DigitalSignature;
 using sh.be.shared.Constants.DigitalSignature;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
+using sh.be.shared.Settings;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
@@ -11,26 +13,22 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
     public class CertificateValidatorExternal : ICertificateValidatorExternal
     {
         private readonly ILogger<CertificateValidatorExternal> _logger;
-        private readonly X509Certificate2? _rootG1;
-        private readonly X509Certificate2? _subCaG1;
-        private readonly X509Certificate2? _rootG2;
+        private readonly X509Certificate2Collection _roots = new();
         private readonly X509Certificate2Collection _intermediateCas = new();
 
-        public CertificateValidatorExternal(ILogger<CertificateValidatorExternal> logger)
+        public CertificateValidatorExternal(IOptions<DigitalSignatureSettings> settings, ILogger<CertificateValidatorExternal> logger)
         {
             _logger = logger;
-            _rootG1 = LoadPinned(CertificateConst.ROOT_G1_FILE_NAME, CertificateConst.ROOT_G1_SHA256);
-            _subCaG1 = LoadPinned(CertificateConst.SUB_CA_G1_FILE_NAME, CertificateConst.SUB_CA_G1_SHA256);
-            _rootG2 = LoadPinned(CertificateConst.ROOT_G2_FILE_NAME, CertificateConst.ROOT_G2_SHA256);
-            foreach (var (fileName, sha256) in CertificateConst.INTERMEDIATE_CA_PINS)
+            var pins = settings.Value.Trust.Cas.Count > 0 ? settings.Value.Trust.Cas : CertificateConst.DEFAULT_CAS;
+            foreach (var pin in pins)
             {
-                var ca = LoadPinned(fileName, sha256);
+                var ca = LoadPinned(pin.File, pin.Sha256);
                 if (ca != null)
                 {
-                    _intermediateCas.Add(ca);
+                    (string.Equals(pin.Role, CertificateConst.ROLE_ROOT, StringComparison.OrdinalIgnoreCase) ? _roots : _intermediateCas).Add(ca);
                 }
             }
-            _logger.LogInformation($"{nameof(CertificateValidatorExternal)}, rootG1={_rootG1 != null}, subCaG1={_subCaG1 != null}, rootG2={_rootG2 != null}, intermediateCas={_intermediateCas.Count}");
+            _logger.LogInformation($"{nameof(CertificateValidatorExternal)}, roots={_roots.Count}, intermediateCas={_intermediateCas.Count}");
         }
 
         public X509Certificate2 LoadTrusted(string base64, DateTime verificationTimeUtc)
@@ -44,13 +42,10 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
             return certificate;
         }
 
+        // Chứng thư tin cậy khi dựng được chuỗi tới một Root ghim
         public bool IsTrusted(X509Certificate2 certificate, DateTime verificationTimeUtc)
         {
-            if (_rootG1 != null && _subCaG1 != null && ChainsToRoot(certificate, _rootG1, [_subCaG1], verificationTimeUtc))
-            {
-                return true;
-            }
-            return _rootG2 != null && ChainsToRoot(certificate, _rootG2, [], verificationTimeUtc);
+            return _roots.Any(root => ChainsToRoot(certificate, root, verificationTimeUtc));
         }
 
         private static X509Certificate2 Load(string base64)
@@ -69,13 +64,13 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
             }
         }
 
-        private bool ChainsToRoot(X509Certificate2 certificate, X509Certificate2 root, X509Certificate2[] extra, DateTime verificationTimeUtc)
+        // Dựng chuỗi tới đúng Root này, các Intermediate ghim làm điểm nối
+        private bool ChainsToRoot(X509Certificate2 certificate, X509Certificate2 root, DateTime verificationTimeUtc)
         {
             using var chain = new X509Chain();
             chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
             chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
             chain.ChainPolicy.CustomTrustStore.Add(root);
-            chain.ChainPolicy.ExtraStore.AddRange(extra);
             chain.ChainPolicy.ExtraStore.AddRange(_intermediateCas);
             chain.ChainPolicy.VerificationTime = verificationTimeUtc;
             if (!chain.Build(certificate))

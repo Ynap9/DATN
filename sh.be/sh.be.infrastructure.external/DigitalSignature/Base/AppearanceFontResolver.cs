@@ -1,5 +1,7 @@
 using PdfSharp.Fonts;
 using sh.be.shared.Constants.DigitalSignature;
+using sh.be.shared.HttpRequest.Error;
+using sh.be.shared.HttpRequest.Exception;
 using System.Collections.Concurrent;
 
 namespace sh.be.infrastructure.external.DigitalSignature.Base
@@ -16,15 +18,26 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
         private readonly ConcurrentDictionary<string, string?> _pathByFamily = new(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, byte[]> _bytesByPath = new();
 
+        public bool HasFont(string familyName)
+        {
+            return FindPath(familyName) != null;
+        }
+
         public FontResolverInfo? ResolveTypeface(string familyName, bool bold, bool italic)
         {
-            var path = _pathByFamily.GetOrAdd(familyName, family => Locate(PdfSigningConst.FONT_FILES.TryGetValue(family, out var files) ? files : PdfSigningConst.SERIF_REGULAR_FILES));
-            return path == null ? null : new FontResolverInfo(path, bold, italic);
+            var path = FindPath(familyName)
+                ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorAppearanceBuildFailed, string.Format(PdfSigningConst.FONT_MISSING_MESSAGE, familyName));
+            return new FontResolverInfo(path, bold, italic);
         }
 
         public byte[]? GetFont(string faceName)
         {
             return _bytesByPath.GetOrAdd(faceName, File.ReadAllBytes);
+        }
+
+        private string? FindPath(string familyName)
+        {
+            return _pathByFamily.GetOrAdd(familyName, family => Locate(PdfSigningConst.FONT_FILES.TryGetValue(family, out var files) ? files : PdfSigningConst.SERIF_REGULAR_FILES));
         }
 
         private static string? Locate(IReadOnlyList<string> fileNames)

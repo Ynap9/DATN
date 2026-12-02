@@ -102,6 +102,7 @@ appsettings.*.local.json
 secrets.json
 sh.be.api/Credentials/
 sh.be.api/Plugins/*.exe
+sh.be.api/Fonts/*.ttf
 
 ## OS
 Thumbs.db

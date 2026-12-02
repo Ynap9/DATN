@@ -27,4 +27,5 @@ RUN dotnet publish "./sh.be.api.csproj" -c $BUILD_CONFIGURATION -o /app/publish 
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
+COPY Fonts/ /usr/share/fonts/truetype/times/
 ENTRYPOINT ["dotnet", "sh.be.api.dll"]
