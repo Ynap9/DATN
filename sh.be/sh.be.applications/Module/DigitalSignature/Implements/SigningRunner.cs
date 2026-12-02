@@ -27,6 +27,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         private readonly IPdfSignerExternal _pdfSignerExternal;
         private readonly ITimestampExternal _timestampExternal;
         private readonly ISigningQueueExternal _signingQueueExternal;
+        private readonly ICertificateValidatorExternal _certificateValidatorExternal;
         private readonly IOptions<DigitalSignatureSettings> _digitalSignatureSettings;
         private readonly ILogger<SigningRunner> _logger;
         private readonly TimeProvider _timeProvider;
@@ -37,8 +38,9 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         private readonly SemaphoreSlim _finishSlots = new(SigningBatchConst.FINISH_SLOTS);
 
         public SigningRunner(IServiceScopeFactory serviceScopeFactory, IPdfSignerExternal pdfSignerExternal, ITimestampExternal timestampExternal, ISigningQueueExternal signingQueueExternal,
-            IOptions<DigitalSignatureSettings> digitalSignatureSettings, ILogger<SigningRunner> logger, TimeProvider timeProvider)
+            ICertificateValidatorExternal certificateValidatorExternal, IOptions<DigitalSignatureSettings> digitalSignatureSettings, ILogger<SigningRunner> logger, TimeProvider timeProvider)
         {
+            _certificateValidatorExternal = certificateValidatorExternal;
             _digitalSignatureSettings = digitalSignatureSettings;
             _serviceScopeFactory = serviceScopeFactory;
             _pdfSignerExternal = pdfSignerExternal;
@@ -210,7 +212,8 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             options.StampImage = await DownloadTemplateImageAsync(fileStorageExternal, template.StampImageObjectKey);
             options.WetSignatureImage = await DownloadTemplateImageAsync(fileStorageExternal, template.WetSignatureImageObjectKey);
             running.AllowSigningSignedPdf = template.AllowSigningSignedPdf;
-            return _pdfSignerExternal.CreateContext(_signingQueueExternal.CopySessionCertificate(running.Id), options);
+            var certificate = _signingQueueExternal.CopySessionCertificate(running.Id);
+            return _pdfSignerExternal.CreateContext(certificate, _certificateValidatorExternal.BuildTrustedChain(certificate, _timeProvider.GetUtcNow().UtcDateTime), options);
         }
 
         private static async Task<byte[]?> DownloadTemplateImageAsync(IFileStorageExternal fileStorageExternal, string? objectKey)
@@ -229,12 +232,29 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             }
         }
 
+        // Lấy từng đợt file chờ ký; tới hạn thì kiểm lại trạng thái chứng thư, lỗi thì tạm dừng lô
         private async Task ClaimAsync(RunningBatch running, ChannelWriter<SigningBatchFile> writer, CancellationToken token)
         {
             try
             {
                 while (true)
                 {
+                    var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
+                    try
+                    {
+                        if (nowUtc >= _signingQueueExternal.GetNextCheckAtUtc(running.Id))
+                        {
+                            using var sessionCertificate = _signingQueueExternal.CopySessionCertificate(running.Id);
+                            var check = await _certificateValidatorExternal.CheckForSigningAsync(sessionCertificate, nowUtc, token);
+                            _signingQueueExternal.SetNextCheckAtUtc(running.Id, check.NextCheckAtUtc);
+                        }
+                    }
+                    catch (UserFriendlyException ex)
+                    {
+                        running.Pause(SigningBatchDomainService.ToErrorMessage(ex));
+                        return;
+                    }
+
                     using var scope = _serviceScopeFactory.CreateScope();
                     var files = await scope.ServiceProvider.GetRequiredService<ISigningBatchRepository>()
                         .ClaimFilesAsync(running.Id, SigningBatchConst.REQUEST_BATCH_SIZE, running.CreatedBy, GetVietnamTime());
@@ -273,7 +293,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                     {
                         SigningBatchDomainService.EnsureSignable(_pdfSignerExternal.HasSignature(pdf), running.AllowSigningSignedPdf);
                         var now = _timeProvider.GetUtcNow();
-                        preparedSignature = _pdfSignerExternal.Prepare(pdf, context, TimeZoneInfo.ConvertTime(now, BaseService.VietnamTimeZone).DateTime, now.UtcDateTime);
+                        preparedSignature = _pdfSignerExternal.Prepare(pdf, context, TimeZoneInfo.ConvertTime(now, BaseService.VietnamTimeZone).DateTime);
                     }
                     finally
                     {

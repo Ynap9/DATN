@@ -455,6 +455,7 @@ builder.Services.AddScoped<IFileStorageExternal, S3FileStorageExternal>();
 builder.Services.AddScoped<ISampleFileExternal, SampleFileExternal>();
 builder.Services.AddScoped<IPackageArchiveExternal, PackageArchiveExternal>();
 builder.Services.AddScoped<IPluginSetupExternal, PluginSetupExternal>();
+builder.Services.AddSingleton<IRevocationExternal, RevocationExternal>();
 builder.Services.AddSingleton<ICertificateValidatorExternal, CertificateValidatorExternal>();
 builder.Services.AddSingleton<ISigningQueueExternal, SigningQueueExternal>();
 builder.Services.AddSingleton<IPdfSignerExternal, PdfSignerExternal>();
@@ -467,6 +468,7 @@ builder.Services.AddSingleton<ISecretProtectorExternal, DataProtectionSecretProt
 
 builder.Services.AddHttpClient();
 builder.Services.AddHttpClient(TimestampConst.HTTP_CLIENT_NAME, client => client.Timeout = TimeSpan.FromSeconds(TimestampConst.TIMEOUT_SECONDS));
+builder.Services.AddHttpClient(RevocationConst.HTTP_CLIENT_NAME, client => client.Timeout = TimeSpan.FromSeconds(RevocationConst.TIMEOUT_SECONDS));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllers(o =>
 {

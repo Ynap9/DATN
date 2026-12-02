@@ -1,0 +1,10 @@
+using sh.be.applications.Base.Dtos.DigitalSignature;
+using System.Security.Cryptography.X509Certificates;
+
+namespace sh.be.applications.Base.Interfaces.External.DigitalSignature
+{
+    public interface IRevocationExternal
+    {
+        Task<RevocationResultDto> CheckAsync(X509Certificate2 certificate, IReadOnlyList<X509Certificate2> issuers, CancellationToken cancellationToken);
+    }
+}

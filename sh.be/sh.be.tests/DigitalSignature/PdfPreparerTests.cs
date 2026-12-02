@@ -21,8 +21,8 @@ namespace sh.be.tests.DigitalSignature
             using var rsa = RSA.Create(2048);
             var request = new CertificateRequest("CN=Test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
             using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
-            var context = _pdfSigner.CreateContext(certificate, new PdfSigningOptionsDto { DigitalSignatureColor = "#000000", DigitalSignatureFont = "Arial", DigitalSignatureFontSize = 10 });
-            return _pdfSigner.Prepare(pdf, context, DateTime.Now, DateTime.UtcNow);
+            var context = _pdfSigner.CreateContext(certificate, [certificate], new PdfSigningOptionsDto { DigitalSignatureColor = "#000000", DigitalSignatureFont = "Arial", DigitalSignatureFontSize = 10 });
+            return _pdfSigner.Prepare(pdf, context, DateTime.Now);
         }
 
         public static IEnumerable<object[]> SamplePdfs()
@@ -55,8 +55,8 @@ namespace sh.be.tests.DigitalSignature
             using var rsa = RSA.Create(2048);
             var request = new CertificateRequest("CN=Test", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
             using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
-            var context = _pdfSigner.CreateContext(certificate, new PdfSigningOptionsDto { DigitalSignatureColor = "#000000", DigitalSignatureFont = "Arial", DigitalSignatureFontSize = 10 });
-            var prepared = _pdfSigner.Prepare(pdf, context, DateTime.Now, DateTime.UtcNow);
+            var context = _pdfSigner.CreateContext(certificate, [certificate], new PdfSigningOptionsDto { DigitalSignatureColor = "#000000", DigitalSignatureFont = "Arial", DigitalSignatureFontSize = 10 });
+            var prepared = _pdfSigner.Prepare(pdf, context, DateTime.Now);
             var signature = rsa.SignData(prepared.SignedAttributes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
             var cms = CmsBuilder.Assemble(prepared.SignedAttributes, signature, certificate, [certificate], [0x05, 0x00]);
             Encoding.Latin1.GetBytes(Convert.ToHexString(cms)).CopyTo(prepared.Bytes, prepared.ContentsHexStart);

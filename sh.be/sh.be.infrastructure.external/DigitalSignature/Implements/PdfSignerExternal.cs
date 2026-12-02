@@ -26,12 +26,13 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
             }
         }
 
-        public PdfSigningContextDto CreateContext(X509Certificate2 certificate, PdfSigningOptionsDto options)
+        // Dựng ngữ cảnh ký với chuỗi chứng thư đã dựng từ CA ghim
+        public PdfSigningContextDto CreateContext(X509Certificate2 certificate, IReadOnlyList<X509Certificate2> chain, PdfSigningOptionsDto options)
         {
             return new PdfSigningContextDto
             {
                 Certificate = certificate,
-                Chain = BuildChain(certificate),
+                Chain = chain,
                 SignerName = certificate.GetNameInfo(X509NameType.SimpleName, false),
                 SigningCertificateV2 = CmsBuilder.BuildSigningCertificateV2(certificate),
                 Options = options,
@@ -44,7 +45,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
         }
 
         // Dựng bản nối chờ chữ ký và signedAttributes từ hash hai đoạn ByteRange
-        public PdfPreparedSignatureDto Prepare(byte[] pdf, PdfSigningContextDto context, DateTime signedAt, DateTime signedAtUtc)
+        public PdfPreparedSignatureDto Prepare(byte[] pdf, PdfSigningContextDto context, DateTime signedAt)
         {
             var prepared = _pdfPreparer.Prepare(pdf, context, signedAt);
             return new PdfPreparedSignatureDto
@@ -52,7 +53,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
                 Bytes = prepared.Bytes,
                 ContentsHexStart = prepared.ContentsHexStart,
                 ContentsHexLength = prepared.ContentsHexLength,
-                SignedAttributes = CmsBuilder.BuildSignedAttributes(prepared.SignedContentHash, context.SigningCertificateV2, signedAtUtc),
+                SignedAttributes = CmsBuilder.BuildSignedAttributes(prepared.SignedContentHash, context.SigningCertificateV2),
                 SignedAt = signedAt,
             };
         }
@@ -98,14 +99,6 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSignatureInvalid);
             }
-        }
-
-        private static List<X509Certificate2> BuildChain(X509Certificate2 certificate)
-        {
-            using var chain = new X509Chain();
-            chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
-            chain.ChainPolicy.VerificationFlags = X509VerificationFlags.AllFlags;
-            return chain.Build(certificate) ? chain.ChainElements.Select(e => e.Certificate).ToList() : [certificate];
         }
     }
 }

@@ -146,15 +146,33 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             return await FindById(id);
         }
 
+        // Mở phiên ký: chỉ một lô còn phiên mỗi người, chứng thư phải tin cậy, đúng quyền ký và chưa bị thu hồi
         public async Task<FindSigningBatchByIdDto> OpenSession(int id, OpenSessionSigningBatchDto dto)
         {
             _logger.LogInformation($"{nameof(OpenSession)}, id={id}");
             var signingBatch = await FindOwnedSigningBatchAsync(id);
-            var certificate = _certificateValidatorExternal.LoadTrusted(dto.CertificateBase64, _timeProvider.GetUtcNow().UtcDateTime);
+            var otherBatchIds = await _signingBatchRepository.GetSessionCapableBatchIdsAsync(getCurrentUserId(), id);
+            if (otherBatchIds.Any(_signingQueueExternal.IsSessionAlive))
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorOtherBatchSigning);
+            }
+
+            var verificationTimeUtc = _timeProvider.GetUtcNow().UtcDateTime;
+            var certificate = _certificateValidatorExternal.LoadTrusted(dto.CertificateBase64, verificationTimeUtc);
+            CertificateCheckDto check;
+            try
+            {
+                check = await _certificateValidatorExternal.CheckForSigningAsync(certificate, verificationTimeUtc, CancellationToken.None);
+            }
+            catch
+            {
+                certificate.Dispose();
+                throw;
+            }
             var oldData = new { signingBatch.Id, signingBatch.CertificateThumbprint };
 
             signingBatch.ChangeCertificate(certificate.Thumbprint, getCurrentUserId(), GetVietnamTime());
-            _signingQueueExternal.OpenSession(id, certificate);
+            _signingQueueExternal.OpenSession(id, certificate, check.NextCheckAtUtc);
 
             _signingBatchRepository.Update(signingBatch);
             AddAuditLog(AuditLogConstants.ACTION_SIGNING_BATCH_OPEN_SESSION, AuditLogConstants.ACTION_TYPE_UPDATE, $"Mở phiên ký lô {signingBatch.SignedFolderName}",

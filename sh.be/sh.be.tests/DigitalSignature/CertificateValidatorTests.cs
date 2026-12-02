@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using sh.be.applications.Base.Dtos.DigitalSignature;
+using sh.be.applications.Base.Interfaces.External.DigitalSignature;
 using sh.be.infrastructure.external.DigitalSignature.Implements;
 using sh.be.shared.Constants.DigitalSignature;
 using sh.be.shared.HttpRequest.Error;
@@ -12,9 +14,17 @@ namespace sh.be.tests.DigitalSignature
 {
     public class CertificateValidatorTests
     {
+        private sealed class NoRevocation : IRevocationExternal
+        {
+            public Task<RevocationResultDto> CheckAsync(X509Certificate2 certificate, IReadOnlyList<X509Certificate2> issuers, CancellationToken cancellationToken)
+            {
+                throw new NotSupportedException();
+            }
+        }
+
         private static CertificateValidatorExternal CreateValidator(DigitalSignatureSettings? settings = null)
         {
-            return new CertificateValidatorExternal(Options.Create(settings ?? new DigitalSignatureSettings()), NullLogger<CertificateValidatorExternal>.Instance);
+            return new CertificateValidatorExternal(Options.Create(settings ?? new DigitalSignatureSettings()), new NoRevocation(), NullLogger<CertificateValidatorExternal>.Instance);
         }
 
         private static X509Certificate2 LoadPinnedCa(string fileName)

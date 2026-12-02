@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using sh.be.applications.Base.Dtos.DigitalSignature;
 using sh.be.applications.Base.Interfaces.External.DigitalSignature;
 using sh.be.shared.Constants.DigitalSignature;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 using sh.be.shared.Settings;
+using System.Formats.Asn1;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
@@ -13,13 +15,17 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
     public class CertificateValidatorExternal : ICertificateValidatorExternal
     {
         private readonly ILogger<CertificateValidatorExternal> _logger;
+        private readonly IRevocationExternal _revocationExternal;
+        private readonly DigitalSignatureSettings _settings;
         private readonly X509Certificate2Collection _roots = new();
         private readonly X509Certificate2Collection _intermediateCas = new();
 
-        public CertificateValidatorExternal(IOptions<DigitalSignatureSettings> settings, ILogger<CertificateValidatorExternal> logger)
+        public CertificateValidatorExternal(IOptions<DigitalSignatureSettings> settings, IRevocationExternal revocationExternal, ILogger<CertificateValidatorExternal> logger)
         {
             _logger = logger;
-            var pins = settings.Value.Trust.Cas.Count > 0 ? settings.Value.Trust.Cas : CertificateConst.DEFAULT_CAS;
+            _revocationExternal = revocationExternal;
+            _settings = settings.Value;
+            var pins = _settings.Trust.Cas.Count > 0 ? _settings.Trust.Cas : CertificateConst.DEFAULT_CAS;
             foreach (var pin in pins)
             {
                 var ca = LoadPinned(pin.File, pin.Sha256);
@@ -39,13 +45,91 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
                 certificate.Dispose();
                 throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorUntrustedCertificate);
             }
+            if (certificate.GetRSAPublicKey() == null)
+            {
+                certificate.Dispose();
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorCertificateNotRsa);
+            }
             return certificate;
         }
 
         // Chứng thư tin cậy khi dựng được chuỗi tới một Root ghim
         public bool IsTrusted(X509Certificate2 certificate, DateTime verificationTimeUtc)
         {
-            return _roots.Any(root => ChainsToRoot(certificate, root, verificationTimeUtc));
+            return FindChain(certificate, verificationTimeUtc) != null;
+        }
+
+        // Dựng chuỗi người ký → CA trung gian ghim, không gồm Root, để nhúng vào CMS
+        public List<X509Certificate2> BuildTrustedChain(X509Certificate2 certificate, DateTime verificationTimeUtc)
+        {
+            var chain = FindChain(certificate, verificationTimeUtc) ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorUntrustedCertificate);
+            return chain.Take(chain.Count - 1).Select(rawData => X509CertificateLoader.LoadCertificate(rawData)).ToList();
+        }
+
+        // Kiểm chứng thư trước khi ký: quyền ký, policy, độ dài khoá, trạng thái thu hồi của người ký và từng CA trung gian
+        public async Task<CertificateCheckDto> CheckForSigningAsync(X509Certificate2 certificate, DateTime verificationTimeUtc, CancellationToken cancellationToken)
+        {
+            var keyUsage = certificate.Extensions.OfType<X509KeyUsageExtension>().FirstOrDefault();
+            if (keyUsage != null && !keyUsage.KeyUsages.HasFlag(X509KeyUsageFlags.DigitalSignature) && !keyUsage.KeyUsages.HasFlag(X509KeyUsageFlags.NonRepudiation))
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorInvalidCertificate, RevocationConst.KEY_USAGE_MESSAGE);
+            }
+
+            var policies = new List<string>();
+            if (certificate.Extensions[RevocationConst.OID_CERTIFICATE_POLICIES] is { } policyExtension)
+            {
+                var policyReader = new AsnReader(policyExtension.RawData, AsnEncodingRules.DER).ReadSequence();
+                while (policyReader.HasData)
+                {
+                    policies.Add(policyReader.ReadSequence().ReadObjectIdentifier());
+                }
+            }
+            var allowedPolicies = _settings.Trust.AllowedPolicies.Count > 0 ? _settings.Trust.AllowedPolicies : RevocationConst.DEFAULT_ALLOWED_POLICIES;
+            if (!policies.Any(allowedPolicies.Contains))
+            {
+                if (_settings.Trust.EnforcePolicies)
+                {
+                    throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorCertificatePolicyNotAllowed);
+                }
+                _logger.LogWarning(string.Format(RevocationConst.POLICY_WARNING, certificate.Subject, string.Join(", ", policies)));
+            }
+
+            var keyBits = certificate.GetRSAPublicKey()?.KeySize;
+            if (keyBits < RevocationConst.MIN_RSA_KEY_BITS)
+            {
+                _logger.LogWarning(string.Format(RevocationConst.WEAK_KEY_WARNING, certificate.Subject, keyBits, RevocationConst.MIN_RSA_KEY_BITS));
+            }
+
+            var chain = (FindChain(certificate, verificationTimeUtc) ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorUntrustedCertificate))
+                .Select(rawData => X509CertificateLoader.LoadCertificate(rawData)).ToList();
+            try
+            {
+                var nextUpdate = DateTime.MaxValue;
+                for (var index = 0; index < chain.Count - 1; index++)
+                {
+                    var result = await _revocationExternal.CheckAsync(chain[index], chain.Skip(index + 1).ToList(), cancellationToken);
+                    if (result.Status == RevocationConst.RESULT_REVOKED)
+                    {
+                        throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorCertificateRevoked);
+                    }
+                    if (result.Status != RevocationConst.RESULT_GOOD)
+                    {
+                        throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorCertificateStatusUnavailable);
+                    }
+                    nextUpdate = result.NextUpdateUtc < nextUpdate ? result.NextUpdateUtc : nextUpdate;
+                }
+                return new CertificateCheckDto { NextCheckAtUtc = nextUpdate.AddMinutes(-RevocationConst.REFRESH_BEFORE_MINUTES) };
+            }
+            finally
+            {
+                chain.ForEach(item => item.Dispose());
+            }
+        }
+
+        // Thử lần lượt từng Root ghim, trả chuỗi (byte chứng thư) từ người ký tới Root đầu tiên dựng được
+        private List<byte[]>? FindChain(X509Certificate2 certificate, DateTime verificationTimeUtc)
+        {
+            return _roots.Select(root => BuildChain(certificate, root, verificationTimeUtc)).FirstOrDefault(chain => chain != null);
         }
 
         private static X509Certificate2 Load(string base64)
@@ -65,7 +149,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
         }
 
         // Dựng chuỗi tới đúng Root này, các Intermediate ghim làm điểm nối
-        private bool ChainsToRoot(X509Certificate2 certificate, X509Certificate2 root, DateTime verificationTimeUtc)
+        private List<byte[]>? BuildChain(X509Certificate2 certificate, X509Certificate2 root, DateTime verificationTimeUtc)
         {
             using var chain = new X509Chain();
             chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
@@ -73,11 +157,11 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
             chain.ChainPolicy.CustomTrustStore.Add(root);
             chain.ChainPolicy.ExtraStore.AddRange(_intermediateCas);
             chain.ChainPolicy.VerificationTime = verificationTimeUtc;
-            if (!chain.Build(certificate))
+            if (!chain.Build(certificate) || !string.Equals(chain.ChainElements[^1].Certificate.Thumbprint, root.Thumbprint, StringComparison.OrdinalIgnoreCase))
             {
-                return false;
+                return null;
             }
-            return string.Equals(chain.ChainElements[^1].Certificate.Thumbprint, root.Thumbprint, StringComparison.OrdinalIgnoreCase);
+            return chain.ChainElements.Select(element => element.Certificate.RawData).ToList();
         }
 
         private X509Certificate2? LoadPinned(string fileName, string sha256)

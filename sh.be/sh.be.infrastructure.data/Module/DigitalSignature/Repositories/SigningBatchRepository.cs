@@ -35,6 +35,15 @@ namespace sh.be.infrastructure.data.Module.DigitalSignature.Repositories
             return _shDbContext.SigningBatchFiles.FirstOrDefaultAsync(sbf => sbf.Id == fileId && sbf.SigningBatchId == signingBatchId);
         }
 
+        // Lô khác của người dùng còn ở trạng thái có thể giữ phiên ký
+        public Task<List<int>> GetSessionCapableBatchIdsAsync(string? userId, int exceptBatchId)
+        {
+            return _shDbContext.SigningBatches
+                .Where(sb => sb.CreatedBy == userId && sb.Id != exceptBatchId && SigningBatchConst.SESSION_CAPABLE_STATUSES.Contains(sb.Status))
+                .Select(sb => sb.Id)
+                .ToListAsync();
+        }
+
         public Task<List<string>> GetFileNamesAsync(int signingBatchId)
         {
             return _shDbContext.SigningBatchFiles

@@ -6,6 +6,7 @@ namespace sh.be.shared.Settings
     {
         public TimestampSettings Tsa { get; set; } = new();
         public TrustSettings Trust { get; set; } = new();
+        public RevocationSettings Revocation { get; set; } = new();
         public SigningFileSettings Files { get; set; } = new();
     }
 
@@ -17,6 +18,14 @@ namespace sh.be.shared.Settings
     public class TrustSettings
     {
         public List<CaPinSettings> Cas { get; set; } = new();
+        public List<string> AllowedPolicies { get; set; } = new();
+        public bool EnforcePolicies { get; set; }
+    }
+
+    public class RevocationSettings
+    {
+        public List<string> AllowedHosts { get; set; } = new();
+        public int ClockSkewMinutes { get; set; } = RevocationConst.DEFAULT_CLOCK_SKEW_MINUTES;
     }
 
     public class CaPinSettings

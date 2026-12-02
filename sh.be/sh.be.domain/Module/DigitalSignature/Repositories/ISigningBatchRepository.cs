@@ -9,6 +9,7 @@ namespace sh.be.domain.Module.DigitalSignature.Repositories
         void Update(SigningBatch signingBatch);
         Task<SigningBatchFile?> FindFileAsync(int signingBatchId, int fileId);
         Task<List<string>> GetFileNamesAsync(int signingBatchId);
+        Task<List<int>> GetSessionCapableBatchIdsAsync(string? userId, int exceptBatchId);
         Task<int> GetLastFileOrderAsync(int signingBatchId);
         void AddFiles(List<SigningBatchFile> files);
         Task<List<SigningBatchFile>> GetFailedFilesAsync(int signingBatchId);

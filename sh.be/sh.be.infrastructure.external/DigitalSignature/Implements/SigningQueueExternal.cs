@@ -5,6 +5,7 @@ using sh.be.shared.Constants.DigitalSignature;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 
 namespace sh.be.infrastructure.external.DigitalSignature.Implements
@@ -19,11 +20,12 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
             _logger = logger;
         }
 
-        public void OpenSession(int signingBatchId, X509Certificate2 certificate)
+        // Mở phiên ký của lô với chứng thư và hạn kiểm lại trạng thái thu hồi, thay phiên cũ nếu có
+        public void OpenSession(int signingBatchId, X509Certificate2 certificate, DateTime nextCheckAtUtc)
         {
             _logger.LogInformation($"{nameof(OpenSession)}, signingBatchId={signingBatchId}, thumbprint={certificate.Thumbprint}");
             CloseSession(signingBatchId);
-            _sessions[signingBatchId] = new SigningSession(certificate);
+            _sessions[signingBatchId] = new SigningSession(certificate, nextCheckAtUtc);
         }
 
         public void CloseSession(int signingBatchId)
@@ -45,17 +47,30 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
             return _sessions.TryGetValue(signingBatchId, out var session) ? session.Certificate.Thumbprint : null;
         }
 
+        // Thời điểm phải kiểm lại trạng thái thu hồi của chứng thư phiên
+        public DateTime GetNextCheckAtUtc(int signingBatchId)
+        {
+            return GetSession(signingBatchId).NextCheckAtUtc;
+        }
+
+        // Đặt hạn kiểm lại mới sau khi kiểm thành công
+        public void SetNextCheckAtUtc(int signingBatchId, DateTime nextCheckAtUtc)
+        {
+            GetSession(signingBatchId).NextCheckAtUtc = nextCheckAtUtc;
+        }
+
         public X509Certificate2 CopySessionCertificate(int signingBatchId)
         {
             return X509CertificateLoader.LoadCertificate(GetSession(signingBatchId).Certificate.RawData);
         }
 
+        // Xếp một yêu cầu ký cho plugin và chờ chữ ký trả về, giữ lại dữ liệu để kiểm chữ ký khi nhận
         public async Task<byte[]> RequestSignatureAsync(int signingBatchId, byte[] data, CancellationToken cancellationToken)
         {
             var session = GetSession(signingBatchId);
             var request = new SignatureRequestDto { RequestId = Guid.NewGuid().ToString("N"), DataBase64 = Convert.ToBase64String(data) };
             var completion = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
-            session.Waiting[request.RequestId] = completion;
+            session.Waiting[request.RequestId] = new PendingRequest(completion, data);
             session.Requests.Enqueue(request);
             session.Available.Release();
             try
@@ -100,24 +115,26 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
             return requests;
         }
 
+        // Nhận chữ ký từ plugin, kiểm ngay bằng khoá công khai của chứng thư phiên trước khi giao cho chặng hoàn tất
         public void SubmitSignatures(int signingBatchId, List<SignatureResultDto> results)
         {
             var session = GetSession(signingBatchId);
+            using var publicKey = session.Certificate.GetRSAPublicKey();
             foreach (var result in results.Where(r => !r.IsSessionLost))
             {
-                if (!session.Waiting.TryRemove(result.RequestId, out var completion))
+                if (!session.Waiting.TryRemove(result.RequestId, out var pending))
                 {
                     continue;
                 }
 
                 var signature = DecodeSignature(result.SignatureBase64);
-                if (signature == null)
+                if (signature == null || publicKey == null || !publicKey.VerifyData(pending.Data, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
                 {
                     _logger.LogWarning($"{nameof(SubmitSignatures)}, signingBatchId={signingBatchId}, requestId={result.RequestId}, error={result.Error}");
-                    completion.TrySetException(new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSignatureRejected));
+                    pending.Completion.TrySetException(new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSignatureRejected));
                     continue;
                 }
-                completion.TrySetResult(signature);
+                pending.Completion.TrySetResult(signature);
             }
 
             if (results.Any(r => r.IsSessionLost))
@@ -141,20 +158,23 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
                 : null;
         }
 
-        private sealed class SigningSession(X509Certificate2 certificate)
+        private sealed record PendingRequest(TaskCompletionSource<byte[]> Completion, byte[] Data);
+
+        private sealed class SigningSession(X509Certificate2 certificate, DateTime nextCheckAtUtc)
         {
             public X509Certificate2 Certificate { get; } = certificate;
+            public DateTime NextCheckAtUtc { get; set; } = nextCheckAtUtc;
             public ConcurrentQueue<SignatureRequestDto> Requests { get; } = new();
-            public ConcurrentDictionary<string, TaskCompletionSource<byte[]>> Waiting { get; } = new();
+            public ConcurrentDictionary<string, PendingRequest> Waiting { get; } = new();
             public SemaphoreSlim Available { get; } = new(0);
             public CancellationTokenSource Closed { get; } = new();
 
             public void Close()
             {
                 Closed.Cancel();
-                foreach (var completion in Waiting.Values)
+                foreach (var pending in Waiting.Values)
                 {
-                    completion.TrySetException(new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSigningSessionNotOpen));
+                    pending.Completion.TrySetException(new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSigningSessionNotOpen));
                 }
                 Certificate.Dispose();
             }

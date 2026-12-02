@@ -21,7 +21,7 @@ namespace sh.be.tests.DigitalSignature
             using var rsa = RSA.Create(2048);
             using var certificate = CreateSelfSignedCertificate(rsa);
 
-            var attributes = CmsBuilder.BuildSignedAttributes(SHA256.HashData([1, 2, 3]), CmsBuilder.BuildSigningCertificateV2(certificate), DateTime.UtcNow);
+            var attributes = CmsBuilder.BuildSignedAttributes(SHA256.HashData([1, 2, 3]), CmsBuilder.BuildSigningCertificateV2(certificate));
 
             Assert.Equal(PdfSigningConst.CMS_TAG_SET_OF, attributes[0]);
             var reader = new AsnReader(attributes, AsnEncodingRules.DER).ReadSetOf();
@@ -38,6 +38,7 @@ namespace sh.be.tests.DigitalSignature
             Assert.Contains(PdfSigningConst.OID_CONTENT_TYPE, oids);
             Assert.Contains(PdfSigningConst.OID_MESSAGE_DIGEST, oids);
             Assert.Contains(PdfSigningConst.OID_SIGNING_CERTIFICATE_V2, oids);
+            Assert.DoesNotContain(PdfSigningConst.OID_SIGNING_TIME, oids);
             for (var i = 1; i < encodings.Count; i++)
             {
                 Assert.True(encodings[i - 1].AsSpan().SequenceCompareTo(encodings[i]) <= 0);
@@ -50,7 +51,7 @@ namespace sh.be.tests.DigitalSignature
             using var rsa = RSA.Create(2048);
             using var certificate = CreateSelfSignedCertificate(rsa);
             var content = RandomNumberGenerator.GetBytes(4096);
-            var attributes = CmsBuilder.BuildSignedAttributes(SHA256.HashData(content), CmsBuilder.BuildSigningCertificateV2(certificate), DateTime.UtcNow);
+            var attributes = CmsBuilder.BuildSignedAttributes(SHA256.HashData(content), CmsBuilder.BuildSigningCertificateV2(certificate));
             var signature = rsa.SignData(attributes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
             byte[] timestampToken = [0x05, 0x00];
 

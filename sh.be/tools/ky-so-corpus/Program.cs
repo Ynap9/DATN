@@ -85,8 +85,8 @@ foreach (var path in files.OrderBy(f => new FileInfo(f).Length))
     string error = string.Empty;
     try
     {
-        var context = pdfSigner.CreateContext(certificate, options);
-        var prepared = pdfSigner.Prepare(pdf, context, DateTime.Now, DateTime.UtcNow);
+        var context = pdfSigner.CreateContext(certificate, [certificate], options);
+        var prepared = pdfSigner.Prepare(pdf, context, DateTime.Now);
         var signature = rsa.SignData(prepared.SignedAttributes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         var token = await timestampExternal.RequestTokenAsync(signature, CancellationToken.None);
         var signedPdf = pdfSigner.Complete(prepared, signature, token, context);

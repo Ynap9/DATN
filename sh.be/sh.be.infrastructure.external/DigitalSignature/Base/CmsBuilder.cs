@@ -25,13 +25,12 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             return writer.Encode();
         }
 
-        public static byte[] BuildSignedAttributes(byte[] contentHash, byte[] signingCertificateV2, DateTime signedAtUtc)
+        public static byte[] BuildSignedAttributes(byte[] contentHash, byte[] signingCertificateV2)
         {
             var writer = new AsnWriter(AsnEncodingRules.DER);
             writer.PushSetOf();
             WriteAttribute(writer, PdfSigningConst.OID_CONTENT_TYPE, w => w.WriteObjectIdentifier(PdfSigningConst.OID_DATA));
             WriteAttribute(writer, PdfSigningConst.OID_MESSAGE_DIGEST, w => w.WriteOctetString(contentHash));
-            WriteAttribute(writer, PdfSigningConst.OID_SIGNING_TIME, w => w.WriteUtcTime(new DateTimeOffset(signedAtUtc, TimeSpan.Zero)));
             WriteAttribute(writer, PdfSigningConst.OID_SIGNING_CERTIFICATE_V2, w => w.WriteEncodedValue(signingCertificateV2));
             writer.PopSetOf();
             return writer.Encode();

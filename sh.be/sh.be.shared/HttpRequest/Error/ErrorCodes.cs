@@ -130,6 +130,11 @@ namespace sh.be.shared.HttpRequest.Error
         public const int DigitalSignatureErrorTemplateImageUnreadable = 633;
         public const int DigitalSignatureErrorSigningRequestTimeout = 634;
         public const int DigitalSignatureErrorAppearanceBuildFailed = 635;
+        public const int DigitalSignatureErrorCertificateRevoked = 636;
+        public const int DigitalSignatureErrorCertificateStatusUnavailable = 637;
+        public const int DigitalSignatureErrorOtherBatchSigning = 640;
+        public const int DigitalSignatureErrorCertificateNotRsa = 641;
+        public const int DigitalSignatureErrorCertificatePolicyNotAllowed = 642;
 
         public const int PackagingErrorPackageTypeInvalid = 701;
         public const int PackagingErrorMetadataTypeInvalid = 702;

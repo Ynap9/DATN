@@ -5,9 +5,9 @@ namespace sh.be.applications.Base.Interfaces.External.DigitalSignature
 {
     public interface IPdfSignerExternal
     {
-        PdfSigningContextDto CreateContext(X509Certificate2 certificate, PdfSigningOptionsDto options);
+        PdfSigningContextDto CreateContext(X509Certificate2 certificate, IReadOnlyList<X509Certificate2> chain, PdfSigningOptionsDto options);
         bool HasSignature(byte[] pdf);
-        PdfPreparedSignatureDto Prepare(byte[] pdf, PdfSigningContextDto context, DateTime signedAt, DateTime signedAtUtc);
+        PdfPreparedSignatureDto Prepare(byte[] pdf, PdfSigningContextDto context, DateTime signedAt);
         byte[] Complete(PdfPreparedSignatureDto prepared, byte[] signature, byte[] timestampToken, PdfSigningContextDto context);
     }
 }

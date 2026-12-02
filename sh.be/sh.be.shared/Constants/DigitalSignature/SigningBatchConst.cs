@@ -12,6 +12,7 @@ namespace sh.be.shared.Constants.DigitalSignature
         public static readonly IReadOnlyList<int> STATUSES = [NEW, SIGNING, DONE, CANCELLED, FAILED, PAUSED];
         public static readonly IReadOnlyList<int> RUNNING_STATUSES = [SIGNING, PAUSED];
         public static readonly IReadOnlyList<int> SESSION_OPENABLE_STATUSES = [NEW, PAUSED, FAILED];
+        public static readonly IReadOnlyList<int> SESSION_CAPABLE_STATUSES = [NEW, SIGNING, PAUSED, FAILED];
         public static readonly IReadOnlyList<int> FINISHED_STATUSES = [DONE, CANCELLED];
 
         public const int MAX_FILES_PER_UPLOAD = 200;
