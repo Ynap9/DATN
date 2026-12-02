@@ -56,7 +56,7 @@ namespace sh.be.domain.Module.DigitalSignature.Entities
         {
         }
 
-        public static SigningBatchFile Create(int signingBatchId, int order, string fileName, string sourceObjectKey, string sourceSha256, string? documentId,
+        public static SigningBatchFile Create(int signingBatchId, int order, string fileName, string sourceObjectKey, string? sourceSha256, string? documentId,
             string? createdBy, DateTime? createdDate)
         {
             return new SigningBatchFile
@@ -123,6 +123,12 @@ namespace sh.be.domain.Module.DigitalSignature.Entities
             SignatureValidationMessage = null;
             ModifiedBy = modifiedBy;
             ModifiedDate = modifiedDate;
+        }
+
+        // File của lô ký theo dự án không có bản nguồn riêng, runner đọc PDF từ văn bản qua DocumentId
+        public bool HasProjectSource()
+        {
+            return string.IsNullOrEmpty(SourceObjectKey);
         }
 
         public string GetSignedObjectKey()

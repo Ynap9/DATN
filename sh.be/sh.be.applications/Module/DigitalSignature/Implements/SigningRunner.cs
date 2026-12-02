@@ -7,6 +7,7 @@ using sh.be.applications.Base.Dtos.DigitalSignature;
 using sh.be.applications.Base.Interfaces.External.DigitalSignature;
 using sh.be.applications.Base.Interfaces.External.Storage;
 using sh.be.applications.Module.DigitalSignature.Dtos.SigningBatch;
+using sh.be.applications.Module.DigitalSignature.Interfaces.Queries;
 using sh.be.applications.Module.DigitalSignature.Interfaces.Services;
 using sh.be.domain.Base;
 using sh.be.domain.Module.DigitalSignature.Entities;
@@ -291,7 +292,46 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                 long heldBytes;
                 try
                 {
-                    var pdf = await fileStorageExternal.DownloadAsync(file.SourceObjectKey, token);
+                    byte[] pdf;
+                    if (file.HasProjectSource())
+                    {
+                        // Lô theo dự án: đọc PDF của văn bản đại diện, ưu tiên object key trên kho của hệ thống, không khớp thì tải qua HTTP
+                        using var sourceScope = _serviceScopeFactory.CreateScope();
+                        var fileUrl = await sourceScope.ServiceProvider.GetRequiredService<ISigningSourceQuery>().FindFileUrl(int.Parse(file.DocumentId!))
+                            ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorSubmissionNotFound);
+                        var maxBytes = _digitalSignatureSettings.Value.Files.MaxMegabytes * SigningBatchConst.BYTES_PER_MEGABYTE;
+                        var objectKey = fileStorageExternal.TryGetObjectKey(fileUrl);
+                        if (objectKey != null)
+                        {
+                            pdf = await fileStorageExternal.DownloadAsync(objectKey, token);
+                        }
+                        else
+                        {
+                            await using var source = (await sourceScope.ServiceProvider.GetRequiredService<IFileDownloadExternal>().OpenPdfAsync(fileUrl, token)).Content;
+                            using var buffer = new MemoryStream();
+                            var chunk = new byte[SigningBatchConst.SOURCE_READ_CHUNK_BYTES];
+                            int read;
+                            while ((read = await source.ReadAsync(chunk, token)) > 0)
+                            {
+                                buffer.Write(chunk, 0, read);
+                                if (buffer.Length > maxBytes)
+                                {
+                                    break;
+                                }
+                            }
+                            pdf = buffer.ToArray();
+                        }
+                        if (pdf.Length > maxBytes)
+                        {
+                            throw new UserFriendlyException(ErrorCodes.BadRequest, string.Format(SigningBatchConst.SKIP_REASON_TOO_LARGE, maxBytes / SigningBatchConst.BYTES_PER_MEGABYTE));
+                        }
+                        await sourceScope.ServiceProvider.GetRequiredService<ISigningBatchRepository>()
+                            .SetFileSourceSha256Async(file, Convert.ToHexString(SHA256.HashData(pdf)), running.CreatedBy, GetVietnamTime());
+                    }
+                    else
+                    {
+                        pdf = await fileStorageExternal.DownloadAsync(file.SourceObjectKey, token);
+                    }
                     grantedBytes = await running.Budget.AcquireAsync(pdf.Length * SigningBatchConst.PREPARE_BYTES_FACTOR, token);
                     heldBytes = Math.Min(grantedBytes, pdf.Length);
                     await _prepareSlots.WaitAsync(token);
@@ -437,7 +477,16 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                         item.Prepared.SignedAt, timestampedAt, running.CreatedBy, GetVietnamTime());
             }
             running.CountSigned();
-            await fileStorageExternal.DeleteAsync(item.File.SourceObjectKey);
+            if (item.File.HasProjectSource())
+            {
+                using var markScope = _serviceScopeFactory.CreateScope();
+                await markScope.ServiceProvider.GetRequiredService<ISigningSourceService>()
+                    .MarkSigned(int.Parse(item.File.DocumentId!), running.Id, signedObjectKey, GetVietnamTime());
+            }
+            else
+            {
+                await fileStorageExternal.DeleteAsync(item.File.SourceObjectKey);
+            }
         }
 
         private async Task MarkFailedAsync(RunningBatch running, SigningBatchFile file, Exception exception)

@@ -6,6 +6,8 @@ namespace sh.be.domain.Module.Construction.Submissions.Repositories
     public interface ISubmissionRepository
     {
         Task<Submission?> FindByIdAsync(int id);
+        Task<int> ClearSignedBySigningBatchAsync(int signingBatchId);
+        Task<int> MarkSignedByFileUrlAsync(int representativeSubmissionId, int signingBatchId, string signedObjectKey, DateTime signedDate, IReadOnlyCollection<int> signableProjectStatuses);
         Task<Submission?> FindByIdForUpdateAsync(int id);
         Task<List<Submission>> GetByIdsForUpdateAsync(List<int> ids);
         Task<int> SoftDeleteDatasBySubmissionIdsAsync(IReadOnlyCollection<int> submissionIds, string? deletedBy, DateTime deletedDate);

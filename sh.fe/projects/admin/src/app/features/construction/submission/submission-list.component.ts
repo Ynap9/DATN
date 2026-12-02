@@ -192,9 +192,10 @@ export class SubmissionListComponent extends BaseComponent {
         const check = { type: SUBMISSION_ACTIONS.CHECK, label: 'Nhập liệu', icon: 'pi pi-pencil' };
         const qa = { type: SUBMISSION_ACTIONS.QA, label: 'QA', icon: 'pi pi-check-square' };
         const history = { type: SUBMISSION_ACTIONS.HISTORY, label: 'Lịch sử', icon: 'pi pi-history' };
-        if (this.role === SUBMISSION_ROLE.DATA) return [check, history];
-        if (this.role === SUBMISSION_ROLE.QA) return [qa, history];
-        return [check, ...(this.project!.isQaEnabled ? [qa] : []), history];
+        const viewSigned = { type: SUBMISSION_ACTIONS.VIEW_SIGNED, label: 'Xem bản ký', icon: 'pi pi-verified', visible: (row: SubmissionRow) => !!row.signedDate };
+        if (this.role === SUBMISSION_ROLE.DATA) return [check, viewSigned, history];
+        if (this.role === SUBMISSION_ROLE.QA) return [qa, viewSigned, history];
+        return [check, ...(this.project!.isQaEnabled ? [qa] : []), viewSigned, history];
     }
 
     get hasFilter() {
@@ -263,6 +264,13 @@ export class SubmissionListComponent extends BaseComponent {
         const row = event.row!;
         if (event.type === SUBMISSION_ACTIONS.HISTORY) {
             openSubmissionHistory(this._dialogService, row.id, row.fileName);
+            return;
+        }
+        if (event.type === SUBMISSION_ACTIONS.VIEW_SIGNED) {
+            this._submissionService
+                .getSignedUrl(row.id)
+                .pipe(takeUntilDestroyed(this._destroyRef))
+                .subscribe((res) => this.isResponseSucceed(res) && window.open(res.data, '_blank', 'noopener'));
             return;
         }
         const type = event.type === TableEventTypes.CELL_CLICK ? (this.isQaView ? SUBMISSION_ACTIONS.QA : SUBMISSION_ACTIONS.CHECK) : event.type;

@@ -93,7 +93,7 @@ namespace sh.be.domain.Module.DigitalSignature.Entities
             }
         }
 
-        public SigningBatchFile CreateFile(int order, string fileName, string sourceObjectKey, string sourceSha256, string? documentId, string? createdBy, DateTime? createdDate)
+        public SigningBatchFile CreateFile(int order, string fileName, string sourceObjectKey, string? sourceSha256, string? documentId, string? createdBy, DateTime? createdDate)
         {
             if (Status != SigningBatchConst.NEW)
             {

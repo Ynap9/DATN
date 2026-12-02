@@ -40,7 +40,7 @@ lô song song, số worker prepare = số core CPU, `FINISH_SLOTS = 4` cho bư�
 
 1. **CreateContext** — nạp `Template`, vị trí, ảnh con dấu / chữ ký tay. Chứng thư lấy bản **copy** từ phiên
    (`CopySessionCertificate`).
-2. **Prepare** — `PdfPreparer` đọc revision, từ chối PDF không hỗ trợ / mã hoá / khoá (`625`–`627`). PDF đã có chữ ký
+2. **Prepare** — tải PDF nguồn (lô dự án: đọc từ văn bản, xem [10](../nghiep-vu/10-lo-ky.md#ký-theo-dự-án)); `PdfPreparer` đọc revision, từ chối PDF không hỗ trợ / mã hoá / khoá (`625`–`627`). PDF đã có chữ ký
    chỉ được ký khi template cho phép (`628`). Kết quả: `signedAttributes` = băm phần byte theo `ByteRange`.
 3. **Sign** — `RequestSignatureAsync` đưa `signedAttributes` vào hàng đợi phiên. Plugin trên máy người dùng long-poll
    `TakeRequestsAsync` (25 giây) rồi trả về `SubmitSignatures`. Quá 120 giây → `634`.

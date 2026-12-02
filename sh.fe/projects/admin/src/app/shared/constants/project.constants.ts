@@ -9,6 +9,9 @@ export const PROJECT_STATUS = {
     EXPIRED: 5,
 } as const;
 
+// Dự án đang nghiệm thu / đã xong mới đưa vào lô ký số
+export const PROJECT_SIGNABLE_STATUSES: number[] = [PROJECT_STATUS.ACCEPTING, PROJECT_STATUS.DONE];
+
 export const PROJECT_STATUSES: { value: number; label: string; severity: TagSeverity; tone: BadgeTone }[] = [
     { value: PROJECT_STATUS.DOING, label: 'Đang triển khai', severity: 'info', tone: 'blue' },
     { value: PROJECT_STATUS.ACCEPTING, label: 'Đang nghiệm thu', severity: 'contrast', tone: 'amber' },

@@ -210,6 +210,15 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
             }
         }
 
+        // Chỉ dự án đang nghiệm thu hoặc đã xong mới đưa vào lô ký số
+        public void EnsureSignable()
+        {
+            if (!ProjectConst.SIGNABLE_STATUSES.Contains(Status))
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorProjectNotSignable);
+            }
+        }
+
         public void EnsureQaEnabled()
         {
             if (!IsQaEnabled)

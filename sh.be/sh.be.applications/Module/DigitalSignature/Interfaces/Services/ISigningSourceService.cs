@@ -1,0 +1,11 @@
+namespace sh.be.applications.Module.DigitalSignature.Interfaces.Services
+{
+    // Cổng ghi kết quả ký về văn bản, Construction triển khai; không mở và không commit transaction
+    public interface ISigningSourceService
+    {
+        // Đánh dấu đã ký mọi văn bản cùng dự án và cùng link PDF với văn bản đại diện; dự án đã rời nghiệm thu / xong thì bỏ qua, trả số văn bản được đánh dấu
+        Task<int> MarkSigned(int representativeSubmissionId, int signingBatchId, string signedObjectKey, DateTime signedDate);
+        // Gỡ dấu đã ký của mọi văn bản thuộc lô vừa bị xoá (bản ký của lô bị xoá theo), trả số văn bản được gỡ
+        Task<int> ClearSigned(int signingBatchId);
+    }
+}

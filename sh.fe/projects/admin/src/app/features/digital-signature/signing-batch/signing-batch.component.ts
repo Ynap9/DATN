@@ -1,10 +1,12 @@
 import { Component, DestroyRef, inject, OnDestroy } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ShSelectComponent } from '@sh/ui';
 import { MenuItem } from 'primeng/api';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { firstValueFrom } from 'rxjs';
 import { IPluginCertificate } from '@/models/plugin.model';
-import { ISkippedSigningFile, IViewSigningBatch, IViewSigningBatchFile } from '@/models/signing-batch.model';
+import { ISignableProject, ISkippedSigningFile, IViewSigningBatch, IViewSigningBatchFile } from '@/models/signing-batch.model';
 import { IViewTemplate } from '@/models/template.model';
 import { PluginAgentService } from '@/services/plugin-agent.service';
 import { SigningBatchService } from '@/services/signing-batch.service';
@@ -42,10 +44,11 @@ export function organizationOf(subject: string): string | null {
 }
 
 type FileFilter = 'all' | 'done' | 'pending' | 'failed';
+type BatchSource = 'file' | 'project';
 
 @Component({
     selector: 'app-signing-batch',
-    imports: [SharedImports, PageHeader, StatusBadge, RouterLink],
+    imports: [SharedImports, PageHeader, StatusBadge, RouterLink, SelectButtonModule, ShSelectComponent],
     templateUrl: './signing-batch.component.html',
 })
 export class SigningBatchComponent extends BaseComponent implements OnDestroy {
@@ -53,6 +56,7 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     private readonly _batchService = inject(SigningBatchService);
     private readonly _agent = inject(PluginAgentService);
     private readonly _destroyRef = inject(DestroyRef);
+    private readonly _route = inject(ActivatedRoute);
 
     readonly pluginState = inject(PluginStateService);
     readonly run = inject(SigningRunService);
@@ -64,16 +68,20 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     readonly padesHint = PADES_LEVEL_HINT;
     readonly pageSize = FILES_PAGE_SIZE;
     readonly breadcrumbs: MenuItem[] = [{ label: 'Ký số' }, { label: 'Lô ký' }];
-    readonly steps = [
-        { title: 'Mẫu chữ ký', hint: 'Chọn kiểu ký' },
-        { title: 'File cần ký', hint: 'Tải PDF lên' },
-        { title: 'Chứng thư', hint: 'Chọn token và xác nhận' },
-        { title: 'Ký', hint: 'Theo dõi tiến độ' },
+    readonly sources: { value: BatchSource; label: string }[] = [
+        { value: 'file', label: 'Tải từ máy' },
+        { value: 'project', label: 'Từ dự án' },
     ];
 
+    source: BatchSource = 'file';
+    projects: ISignableProject[] = [];
+    projectId: number | null = null;
+    // File PDF chọn ở bước đầu, tải lên ngay sau khi tạo lô
+    pendingFiles: File[] = [];
     templates: IViewTemplate[] = [];
     templateId: number | null = null;
-    signedFolderName = '';
+    // Tên thư mục chứa file đã ký, bắt buộc với nguồn Từ máy; Từ dự án máy chủ lấy tên dự án
+    signedFolderName = `Đợt ký ${new Date().toLocaleDateString('vi-VN')}`;
     creating = false;
 
     batch: IViewSigningBatch | null = null;
@@ -99,6 +107,19 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
 
     get current() {
         return this.run.batch ?? this.batch;
+    }
+
+    get steps() {
+        return [
+            { title: 'Mẫu chữ ký', hint: 'Chọn kiểu ký' },
+            { title: 'File cần ký', hint: this.current?.projectId ? 'Lấy từ dự án' : 'Tải PDF lên' },
+            { title: 'Chứng thư', hint: 'Chọn token và xác nhận' },
+            { title: 'Ký', hint: 'Theo dõi tiến độ' },
+        ];
+    }
+
+    get selectedProject() {
+        return this.projects.find((project) => project.projectId === this.projectId) ?? null;
     }
 
     get selectedTemplate() {
@@ -222,6 +243,22 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
                 if (this.isResponseSucceed(res)) {
                     this.templates = res.data.items;
                     this.templateId ??= this.templates[0]?.id ?? null;
+                    this.pickDefaultTemplate();
+                }
+            });
+
+        this._batchService
+            .findSignableProjects()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!this.isResponseSucceed(res)) return;
+                this.projects = res.data;
+                // Mở từ danh sách dự án (?projectId=): chọn sẵn nguồn Từ dự án nếu dự án ký được
+                const projectId = Number(this._route.snapshot.queryParamMap.get('projectId'));
+                if (projectId && this.projects.some((project) => project.projectId === projectId)) {
+                    this.source = 'project';
+                    this.projectId = projectId;
+                    this.pickDefaultTemplate();
                 }
             });
 
@@ -244,20 +281,73 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
         }
     }
 
+    onPickPending(event: Event) {
+        const input = event.target as HTMLInputElement;
+        this.addPending(Array.from(input.files ?? []));
+        input.value = '';
+    }
+
+    onDropPending(event: DragEvent) {
+        event.preventDefault();
+        this.isDragging = false;
+        this.addPending(Array.from(event.dataTransfer?.files ?? []));
+    }
+
+    // Chọn thư mục kéo theo mọi loại file: chỉ giữ PDF, bỏ trùng tên (máy chủ không nhận hai file trùng tên trong lô)
+    private addPending(files: File[]) {
+        const names = new Set(this.pendingFiles.map((file) => file.name.toLowerCase()));
+        const accepted = files.filter((file) => file.name.toLowerCase().endsWith('.pdf') && names.add(file.name.toLowerCase()));
+        this.pendingFiles = [...this.pendingFiles, ...accepted];
+        const dropped = files.length - accepted.length;
+        if (dropped > 0) {
+            this.messageWarning(`${dropped} file bị bỏ qua (không phải PDF hoặc trùng tên).`);
+        }
+    }
+
+    onSourceChange(source: BatchSource) {
+        this.source = source;
+        this.pickDefaultTemplate();
+    }
+
+    // Ký theo dự án chọn sẵn mẫu TT05 (tài liệu dự án là tài liệu lưu trữ), người dùng vẫn đổi được
+    private pickDefaultTemplate() {
+        if (this.source !== 'project') return;
+        const archive = this.templates.find((template) => template.kind === TEMPLATE_KIND.ARCHIVE);
+        if (archive) {
+            this.templateId = archive.id;
+        }
+    }
+
     createBatch() {
         if (!this.templateId) {
             this.messageWarning('Chọn mẫu chữ ký trước.');
             return;
         }
+        if (this.source === 'project' && !this.projectId) {
+            this.messageWarning('Chọn dự án cần ký trước.');
+            return;
+        }
+        if (this.source === 'file' && !this.signedFolderName.trim()) {
+            this.messageWarning('Nhập tên đợt ký.');
+            return;
+        }
         this.creating = true;
-        this._batchService
-            .create({ templateId: this.templateId, signedFolderName: this.signedFolderName.trim() || null })
+        const signedFolderName = this.source === 'project' ? null : this.signedFolderName.trim();
+        (this.source === 'project'
+            ? this._batchService.createFromProject({ projectId: this.projectId!, templateId: this.templateId, signedFolderName })
+            : this._batchService.create({ templateId: this.templateId, signedFolderName })
+        )
             .pipe(takeUntilDestroyed(this._destroyRef))
             .subscribe((res) => {
                 this.creating = false;
                 if (this.isResponseSucceed(res)) {
                     this.stage = 2;
                     this.openBatch(res.data);
+                    if (this.pendingFiles.length > 0) {
+                        const pending = this.pendingFiles;
+                        this.pendingFiles = [];
+                        this.upload(pending);
+                    }
                 }
             });
     }

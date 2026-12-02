@@ -19,6 +19,9 @@ namespace sh.be.applications.Module.Construction.Dtos.Project
         public int TotalSubmission { get; set; }
         public int TotalPages { get; set; }
         public int CheckedCount { get; set; }
+        // Văn bản có PDF và số đã có bản ký; chỉ Admin / Leader xem, người khác null
+        public int? SignableCount { get; set; }
+        public int? SignedCount { get; set; }
         public int? QaPassedCount { get; set; }
         public decimal ProgressPercent { get; set; }
         public int? FilledFieldCount { get; set; }

@@ -6,6 +6,7 @@ import {
     SubmissionHolderCellComponent,
     SubmissionQaStatusCellComponent,
     SubmissionReturnCountCellComponent,
+    SubmissionSignedCellComponent,
 } from './submission-status-cell/submission-status-cell.component';
 
 // Dòng bảng Nhập liệu: thêm giá trị trường theo documentFieldId để cột động đọc bằng field 'fieldValues.<id>'
@@ -15,6 +16,7 @@ export const SUBMISSION_ACTIONS = {
     CHECK: 'check',
     QA: 'qa',
     HISTORY: 'history',
+    VIEW_SIGNED: 'viewSigned',
 } as const;
 
 const CENTER_STYLE = 'text-align: center';
@@ -83,6 +85,7 @@ export function buildCheckColumns(fieldColumns: ISubmissionColumn[], options: IC
         ...(options.showReturnCount ? [returnCountColumn()] : []),
         ...(options.showHolder ? [holderColumn()] : []),
         ...(options.isQaEnabled ? [{ header: 'QA', key: 'statusQa', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: SubmissionQaStatusCellComponent }] : []),
+        { header: 'Ký số', key: 'signed', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: SubmissionSignedCellComponent },
         { header: 'Sửa lúc', field: 'modifiedDate', cellViewType: CellViewTypes.DATE, dateFormat: DATE_TIME_FORMAT },
         actionColumn(actions),
     ];

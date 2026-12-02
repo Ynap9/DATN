@@ -78,6 +78,11 @@ export class SubmissionService {
         return this.http.get<IBaseResponseWithData<ILatestWorkingSubmission | null>>(`${this.api}/latest-working`, { params: { projectId, documentTypeId, type } });
     }
 
+    // Link tải bản ký của văn bản (sống vài phút)
+    getSignedUrl(id: number) {
+        return this.http.get<IBaseResponseWithData<string>>(`${this.api}/${id}/signed-url`);
+    }
+
     findById(id: number, query: IFindSubmissionDetail) {
         return this.http.get<IBaseResponseWithData<ISubmissionDetail>>(`${this.api}/${id}`, { params: this.toParams(query) });
     }

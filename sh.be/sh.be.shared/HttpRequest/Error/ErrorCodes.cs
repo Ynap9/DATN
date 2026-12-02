@@ -95,6 +95,7 @@ namespace sh.be.shared.HttpRequest.Error
         public const int ConstructionErrorQaSampleNotSupported = 349;
         public const int ConstructionErrorDocumentEnumInUse = 350;
         public const int ConstructionErrorDocumentEnumNotFound = 351;
+        public const int ConstructionErrorSubmissionNotSigned = 352;
 
         public const int DigitalSignatureErrorTemplateNotFound = 601;
         public const int DigitalSignatureErrorInvalidTemplatePositionKind = 602;
@@ -142,6 +143,9 @@ namespace sh.be.shared.HttpRequest.Error
         public const int DigitalSignatureErrorZipNoSignedFile = 645;
         public const int DigitalSignatureErrorZipJobNotFound = 646;
         public const int DigitalSignatureErrorSigningBatchNotDeletable = 647;
+        public const int DigitalSignatureErrorProjectNotSignable = 648;
+        public const int DigitalSignatureErrorProjectNoFileToSign = 649;
+        public const int DigitalSignatureErrorProjectHasOpenBatch = 650;
 
         public const int PackagingErrorPackageTypeInvalid = 701;
         public const int PackagingErrorMetadataTypeInvalid = 702;

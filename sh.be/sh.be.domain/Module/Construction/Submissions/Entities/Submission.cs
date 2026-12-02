@@ -55,6 +55,10 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
         public string? QaBy { get; private set; }
         public DateTime? QaDate { get; private set; }
         public int? PageCount { get; private set; }
+        [MaxLength(1000)]
+        public string? SignedObjectKey { get; private set; }
+        public DateTime? SignedDate { get; private set; }
+        public int? SigningBatchId { get; private set; }
         public string? CreatedBy { get; private set; }
         public DateTime? CreatedDate { get; private set; }
         public string? ModifiedBy { get; private set; }
@@ -229,6 +233,15 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
 
             return SubmissionQaLog.Create(Id, ProjectId, DocumentTypeId, reviewedBy, oldStatusQa, StatusQa, oldStatusCheck, StatusCheck,
                 QaReason, description, reviewedBy, reviewedDate);
+        }
+
+        public string GetSignedObjectKey()
+        {
+            if (string.IsNullOrWhiteSpace(SignedObjectKey))
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorSubmissionNotSigned);
+            }
+            return SignedObjectKey;
         }
 
         public void EnsureBelongsTo(int projectId, int documentTypeId)

@@ -28,6 +28,7 @@ namespace sh.be.applications.Module.Construction.Interfaces.Services
         Task<string> ImportExcelOverwriteFromJob(ImportExcelOverwriteSubmissionDto dto, string userId);
         Task<BaseResponsePagingDto<GetListSubmissionDto>> FindPaging(FindPagingSubmissionDto dto);
         Task<ViewSubmissionDetailDto> FindById(int id, FindSubmissionDetailDto dto);
+        Task<string> GetSignedFileUrl(int id);
         Task<ViewSubmissionDetailDto> FindNext(int id, SubmissionFilterDto dto);
         Task<ViewSubmissionDetailDto> FindPrevious(int id, SubmissionFilterDto dto);
         Task<ViewCountSubmissionDto> Count(SubmissionFilterDto dto);

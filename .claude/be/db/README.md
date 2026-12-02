@@ -44,6 +44,9 @@ lên `nvarchar(450)` (trần khoá index SQL Server), EF xoá rồi tạo lại 
 `SigningBatch.CertificateSerialNumber` / `CertificateSubject` / `CertificateIssuer` (NULL, ghi khi mở phiên); `SigningBatchFile.SourceSha256` / `SignedSha256` `char(64)` NULL (HOA),
 `OcspProducedAt` `datetime2` NULL, `PadesLevel` `nvarchar(10)` NULL. File đã có trước migration giữ `null`, không cần script dữ liệu.
 
+`Add_Submission_SignedFile` (`Migrations/Construction/`, KS-13) chạy sau `Add_Signing_Evidence`: chỉ thêm 3 cột NULL trên `construction.Submission`: `SignedObjectKey nvarchar(1000)`,
+`SignedDate datetime2`, `SigningBatchId int` (không khoá ngoại). Văn bản cũ giữ `null` (chưa ký), không cần script dữ liệu.
+
 ## Dữ liệu test hồ sơ (DB dev)
 
 `test-data-ho-so.sql` tạo 15 hồ sơ + 1 hồ sơ khác loại văn bản (dự án 3, loại văn bản 3/4), 5 trường (`Ghi chú` cố ý không cấu hình

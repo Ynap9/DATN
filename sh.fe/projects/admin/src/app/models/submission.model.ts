@@ -39,6 +39,8 @@ export interface IListSubmission {
     qaReason: string | null;
     createdDate: string | null;
     modifiedDate: string | null;
+    signedDate: string | null;
+    signingBatchId: number | null;
     holderUserName: string | null;
     // Số lần bị trả với người nhập đang giữ; null khi không ai giữ
     returnCount: number | null;

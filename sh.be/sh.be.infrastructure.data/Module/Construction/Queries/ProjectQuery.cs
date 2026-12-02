@@ -161,6 +161,13 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                 })
                 .ToDictionaryAsync(c => (c.ProjectId, c.DocumentTypeId), c => c.Counts);
 
+            var signedCounts = await _shDbContext.Submissions
+                .AsNoTracking()
+                .Where(s => projectIds.Contains(s.ProjectId) && documentTypeIds.Contains(s.DocumentTypeId) && s.FileUrlS3Object != string.Empty)
+                .GroupBy(s => new { s.ProjectId, s.DocumentTypeId })
+                .Select(g => new { g.Key.ProjectId, g.Key.DocumentTypeId, Signable = g.Count(), Signed = g.Count(s => s.SignedObjectKey != null) })
+                .ToDictionaryAsync(c => (c.ProjectId, c.DocumentTypeId), c => (c.Signable, c.Signed));
+
             var (myCounts, myFilledFieldCounts) = await CountMyHeldSubmissionsAsync(projectIds, documentTypeIds, userId);
 
             foreach (var pair in pairs)
@@ -178,6 +185,8 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                 pair.TotalSubmission = counts.Total;
                 pair.TotalPages = counts.TotalPages;
                 pair.CheckedCount = counts.Checked;
+                pair.SignableCount = isTotalViewer ? signedCounts.GetValueOrDefault(key).Signable : null;
+                pair.SignedCount = isTotalViewer ? signedCounts.GetValueOrDefault(key).Signed : null;
                 pair.QaPassedCount = isTotalViewer && pair.IsQaEnabled ? counts.QaPassed : null;
                 pair.ProgressPercent = counts.Total == 0 ? 0 : Math.Round(counts.Checked * 100m / counts.Total, 2);
                 pair.FilledFieldCount = pair.ViewerRole == RoleConstants.ROLE_DATA ? myFilledFieldCounts.GetValueOrDefault(key) : null;

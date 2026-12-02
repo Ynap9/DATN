@@ -4,6 +4,8 @@ namespace sh.be.applications.Module.DigitalSignature.Dtos.SigningBatch
     {
         public int Id { get; set; }
         public int TemplateId { get; set; }
+        public int? ProjectId { get; set; }
+        public string? ProjectName { get; set; }
         public string? SignedFolderName { get; set; }
         public string? CertificateThumbprint { get; set; }
         public string? CertificateSerialNumber { get; set; }

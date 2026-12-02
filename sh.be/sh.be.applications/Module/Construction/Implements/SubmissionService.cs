@@ -355,6 +355,15 @@ namespace sh.be.applications.Module.Construction.Implements
             return await _submissionQuery.FindPaging(dto, restrictedUserId);
         }
 
+        // Link tải bản ký của văn bản (sống vài phút), cùng luật xem như chi tiết văn bản; chưa ký thì 352
+        public async Task<string> GetSignedFileUrl(int id)
+        {
+            _logger.LogInformation($"{nameof(GetSignedFileUrl)}, id={id}");
+            var submission = await _submissionDomainService.EnsureSubmissionExistsAsync(id);
+            await _submissionAssignmentService.EnsureCanViewAsync(submission, getCurrentUserId());
+            return _fileStorageExternal.GetTemporaryUrl(submission.GetSignedObjectKey(), submission.FileName, TimeSpan.FromMinutes(SubmissionConst.SIGNED_FILE_URL_MINUTES));
+        }
+
         // Chi tiết hồ sơ kèm vị trí trong danh sách đã lọc
         public async Task<ViewSubmissionDetailDto> FindById(int id, FindSubmissionDetailDto dto)
         {

@@ -65,6 +65,18 @@ namespace sh.be.infrastructure.external.Storage.Implements
             }
         }
 
+        // Link công khai của đúng kho này ({S3_URL}/{bucket}/{key}) thì trả object key, link kho khác hoặc có query / fragment thì null
+        public string? TryGetObjectKey(string fileUrl)
+        {
+            var prefix = $"{_s3Settings.Url.TrimEnd('/')}/{_s3Settings.Bucket}/";
+            if (!fileUrl.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || fileUrl.AsSpan(prefix.Length).IndexOfAny('?', '#') >= 0)
+            {
+                return null;
+            }
+            var objectKey = Uri.UnescapeDataString(fileUrl[prefix.Length..]);
+            return objectKey.Length == 0 ? null : objectKey;
+        }
+
         public string GetTemporaryUrl(string objectKey, string fileName, TimeSpan lifetime)
         {
             var request = new GetPreSignedUrlRequest

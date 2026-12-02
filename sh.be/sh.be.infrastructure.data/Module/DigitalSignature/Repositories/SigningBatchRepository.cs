@@ -120,6 +120,27 @@ namespace sh.be.infrastructure.data.Module.DigitalSignature.Repositories
                     .SetProperty(sb => sb.ModifiedDate, modifiedDate));
         }
 
+        // Lô còn có thể ký tiếp của dự án (chưa DONE / CANCELLED), mới nhất trước
+        public Task<int?> FindUnfinishedProjectBatchIdAsync(int projectId)
+        {
+            return _shDbContext.SigningBatches
+                .AsNoTracking()
+                .Where(sb => sb.ProjectId == projectId && SigningBatchConst.UNFINISHED_STATUSES.Contains(sb.Status))
+                .OrderByDescending(sb => sb.Id)
+                .Select(sb => (int?)sb.Id)
+                .FirstOrDefaultAsync();
+        }
+
+        public async Task SetFileSourceSha256Async(SigningBatchFile file, string sourceSha256, string? modifiedBy, DateTime modifiedDate)
+        {
+            await _shDbContext.SigningBatchFiles
+                .Where(sbf => sbf.Id == file.Id)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(sbf => sbf.SourceSha256, sourceSha256)
+                    .SetProperty(sbf => sbf.ModifiedBy, modifiedBy)
+                    .SetProperty(sbf => sbf.ModifiedDate, modifiedDate));
+        }
+
         public async Task MarkFileFailedAsync(SigningBatchFile file, string errorMessage, string? modifiedBy, DateTime modifiedDate)
         {
             await _shDbContext.SigningBatchFiles

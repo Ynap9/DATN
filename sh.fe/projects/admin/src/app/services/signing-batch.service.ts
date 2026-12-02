@@ -2,6 +2,7 @@ import { HttpClient, HttpContext } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { SKIP_ERROR_TOAST } from '@/core/http/http-context';
 import {
+    ICreateProjectSigningBatch,
     ICreateSigningBatch,
     IFindPagingSigningBatch,
     IListSigningBatch,
@@ -9,6 +10,7 @@ import {
     IOpenSessionSigningBatch,
     ISignatureRequest,
     ISignatureResult,
+    ISignableProject,
     ISigningBatchProgress,
     IViewSigningBatch,
     IViewSigningBatchFile,
@@ -26,6 +28,15 @@ export class SigningBatchService {
     // Admin thấy mọi lô, người khác chỉ lô mình tạo
     findPaging(query: IFindPagingSigningBatch) {
         return this.http.get<IBaseResponsePaging<IListSigningBatch>>(`${this.api}/paging`, { params: { ...query } });
+    }
+
+    // Dự án đang nghiệm thu / đã xong mà người gọi được ký
+    findSignableProjects() {
+        return this.http.get<IBaseResponseWithData<ISignableProject[]>>(`${this.api}/project`);
+    }
+
+    createFromProject(body: ICreateProjectSigningBatch) {
+        return this.http.post<IBaseResponseWithData<IViewSigningBatch>>(`${this.api}/project`, body);
     }
 
     findById(id: number) {

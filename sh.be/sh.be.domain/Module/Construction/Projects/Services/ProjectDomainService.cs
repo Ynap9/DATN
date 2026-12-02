@@ -75,6 +75,21 @@ namespace sh.be.domain.Module.Construction.Projects.Services
 
         // DB đọc snapshot (RCSI): QA song song 2 văn bản cuối sẽ cùng thấy văn bản kia chưa đạt nên phải khoá dự án trước khi đếm
         // để request sau chờ request trước commit; UPDATE có điều kiện để chỉ 1 request chuyển
+        // Dự án phải tồn tại và đang nghiệm thu / đã xong mới đưa vào lô ký số
+        public async Task<Project> EnsureSignableProjectAsync(int projectId)
+        {
+            var project = await _projectRepository.FindByIdAsNoTrackingAsync(projectId)
+                ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
+            project.EnsureSignable();
+            return project;
+        }
+
+        // Khoá dòng dự án tới hết transaction, cùng khoá với bắt đầu nghiệm thu, để các lần tạo lô ký cùng dự án xếp hàng
+        public Task LockProjectAsync(int projectId)
+        {
+            return _projectRepository.LockAsync(projectId);
+        }
+
         public async Task<bool> TryStartAcceptanceAsync(Project project, string? modifiedBy, DateTime modifiedDate)
         {
             if (!ProjectConst.ACCEPTANCE_START_STATUSES.Contains(project.Status))

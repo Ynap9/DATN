@@ -12,6 +12,7 @@ namespace sh.be.shared.Constants.Construction
         // Dự án nhận trường mới của metadata; Đang nghiệm thu / Đã xong đã chốt nên bỏ qua (Task 74.7)
         public static readonly IReadOnlyList<int> NEW_FIELD_STATUSES = [DOING, EXPIRED];
         public static readonly IReadOnlyList<int> ACCEPTANCE_START_STATUSES = [DOING];
+        public static readonly IReadOnlyList<int> SIGNABLE_STATUSES = [ACCEPTING, DONE];
 
         public const int DEFAULT_DEADLINE_WARNING_DAYS = 3;
 

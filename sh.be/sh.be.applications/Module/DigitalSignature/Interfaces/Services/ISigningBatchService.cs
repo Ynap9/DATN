@@ -11,6 +11,8 @@ namespace sh.be.applications.Module.DigitalSignature.Interfaces.Services
         Task<FindSigningBatchByIdDto?> FindRunning();
         Task<List<GetListSigningBatchFileDto>> GetFiles(int id);
         Task<FindSigningBatchByIdDto> Create(CreateSigningBatchDto dto);
+        Task<List<GetListSignableProjectDto>> FindSignableProjects();
+        Task<FindSigningBatchByIdDto> CreateFromProject(CreateProjectSigningBatchDto dto);
         Task<FindSigningBatchByIdDto> AddFiles(int id, AddFilesSigningBatchDto dto);
         Task<FindSigningBatchByIdDto> RemoveFile(int id, int fileId);
         Task<FindSigningBatchByIdDto> OpenSession(int id, OpenSessionSigningBatchDto dto);

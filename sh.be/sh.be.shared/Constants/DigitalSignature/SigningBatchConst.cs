@@ -13,6 +13,7 @@ namespace sh.be.shared.Constants.DigitalSignature
         public static readonly IReadOnlyList<int> RUNNING_STATUSES = [SIGNING, PAUSED];
         public static readonly IReadOnlyList<int> SESSION_OPENABLE_STATUSES = [NEW, PAUSED, FAILED];
         public static readonly IReadOnlyList<int> SESSION_CAPABLE_STATUSES = [NEW, SIGNING, PAUSED, FAILED];
+        public static readonly IReadOnlyList<int> UNFINISHED_STATUSES = [NEW, SIGNING, PAUSED, FAILED];
         public static readonly IReadOnlyList<int> FINISHED_STATUSES = [DONE, CANCELLED];
         public static readonly IReadOnlyList<int> DELETABLE_STATUSES = [NEW, DONE, CANCELLED, FAILED];
 
@@ -54,6 +55,8 @@ namespace sh.be.shared.Constants.DigitalSignature
         public const string SKIP_REASON_NOT_PDF = "Không phải file PDF";
         public const string SKIP_REASON_TOO_LARGE = "File lớn hơn {0} MB";
         public const string SKIP_REASON_DUPLICATE = "Trùng tên với file đã có trong lô";
+        public const string PROJECT_FILE_NAME_FORMAT = "{0}_{1}";
+        public const int SOURCE_READ_CHUNK_BYTES = 81920;
         public const string PAUSED_BY_USER_REASON = "Người dùng tạm dừng";
         public const string PAUSED_BY_TSA_REASON = "TSA lỗi liên tiếp nên lô tạm dừng. Thử ký tiếp sau ít phút";
         public const string PAUSED_BY_SESSION_REASON = "Phiên ký đã đóng (plugin tắt, rút token hoặc đóng tab)";

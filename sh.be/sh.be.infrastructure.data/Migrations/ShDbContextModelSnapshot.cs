@@ -1786,6 +1786,16 @@ namespace sh.be.infrastructure.data.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<DateTime?>("SignedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SignedObjectKey")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int?>("SigningBatchId")
+                        .HasColumnType("int");
+
                     b.Property<int>("StatusCheck")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")

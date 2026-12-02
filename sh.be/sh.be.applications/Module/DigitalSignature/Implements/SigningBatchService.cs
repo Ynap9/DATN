@@ -15,6 +15,7 @@ using sh.be.applications.Module.DigitalSignature.Interfaces.Services;
 using sh.be.domain.Base;
 using sh.be.domain.Module.Auth.Repositories;
 using sh.be.domain.Module.Auth.Services;
+using sh.be.domain.Module.Construction.Projects.Services;
 using sh.be.domain.Module.Core.Repositories;
 using sh.be.domain.Module.DigitalSignature.Entities;
 using sh.be.domain.Module.DigitalSignature.Repositories;
@@ -43,12 +44,16 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         private readonly IOptions<DigitalSignatureSettings> _digitalSignatureSettings;
         private readonly IRoleRepository _roleRepository;
         private readonly IBackgroundJobExternal _backgroundJobExternal;
+        private readonly ISigningSourceQuery _signingSourceQuery;
+        private readonly ISigningSourceService _signingSourceService;
+        private readonly ProjectDomainService _projectDomainService;
 
         public SigningBatchService(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<SigningBatchService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             ISigningBatchRepository signingBatchRepository, ISigningBatchQuery signingBatchQuery, ITemplateRepository templateRepository, IFileStorageExternal fileStorageExternal,
             ICertificateValidatorExternal certificateValidatorExternal, ISigningQueueExternal signingQueueExternal, ISigningRunner signingRunner,
-            IOptions<DigitalSignatureSettings> digitalSignatureSettings, IRoleRepository roleRepository, IBackgroundJobExternal backgroundJobExternal
-        ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider)
+            IOptions<DigitalSignatureSettings> digitalSignatureSettings, IRoleRepository roleRepository, IBackgroundJobExternal backgroundJobExternal,
+            ISigningSourceQuery signingSourceQuery, ISigningSourceService signingSourceService, ProjectDomainService projectDomainService
+        ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider, roleRepository, projectDomainService)
         {
             _signingBatchRepository = signingBatchRepository;
             _signingBatchQuery = signingBatchQuery;
@@ -60,6 +65,9 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             _digitalSignatureSettings = digitalSignatureSettings;
             _roleRepository = roleRepository;
             _backgroundJobExternal = backgroundJobExternal;
+            _signingSourceQuery = signingSourceQuery;
+            _signingSourceService = signingSourceService;
+            _projectDomainService = projectDomainService;
         }
 
         public async Task<FindSigningBatchByIdDto?> FindRunning()
@@ -102,6 +110,70 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             AddAuditLog(AuditLogConstants.ACTION_SIGNING_BATCH_CREATE, AuditLogConstants.ACTION_TYPE_CREATE, $"Tạo lô ký {signingBatch.SignedFolderName}",
                 null, new { signingBatch.TemplateId, signingBatch.SignedFolderName });
             await _unitOfWork.SaveChangesAsync();
+
+            return await FindById(signingBatch.Id);
+        }
+
+        // Dự án đang nghiệm thu / đã xong mà người gọi được ký: Admin thấy mọi dự án, Leader chỉ dự án mình quản lý
+        public async Task<List<GetListSignableProjectDto>> FindSignableProjects()
+        {
+            _logger.LogInformation($"{nameof(FindSignableProjects)}");
+            return await _signingSourceQuery.FindSignableProjects(await IsAdminAsync() ? null : getCurrentUserId());
+        }
+
+        // Tạo lô ký cho văn bản chưa ký của dự án: mỗi link PDF một file, bản nguồn đọc từ văn bản lúc runner chuẩn bị file
+        public async Task<FindSigningBatchByIdDto> CreateFromProject(CreateProjectSigningBatchDto dto)
+        {
+            _logger.LogInformation($"{nameof(CreateFromProject)}, dto={JsonSerializer.Serialize(dto)}");
+            var template = await _templateRepository.FindByIdAsync(dto.TemplateId)
+                ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorTemplateNotFound);
+            await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
+            var project = await _projectDomainService.EnsureSignableProjectAsync(dto.ProjectId);
+
+            var projectFiles = SigningBatchDomainService.BuildProjectFiles((await _signingSourceQuery.FindUnsignedDocuments(project.Id))
+                .Select(document => new ProjectSigningCandidate(document.SubmissionId, document.FileName, document.FileUrl, document.Box, document.ProfileRange))
+                .ToList());
+            if (projectFiles.Count == 0)
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorProjectNoFileToSign);
+            }
+
+            var currentUserId = getCurrentUserId();
+            var now = GetVietnamTime();
+            var signingBatch = SigningBatch.Create(template.Id, currentUserId, now);
+            signingBatch.NameSignedFolder(dto.SignedFolderName ?? project.Name);
+            signingBatch.LinkProject(project.Id, project.Name, signingBatch.SignedFolderName!);
+
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                // Khoá dự án rồi mới xét lô chưa xong, để hai lần tạo lô cùng lúc không cùng lấy các văn bản chưa ký
+                await _projectDomainService.LockProjectAsync(project.Id);
+                var openBatchId = await _signingBatchRepository.FindUnfinishedProjectBatchIdAsync(project.Id);
+                if (openBatchId.HasValue)
+                {
+                    throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorProjectHasOpenBatch, $"Dự án đang có lô ký chưa xong (lô #{openBatchId.Value}), hãy ký xong hoặc hủy lô đó trước");
+                }
+
+                _signingBatchRepository.Add(signingBatch);
+                await _unitOfWork.SaveChangesAsync();
+
+                var files = projectFiles
+                    .Select((projectFile, index) => signingBatch.CreateFile(index + 1, projectFile.FileName, String.Empty, null, projectFile.SubmissionId.ToString(), currentUserId, now))
+                    .ToList();
+                _signingBatchRepository.AddFiles(files);
+                _signingBatchRepository.Update(signingBatch);
+                AddAuditLog(AuditLogConstants.ACTION_SIGNING_BATCH_CREATE, AuditLogConstants.ACTION_TYPE_CREATE, $"Tạo lô ký {signingBatch.SignedFolderName} từ dự án {project.Name}",
+                    null, new { signingBatch.TemplateId, signingBatch.SignedFolderName, ProjectId = project.Id, Files = files.Count });
+                await _unitOfWork.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"{nameof(CreateFromProject)}, projectId={dto.ProjectId}");
+                await transaction.RollbackAsync();
+                throw;
+            }
 
             return await FindById(signingBatch.Id);
         }
@@ -173,7 +245,10 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                 new { signingBatch.Id, FileId = file.Id, file.FileName }, null);
             await _unitOfWork.SaveChangesAsync();
 
-            await _fileStorageExternal.DeleteAsync(file.SourceObjectKey);
+            if (!file.HasProjectSource())
+            {
+                await _fileStorageExternal.DeleteAsync(file.SourceObjectKey);
+            }
             return await FindById(id);
         }
 
@@ -289,6 +364,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
 
             _signingBatchRepository.Update(signingBatch);
             await _signingBatchRepository.DeleteFilesAsync(id, getCurrentUserId(), now);
+            await _signingSourceService.ClearSigned(id);
             AddAuditLog(AuditLogConstants.ACTION_SIGNING_BATCH_DELETE, AuditLogConstants.ACTION_TYPE_DELETE, $"Xóa lô ký {signingBatch.SignedFolderName}", oldData, null);
             await _unitOfWork.SaveChangesAsync();
 

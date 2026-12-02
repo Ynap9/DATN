@@ -19,6 +19,8 @@ Mọi route có gốc `api/digital-signature/signing-batch`; quyền viết tắ
 | Nén file đã ký thành ZIP ở nền, trả `jobId` (lô chưa có file ký xong → `645`) / hỏi tiến độ, xong có `downloadUrl` sống 15 phút | `POST {id}/zip` / `GET zip/{jobId}` | `.View` |
 | Danh sách **toàn bộ** file của lô, theo `Order` (chủ lô hoặc Admin) | `GET {id}/files` | `.View` |
 | Tạo lô (`templateId`, `signedFolderName`) / thêm file (multipart `files`) | `POST` / `POST {id}/files` | `.Create` |
+| Dự án ký được của người gọi (đang nghiệm thu / đã xong; Admin mọi dự án, Leader dự án mình quản lý): số văn bản có PDF, đã ký, còn phải ký, chưa đạt điều kiện nghiệm thu | `GET project` | `.Create` |
+| Tạo lô từ dự án (`projectId`, `templateId`, `signedFolderName` tuỳ chọn, mặc định tên dự án) | `POST project` | `.Create` |
 | Xoá một file | `DELETE {id}/files/{fileId}` | `.Delete` |
 | Mở phiên (`certificateBase64` do plugin đọc từ token, `isOwnerConfirmed` ghi vào nhật ký) / đóng phiên | `POST {id}/session` / `DELETE {id}/session` | `.Sign` |
 | Bắt đầu hoặc ký tiếp / tạm dừng / huỷ, trả lô | `POST {id}/start` / `pause` / `cancel` | `.Sign` |
@@ -27,7 +29,7 @@ Mọi route có gốc `api/digital-signature/signing-batch`; quyền viết tắ
 | Tiến độ `{id, status, totalFiles, signedFiles, failedFiles, stopReason, isRunning}` | `GET {id}/progress` | `.View` |
 | Link tải bản ký (ký sẵn, sống 15 phút; chủ lô hoặc Admin) | `GET {id}/files/{fileId}/signed-url` | `.View` |
 
-Lô trả về (`FindSigningBatchByIdDto`): `id`, `templateId`, `signedFolderName`, `certificateThumbprint`, `status`
+Lô trả về (`FindSigningBatchByIdDto`): `id`, `templateId`, `projectId` / `projectName` (lô theo dự án, còn lại `null`), `signedFolderName`, `certificateThumbprint`, `status`
 (`SigningBatchConst`: `0` NEW · `1` SIGNING · `2` DONE · `3` CANCELLED · `4` FAILED · `5` PAUSED), `totalFiles`,
 `signedFiles`, `failedFiles`, `stopReason`, `startedAt`, `finishedAt`, `createdDate`, `certificateSerialNumber`, `certificateSubject`, `certificateIssuer`.
 
@@ -60,6 +62,33 @@ rảnh) bằng `isSessionLost = true` → server đóng phiên, lô tự `PAUSED
 | Link bản ký chỉ cho file `DONE` → `624` | `SigningBatchFile.GetSignedObjectKey` |
 | Chữ ký plugin nộp lên được kiểm ngay bằng khoá công khai của chứng thư phiên; sai hoặc rác → file `632`, **không gọi TSA** | `SigningQueueExternal.SubmitSignatures` |
 | Lô chạy tới hạn kiểm lại (`NextCheckAtUtc` = `nextUpdate` sớm nhất của các phản hồi OCSP trừ 10 phút, lô nhiều giờ): kiểm lại lỗi thì lô `PAUSED` kèm lý do `636` / `637` | `SigningRunner.ClaimAsync` |
+
+## Ký theo dự án
+
+Lô theo dự án (`SigningBatch.ProjectId` có giá trị) ký các văn bản của dự án đang nghiệm thu / đã xong. Văn bản ở Construction, lô ở
+DigitalSignature, nên hai module nói chuyện qua hai cổng khai ở DigitalSignature (không thêm tham chiếu `.csproj`, cùng `ShDbContext`):
+`ISigningSourceQuery` (đọc, `SigningSourceQuery` ở `infrastructure.data/Module/Construction/Queries`) và `ISigningSourceService`
+(ghi, `SigningSourceService` ở `applications/Module/Construction/Implements`, không mở và không commit transaction).
+
+| Luật | Nằm ở |
+|---|---|
+| Người tạo là Admin / SuperAdmin hoặc Leader đang hoạt động của dự án, không thì `337` | `EnsureAdminOrProjectLeaderAsync` |
+| Dự án phải `ACCEPTING` / `DONE` (`ProjectConst.SIGNABLE_STATUSES`), không thì `648` | `Project.EnsureSignable` |
+| Dự án còn lô chưa xong (`NEW` / `SIGNING` / `PAUSED` / `FAILED`) thì không tạo lô mới → `650` kèm số lô; tạo lô khoá dòng dự án rồi mới xét, hai lần tạo cùng lúc không cùng lấy văn bản chưa ký | `SigningBatchService.CreateFromProject`, `FindUnfinishedProjectBatchIdAsync`, `ProjectDomainService.LockProjectAsync` |
+| Danh sách là **ảnh chụp lúc tạo lô**: văn bản chưa xoá, có link PDF, `SignedObjectKey` còn trống. Không còn văn bản nào → `649`. Lô thứ hai cùng dự án vì thế chỉ lấy văn bản chưa ký | `ISigningSourceQuery.FindUnsignedDocuments` |
+| **Gộp theo link**: văn bản dùng chung một link PDF (không phân biệt hoa thường) thành **một** file ký, `SigningBatchFile.DocumentId` = Id văn bản nhỏ nhất của nhóm | `SigningBatchDomainService.BuildProjectFiles` |
+| Tên file trong lô: giữ nguyên nếu duy nhất; trùng thì cả nhóm trùng đổi thành `Hộp_Hồ sơ_tên` (bỏ `/`, `\`, ký tự điều khiển); vẫn trùng hoặc không có hộp / hồ sơ thì thêm `Id_` đứng trước | `BuildProjectFiles` |
+| Lô dự án không nhận file tải tay → `606`; file của lô dự án có `SourceObjectKey` rỗng, **không có bản nguồn riêng trên MinIO** | `EnsureAcceptUpload`, `SigningBatchFile.HasProjectSource` |
+| Mỗi file ký xong thì mọi văn bản **cùng dự án và cùng link** được ghi `SignedObjectKey`, `SignedDate`, `SigningBatchId`; dự án đã rời `ACCEPTING` / `DONE` thì bỏ qua; gọi lại cho cùng kết quả | `ISubmissionRepository.MarkSignedByFileUrlAsync` (một `ExecuteUpdate`, không đổi `ModifiedBy` / `ModifiedDate` của văn bản) |
+| Xoá lô thì gỡ dấu đã ký của mọi văn bản thuộc lô (bản ký bị xoá theo) | `SigningBatchService.Delete`, `ClearSignedBySigningBatchAsync` |
+
+Runner đọc PDF của file dự án lúc **chuẩn bị file**, không chép sang MinIO: lấy link hiện tại của văn bản đại diện (`FindFileUrl`); link thuộc đúng
+kho của hệ thống (`{S3_URL}/{bucket}/{key}`, `IFileStorageExternal.TryGetObjectKey`) thì đọc thẳng object, link kho khác hoặc có query thì tải qua HTTP
+(`IFileDownloadExternal`). Lớn hơn `Files:MaxMegabytes` thì file lỗi. `SourceSha256` tính **ngay lúc đọc**, trước khi ký. Ký xong **không xoá** nguồn
+(nguồn là file của văn bản). Đọc không được (link hỏng, văn bản đã xoá) thì chỉ file đó lỗi, lô không dừng, ký tiếp để thử lại.
+
+Lưu ý: Vì bản nguồn không chép lúc tạo lô, `SourceSha256` là băm của file **lúc ký**, không phải lúc tạo lô; file gốc đổi giữa hai lúc đó thì hồ sơ bằng chứng
+vẫn khớp với file đã ký nhưng không chứng minh được "file lúc bấm tạo lô".
 
 ## Runner — một file đi qua 3 chặng
 
@@ -106,7 +135,7 @@ Runner **không** ghi nhật ký từng file (lô 1000 file sẽ là 1000 dòng)
 
 - Chỉ **đọc và tải** (danh sách, chi tiết, file, link bản ký, ZIP) cho phép chủ lô hoặc Admin (`FindViewableSigningBatchAsync`). Mọi thao tác ghi vẫn qua `FindOwnedSigningBatchAsync`: Admin không ký, xoá hay huỷ thay người khác.
 - **Hủy lô** xoá thư mục `source/` trên kho (lô đã hủy không ký tiếp được); file đã ký giữ lại để tải.
-- **Xoá lô** xoá mềm lô và mọi `SigningBatchFile` (`DeleteFilesAsync`, một câu `ExecuteUpdate`), ghi nhật ký, rồi xoá cả thư mục `digital-signature/signing-batch/{id}/` trên kho (nguồn, bản ký, ZIP). Kho xoá sau khi DB đã lưu: lỗi kho chỉ để lại file mồ côi, không để lại lô "xoá nửa chừng".
+- **Xoá lô** xoá mềm lô và mọi `SigningBatchFile` (`DeleteFilesAsync`, một câu `ExecuteUpdate`), gỡ dấu đã ký của văn bản thuộc lô, ghi nhật ký, rồi xoá cả thư mục `digital-signature/signing-batch/{id}/` trên kho (nguồn, bản ký, ZIP). Kho xoá sau khi DB đã lưu: lỗi kho chỉ để lại file mồ côi, không để lại lô "xoá nửa chừng".
 - **Job dọn** `SigningBatchCleanupJob` (`BackgroundJob:Jobs:SigningBatchCleanup`, mặc định `30 2 * * *`): lô còn `NEW` mà lần thao tác cuối (hoặc lúc tạo) quá `SigningBatchConst.ABANDONED_DAYS` = 7 ngày thì xoá như trên. Không đụng lô `SIGNING` / `PAUSED`.
 - **ZIP** `SigningBatchZipJob` chạy queue `export` (cùng cách `SubmissionExportJob`: `IBackgroundJobExternal.Enqueue`, hỏi bằng `FindJob`, chỉ người tạo job hỏi được). Dựng ZIP ra file tạm trên đĩa (`DeleteOnClose`) rồi đưa lên kho, mức nén `NoCompression` vì PDF đã nén sẵn; tên file trong ZIP là `FileName`, đã duy nhất trong lô.
 

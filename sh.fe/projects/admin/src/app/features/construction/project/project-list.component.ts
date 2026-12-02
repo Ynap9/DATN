@@ -16,8 +16,9 @@ import { DataTable } from '@/shared/components/data-table/data-table.component';
 import { PageHeader } from '@/shared/components/page-header/page-header.component';
 import { AuthConstants } from '@/shared/constants/auth.constants';
 import { CellViewTypes, TableEventTypes } from '@/shared/constants/data-table.constants';
+import { SIGNING_BATCH_URL } from '@/shared/constants/digital-signature.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
-import { getProjectStatusBadge, PROJECT_STATUSES, PROJECT_URL } from '@/shared/constants/project.constants';
+import { getProjectStatusBadge, PROJECT_SIGNABLE_STATUSES, PROJECT_STATUSES, PROJECT_URL } from '@/shared/constants/project.constants';
 import { SUBMISSION_ROLE, SUBMISSION_ROLE_BY_VIEWER_ROLE } from '@/shared/constants/submission.constants';
 import { IColumn, IColumnFilterValue, IDateRangeValue, ITableAction, ITableEvent } from '@/shared/models/data-table.models';
 import { SharedImports } from '@/shared/import.shared';
@@ -28,6 +29,7 @@ import { ProjectFormComponent } from './project-form/project-form.component';
 const PROJECT_ACTIONS = {
     REPORT: 'report',
     OPEN_SHEET: 'openSheet',
+    SIGN: 'sign',
     EDIT: 'edit',
     DELETE: 'delete',
 } as const;
@@ -83,6 +85,16 @@ export class ProjectListComponent extends BaseComponent {
             label: 'Mở Google Sheet',
             icon: 'pi pi-external-link',
             visible: (row: IViewProjectPair) => !!row.urlGoogleSheetSync,
+        },
+        // Ký số chỉ dành cho quản lý dự án đang nghiệm thu / đã xong, người có quyền tạo lô ký
+        {
+            type: PROJECT_ACTIONS.SIGN,
+            label: 'Ký số',
+            icon: 'pi pi-verified',
+            visible: (row: IViewProjectPair) =>
+                SUBMISSION_ROLE_BY_VIEWER_ROLE[row.viewerRole] === SUBMISSION_ROLE.MANAGER &&
+                PROJECT_SIGNABLE_STATUSES.includes(row.status) &&
+                this._sharedService.isGranted(PermissionConstants.FUNCTION_SIGNING_BATCH_CREATE),
         },
         ...(this._sharedService.isGranted(PermissionConstants.FUNCTION_PROJECT_UPDATE)
             ? [{ type: PROJECT_ACTIONS.EDIT, label: 'Sửa', icon: 'pi pi-pencil' }]
@@ -211,6 +223,8 @@ export class ProjectListComponent extends BaseComponent {
             this.openReport(event.row!);
         } else if (event.type === PROJECT_ACTIONS.OPEN_SHEET) {
             window.open(event.row!.urlGoogleSheetSync!, '_blank', 'noopener');
+        } else if (event.type === PROJECT_ACTIONS.SIGN) {
+            this.router.navigate([SIGNING_BATCH_URL], { queryParams: { projectId: event.row!.projectId } });
         } else if (event.type === PROJECT_ACTIONS.EDIT) {
             this.openEditForm(event.row!.projectId);
         } else if (event.type === PROJECT_ACTIONS.DELETE) {
@@ -325,6 +339,13 @@ export class ProjectListComponent extends BaseComponent {
                 cellViewType: CellViewTypes.PROGRESS,
                 progressTooltip: (row) =>
                     `${PROGRESS_TOOLTIPS[row.viewerRole] ?? 'Đã kiểm / tổng văn bản'} · ${row.checkedCount} / ${row.totalSubmission}`,
+            },
+            {
+                header: 'Đã ký',
+                field: 'signedCount',
+                cellViewType: CellViewTypes.NUMBER,
+                headerContainerStyle: NUMBER_STYLE,
+                cellStyle: NUMBER_STYLE,
             },
             {
                 header: 'QA đạt',

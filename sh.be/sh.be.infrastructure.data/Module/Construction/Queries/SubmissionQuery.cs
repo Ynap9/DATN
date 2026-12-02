@@ -64,6 +64,8 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                     QaReason = s.QaReason,
                     CreatedDate = s.CreatedDate,
                     ModifiedDate = s.ModifiedDate,
+                    SignedDate = s.SignedDate,
+                    SigningBatchId = s.SigningBatchId,
                     HolderUserName = (from u in _shDbContext.SubmissionUsers
                                       join user in _shDbContext.Users on u.UserId equals user.Id
                                       where u.SubmissionId == s.Id && u.Role == RoleConstants.ROLE_DATA

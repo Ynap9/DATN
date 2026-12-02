@@ -37,6 +37,24 @@ export interface ICreateSigningBatch {
     signedFolderName: string | null;
 }
 
+export interface ICreateProjectSigningBatch {
+    projectId: number;
+    templateId: number;
+    signedFolderName: string | null;
+}
+
+export interface ISignableProject {
+    projectId: number;
+    name: string;
+    status: number;
+    isQaEnabled: boolean;
+    totalDocuments: number;
+    signedDocuments: number;
+    pendingDocuments: number;
+    pendingFiles: number;
+    notReadyDocuments: number;
+}
+
 export interface ISkippedSigningFile {
     fileName: string;
     reason: string;
@@ -45,6 +63,8 @@ export interface ISkippedSigningFile {
 export interface IViewSigningBatch {
     id: number;
     templateId: number;
+    projectId: number | null;
+    projectName: string | null;
     signedFolderName: string | null;
     certificateThumbprint: string | null;
     certificateSerialNumber: string | null;

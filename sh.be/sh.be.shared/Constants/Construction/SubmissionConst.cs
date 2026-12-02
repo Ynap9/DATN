@@ -36,6 +36,7 @@ namespace sh.be.shared.Constants.Construction
         public const string EXPORT_JOB_TYPE = "submission-export";
         public const string EXPORT_OBJECT_KEY_PREFIX = "construction/submission-export";
         public const int EXPORT_DOWNLOAD_URL_MINUTES = 15;
+        public const int SIGNED_FILE_URL_MINUTES = 15;
         public const int EXPORT_FILE_RETENTION_DAYS = 1;
         public const int EXPORT_CLEANUP_LOOKBACK_DAYS = 7;
         public const string EXPORT_CLEANUP_RECURRING_JOB_ID = "submission-export-cleanup";

@@ -57,6 +57,20 @@ export class SubmissionReturnCountCellComponent {
     readonly limit = ENTRY_RETURN_LIMIT;
 }
 
+// Ô "Ký số": có bản ký thì tag "Đã ký", chưa thì trống
+@Component({
+    selector: 'app-submission-signed-cell',
+    imports: [TagModule],
+    template: `@if (row().signedDate) {
+        <p-tag value="Đã ký" severity="success" [rounded]="true" />
+    }`,
+})
+export class SubmissionSignedCellComponent {
+    row = input.required<{ signedDate: string | null }>();
+    rowIndex = input<number>();
+    data = input<unknown>();
+}
+
 // Ô "Người giữ" của quản lý: tên người nhập đang giữ; không ai giữ mà đang bị trả thì tag "Về pool"
 @Component({
     selector: 'app-submission-holder-cell',

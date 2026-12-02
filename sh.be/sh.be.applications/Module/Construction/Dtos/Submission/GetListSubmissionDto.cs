@@ -13,6 +13,9 @@ namespace sh.be.applications.Module.Construction.Dtos.Submission
         public string? QaReason { get; set; }
         public DateTime? CreatedDate { get; set; }
         public DateTime? ModifiedDate { get; set; }
+        // Có bản ký thì SignedDate có giá trị; xem bản ký qua GET {id}/signed-url
+        public DateTime? SignedDate { get; set; }
+        public int? SigningBatchId { get; set; }
         public string? HolderUserName { get; set; }
         // Số lần bị trả với người nhập đang giữ; null khi không ai giữ
         public int? ReturnCount { get; set; }

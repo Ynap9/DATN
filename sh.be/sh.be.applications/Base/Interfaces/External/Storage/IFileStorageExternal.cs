@@ -7,6 +7,7 @@ namespace sh.be.applications.Base.Interfaces.External.Storage
         Task<byte[]> DownloadAsync(string objectKey, CancellationToken cancellationToken = default);
         Task DownloadToAsync(string objectKey, Stream destination, CancellationToken cancellationToken = default);
         string GetTemporaryUrl(string objectKey, string fileName, TimeSpan lifetime);
+        string? TryGetObjectKey(string fileUrl);
         Task DeleteAsync(string objectKey);
         Task DeleteByPrefixAsync(string objectKeyPrefix);
     }

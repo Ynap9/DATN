@@ -28,6 +28,8 @@ describe('ProjectCardComponent', () => {
         checkedCount: 74,
         qaPassedCount: null,
         progressPercent: 140,
+        signableCount: null,
+        signedCount: null,
         filledFieldCount: null,
     };
 

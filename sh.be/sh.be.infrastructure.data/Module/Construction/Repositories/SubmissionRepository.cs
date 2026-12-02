@@ -21,6 +21,38 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
             _shDbContext = shDbContext;
         }
 
+        // Đánh dấu đã ký mọi văn bản cùng dự án và cùng link PDF với văn bản đại diện, chỉ khi dự án còn ở trạng thái ký được
+        public async Task<int> MarkSignedByFileUrlAsync(int representativeSubmissionId, int signingBatchId, string signedObjectKey, DateTime signedDate, IReadOnlyCollection<int> signableProjectStatuses)
+        {
+            var source = await _shDbContext.Submissions
+                .AsNoTracking()
+                .Where(s => s.Id == representativeSubmissionId)
+                .Select(s => new { s.ProjectId, s.FileUrlS3Object })
+                .FirstOrDefaultAsync();
+            if (source == null)
+            {
+                return 0;
+            }
+
+            return await _shDbContext.Submissions
+                .Where(s => s.ProjectId == source.ProjectId && s.FileUrlS3Object == source.FileUrlS3Object
+                    && _shDbContext.Projects.Any(p => p.Id == s.ProjectId && signableProjectStatuses.Contains(p.Status)))
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(s => s.SignedObjectKey, signedObjectKey)
+                    .SetProperty(s => s.SignedDate, signedDate)
+                    .SetProperty(s => s.SigningBatchId, signingBatchId));
+        }
+
+        public Task<int> ClearSignedBySigningBatchAsync(int signingBatchId)
+        {
+            return _shDbContext.Submissions
+                .Where(s => s.SigningBatchId == signingBatchId)
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(s => s.SignedObjectKey, (string?)null)
+                    .SetProperty(s => s.SignedDate, (DateTime?)null)
+                    .SetProperty(s => s.SigningBatchId, (int?)null));
+        }
+
         public async Task LockImportAsync(int projectId, int documentTypeId)
         {
             try

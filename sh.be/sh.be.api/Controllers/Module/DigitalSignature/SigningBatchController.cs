@@ -146,6 +146,36 @@ namespace sh.be.api.Controllers.Module.DigitalSignature
             }
         }
 
+        [HttpGet("project")]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_CREATE)]
+        public async Task<ApiResponse> FindSignableProjects()
+        {
+            try
+            {
+                var data = await _signingBatchService.FindSignableProjects();
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpPost("project")]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_CREATE)]
+        public async Task<ApiResponse> CreateFromProject([FromBody] CreateProjectSigningBatchDto dto)
+        {
+            try
+            {
+                var data = await _signingBatchService.CreateFromProject(dto);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
         [HttpPost("{id}/files")]
         [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_CREATE)]
         [RequestSizeLimit(SigningBatchConst.MAX_UPLOAD_BYTES)]

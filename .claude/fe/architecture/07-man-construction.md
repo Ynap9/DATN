@@ -67,6 +67,7 @@ Task 42, `/admin/construction/project/:id/metadata/:documentTypeId` (`features/c
   cấu hình cột theo `tableKey` lúc khởi tạo, dùng chung một thẻ thì bảng QA không nạp cấu hình của nó.
 - Đổi tab / lọc / trang / chế độ huỷ request `paging` / `qa/paging` / `count` cũ (`_pageSubscription`, `_countSubscription`, Task 61): chỉ response lần gọi cuối
   được áp. Huỷ **trước** rồi mới đặt `loading = true`, vì `finalize` của request cũ chạy khi huỷ và sẽ tắt spinner của request mới.
+- Ký số (KS-14): danh sách dự án có cột "Đã ký" (`signedCount`, chỉ Admin / Leader) và hành động "Ký số" ở menu dòng (quản lý dự án đang nghiệm thu / đã xong, có quyền `SigningBatch.Create`) mở màn Lô ký với `?projectId=`; bảng Nhập liệu có cột "Ký số" (tag "Đã ký") và hành động "Xem bản ký" mở link `GET submission/{id}/signed-url` ở tab mới. Màn Nhập liệu và QA không đổi.
 - Lần trả / về pool (Task 82): Data ở tab Trả lại có cột khoá "Lần trả" (`returnCount` dạng "n / 3", n = 2 thì cam; `ENTRY_RETURN_LIMIT`
   khớp BE `ENTRY_RETURNS_BEFORE_POOL + 1`). Quản lý có cột "Người giữ" (`holderUserName`, trống mà `isInPool` → tag cam "Về pool", còn lại
   "—") và ô chọn "Về pool – chưa giao" (`inPool=true` trên URL, chỉ chế độ Nhập liệu; "Xoá lọc" và bật "Xem theo QA" bỏ lọc). Cột chỉ có

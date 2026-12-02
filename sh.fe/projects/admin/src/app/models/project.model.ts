@@ -29,6 +29,8 @@ export interface IViewProjectPair {
     totalSubmission: number;
     totalPages: number;
     checkedCount: number;
+    signableCount: number | null;
+    signedCount: number | null;
     qaPassedCount: number | null;
     progressPercent: number;
     filledFieldCount: number | null;
