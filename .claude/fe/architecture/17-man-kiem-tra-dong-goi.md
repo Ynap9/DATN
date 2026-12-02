@@ -1,6 +1,6 @@
 # Màn Kiểm tra & đóng gói (Packaging)
 
-> **Phần 17/17** · trước: [16-man-han-du-an.md](16-man-han-du-an.md) · mục lục: [README.md](README.md)
+> **Phần 17/18** · trước: [16-man-han-du-an.md](16-man-han-du-an.md) · mục lục: [README.md](README.md)
 
 Task 79 (cập nhật 2026-12-02). Tải thư mục hồ sơ (Excel mẫu + file tài liệu) lên, BE kiểm, xem báo cáo, dựng ZIP TT05, tải gói.
 Nghiệp vụ và API BE: [../../be/nghiep-vu/32-dong-goi-phien-kiem.md](../../be/nghiep-vu/32-dong-goi-phien-kiem.md) (kiểm),
@@ -58,4 +58,4 @@ F5 sau dựng; phiên DIP thiếu `YC2025001.pdf` → gói lỗi đúng lý do, 
 
 Lưu ý: chưa chạy với MinIO thật của nhóm (link ký sẵn, giới hạn dung lượng thật).
 
-> **Tiếp:** hết bộ tài liệu — quay lại [README.md](README.md).
+> **Tiếp:** [18-realtime-thong-bao.md](18-realtime-thong-bao.md) — kết nối SignalR, chuông thông báo, 2 dialog, trang Thông báo.

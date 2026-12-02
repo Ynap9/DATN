@@ -1,0 +1,20 @@
+// Đường dẫn hub thông báo: khớp SignalRConst.HUB_PATH của BE
+export const REALTIME_HUB_PATH = '/hubs/notification';
+
+// Lịch tự nối lại của SignalR (ms); hết lượt thì thử lại đều mỗi REALTIME_RETRY_INTERVAL_MS tới khi được
+export const REALTIME_RECONNECT_DELAYS_MS = [0, 2000, 5000, 10000];
+export const REALTIME_RETRY_INTERVAL_MS = 5000;
+
+export const REALTIME_STATUS = {
+    CONNECTED: 'connected',
+    RECONNECTING: 'reconnecting',
+    DISCONNECTED: 'disconnected',
+} as const;
+
+export type RealtimeStatus = (typeof REALTIME_STATUS)[keyof typeof REALTIME_STATUS];
+
+// Tên sự kiện hub: khớp SignalRConst.EVENT_* của BE
+export const REALTIME_EVENT = {
+    NOTIFICATION_CREATED: 'NotificationCreated',
+    NOTIFICATION_READ: 'NotificationRead',
+} as const;

@@ -75,6 +75,7 @@ URL FE `/admin/<module>/...` trùng tên module BE `api/v1/<module>/...` để t
 | [15-man-bao-cao-tien-do.md](15-man-bao-cao-tien-do.md) | Màn Báo cáo tiến độ: lọc theo URL, các khối (KPI, biểu đồ, nghiệm thu, chất lượng QA), khối Năng suất 2 tab không cần QA, ghi chép kiểm trình duyệt |
 | [16-man-han-du-an.md](16-man-han-du-an.md) | Màn Hạn dự án: thẻ job kiểm hạn, Kiểm hạn ngay, tab Dự án cần chú ý (Gia hạn), tab Lịch sử mail, bộ lọc ghi lên URL |
 | [17-man-kiem-tra-dong-goi.md](17-man-kiem-tra-dong-goi.md) | Màn Kiểm tra & đóng gói TT05: chọn thư mục, tải theo lô + thử lại, nhớ phiên qua F5, báo cáo sheet, bảng gói, dialog dựng ZIP, tab gói |
+| [18-realtime-thong-bao.md](18-realtime-thong-bao.md) | Realtime + Thông báo: `RealtimeService` (hub, nối lại), `NotificationStore`, chuông + popover, bấm tin đi đâu, dialog QA trả lại / chi tiết tác vụ, trang `/admin/core/notification` |
 
 ## Nguyên tắc không đổi
 

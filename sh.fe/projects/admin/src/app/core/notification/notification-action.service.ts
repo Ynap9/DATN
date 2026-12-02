@@ -1,0 +1,85 @@
+import { inject, Injectable } from '@angular/core';
+import { Router } from '@angular/router';
+import { DialogService } from 'primeng/dynamicdialog';
+import { INotification } from '@/models/notification.model';
+import {
+    NOTIFICATION_FAILED_TYPES,
+    NOTIFICATION_GROUP,
+    NOTIFICATION_GROUPS,
+    NOTIFICATION_TYPE,
+} from '@/shared/constants/notification.constants';
+import { PROJECT_URL } from '@/shared/constants/project.constants';
+import { openBackgroundTaskDetail } from '@/shared/components/background-task-detail-dialog/background-task-detail-dialog.component';
+import { openReturnedSubmissions } from '@/shared/components/returned-submissions-dialog/returned-submissions-dialog.component';
+
+const DATA_TRANSFER_URL = '/admin/construction/data-transfer';
+
+// Bấm một thông báo đi đâu: dùng chung cho popover chuông và trang Thông báo (đánh dấu đã đọc do nơi gọi làm)
+@Injectable({ providedIn: 'root' })
+export class NotificationActionService {
+    private readonly _router = inject(Router);
+    private readonly _dialogService = inject(DialogService);
+
+    // Chữ của link hành động dưới nội dung tin; null = không có link
+    linkLabel(notification: INotification): string | null {
+        if (notification.type === NOTIFICATION_TYPE.QA_RETURNED && this.hasPair(notification)) return 'Xem văn bản';
+        if (this.hasTaskDetail(notification)) return 'Xem chi tiết';
+        if (NOTIFICATION_FAILED_TYPES.includes(notification.type) && this.hasPair(notification)) return 'Mở Nhập / Xuất';
+        return null;
+    }
+
+    // Bấm link: chi tiết tác vụ cho Admin, còn lại như bấm dòng
+    runLink(notification: INotification) {
+        if (this.hasTaskDetail(notification)) {
+            openBackgroundTaskDetail(this._dialogService, notification.backgroundTaskId!);
+            return;
+        }
+        this.open(notification);
+    }
+
+    // Dòng có chỗ để đi tới không (QA trả lại tính popup văn bản)
+    canOpen(notification: INotification) {
+        return notification.type === NOTIFICATION_TYPE.QA_RETURNED ? this.hasPair(notification) : !!this.targetOf(notification);
+    }
+
+    // Chi tiết tác vụ chỉ cho tin lỗi có backgroundTaskId (BE chỉ gắn id ở dòng của Admin)
+    hasTaskDetail(notification: INotification) {
+        return !!notification.backgroundTaskId && NOTIFICATION_FAILED_TYPES.includes(notification.type);
+    }
+
+    // Bấm dòng: QA trả lại mở popup văn bản, các Type khác sang màn của cặp / dự án; thiếu id thì không đi đâu
+    open(notification: INotification) {
+        if (notification.type === NOTIFICATION_TYPE.QA_RETURNED) {
+            if (this.hasPair(notification)) openReturnedSubmissions(this._dialogService, notification);
+            return;
+        }
+        const target = this.targetOf(notification);
+        if (target) this._router.navigate([target.url], { queryParams: target.queryParams });
+    }
+
+    private targetOf(notification: INotification): { url: string; queryParams?: Record<string, number> } | null {
+        const { projectId, documentTypeId } = notification;
+        const group = NOTIFICATION_GROUPS.find((item) => item.types.includes(notification.type))?.key;
+        switch (group) {
+            case NOTIFICATION_GROUP.QA_RETURNED:
+            case NOTIFICATION_GROUP.MEMBER:
+                return { url: PROJECT_URL };
+            case NOTIFICATION_GROUP.IMPORT:
+            case NOTIFICATION_GROUP.EXPORT:
+                return this.hasPair(notification)
+                    ? { url: DATA_TRANSFER_URL, queryParams: { projectId: projectId!, documentTypeId: documentTypeId! } }
+                    : null;
+            case NOTIFICATION_GROUP.TICKET:
+                return this.hasPair(notification) ? { url: `${PROJECT_URL}/${projectId}/metadata/${documentTypeId}` } : null;
+            case NOTIFICATION_GROUP.DEADLINE:
+            case NOTIFICATION_GROUP.ACCEPTANCE:
+                return projectId ? { url: `${PROJECT_URL}/${projectId}` } : null;
+            default:
+                return null;
+        }
+    }
+
+    private hasPair(notification: INotification) {
+        return !!notification.projectId && !!notification.documentTypeId;
+    }
+}

@@ -67,6 +67,10 @@ namespace sh.be.infrastructure.data.Module.Core.Queries
             {
                 query = query.Where(n => n.Type == dto.Type);
             }
+            if (dto.Types is { Count: > 0 })
+            {
+                query = query.Where(n => dto.Types.Contains(n.Type));
+            }
             if (dto.ProjectId.HasValue)
             {
                 query = query.Where(n => n.ProjectId == dto.ProjectId.Value);

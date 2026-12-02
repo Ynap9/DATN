@@ -81,7 +81,7 @@ chạy lâu phải gọi `ReportAsync` đều (dưới 10 phút một lần), đ
 | Endpoint (`api/v1/core/background-task/...`) | Quyền | Việc |
 |---|---|---|
 | `GET paging` | `Function.Core.BackgroundTask.View` | Lọc `kind`, `status`, `projectId`, `documentTypeId`, `fromDate` / `toDate` (theo ngày tạo, trọn ngày cuối), phân trang; mới nhất trước |
-| `GET {id:int}` | như trên | Thêm `parametersJson`, `resultJson`, `heartbeatDate`, `errorDetail` |
+| `GET {id:int}` | như trên | Thêm `parametersJson`, `resultJson`, `hangfireJobId`, `heartbeatDate`, `errorDetail` |
 | `POST dev-delay` | như trên | Chỉ có khi chạy Development (mục dưới) |
 
 Quyền seed cho Admin (tự có) và **Leader** (bộ mặc định), **không** cho Data / QA — người tạo tác vụ chỉ là Admin hoặc Leader được phân. Key nằm

@@ -109,6 +109,7 @@ namespace sh.be.infrastructure.data.Module.Core.Queries
                     FinishedDate = t.FinishedDate,
                     ParametersJson = t.ParametersJson,
                     ResultJson = t.ResultJson,
+                    HangfireJobId = t.HangfireJobId,
                     ErrorDetail = isAdmin ? t.ErrorDetail : null,
                     HeartbeatDate = t.HeartbeatDate,
                 })

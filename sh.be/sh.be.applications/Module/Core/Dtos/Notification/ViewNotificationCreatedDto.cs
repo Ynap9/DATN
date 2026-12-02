@@ -9,6 +9,8 @@ namespace sh.be.applications.Module.Core.Dtos.Notification
         public string Body { get; set; } = String.Empty;
         public int? ProjectId { get; set; }
         public int? DocumentTypeId { get; set; }
+        // Chỉ có ở dòng của Admin / SuperAdmin khi tác vụ nền lỗi
+        public int? BackgroundTaskId { get; set; }
         public DateTime CreatedDate { get; set; }
         public int UnreadCount { get; set; }
     }
