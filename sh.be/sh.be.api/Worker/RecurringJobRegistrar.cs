@@ -45,6 +45,8 @@ namespace sh.be.api.Worker
                 job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.BackgroundTaskWatchdog, BaseService.VietnamTimeZone);
             backgroundJobExternal.AddOrUpdateRecurring<BackgroundTaskCleanupJob>(BackgroundTaskConst.CLEANUP_RECURRING_JOB_ID,
                 job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.BackgroundTaskCleanup, BaseService.VietnamTimeZone);
+            backgroundJobExternal.AddOrUpdateRecurring<QaReturnedDailyNotificationJob>(NotificationConst.QA_RETURNED_DAILY_RECURRING_JOB_ID,
+                job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.QaReturnedDailyNotification, BaseService.VietnamTimeZone);
             return Task.CompletedTask;
         }
 

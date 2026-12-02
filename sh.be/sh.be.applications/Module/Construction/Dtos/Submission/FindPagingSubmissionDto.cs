@@ -40,5 +40,9 @@ namespace sh.be.applications.Module.Construction.Dtos.Submission
 
         [FromQuery(Name = "assignmentTicketId")]
         public int? AssignmentTicketId { get; set; }
+
+        // true: chỉ văn bản về pool (bị trả, không còn người nhập giữ); Data / QA gửi lên bị bỏ qua
+        [FromQuery(Name = "inPool")]
+        public bool? InPool { get; set; }
     }
 }

@@ -16,6 +16,10 @@
                     @if (project.isQaEnabled) {
                         <p-tag [value]="qaStatus?.label ?? '—'" [severity]="qaStatus?.severity" [rounded]="true" />
                     }
+                    @if (returnCount) {
+                        <p-tag [value]="'Trả ' + returnCount + ' / ' + entryReturnLimit" [severity]="isLastReturn ? 'warn' : 'secondary'"
+                            [rounded]="true" />
+                    }
                 </div>
                 @if (locationText) {
                     <span class="truncate text-xs text-gray-500">{{ locationText }}</span>
@@ -81,6 +85,11 @@
                                 <span class="truncate" [title]="summary.text">{{ summary.text }}</span>
                             </span>
                         </div>
+                        @if (isLastReturn) {
+                            <div class="shrink-0 border-b border-amber-100 bg-amber-50 px-5 py-2 text-xs text-amber-700">
+                                QA trả thêm 1 lần nữa thì văn bản về pool, không còn thuộc bạn.
+                            </div>
+                        }
 
                         <!-- A− / A+ chỉ đổi chữ trong ô, nhãn giữ 12px (53.10) -->
                         <form class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-auto px-5 pt-4 pb-5" [formGroup]="form">

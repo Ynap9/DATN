@@ -12,6 +12,8 @@ namespace sh.be.applications.Module.Core.Jobs
     public class DevDelayBackgroundTaskHandler : IBackgroundTaskHandler
     {
         public string Queue => BackgroundJobConst.QUEUE_DEFAULT;
+        public string SucceededNotificationType => NotificationConst.TYPE_IMPORT_DONE;
+        public string FailedNotificationType => NotificationConst.TYPE_IMPORT_FAILED;
 
         // FailTimes lần chạy đầu ném lỗi tạm thời (HTTP 503) để thử cơ chế thử lại; lần sau chạy Seconds giây, báo tiến độ mỗi giây
         public async Task<object?> ExecuteAsync(BackgroundTask backgroundTask, IBackgroundTaskProgress progress)

@@ -6,6 +6,7 @@ using sh.be.applications.Base.Interfaces.Api;
 using sh.be.applications.Base.Interfaces.External.BackgroundJob;
 using sh.be.applications.Base.Interfaces.External.SignalR;
 using sh.be.applications.Module.Core.Dtos.BackgroundTask;
+using sh.be.applications.Module.Core.Dtos.Notification;
 using sh.be.applications.Module.Core.Interfaces.Services;
 using sh.be.domain.Base;
 using sh.be.domain.Module.Auth.Repositories;
@@ -30,6 +31,7 @@ namespace sh.be.applications.Module.Core.Jobs
         private readonly IBackgroundJobExternal _backgroundJobExternal;
         private readonly ISignalRExternal _signalRExternal;
         private readonly IServiceScopeFactory _serviceScopeFactory;
+        private readonly INotificationService _notificationService;
 
         private BackgroundTask? _backgroundTask;
         private List<string> _recipientUserIds = [];
@@ -37,7 +39,7 @@ namespace sh.be.applications.Module.Core.Jobs
 
         public BackgroundTaskJob(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<BackgroundTaskJob> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IBackgroundTaskRepository backgroundTaskRepository, IRoleRepository roleRepository, IProjectRepository projectRepository,
-            IBackgroundJobExternal backgroundJobExternal, ISignalRExternal signalRExternal, IServiceScopeFactory serviceScopeFactory
+            IBackgroundJobExternal backgroundJobExternal, ISignalRExternal signalRExternal, IServiceScopeFactory serviceScopeFactory, INotificationService notificationService
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider)
         {
             _backgroundTaskRepository = backgroundTaskRepository;
@@ -46,6 +48,7 @@ namespace sh.be.applications.Module.Core.Jobs
             _backgroundJobExternal = backgroundJobExternal;
             _signalRExternal = signalRExternal;
             _serviceScopeFactory = serviceScopeFactory;
+            _notificationService = notificationService;
         }
 
         // Chạy handler theo Kind rồi ghi kết quả; lỗi tạm thời còn lượt thì hẹn chạy lại, lỗi khác hoặc hết lượt thì chốt Lỗi
@@ -99,6 +102,24 @@ namespace sh.be.applications.Module.Core.Jobs
                 }
             }
             await SaveAndNotifyAsync();
+
+            // Đã chốt thì báo người tạo theo Type handler khai; lỗi thì mọi Admin nhận thêm dòng có BackgroundTaskId.
+            // Kind không còn handler thì không biết Type nên không báo
+            if (handler != null && backgroundTask.IsFinished())
+            {
+                var isSucceeded = backgroundTask.Status == BackgroundTaskConst.STATUS_SUCCEEDED;
+                await _notificationService.NotifyAsync(new NotifyRequestDto
+                {
+                    Type = isSucceeded ? handler.SucceededNotificationType : handler.FailedNotificationType,
+                    ProjectId = backgroundTask.ProjectId,
+                    DocumentTypeId = backgroundTask.DocumentTypeId,
+                    BackgroundTaskId = backgroundTask.Id,
+                    UserIds = [backgroundTask.CreatedByUserId],
+                    IncludeAdmins = !isSucceeded,
+                    ActorUserId = backgroundTask.CreatedByUserId,
+                    ErrorMessage = backgroundTask.ErrorMessage,
+                });
+            }
         }
 
         // Ghi tiến độ và nhịp sống tối đa 1 lần / giây; lần báo dày hơn chỉ giữ giá trị mới nhất trên tác vụ để lần ghi sau mang theo

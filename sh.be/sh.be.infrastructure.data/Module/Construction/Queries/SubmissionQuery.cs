@@ -68,6 +68,12 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                                       join user in _shDbContext.Users on u.UserId equals user.Id
                                       where u.SubmissionId == s.Id && u.Role == RoleConstants.ROLE_DATA
                                       select user.UserName).FirstOrDefault(),
+                    ReturnCount = _shDbContext.SubmissionUsers
+                        .Where(u => u.SubmissionId == s.Id && u.Role == RoleConstants.ROLE_DATA)
+                        .Select(u => (int?)u.ReturnCount)
+                        .FirstOrDefault(),
+                    IsInPool = s.StatusCheck == SubmissionConst.RETURNED
+                        && !_shDbContext.SubmissionUsers.Any(u => u.SubmissionId == s.Id && u.Role == RoleConstants.ROLE_DATA),
                 })
                 .ToListAsync();
 
@@ -144,6 +150,10 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                     CreatedDate = s.CreatedDate,
                     ModifiedDate = s.ModifiedDate,
                     ModifiedBy = s.ModifiedBy,
+                    ReturnCount = _shDbContext.SubmissionUsers
+                        .Where(u => u.SubmissionId == s.Id && u.Role == RoleConstants.ROLE_DATA)
+                        .Select(u => (int?)u.ReturnCount)
+                        .FirstOrDefault(),
                 })
                 .FirstOrDefaultAsync();
             if (detail == null)
@@ -1418,6 +1428,13 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
             {
                 query = query.Where(s => _shDbContext.SubmissionUsers.Any(u => u.SubmissionId == s.Id && u.Role == RoleConstants.ROLE_DATA
                     && u.TicketId == assignmentTicketId));
+            }
+
+            // Về pool: bị trả và không còn người nhập giữ; Data / QA đã bị giới hạn theo người giữ nên bỏ qua lọc này
+            if (filter.InPool == true && restrictedUserId == null)
+            {
+                query = query.Where(s => s.StatusCheck == SubmissionConst.RETURNED
+                    && !_shDbContext.SubmissionUsers.Any(u => u.SubmissionId == s.Id && u.Role == RoleConstants.ROLE_DATA));
             }
 
             query = ApplyFieldFilter(query, filter.DocumentFieldId1, filter.FieldValue1, filter.IsEmpty1, excludedDocumentFieldId);

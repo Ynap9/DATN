@@ -8,6 +8,10 @@ namespace sh.be.applications.Module.Core.Interfaces.Services
         // Queue Hangfire chạy Kind này
         string Queue { get; }
 
+        // Type thông báo (NotificationConst) gửi người tạo khi tác vụ Thành công / Lỗi
+        string SucceededNotificationType { get; }
+        string FailedNotificationType { get; }
+
         // Chạy tác vụ (chỉ đọc backgroundTask, không tự lưu); giá trị trả về được ghi thành ResultJson
         Task<object?> ExecuteAsync(BackgroundTask backgroundTask, IBackgroundTaskProgress progress);
     }

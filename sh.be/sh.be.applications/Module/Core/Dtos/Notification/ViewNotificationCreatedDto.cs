@@ -1,0 +1,15 @@
+namespace sh.be.applications.Module.Core.Dtos.Notification
+{
+    // Dữ liệu sự kiện SignalR NotificationCreated
+    public class ViewNotificationCreatedDto
+    {
+        public int Id { get; set; }
+        public string Type { get; set; } = String.Empty;
+        public string Title { get; set; } = String.Empty;
+        public string Body { get; set; } = String.Empty;
+        public int? ProjectId { get; set; }
+        public int? DocumentTypeId { get; set; }
+        public DateTime CreatedDate { get; set; }
+        public int UnreadCount { get; set; }
+    }
+}

@@ -17,6 +17,8 @@ namespace sh.be.applications.Module.Construction.Dtos.Submission
         public DateTime? CreatedDate { get; set; }
         public DateTime? ModifiedDate { get; set; }
         public string? ModifiedBy { get; set; }
+        // Số lần bị trả với người nhập đang giữ; null khi không ai giữ
+        public int? ReturnCount { get; set; }
         public int? Position { get; set; }
         public int? TotalItems { get; set; }
         public List<SubmissionFieldDto> Fields { get; set; } = new();

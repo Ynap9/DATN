@@ -25,6 +25,12 @@ export const SUBMISSION_QA_STATUSES: { value: number; label: string; severity: T
     { value: SUBMISSION_QA_STATUS.FAILED, label: 'Không đạt', severity: 'danger' },
 ];
 
+// Số lần QA trả mà người nhập còn giữ văn bản, lần kế tiếp văn bản về pool: khớp AssignmentConst.ENTRY_RETURNS_BEFORE_POOL + 1
+export const ENTRY_RETURN_LIMIT = 3;
+
+// Bộ lọc người giữ của quản lý: một lựa chọn, gửi inPool = true
+export const SUBMISSION_HOLDER_FILTERS = [{ label: 'Về pool – chưa giao', value: true }];
+
 export const LATEST_WORKING_TYPE = {
     CHECK: 'CHECK',
     QA: 'QA',

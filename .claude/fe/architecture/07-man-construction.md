@@ -67,6 +67,11 @@ Task 42, `/admin/construction/project/:id/metadata/:documentTypeId` (`features/c
   cấu hình cột theo `tableKey` lúc khởi tạo, dùng chung một thẻ thì bảng QA không nạp cấu hình của nó.
 - Đổi tab / lọc / trang / chế độ huỷ request `paging` / `qa/paging` / `count` cũ (`_pageSubscription`, `_countSubscription`, Task 61): chỉ response lần gọi cuối
   được áp. Huỷ **trước** rồi mới đặt `loading = true`, vì `finalize` của request cũ chạy khi huỷ và sẽ tắt spinner của request mới.
+- Lần trả / về pool (Task 82): Data ở tab Trả lại có cột khoá "Lần trả" (`returnCount` dạng "n / 3", n = 2 thì cam; `ENTRY_RETURN_LIMIT`
+  khớp BE `ENTRY_RETURNS_BEFORE_POOL + 1`). Quản lý có cột "Người giữ" (`holderUserName`, trống mà `isInPool` → tag cam "Về pool", còn lại
+  "—") và ô chọn "Về pool – chưa giao" (`inPool=true` trên URL, chỉ chế độ Nhập liệu; "Xoá lọc" và bật "Xem theo QA" bỏ lọc). Cột chỉ có
+  ở một tab phải `locked`, không thì bộ cột đổi làm DataTable bỏ cấu hình đã lưu của `tableKey`; cột "Người giữ" không khoá.
+  Đã test trình duyệt 2026-12-02 (ZZTEST82, đã dọn): 27/27 ca, gồm cả màn Nhập liệu và dialog Chia phiếu.
 - Mở văn bản: Nhập liệu sang màn ở [08-man-nhap-lieu.md](08-man-nhap-lieu.md) (mang bộ lọc + tab, `state.fromList` để nút ← quay
   lại bằng `location.back()`); QA sang màn ở [09-man-qa.md](09-man-qa.md), cũng mang bộ lọc; Lịch sử mở dialog. Đường dẫn ở hằng `WORK_PATHS`.
 - Lưu ý: `p-autocomplete` không khai `optionValue` thì model phát `option.value` khi gợi ý có trường `value` (DTO `field-values` có) —

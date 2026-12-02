@@ -13,6 +13,8 @@ export interface IAssignmentNode {
     total: number;
     assigned: number;
     unassigned: number;
+    // Văn bản về pool (bị trả, không còn người nhập giữ), nằm trong unassigned; chế độ QA luôn 0
+    inPool: number;
     checked: number;
     returned: number;
     qaPassed: number;

@@ -24,7 +24,7 @@ Route có ràng buộc `{id:int}` để `paging`, `count`, `proxy-file` không k
 
 Năm API đọc (và hai API QA ở [13-ho-so-qa.md](13-ho-so-qa.md)) nhận cùng bộ lọc query: `projectId`, `documentTypeId` (bắt buộc),
 `statusCheck` (`0` chưa kiểm tra, `1` đã kiểm tra, `2` trả lại; bỏ trống = tất cả), `statusQa` (`0` / `1` / `2`, bỏ trống = tất cả), `keyword`,
-`documentFieldId1` + `fieldValue1` / `isEmpty1`, `documentFieldId2` + `fieldValue2` / `isEmpty2`. Mọi API lọc qua **một** hàm `SubmissionQuery.ApplyFilter`,
+`documentFieldId1` + `fieldValue1` / `isEmpty1`, `documentFieldId2` + `fieldValue2` / `isEmpty2`, `inPool`. Mọi API lọc qua **một** hàm `SubmissionQuery.ApplyFilter`,
 nên `count.total` luôn bằng `paging.totalItems`, và vị trí, hồ sơ liền kề cũng khớp với danh sách.
 
 - Thứ tự: `Submission.Id` tăng dần (= thứ tự import).
@@ -35,14 +35,16 @@ nên `count.total` luôn bằng `paging.totalItems`, và vị trí, hồ sơ li�
 - Cặp trường / giá trị: hồ sơ phải có `SubmissionData` của trường đó với `Data` **bằng đúng** giá trị đã trim. Thiếu một vế thì bỏ
   qua cặp đó. Có hai cặp thì phải thoả cả hai. `isEmpty1` / `isEmpty2` = lọc trường trống (Task 42A, luật + `400` / `311` ở
   [28-van-ban-dang-lam.md](28-van-ban-dang-lam.md#lọc-trường-trống)); văn bản đang làm gần nhất (`latest-working`) cũng ở file đó.
-- Trước khi lọc: kiểm dự án / loại văn bản bằng một query; chỉ khi sai mới kiểm chi tiết để trả đúng mã `303` / `301` / `312`.
-  Dự án `DONE` vẫn xem được.
+- `inPool = true`: chỉ văn bản **về pool** = `RETURNED` và không còn `SubmissionUser` Role `Data` ([23](23-chia-phieu.md#nối-vào-luồng-kiểm-tra--qa)).
+  Data / QA (người bị giới hạn phạm vi) gửi lên thì bỏ qua. Nằm trong `ApplyFilter` nên số tab, ◀ ▶ và xuất Excel cũng theo lọc.
+- Trước khi lọc: kiểm dự án / loại văn bản bằng một query; chỉ khi sai mới kiểm chi tiết để trả đúng mã `303` / `301` / `312`. Dự án `DONE` vẫn xem được.
 
 ## Danh sách
 
-- `pageSize` phải từ `1` đến `200` (`SubmissionConst.MAX_PAGE_SIZE`), không nhận `-1` → `400`.
-- `customData`: trường thuộc cấu hình dự án + loại văn bản và có `IsShowTableView = true`, sắp theo `OrderTableView`.
-- Mỗi dòng (và chi tiết `GET {id}`, `next`, `previous`) có `statusCheck`, `statusQa`, `qaReason`.
+- `pageSize` phải từ `1` đến `200` (`SubmissionConst.MAX_PAGE_SIZE`), không nhận `-1` → `400`. `customData`: trường thuộc cấu hình
+  dự án + loại văn bản và có `IsShowTableView = true`, sắp theo `OrderTableView`.
+- Mỗi dòng (và chi tiết `GET {id}`, `next`, `previous`) có `statusCheck`, `statusQa`, `qaReason`, `returnCount` (số lần bị trả với người
+  nhập đang giữ, `null` khi không ai giữ). Dòng danh sách thêm `isInPool` (luật như lọc `inPool`).
 - Mỗi dòng có `holderUserName`: `UserName` người đang giữ Data của văn bản (`SubmissionUser` vai trò `Data`), `null` khi chưa giao hoặc người đó đã bị xoá
   (Task 58, FE dùng ở dialog xoá văn bản). Chỉ danh sách này có; `GET {id}`, `next`, `previous` không trả.
 - Mỗi dòng có `submissionDatas` theo thứ tự cột: `id`, `documentFieldId`, `data`, `indexRow`, `indexGoogleSheet` và `documentField`
@@ -105,8 +107,8 @@ xoá dự án ([25](25-xoa-du-an-danh-sach-cap.md)); về pool / gỡ thành vi�
 
 ## Lịch sử kiểm tra
 
-Phân trang, sắp `CreatedDate` rồi `Id` giảm dần; mỗi dòng có `userName`, `fullName` (join bảng `Users` lúc đọc), `oldStatus`,
-`newStatus`, `description`, `note`, `changedDataCount`. `totalItems` là tổng thật. Hồ sơ không tồn tại → `305`.
+Phân trang, sắp `CreatedDate` rồi `Id` giảm dần; mỗi dòng có `userName`, `fullName` (join bảng `Users` lúc đọc), `oldStatus`, `newStatus`,
+`description`, `note`, `changedDataCount`. `totalItems` là tổng thật. Hồ sơ không tồn tại → `305`.
 
 ## Tra cứu và thống kê
 
@@ -163,20 +165,15 @@ gọi cả HTTP. Một request nhẹ (`count` 16 hồ sơ) đã tốn ~136 ms (�
 
 ## Giới hạn
 
-Lưu ý: `field-values` không lọc chậm (~1 s ở DB): plan **sort theo `Data` (`nvarchar(max)`)** rồi seek `Submission` cho từng ô; nhiều ô cùng giá trị thì
-không dừng sớm được. Đo tay: `GROUP BY CAST(Data AS nvarchar(4000))` còn 114 ms, nhưng EF cần thêm `DbFunction` trong `ShDbContext` và giá trị
-dài hơn 4.000 ký tự bị cắt khi gộp — chưa làm, chờ chốt. Đừng thêm index / `INCLUDE` cột `Data` (xem dưới).
-
-Lưu ý: **Chưa đo** import append 20.000 hồ sơ (mục tiêu < 60 s); import chưa gọi lại sau khi gộp vào `SubmissionService` — code chỉ chuyển chỗ.
-
-Lưu ý: Hai người cùng kiểm một hồ sơ: người lưu sau ghi đè (last write wins); chặn thì gửi kèm `ModifiedDate` để so — chưa làm.
-
-Lưu ý: Lọc theo giá trị trường phải đọc cột `SubmissionData.Data` (`nvarchar(max)`, không index được) cho từng hồ sơ trong phạm vi lọc.
-Đừng thêm index / `INCLUDE` cột này: nhân đôi dung lượng và làm chậm bulk import. Nếu đo thấy chậm thì tính cột băm có index.
-
-Lưu ý: Kiểm tra tốn 8 lượt đi – về DB (6 luồng chính + vai trò + `UserName`, token không có tên — đã chốt giữ), Task 25 thêm mở / commit transaction.
-Nạp hồ sơ (`305`, `319`) chạy **trước** nên lỗi sớm không tốn thêm; cộng chi phí `[Permission]` ([02-phan-quyen.md](02-phan-quyen.md)).
-
-Lưu ý: `Description` lưu `UserName` **lúc kiểm**; đổi tên đăng nhập sau đó mô tả cũ giữ nguyên, còn `userName` / `fullName` khi đọc là tên hiện tại.
+- Lưu ý: `field-values` không lọc chậm (~1 s ở DB): plan **sort theo `Data` (`nvarchar(max)`)** rồi seek `Submission` cho từng ô; nhiều ô cùng giá trị thì
+  không dừng sớm được. Đo tay: `GROUP BY CAST(Data AS nvarchar(4000))` còn 114 ms, nhưng EF cần thêm `DbFunction` trong `ShDbContext` và giá trị
+  dài hơn 4.000 ký tự bị cắt khi gộp — chưa làm, chờ chốt. Đừng thêm index / `INCLUDE` cột `Data` (xem dưới).
+- Lưu ý: **Chưa đo** import append 20.000 hồ sơ (mục tiêu < 60 s); import chưa gọi lại sau khi gộp vào `SubmissionService` — code chỉ chuyển chỗ.
+- Lưu ý: Hai người cùng kiểm một hồ sơ: người lưu sau ghi đè (last write wins); chặn thì gửi kèm `ModifiedDate` để so — chưa làm.
+- Lưu ý: Lọc theo giá trị trường phải đọc cột `SubmissionData.Data` (`nvarchar(max)`, không index được) cho từng hồ sơ trong phạm vi lọc.
+  Đừng thêm index / `INCLUDE` cột này: nhân đôi dung lượng và làm chậm bulk import. Nếu đo thấy chậm thì tính cột băm có index.
+- Lưu ý: Kiểm tra tốn 8 lượt đi – về DB (6 luồng chính + vai trò + `UserName`, token không có tên — đã chốt giữ), Task 25 thêm mở / commit transaction.
+  Nạp hồ sơ (`305`, `319`) chạy **trước** nên lỗi sớm không tốn thêm; cộng chi phí `[Permission]` ([02-phan-quyen.md](02-phan-quyen.md)).
+- Lưu ý: `Description` lưu `UserName` **lúc kiểm**; đổi tên đăng nhập sau đó mô tả cũ giữ nguyên, còn `userName` / `fullName` khi đọc là tên hiện tại.
 
 > **Tiếp:** [13-ho-so-qa.md](13-ho-so-qa.md) — QA hồ sơ đã kiểm tra, trả lại hồ sơ không đạt, lịch sử QA.

@@ -13,7 +13,7 @@ export type SubmissionQuery = Partial<Omit<ISubmissionFilter, 'projectId' | 'doc
 export const DOCUMENT_TYPE_NAME_PARAM = 'documentTypeName';
 
 const NUMBER_PARAMS = ['statusCheck', 'statusQa', 'documentFieldId1', 'documentFieldId2', 'pageNumber', 'pageSize'];
-const BOOLEAN_PARAMS = ['isEmpty1', 'isEmpty2'];
+const BOOLEAN_PARAMS = ['isEmpty1', 'isEmpty2', 'inPool'];
 const STRING_PARAMS = ['keyword', 'fieldValue1', 'fieldValue2', 'view'];
 
 // Đọc query string theo kiểu từng tham số; bỏ tham số lạ và số không hợp lệ

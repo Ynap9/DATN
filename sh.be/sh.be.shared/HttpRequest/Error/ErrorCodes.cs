@@ -42,6 +42,7 @@ namespace sh.be.shared.HttpRequest.Error
         public const int CoreErrorBackgroundJobUnavailable = 211;
         public const int CoreErrorBackgroundTaskRunning = 212;
         public const int CoreErrorBackgroundTaskNotFound = 213;
+        public const int CoreErrorNotificationNotFound = 214;
 
         public const int ConstructionErrorDocumentTypeNotFound = 301;
         public const int ConstructionErrorDocumentFieldNotFound = 302;
