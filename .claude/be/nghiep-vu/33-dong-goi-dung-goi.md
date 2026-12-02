@@ -110,6 +110,7 @@ Lưu ý: Link tải chỉ kiểm tham số `X-Amz-Expires` ≈ 3600, chưa chờ
 
 - Dựng tuần tự từng gói trong 1 job, mỗi gói tải hết file về đĩa tạm: gói ghi âm / ghi hình lớn cần đủ chỗ trống ở `%TEMP%`.
 - Đổi cấu hình trường giữa lúc kiểm và lúc dựng thì job ghép cột theo cấu hình mới, có thể khác `MatchReport`: nên kiểm lại phiên.
-- Ngoài phạm vi: `.fetch.txt`, sinh file xác thực DIP, chuyển PDF/A, ký số gói, chuyển SIP → AIP, màn FE, nộp kho M3.
+- Ngoài phạm vi: `.fetch.txt`, sinh file xác thực DIP, chuyển PDF/A, ký số gói, chuyển SIP → AIP, nộp kho M3.
+- FE: Task 79, màn Kiểm tra & đóng gói ([../../fe/architecture/17-man-kiem-tra-dong-goi.md](../../fe/architecture/17-man-kiem-tra-dong-goi.md)).
 
 > **Tiếp:** [README.md](README.md) — mục lục nghiệp vụ.

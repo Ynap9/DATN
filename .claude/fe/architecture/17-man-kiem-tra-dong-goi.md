@@ -1,0 +1,61 @@
+# Màn Kiểm tra & đóng gói (Packaging)
+
+> **Phần 17/17** · trước: [16-man-han-du-an.md](16-man-han-du-an.md) · mục lục: [README.md](README.md)
+
+Task 79 (cập nhật 2026-12-02). Tải thư mục hồ sơ (Excel mẫu + file tài liệu) lên, BE kiểm, xem báo cáo, dựng ZIP TT05, tải gói.
+Nghiệp vụ và API BE: [../../be/nghiep-vu/32-dong-goi-phien-kiem.md](../../be/nghiep-vu/32-dong-goi-phien-kiem.md) (kiểm),
+[../../be/nghiep-vu/33-dong-goi-dung-goi.md](../../be/nghiep-vu/33-dong-goi-dung-goi.md) (dựng). BE không sửa.
+
+## Route và file
+
+| Thứ | Chỗ |
+|---|---|
+| Route | `/admin/packaging/package`, `permissionGuard` = `MENU_PACKAGE_BUILD` hoặc `FUNCTION_PACKAGE_BUILD` (chỉ Admin / SuperAdmin) |
+| Menu | "Kiểm tra & đóng gói" (`pi pi-check-square`) dưới "Cấu hình đóng gói" |
+| Màn | `features/packaging/package-session/package-session.component.*`: cấu hình, chọn thư mục, tải theo lô, hỏi tiến độ, kết quả, tab gói |
+| Con | `package-sheet-report/` (ghép cột từng sheet), `package-dossier-table/` (bảng gói mở xem file), `package-build-dialog/` (form dựng) |
+| API | `PackageSessionService` 10 hàm, model `package-session.model.ts`, hằng `package-session.constants.ts` |
+
+## Quyết định
+
+- Pha màn: `idle` → `uploading` → `checking` → `loading-result` → `result`; `pending` = phiên đã tạo mà chưa start (tải dở, start bị từ
+  chối). Thẻ cấu hình khoá từ lúc có phiên; `pending` vẫn chọn lại thư mục được để tải tiếp vào phiên đó.
+- Đếm thư mục theo đúng luật `CheckUploadFile` của BE: `.xlsx` là Excel (không giới hạn cỡ), `.xls` bỏ qua kèm câu "Excel cũ", đuôi ngoài
+  loại đã tick bỏ qua, phiên DIP luôn nhận `.pdf`; PDF / ảnh > 100 MB, ghi âm / ghi hình > 1 GB là quá cỡ, không gửi.
+- Tải lên: lô ≤ 200 file và ≤ 1,5 GB (BE nhận 2 GB, chừa phần đầu multipart), Excel xếp đầu, gửi tuần tự; tiến độ theo byte quy về cỡ
+  file (`event.total` gồm cả phần đầu multipart). Lỗi mạng dừng ở lô k + nút "Thử lại lô này" gửi lại đúng lô k. `addFiles` dùng
+  `SKIP_ERROR_TOAST` vì màn tự hiện banner. Mọi lô xong mà start lỗi thì bấm lại chỉ gọi start, không gửi lại file.
+- Start lỗi `704` → toast "Chưa có Excel hoặc file tài liệu hợp lệ"; `211` (task ghi nhầm `210`) → "Máy chủ chạy nền chưa sẵn sàng".
+- Nhớ phiên: `localStorage['packaging.session']` (bọc try/catch). Mở lại: `706` thì quên id; `pending` banner + nút Huỷ; `running` hỏi
+  tiếp; đã xong tải kết quả rồi gọi thêm `build-progress` (`progress` không có `buildStatus`), đang dựng thì hỏi tiếp.
+- Huỷ: `705` (job vừa xong) thì hiện kết quả thay vì báo lỗi; `706` coi như đã huỷ.
+- Kết quả tải song song `result` + `documents?status=failed&pageSize=-1` + `build-progress` + `progress`. Thẻ "File không thuộc gói
+  nào" lọc ở FE: `dossierId` rỗng và `fileRole` khác `excel` (lỗi Excel đã ở khối báo cáo sheet), phân trang 20 ở FE.
+- Báo cáo sheet: "Chưa ghép (tuỳ chọn)" = `missing` trừ `missingRequired`; điểm = `round(score × 100)`, < 90 tô cam. Nhiều Excel chỉ
+  mở sẵn khối có lỗi (một Excel thì luôn mở).
+- Bảng gói và bảng file là bảng HTML tự dựng (`DataTable` không có dòng mở rộng); lọc nhanh Tất cả / Lỗi / Cảnh báo ở FE; mở dòng gọi
+  `documents?dossierId=` 20 / trang, tải lại kết quả thì đóng hết dòng mở.
+- Đóng gói bật khi phiên `passed` / `warning` / `failed`, còn ≥ 1 gói không lỗi và không đang dựng. Dialog điền sẵn từ `result`; lỗi
+  `710`–`713` hiện dưới form, lỗi khác toast. Dựng xong (kể cả lỗi) tải lại `result` để cột Ghi chú có "Dựng gói lỗi"; xong thì mở tab gói.
+- Tab "Gói đã đóng": mỗi lần mở gọi lại `packages` vì link ký sẵn sống 1 giờ; "Tải ZIP" = `window.open(downloadUrl, '_blank')`.
+
+Bẫy: `sh-input-text` là OnPush, chỉ vẽ lại khi chính ô đó có thao tác. Lỗi cặp "Mã + Tên cơ quan lưu trữ" đặt lên ô chưa chạm thì
+form đã invalid nhưng ô không hiện chữ. Dialog dùng `pInputText` + `<small>` tự vẽ; đừng quay lại `sh-input-text` cho validator chéo ô.
+
+## Đã kiểm (2026-12-02, Playwright + Chrome, FE 4200, BE trên LocalDB riêng)
+
+38/38 ca. BE thật: Leader bị chặn + không thấy menu; tạo phiên; start không có file → `704`; F5 phiên `pending`; Huỷ thật; id cũ → `706`.
+Giả lập bằng `page.route` (MinIO đầy): chip đếm (1 Excel · 1 tài liệu · 3 bỏ qua · 1 quá cỡ, đổi loại đếm lại); 251 file → lô 200 + 51,
+lô 2 mất mạng → banner, thử lại gửi đúng 51 file; F5 lúc đang kiểm; Huỷ gặp `705`; dải kết luận, báo cáo sheet (89 tô cam), thẻ file
+ngoài gói bỏ Excel, lọc Lỗi, mở gói 25 file sang trang 2; dialog (mã phông "P 01", chỉ nhập mã cơ quan → lỗi tại ô, `712` dưới form,
+body gửi đúng); dựng xong mở tab gói, Tải ZIP mở tab mới, mở lại tab gọi lại `packages`; F5 sau khi dựng; mọi gói lỗi → khoá Đóng gói;
+Kiểm lại.
+
+Luồng thật 14/14 (BE trỏ `S3__S3_URL` vào một S3 giả chạy máy, vì MinIO dev đầy ổ, `PutObject` trả `209`): Excel điền từ gói mẫu
+H49.64.33.2001.160 + 3 PDF + 1 PDF lạc → job kiểm thật ra Có lỗi đúng 1 file ngoài gói, 2 sheet đủ trường, file có Chữ ký số / PDF/A 2B /
+số trang; dựng ZIP thật, tải qua link ký sẵn, giải nén có `METS.xml` + `representations/rep1/data`; Đóng gói lại → link mới, ZIP cũ bị xoá;
+F5 sau dựng; phiên DIP thiếu `YC2025001.pdf` → gói lỗi đúng lý do, khoá Đóng gói.
+
+Lưu ý: chưa chạy với MinIO thật của nhóm (link ký sẵn, giới hạn dung lượng thật).
+
+> **Tiếp:** hết bộ tài liệu — quay lại [README.md](README.md).

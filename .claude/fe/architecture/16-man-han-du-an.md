@@ -1,6 +1,6 @@
 # Màn Hạn dự án (Construction)
 
-> **Phần 16/16** · trước: [15-man-bao-cao-tien-do.md](15-man-bao-cao-tien-do.md) · mục lục: [README.md](README.md)
+> **Phần 16/17** · trước: [15-man-bao-cao-tien-do.md](15-man-bao-cao-tien-do.md) · mục lục: [README.md](README.md)
 
 Task 73 (2026-11-28): `/admin/construction/project-deadline` (`features/construction/project-deadline/`). Job hạn dự án chạy 07:00 mỗi ngày, tự
 chuyển Hết hạn và gửi mail cho SuperAdmin / Admin ([BE 15](../../be/nghiep-vu/15-han-du-an.md)); màn này cho xem job chạy lần cuối lúc nào, dự án nào
@@ -79,4 +79,4 @@ Ngày 2026-11-28, Chrome thật + API thật trên DB dev, dự án tạm ZZTEST
   - Thẻ job (giả lập response `status` bằng CDP, vì không ép được job thật lỗi trên DB chung): "Đang thử lại (lần 2)" màu cam, lý do 201 ký tự; lý do `null` chỉ có tag; `Failed` giữ "Lỗi"; `Scheduled` không `retryCount` vẫn "Chưa chạy".
   - Kiểm hạn ngay (giả lập `run` + `status`, job thật không chạy): toast "sẽ tự thử lại (lần 1)".
 
-> **Tiếp:** hết bộ tài liệu — quay lại [README.md](README.md).
+> **Tiếp:** [17-man-kiem-tra-dong-goi.md](17-man-kiem-tra-dong-goi.md) — màn Kiểm tra & đóng gói TT05.

@@ -55,7 +55,7 @@ export class RoleService {
 | `core` | **Nhật ký**, job nền | `api/v1/core/audit-log`, `.../background-job` |
 | `construction` | **Loại / trường văn bản**, **dự án**, cấu hình dự án, **danh sách văn bản**, giao QA | `api/v1/construction/...` |
 | `digital-signature` | Mẫu chữ ký, lô ký, plugin | `api/v1/digital-signature/...` |
-| `packaging` | **Cấu hình đóng gói TT05** | `api/v1/packaging/...` |
+| `packaging` | **Cấu hình đóng gói TT05**, **Kiểm tra & đóng gói** ([17](17-man-kiem-tra-dong-goi.md)) | `api/v1/packaging/...` |
 | `operation` | Nhóm nhân viên, thành viên dự án | `api/v1/operation/...` |
 | `ai` | Nhà cung cấp AI, **Prompt OCR** (tab trong chi tiết Metadata) | `api/v1/ai/...` (`ai/prompt-template`) |
 
