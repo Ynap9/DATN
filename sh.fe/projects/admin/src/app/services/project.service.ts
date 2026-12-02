@@ -1,6 +1,6 @@
 import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import { ICreateProject, IExpireAcceptance, IFindPagingProject, IReopenAcceptance, ITransitionAcceptance, IUpdateProject, IViewProject, IViewProjectAcceptance, IViewProjectPair } from "@/models/project.model";
+import { ICreateProject, IExpireAcceptance, IFindPagingProject, IProjectDropdown, IReopenAcceptance, ITransitionAcceptance, IUpdateProject, IViewProject, IViewProjectAcceptance, IViewProjectPair } from "@/models/project.model";
 import {
     IDeadlineCheckStatus,
     IFindProjectDeadline,
@@ -22,6 +22,11 @@ export class ProjectService {
     findPaging(query: IFindPagingProject) {
         const params = Object.fromEntries(Object.entries(query).filter(([, value]) => value !== undefined && value !== null && value !== ''));
         return this.http.get<IBaseResponsePaging<IViewProjectPair>>(`${this.api}/paging`, { params });
+    }
+
+    // Dự án người dùng được xem (Admin: mọi dự án)
+    findDropdown() {
+        return this.http.get<IBaseResponseWithData<IProjectDropdown[]>>(`${this.api}/dropdown`);
     }
 
     findById(id: number) {

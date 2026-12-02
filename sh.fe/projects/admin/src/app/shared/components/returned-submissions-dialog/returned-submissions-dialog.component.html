@@ -1,0 +1,49 @@
+<div class="flex flex-col gap-4">
+    @if (pairText) {
+        <span class="text-[13px] text-muted-color">{{ pairText }}</span>
+    }
+
+    @if (loading) {
+        <div class="flex justify-center py-8"><i class="pi pi-spin pi-spinner text-2xl text-muted-color"></i></div>
+    } @else if (!submissions.length) {
+        <div class="py-8 text-center text-muted-color">Không còn văn bản nào trong thông báo này</div>
+    } @else {
+        <table class="w-full border-collapse text-[13px]">
+            <thead class="text-xs text-muted-color">
+                <tr class="border-b border-[var(--app-line)]">
+                    <th class="px-2 py-2 text-left font-semibold">Văn bản</th>
+                    <th class="px-2 py-2 text-left font-semibold">Hộp / hồ sơ</th>
+                    <th class="px-2 py-2 text-left font-semibold">Lý do</th>
+                    <th class="px-2 py-2 text-left font-semibold">Trường sai</th>
+                    <th class="px-2 py-2 text-left font-semibold">Lúc</th>
+                    <th class="px-2 py-2"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (submission of submissions; track submission.submissionId) {
+                    <tr class="border-b border-[var(--app-line)] last:border-b-0">
+                        <td class="px-2 py-2 font-medium">{{ submission.fileName }}</td>
+                        <td class="px-2 py-2">{{ locationOf(submission) }}</td>
+                        <td class="px-2 py-2">{{ submission.reason || '—' }}</td>
+                        <td class="px-2 py-2">
+                            <div class="flex flex-wrap gap-1">
+                                @for (fieldName of submission.fieldNames; track fieldName) {
+                                    <p-tag [value]="fieldName" severity="danger" [rounded]="true" />
+                                }
+                            </div>
+                        </td>
+                        <td class="px-2 py-2 whitespace-nowrap">{{ submission.returnedDate | date: 'HH:mm dd/MM' }}</td>
+                        <td class="px-2 py-2 text-right">
+                            <p-button label="Mở" size="small" [text]="true" (onClick)="openSubmission(submission)" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <div class="flex justify-end gap-2">
+        <p-button label="Đóng" severity="secondary" [outlined]="true" (onClick)="close()" />
+        <p-button label="Mở danh sách Trả lại" (onClick)="openReturnedList()" />
+    </div>
+</div>

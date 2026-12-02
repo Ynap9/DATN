@@ -132,3 +132,8 @@ export interface IReopenAcceptance {
 export interface IExpireAcceptance {
     reason: string;
 }
+
+export interface IProjectDropdown {
+    id: number;
+    name: string;
+}

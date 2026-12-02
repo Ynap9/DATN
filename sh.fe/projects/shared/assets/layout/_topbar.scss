@@ -115,6 +115,51 @@
         }
     }
 
+    .app-topbar-bell {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        flex: none;
+        border: 1px solid var(--app-line);
+        background: var(--app-surface);
+        border-radius: 9px;
+        color: var(--app-muted);
+        cursor: pointer;
+
+        &:hover,
+        &.is-open {
+            border-color: var(--app-accent);
+            color: var(--app-accent);
+        }
+
+        &:focus-visible {
+            @include focused();
+        }
+
+        i {
+            font-size: 17px;
+        }
+
+        .app-topbar-bell-count {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            display: grid;
+            place-items: center;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border: 2px solid var(--app-bg);
+            border-radius: 9px;
+            background: var(--app-red);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 600;
+        }
+    }
+
     .app-topbar-live {
         display: flex;
         align-items: center;
@@ -130,6 +175,11 @@
             border-radius: 50%;
             background: var(--app-accent);
             box-shadow: 0 0 0 3px var(--app-accent-soft);
+        }
+
+        &.is-offline .app-topbar-dot {
+            background: var(--app-amber);
+            box-shadow: 0 0 0 3px var(--app-amber-soft);
         }
     }
 
@@ -210,6 +260,74 @@
                 &:hover {
                     background-color: var(--app-bg);
                 }
+            }
+        }
+    }
+}
+
+// Popover chuông gắn vào body nên khai ngoài .layout-topbar
+.app-notification-pop {
+    width: 400px;
+    max-width: calc(100vw - 32px);
+    overflow: hidden;
+
+    .p-popover-content {
+        padding: 0;
+    }
+
+    .app-notification-tab {
+        padding: 0 0 8px;
+        margin-bottom: -1px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: transparent;
+        color: var(--app-muted);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+
+        &.is-active {
+            border-bottom-color: var(--app-ink);
+            color: var(--app-ink);
+        }
+    }
+
+    .app-notification-item {
+        position: relative;
+        display: flex;
+        gap: 12px;
+        width: 100%;
+        padding: 12px 32px 12px 16px;
+        border: 0;
+        border-bottom: 1px solid var(--app-line);
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+
+        &:hover {
+            background: var(--app-bg);
+        }
+
+        b {
+            font-weight: 500;
+            color: var(--app-muted);
+        }
+
+        &.is-unread {
+            b {
+                font-weight: 600;
+                color: var(--app-ink);
+            }
+
+            &::after {
+                content: '';
+                position: absolute;
+                top: 34px;
+                right: 14px;
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: var(--app-accent);
             }
         }
     }

@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject } from '@angular/core';
 import { LayoutService } from '../service/layout.service';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
@@ -7,6 +7,8 @@ import { ToastModule } from 'primeng/toast';
 import { ShBreadcrumbComponent } from '@sh/ui';
 import { AppTopbar } from '../app-topbar/app-topbar';
 import { AppSidebar } from '../app-sidebar/app-sidebar';
+import { NotificationStore } from '@/core/notification/notification.store';
+import { RealtimeService } from '@/core/realtime/realtime.service';
 
 @Component({
     selector: 'app-layout',
@@ -16,8 +18,18 @@ import { AppSidebar } from '../app-sidebar/app-sidebar';
 })
 export class AppLayout {
     layoutService = inject(LayoutService);
+    private readonly _realtimeService = inject(RealtimeService);
+    private readonly _notificationStore = inject(NotificationStore);
 
     constructor() {
+        // Khung này chỉ có sau khi đăng nhập: vào thì mở kết nối realtime + nạp thông báo, rời (đăng xuất / hết phiên) thì đóng
+        this._realtimeService.start();
+        this._notificationStore.start();
+        inject(DestroyRef).onDestroy(() => {
+            this._notificationStore.stop();
+            this._realtimeService.stop();
+        });
+
         effect(() => {
             const state = this.layoutService.layoutState();
             if (state.mobileMenuActive) {

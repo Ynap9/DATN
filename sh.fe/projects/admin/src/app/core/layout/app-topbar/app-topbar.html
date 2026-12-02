@@ -9,7 +9,8 @@
     </div>
 
 
-    <div class="app-topbar-live">
-        <span class="app-topbar-dot"></span> Trực tuyến
+    <app-notification-bell />
+    <div class="app-topbar-live" [class.is-offline]="!isOnline()">
+        <span class="app-topbar-dot"></span> {{ isOnline() ? 'Trực tuyến' : 'Đang kết nối lại' }}
     </div>
 </div>

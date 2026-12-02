@@ -11,7 +11,8 @@
 | `app.ts`, `app.config.ts`, `app.routes.ts` | Component gốc (chỉ `router-outlet`), provider toàn app, route gốc |
 | `core/http/` | Interceptor dạng hàm, `HttpContextToken`, `DownloadService` — xem [04-http-auth.md](04-http-auth.md) |
 | `core/error/` | `GlobalErrorHandler` |
-| `core/layout/` | `app-layout`, `app-topbar`, `app-sidebar`, `app-menu`, `app-menuitem`, `app-footer`, `layout.service.ts`, `layout.models.ts` |
+| `core/layout/` | `app-layout`, `app-topbar`, `app-notification-bell`, `app-sidebar`, `app-menu`, `app-menuitem`, `app-footer`, `layout.service.ts`, `layout.models.ts` |
+| `core/realtime/`, `core/notification/` | Kết nối SignalR, `NotificationStore`, `NotificationActionService` — xem [18-realtime-thong-bao.md](18-realtime-thong-bao.md) |
 | `shared/base/` | `BaseComponent` — lớp nền cho component trang |
 | `features/home/` | Trang chủ `/admin` |
 | `features/<module>/` | `auth`, `core`, `construction`, `digital-signature`, `packaging`, `operation`, `ai` — mỗi module một `<module>.routes.ts` |

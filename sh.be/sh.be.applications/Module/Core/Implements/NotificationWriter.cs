@@ -114,6 +114,7 @@ namespace sh.be.applications.Module.Core.Implements
                     Body = notification.Body,
                     ProjectId = notification.ProjectId,
                     DocumentTypeId = notification.DocumentTypeId,
+                    BackgroundTaskId = notification.BackgroundTaskId,
                     CreatedDate = notification.CreatedDate,
                     UnreadCount = await _userNotificationRepository.CountUnreadAsync(notification.UserId),
                 });

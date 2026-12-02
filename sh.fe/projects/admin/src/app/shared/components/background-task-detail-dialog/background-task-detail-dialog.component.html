@@ -1,0 +1,36 @@
+<div class="flex flex-col gap-4">
+    @if (loading) {
+        <div class="flex justify-center py-8"><i class="pi pi-spin pi-spinner text-2xl text-muted-color"></i></div>
+    } @else if (task) {
+        <span class="text-[13px] text-muted-color">{{ kindLabel }}</span>
+        <div class="grid grid-cols-[110px_1fr] gap-x-4 gap-y-2 text-[13px]">
+            <span class="text-muted-color">Dự án</span>
+            <span>{{ pairText }}</span>
+            <span class="text-muted-color">Người chạy</span>
+            <span>{{ task.createdByFullName || '—' }}</span>
+            <span class="text-muted-color">Kết quả</span>
+            <span class="flex items-center gap-2">
+                <p-tag [value]="status?.label ?? '—'" [severity]="status?.severity" [rounded]="true" />
+                thử lại {{ task.attempt }} / {{ task.maxAttempts }} lần
+            </span>
+            <span class="text-muted-color">Thời gian</span>
+            <span>
+                {{ task.startedDate ?? task.createdDate | date: 'HH:mm:ss dd/MM/yyyy' }}
+                @if (task.finishedDate) {
+                    – {{ task.finishedDate | date: 'HH:mm:ss' }}
+                }
+            </span>
+            <span class="text-muted-color">Mã job</span>
+            <span>{{ task.hangfireJobId || '—' }}</span>
+        </div>
+        @if (task.errorDetail) {
+            <pre class="m-0 max-h-64 overflow-auto rounded-lg bg-[var(--app-bg)] p-3 text-xs whitespace-pre-wrap">{{
+                task.errorDetail
+            }}</pre>
+        }
+    }
+
+    <div class="flex justify-end">
+        <p-button label="Đóng" severity="secondary" [outlined]="true" (onClick)="close()" />
+    </div>
+</div>

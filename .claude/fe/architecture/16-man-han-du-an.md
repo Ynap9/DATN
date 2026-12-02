@@ -1,6 +1,6 @@
 # Màn Hạn dự án (Construction)
 
-> **Phần 16/17** · trước: [15-man-bao-cao-tien-do.md](15-man-bao-cao-tien-do.md) · mục lục: [README.md](README.md)
+> **Phần 16/18** · trước: [15-man-bao-cao-tien-do.md](15-man-bao-cao-tien-do.md) · mục lục: [README.md](README.md)
 
 Task 73 (2026-11-28): `/admin/construction/project-deadline` (`features/construction/project-deadline/`). Job hạn dự án chạy 07:00 mỗi ngày, tự
 chuyển Hết hạn và gửi mail cho SuperAdmin / Admin ([BE 15](../../be/nghiep-vu/15-han-du-an.md)); màn này cho xem job chạy lần cuối lúc nào, dự án nào

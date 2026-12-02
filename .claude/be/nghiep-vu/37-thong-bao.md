@@ -29,7 +29,8 @@ Nghiệp vụ gọi **sau khi đã lưu**, với `NotifyRequestDto`: `Type`, c�
   án) ∪ mọi Admin / SuperAdmin khi `IncludeAdmins`; bỏ trùng, nên người vừa là người tạo vừa là Admin chỉ có một dòng.
 - `NotificationService` mở **DI scope riêng** rồi giao `NotificationWriter` ghi: DbContext / transaction riêng, lỗi ghi không để lại thay đổi dở
   trên DbContext của nghiệp vụ. Mọi lỗi **chỉ ghi log**, không ném ra — nghiệp vụ vẫn thành công.
-- Lưu xong đẩy SignalR `NotificationCreated` `{ id, type, title, body, projectId, documentTypeId, createdDate, unreadCount }` tới từng người nhận.
+- Lưu xong đẩy SignalR `NotificationCreated` `{ id, type, title, body, projectId, documentTypeId, backgroundTaskId, createdDate, unreadCount }`
+  tới từng người nhận; `backgroundTaskId` như cột cùng tên (chỉ dòng của Admin), để FE hiện link chi tiết ngay không cần gọi lại REST.
 
 ## Câu theo vai trò — `NotificationTextBuilder`
 
@@ -67,7 +68,7 @@ không tồn tại → `214` "Thông báo không tồn tại".
 
 | Endpoint (`api/v1/core/notification/...`) | Việc |
 |---|---|
-| `GET my/paging` | Lọc `isRead`, `type`, `projectId`, `fromDate` / `toDate` (trọn ngày cuối); mới nhất trước; kèm `projectName`, `documentTypeName`, `backgroundTaskId`, `groupCount` |
+| `GET my/paging` | Lọc `isRead`, `type`, `types` (nhiều Type một lần, FE lọc theo nhóm; gửi cùng `type` thì thoả cả hai), `projectId`, `fromDate` / `toDate` (trọn ngày cuối); mới nhất trước; kèm `projectName`, `documentTypeName`, `backgroundTaskId`, `groupCount` |
 | `GET my/unread-count` | Số chưa đọc |
 | `POST {id:int}/read` | Đánh dấu đã đọc (đọc lại giữ `ReadDate` cũ); trả số chưa đọc còn lại |
 | `POST my/read-all` | Đọc hết một câu UPDATE; trả `0` |
