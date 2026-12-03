@@ -57,8 +57,8 @@ văn bản nào → `824`.
 - Chống lệch: `bulk` khoá cặp (`LockPairAsync`) rồi tính lại phương án; `previewToken` = SHA-256 (hex) của chuỗi
   `userId:id,id,...;` theo thứ tự người, id tăng dần. Khác mã gửi lên (kể cả thiếu mã) → `827` "Dữ liệu chia phiếu vừa thay đổi,
   bấm Xem trước lại", không ghi gì. Không lưu gì phía máy chủ.
-- Thông báo "được giao phiếu" (Task 94) nối ngay sau `transaction.CommitAsync()` trong `AssignmentService.AssignBulk`: `result.Persons`
-  có `userId`, `assignmentTicketId` / `qaTicketIds` của từng người. Task này không gọi `INotificationService`.
+- Sau `transaction.CommitAsync()` trong `AssignmentService.AssignBulk` phát `TICKET_ASSIGNED` ([37](37-thong-bao.md)) cho từng người được
+  chia, nhóm dòng giữ theo người nên mỗi người một tin với số văn bản của chính họ; người bấm không nhận.
 
 ## API — `api/v1/operation/project/{projectId}/document-type/{documentTypeId}/...`, quyền `Assignment.Manage`
 

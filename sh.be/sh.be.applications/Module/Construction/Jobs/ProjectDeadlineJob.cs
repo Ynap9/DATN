@@ -4,6 +4,8 @@ using sh.be.applications.Base;
 using sh.be.applications.Base.Interfaces.Api;
 using sh.be.applications.Base.Interfaces.External.Mail;
 using sh.be.applications.Module.Auth.Interfaces.Queries;
+using sh.be.applications.Module.Core.Dtos.Notification;
+using sh.be.applications.Module.Core.Interfaces.Services;
 using sh.be.domain.Base;
 using sh.be.domain.Module.Construction.Projects.Entities;
 using sh.be.domain.Module.Construction.Projects.Repositories;
@@ -23,10 +25,12 @@ namespace sh.be.applications.Module.Construction.Jobs
         private readonly ProjectConfigDomainService _projectConfigDomainService;
         private readonly IUserQuery _userQuery;
         private readonly IMailExternal _mailExternal;
+        private readonly IUserNotificationRepository _userNotificationRepository;
+        private readonly INotificationService _notificationService;
 
         public ProjectDeadlineJob(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<ProjectDeadlineJob> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IProjectRepository projectRepository, IProjectDeadlineNotificationRepository projectDeadlineNotificationRepository, ProjectConfigDomainService projectConfigDomainService,
-            IUserQuery userQuery, IMailExternal mailExternal
+            IUserQuery userQuery, IMailExternal mailExternal, IUserNotificationRepository userNotificationRepository, INotificationService notificationService
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider)
         {
             _projectRepository = projectRepository;
@@ -34,6 +38,8 @@ namespace sh.be.applications.Module.Construction.Jobs
             _projectConfigDomainService = projectConfigDomainService;
             _userQuery = userQuery;
             _mailExternal = mailExternal;
+            _userNotificationRepository = userNotificationRepository;
+            _notificationService = notificationService;
         }
 
         public async Task ExecuteAsync()
@@ -56,7 +62,7 @@ namespace sh.be.applications.Module.Construction.Jobs
                 }
 
                 var projects = await _projectRepository.GetWithEndedAtByStatusesAsync(ProjectConst.DEADLINE_STATUSES);
-                var expiredProjectCount = 0;
+                var expiredProjectIds = new HashSet<int>();
                 await using (var transaction = await _unitOfWork.BeginTransactionAsync())
                 {
                     try
@@ -76,7 +82,7 @@ namespace sh.be.applications.Module.Construction.Jobs
                                 oldData: new { Status = oldStatus },
                                 newData: new { project.Status },
                                 userId: BackgroundJobConst.SYSTEM_USER);
-                            expiredProjectCount++;
+                            expiredProjectIds.Add(project.Id);
                         }
                         await _unitOfWork.SaveChangesAsync();
                         await transaction.CommitAsync();
@@ -89,9 +95,31 @@ namespace sh.be.applications.Module.Construction.Jobs
                     }
                 }
 
+                // Thông báo trong ứng dụng không phụ thuộc công tắc / người nhận mail nên chạy trước nhánh mail; dự án đã có tin hôm nay
+                // thì bỏ qua để job chạy lại trong ngày không phát lần hai
+                var notifiedTodayProjectIds = (await _userNotificationRepository.GetNotifiedProjectIdsAsync(NotificationConst.TYPE_PROJECT_DEADLINE, today)).ToHashSet();
+                foreach (var project in projects.Where(project => !notifiedTodayProjectIds.Contains(project.Id)))
+                {
+                    var deadlineType = ProjectDomainService.ClassifyDeadlineMilestone(project, today, settings.WarningDays, expiredProjectIds.Contains(project.Id));
+                    if (deadlineType == null)
+                    {
+                        continue;
+                    }
+                    await _notificationService.NotifyAsync(new NotifyRequestDto
+                    {
+                        Type = NotificationConst.TYPE_PROJECT_DEADLINE,
+                        ProjectId = project.Id,
+                        MemberRoles = [RoleConstants.ROLE_LEADER],
+                        IncludeAdmins = true,
+                        DeadlineType = deadlineType,
+                        EndedAt = project.EndedAt,
+                        DaysLeft = ProjectDomainService.CalculateDeadlineDaysLeft(project.EndedAt!.Value, today),
+                    });
+                }
+
                 if (!settings.IsMailEnabled)
                 {
-                    _logger.LogInformation($"{nameof(ExecuteAsync)}, end, expiredProjectCount={expiredProjectCount}, mail tắt");
+                    _logger.LogInformation($"{nameof(ExecuteAsync)}, end, expiredProjectCount={expiredProjectIds.Count}, mail tắt");
                     return;
                 }
 
@@ -101,14 +129,14 @@ namespace sh.be.applications.Module.Construction.Jobs
                     .ToList();
                 if (notifiedProjects.Count == 0)
                 {
-                    _logger.LogInformation($"{nameof(ExecuteAsync)}, end, expiredProjectCount={expiredProjectCount}, không có dự án cần báo");
+                    _logger.LogInformation($"{nameof(ExecuteAsync)}, end, expiredProjectCount={expiredProjectIds.Count}, không có dự án cần báo");
                     return;
                 }
 
                 var recipients = await _userQuery.GetEmailsByRoleNamesAsync([RoleConstants.ROLE_SUPER_ADMIN, RoleConstants.ROLE_ADMIN]);
                 if (recipients.Count == 0)
                 {
-                    _logger.LogWarning($"{nameof(ExecuteAsync)}, end, expiredProjectCount={expiredProjectCount}, không có người nhận mail");
+                    _logger.LogWarning($"{nameof(ExecuteAsync)}, end, expiredProjectCount={expiredProjectIds.Count}, không có người nhận mail");
                     return;
                 }
 
@@ -145,7 +173,7 @@ namespace sh.be.applications.Module.Construction.Jobs
                 }
                 await _unitOfWork.SaveChangesAsync();
 
-                _logger.LogInformation($"{nameof(ExecuteAsync)}, end, expiredProjectCount={expiredProjectCount}, sentMailCount={sentMailCount}, failedMailCount={failedMailCount}");
+                _logger.LogInformation($"{nameof(ExecuteAsync)}, end, expiredProjectCount={expiredProjectIds.Count}, sentMailCount={sentMailCount}, failedMailCount={failedMailCount}");
             }
             finally
             {

@@ -15,7 +15,8 @@ namespace sh.be.applications.Module.Construction.Interfaces.Services
         Task AssignCheckedToQaAsync(Submission submission, string userId, DateTime now);
         // Văn bản cùng cặp đã về Chờ QA vì import đổi ô: vào đợt QA của QA phụ trách theo lô, không gọi EnsureCanCheckAsync vì người import không phải người giữ
         Task AssignReimportedToQaAsync(List<Submission> submissions, string userId, DateTime now);
-        Task ApplyQaResultToAssignmentAsync(Submission submission, int newStatusQa, string userId, DateTime now);
+        // Trả người nhập đang giữ văn bản lúc QA chấm (đọc trước khi lần trả thứ 3 đưa văn bản về pool), null khi không ai giữ
+        Task<string?> ApplyQaResultToAssignmentAsync(Submission submission, int newStatusQa, string userId, DateTime now);
         Task ReleaseDeletedSubmissionsAsync(List<Submission> submissions, string userId, DateTime now);
     }
 }

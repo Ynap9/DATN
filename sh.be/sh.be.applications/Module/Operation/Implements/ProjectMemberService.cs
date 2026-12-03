@@ -2,6 +2,8 @@ using AutoMapper;
 using Microsoft.Extensions.Logging;
 using sh.be.applications.Base;
 using sh.be.applications.Base.Interfaces.Api;
+using sh.be.applications.Module.Core.Dtos.Notification;
+using sh.be.applications.Module.Core.Interfaces.Services;
 using sh.be.applications.Module.Operation.Dtos.ProjectMember;
 using sh.be.applications.Module.Operation.Interfaces.Queries;
 using sh.be.applications.Module.Operation.Interfaces.Services;
@@ -31,10 +33,11 @@ namespace sh.be.applications.Module.Operation.Implements
         private readonly IProjectMemberQuery _projectMemberQuery;
         private readonly ProjectMemberDomainService _projectMemberDomainService;
         private readonly StaffGroupDomainService _staffGroupDomainService;
+        private readonly INotificationService _notificationService;
 
         public ProjectMemberService(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<ProjectMemberService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IProjectMemberRepository projectMemberRepository, IStaffGroupRepository staffGroupRepository, IUserRepository userRepository, IProjectMemberQuery projectMemberQuery,
-            ProjectMemberDomainService projectMemberDomainService, StaffGroupDomainService staffGroupDomainService
+            ProjectMemberDomainService projectMemberDomainService, StaffGroupDomainService staffGroupDomainService, INotificationService notificationService
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider)
         {
             _projectMemberRepository = projectMemberRepository;
@@ -43,6 +46,7 @@ namespace sh.be.applications.Module.Operation.Implements
             _projectMemberQuery = projectMemberQuery;
             _projectMemberDomainService = projectMemberDomainService;
             _staffGroupDomainService = staffGroupDomainService;
+            _notificationService = notificationService;
         }
 
         public async Task<BaseResponsePagingDto<ViewProjectMemberDto>> FindPaging(int projectId, FindPagingProjectMemberDto dto)
@@ -310,6 +314,7 @@ namespace sh.be.applications.Module.Operation.Implements
             };
         }
 
+        // Gỡ thành viên khỏi cặp: thu hồi văn bản đang giữ, bỏ quản lý của Leader bị gỡ, báo người bị gỡ
         public async Task<RemoveProjectMemberResultDto> Remove(int projectId, int memberId)
         {
             _logger.LogInformation($"{nameof(Remove)}, projectId={projectId}, memberId={memberId}");
@@ -343,6 +348,7 @@ namespace sh.be.applications.Module.Operation.Implements
                 await _unitOfWork.SaveChangesAsync();
 
                 await transaction.CommitAsync();
+                await NotifyMembershipChangedAsync(NotificationConst.TYPE_MEMBER_REMOVED, member.ProjectId, member.DocumentTypeId, [member.UserId]);
             }
             catch (Exception ex)
             {
@@ -371,6 +377,7 @@ namespace sh.be.applications.Module.Operation.Implements
             return member;
         }
 
+        // Lưu thành viên vừa thêm (người bị bỏ qua chỉ trả kèm lý do), báo từng người được thêm
         private async Task<AddProjectMemberResultDto> SaveAddedAsync(OperationAccess access, List<ProjectMember> addedMembers, List<SkippedMemberDto> skipped)
         {
             if (skipped.Count > 0)
@@ -393,6 +400,8 @@ namespace sh.be.applications.Module.Operation.Implements
                 await _unitOfWork.SaveChangesAsync();
 
                 await transaction.CommitAsync();
+                await NotifyMembershipChangedAsync(NotificationConst.TYPE_MEMBER_ADDED, access.Project.Id, access.DocumentType.Id,
+                    addedMembers.Select(member => member.UserId).ToList());
             }
             catch (Exception ex)
             {
@@ -407,6 +416,20 @@ namespace sh.be.applications.Module.Operation.Implements
                 Added = await _projectMemberQuery.FindByIds(addedMembers.Select(member => member.Id).ToList()),
                 Skipped = skipped,
             };
+        }
+
+        // Báo từng người vừa được thêm vào / gỡ khỏi cặp, trừ chính người bấm; câu thêm theo vai trò của họ trong cặp
+        private async Task NotifyMembershipChangedAsync(string type, int projectId, int documentTypeId, List<string> userIds)
+        {
+            await _notificationService.NotifyAsync(new NotifyRequestDto
+            {
+                Type = type,
+                ProjectId = projectId,
+                DocumentTypeId = documentTypeId,
+                UserIds = userIds,
+                ActorUserId = getCurrentUserId(),
+                ExcludeActor = true,
+            });
         }
     }
 }

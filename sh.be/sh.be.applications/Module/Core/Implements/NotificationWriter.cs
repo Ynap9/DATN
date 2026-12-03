@@ -52,6 +52,7 @@ namespace sh.be.applications.Module.Core.Implements
             var recipientUserIds = dto.UserIds
                 .Concat(members.Where(m => dto.MemberRoles.Contains(m.Role)).Select(m => m.UserId))
                 .Concat(dto.IncludeAdmins ? adminUserIds : [])
+                .Where(userId => !dto.ExcludeActor || userId != dto.ActorUserId)
                 .Distinct()
                 .ToList();
             if (recipientUserIds.Count == 0)
@@ -72,6 +73,9 @@ namespace sh.be.applications.Module.Core.Implements
                 ActorName = actor?.FullName,
                 ErrorMessage = dto.ErrorMessage,
                 ProjectCounts = dto.ProjectCounts,
+                DeadlineType = dto.DeadlineType,
+                EndedAt = dto.EndedAt,
+                DaysLeft = dto.DaysLeft,
             };
 
             var now = GetVietnamTime();
@@ -82,13 +86,20 @@ namespace sh.be.applications.Module.Core.Implements
                 var notification = isGrouped
                     ? await _userNotificationRepository.FindGroupableAsync(userId, dto.Type, dto.ProjectId, dto.DocumentTypeId, now.AddMinutes(-NotificationConst.GROUP_WINDOW_MINUTES))
                     : null;
-                var previousSubmissionIds = notification?.PayloadJson != null
-                    ? JsonSerializer.Deserialize<NotificationPayloadDto>(notification.PayloadJson)!.SubmissionIds
-                    : [];
-                var submissionIds = previousSubmissionIds.Concat(dto.SubmissionIds).Distinct().TakeLast(NotificationConst.PAYLOAD_MAX_SUBMISSIONS).ToList();
-                var payloadJson = submissionIds.Count > 0 ? JsonSerializer.Serialize(new NotificationPayloadDto { SubmissionIds = submissionIds }) : null;
+                var previousPayload = notification?.PayloadJson != null
+                    ? JsonSerializer.Deserialize<NotificationPayloadDto>(notification.PayloadJson)!
+                    : new NotificationPayloadDto();
+                // Chỉ cộng văn bản chưa có trong dòng đang gom; danh sách id bị cắt còn số đếm giữ số thật
+                var newSubmissionIds = dto.SubmissionIds.Except(previousPayload.SubmissionIds).ToList();
+                var payload = new NotificationPayloadDto
+                {
+                    SubmissionIds = previousPayload.SubmissionIds.Concat(newSubmissionIds).TakeLast(NotificationConst.PAYLOAD_MAX_SUBMISSIONS).ToList(),
+                    TotalCount = previousPayload.TotalCount + newSubmissionIds.Count,
+                };
+                var payloadJson = payload.TotalCount > 0 ? JsonSerializer.Serialize(payload) : null;
 
-                text.SubmissionCount = submissionIds.Count;
+                text.SubmissionCount = payload.TotalCount;
+                text.MemberRole = members.FirstOrDefault(m => m.UserId == userId)?.Role;
                 var (title, body) = NotificationTextBuilder.Build(dto.Type, managerUserIds.Contains(userId), text);
                 if (notification == null)
                 {

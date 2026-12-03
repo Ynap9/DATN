@@ -7,6 +7,8 @@ using sh.be.applications.Base.Interfaces.Api;
 using sh.be.applications.Module.Construction.Dtos.Project;
 using sh.be.applications.Module.Construction.Interfaces.Queries;
 using sh.be.applications.Module.Construction.Interfaces.Services;
+using sh.be.applications.Module.Core.Dtos.Notification;
+using sh.be.applications.Module.Core.Interfaces.Services;
 using sh.be.domain.Base;
 using sh.be.domain.Module.Auth.Repositories;
 using sh.be.domain.Module.Auth.Services;
@@ -18,6 +20,7 @@ using sh.be.domain.Module.Construction.Projects.Services;
 using sh.be.domain.Module.Core.Repositories;
 using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.Core;
+using sh.be.shared.Constants.Operation;
 using sh.be.shared.HttpRequest.BaseRequest;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
@@ -37,11 +40,12 @@ namespace sh.be.applications.Module.Construction.Implements
         private readonly IRoleRepository _roleRepository;
         private readonly IUserRepository _userRepository;
         private readonly IPdfExternal _pdfExternal;
+        private readonly INotificationService _notificationService;
 
         public ProjectService(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<ProjectService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IProjectRepository projectRepository, IDocumentFieldRepository documentFieldRepository, IProjectQuery projectQuery, ProjectDomainService projectDomainService,
             DocumentTypeDomainService documentTypeDomainService, IProjectConfigService projectConfigService, IGoogleSheetExternal googleSheetExternal,
-            IRoleRepository roleRepository, IUserRepository userRepository, IPdfExternal pdfExternal
+            IRoleRepository roleRepository, IUserRepository userRepository, IPdfExternal pdfExternal, INotificationService notificationService
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider)
         {
             _roleRepository = roleRepository;
@@ -54,6 +58,7 @@ namespace sh.be.applications.Module.Construction.Implements
             _documentTypeDomainService = documentTypeDomainService;
             _projectConfigService = projectConfigService;
             _googleSheetExternal = googleSheetExternal;
+            _notificationService = notificationService;
         }
 
         // Danh sách dự án theo phạm vi người gọi: Admin / SuperAdmin mọi dự án, còn lại dự án mình được phân
@@ -152,6 +157,7 @@ namespace sh.be.applications.Module.Construction.Implements
                     new { ProjectId = id, project.Status, IsForced = !blockers.IsReady, IsAutomatic = false, Reason = reason, Summary = summary.Total });
                 await _unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
+                await NotifyAcceptanceChangedAsync(NotificationConst.TYPE_ACCEPTANCE_STARTED, id, currentUserId);
             }
             catch (Exception ex)
             {
@@ -191,6 +197,7 @@ namespace sh.be.applications.Module.Construction.Implements
                     new { ProjectId = id, project.Status, IsForced = !blockers.IsReady, IsAutomatic = false, Reason = reason, Summary = summary.Total });
                 await _unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
+                await NotifyAcceptanceChangedAsync(NotificationConst.TYPE_ACCEPTANCE_DONE, id, currentUserId);
             }
             catch (Exception ex)
             {
@@ -202,6 +209,7 @@ namespace sh.be.applications.Module.Construction.Implements
             return await FindAcceptance(id);
         }
 
+        // Admin trả dự án đang nghiệm thu / đã xong về đang triển khai, bù trường còn thiếu vào cấu hình dự án
         public async Task<ViewProjectAcceptanceDto> ReopenAcceptance(int id, ReopenAcceptanceProjectDto dto)
         {
             _logger.LogInformation($"{nameof(ReopenAcceptance)}, id={id}, dto={JsonSerializer.Serialize(dto)}");
@@ -228,6 +236,7 @@ namespace sh.be.applications.Module.Construction.Implements
                     new { ProjectId = id, project.Status, IsForced = false, IsAutomatic = false, Reason = reason, Summary = summary.Total, AddedFieldCount = addedFieldCount });
                 await _unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
+                await NotifyAcceptanceChangedAsync(NotificationConst.TYPE_ACCEPTANCE_REOPENED, id, currentUserId);
             }
             catch (Exception ex)
             {
@@ -577,6 +586,20 @@ namespace sh.be.applications.Module.Construction.Implements
             {
                 _logger.LogWarning(ex, $"{nameof(DeleteCascade)}, id={id}, không đổi tên được Google Sheet {project.UrlGoogleSheetSync}");
             }
+        }
+
+        // Báo mọi thành viên dự án và Admin khi trạng thái nghiệm thu được đổi bằng tay, trừ chính người bấm
+        private async Task NotifyAcceptanceChangedAsync(string type, int projectId, string actorUserId)
+        {
+            await _notificationService.NotifyAsync(new NotifyRequestDto
+            {
+                Type = type,
+                ProjectId = projectId,
+                MemberRoles = [.. ProjectMemberConst.ROLES],
+                IncludeAdmins = true,
+                ActorUserId = actorUserId,
+                ExcludeActor = true,
+            });
         }
 
         private async Task AddDocumentTypesAsync(Project project, List<int> documentTypeIds, string? assignedBy, DateTime assignedDate)

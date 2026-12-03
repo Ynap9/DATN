@@ -45,6 +45,8 @@ LeaderUserId)` để service khỏi đọc lại tên dự án / loại văn b�
   khác `Data` / `QA` → `400`. Hai request thêm trùng người cùng lúc: unique chặn, `ProjectMemberRepository.AddRangeAsync` bắt SQL
   `2601` / `2627` → `400` "Có người vừa được thêm bởi thao tác khác, hãy tải lại", rollback.
 - Tất cả bị bỏ qua → `addedCount = 0`, **không** audit. Nhóm đổi / xoá sau đó không kéo theo dự án.
+- Sau commit `SaveAddedAsync` (chung cho thêm Leader, thêm Data / QA, thêm theo nhóm) phát `MEMBER_ADDED` ([37](37-thong-bao.md)) cho từng
+  người vừa thêm, câu theo vai trò, trừ người bấm; người bị bỏ qua không nhận. Sửa giá / bật tắt (API 13) không phát.
 
 ## Sửa (API 13)
 
@@ -57,7 +59,8 @@ LeaderUserId)` để service khỏi đọc lại tên dự án / loại văn b�
 
 ## Gỡ / thu hồi
 
-Gỡ (API 14) = xoá mềm + **tự thu hồi** văn bản chưa làm của người đó **trong cặp**, một transaction. Không còn chặn `807`.
+Gỡ (API 14) = xoá mềm + **tự thu hồi** văn bản chưa làm của người đó **trong cặp**, một transaction. Không còn chặn `807`. Sau commit
+phát `MEMBER_REMOVED` cho người bị gỡ (một câu chung, không nêu số văn bản thu hồi).
 
 | Vai trò | Phiếu bị xét | Thu hồi (về "chưa giao") | Giữ tên người cũ |
 |---|---|---|---|

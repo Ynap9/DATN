@@ -2,6 +2,8 @@ using AutoMapper;
 using Microsoft.Extensions.Logging;
 using sh.be.applications.Base;
 using sh.be.applications.Base.Interfaces.Api;
+using sh.be.applications.Module.Core.Dtos.Notification;
+using sh.be.applications.Module.Core.Interfaces.Services;
 using sh.be.applications.Module.Operation.Dtos.Assignment;
 using sh.be.applications.Module.Operation.Interfaces.Queries;
 using sh.be.applications.Module.Operation.Interfaces.Services;
@@ -30,16 +32,18 @@ namespace sh.be.applications.Module.Operation.Implements
         private readonly IAssignmentQuery _assignmentQuery;
         private readonly AssignmentDomainService _assignmentDomainService;
         private readonly ProjectMemberDomainService _projectMemberDomainService;
+        private readonly INotificationService _notificationService;
 
         public AssignmentService(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<AssignmentService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IAssignmentRepository assignmentRepository, IAssignmentQuery assignmentQuery, AssignmentDomainService assignmentDomainService,
-            ProjectMemberDomainService projectMemberDomainService
+            ProjectMemberDomainService projectMemberDomainService, INotificationService notificationService
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider)
         {
             _assignmentRepository = assignmentRepository;
             _assignmentQuery = assignmentQuery;
             _assignmentDomainService = assignmentDomainService;
             _projectMemberDomainService = projectMemberDomainService;
+            _notificationService = notificationService;
         }
 
         public async Task<BaseResponsePagingDto<AssignmentNodeDto>> FindTree(int projectId, int documentTypeId, FindAssignmentTreeDto dto)
@@ -110,6 +114,7 @@ namespace sh.be.applications.Module.Operation.Implements
             };
         }
 
+        // Giao một người văn bản theo hộp / hồ sơ: Data một phiếu nhập liệu mới, QA thêm phụ trách nút và văn bản đã kiểm vào đợt QA
         public async Task<ViewAssignmentTicketDto> Assign(int projectId, int documentTypeId, AssignmentRequestDto dto)
         {
             _logger.LogInformation($"{nameof(Assign)}, projectId={projectId}, documentTypeId={documentTypeId}, dto={JsonSerializer.Serialize(dto)}");
@@ -186,6 +191,7 @@ namespace sh.be.applications.Module.Operation.Implements
                 await _unitOfWork.SaveChangesAsync();
 
                 await transaction.CommitAsync();
+                await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_ASSIGNED, projectId, documentTypeId, plan.AssigneeUserId, plan.NewSubmissionIds);
             }
             catch (Exception ex)
             {
@@ -391,6 +397,11 @@ namespace sh.be.applications.Module.Operation.Implements
 
                 await transaction.CommitAsync();
                 result.UnassignedDocuments = plan.UnassignedDocuments;
+                foreach (var assigneeHolders in holders.GroupBy(holder => holder.UserId))
+                {
+                    await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_ASSIGNED, projectId, documentTypeId, assigneeHolders.Key,
+                        assigneeHolders.Select(holder => holder.SubmissionId).ToList());
+                }
             }
             catch (Exception ex)
             {
@@ -399,7 +410,6 @@ namespace sh.be.applications.Module.Operation.Implements
                 throw;
             }
 
-            // Sau commit, result.Persons là danh sách người vừa được giao kèm phiếu / đợt: điểm phát thông báo "được giao phiếu"
             result.AssignedDocuments = result.Persons.Sum(person => person.Documents);
             result.AssignmentTicketIds = result.Persons.Where(person => person.AssignmentTicketId != null).Select(person => person.AssignmentTicketId!.Value).ToList();
             result.QaTicketIds = result.Persons.SelectMany(person => person.QaTicketIds).Distinct().ToList();
@@ -489,6 +499,8 @@ namespace sh.be.applications.Module.Operation.Implements
                 await _unitOfWork.SaveChangesAsync();
 
                 await transaction.CommitAsync();
+                await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_REVOKED, projectId, documentTypeId, plan.HolderUserId,
+                    revokedTickets.SelectMany(revokedTicket => revokedTicket.SubmissionIds).ToList());
             }
             catch (Exception ex)
             {
@@ -564,6 +576,10 @@ namespace sh.be.applications.Module.Operation.Implements
                 await _unitOfWork.SaveChangesAsync();
 
                 await transaction.CommitAsync();
+                // Người nhận được báo văn bản chuyển tới, người bị chuyển đi được báo văn bản bị rút
+                var transferredSubmissionIds = plan.Rows.Select(row => row.SubmissionId).ToList();
+                await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_TRANSFERRED, projectId, documentTypeId, dto.ToUserId, transferredSubmissionIds);
+                await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_REVOKED, projectId, documentTypeId, dto.FromUserId, transferredSubmissionIds);
             }
             catch (Exception ex)
             {
@@ -607,6 +623,12 @@ namespace sh.be.applications.Module.Operation.Implements
                 await _unitOfWork.SaveChangesAsync();
 
                 await transaction.CommitAsync();
+                // Chỉ lấy lại nút mà không rút văn bản nào thì không báo
+                if (result.AffectedDocuments > 0)
+                {
+                    await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_REVOKED, projectId, documentTypeId, ownership.AssigneeUserId,
+                        plan.UnfinishedRows.Select(row => row.SubmissionId).ToList());
+                }
             }
             catch (Exception ex)
             {
@@ -696,6 +718,13 @@ namespace sh.be.applications.Module.Operation.Implements
                 await _unitOfWork.SaveChangesAsync();
 
                 await transaction.CommitAsync();
+                // Chỉ chuyển nút mà không có văn bản chưa đạt thì không báo; QA nhận được báo văn bản chuyển tới, QA cũ được báo văn bản bị rút
+                if (result.AffectedDocuments > 0)
+                {
+                    var transferredSubmissionIds = plan.UnfinishedRows.Select(row => row.SubmissionId).ToList();
+                    await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_TRANSFERRED, projectId, documentTypeId, dto.ToUserId, transferredSubmissionIds);
+                    await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_REVOKED, projectId, documentTypeId, sourceOwnership.AssigneeUserId, transferredSubmissionIds);
+                }
             }
             catch (Exception ex)
             {
@@ -720,6 +749,21 @@ namespace sh.be.applications.Module.Operation.Implements
                 AssignmentDomainService.EnsureAssignableRole(dto.Kind);
             }
             return await _assignmentQuery.FindMyAssignments(getCurrentUserId(), dto);
+        }
+
+        // Báo một người văn bản của họ ở cặp vừa được giao / rút / chuyển, trừ chính người bấm; câu theo vai trò của họ trong cặp
+        private async Task NotifyTicketChangedAsync(string type, int projectId, int documentTypeId, string userId, List<int> submissionIds)
+        {
+            await _notificationService.NotifyAsync(new NotifyRequestDto
+            {
+                Type = type,
+                ProjectId = projectId,
+                DocumentTypeId = documentTypeId,
+                UserIds = [userId],
+                ActorUserId = getCurrentUserId(),
+                ExcludeActor = true,
+                SubmissionIds = submissionIds,
+            });
         }
     }
 }

@@ -13,7 +13,13 @@ namespace sh.be.applications.Module.Core.Dtos.Notification
         // Thêm mọi Admin / SuperAdmin vào người nhận
         public bool IncludeAdmins { get; set; }
         public string? ActorUserId { get; set; }
+        // Bỏ ActorUserId khỏi người nhận: người bấm không nhận tin về thao tác của chính mình
+        public bool ExcludeActor { get; set; }
         public string? ErrorMessage { get; set; }
+        // Loại báo hạn ở ProjectDeadlineConst
+        public int? DeadlineType { get; set; }
+        public DateTime? EndedAt { get; set; }
+        public int? DaysLeft { get; set; }
         public List<int> SubmissionIds { get; set; } = [];
         public List<NotificationProjectCountDto> ProjectCounts { get; set; } = [];
     }

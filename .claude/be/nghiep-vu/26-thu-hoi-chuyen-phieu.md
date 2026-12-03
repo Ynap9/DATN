@@ -62,6 +62,18 @@ Lưu ý: DB bật `READ_COMMITTED_SNAPSHOT`: `ExecuteDelete` + `Any` đọc thư
 đang ghi dở và xoá nhầm, để lại văn bản `CHECKED` không người giữ (test đua 2026-11-13 bắt được). Đừng bỏ `UPDLOCK`, đừng chuyển
 điều kiện ra C# đọc trước rồi xoá sau.
 
+## Thông báo
+
+Sau commit, mỗi tin gửi đúng một người, trừ người bấm ([37](37-thong-bao.md)); số văn bản là văn bản đổi thật (nhập liệu: số xoá ≠ kế hoạch đã `812`).
+
+| API | Phát |
+|---|---|
+| Thu hồi nhập liệu | `TICKET_REVOKED` cho người giữ, đếm văn bản của các phiếu có dòng bị xoá |
+| Chuyển nhập liệu | `TICKET_TRANSFERRED` cho người nhận, `TICKET_REVOKED` cho người bị chuyển đi, cùng danh sách |
+| Thu hồi / chuyển phụ trách QA | Như hai dòng trên với văn bản chưa đạt bị lấy; **0 văn bản** (chỉ lấy nút) thì không phát |
+
+Lưu ý: chuyển QA gộp vào phụ trách có sẵn của Q2, nên thu hồi cả phiếu đó sau này rút luôn văn bản vừa chuyển sang; muốn rút riêng thì gửi `items`.
+
 ## Danh sách phiếu — `GET assignment/ticket/paging`
 
 Lọc `role` (`Data` / `QA`, sai → `400`), `assigneeUserId`, `status`; `pageSize` 1–200. `EnsureCanManageAsync(..., false)`: dự án đã

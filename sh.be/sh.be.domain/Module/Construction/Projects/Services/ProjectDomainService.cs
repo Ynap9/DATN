@@ -133,6 +133,30 @@ namespace sh.be.domain.Module.Construction.Projects.Services
             return daysLeft <= warningDays ? ProjectDeadlineConst.NOTIFICATION_WARNING : null;
         }
 
+        // Mốc thông báo hạn trong ứng dụng: còn đúng số ngày báo trước, vừa chuyển hết hạn, hoặc ngày đầu quá hạn khi đang nghiệm thu
+        public static int? ClassifyDeadlineMilestone(Project project, DateTime today, int warningDays, bool isJustExpired)
+        {
+            if (isJustExpired)
+            {
+                return ProjectDeadlineConst.NOTIFICATION_EXPIRED;
+            }
+            if (!project.EndedAt.HasValue)
+            {
+                return null;
+            }
+
+            var daysLeft = CalculateDeadlineDaysLeft(project.EndedAt.Value, today);
+            if (project.Status == ProjectConst.ACCEPTING && daysLeft == ProjectDeadlineConst.ACCEPTING_OVERDUE_MILESTONE_DAYS_LEFT)
+            {
+                return ProjectDeadlineConst.NOTIFICATION_ACCEPTING_OVERDUE;
+            }
+            if ((project.Status == ProjectConst.DOING || project.Status == ProjectConst.ACCEPTING) && daysLeft == warningDays)
+            {
+                return ProjectDeadlineConst.NOTIFICATION_WARNING;
+            }
+            return null;
+        }
+
         public static ProjectDeadlineSettings ResolveDeadlineSettings(Dictionary<string, string> configValues)
         {
             var defaultedConfigNames = new List<string>();

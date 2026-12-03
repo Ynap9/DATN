@@ -1,6 +1,7 @@
 using sh.be.applications.Base.Interfaces.External.SignalR;
 using sh.be.applications.Module.Construction.Dtos.Submission;
 using sh.be.applications.Module.Construction.Interfaces.Services;
+using sh.be.applications.Module.Core.Dtos.Notification;
 using sh.be.applications.Module.Core.Interfaces.Services;
 using sh.be.domain.Module.Auth.Repositories;
 using sh.be.domain.Module.Construction.Projects.Repositories;
@@ -10,6 +11,7 @@ using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.BackgroundJob;
 using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.Core;
+using sh.be.shared.Constants.Operation;
 using sh.be.shared.Constants.SignalR;
 using System.Text.Json;
 
@@ -23,15 +25,17 @@ namespace sh.be.applications.Module.Construction.Jobs
         private readonly IProjectRepository _projectRepository;
         private readonly IRoleRepository _roleRepository;
         private readonly ISignalRExternal _signalRExternal;
+        private readonly INotificationService _notificationService;
 
         public SubmissionImportBackgroundTaskHandler(ISubmissionService submissionService, IProjectMemberRepository projectMemberRepository, IProjectRepository projectRepository,
-            IRoleRepository roleRepository, ISignalRExternal signalRExternal)
+            IRoleRepository roleRepository, ISignalRExternal signalRExternal, INotificationService notificationService)
         {
             _submissionService = submissionService;
             _projectMemberRepository = projectMemberRepository;
             _projectRepository = projectRepository;
             _roleRepository = roleRepository;
             _signalRExternal = signalRExternal;
+            _notificationService = notificationService;
         }
 
         public string Queue => BackgroundJobConst.QUEUE_IMPORT;
@@ -67,7 +71,7 @@ namespace sh.be.applications.Module.Construction.Jobs
             return null;
         }
 
-        // Đẩy PairImportChanged tới thành viên đang hoạt động của cặp, Leader dự án và Admin (SignalR bỏ qua người không online); không kèm lỗi
+        // Đẩy PairImportChanged tới thành viên cặp, Leader dự án và Admin (không kèm lỗi); lần chạy đầu còn phát thông báo import đang chạy
         public async Task OnRunningChangedAsync(BackgroundTask backgroundTask, bool isRunning)
         {
             var projectId = backgroundTask.ProjectId!.Value;
@@ -87,6 +91,21 @@ namespace sh.be.applications.Module.Construction.Jobs
             foreach (var userId in recipientUserIds)
             {
                 await _signalRExternal.SendToUserAsync(userId, SignalRConst.EVENT_PAIR_IMPORT_CHANGED, payload);
+            }
+
+            // Lần thử lại không báo lại; người chạy import không nhận tin về thao tác của chính mình
+            if (isRunning && backgroundTask.Attempt == 0)
+            {
+                await _notificationService.NotifyAsync(new NotifyRequestDto
+                {
+                    Type = NotificationConst.TYPE_IMPORT_STARTED,
+                    ProjectId = projectId,
+                    DocumentTypeId = documentTypeId,
+                    MemberRoles = [.. ProjectMemberConst.ROLES],
+                    IncludeAdmins = true,
+                    ActorUserId = backgroundTask.CreatedByUserId,
+                    ExcludeActor = true,
+                });
             }
         }
     }

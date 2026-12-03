@@ -8,6 +8,7 @@ using sh.be.applications.Base.Interfaces.Api;
 using sh.be.applications.Module.Construction.Dtos.Submission;
 using sh.be.applications.Module.Construction.Interfaces.Queries;
 using sh.be.applications.Module.Construction.Interfaces.Services;
+using sh.be.applications.Module.Core.Dtos.Notification;
 using sh.be.applications.Module.Core.Interfaces.Services;
 using sh.be.domain.Base;
 using sh.be.domain.Base.Models;
@@ -25,6 +26,7 @@ using sh.be.domain.Module.Core.Repositories;
 using sh.be.shared.Constants.BackgroundJob;
 using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.Core;
+using sh.be.shared.Constants.Operation;
 using sh.be.shared.HttpRequest.BaseRequest;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
@@ -52,6 +54,7 @@ namespace sh.be.applications.Module.Construction.Implements
         private readonly IGoogleSheetExternal _googleSheetExternal;
         private readonly IBackgroundTaskService _backgroundTaskService;
         private readonly IBackgroundTaskRepository _backgroundTaskRepository;
+        private readonly INotificationService _notificationService;
 
         public SubmissionService(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<SubmissionService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             ISubmissionQuery submissionQuery, IProjectQuery projectQuery, ISubmissionRepository submissionRepository, IRoleRepository roleRepository, IUserRepository userRepository,
@@ -59,7 +62,7 @@ namespace sh.be.applications.Module.Construction.Implements
             IDataReaderExternal dataReaderExternal, IExcelReaderExternal excelReaderExternal, IExcelExternal excelExternal,
             IFileStorageExternal fileStorageExternal, ISubmissionAssignmentService submissionAssignmentService, IProjectConfigService projectConfigService,
             IGoogleSheetExternal googleSheetExternal, DocumentFieldDomainService documentFieldDomainService, IBackgroundTaskService backgroundTaskService,
-            IBackgroundTaskRepository backgroundTaskRepository
+            IBackgroundTaskRepository backgroundTaskRepository, INotificationService notificationService
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider, roleRepository, projectDomainService)
         {
             _submissionQuery = submissionQuery;
@@ -80,6 +83,7 @@ namespace sh.be.applications.Module.Construction.Implements
             _googleSheetExternal = googleSheetExternal;
             _backgroundTaskService = backgroundTaskService;
             _backgroundTaskRepository = backgroundTaskRepository;
+            _notificationService = notificationService;
         }
 
         // Import đang chạy trong tác vụ nền: id tác vụ để chốt Thành công trước Commit, và nơi báo tiến độ
@@ -573,12 +577,13 @@ namespace sh.be.applications.Module.Construction.Implements
                 await _unitOfWork.SaveChangesAsync();
 
                 // Dự án không QA: văn bản cuối cùng được kiểm thì dự án tự vào nghiệm thu; dự án có QA chỉ tự chuyển ở ReviewQa
-                if (!project.IsQaEnabled)
-                {
-                    await TryStartAcceptanceAutomaticallyAsync(project, currentUserId, now);
-                }
+                var isAcceptanceStarted = !project.IsQaEnabled && await TryStartAcceptanceAutomaticallyAsync(project, currentUserId, now);
 
                 await transaction.CommitAsync();
+                if (isAcceptanceStarted)
+                {
+                    await NotifyAcceptanceStartedAutomaticallyAsync(project.Id);
+                }
 
                 return new ViewCheckSubmissionResultDto
                 {
@@ -639,7 +644,7 @@ namespace sh.be.applications.Module.Construction.Implements
             return detail;
         }
 
-        // Chấm QA Đạt / Không đạt (dự án không QA → 345): lưu log QA, cập nhật người giữ / phiếu, chốt phiếu FULL, tự vào nghiệm thu khi đủ
+        // Chấm QA Đạt / Không đạt (dự án không QA → 345): lưu log QA, cập nhật người giữ / phiếu, chốt phiếu FULL, tự vào nghiệm thu khi đủ, báo người nhập khi bị trả lại
         public async Task<ViewQaResultDto> ReviewQa(ReviewQaSubmissionDto dto)
         {
             _logger.LogInformation($"{nameof(ReviewQa)}, dto={JsonSerializer.Serialize(dto)}");
@@ -673,7 +678,7 @@ namespace sh.be.applications.Module.Construction.Implements
                     new { qaLog.NewStatusCheck, qaLog.NewStatusQa, qaLog.Reason, WrongDocumentFieldIds = wrongFields.Select(field => field.DocumentFieldId) });
                 await _unitOfWork.SaveChangesAsync();
 
-                await _submissionAssignmentService.ApplyQaResultToAssignmentAsync(submission, qaLog.NewStatusQa, currentUserId, now);
+                var dataHolderUserId = await _submissionAssignmentService.ApplyQaResultToAssignmentAsync(submission, qaLog.NewStatusQa, currentUserId, now);
                 await _unitOfWork.SaveChangesAsync();
 
                 if (qaTicket != null && await _qaAssignmentDomainService.TryPassFullTicketAsync(qaTicket, currentUserId, now))
@@ -685,12 +690,28 @@ namespace sh.be.applications.Module.Construction.Implements
                 }
 
                 // Văn bản cuối cùng QA đạt thì dự án tự vào nghiệm thu; dự án có QA chỉ tự chuyển ở đây (không QA thì ở Check), không tự sang Xong
-                if (qaLog.NewStatusQa == SubmissionConst.QA_PASSED)
-                {
-                    await TryStartAcceptanceAutomaticallyAsync(project, currentUserId, now);
-                }
+                var isAcceptanceStarted = qaLog.NewStatusQa == SubmissionConst.QA_PASSED && await TryStartAcceptanceAutomaticallyAsync(project, currentUserId, now);
 
                 await transaction.CommitAsync();
+                if (isAcceptanceStarted)
+                {
+                    await NotifyAcceptanceStartedAutomaticallyAsync(project.Id);
+                }
+
+                // Chỉ người nhập đang giữ văn bản nhận tin từng văn bản; không ai giữ thì Leader chỉ thấy ở tổng hợp cuối ngày
+                if (qaLog.NewStatusQa == SubmissionConst.QA_FAILED && dataHolderUserId != null)
+                {
+                    await _notificationService.NotifyAsync(new NotifyRequestDto
+                    {
+                        Type = NotificationConst.TYPE_QA_RETURNED,
+                        ProjectId = dto.ProjectId,
+                        DocumentTypeId = dto.DocumentTypeId,
+                        UserIds = [dataHolderUserId],
+                        ActorUserId = currentUserId,
+                        ExcludeActor = true,
+                        SubmissionIds = [dto.Id],
+                    });
+                }
 
                 return new ViewQaResultDto
                 {
@@ -869,9 +890,13 @@ namespace sh.be.applications.Module.Construction.Implements
                 // Gỡ người giữ, trừ phiếu, xét DONE trên văn bản vừa xoá; rồi mới đếm nghiệm thu vì đếm trên DB đã lưu xoá
                 await _submissionAssignmentService.ReleaseDeletedSubmissionsAsync(submissions, currentUserId, now);
                 await _unitOfWork.SaveChangesAsync();
-                await TryStartAcceptanceAutomaticallyAsync(project, currentUserId, now);
+                var isAcceptanceStarted = await TryStartAcceptanceAutomaticallyAsync(project, currentUserId, now);
 
                 await transaction.CommitAsync();
+                if (isAcceptanceStarted)
+                {
+                    await NotifyAcceptanceStartedAutomaticallyAsync(project.Id);
+                }
                 return new ViewDeleteSubmissionResultDto
                 {
                     DeletedSubmissionCount = submissions.Count,
@@ -1623,18 +1648,33 @@ namespace sh.be.applications.Module.Construction.Implements
             return (normalizedFromDate, normalizedToDate);
         }
 
-        // Dự án đủ điều kiện thì tự vào nghiệm thu và ghi audit "Bắt đầu nghiệm thu" tự động; gọi trong transaction của Check / ReviewQa / Delete
-        private async Task TryStartAcceptanceAutomaticallyAsync(Project project, string currentUserId, DateTime now)
+        // Đủ điều kiện thì tự vào nghiệm thu + audit tự động trong transaction của Check / ReviewQa / Delete; trả true để người gọi báo sau Commit
+        private async Task<bool> TryStartAcceptanceAutomaticallyAsync(Project project, string currentUserId, DateTime now)
         {
             var oldProjectStatus = project.Status;
-            if (await _projectDomainService.TryStartAcceptanceAsync(project, currentUserId, now))
+            if (!await _projectDomainService.TryStartAcceptanceAsync(project, currentUserId, now))
             {
-                var summary = await _projectQuery.FindAcceptanceSummary(project.Id);
-                AddAuditLog(AuditLogConstants.ACTION_PROJECT_ACCEPTANCE_START, AuditLogConstants.ACTION_TYPE_UPDATE, $"Tự động bắt đầu nghiệm thu dự án {project.Name}",
-                    new { ProjectId = project.Id, Status = oldProjectStatus },
-                    new { ProjectId = project.Id, project.Status, IsForced = false, IsAutomatic = true, Reason = (string?)null, Summary = summary.Total });
-                await _unitOfWork.SaveChangesAsync();
+                return false;
             }
+
+            var summary = await _projectQuery.FindAcceptanceSummary(project.Id);
+            AddAuditLog(AuditLogConstants.ACTION_PROJECT_ACCEPTANCE_START, AuditLogConstants.ACTION_TYPE_UPDATE, $"Tự động bắt đầu nghiệm thu dự án {project.Name}",
+                new { ProjectId = project.Id, Status = oldProjectStatus },
+                new { ProjectId = project.Id, project.Status, IsForced = false, IsAutomatic = true, Reason = (string?)null, Summary = summary.Total });
+            await _unitOfWork.SaveChangesAsync();
+            return true;
+        }
+
+        // Báo mọi thành viên dự án và Admin rằng dự án vừa tự vào nghiệm thu; không gửi người thực hiện nên câu ghi "Tự động" và người bấm vẫn nhận
+        private async Task NotifyAcceptanceStartedAutomaticallyAsync(int projectId)
+        {
+            await _notificationService.NotifyAsync(new NotifyRequestDto
+            {
+                Type = NotificationConst.TYPE_ACCEPTANCE_STARTED,
+                ProjectId = projectId,
+                MemberRoles = [.. ProjectMemberConst.ROLES],
+                IncludeAdmins = true,
+            });
         }
 
         private record ProjectSheetSource(Project Project, SheetTable Table, SubmissionImportColumns Columns, List<MappedImportColumn> MappedColumns);

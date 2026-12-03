@@ -149,14 +149,14 @@ namespace sh.be.applications.Module.Operation.Implements
             }
         }
 
-        // Cập nhật người giữ / phiếu nhập liệu theo kết quả QA: về pool khi cần, chốt phiếu DONE khi mọi văn bản đã đạt
-        public async Task ApplyQaResultToAssignmentAsync(Submission submission, int newStatusQa, string userId, DateTime now)
+        // Cập nhật người giữ / phiếu nhập liệu theo kết quả QA: về pool khi cần, chốt phiếu DONE khi mọi văn bản đã đạt; trả người nhập đang giữ lúc chấm
+        public async Task<string?> ApplyQaResultToAssignmentAsync(Submission submission, int newStatusQa, string userId, DateTime now)
         {
             _logger.LogInformation($"{nameof(ApplyQaResultToAssignmentAsync)}, submissionId={submission.Id}, newStatusQa={newStatusQa}, userId={userId}");
             var result = await _assignmentDomainService.ApplyQaResultAsync(submission, newStatusQa, userId, now);
             if (result == null)
             {
-                return;
+                return null;
             }
 
             if (result.ReleaseReason != null)
@@ -168,6 +168,7 @@ namespace sh.be.applications.Module.Operation.Implements
                 await _unitOfWork.SaveChangesAsync();
             }
             await _assignmentDomainService.TryMarkDoneAsync(result.Ticket, true, now);
+            return result.HolderUserId;
         }
 
         // Gỡ người giữ của văn bản bị xoá: xoá dòng giữ Data / QA, trừ phiếu nhập liệu còn ACTIVE rồi xét chốt DONE

@@ -37,7 +37,7 @@ namespace sh.be.shared.Constants.Core
         public const string SENTENCE_SEPARATOR = ". ";
         public const string TITLE_IMPORT_DONE_STAFF = "Đã cập nhật xong dữ liệu";
         public const string TITLE_IMPORT_DONE_MANAGER = "Import xong";
-        public const string TITLE_IMPORT_FAILED_STAFF = "Dự án đã mở lại nhập liệu";
+        public const string TITLE_ENTRY_REOPENED_STAFF = "Dự án đã mở lại nhập liệu";
         public const string TITLE_IMPORT_FAILED_MANAGER = "Import không thành công";
         public const string TITLE_EXPORT_DONE = "Xuất dữ liệu xong";
         public const string TITLE_EXPORT_FAILED = "Xuất dữ liệu không thành công";
@@ -50,5 +50,37 @@ namespace sh.be.shared.Constants.Core
         public const string BODY_ACTOR_FORMAT = "Người chạy: {0}";
         public const string BODY_IMPORT_FAILED_FORMAT = "{0}. Dữ liệu chưa thay đổi";
         public const string BODY_EXPORT_DONE = "Mở màn Nhập / Xuất để lấy kết quả";
+
+        public const string TITLE_IMPORT_STARTED_STAFF = "Dự án đang cập nhật dữ liệu";
+        public const string TITLE_IMPORT_STARTED_MANAGER = "Import đang chạy";
+        public const string BODY_IMPORT_STARTED_STAFF = "Tạm dừng sửa văn bản cho tới khi xong.";
+
+        public const string TITLE_DEADLINE_WARNING = "Dự án sắp hết hạn";
+        public const string TITLE_DEADLINE_EXPIRED = "Dự án đã hết hạn";
+        public const string TITLE_DEADLINE_ACCEPTING_OVERDUE = "Dự án đang nghiệm thu đã quá hạn";
+        public const string BODY_DEADLINE_WARNING_FORMAT = "Còn {0} ngày, kết thúc {1:dd/MM/yyyy}";
+        public const string BODY_DEADLINE_ENDED_FORMAT = "Đã kết thúc {0:dd/MM/yyyy}";
+
+        public const string TITLE_TICKET_ASSIGNED_DATA_FORMAT = "{0} văn bản mới được giao nhập liệu";
+        public const string TITLE_TICKET_ASSIGNED_QA_FORMAT = "{0} văn bản mới chờ bạn chấm";
+        public const string TITLE_TICKET_ASSIGNED_QA_OWNERSHIP = "Bạn được giao phụ trách QA";
+        public const string TITLE_TICKET_REVOKED_DATA_FORMAT = "{0} văn bản đã được rút khỏi phiếu của bạn";
+        public const string TITLE_TICKET_REVOKED_QA_FORMAT = "{0} văn bản đã được rút khỏi phần bạn chấm";
+        public const string TITLE_TICKET_TRANSFERRED_DATA_FORMAT = "{0} văn bản được chuyển cho bạn";
+        public const string TITLE_TICKET_TRANSFERRED_QA_FORMAT = "{0} văn bản được chuyển sang phần bạn chấm";
+
+        public const string TITLE_ACCEPTANCE_STARTED_STAFF = "Dự án đã vào nghiệm thu";
+        public const string TITLE_ACCEPTANCE_STARTED_MANAGER = "Dự án vào nghiệm thu";
+        public const string BODY_ACCEPTANCE_STARTED_STAFF = "Nhập liệu và chấm QA tạm khoá.";
+        public const string TITLE_ACCEPTANCE_REOPENED_MANAGER = "Dự án được mở lại nghiệm thu";
+        public const string TITLE_ACCEPTANCE_DONE = "Dự án đã hoàn tất nghiệm thu";
+        public const string BODY_ACCEPTANCE_DONE_STAFF = "Cảm ơn bạn đã tham gia.";
+        public const string BODY_AUTOMATIC = "Tự động";
+        public const string BODY_PERFORMER_FORMAT = "Người thực hiện: {0}";
+
+        public const string TITLE_MEMBER_ADDED_LEADER = "Bạn được thêm làm Leader";
+        public const string TITLE_MEMBER_ADDED_DATA = "Bạn được thêm vào dự án nhập liệu";
+        public const string TITLE_MEMBER_ADDED_QA = "Bạn được thêm vào dự án chấm QA";
+        public const string TITLE_MEMBER_REMOVED = "Bạn đã được gỡ khỏi dự án";
     }
 }

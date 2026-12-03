@@ -85,6 +85,9 @@ Lưu mở transaction rồi khoá dòng `construction.ProjectDocumentType` của
 không sinh dòng `SubmissionUser` nào để unique `(SubmissionId, Role)` chặn. Unique + bulk insert (`812`) vẫn là chốt chặn cuối.
 Lưu ý: Cùng khoá với import hồ sơ: đang import lớn thì giao phiếu chờ, quá 5 giây nhận `812` — thử lại sau, đừng nới timeout.
 
+Sau commit phát `TICKET_ASSIGNED` ([37](37-thong-bao.md)) cho người được giao, trừ người bấm: Data đếm văn bản của phiếu mới, QA đếm văn bản đã kiểm
+vào đợt (0 thì câu "Bạn được giao phụ trách QA"); chia hàng loạt mỗi người một tin với số của chính họ. Leader chỉ giao cho nhân viên mình quản lý (`821`).
+
 ## Phiếu của tôi (API 28)
 
 Phiếu Data `ACTIVE` của mình + đợt QA `ACTIVE` / `REJECTED` của mình; `includeFinished=true` thêm Data `DONE`, QA `PASSED`. Phiếu

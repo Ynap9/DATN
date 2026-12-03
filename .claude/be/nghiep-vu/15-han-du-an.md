@@ -118,8 +118,16 @@ Thiếu key **không** ném `304`: job dùng mặc định và log cảnh báo. 
 1. Lấy khoá `sp_getapplock` mức **phiên** (`project-deadline-check`, chờ 0 ms). Không lấy được → log "đang có lần chạy khác"
    rồi thoát, không ném lỗi (Hangfire không retry). Khoá giữ suốt cả job, nhả trong `finally`.
 2. Đọc cấu hình, nạp dự án; chuyển hết hạn + audit trong **một transaction**. Lỗi → rollback, ném lại để Hangfire retry (2 lần).
-3. Gửi mail **ngoài transaction**: 1 mail lỗi không chặn mail khác; lưu lịch sử bằng một `SaveChanges` cuối.
-4. Log kết thúc: số dự án hết hạn, số mail thành công / lỗi.
+3. Thông báo trong ứng dụng `PROJECT_DEADLINE` ([37](37-thong-bao.md)) cho Leader dự án + Admin, chạy **trước** nhánh mail nên vẫn phát khi
+   `DeadlineMailEnabled = false` hoặc không ai có email. Dự án đã có tin `PROJECT_DEADLINE` từ đầu ngày thì bỏ qua, nên chạy lại cùng ngày không trùng.
+4. Gửi mail **ngoài transaction**: 1 mail lỗi không chặn mail khác; lưu lịch sử bằng một `SaveChanges` cuối.
+5. Log kết thúc: số dự án hết hạn, số mail thành công / lỗi.
+
+Thông báo theo **mốc** (`ProjectDomainService.ClassifyDeadlineMilestone`), khác mail theo khoảng: vừa chuyển `EXPIRED` trong lần chạy này → loại `2`;
+`ACCEPTING` còn đúng `-1` ngày (`ACCEPTING_OVERDUE_MILESTONE_DAYS_LEFT`) → loại `3`; `DOING` / `ACCEPTING` còn đúng `DeadlineWarningDays` ngày → loại `1`.
+
+Lưu ý: mốc là ngày cứng, nên dự án tạo hoặc gia hạn khi đã nằm trong cửa sổ cảnh báo (còn ít hơn `DeadlineWarningDays` ngày), hoặc ngày job
+không chạy, sẽ không có tin sắp hết hạn — mail vẫn có. Đã chốt chấp nhận; đừng đổi sang so `<=` vì sẽ báo lại mỗi ngày.
 
 `POST run` gọi `TriggerRecurring` nên chạy đúng job định kỳ; job chạy nền, API trả ngay, xem kết quả qua status và lịch sử.
 

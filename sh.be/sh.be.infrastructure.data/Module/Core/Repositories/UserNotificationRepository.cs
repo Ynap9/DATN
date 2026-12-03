@@ -36,6 +36,17 @@ namespace sh.be.infrastructure.data.Module.Core.Repositories
                 .FirstOrDefaultAsync();
         }
 
+        // Id dự án đã có thông báo Type này tạo sau mốc, để job không phát lại khi chạy lại
+        public Task<List<int>> GetNotifiedProjectIdsAsync(string type, DateTime createdAfter)
+        {
+            return _shDbContext.UserNotifications
+                .AsNoTracking()
+                .Where(n => n.Type == type && n.ProjectId != null && n.CreatedDate >= createdAfter)
+                .Select(n => n.ProjectId!.Value)
+                .Distinct()
+                .ToListAsync();
+        }
+
         // Số thông báo chưa đọc của người dùng
         public Task<int> CountUnreadAsync(string userId)
         {
