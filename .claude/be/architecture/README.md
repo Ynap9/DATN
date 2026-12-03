@@ -5,6 +5,8 @@
 
 .NET 9, ASP.NET Core Web API, EF Core + SQL Server, ASP.NET Identity, OpenIddict, AutoMapper, NLog.
 
+Lưu ý: bí mật cấu hình đang chuyển sang dotnet user-secrets; máy chưa làm thì làm theo [10-bi-mat-cau-hinh.md](10-bi-mat-cau-hinh.md) trước khi chạy API.
+
 ## Sáu project
 
 ```text
@@ -57,6 +59,7 @@ Chiều này do `.csproj` cưỡng chế: domain gọi `ShDbContext` là build l
 | [07-conventions.md](07-conventions.md) | **Quy ước code bắt buộc** |
 | [08-them-chuc-nang.md](08-them-chuc-nang.md) | Các bước thêm một use case hoặc một module mới |
 | [09-chu-ky-so.md](09-chu-ky-so.md) | Pipeline lô ký, phiên plugin, PDF revision, CMS, TSA |
+| [10-bi-mat-cau-hinh.md](10-bi-mat-cau-hinh.md) | 5 bí mật qua dotnet user-secrets; **việc agent của Quân / Ánh phải làm sau khi pull** |
 | [../db/README.md](../db/README.md) | Lệnh migration và cập nhật database |
 | [../nghiep-vu/README.md](../nghiep-vu/README.md) | **Nghiệp vụ**: người dùng, phân quyền, vai trò mặc định, nhật ký hệ thống |
 

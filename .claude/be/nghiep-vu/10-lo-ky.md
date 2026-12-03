@@ -22,12 +22,13 @@ Mọi route có gốc `api/digital-signature/signing-batch`; quyền viết tắ
 | Dự án ký được của người gọi (đang nghiệm thu / đã xong; Admin mọi dự án, Leader dự án mình quản lý): số văn bản có PDF, đã ký, còn phải ký, chưa đạt điều kiện nghiệm thu | `GET project` | `.Create` |
 | Tạo lô từ dự án (`projectId`, `templateId`, `signedFolderName` tuỳ chọn, mặc định tên dự án) | `POST project` | `.Create` |
 | Xoá một file | `DELETE {id}/files/{fileId}` | `.Delete` |
-| Mở phiên (`certificateBase64` do plugin đọc từ token, `isOwnerConfirmed` ghi vào nhật ký) / đóng phiên | `POST {id}/session` / `DELETE {id}/session` | `.Sign` |
+| Mở phiên (`certificateBase64` do plugin đọc từ token, `isOwnerConfirmed` bắt buộc `true`, sai → `651`, ghi vào nhật ký) / đóng phiên | `POST {id}/session` / `DELETE {id}/session` | `.Sign` |
 | Bắt đầu hoặc ký tiếp / tạm dừng / huỷ, trả lô | `POST {id}/start` / `pause` / `cancel` | `.Sign` |
 | Lấy đợt yêu cầu ký (long-poll 25 s, tối đa 8, hết giờ → `[]`) | `GET {id}/requests` | `.Sign` |
 | Nộp chữ ký (`[{requestId, signatureBase64, error, isSessionLost}]`), trả luôn đợt kế | `POST {id}/signatures` | `.Sign` |
 | Tiến độ `{id, status, totalFiles, signedFiles, failedFiles, stopReason, isRunning}` | `GET {id}/progress` | `.View` |
 | Link tải bản ký (ký sẵn, sống 15 phút; chủ lô hoặc Admin) | `GET {id}/files/{fileId}/signed-url` | `.View` |
+| PDF nguồn của một file để xem trước khối chữ ký (trả thẳng byte, lỗi vẫn là `ApiResponse`; lô tải lên đọc `source/` trên kho, lô dự án đọc PDF văn bản qua `ISigningSourceService.ReadPdf` như runner, cùng trần `Files:MaxMegabytes`; chủ lô hoặc Admin) | `GET {id}/files/{fileId}/source` | `.View` |
 
 Lô trả về (`FindSigningBatchByIdDto`): `id`, `templateId`, `projectId` / `projectName` (lô theo dự án, còn lại `null`), `signedFolderName`, `certificateThumbprint`, `status`
 (`SigningBatchConst`: `0` NEW · `1` SIGNING · `2` DONE · `3` CANCELLED · `4` FAILED · `5` PAUSED), `totalFiles`,
@@ -56,7 +57,7 @@ rảnh) bằng `isSessionLost = true` → server đóng phiên, lô tự `PAUSED
 | Xoá file: lô `SIGNING` → `608`; không thuộc lô → `610`; chỉ file `PENDING` / `FAILED` → `611`. Xoá file cuối **không** xoá lô | `RemoveFile`, `SigningBatchFile.Delete` |
 | Mở phiên: mỗi người một lô còn phiên, lô khác đang giữ phiên → `640` (plugin chỉ có một phiên cho cả máy); chứng thư hỏng hoặc không có `digitalSignature` / `nonRepudiation` → `614`, không chuỗi về CA Ban Cơ yếu đã ghim hoặc hết hạn → `615`, khoá không phải RSA → `641`, policy ngoài `Trust:AllowedPolicies` → `642` (chỉ chặn khi `Trust:EnforcePolicies`, mặc định chỉ cảnh báo), OCSP của người ký **hoặc CA trung gian** báo thu hồi → `636`, không gọi được / không hợp lệ / `unknown` → `637` (không có chế độ bỏ qua); lô phải `NEW` / `PAUSED` / `FAILED` → `618`; lưu thumbprint, serial, subject, issuer của chứng thư | `ICertificateValidatorExternal.LoadTrusted`, `ChangeCertificate` |
 | Bắt đầu: đúng trạng thái trên → `618`; chưa chọn chứng thư → `609`; không có phiên → `619`; phiên khác chứng thư đã lưu → `620`; không còn file chờ → `621`; runner còn đang chạy lô → `608`. File `FAILED` được đưa lại `PENDING` | `SigningBatch.Start`, `ISigningRunner.EnsureNotRunning` |
-| Tạm dừng chỉ khi `SIGNING` → `622`; huỷ khi chưa `DONE` / `CANCELLED` → `623` (huỷ đóng luôn phiên) | `Pause`, `Cancel` |
+| Tạm dừng chỉ khi `SIGNING` → `622`; huỷ khi chưa `DONE` / `CANCELLED` → `623`; tạm dừng và huỷ đều đóng phiên, để người ký mở được lô khác ngay (không vướng `640`) | `Pause`, `Cancel` |
 | Hết file: còn file lỗi → `FAILED` kèm lý do (ký tiếp để ký lại), không thì `DONE`; đóng phiên | `SigningBatch.Complete` |
 | File đã có chữ ký mà mẫu tắt "cho phép ký đè" → `628` | `SigningBatchDomainService.EnsureSignable` |
 | Link bản ký chỉ cho file `DONE` → `624` | `SigningBatchFile.GetSignedObjectKey` |
@@ -68,7 +69,9 @@ rảnh) bằng `isSessionLost = true` → server đóng phiên, lô tự `PAUSED
 Lô theo dự án (`SigningBatch.ProjectId` có giá trị) ký các văn bản của dự án đang nghiệm thu / đã xong. Văn bản ở Construction, lô ở
 DigitalSignature, nên hai module nói chuyện qua hai cổng khai ở DigitalSignature (không thêm tham chiếu `.csproj`, cùng `ShDbContext`):
 `ISigningSourceQuery` (đọc, `SigningSourceQuery` ở `infrastructure.data/Module/Construction/Queries`) và `ISigningSourceService`
-(ghi, `SigningSourceService` ở `applications/Module/Construction/Implements`, không mở và không commit transaction).
+(ghi, `SigningSourceService` ở `applications/Module/Construction/Implements`, không mở và không commit transaction). `ReadPdf` của cổng ghi
+là chỗ **duy nhất** đọc PDF văn bản (object key trên kho của hệ thống trước, không khớp thì tải HTTP, cắt khi vượt trần), dùng chung cho runner
+và route xem trước. Link trỏ vào mạng nội bộ bị bộ tải HTTP chặn → `354` ([05-infrastructure-external](../architecture/05-infrastructure-external.md)).
 
 | Luật | Nằm ở |
 |---|---|
@@ -102,12 +105,14 @@ Yêu cầu lớn hơn cả ngân sách được cấp đúng ngân sách, nên f
 |---|---|---|
 | Nhận việc | Một `UPDATE` chuyển 8 file `PENDING` → `SIGNING` | — |
 | Chuẩn bị (4 worker / lô) | Tải nguồn MinIO, kiểm đã ký, `IPdfSignerExternal.Prepare` (ảnh dấu / chữ ký tay đã vẽ cache theo lô) | PDF hỏng `625`, mã hoá `626`, `/DocMDP /P 1` `627`, `628`, ảnh mẫu `633`, vẽ chữ `635` |
-| Ký (8 yêu cầu đang bay) | `ISigningQueueExternal.RequestSignatureAsync`, chờ plugin tối đa 120 s | Plugin báo lỗi `632`, quá giờ `634`; mất phiên → lô `PAUSED` |
+| Ký (8 yêu cầu đang bay) | `ISigningQueueExternal.RequestSignatureAsync`, chờ plugin tối đa 120 s | Chữ ký sai `632` → chỉ file đó lỗi; mất phiên hoặc quá giờ `634` (trình duyệt / plugin ngừng trả lời) → lô `PAUSED`, đóng phiên |
 | Hoàn tất (4 worker / lô) | TSA (3 lần thử) → ghép CMS → gom bằng chứng và nối `/DSS` ([09-chu-ky-so](../architecture/09-chu-ky-so.md#dữ-liệu-kiểm-tra-dài-hạn-dss-pades-b-lt); lỗi thì giữ B-T) → tự kiểm (`ISignatureValidatorExternal`, 5 điều kiện, không gọi mạng; chỉ `Không hợp lệ` mới chặn, `Chưa xác định` vẫn qua) → đẩy bản ký riêng tư → ghi DB (kèm `SignedSha256` của bản cuối, `PadesLevel`, `OcspProducedAt`) → xoá nguồn | TSA `630`, chữ ký sai / không phủ trọn file `631`, chữ ký quá chỗ trống `629` |
 
 - **Cầu dao TSA**: 5 file lỗi TSA **liên tiếp** → lô `PAUSED` lý do TSA; file đó đã `FAILED`, ký tiếp sẽ ký lại.
 - Kết quả và bộ đếm ghi bằng `ExecuteUpdate`; DB ghi trước rồi mới cộng tiến độ trong RAM. `progress` đọc RAM khi lô chạy.
-- Tạm dừng / huỷ / mất phiên: file `SIGNING` trả về `PENDING`. Lỗi hệ thống (DB, MinIO sập) → lô `FAILED` lý do chung.
+- Tạm dừng / huỷ / mất phiên / quá giờ chờ chữ ký: file `SIGNING` trả về `PENDING`. Lỗi hệ thống (DB, MinIO sập) → lô `FAILED` lý do chung. Máy chủ tự dừng lô thì đóng phiên **trước** khi ghi `PAUSED` / `FAILED`, vì lúc lô còn `SIGNING` chưa ai mở được phiên mới nên không đóng nhầm phiên của lần ký tiếp.
+- Lưu ý: trình duyệt mất (rớt mạng, sập tab, `pagehide` bị bỏ) thì máy chủ chỉ biết khi yêu cầu chờ chữ ký quá 120 s (`634`), nên lô có thể còn `SIGNING` tới 2 phút. Token thật chậm tới mức 8 chữ ký không xong trong 120 s sẽ làm lô tạm dừng lặp lại; KS-07 đo `T_token` để xem có cần nới.
+- Lưu ý: người dùng Tạm dừng / Huỷ thì service dừng runner rồi đóng phiên, worker cũ gặp lỗi phiên → `RunningBatch.Pause` bỏ qua khi runner đã bị huỷ; không bỏ qua thì runner lúc thoát đóng phiên lần nữa, trúng phiên mới vừa mở cho lần Ký tiếp (người dùng phải đồng ý plugin + PIN lại).
 - **Khởi động server**: lô `SIGNING` → `PAUSED` ("máy chủ khởi động lại"), file `SIGNING` → `PENDING` (`RecoverAsync`).
 
 ## Lưu file

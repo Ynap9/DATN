@@ -10,7 +10,7 @@ Hằng số trong `RoleConstants`; `SeedRole` tạo các vai trò còn thiếu k
 |---|---|---|---|
 | `ROLE_SUPER_ADMIN` | `SuperAdmin` | Super Administrator | Mọi quyền (bỏ qua kiểm quyền khi gọi API) |
 | `ROLE_ADMIN` | `Admin` | Admin | Mọi quyền (`SeedRolePermission`) |
-| `ROLE_LEADER` | `Leader` | Quản lý | 15 key Function (`SeedRolePermission`, [mục dưới](#quyền-do-seeder-cấp-task-57a)) |
+| `ROLE_LEADER` | `Leader` | Quản lý | 21 key Function (`SeedRolePermission`, [mục dưới](#quyền-do-seeder-cấp-task-57a)) |
 | `ROLE_DATA` | `Data` | Nhân viên nhập liệu | 9 key Function (cùng mục) |
 | `ROLE_QA` | `QA` | Nhân viên QA | 9 key Function (cùng mục) |
 | `ROLE_USER` | `User` | Người dùng | Chưa có |
@@ -32,14 +32,17 @@ Một user không được giữ cùng lúc `Data` và `QA` (`RoleConstants.EXCL
 | `Submission.Qa` | | | x |
 | `StaffGroup.Manage`, `ProjectMember.Manage`, `Price.ManageActual`, `Assignment.Manage`, `Assignment.ViewAllSubmission`, `Core.BackgroundTask.View` ([36](36-tac-vu-nen.md#api)) | x | | |
 | `Assignment.ViewOwn` | | x | x |
+| `DigitalSignature.Template.View`, `DigitalSignature.SigningBatch.View / Create / Sign / Delete` ([10](10-lo-ky.md)) | x | | |
 
 - Seed **từng vai trò** khi vai trò đó chưa có dòng `RolePermission` nào, **kể cả dòng xoá mềm** (khoá chính là `(RoleId, PermissionKey)`,
   thêm trùng dòng xoá mềm sẽ lỗi khoá). Đã có ≥ 1 dòng thì bỏ qua hẳn: DB dev đã gán tay không bị đổi, thiếu key nào phải gán tay.
 - Chỉ liệt kê key `Function`, rồi qua `Role.AssignPermissions` như API gán quyền nên menu cha chỉ tự bật khi đủ **mọi** con: Leader có thêm
-  `Menu.Operation.StaffGroup`, Data / QA không có key `Menu.*`. Key không có trong bảng `Permission` bị bỏ qua.
+  `Menu.Operation.StaffGroup` và `Menu.DigitalSignature.SigningBatch` (menu Lô ký, Lịch sử lô ký), Data / QA không có key `Menu.*`. Key không có trong bảng `Permission` bị bỏ qua.
 - Mỗi vai trò được seed ghi một `AuditLog` (`ACTION_SEED_ROLE_PERMISSION`, "Khởi tạo quyền mặc định cho vai trò <Tên>").
 - Leader **không** có: `Project.Accept / Create / Update / Delete / Deadline`, `Submission.Delete / AssignQa / Qa`, `Price.ManageCompany`,
-  `BonusPool.View`, mọi key `Menu.*` khác. Quyền chỉ mở cửa API; phạm vi vẫn do service (Task 30, 36, 40).
+  `BonusPool.View`, `DigitalSignature.Template.Create / Update / Delete` (mẫu dùng chung, Admin quản lý; Leader chọn được mẫu khi tạo lô nhưng không có menu Mẫu chữ ký), `DigitalSignature.Verify`, mọi key `Menu.*` khác.
+- Lưu ý: không được liệt kê key `Menu.*` trong bộ mặc định: `SyncChecked` tick key cha thì tick luôn **mọi** key con (ví dụ `Menu.DigitalSignature` sẽ kéo theo `Verify` và quyền sửa / xoá mẫu).
+- Quyền ký số cho Leader thêm 2026-12-03: DB đang có dòng quyền của Leader thì seeder bỏ qua, Admin gán tay 5 key trên một lần. Quyền chỉ mở cửa API; phạm vi vẫn do service (Task 30, 36, 40).
 
 `Function.Construction.Project.Accept` (nghiệm thu dự án, Task 23) chỉ Admin có qua seeder. Gán thêm cho Leader thì Leader bắt
 đầu / hoàn tất được khi **đủ** điều kiện và chỉ ở dự án mình đang là Leader (`337`); cho vào khi chưa đủ và trả dự án về đang triển khai vẫn

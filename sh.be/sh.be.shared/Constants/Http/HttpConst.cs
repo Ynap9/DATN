@@ -10,5 +10,8 @@ namespace sh.be.shared.Constants.Http
 
         public const string CACHE_CONTROL_NO_STORE = "no-store";
         public const string CACHE_CONTROL_PRIVATE_FILE = "private, max-age=300";
+
+        public const string FILE_DOWNLOAD_CONFIG_SECTION = "FileDownload";
+        public const string FILE_DOWNLOAD_HTTP_CLIENT_NAME = "FileDownload";
     }
 }

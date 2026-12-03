@@ -97,6 +97,7 @@ namespace sh.be.shared.HttpRequest.Error
         public const int ConstructionErrorDocumentEnumInUse = 350;
         public const int ConstructionErrorDocumentEnumNotFound = 351;
         public const int ConstructionErrorSubmissionNotSigned = 353;
+        public const int ConstructionErrorFileUrlBlocked = 354;
         public const int ConstructionErrorExportFileExpired = 352;
 
         public const int DigitalSignatureErrorTemplateNotFound = 601;
@@ -148,6 +149,7 @@ namespace sh.be.shared.HttpRequest.Error
         public const int DigitalSignatureErrorProjectNotSignable = 648;
         public const int DigitalSignatureErrorProjectNoFileToSign = 649;
         public const int DigitalSignatureErrorProjectHasOpenBatch = 650;
+        public const int DigitalSignatureErrorOwnerNotConfirmed = 651;
 
         public const int PackagingErrorPackageTypeInvalid = 701;
         public const int PackagingErrorMetadataTypeInvalid = 702;

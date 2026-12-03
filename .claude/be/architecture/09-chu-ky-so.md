@@ -56,8 +56,10 @@ Hết file: lô `DONE`, `CloseSession`. Lô dừng giữa chừng thì `Pause` h
 | Tình huống | Kết quả |
 |---|---|
 | Phiên plugin đóng (rút token, đóng tab, plugin tắt) — `619` | Lô `PAUSED`, lý do `PAUSED_BY_SESSION_REASON` |
+| Chờ chữ ký quá 120 s (trình duyệt / plugin ngừng trả lời) — `634` | Lô `PAUSED`, lý do `PAUSED_BY_SIGNATURE_TIMEOUT_REASON`, file về `PENDING` (luật ở `SigningBatchDomainService.ResolveSignPauseReason`) |
+| Lô tự dừng (`PAUSED` / `FAILED`) hoặc người dùng tạm dừng | Đóng phiên máy chủ; runner đóng **trước** khi ghi trạng thái để không đóng nhầm phiên của lần ký tiếp |
 | TSA lỗi liên tiếp ≥ `TSA_FAILURES_TO_PAUSE` (5) | Lô `PAUSED`, file lỗi `FAILED`, đếm lại khi TSA phục hồi |
-| Lỗi riêng một file (PDF hỏng, timeout, ghi DB lỗi) | Chỉ file đó `FAILED`, lô chạy tiếp |
+| Lỗi riêng một file (PDF hỏng, chữ ký sai `632`, ghi DB lỗi) | Chỉ file đó `FAILED`, lô chạy tiếp |
 | Lỗi không lường trước ở `RunAsync` | File `SIGNING` trả về `PENDING`, lô `FAILED` (`FAILED_BY_SYSTEM_REASON`) |
 | Máy chủ khởi động lại | `RecoverAsync` pause mọi lô đang `SIGNING` (`PAUSED_BY_RESTART_REASON`) |
 

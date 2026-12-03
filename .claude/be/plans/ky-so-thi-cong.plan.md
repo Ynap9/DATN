@@ -65,6 +65,6 @@ Kho (KHO-*) không nằm trong plan này. KY-06 (B-LTA) làm ở KHO-18 / KHO-23
 
 ## Mã lỗi mới (hỏi duyệt khi viết code vì là hợp đồng với FE)
 
-`636` chứng thư bị thu hồi · `637` không kiểm được trạng thái · `638` kiểu mẫu chữ ký không hợp lệ · `639` thiếu khoá vé (đợt H) · `640` đang ký lô khác · `641` khoá không phải RSA · `642` chứng thư sai phạm vi sử dụng (policy; chỉ chặn khi bật `Trust:EnforcePolicies`) · `643` mẫu đặt khối ở trang không có trong file.
+`636` chứng thư bị thu hồi · `637` không kiểm được trạng thái · `638` kiểu mẫu chữ ký không hợp lệ · `639` thiếu khoá vé (đợt H) · `640` đang ký lô khác · `641` khoá không phải RSA · `642` chứng thư sai phạm vi sử dụng (policy; chỉ chặn khi bật `Trust:EnforcePolicies`) · `643` mẫu đặt khối ở trang không có trong file · `651` mở phiên chưa xác nhận chủ chứng thư / được uỷ quyền (03/12).
 
 > **Tiếp:** [ky-so-thi-cong-0-nen.plan.md](ky-so-thi-cong-0-nen.plan.md) — đợt 0: nền vận hành.

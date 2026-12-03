@@ -8,10 +8,13 @@ import { InputIconModule } from 'primeng/inputicon';
 import { PaginatorState } from 'primeng/paginator';
 import { debounceTime, distinctUntilChanged, finalize, merge } from 'rxjs';
 import { IFindPagingSigningBatch, IListSigningBatch } from '@/models/signing-batch.model';
+import { SharedService } from '@/services/shared.service';
 import { SigningBatchService } from '@/services/signing-batch.service';
+import { UserService } from '@/services/user.service';
 import { BaseComponent } from '@/shared/base/base.component';
 import { DataTable } from '@/shared/components/data-table/data-table.component';
 import { PageHeader } from '@/shared/components/page-header/page-header.component';
+import { AuthConstants } from '@/shared/constants/auth.constants';
 import { CellViewTypes } from '@/shared/constants/data-table.constants';
 import { getSigningBatchStatusBadge, SIGNING_BATCH_DELETABLE_STATUSES, SIGNING_BATCH_STATUSES } from '@/shared/constants/digital-signature.constants';
 import { SharedImports } from '@/shared/import.shared';
@@ -35,6 +38,8 @@ type SigningBatchRow = IListSigningBatch & { progress: string };
 export class SigningBatchListComponent extends BaseComponent {
     private readonly _batchService = inject(SigningBatchService);
     private readonly _destroyRef = inject(DestroyRef);
+    private readonly _sharedService = inject(SharedService);
+    private readonly _userService = inject(UserService);
 
     readonly breadcrumbs: MenuItem[] = [{ label: 'Ký số' }, { label: 'Lịch sử lô ký' }];
     readonly statusOptions = SIGNING_BATCH_STATUSES.map((status) => ({ label: status.label, value: status.value }));
@@ -42,6 +47,10 @@ export class SigningBatchListComponent extends BaseComponent {
     readonly status = new FormControl<number | null>(null);
     readonly fromDate = new FormControl<string | null>(null);
     readonly toDate = new FormControl<string | null>(null);
+    readonly createdBy = new FormControl<string | null>(null);
+    // Người khác Admin bị BE ép về lô của mình nên không có ô Người tạo
+    readonly isAdmin = this._sharedService.isSuperAdmin() || this._sharedService.roles.includes(AuthConstants.ADMIN_ROLE);
+    creatorOptions: { label: string; value: string }[] = [];
 
     batches: SigningBatchRow[] = [];
     pageNumber = this.START_PAGE_NUMBER;
@@ -68,8 +77,11 @@ export class SigningBatchListComponent extends BaseComponent {
 
     override ngOnInit(): void {
         this.keyword.valueChanges.pipe(debounceTime(400), distinctUntilChanged(), takeUntilDestroyed(this._destroyRef)).subscribe(() => this.search());
-        merge(this.status.valueChanges, this.fromDate.valueChanges, this.toDate.valueChanges).pipe(takeUntilDestroyed(this._destroyRef)).subscribe(() => this.search());
+        merge(this.status.valueChanges, this.fromDate.valueChanges, this.toDate.valueChanges, this.createdBy.valueChanges).pipe(takeUntilDestroyed(this._destroyRef)).subscribe(() => this.search());
         this.load();
+        if (this.isAdmin) {
+            this.loadCreators();
+        }
     }
 
     load() {
@@ -78,6 +90,7 @@ export class SigningBatchListComponent extends BaseComponent {
         if (this.status.value !== null) query.status = this.status.value;
         if (this.fromDate.value) query.fromDate = this.fromDate.value;
         if (this.toDate.value) query.toDate = this.toDate.value;
+        if (this.createdBy.value) query.createdBy = this.createdBy.value;
         this._batchService
             .findPaging(query)
             .pipe(
@@ -92,6 +105,16 @@ export class SigningBatchListComponent extends BaseComponent {
                     }));
                     this.totalRecords = res.data.totalItems;
                 }
+            });
+    }
+
+    private loadCreators() {
+        this._userService
+            .findPaging({ pageNumber: this.START_PAGE_NUMBER, pageSize: -1, keyword: '' })
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!this.isResponseSucceed(res, false)) return;
+                this.creatorOptions = res.data.items.map((user) => ({ label: `${user.fullName} (${user.userName})`, value: user.id }));
             });
     }
 

@@ -149,7 +149,7 @@ phải xem được **ít nhất một** hồ sơ đó theo luật xem chi tiế
 đang giữ) — không thì `820` của hồ sơ đầu tiên (Task 54A). BE tải bằng `HttpClient`
 (`IFileDownloadExternal` → `HttpFileDownloadExternal`) và trả **stream** `application/pdf`, `Content-Disposition: inline`,
 `Cache-Control: private, max-age=300`. Link không phải http(s), lỗi mạng, HTTP lỗi hoặc `Content-Type` khác `application/pdf` /
-`application/octet-stream` → `315` (vẫn `ApiResponse` JSON, HTTP 200). FE kiểm `Content-Type` của response: JSON là lỗi.
+`application/octet-stream` → `315`; link trỏ vào mạng nội bộ (trừ host kho hệ thống và `FileDownload:AllowedPrivateHosts`) → `354` (vẫn `ApiResponse` JSON, HTTP 200). FE kiểm `Content-Type` của response: JSON là lỗi.
 FE phải gọi bằng `HttpClient` kèm Bearer token rồi tạo blob URL (iframe không gửi được header token).
 
 ## Đã kiểm thực tế

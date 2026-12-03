@@ -57,12 +57,17 @@ export class SigningRunService {
         this.error = null;
         this._stopRequested = false;
         this.batch = batch;
+        // Chỉ dừng lô / đóng phiên máy chủ do chính lần chạy này mở, để lỗi ở tab khác không làm dừng tab đang ký
+        let serverSessionOpened = false;
+        let started = false;
 
         try {
             const session = this.unwrap(await firstValueFrom(this._agent.openSession(certificate.thumbprint, fileCount)));
             this._agent.remember(session.maPhien);
             await this.openServerSession(batch.id, session.chungThuBase64, isOwnerConfirmed);
+            serverSessionOpened = true;
             this.batch = this.unwrap(await firstValueFrom(this._batchService.start(batch.id)));
+            started = true;
             this.phase = 'running';
             this.startedAtMs = Date.now();
             this.baseSigned = this.batch.signedFiles;
@@ -70,6 +75,14 @@ export class SigningRunService {
             await this.loop(batch.id);
         } catch (error) {
             this.error = this.describe(error);
+            // Vòng ký gãy giữa chừng: đưa lô về tạm dừng và trả phiên máy chủ ngay thay vì để máy chủ chờ chữ ký tới quá hạn.
+            // Lô đã tự dừng hoặc mất mạng thì lời gọi lỗi, bỏ qua vì máy chủ tự tạm dừng khi quá hạn chờ chữ ký
+            if (started) {
+                await firstValueFrom(this._batchService.pause(batch.id, true)).catch(() => undefined);
+            }
+            if (serverSessionOpened) {
+                await firstValueFrom(this._batchService.closeSession(batch.id, true)).catch(() => undefined);
+            }
         } finally {
             this.stopProgressPolling();
             await this.refreshBatch(batch.id);
@@ -208,7 +221,7 @@ export class SigningRunService {
 
     private releaseOnPageHide() {
         if (!this.running || !this.batch) return;
-        // keepalive để request còn đi được khi tab đóng; lỗi bị bỏ vì máy chủ tự pause khi phiên plugin mất
+        // keepalive để request còn đi được khi tab đóng; lỗi bị bỏ vì máy chủ tự tạm dừng khi quá hạn chờ chữ ký
         fetch(`${environment.baseUrl}/api/v1/digital-signature/signing-batch/${this.batch.id}/pause`, { method: 'POST', keepalive: true, credentials: 'include' }).catch(() => undefined);
         fetch(`${environment.pluginUrl}/api/plugin/ky-so/dong-phien`, {
             method: 'POST',

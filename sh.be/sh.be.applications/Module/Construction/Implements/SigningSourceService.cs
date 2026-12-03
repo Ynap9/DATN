@@ -1,19 +1,31 @@
 using Microsoft.Extensions.Logging;
+using sh.be.applications.Base.Interfaces.External.Storage;
+using sh.be.applications.Module.DigitalSignature.Interfaces.Queries;
 using sh.be.applications.Module.DigitalSignature.Interfaces.Services;
 using sh.be.domain.Module.Construction.Submissions.Repositories;
 using sh.be.shared.Constants.Construction;
+using sh.be.shared.Constants.DigitalSignature;
+using sh.be.shared.HttpRequest.Error;
+using sh.be.shared.HttpRequest.Exception;
 
 namespace sh.be.applications.Module.Construction.Implements
 {
-    // Luật phía văn bản khi lô ký theo dự án ký xong một file
+    // Luật phía văn bản khi lô ký theo dự án đọc PDF nguồn và ký xong một file
     public class SigningSourceService : ISigningSourceService
     {
         private readonly ISubmissionRepository _submissionRepository;
+        private readonly ISigningSourceQuery _signingSourceQuery;
+        private readonly IFileStorageExternal _fileStorageExternal;
+        private readonly IFileDownloadExternal _fileDownloadExternal;
         private readonly ILogger<SigningSourceService> _logger;
 
-        public SigningSourceService(ISubmissionRepository submissionRepository, ILogger<SigningSourceService> logger)
+        public SigningSourceService(ISubmissionRepository submissionRepository, ISigningSourceQuery signingSourceQuery, IFileStorageExternal fileStorageExternal,
+            IFileDownloadExternal fileDownloadExternal, ILogger<SigningSourceService> logger)
         {
             _submissionRepository = submissionRepository;
+            _signingSourceQuery = signingSourceQuery;
+            _fileStorageExternal = fileStorageExternal;
+            _fileDownloadExternal = fileDownloadExternal;
             _logger = logger;
         }
 
@@ -29,6 +41,41 @@ namespace sh.be.applications.Module.Construction.Implements
         {
             _logger.LogInformation($"{nameof(ClearSigned)}, signingBatchId={signingBatchId}");
             return _submissionRepository.ClearSignedBySigningBatchAsync(signingBatchId);
+        }
+
+        // Đọc PDF của văn bản: link trỏ về kho của hệ thống thì đọc thẳng object, link ngoài thì tải qua HTTP và cắt ngay khi vượt trần
+        public async Task<byte[]> ReadPdf(int submissionId, long maxBytes, CancellationToken cancellationToken)
+        {
+            _logger.LogInformation($"{nameof(ReadPdf)}, submissionId={submissionId}");
+            var fileUrl = await _signingSourceQuery.FindFileUrl(submissionId)
+                ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorSubmissionNotFound);
+            byte[] pdf;
+            var objectKey = _fileStorageExternal.TryGetObjectKey(fileUrl);
+            if (objectKey != null)
+            {
+                pdf = await _fileStorageExternal.DownloadAsync(objectKey, cancellationToken);
+            }
+            else
+            {
+                await using var source = (await _fileDownloadExternal.OpenPdfAsync(fileUrl, cancellationToken)).Content;
+                using var buffer = new MemoryStream();
+                var chunk = new byte[SigningBatchConst.SOURCE_READ_CHUNK_BYTES];
+                int read;
+                while ((read = await source.ReadAsync(chunk, cancellationToken)) > 0)
+                {
+                    buffer.Write(chunk, 0, read);
+                    if (buffer.Length > maxBytes)
+                    {
+                        break;
+                    }
+                }
+                pdf = buffer.ToArray();
+            }
+            if (pdf.Length > maxBytes)
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, string.Format(SigningBatchConst.SKIP_REASON_TOO_LARGE, maxBytes / SigningBatchConst.BYTES_PER_MEGABYTE));
+            }
+            return pdf;
         }
     }
 }

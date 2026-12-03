@@ -79,7 +79,7 @@ Lưu ý: `IApiVersionDescriptionProvider` trả một mô tả cho **mỗi cặp
 |---|---|
 | Token endpoint | `POST /connect/token` (`AuthorizationController`) |
 | Grant type | password, refresh_token, client_credentials, authorization_code (+PKCE) |
-| Ký token | Khoá đối xứng `AuthServer:SecretKey` trong appsettings |
+| Ký token | Khoá đối xứng `AuthServer:SecretKey` (dotnet user-secrets, xem [10](10-bi-mat-cau-hinh.md)) |
 | Claim vai trò | Lấy qua `IUserService.GetRoleNames` — đã loại vai trò xoá mềm |
 | Phiên web | `client-web2`: token trả qua cookie `HttpOnly`, không nằm trong body (`Services/WebSessionCookies.cs`); `POST /connect/logout` xoá cookie |
 

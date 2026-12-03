@@ -1,3 +1,4 @@
+using sh.be.applications.Base.Dtos.DataReader;
 using AutoMapper;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -252,10 +253,11 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             return await FindById(id);
         }
 
-        // Mở phiên ký: chỉ một lô còn phiên mỗi người, chứng thư phải tin cậy, đúng quyền ký và chưa bị thu hồi
+        // Mở phiên ký: người mở đã xác nhận chủ chứng thư, chỉ một lô còn phiên mỗi người, chứng thư phải tin cậy, đúng quyền ký và chưa bị thu hồi
         public async Task<FindSigningBatchByIdDto> OpenSession(int id, OpenSessionSigningBatchDto dto)
         {
             _logger.LogInformation($"{nameof(OpenSession)}, id={id}");
+            SigningBatchDomainService.EnsureOwnerConfirmed(dto.IsOwnerConfirmed);
             var signingBatch = await FindOwnedSigningBatchAsync(id);
             var otherBatchIds = await _signingBatchRepository.GetSessionCapableBatchIdsAsync(getCurrentUserId(), id);
             if (otherBatchIds.Any(_signingQueueExternal.IsSessionAlive))
@@ -331,6 +333,8 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             await _unitOfWork.SaveChangesAsync();
 
             _signingRunner.Stop(id);
+            // Lô tạm dừng không giữ phiên, để người ký mở được lô khác ngay
+            _signingQueueExternal.CloseSession(id);
             return await FindById(id);
         }
 
@@ -398,6 +402,19 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             var file = await _signingBatchRepository.FindFileAsync(id, fileId)
                 ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSigningBatchFileNotFound);
             return _fileStorageExternal.GetTemporaryUrl(file.GetSignedObjectKey(), file.FileName, TimeSpan.FromMinutes(SigningBatchConst.SIGNED_URL_MINUTES));
+        }
+
+        // Đọc PDF nguồn của một file trong lô để người ký xem trước khối chữ ký trước khi mở phiên
+        public async Task<ExportFileDto> GetSourceFile(int id, int fileId, CancellationToken cancellationToken)
+        {
+            _logger.LogInformation($"{nameof(GetSourceFile)}, id={id}, fileId={fileId}");
+            await FindViewableSigningBatchAsync(id);
+            var file = await _signingBatchRepository.FindFileAsync(id, fileId)
+                ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSigningBatchFileNotFound);
+            var content = file.HasProjectSource()
+                ? await _signingSourceService.ReadPdf(int.Parse(file.DocumentId!), _digitalSignatureSettings.Value.Files.MaxMegabytes * SigningBatchConst.BYTES_PER_MEGABYTE, cancellationToken)
+                : await _fileStorageExternal.DownloadAsync(file.SourceObjectKey, cancellationToken);
+            return new ExportFileDto { Content = content, ContentType = SigningBatchConst.PDF_CONTENT_TYPE, FileName = file.FileName };
         }
 
         // Xếp job nền nén các file đã ký của lô thành một file ZIP, trả jobId để hỏi tiến độ

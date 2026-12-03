@@ -4,6 +4,9 @@
     <sh-select class="w-full sm:w-44" label="Trạng thái" placeholder="Tất cả" [formControl]="status" [options]="statusOptions" optionLabel="label" optionValue="value" [showClear]="true" />
     <sh-calendar class="w-full sm:w-44" label="Từ ngày" valueFormat="YYYY-MM-DD" [formControl]="fromDate" [showClear]="true" />
     <sh-calendar class="w-full sm:w-44" label="Đến ngày" valueFormat="YYYY-MM-DD" [formControl]="toDate" [showClear]="true" />
+    @if (isAdmin) {
+        <sh-select class="w-full sm:w-60" label="Người tạo" placeholder="Tất cả" [formControl]="createdBy" [options]="creatorOptions" optionLabel="label" optionValue="value" [filter]="true" [showClear]="true" />
+    }
     <p-iconfield class="w-full sm:ml-auto sm:w-72">
         <p-inputicon class="pi pi-search" />
         <input pInputText class="w-full" placeholder="Tìm theo tên thư mục ký" [formControl]="keyword" />

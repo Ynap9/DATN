@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using NLog;
 using NLog.Web;
@@ -106,6 +107,7 @@ using sh.be.infrastructure.external.Ai.Implements;
 using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.BackgroundJob;
 using sh.be.shared.Constants.Core;
+using sh.be.shared.Constants.Http;
 using sh.be.shared.Constants.DigitalSignature;
 using sh.be.shared.Constants.Packaging;
 using sh.be.shared.Constants.SignalR;
@@ -481,6 +483,17 @@ builder.Services.AddSingleton<ISecretProtectorExternal, DataProtectionSecretProt
 
 
 builder.Services.AddHttpClient();
+builder.Services.Configure<FileDownloadSettings>(builder.Configuration.GetSection(HttpConst.FILE_DOWNLOAD_CONFIG_SECTION));
+builder.Services.AddHttpClient(HttpConst.FILE_DOWNLOAD_HTTP_CLIENT_NAME).ConfigurePrimaryHttpMessageHandler(serviceProvider =>
+{
+    var s3Url = serviceProvider.GetRequiredService<IOptions<S3Settings>>().Value.Url;
+    var trustedHosts = serviceProvider.GetRequiredService<IOptions<FileDownloadSettings>>().Value.AllowedPrivateHosts.ToList();
+    if (Uri.TryCreate(s3Url, UriKind.Absolute, out var s3Uri))
+    {
+        trustedHosts.Add(s3Uri.Host);
+    }
+    return HttpFileDownloadExternal.CreateHandler(trustedHosts);
+});
 builder.Services.AddHttpClient(TimestampConst.HTTP_CLIENT_NAME, client => client.Timeout = TimeSpan.FromSeconds(TimestampConst.TIMEOUT_SECONDS));
 builder.Services.AddHttpClient(RevocationConst.HTTP_CLIENT_NAME, client => client.Timeout = TimeSpan.FromSeconds(RevocationConst.TIMEOUT_SECONDS));
 builder.Services.AddHttpContextAccessor();

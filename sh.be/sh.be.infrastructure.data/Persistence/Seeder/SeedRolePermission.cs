@@ -48,6 +48,12 @@ namespace sh.be.infrastructure.data.Persistence.Seeder
                 PermissionConstants.FUNCTION_ASSIGNMENT_VIEW_ALL_SUBMISSION,
                 PermissionConstants.FUNCTION_WAGE_VIEW,
                 PermissionConstants.FUNCTION_BACKGROUND_TASK_VIEW,
+                // Leader ký số văn bản dự án mình phụ trách; mẫu chữ ký dùng chung nên chỉ được xem, Admin quản lý
+                PermissionConstants.FUNCTION_TEMPLATE_VIEW,
+                PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW,
+                PermissionConstants.FUNCTION_SIGNING_BATCH_CREATE,
+                PermissionConstants.FUNCTION_SIGNING_BATCH_SIGN,
+                PermissionConstants.FUNCTION_SIGNING_BATCH_DELETE,
             ],
             [RoleConstants.ROLE_DATA] = [.. StaffPermissions, PermissionConstants.FUNCTION_SUBMISSION_CHECK],
             [RoleConstants.ROLE_QA] = [.. StaffPermissions, PermissionConstants.FUNCTION_SUBMISSION_QA],
