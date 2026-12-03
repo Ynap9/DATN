@@ -133,6 +133,27 @@ tắt `IsChargeable` thêm 1 trường, đợi hết cache 60 giây → 8.
 Ngày 2026-11-27 (Task 68, `ZZTEST68` đã dọn): một QA, V1 Đạt lần đầu rồi Admin chấm Đạt lại, V2 Không đạt rồi Đạt lại sau khi bị trả → `reviewCount` 4 → **3**,
 `passedCount` 3 → **2**, `failedCount` 1, `reviewDocumentCount` 2.
 
+Ngày 2026-12-02 (Task 88, M2-G13, LocalDB riêng `ZZTEST88` đã xoá): metadata 2 trường tính tiền + 1 không; giá thực nhận A 800, B 600,
+QA 300; số đọc `wage/paging` của Admin, mỗi bước đợi hết cache 60 giây. Hộp W1 = V (QA zq1 phụ trách), hộp W2 = W2a + W2b.
+
+| Bước | A | B | QA |
+|---|---|---|---|
+| A kiểm xong V, W2a | 2 vb · 4 · 3.200 | 0 | 0 |
+| QA trả V lần 1 (V đang trả lại) | 2 vb · 4 · 3.200 | 0 | 1 lượt · 300 |
+| QA trả V lần 3 → V về pool | 1 vb · 2 · 1.600 | 0 | 3 lượt · 900 |
+| Giao V cho B; thu hồi phiếu W2 của A (W2b chưa kiểm về pool, W2a ở lại A) | 1 vb · 2 · 1.600 | 0 | 3 lượt · 900 |
+| W2b về A rồi chuyển sang B | 1 vb · 2 · 1.600 | 0 | 3 lượt · 900 |
+| B kiểm xong V | 1 vb · 2 · 1.600 | 1 vb · 2 · 1.200 | 3 lượt · 900 |
+| B kiểm xong W2b | 1 vb · 2 · 1.600 | 2 vb · 4 · 2.400 | 3 lượt · 900 |
+
+**KHỚP chốt 12/11, không đổi luật** (12.8, 12.9, K2): trả lại chưa về pool không trừ, về pool trừ người cũ, người mới chỉ được khi kiểm
+xong; văn bản đã kiểm ở lại người bị thu hồi. A không giảm khi thu hồi W2b vì W2b chưa kiểm, chưa từng được tính.
+
+Lưu ý: Thu hồi để lại văn bản chưa kiểm về pool cùng nút với văn bản đã kiểm người cũ còn giữ → giao **cả nút** cho người khác bị `812`
+("người khác đang giữ" chặn cả phiếu, [23](23-chia-phieu.md)). Tái hiện: A giữ hộp W2 (W2a đã kiểm, W2b chưa), thu hồi phiếu, giao hộp W2
+cho B → `812`. Đi được bằng giao lại nút cho A (phần A đang giữ bỏ qua) rồi chuyển phiếu, hoặc chuyển thẳng thay vì thu hồi. Đúng luật hiện
+tại, chưa báo PM có cần đổi hay không.
+
 ## Chưa làm (task sau)
 
 - Doanh thu, quỹ KPI (`bonus-pool`), lịch sử giá: không thuộc task này.

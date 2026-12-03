@@ -8,6 +8,8 @@ namespace sh.be.applications.Base.Interfaces.External.Storage
         Task DownloadToAsync(string objectKey, Stream destination, CancellationToken cancellationToken = default);
         string GetTemporaryUrl(string objectKey, string fileName, TimeSpan lifetime);
         string? TryGetObjectKey(string fileUrl);
+        // Object còn trên kho không (đã bị dọn thì false); lỗi khác của kho vẫn ném
+        Task<bool> ExistsAsync(string objectKey, CancellationToken cancellationToken = default);
         Task DeleteAsync(string objectKey);
         Task DeleteByPrefixAsync(string objectKeyPrefix);
     }

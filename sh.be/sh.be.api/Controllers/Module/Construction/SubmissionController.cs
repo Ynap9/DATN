@@ -62,6 +62,21 @@ namespace sh.be.api.Controllers.Module.Construction
             }
         }
 
+        [HttpPost("import/append/job")]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_IMPORT)]
+        public async Task<ApiResponse> CreateImportAppendJob([FromBody] ImportSheetSubmissionDto dto)
+        {
+            try
+            {
+                var data = await _submissionService.CreateImportAppendJob(dto);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
         [HttpPost("import/blank/verify")]
         [Permission(PermissionConstants.FUNCTION_SUBMISSION_IMPORT)]
         public async Task<ApiResponse> VerifyImportBlank([FromBody] ImportSheetSubmissionDto dto)
@@ -92,6 +107,21 @@ namespace sh.be.api.Controllers.Module.Construction
             }
         }
 
+        [HttpPost("import/blank/job")]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_IMPORT)]
+        public async Task<ApiResponse> CreateImportBlankJob([FromBody] ImportSheetSubmissionDto dto)
+        {
+            try
+            {
+                var data = await _submissionService.CreateImportBlankJob(dto);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
         [HttpPost("import/overwrite/verify")]
         [Permission(PermissionConstants.FUNCTION_SUBMISSION_IMPORT)]
         public async Task<ApiResponse> VerifyImportOverwrite([FromBody] ImportOverwriteSubmissionDto dto)
@@ -114,6 +144,21 @@ namespace sh.be.api.Controllers.Module.Construction
             try
             {
                 var data = await _submissionService.ImportOverwrite(dto);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpPost("import/overwrite/job")]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_IMPORT)]
+        public async Task<ApiResponse> CreateImportOverwriteJob([FromBody] ImportOverwriteSubmissionDto dto)
+        {
+            try
+            {
+                var data = await _submissionService.CreateImportOverwriteJob(dto);
                 return new(data);
             }
             catch (Exception ex)
@@ -274,6 +319,7 @@ namespace sh.be.api.Controllers.Module.Construction
             }
         }
 
+        [HttpGet("import/job/{jobId}")]
         [HttpGet("import/excel/job/{jobId}")]
         [Permission(PermissionConstants.FUNCTION_SUBMISSION_IMPORT)]
         public async Task<ApiResponse> FindImportJob([FromRoute] string jobId)
@@ -281,6 +327,21 @@ namespace sh.be.api.Controllers.Module.Construction
             try
             {
                 var data = await _submissionService.FindImportJob(jobId);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("import/running")]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_VIEW)]
+        public async Task<ApiResponse> FindImportRunning([FromQuery] FindImportRunningSubmissionDto dto)
+        {
+            try
+            {
+                var data = await _submissionService.FindImportRunning(dto);
                 return new(data);
             }
             catch (Exception ex)

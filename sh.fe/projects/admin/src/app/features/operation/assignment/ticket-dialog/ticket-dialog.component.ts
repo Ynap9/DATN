@@ -149,8 +149,9 @@ export class TicketDialogComponent extends BaseComponent {
         this._ref.close(this._hasChanged ? TICKET_DIALOG_RESULT.CHANGED : undefined);
     }
 
-    // Tải lại bảng thì bỏ nút đã nhớ: phiếu có thể vừa mất nút sau chuyển / thu hồi theo hộp / hồ sơ
-    private loadTickets() {
+    // Tải lại bảng thì bỏ nút đã nhớ: phiếu có thể vừa mất nút sau chuyển / thu hồi theo hộp / hồ sơ.
+    // Trang đang xem hết phiếu (sau chuyển / thu hồi) thì lùi về trang cuối và tải lại đúng một lần
+    private loadTickets(isRetry = false) {
         this.loading = true;
         this.expandedIds.clear();
         this.itemsByTicket.clear();
@@ -171,6 +172,12 @@ export class TicketDialogComponent extends BaseComponent {
                     if (res.code === ASSIGNMENT_ERROR_CODE.OPERATION_ERROR_NOT_PROJECT_LEADER) {
                         this._ref.close(TICKET_DIALOG_RESULT.RELOAD_PAIRS);
                     }
+                    return;
+                }
+                const isPastLastPage = !res.data.items.length && res.data.totalItems > 0 && this.pageNumber > 1;
+                if (isPastLastPage && !isRetry) {
+                    this.pageNumber = Math.ceil(res.data.totalItems / this.pageSize);
+                    this.loadTickets(true);
                     return;
                 }
                 this.tickets = res.data.items;

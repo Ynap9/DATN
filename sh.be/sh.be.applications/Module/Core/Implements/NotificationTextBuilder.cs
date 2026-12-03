@@ -20,6 +20,9 @@ namespace sh.be.applications.Module.Core.Implements
                     ? (NotificationConst.TITLE_IMPORT_FAILED_MANAGER,
                         JoinSentences(text.PairName, String.Format(NotificationConst.BODY_IMPORT_FAILED_FORMAT, text.ErrorMessage)))
                     : (NotificationConst.TITLE_IMPORT_FAILED_STAFF, JoinSentences(text.PairName, NotificationConst.BODY_CONTINUE_ENTRY)),
+                // Chỉ người tạo (Leader / Admin) và Admin nhận nên không tách câu theo vai trò
+                NotificationConst.TYPE_EXPORT_DONE => (NotificationConst.TITLE_EXPORT_DONE, JoinSentences(text.PairName, NotificationConst.BODY_EXPORT_DONE)),
+                NotificationConst.TYPE_EXPORT_FAILED => (NotificationConst.TITLE_EXPORT_FAILED, JoinSentences(text.PairName, text.ErrorMessage)),
                 NotificationConst.TYPE_QA_RETURNED => (String.Format(NotificationConst.TITLE_QA_RETURNED_FORMAT, text.SubmissionCount), text.PairName),
                 NotificationConst.TYPE_QA_RETURNED_DAILY => (NotificationConst.TITLE_QA_RETURNED_DAILY,
                     String.Format(NotificationConst.BODY_QA_RETURNED_DAILY_FORMAT, text.ProjectCounts.Sum(p => p.SubmissionCount), text.ProjectCounts.Count,

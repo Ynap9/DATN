@@ -32,17 +32,29 @@ namespace sh.be.shared.Constants.Construction
         public const int PAGE_COUNT_MAX = 100000;
         public const int FIELD_VALUE_MAX_ITEMS = 200;
         public const int DELETE_MAX_ITEMS = 500;
-        public const int EXPORT_MAX_ROWS = 1048575;
-        public const string EXPORT_JOB_TYPE = "submission-export";
+        // Trần số hồ sơ mỗi lần xuất: Excel hạ thấp vì cả bảng và workbook nằm trong RAM; Google Sheet giữ giới hạn dòng của Excel
+        public const int EXPORT_EXCEL_MAX_ROWS = 500_000;
+        public const string EXPORT_EXCEL_TOO_MANY_ROWS_MESSAGE = "Số hồ sơ cần xuất vượt 500.000, hãy lọc bớt hoặc xuất ra Google Sheet";
+        public const string EXPORT_EXCEL_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        public const int EXPORT_SHEET_MAX_ROWS = 1_048_575;
+        public const string EXPORT_SHEET_TOO_MANY_ROWS_MESSAGE = "Số hồ sơ cần xuất vượt quá 1048575, hãy lọc bớt";
         public const string EXPORT_OBJECT_KEY_PREFIX = "construction/submission-export";
         public const int EXPORT_DOWNLOAD_URL_MINUTES = 15;
         public const int SIGNED_FILE_URL_MINUTES = 15;
         public const int EXPORT_FILE_RETENTION_DAYS = 1;
         public const int EXPORT_CLEANUP_LOOKBACK_DAYS = 7;
         public const string EXPORT_CLEANUP_RECURRING_JOB_ID = "submission-export-cleanup";
-        public const string EXPORT_FAILED_MESSAGE = "Xuất Excel thất bại, hãy thử lại";
-        public const string EXPORT_SHEET_JOB_TYPE = "submission-export-sheet";
-        public const string EXPORT_SHEET_FAILED_MESSAGE = "Xuất Google Sheet thất bại, hãy thử lại";
+        // Khoá độc quyền tác vụ xuất: Excel mỗi người một lần mỗi cặp; Sheet mỗi tab một người ghi
+        public const string EXPORT_EXCEL_EXCLUSIVE_KEY_FORMAT = "export-excel:{0}:{1}:{2}";
+        public const string EXPORT_SHEET_EXCLUSIVE_KEY_FORMAT = "export-sheet:{0}:{1}";
+        // Mốc tiến độ xuất nền: đã đọc dữ liệu, đã dựng file / ghi tab dữ liệu, đã tải lên
+        public const int EXPORT_PROGRESS_DATA_READ = 30;
+        public const string EXPORT_PROGRESS_DATA_READ_TEXT = "Đã đọc dữ liệu";
+        public const int EXPORT_PROGRESS_FILE_BUILT = 60;
+        public const string EXPORT_PROGRESS_FILE_BUILT_TEXT = "Đã dựng file";
+        public const string EXPORT_PROGRESS_SHEET_WRITTEN_TEXT = "Đã ghi tab dữ liệu";
+        public const int EXPORT_PROGRESS_UPLOADED = 90;
+        public const string EXPORT_PROGRESS_UPLOADED_TEXT = "Đã tải lên";
         public const string EXPORT_COLUMN_FILE_URL = "fileUrl";
         public const string EXPORT_COLUMN_CHECK_STATUS = "checkStatus";
         public const string EXPORT_COLUMN_CHECKED_BY = "checkedBy";
@@ -92,8 +104,20 @@ namespace sh.be.shared.Constants.Construction
         public const string IMPORT_EXCEL_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
         public const int IMPORT_EXCEL_MAX_ROWS = 100_000;
         public const string IMPORT_OBJECT_KEY_PREFIX = "construction/submission-import";
-        public const string IMPORT_JOB_TYPE = "submission-import";
-        public const string IMPORT_FAILED_MESSAGE = "Import thất bại, hãy thử lại";
+        // Tham số tác vụ nền import: nguồn và kiểu; khoá độc quyền theo cặp để mỗi cặp chỉ một import
+        public const string IMPORT_SOURCE_GOOGLE = "GOOGLE";
+        public const string IMPORT_SOURCE_EXCEL = "EXCEL";
+        public const string IMPORT_MODE_APPEND = "APPEND";
+        public const string IMPORT_MODE_BLANK = "BLANK";
+        public const string IMPORT_MODE_OVERWRITE = "OVERWRITE";
+        public const string IMPORT_EXCLUSIVE_KEY_FORMAT = "import:{0}:{1}";
+        // Mốc tiến độ import nền: đã đọc nguồn, đã dựng kế hoạch, đã ghi (chờ chốt)
+        public const int IMPORT_PROGRESS_SOURCE_READ = 30;
+        public const string IMPORT_PROGRESS_SOURCE_READ_TEXT = "Đã đọc dữ liệu nguồn";
+        public const int IMPORT_PROGRESS_PLAN_BUILT = 60;
+        public const string IMPORT_PROGRESS_PLAN_BUILT_TEXT = "Đã dựng kế hoạch import";
+        public const int IMPORT_PROGRESS_WRITTEN = 90;
+        public const string IMPORT_PROGRESS_WRITTEN_TEXT = "Đã ghi dữ liệu";
         // Khoá file Excel tải lên: {IMPORT_OBJECT_KEY_PREFIX}/{userId}/{...}/{tên file} — đúng 4 phần, phần thứ 2 là userId
         public const int IMPORT_EXCEL_FILE_KEY_PART_COUNT = 4;
         public const int IMPORT_EXCEL_FILE_KEY_USER_ID_INDEX = 1;

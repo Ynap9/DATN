@@ -40,8 +40,14 @@
     </div>
 
     @if (isTransfer) {
-        <sh-select label="Chuyển cho" [required]="true" [formControl]="recipientId" [options]="recipients" optionLabel="label" optionValue="userId"
-            [filter]="true" [placeholder]="loadingRecipients ? 'Đang tải…' : isQa ? 'Chọn QA đang hoạt động' : 'Chọn người nhập liệu đang hoạt động'" />
+        @if (canViewMembers) {
+            <sh-select label="Chuyển cho" [required]="true" [formControl]="recipientId" [options]="recipients" optionLabel="label" optionValue="userId"
+                [filter]="true" [placeholder]="loadingRecipients ? 'Đang tải…' : isQa ? 'Chọn QA đang hoạt động' : 'Chọn người nhập liệu đang hoạt động'" />
+        } @else {
+            <div class="rounded-md bg-[var(--app-amber-soft)] p-3 text-[13px] text-[var(--app-amber)]">
+                Cần quyền Quản lý thành viên dự án để chọn người nhận. Nhờ Admin cấp thêm quyền.
+            </div>
+        }
     }
 
     <div class="rounded-md bg-[#f3f5f4] p-3 text-[13px] text-[#5d6b66]">{{ note }}</div>

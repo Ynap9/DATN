@@ -10,5 +10,7 @@ namespace sh.be.applications.Module.Construction.Dtos.Submission
         public string Box { get; set; } = String.Empty;
         public string PageCountColumn { get; set; } = String.Empty;
         public int StartColumn { get; set; } = 1;
+        // Chỉ import chạy nền dùng: gửi lại cùng mã trả đúng tác vụ cũ, không gửi thì máy chủ tự sinh
+        public Guid? RequestId { get; set; }
     }
 }

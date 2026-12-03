@@ -23,6 +23,30 @@ namespace sh.be.infrastructure.data.Module.Core.Repositories
             return _shDbContext.BackgroundTasks.FirstOrDefaultAsync(t => t.Id == id);
         }
 
+        // Đọc lại tác vụ đang theo dõi từ DB, bỏ thay đổi chưa lưu
+        public Task ReloadAsync(BackgroundTask backgroundTask)
+        {
+            return _shDbContext.Entry(backgroundTask).ReloadAsync();
+        }
+
+        // Chốt Thành công tác vụ còn Đang chạy bằng một câu UPDATE có điều kiện (các cột như BackgroundTask.Succeed), chạy trong transaction
+        // đang mở của DbContext; false khi tác vụ đã bị chốt trước (watchdog) hoặc không còn
+        public async Task<bool> TrySucceedRunningAsync(int id, string? resultJson, DateTime finishedDate)
+        {
+            var updatedCount = await _shDbContext.BackgroundTasks
+                .Where(t => t.Id == id && t.Status == BackgroundTaskConst.STATUS_RUNNING)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(t => t.Status, BackgroundTaskConst.STATUS_SUCCEEDED)
+                    .SetProperty(t => t.Progress, BackgroundTaskConst.PROGRESS_DONE)
+                    .SetProperty(t => t.ResultJson, resultJson)
+                    .SetProperty(t => t.ErrorMessage, (string?)null)
+                    .SetProperty(t => t.ErrorDetail, (string?)null)
+                    .SetProperty(t => t.ExclusiveKey, (string?)null)
+                    .SetProperty(t => t.FinishedDate, finishedDate)
+                    .SetProperty(t => t.HeartbeatDate, finishedDate));
+            return updatedCount > 0;
+        }
+
         // Id tác vụ người dùng đã tạo bằng requestId này
         public Task<int?> FindIdByRequestAsync(string createdByUserId, Guid requestId)
         {

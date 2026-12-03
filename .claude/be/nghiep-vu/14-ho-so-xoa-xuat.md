@@ -11,8 +11,8 @@ hiện tại về Excel. Cùng `SubmissionController` và cùng bộ lọc với
 |---|---|---|
 | `DELETE` (gốc, `ids` trong body) | `Function.Construction.Submission.Delete`, chỉ Admin / SuperAdmin | Xoá mềm nhiều hồ sơ, tối đa 500 mỗi lần |
 | `GET export-excel` + bộ lọc chung | `Function.Construction.Submission.Export` | Tải `.xlsx` theo bộ lọc |
-| `POST export-excel/job` + bộ lọc chung | `Function.Construction.Submission.Export` | Xếp job xuất Excel chạy nền, trả `jobId` |
-| `GET export-excel/job/{jobId}` | `Function.Construction.Submission.Export` | Trạng thái job + link tải khi xong |
+| `POST export-excel/job` + bộ lọc chung + `requestId` | `Function.Construction.Submission.Export` | Tạo tác vụ nền xuất Excel, trả `jobId` (id tác vụ) |
+| `GET export-excel/job/{jobId}` | `Function.Construction.Submission.Export` | Trạng thái tác vụ + link tải mới mỗi lần gọi khi xong |
 
 ## Xoá hồ sơ
 
@@ -70,7 +70,9 @@ danh sách, nên số dòng bằng `count.total` cùng bộ lọc.
   Cột người ghi họ tên (`FullName`, trống thì tên đăng nhập); user đã xoá cứng thì để trống.
 - Xuất được cả khi dự án `DONE`. Không đổi trạng thái, không ghi audit.
 - Xuất chỉ cho Admin / SuperAdmin hoặc Leader đang hoạt động của dự án để làm báo cáo (Task 25, cả `export-excel/job`); nhân viên
-  không xuất được (`337`). **Không** lọc theo người giữ văn bản.
+  không xuất được (`337`). **Lọc theo người giữ** như số "Sẽ xuất" của `count` (Task 93, lật luật Task 25): Leader thiếu
+  `Assignment.ViewAllSubmission` chỉ xuất văn bản mình đang giữ (`SubmissionUser`), Admin / Leader có quyền đó xuất đủ. Áp cả sheet "Gom hồ sơ"
+  và xuất Google Sheet.
 
 ### Cột tuỳ chọn
 
@@ -97,13 +99,13 @@ FE gửi lặp `?columns=checkStatus&columns=checkedBy` (hộp tick, mặc đị
 | Dự án / loại văn bản không tồn tại, hoặc loại văn bản chưa gắn dự án | `303` / `301` / `312` |
 | Không phải Admin và không là Leader đang hoạt động của dự án (kiểm sau ba mã trên) | `337` |
 | Mã trong `columns` không có trong bảng cột tuỳ chọn | `400` |
-| Số hồ sơ vượt `SubmissionConst.EXPORT_MAX_ROWS` (1.048.575): hãy lọc bớt | `322` |
+| Số hồ sơ vượt `EXPORT_EXCEL_MAX_ROWS` (500.000), đếm trước khi đọc dữ liệu: "…hãy lọc bớt hoặc xuất ra Google Sheet"; xuất Google Sheet giữ trần 1.048.575 câu cũ | `322` |
 
 Lỗi nghiệp vụ không trả file: controller trả `ApiResponse` JSON với HTTP 200. FE phải kiểm `Content-Type` của response như
 `proxy-file` ([11-ho-so-import.md](11-ho-so-import.md#xem-file--proxy)).
 
-Lưu ý: Toàn bộ dòng và các ô trường được nạp vào bộ nhớ, dựng workbook ClosedXML trong bộ nhớ rồi mới trả về; không stream. Số đo ở
-[mục chạy nền](#đã-kiểm-thực-tế-xuất-nền).
+Lưu ý: Toàn bộ dòng và các ô trường (dictionary mọi ô) vẫn nạp vào RAM, workbook ClosedXML vẫn dựng cả trong RAM; tác vụ nền chỉ bỏ được
+bản `byte[]` của file (ghi thẳng ra file tạm). Vì vậy trần Excel hạ còn 500.000. Muốn bớt RAM thật phải ghi SAX (`OpenXmlWriter`) + đọc theo lô.
 
 Bẫy plan cache (đo 2026-10-25, chưa sửa): câu đọc `SubmissionData` trong `FindExportTable` có `SubmissionId IN (subquery Submission)`.
 Plan dựng lần đầu cho dự án nhỏ (15 hồ sơ) là nested loops; dùng lại cho 20.000 hồ sơ × 30 trường thì chạy **hơn 10 phút** (quét
@@ -116,64 +118,61 @@ thì đổi `ExcelExternal` và kiểu dữ liệu của hàng, đừng xử lý
 
 ## Xuất Excel chạy nền
 
-Cùng bộ lọc, cùng nội dung file với `GET export-excel`, nhưng chạy trong job Hangfire `SubmissionExportJob` (queue `export`,
-[05](../architecture/05-infrastructure-external.md#backgroundjob--hangfire)): request không giữ HTTP lâu, tối đa `ExportWorkerCount` (2) workbook
-dựng cùng lúc. Không làm xuất nhanh hơn. `GET export-excel` cũ giữ song song để FE chuyển dần. Xuất ra Google Sheet cùng khuôn: [29](29-xuat-google-sheet.md). Tuỳ chọn `includeProfileSummary` (Task 76) thêm sheet "Gom hồ sơ": [35](35-bang-gop-theo-ho-so.md).
+Cùng bộ lọc, cùng nội dung file với `GET export-excel`, chạy trong [khung tác vụ nền](36-tac-vu-nen.md) Kind `SUBMISSION_EXPORT_EXCEL`, queue
+`export` (Task 93; tối đa `ExportWorkerCount` = 2 tác vụ xuất cùng lúc). Route và dạng trả giữ nguyên để FE cũ chạy. Xuất Google Sheet cùng
+khuôn: [29](29-xuat-google-sheet.md). `includeProfileSummary` thêm sheet "Gom hồ sơ": [35](35-bang-gop-theo-ho-so.md).
 
-Lưu ý: Job không có user từ token: `337` và phiếu QA chỉ kiểm ở `POST export-excel/job`; job gọi `ExportExcelFromJob` (không kiểm user), đừng gọi `ExportExcel`.
+1. `POST export-excel/job`: kiểm `303` / `301` / `312` / `337` / `400` mã cột / phiếu QA, tính người giữ, đếm → `322`; chốt tên file theo giờ VN
+   và `objectKey` `construction/submission-export/{yyyyMMdd}/{guid}.xlsx` **một lần**; `EnqueueAsync` với `ExclusiveKey =
+   export-excel:{userId}:{projectId}:{documentTypeId}` → `{ jobId, status: 0, fileName }`. `ParametersJson` = `{ RestrictedUserId, FileName,
+   ObjectKey, Request }`. Lỗi kiểm trước → không tạo tác vụ.
+2. Handler `SubmissionExportBackgroundTaskHandler` (cùng class cho 2 Kind) gọi `ExportExcelFromJob`: kiểm lại quyền, bộ lọc, phiếu QA theo
+   **người tạo** và đếm lại trần (dữ liệu có thể đổi khi chờ), đọc bảng (30), ghi workbook ra file tạm của hệ điều hành (60), tải lên MinIO (90),
+   xoá file tạm trong `finally`, trả `ResultJson = { ObjectKey }`.
+3. `GET export-excel/job/{jobId}` mỗi 2–3 giây. Xong thì mỗi lần gọi sinh link ký sẵn mới 15 phút (`attachment` kèm tên file) từ `ResultJson`.
 
-1. FE gọi `POST export-excel/job` + bộ lọc. BE kiểm `303` / `301` / `312` / `337` / `400` mã cột (không tạo job), chốt tên file `{Tên dự án}_{Tên loại văn bản}_{yyyyMMddHHmm}.xlsx`
-   theo giờ VN lúc bấm, xếp job, trả `{ jobId, status: 0, fileName }`. Không kiểm `322` lúc này: job tự báo.
-2. FE gọi `GET export-excel/job/{jobId}` mỗi 2–3 giây tới khi `status` là `2` hoặc `3`.
-3. `status = 2` → `downloadUrl` (link ký sẵn MinIO 15 phút, `attachment` kèm tên file). Link hết hạn thì gọi lại API 2 để lấy link mới.
-
-| `status` | Nghĩa | Trạng thái Hangfire |
-|---|---|---|
-| `0` | Đang chờ | Enqueued, Scheduled (đợi retry), Awaiting |
-| `1` | Đang chạy | Processing |
-| `2` | Xong, có `downloadUrl` | Succeeded |
-| `3` | Lỗi, có `errorMessage` | Failed, Deleted |
+| `status` | Trạng thái tác vụ |
+|---|---|
+| `0` Đang chờ | Chờ |
+| `1` Đang chạy | Đang chạy, Đang thử lại |
+| `2` Xong, có `downloadUrl` | Thành công |
+| `3` Lỗi, có `errorMessage` | Lỗi |
 
 | Lỗi | Mã |
 |---|---|
-| jobId không có, đã hết hạn, không phải số, của người khác, hoặc không phải job xuất | `326` |
-| Không có server Hangfire nào nghe queue `export` còn heartbeat trong 90 giây | `211` |
+| Đang có tác vụ xuất Excel của chính mình cùng cặp (người khác không bị chặn); cùng `requestId` thì nhận lại tác vụ cũ | `212` |
+| jobId không phải số, không có, đã dọn (30 ngày), của người khác, hoặc là tác vụ xuất Sheet | `326` |
+| Tác vụ Thành công nhưng file đã bị dọn (`IFileStorageExternal.ExistsAsync` false) | `352` "File đã hết hạn" |
+| Không có server nào nghe queue `export` | `211` |
 
-- Lỗi nghiệp vụ trong job (`322`, dự án bị xoá sau khi bấm…) → Failed ngay, **không** retry, `errorMessage` là câu của mã lỗi. Lỗi khác
-  (DB, MinIO) → retry 2 lần rồi `3` với câu chung `Xuất Excel thất bại, hãy thử lại` (không lộ lỗi hệ thống).
-- Người tạo, loại job, tên file, object key lưu ở tham số job Hangfire; không thêm bảng, không ghi audit.
-- File: `construction/submission-export/{yyyyMMdd}/{guid}.xlsx`, private. `SubmissionExportCleanupJob` chạy `BackgroundJob:Jobs:SubmissionExportCleanup`
-  (`0 2 * * *` giờ VN), xoá thư mục ngày cách hôm nay 2–8 ngày (giữ hôm nay + hôm qua, quét lại 7 ngày nếu job lỡ chạy); dọn cả file Excel
-  tải lên để import (`construction/submission-import`, [11](11-ho-so-import.md#import-từ-file-excel-chạy-nền)) cùng thời hạn.
-- Job Succeeded / Deleted Hangfire tự xoá sau 24 giờ → API 2 trả `326`. Lưu ý: Job **Failed thì Hangfire không tự xoá**, nằm mãi ở dashboard.
+- Thử lại chỉ lỗi tạm thời của khung: deadlock, Google 429 / 5xx, mất mạng, hết giờ, **MinIO / S3 trả 5xx** (`AmazonS3Exception` qua
+  `InnerException` của `209`). Chạy lại ghi đè đúng `objectKey` cũ nên không có file mồ côi. Lỗi nghiệp vụ (`322`, `337`…) → Lỗi ngay.
+  `errorMessage` là câu nghiệp vụ hoặc câu chung của khung, không lộ lỗi hệ thống. Xong / lỗi báo `EXPORT_DONE` / `EXPORT_FAILED` ([37](37-thong-bao.md)).
+- `SubmissionExportCleanupJob` (giữ nguyên) chạy `BackgroundJob:Jobs:SubmissionExportCleanup` (`0 2 * * *` giờ VN), xoá thư mục ngày cách hôm
+  nay 2–8 ngày, dọn cả file Excel tải lên để import ([11](11-ho-so-import.md#import-chạy-nền-google-sheet--excel)). Tác vụ Thành công còn 30
+  ngày chỉ là lịch sử: file đã dọn thì `352`.
 
-Lưu ý: Mọi app trỏ cùng DB là một server Hangfire. Khi đo, máy đồng đội chạy code cũ (không có `SubmissionExportJob`) đã lấy job đang chờ retry,
-báo `Could not load type` và đánh retry theo mặc định 10 lần của nó. Cả nhóm phải chạy cùng bản code, hoặc máy dev đặt `BackgroundJob:Enabled = false`.
+Lưu ý: MinIO đầy ổ trả `507` ("minimum free drive threshold") cũng là 5xx nên tác vụ thử lại đủ 3 lần (~7,5 phút) rồi mới Lỗi `209`.
+Đúng luật khung; đừng "sửa" bằng cách bỏ S3 khỏi lỗi tạm, vì MinIO 503 lúc khởi động lại là lỗi cần thử lại.
+
+Lưu ý: Máy đồng đội chạy code cũ cùng DB vẫn nhận tác vụ queue `export` (bẫy ở [36](36-tac-vu-nen.md)); kiểm `HangFire.Server` trước khi test.
 
 ## Đã kiểm thực tế (xuất nền)
 
-Ngày 2026-10-25, Release chạy `dotnet` trên máy dev (không Docker), DB dev đi qua tunnel `cloudflared` (~130 ms mỗi câu SQL), MinIO
-`minio-api.yna.io.vn`. Script trong scratchpad: `test_export.py`, `test_fail.py`, `test_cleanup.py`, dữ liệu `test-data-ho-so.sql` + 20.000 hồ sơ × 30 trường.
+Task 93 (2026-12-03, Debug cổng 5347, DB dev chung qua tunnel, máy đồng đội đã tắt; script `test93.py` trong scratchpad, dự án tạm
+`ZZTEST93` + role tạm `ZZTEST93_LD` (Leader bỏ `ViewAllSubmission`) + một Sheet đích riêng, dọn hết về 0): lượt chính 20/23, lượt trần 9/9.
 
-- 30/30 chức năng: `serverCount` gồm 2 server của app (`default`, `export`); job đi `0 → 1 → 2`; file tải về giống hệt `GET export-excel`
-  (so từng phần XML trong `.xlsx`); link `X-Amz-Expires=900`; `303` / `301` / `312` không tạo job; `abc`, `999999`, user khác, loại job khác → `326`;
-  `viewer` → `403`, không token → `401`; `GET export-excel` cũ vẫn chạy; swagger có 2 route; lịch dọn file đăng ký một lần `0 2 * * *`.
-- Hạ tạm `EXPORT_MAX_ROWS = 10` → `3` + câu `322`, state chỉ một lần Failed. S3 sai URL → 3 lần chạy (đều trên server `export`) rồi `3` + câu chung.
-  Tắt server nền → `211`. Restart app khi 2 job đang chạy + 3 job chờ → cả 5 Succeeded (2 job bị cắt chạy lại sau ~5 phút).
-- Bấm 5 lần liền với 20.000 hồ sơ: tối đa 2 Processing, 3 Enqueued, cả 5 Succeeded. Dọn file: còn thư mục 0, 1 và 9 ngày trước, mất 2, 3, 8.
-- Chưa đợi đủ 15 phút để thử link hết hạn: chỉ kiểm tham số link.
-- `DELETE` (xoá hồ sơ) gọi thật ở Task 32 (2026-11-14, `ZZTEST32` đã dọn): Leader / Data / QA `403` (DB dev chỉ Admin, SuperAdmin có quyền);
-  Admin xoá chưa kiểm được, đã kiểm `325`, SuperAdmin được; phiếu 4 → 3, về 0 → `CANCELLED`, không QA → `DONE` + `ACCEPTING`; `325` giữa chừng không đổi gì. Chưa kiểm khoá import `310`.
+- Qua: "Sẽ xuất" = số dòng file (Admin 6, Leader có quyền 6, Leader thiếu quyền giữ 3 → 3); cùng `requestId` → cùng tác vụ; `212` khi chính mình
+  đang xuất cùng cặp, người khác vẫn tạo được; `326` người khác / sai loại; Sheet 3 dòng giữ + tab "Gom hồ sơ", chạy lại không dòng dư; `212`
+  cùng tab, tab khác cùng file chạy; Leader bị gỡ trước khi chạy → Lỗi ngay `337`; không còn file tạm. Hạ tạm trần Excel 5 / Sheet 7: `322`
+  câu gợi ý Google Sheet ở cả `/job` lẫn `GET export-excel`, không tác vụ rác; Sheet 6 dòng vẫn chạy, 8 dòng → `322` câu cũ; `EXPORT_DONE` chỉ
+  người tạo, `EXPORT_FAILED` người tạo + Admin kèm lý do.
+- **Chưa kiểm**: xuất Excel Thành công, link tải, `352` — MinIO đầy (`507`), 3 tác vụ đều thử lại đủ 3 lần trên server máy dev rồi Lỗi `209`
+  (kiểm được nhánh thử lại khi MinIO lỗi). Hai ca FAIL còn lại là lỗi script (chỉ dòng Admin mang `BackgroundTaskId`), chạy lại ở lượt trần đều qua.
 
-| Đo (20.000 hồ sơ × 30 trường, file 5,06 MB) | Kết quả |
-|---|---|
-| `GET export-excel` cũ, một lượt | 9,4–13,3 s |
-| Job một mình, Enqueued → Succeeded (gồm upload MinIO) | 18,6 s |
-| `POST export-excel/job` (dự án 15 hồ sơ, 10 lượt) | trung vị 1.440 ms: ~11 câu SQL, riêng Hangfire tạo job ~0,9 s |
-| `GET export-excel/job/{jobId}` (10 lượt) | trung vị 277 ms; mốc `GET count` cùng máy 351 ms |
-| RAM đỉnh khi 5 lượt cùng lúc | nền 782 MB; `GET` cũ 1.177 MB, lượt chậm nhất 105,6 s |
-
-Mục tiêu 300 ms / 100 ms của spec không đạt **vì độ trễ tunnel tới DB**, không phải vì code: số câu SQL mới là thước đo. `FindJob` đọc
-tham số từ `JobData.ParametersSnapshot` (1 câu, thêm 1 câu khi Failed) thay vì 6 câu; trước khi đổi API 2 mất 1.238 ms.
+Số đo trước Task 93 (2026-10-25, job Hangfire cũ, Release, DB qua tunnel `cloudflared` ~130 ms mỗi câu, 20.000 hồ sơ × 30 trường, file 5,06 MB):
+`GET export-excel` 9,4–13,3 s; job một mình 18,6 s gồm upload; 5 lượt cùng lúc RAM đỉnh 782 MB (nền) so với 1.177 MB (`GET` cũ). Bấm 5 lần liền:
+tối đa 2 chạy cùng lúc. Dọn file: còn thư mục 0, 1 và 9 ngày trước, mất 2, 3, 8. `DELETE` hồ sơ gọi thật ở Task 32 (2026-11-14, `ZZTEST32` đã dọn):
+Leader / Data / QA `403`, SuperAdmin xoá được, phiếu 4 → 3, về 0 → `CANCELLED`; chưa kiểm khoá import `310`.
 
 > **Tiếp:** [15-han-du-an.md](15-han-du-an.md) — hạn dự án, job kiểm tra hạn và mail báo.

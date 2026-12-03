@@ -6,6 +6,7 @@ using sh.be.applications.Base.Interfaces.External.Storage;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 using sh.be.shared.Settings;
+using System.Net;
 
 namespace sh.be.infrastructure.external.Storage.Implements
 {
@@ -77,6 +78,24 @@ namespace sh.be.infrastructure.external.Storage.Implements
             return objectKey.Length == 0 ? null : objectKey;
         }
 
+        public async Task<bool> ExistsAsync(string objectKey, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                await _client.Value.GetObjectMetadataAsync(_s3Settings.Bucket, objectKey, cancellationToken);
+                return true;
+            }
+            catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+                return false;
+            }
+            catch (AmazonS3Exception ex)
+            {
+                _logger.LogError(ex, $"{nameof(ExistsAsync)}, objectKey={objectKey}");
+                throw new UserFriendlyException(ErrorCodes.CoreErrorDownloadFileFailed, ex);
+            }
+        }
+
         public string GetTemporaryUrl(string objectKey, string fileName, TimeSpan lifetime)
         {
             var request = new GetPreSignedUrlRequest
@@ -109,7 +128,7 @@ namespace sh.be.infrastructure.external.Storage.Implements
             catch (AmazonS3Exception ex)
             {
                 _logger.LogError(ex, $"{nameof(PutAsync)}, objectKey={objectKey}");
-                throw new UserFriendlyException(ErrorCodes.CoreErrorUploadFileFailed);
+                throw new UserFriendlyException(ErrorCodes.CoreErrorUploadFileFailed, ex);
             }
         }
 

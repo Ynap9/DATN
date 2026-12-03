@@ -16,6 +16,7 @@ namespace sh.be.domain.Module.Construction.Projects.Repositories
         Task LockAsync(int id);
         Task ReloadAsync(Project project);
         Task<bool> IsActiveLeaderAsync(int projectId, string userId);
+        Task<bool> IsActivePairMemberAsync(int projectId, int documentTypeId, string userId);
         Task<List<string>> GetActiveLeaderUserIdsAsync(int projectId);
         Task<List<string>> GetMemberRolesAsync(int projectId, string userId);
         Task<ProjectAcceptanceBlockers> CountAcceptanceBlockersAsync(int projectId, bool isQaEnabled);

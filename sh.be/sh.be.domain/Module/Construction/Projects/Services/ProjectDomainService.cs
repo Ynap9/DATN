@@ -202,6 +202,18 @@ namespace sh.be.domain.Module.Construction.Projects.Services
             return memberRoles.Contains(RoleConstants.ROLE_LEADER);
         }
 
+        // Admin, Leader đang hoạt động của dự án hoặc thành viên đang hoạt động của cặp; người khác nhận 303 như dự án không tồn tại
+        public async Task EnsurePairViewableAsync(int projectId, int documentTypeId, string userId, bool isAdmin)
+        {
+            if (isAdmin
+                || await _projectRepository.IsActiveLeaderAsync(projectId, userId)
+                || await _projectRepository.IsActivePairMemberAsync(projectId, documentTypeId, userId))
+            {
+                return;
+            }
+            throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
+        }
+
         public static void EnsureCanReopen(bool isAdmin)
         {
             if (!isAdmin)

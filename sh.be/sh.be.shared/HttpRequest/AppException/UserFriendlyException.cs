@@ -18,6 +18,10 @@ namespace sh.be.shared.HttpRequest.Exception
         {
         }
 
+        public UserFriendlyException(int errorCode, System.Exception innerException) : base(errorCode, innerException)
+        {
+        }
+
         public override string Message => string.IsNullOrWhiteSpace(MessageLocalize) ? ErrorMessages.GetMessage(ErrorCode) : MessageLocalize;
     }
 }

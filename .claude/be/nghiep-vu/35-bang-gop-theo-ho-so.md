@@ -11,7 +11,7 @@
 |---|---|
 | Tham số | `ExportSubmissionDto.IncludeProfileSummary` (`?includeProfileSummary=`), mặc định `false` = hành vi cũ, file không đổi. Dùng ở `POST export-excel/job` và `POST export-sheet/job` |
 | Hàm gộp | `SubmissionDomainService.BuildProfileSummary(fieldNames, submissions)` (static thuần, không DB / Google), hằng ở `ProfileSummaryConst` |
-| Dữ liệu vào | `ISubmissionQuery.FindProfileSummarySource(filter)`: cùng bộ lọc `ApplyFilter` với `FindExportTable` (đúng tập văn bản đang xuất, không lấy thêm) nhưng đọc **mọi trường** của cặp dự án + loại văn bản, không phụ thuộc `columns` đã chọn |
+| Dữ liệu vào | `ISubmissionQuery.FindProfileSummarySource(filter, restrictedUserId)`: cùng bộ lọc `ApplyFilter` + người giữ với `FindExportTable` (đúng tập văn bản đang xuất, không lấy thêm) nhưng đọc **mọi trường** của cặp dự án + loại văn bản, không phụ thuộc `columns` đã chọn |
 
 ## Luật gộp
 
@@ -31,7 +31,7 @@
 
 ## Excel (76.5) và Google Sheet (76.6)
 
-- Excel: `ExportSubmissionJob` → `ExportExcelFromJob` dựng 2 sheet qua `IExcelExternal.CreateMultiSheetTable` (`ExcelTableDto`): sheet dữ liệu như cũ rồi "Gom hồ sơ"
+- Excel: tác vụ nền → `ExportExcelFromJob` dựng 2 sheet qua `IExcelExternal.WriteMultiSheetTable` (`ExcelTableDto`, ghi ra file tạm): sheet dữ liệu như cũ rồi "Gom hồ sơ"
   (tiêu đề in đậm, cố định dòng đầu, cột số canh phải: Tổng số văn bản, Số trang và cột "cộng"). 0 hồ sơ → sheet chỉ có tiêu đề. Cờ tắt đi nhánh `CreateTable` cũ.
 - Google Sheet: sau khi ghi tab dữ liệu, `IGoogleSheetExternal.ReplaceTableAsync` ghi tab "Gom hồ sơ" **thay thế**: chưa có tab thì tạo (`AddSheet`), có rồi thì xoá hết
   nội dung (kể cả ô nhập tay) rồi ghi lại từ A1, nên chạy hai lần không cộng dồn. Tìm tab không phân biệt hoa thường (Google không cho hai tab chỉ khác hoa thường). Lỗi ghi tab

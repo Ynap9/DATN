@@ -8,6 +8,12 @@ namespace sh.be.shared.Constants.Core
         public const int STATUS_SUCCEEDED = 3;
         public const int STATUS_FAILED = 4;
 
+        // Import hồ sơ từ Google Sheet / Excel, mỗi cặp dự án · loại văn bản một import
+        public const string KIND_SUBMISSION_IMPORT = "SUBMISSION_IMPORT";
+        // Xuất hồ sơ ra file Excel tải về / ra tab Google Sheet
+        public const string KIND_SUBMISSION_EXPORT_EXCEL = "SUBMISSION_EXPORT_EXCEL";
+        public const string KIND_SUBMISSION_EXPORT_SHEET = "SUBMISSION_EXPORT_SHEET";
+
         // Kind kiểm thử, chỉ đăng ký khi chạy Development
         public const string KIND_DEV_DELAY = "DEV_DELAY";
         public const int DEV_DELAY_MAX_SECONDS = 600;
@@ -21,6 +27,7 @@ namespace sh.be.shared.Constants.Core
         // Tiến độ ghi DB tối đa 1 lần trong khoảng này, lần báo dày hơn gộp vào lần ghi sau
         public const int PROGRESS_SAVE_INTERVAL_MILLISECONDS = 1000;
         public const int PROGRESS_TEXT_MAX_LENGTH = 500;
+        public const int PROGRESS_DONE = 100;
 
         public const string WATCHDOG_RECURRING_JOB_ID = "background-task-watchdog";
         public const string CLEANUP_RECURRING_JOB_ID = "background-task-cleanup";

@@ -9,6 +9,7 @@ namespace sh.be.shared.Constants.SignalR
         public const string EVENT_BACKGROUND_TASK_UPDATED = "BackgroundTaskUpdated";
         public const string EVENT_NOTIFICATION_CREATED = "NotificationCreated";
         public const string EVENT_NOTIFICATION_READ = "NotificationRead";
+        public const string EVENT_PAIR_IMPORT_CHANGED = "PairImportChanged";
         public const string PING_MESSAGE = "Ping";
     }
 }

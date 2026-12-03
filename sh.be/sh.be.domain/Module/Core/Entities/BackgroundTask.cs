@@ -85,7 +85,7 @@ namespace sh.be.domain.Module.Core.Entities
 
         public void ReportProgress(int percent, string? text, DateTime reportedDate)
         {
-            Progress = Math.Clamp(percent, 0, 100);
+            Progress = Math.Clamp(percent, 0, BackgroundTaskConst.PROGRESS_DONE);
             ProgressText = text?.Length > BackgroundTaskConst.PROGRESS_TEXT_MAX_LENGTH ? text[..BackgroundTaskConst.PROGRESS_TEXT_MAX_LENGTH] : text;
             HeartbeatDate = reportedDate;
         }
@@ -107,7 +107,7 @@ namespace sh.be.domain.Module.Core.Entities
         public void Succeed(string? resultJson, DateTime finishedDate)
         {
             Status = BackgroundTaskConst.STATUS_SUCCEEDED;
-            Progress = 100;
+            Progress = BackgroundTaskConst.PROGRESS_DONE;
             ResultJson = resultJson;
             ErrorMessage = null;
             ErrorDetail = null;

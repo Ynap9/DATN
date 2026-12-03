@@ -1,5 +1,6 @@
 using sh.be.applications.Base.Dtos.DataReader;
 using sh.be.applications.Module.Construction.Dtos.Submission;
+using sh.be.applications.Module.Core.Interfaces.Services;
 using sh.be.shared.HttpRequest.BaseRequest;
 
 namespace sh.be.applications.Module.Construction.Interfaces.Services
@@ -19,13 +20,20 @@ namespace sh.be.applications.Module.Construction.Interfaces.Services
         Task<ViewVerifyImportAppendSubmissionDto> VerifyImportExcelAppend(ImportExcelSubmissionDto dto);
         Task<ViewVerifyImportBlankSubmissionDto> VerifyImportExcelBlank(ImportExcelSubmissionDto dto);
         Task<ViewVerifyImportOverwriteSubmissionDto> VerifyImportExcelOverwrite(ImportExcelOverwriteSubmissionDto dto);
+        Task<ViewSubmissionImportJobDto> CreateImportAppendJob(ImportSheetSubmissionDto dto);
+        Task<ViewSubmissionImportJobDto> CreateImportBlankJob(ImportSheetSubmissionDto dto);
+        Task<ViewSubmissionImportJobDto> CreateImportOverwriteJob(ImportOverwriteSubmissionDto dto);
         Task<ViewSubmissionImportJobDto> CreateImportExcelAppendJob(ImportExcelSubmissionDto dto);
         Task<ViewSubmissionImportJobDto> CreateImportExcelBlankJob(ImportExcelSubmissionDto dto);
         Task<ViewSubmissionImportJobDto> CreateImportExcelOverwriteJob(ImportExcelOverwriteSubmissionDto dto);
         Task<ViewSubmissionImportJobDto> FindImportJob(string jobId);
-        Task<string> ImportExcelAppendFromJob(ImportExcelSubmissionDto dto, string userId);
-        Task<string> ImportExcelBlankFromJob(ImportExcelSubmissionDto dto, string userId);
-        Task<string> ImportExcelOverwriteFromJob(ImportExcelOverwriteSubmissionDto dto, string userId);
+        Task<ViewImportRunningSubmissionDto> FindImportRunning(FindImportRunningSubmissionDto dto);
+        Task ImportAppendFromJob(ImportSheetSubmissionDto dto, string userId, int backgroundTaskId, IBackgroundTaskProgress progress);
+        Task ImportBlankFromJob(ImportSheetSubmissionDto dto, string userId, int backgroundTaskId, IBackgroundTaskProgress progress);
+        Task ImportOverwriteFromJob(ImportOverwriteSubmissionDto dto, string userId, int backgroundTaskId, IBackgroundTaskProgress progress);
+        Task ImportExcelAppendFromJob(ImportExcelSubmissionDto dto, string userId, int backgroundTaskId, IBackgroundTaskProgress progress);
+        Task ImportExcelBlankFromJob(ImportExcelSubmissionDto dto, string userId, int backgroundTaskId, IBackgroundTaskProgress progress);
+        Task ImportExcelOverwriteFromJob(ImportExcelOverwriteSubmissionDto dto, string userId, int backgroundTaskId, IBackgroundTaskProgress progress);
         Task<BaseResponsePagingDto<GetListSubmissionDto>> FindPaging(FindPagingSubmissionDto dto);
         Task<ViewSubmissionDetailDto> FindById(int id, FindSubmissionDetailDto dto);
         Task<string> GetSignedFileUrl(int id);
@@ -51,12 +59,13 @@ namespace sh.be.applications.Module.Construction.Interfaces.Services
         Task<List<GetListSubmissionTimelineDto>> FindTimeline(int id);
         Task<ViewDeleteSubmissionResultDto> Delete(DeleteSubmissionDto dto);
         Task<ExportFileDto> ExportExcel(ExportSubmissionDto dto);
-        Task<ExportFileDto> ExportExcelFromJob(ExportSubmissionDto dto);
+        Task<SubmissionExportResultDto> ExportExcelFromJob(ExportSubmissionDto dto, string userId, string? restrictedUserId, string objectKey,
+            IBackgroundTaskProgress progress);
         Task<ViewSubmissionExportJobDto> CreateExportJob(ExportSubmissionDto dto);
         Task<ViewSubmissionExportJobDto> FindExportJob(string jobId);
         Task<List<string>> GetExportSheetNames(GetExportSheetNamesDto dto);
         Task<ViewSubmissionExportSheetJobDto> CreateExportSheetJob(ExportSheetSubmissionDto dto);
         Task<ViewSubmissionExportSheetJobDto> FindExportSheetJob(string jobId);
-        Task ExportSheetFromJob(ExportSheetSubmissionDto dto);
+        Task ExportSheetFromJob(ExportSheetSubmissionDto dto, string userId, string? restrictedUserId, IBackgroundTaskProgress progress);
     }
 }

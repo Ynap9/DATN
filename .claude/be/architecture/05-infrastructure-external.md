@@ -77,12 +77,12 @@ Lưu ý: `WriteTableAsync` không nguyên tử: lỗi giữa các lô để lạ
 Lưu ý: Ghi bằng service account thì Google trả `403 storageQuotaExceeded` (không có dung lượng) — đừng quay lại. Lưu ý: Consent screen **Testing**: token hết hạn sau 7 ngày.
 
 `IExcelExternal` (ClosedXML): `CreateTemplate(templateName, headers)` = `CreateTable` không có dòng dữ liệu, tên file thêm `_template`;
-`CreateMultiSheetTemplate(templateName, sheets)` như `CreateTemplate` nhưng mỗi `ExcelSheetTemplateDto` một sheet. Cả ba dùng chung `CreateWorkbook` + `AddWorksheet` (header dòng `1` in đậm + freeze, giãn cột theo 200 dòng đầu, kẹp rộng 8–60). Luật tên sheet / file Excel (31 ký tự, ký tự cấm) ở `Base/ExcelNaming`. Controller trả `File(...)`; lỗi vẫn trả `ApiResponse`. Lưu ý: Hai tên sheet trùng nhau sau khi cắt 31 ký tự thì ClosedXML ném lỗi — chưa xử lý vì 6 tên schema đóng gói hiện tại không trùng.
+`CreateMultiSheetTemplate(templateName, sheets)` như `CreateTemplate` nhưng mỗi `ExcelSheetTemplateDto` một sheet; `WriteMultiSheetTable(stream, sheets)` (thêm Task 93) ghi thẳng ra stream đích, không giữ bản `byte[]`. Cả ba dùng chung `CreateWorkbook` + `AddWorksheet` (header dòng `1` in đậm + freeze, giãn cột theo 200 dòng đầu, kẹp rộng 8–60). Luật tên sheet / file Excel (31 ký tự, ký tự cấm) ở `Base/ExcelNaming`. Controller trả `File(...)`; lỗi vẫn trả `ApiResponse`. Lưu ý: Hai tên sheet trùng nhau sau khi cắt 31 ký tự thì ClosedXML ném lỗi — chưa xử lý vì 6 tên schema đóng gói hiện tại không trùng.
 
 ## Storage, Mail
 
 - `IFileStorageExternal`: `UploadAsync` `PublicRead` trả URL công khai (ảnh mẫu chữ ký), `UploadPrivateAsync` cho file nguồn / bản ký; lỗi
-  `209`. `DownloadAsync` (nạp RAM) / `DownloadToAsync` (chép thẳng vào stream đích, cho file lớn) lỗi `210`. `GetTemporaryUrl` = link ký sẵn kèm tên gốc. `Delete*` chỉ log khi lỗi. Section `S3`; thiếu URL / bucket →
+  `209`. `DownloadAsync` (nạp RAM) / `DownloadToAsync` (chép thẳng vào stream đích, cho file lớn) lỗi `210`. `GetTemporaryUrl` = link ký sẵn kèm tên gốc; `ExistsAsync` (thêm Task 93) HEAD object, 404 → `false`, lỗi khác `210`. Lỗi `209` / `210` giữ `AmazonS3Exception` ở `InnerException` để khung tác vụ nền thử lại khi 5xx. `Delete*` chỉ log khi lỗi. Section `S3`; thiếu URL / bucket →
   `208`; `ForcePathStyle = true`. Lưu ý: Bucket phải tạo sẵn, thiếu thì upload `209`.
 - `IFileDownloadExternal.OpenPdfAsync`: trả **stream** (không nạp RAM); không phải http(s), lỗi mạng / HTTP, `Content-Type` lạ → `315`.
 - `IPluginSetupExternal`: whitelist `PluginSettings.SupportedVersions` (`IOptionsMonitor`, sửa appsettings không cần build) + bộ cài

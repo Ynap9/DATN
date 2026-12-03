@@ -83,6 +83,17 @@ namespace sh.be.applications.Module.Core.Implements
             return backgroundTask.Id;
         }
 
+        // Chốt Thành công tác vụ ngay trong transaction ghi dữ liệu của handler (gọi trước Commit): dữ liệu và trạng thái cùng lưu hoặc cùng bỏ.
+        // Tác vụ đã bị chốt trước đó (watchdog chuyển Lỗi) thì ném lỗi để handler Rollback, không ghi dữ liệu của tác vụ đã đóng
+        public async Task SucceedInTransactionAsync(int backgroundTaskId, object? result)
+        {
+            _logger.LogInformation($"{nameof(SucceedInTransactionAsync)}, taskId={backgroundTaskId}");
+            if (!await _backgroundTaskRepository.TrySucceedRunningAsync(backgroundTaskId, result != null ? JsonSerializer.Serialize(result) : null, GetVietnamTime()))
+            {
+                throw new UserFriendlyException(ErrorCodes.CoreErrorBackgroundTaskClosed);
+            }
+        }
+
         // Danh sách tác vụ: Admin xem hết, người khác chỉ tác vụ của dự án mình là Leader đang hoạt động
         public async Task<BaseResponsePagingDto<ViewBackgroundTaskDto>> FindPaging(FindPagingBackgroundTaskDto dto)
         {

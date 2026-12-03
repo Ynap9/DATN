@@ -43,6 +43,7 @@ namespace sh.be.shared.HttpRequest.Error
         public const int CoreErrorBackgroundTaskRunning = 212;
         public const int CoreErrorBackgroundTaskNotFound = 213;
         public const int CoreErrorNotificationNotFound = 214;
+        public const int CoreErrorBackgroundTaskClosed = 215;
 
         public const int ConstructionErrorDocumentTypeNotFound = 301;
         public const int ConstructionErrorDocumentFieldNotFound = 302;
@@ -95,7 +96,8 @@ namespace sh.be.shared.HttpRequest.Error
         public const int ConstructionErrorQaSampleNotSupported = 349;
         public const int ConstructionErrorDocumentEnumInUse = 350;
         public const int ConstructionErrorDocumentEnumNotFound = 351;
-        public const int ConstructionErrorSubmissionNotSigned = 352;
+        public const int ConstructionErrorSubmissionNotSigned = 353;
+        public const int ConstructionErrorExportFileExpired = 352;
 
         public const int DigitalSignatureErrorTemplateNotFound = 601;
         public const int DigitalSignatureErrorInvalidTemplatePositionKind = 602;
