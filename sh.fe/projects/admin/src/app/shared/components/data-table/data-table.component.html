@@ -18,7 +18,7 @@
         }
         <tr>
             @if (selectable()) {
-                <th style="width: 48px"><p-tableHeaderCheckbox /></th>
+                <th style="width: 48px"><p-tableHeaderCheckbox [disabled]="!hasSelectableRow()" /></th>
             }
             @if (reorderable()) {
                 <th style="width: 48px"></th>
@@ -91,7 +91,9 @@
                         @case (cellViewTypes.PROGRESS) {
                             <div class="data-table-progress" [pTooltip]="col.progressTooltip?.(row) ?? ''" tooltipPosition="top">
                                 <div class="data-table-progress-track">
-                                    <div class="data-table-progress-fill" [style.width.%]="getProgress(row, col.field)"></div>
+                                    @let progressTone = col.progressTone?.(row);
+                                    <div class="data-table-progress-fill" [class]="progressTone ? 'data-table-progress-fill--' + progressTone : ''"
+                                        [style.width.%]="getProgress(row, col.field)"></div>
                                 </div>
                                 <span class="data-table-progress-value">{{ getProgress(row, col.field) }}%</span>
                             </div>

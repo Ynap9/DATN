@@ -38,6 +38,17 @@ namespace sh.be.shared.Constants.Core
         // Tác vụ đã xong / lỗi giữ lại ngần này ngày rồi xoá
         public const int RETENTION_DAYS = 30;
 
+        // Tên tác vụ cho người đọc
+        public const string TITLE_IMPORT_FORMAT = "Import {0} · {1}";
+        public const string TITLE_IMPORT_SOURCE_GOOGLE = "Google";
+        public const string TITLE_IMPORT_SOURCE_EXCEL = "Excel";
+        public const string TITLE_IMPORT_MODE_APPEND = "Thêm mới";
+        public const string TITLE_IMPORT_MODE_BLANK = "Bổ sung";
+        public const string TITLE_IMPORT_MODE_OVERWRITE = "Ghi đè";
+        public const string TITLE_EXPORT_EXCEL = "Xuất Excel";
+        public const string TITLE_EXPORT_SHEET = "Xuất Google Sheet";
+        public const string TITLE_DEV_DELAY = "Tác vụ kiểm thử";
+
         public const string FAILED_MESSAGE = "Tác vụ lỗi do sự cố hệ thống, vui lòng chạy lại";
         public const string INTERRUPTED_MESSAGE = "Tác vụ bị gián đoạn, vui lòng chạy lại";
         public const string RUNNING_MESSAGE_FORMAT = "Cặp đang có tác vụ chạy (tác vụ #{0})";

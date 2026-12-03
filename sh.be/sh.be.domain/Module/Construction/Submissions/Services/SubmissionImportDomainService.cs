@@ -738,10 +738,18 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
 
     public record OutOfEnumField(int DocumentFieldId, string Name, int Count, List<string> Samples);
 
+    // Kế hoạch import: số văn bản bị ghi (thêm mới hoặc đổi ô) để báo tiến độ
+    public interface IImportPlan
+    {
+        int ChangedSubmissionCount { get; }
+    }
+
     public record AppendImportPlan(List<NewSubmissionDraft> NewSubmissions, int MappedFieldCount, int NewDataCount,
-        int NonEmptyCellCount, int ExistingSubmissionCount, int DistinctSheetKeyCount, int PageCountRowCount, int FileNameOnlyMatchCount)
+        int NonEmptyCellCount, int ExistingSubmissionCount, int DistinctSheetKeyCount, int PageCountRowCount, int FileNameOnlyMatchCount) : IImportPlan
     {
         public List<SubmissionData> ChangedDatas => NewSubmissions.SelectMany(draft => draft.Datas).ToList();
+
+        public int ChangedSubmissionCount => NewSubmissions.Count;
 
         public bool HasChanges => NewSubmissions.Count > 0;
     }
@@ -756,11 +764,13 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
     public record ChangedCheckedAudit(int ReQaCount, int ChangedCheckedTotal, List<ChangedCheckedSubmission> ChangedChecked);
 
     public record BlankImportPlan(List<SubmissionData> DatasToUpdate, List<SubmissionData> DatasToInsert, int MappedFieldCount,
-        List<ChangedCheckedSubmission> ChangedCheckedSubmissions, int UnmatchedRowCount, int SheetRowCount)
+        List<ChangedCheckedSubmission> ChangedCheckedSubmissions, int UnmatchedRowCount, int SheetRowCount) : IImportPlan
     {
         public List<SubmissionData> ChangedDatas => DatasToUpdate.Concat(DatasToInsert).ToList();
 
         public int ChangedDataCount => DatasToUpdate.Count + DatasToInsert.Count;
+
+        public int ChangedSubmissionCount => DatasToUpdate.Concat(DatasToInsert).Select(data => data.SubmissionId).Distinct().Count();
 
         public bool HasChanges => ChangedDataCount > 0;
     }
@@ -768,11 +778,13 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
     public record OverwriteChange(int SubmissionId, string FileName, int DocumentFieldId, string OldData, string NewData);
 
     public record OverwriteImportPlan(List<SubmissionData> DatasToUpdate, List<SubmissionData> DatasToInsert,
-        List<OverwriteChange> Changes, int SkippedCheckedCount, List<ChangedCheckedSubmission> ChangedCheckedSubmissions, int UnmatchedRowCount, int SheetRowCount)
+        List<OverwriteChange> Changes, int SkippedCheckedCount, List<ChangedCheckedSubmission> ChangedCheckedSubmissions, int UnmatchedRowCount, int SheetRowCount) : IImportPlan
     {
         public List<SubmissionData> ChangedDatas => DatasToUpdate.Concat(DatasToInsert).ToList();
 
         public int ChangedDataCount => DatasToUpdate.Count + DatasToInsert.Count;
+
+        public int ChangedSubmissionCount => DatasToUpdate.Concat(DatasToInsert).Select(data => data.SubmissionId).Distinct().Count();
 
         public bool HasChanges => ChangedDataCount > 0;
     }

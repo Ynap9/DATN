@@ -68,6 +68,8 @@ export interface IColumn<T = any> {
     statusSeverity?: (row: T) => TagSeverity;
     disabled?: (row: T) => boolean;
     progressTooltip?: (row: T) => string;
+    // Màu thanh tiến độ theo dòng; null / không khai thì màu chính
+    progressTone?: (row: T) => BadgeTone | null;
     badge?: (row: T) => ITableBadge;
 }
 

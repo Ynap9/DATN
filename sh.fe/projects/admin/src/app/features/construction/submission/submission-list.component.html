@@ -73,6 +73,10 @@
                 </div>
             }
 
+            @if (canDelete && isPairImporting) {
+                <app-pair-import-banner [note]="pairImportNote" />
+            }
+
             @if (canDelete && selectedRows.length) {
                 <div class="flex flex-wrap items-center gap-3 rounded-lg bg-primary-50 px-3 py-2" role="status">
                     <span><b>Đã chọn {{ selectedRows.length }} văn bản</b> trong trang này</span>

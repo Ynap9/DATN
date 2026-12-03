@@ -1,6 +1,7 @@
 export const PermissionConstants = {
     MENU_AUTH: 'Menu.Auth',
     FUNCTION_AUDIT_LOG_VIEW: 'Function.Core.AuditLog.View',
+    FUNCTION_BACKGROUND_TASK_VIEW: 'Function.Core.BackgroundTask.View',
     MENU_DOCUMENT_TYPE: 'Menu.Construction.DocumentType',
     FUNCTION_DOCUMENT_TYPE_VIEW: 'Function.Construction.DocumentType.View',
     FUNCTION_DOCUMENT_TYPE_CREATE: 'Function.Construction.DocumentType.Create',

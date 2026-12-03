@@ -70,7 +70,9 @@ export class ImportSourceStepComponent extends BaseComponent {
         const isGoogle = this.source() === IMPORT_SOURCE.SHEET;
         const sheets = isGoogle ? this.googleSheets() : (this.upload()?.sheets ?? []);
         const sheetName = isGoogle ? this.googleSheet() : this.sheetName();
-        return sheets.find((sheet) => sheet.sheetName === sheetName)?.headers.length ?? IMPORT_DEFAULT_START_COLUMN;
+        // Sheet trống (0 cột) vẫn giữ trần tối thiểu 1, không thì cột bắt đầu bị kéo về 0 và giữ 0 khi đổi sang sheet khác
+        const columnCount = sheets.find((sheet) => sheet.sheetName === sheetName)?.headers.length ?? 0;
+        return Math.max(columnCount, IMPORT_DEFAULT_START_COLUMN);
     }
 
     get hasSelectedSheet() {

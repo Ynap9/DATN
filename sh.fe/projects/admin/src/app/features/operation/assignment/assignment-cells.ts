@@ -1,11 +1,21 @@
 import { Component, inject, input } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
+import { distinctUntilChanged, map } from 'rxjs';
+import { PairImportStore } from '@/core/realtime/pair-import.store';
 import { IAssignmentItem, IAssignmentTicket, IBulkAssignmentSummary } from '@/models/assignment.model';
 import { IViewProjectPair } from '@/models/project.model';
 import { IViewProjectMember } from '@/models/project-member.model';
 import { TBL_CUSTOM_COMP_EMIT } from '@/shared/components/data-table/data-table.component';
 import { AssignmentRole } from '@/shared/constants/assignment.constants';
+
+// Cặp đang import nền thì khoá chia / chuyển / thu hồi; hộp thoại đang mở chỉ khoá nút xác nhận, không đóng, không mất lựa chọn
+export function watchPairImporting(pairImportStore: PairImportStore, pair: IViewProjectPair) {
+    return pairImportStore.watch(pair.projectId, pair.documentTypeId).pipe(
+        map((running) => !!running),
+        distinctUntilChanged(),
+    );
+}
 
 // Dòng bảng người: assignDisabledReason rỗng = bấm được Chia phiếu, có chữ = khoá + tooltip
 export type AssignmentMemberRow = IViewProjectMember & { assignDisabledReason: string };

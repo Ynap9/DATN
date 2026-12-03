@@ -115,6 +115,10 @@ dòng đủ 10 ô). Server thật qua mạng chậm hơn LocalDB nhưng bước 
 | `GET {id:int}` | như trên | Thêm `parametersJson`, `resultJson`, `hangfireJobId`, `heartbeatDate`, `errorDetail` |
 | `POST dev-delay` | như trên | Chỉ có khi chạy Development (mục dưới) |
 
+Hai route đọc (`paging`, `{id}`) trả `title`: tên cho người đọc do `BackgroundTaskDomainService.BuildTitle` dựng từ `Kind` + `ParametersJson` — "Import Google · Thêm mới
+/ Bổ sung / Ghi đè", "Import Excel · …", "Xuất Excel", "Xuất Google Sheet", "Tác vụ kiểm thử"; Kind lạ, JSON hỏng hoặc thiếu nguồn / kiểu thì
+`title` = nguyên `Kind`. Sự kiện SignalR không mang `title`.
+
 Quyền seed cho Admin (tự có) và **Leader** (bộ mặc định), **không** cho Data / QA — người tạo tác vụ chỉ là Admin hoặc Leader được phân. Key nằm
 thẳng dưới `Menu.Core`. Phạm vi lọc ngay trong query (`IBackgroundTaskQuery`), dùng chung cho danh sách và chi tiết:
 
@@ -140,7 +144,7 @@ versioning). Đó vẫn là "không có route", đừng thêm action trả 404 �
    người tạo khi xong / lỗi, [37](37-thong-bao.md#nguồn-phát), `ExecuteAsync`) ở `applications/Module/<M>/Jobs/`; đọc tham số từ
    `ParametersJson`, gọi `ReportAsync` đều, trả object kết quả (hoặc `null`). Tuỳ chọn (mặc định giữ như cũ): `NotifiedMemberRoles`,
    `SucceedsInOwnTransaction`, `OnRunningChangedAsync`.
-2. `Program.cs`: `AddKeyedScoped<IBackgroundTaskHandler, XxxHandler>(KIND_XXX)`.
+2. `Program.cs`: `AddKeyedScoped<IBackgroundTaskHandler, XxxHandler>(KIND_XXX)`; thêm hằng `TITLE_*` + nhánh trong `BuildTitle` (thiếu thì hiện mã Kind).
 3. Service nghiệp vụ kiểm quyền / dữ liệu rồi gọi `EnqueueAsync`; việc không được chạy song song trên cặp thì truyền `exclusiveKey`.
 4. Lỗi nghiệp vụ trong handler ném `UserFriendlyException` (không thử lại); lỗi hạ tầng để nguyên cho khung phân loại.
 

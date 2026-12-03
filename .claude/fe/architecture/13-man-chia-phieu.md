@@ -55,6 +55,9 @@ Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md)
 - Lưu ý: Dev server (`ng serve`) mở lâu không thấy file mới được import lúc file đó chưa tồn tại: bấm Phiếu lại mở dialog Chia phiếu (code
   bảng người cũ). Chạm lại file import (lưu lại) để build lại; `npm run build:admin` không bị.
 
+- Cặp đang import (Task 96, [19](19-man-tien-do-xu-ly.md)): banner dưới hộp hướng dẫn (dự án đóng thì không), khoá Chia nhiều người, Chia phiếu
+  từng dòng (lý do "Cặp đang import", sau "dự án đóng"), nút Giao của dialog đang mở (giữ ô đã tick), Chuyển / Thu hồi; xem phiếu vẫn được.
+
 ## Chia nhiều người (Task 84)
 
 - Hàng lọc bên phải: chữ "{n} văn bản chưa giao" (QA: "đã kiểm chưa có QA") từ `bulk/summary?role=` + nút **Chia nhiều người**, khoá

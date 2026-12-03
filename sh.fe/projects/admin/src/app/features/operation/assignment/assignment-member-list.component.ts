@@ -6,15 +6,18 @@ import { MenuItem } from 'primeng/api';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { PaginatorState } from 'primeng/paginator';
-import { debounceTime, finalize } from 'rxjs';
+import { debounceTime, finalize, Subscription } from 'rxjs';
+import { PairImportStore } from '@/core/realtime/pair-import.store';
 import { IBulkAssignmentSummary } from '@/models/assignment.model';
 import { IViewProjectPair } from '@/models/project.model';
+import { IViewProjectMember } from '@/models/project-member.model';
 import { AssignmentService } from '@/services/assignment.service';
 import { ProjectMemberService } from '@/services/project-member.service';
 import { SharedService } from '@/services/shared.service';
 import { BaseComponent } from '@/shared/base/base.component';
 import { DataTable } from '@/shared/components/data-table/data-table.component';
 import { PageHeader } from '@/shared/components/page-header/page-header.component';
+import { PairImportBannerComponent } from '@/shared/components/pair-import-banner/pair-import-banner.component';
 import { ProjectPairPicker } from '@/shared/components/project-pair-picker/project-pair-picker.component';
 import { ASSIGNMENT_MEMBER_PAGE_SIZE, ASSIGNMENT_ROLE, AssignmentRole } from '@/shared/constants/assignment.constants';
 import { CellViewTypes } from '@/shared/constants/data-table.constants';
@@ -34,6 +37,7 @@ import {
     IBulkAssignDialogData,
     ITicketDialogData,
     TICKET_DIALOG_RESULT,
+    watchPairImporting,
 } from './assignment-cells';
 import { AssignDialogComponent } from './assign-dialog/assign-dialog.component';
 import { BulkAssignDialogComponent } from './bulk-assign-dialog/bulk-assign-dialog.component';
@@ -57,13 +61,14 @@ const GUIDES: Record<AssignmentRole, string> = {
 
 @Component({
     selector: 'app-assignment-member-list',
-    imports: [SharedImports, DataTable, PageHeader, ProjectPairPicker, ShSelectComponent, IconFieldModule, InputIconModule],
+    imports: [SharedImports, DataTable, PageHeader, ProjectPairPicker, ShSelectComponent, IconFieldModule, InputIconModule, PairImportBannerComponent],
     templateUrl: './assignment-member-list.component.html',
 })
 export class AssignmentMemberListComponent extends BaseComponent {
     private readonly _projectMemberService = inject(ProjectMemberService);
     private readonly _assignmentService = inject(AssignmentService);
     private readonly _sharedService = inject(SharedService);
+    private readonly _pairImportStore = inject(PairImportStore);
     private readonly _destroyRef = inject(DestroyRef);
     private readonly _picker = viewChild(ProjectPairPicker);
 
@@ -88,6 +93,10 @@ export class AssignmentMemberListComponent extends BaseComponent {
     // Số chia nhiều người chỉ theo cặp + tab, không tải lại khi đổi lọc trạng thái / từ khoá
     private _summaryKey = '';
     bulkSummary: IBulkAssignmentSummary | null = null;
+    // Cặp đang import nền: khoá Chia nhiều người + Chia phiếu từng dòng
+    isPairImporting = false;
+    readonly pairImportNote = 'Tạm thời chưa chia, chuyển hoặc thu hồi phiếu được.';
+    private _pairImportSubscription: Subscription | null = null;
 
     readonly columns: IColumn<AssignmentMemberRow>[] = [
         { header: 'Tài khoản', field: 'userName' },
@@ -127,9 +136,9 @@ export class AssignmentMemberListComponent extends BaseComponent {
         return this.role === ASSIGNMENT_ROLE.QA ? `${count} văn bản đã kiểm chưa có QA` : `${count} văn bản chưa giao`;
     }
 
-    // Không còn văn bản để chia hoặc dự án đã đóng → khoá nút Chia nhiều người
+    // Không còn văn bản để chia, dự án đã đóng hoặc cặp đang import → khoá nút Chia nhiều người
     get canBulkAssign() {
-        return !!this.bulkSummary?.availableDocuments && !this.isClosed;
+        return !!this.bulkSummary?.availableDocuments && !this.isClosed && !this.isPairImporting;
     }
 
     openBulkAssign() {
@@ -165,6 +174,7 @@ export class AssignmentMemberListComponent extends BaseComponent {
     // Picker phát cặp mới hoặc phát lại cặp cũ sau reload (dữ liệu dự án có thể đã đổi) → luôn tải lại
     onPairChange(pair: IViewProjectPair | null) {
         this.pair = pair;
+        this.watchPairImport();
         this.refresh(true);
     }
 
@@ -282,12 +292,28 @@ export class AssignmentMemberListComponent extends BaseComponent {
             )
             .subscribe((res) => {
                 if (!this.isResponseSucceed(res)) return;
-                this.rows = res.data.items.map((member) => ({
-                    ...member,
-                    assignDisabledReason: this.isClosed ? 'Dự án đã xong / hết hạn' : member.isActive ? '' : 'Thành viên đã tắt',
-                }));
+                this.rows = res.data.items.map((member) => ({ ...member, assignDisabledReason: this.getAssignDisabledReason(member) }));
                 this.totalRecords = res.data.totalItems;
             });
+    }
+
+    // Đổi cặp thì theo dõi cặp mới; cặp bắt đầu / thôi import thì tính lại lý do khoá Chia phiếu của các dòng đang hiện
+    private watchPairImport() {
+        this._pairImportSubscription?.unsubscribe();
+        this.isPairImporting = false;
+        if (!this.pair) return;
+        this._pairImportSubscription = watchPairImporting(this._pairImportStore, this.pair)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((isImporting) => {
+                this.isPairImporting = isImporting;
+                this.rows = this.rows.map((row) => ({ ...row, assignDisabledReason: this.getAssignDisabledReason(row) }));
+            });
+    }
+
+    private getAssignDisabledReason(member: IViewProjectMember) {
+        if (this.isClosed) return 'Dự án đã xong / hết hạn';
+        if (this.isPairImporting) return 'Cặp đang import';
+        return member.isActive ? '' : 'Thành viên đã tắt';
     }
 
     private navigateFilters(change: { role?: string; isActive?: string; keyword?: string }) {

@@ -387,7 +387,7 @@ namespace sh.be.applications.Module.Construction.Implements
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
             await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
             var source = await LoadAppendSheetAsync(dto, _ => ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
-            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT);
+            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, String.Format(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT_FORMAT, source.Table.Rows.Count));
             await ImportAppendAsync(dto, source, userId, ToGoogleAuditSource(dto.Url, dto.SheetName), new ImportTaskContext(backgroundTaskId, progress));
         }
 
@@ -398,7 +398,7 @@ namespace sh.be.applications.Module.Construction.Implements
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
             await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
             var source = await LoadProjectSheetAsync(dto, null, null, _ => ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
-            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT);
+            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, String.Format(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT_FORMAT, source.Table.Rows.Count));
             await ImportBlankAsync(dto, source, userId, ToGoogleAuditSource(dto.Url, dto.SheetName), new ImportTaskContext(backgroundTaskId, progress));
         }
 
@@ -409,7 +409,7 @@ namespace sh.be.applications.Module.Construction.Implements
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
             await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
             var source = await LoadOverwriteSheetAsync(dto, ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
-            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT);
+            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, String.Format(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT_FORMAT, source.Table.Rows.Count));
             await ImportOverwriteAsync(dto, source, userId, ToGoogleAuditSource(dto.Url, dto.SheetName), new ImportTaskContext(backgroundTaskId, progress));
         }
 
@@ -419,7 +419,7 @@ namespace sh.be.applications.Module.Construction.Implements
             _logger.LogInformation($"{nameof(ImportExcelAppendFromJob)}, userId={userId}, taskId={backgroundTaskId}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
             var source = await LoadAppendSheetAsync(dto, _ => ReadImportExcelTableAsync(dto, userId));
-            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT);
+            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, String.Format(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT_FORMAT, source.Table.Rows.Count));
             await ImportAppendAsync(dto, source, userId, ToExcelAuditSource(dto), new ImportTaskContext(backgroundTaskId, progress));
         }
 
@@ -429,7 +429,7 @@ namespace sh.be.applications.Module.Construction.Implements
             _logger.LogInformation($"{nameof(ImportExcelBlankFromJob)}, userId={userId}, taskId={backgroundTaskId}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
             var source = await LoadProjectSheetAsync(dto, null, null, _ => ReadImportExcelTableAsync(dto, userId));
-            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT);
+            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, String.Format(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT_FORMAT, source.Table.Rows.Count));
             await ImportBlankAsync(dto, source, userId, ToExcelAuditSource(dto), new ImportTaskContext(backgroundTaskId, progress));
         }
 
@@ -439,7 +439,7 @@ namespace sh.be.applications.Module.Construction.Implements
             _logger.LogInformation($"{nameof(ImportExcelOverwriteFromJob)}, userId={userId}, taskId={backgroundTaskId}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
             var source = await LoadOverwriteSheetAsync(dto, ReadImportExcelTableAsync(dto, userId));
-            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT);
+            await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, String.Format(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT_FORMAT, source.Table.Rows.Count));
             await ImportOverwriteAsync(dto, source, userId, ToExcelAuditSource(dto), new ImportTaskContext(backgroundTaskId, progress));
         }
 
@@ -1591,6 +1591,7 @@ namespace sh.be.applications.Module.Construction.Implements
         // tác vụ đã bị watchdog chốt Lỗi thì Rollback cả import, nên thử lại không bao giờ ghi đôi
         private async Task<ViewImportSubmissionResultDto> ImportInTransactionAsync<TPlan>(ImportSubmissionDto dto, string methodName, ImportTaskContext? importTask,
             Func<Task<TPlan>> buildPlanAsync, Func<TPlan, Task> savePlanAsync, Func<TPlan, ViewImportSubmissionResultDto> buildResult)
+            where TPlan : IImportPlan
         {
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
@@ -1610,7 +1611,8 @@ namespace sh.be.applications.Module.Construction.Implements
                 var plan = await buildPlanAsync();
                 if (importTask != null)
                 {
-                    await importTask.Progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_PLAN_BUILT, SubmissionConst.IMPORT_PROGRESS_PLAN_BUILT_TEXT);
+                    await importTask.Progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_PLAN_BUILT,
+                        String.Format(SubmissionConst.IMPORT_PROGRESS_PLAN_BUILT_TEXT_FORMAT, plan.ChangedSubmissionCount));
                 }
                 await savePlanAsync(plan);
                 await _unitOfWork.SaveChangesAsync();
@@ -1619,7 +1621,8 @@ namespace sh.be.applications.Module.Construction.Implements
                 // Báo tiến độ trước khi chốt: sau câu chốt dòng tác vụ bị khoá tới Commit, lần báo tiến độ (DbContext khác) sẽ phải chờ
                 if (importTask != null)
                 {
-                    await importTask.Progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_WRITTEN, SubmissionConst.IMPORT_PROGRESS_WRITTEN_TEXT);
+                    await importTask.Progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_WRITTEN,
+                        String.Format(SubmissionConst.IMPORT_PROGRESS_WRITTEN_TEXT_FORMAT, plan.ChangedSubmissionCount));
                     await _backgroundTaskService.SucceedInTransactionAsync(importTask.BackgroundTaskId, result);
                 }
                 await transaction.CommitAsync();

@@ -33,12 +33,7 @@
         </div>
     }
 
-    @if (runningMessage()) {
-        <div class="flex items-center gap-2 rounded-md border border-[var(--app-blue-line)] bg-[var(--app-blue-soft)] p-3 text-[13px] text-[var(--app-blue)]">
-            <i class="pi pi-spin pi-spinner"></i>
-            <span>{{ runningMessage() }}</span>
-        </div>
-    } @else if (errorMessage()) {
+    @if (errorMessage()) {
         <div class="max-h-60 overflow-auto rounded-md border border-[var(--app-red-line)] bg-[var(--app-red-soft)] p-3 text-[13px] whitespace-pre-line text-[var(--app-red)]">{{ errorMessage() }}</div>
     } @else {
         <span class="text-xs text-[var(--app-muted)]">

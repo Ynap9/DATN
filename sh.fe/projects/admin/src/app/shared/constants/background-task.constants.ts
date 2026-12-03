@@ -17,7 +17,18 @@ export const BACKGROUND_TASK_STATUSES: { value: number; label: string; severity:
     { value: BACKGROUND_TASK_STATUS.FAILED, label: 'Lỗi', severity: 'danger' },
 ];
 
-// Tên loại tác vụ dạng chữ; Kind chưa khai thì hiện nguyên mã
-export const BACKGROUND_TASK_KIND_LABELS: Record<string, string> = {
-    DEV_DELAY: 'Tác vụ kiểm thử',
-};
+// Loại tác vụ nghiệp vụ: khớp BackgroundTaskConst.KIND_* của BE (tên hiện trên màn lấy từ title BE trả)
+export const BACKGROUND_TASK_KIND = {
+    SUBMISSION_IMPORT: 'SUBMISSION_IMPORT',
+    SUBMISSION_EXPORT_EXCEL: 'SUBMISSION_EXPORT_EXCEL',
+    SUBMISSION_EXPORT_SHEET: 'SUBMISSION_EXPORT_SHEET',
+} as const;
+
+export const BACKGROUND_TASK_KINDS = [
+    { value: BACKGROUND_TASK_KIND.SUBMISSION_IMPORT, label: 'Import' },
+    { value: BACKGROUND_TASK_KIND.SUBMISSION_EXPORT_EXCEL, label: 'Xuất Excel' },
+    { value: BACKGROUND_TASK_KIND.SUBMISSION_EXPORT_SHEET, label: 'Xuất Google Sheet' },
+];
+
+export const BACKGROUND_TASK_URL = '/admin/core/background-task';
+export const BACKGROUND_TASK_PAGE_SIZE = 20;

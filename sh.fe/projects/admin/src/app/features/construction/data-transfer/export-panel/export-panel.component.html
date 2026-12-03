@@ -115,10 +115,18 @@
                 <p-button label="Xuất Excel" icon="pi pi-download" styleClass="w-full" [disabled]="!total" [loading]="isCreating" (onClick)="exportExcel()" />
                 <span class="text-xs text-[var(--app-muted)]">File tạo chạy nền, xong hiện ở danh sách dưới. Giữ trong 1–2 ngày.</span>
             }
+            @if (createError) {
+                <span class="text-xs text-[var(--app-red)]">{{ createError }}</span>
+            }
         </div>
 
         <div class="overflow-hidden rounded-[14px] border border-[var(--app-line)] bg-white">
-            <div class="border-b border-[var(--app-line)] px-[22px] py-3.5 text-sm font-bold">Đã xuất</div>
+            <div class="flex items-center justify-between gap-3 border-b border-[var(--app-line)] px-[22px] py-3.5">
+                <span class="text-sm font-bold">Đã xuất</span>
+                @if (canViewTasks) {
+                    <a class="text-[13px] font-semibold text-[var(--app-accent-700)]" [routerLink]="taskListUrl">Xem ở Tiến độ xử lý</a>
+                }
+            </div>
             @for (job of jobs; track job.jobId) {
                 @let isSheet = job.target === targetKey.SHEET;
                 <div class="flex flex-col gap-1.5 border-t border-[var(--app-bg)] px-[22px] py-3 first:border-t-0">
@@ -138,6 +146,12 @@
                                 <span class="rounded-full bg-[var(--app-accent-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--app-accent-700)]">{{ isSheet ? 'Đã ghi' : 'Sẵn sàng' }}</span>
                                 @if (isSheet) {
                                     <a class="text-[13px] font-semibold text-[var(--app-accent-700)]" [href]="job.sheetUrl" target="_blank" rel="noopener">Mở Sheet ↗</a>
+                                } @else if (job.isExpired) {
+                                    <span class="flex items-center gap-3 text-xs text-[var(--app-muted)]">
+                                        File đã hết hạn
+                                        <button type="button" class="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-[var(--app-accent-700)] disabled:cursor-not-allowed"
+                                            [disabled]="isCreating" (click)="reExport(job)">Xuất lại</button>
+                                    </span>
                                 } @else {
                                     <button type="button" class="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-[var(--app-accent-700)]" (click)="download(job)">Tải về</button>
                                 }

@@ -111,13 +111,13 @@ namespace sh.be.shared.Constants.Construction
         public const string IMPORT_MODE_BLANK = "BLANK";
         public const string IMPORT_MODE_OVERWRITE = "OVERWRITE";
         public const string IMPORT_EXCLUSIVE_KEY_FORMAT = "import:{0}:{1}";
-        // Mốc tiến độ import nền: đã đọc nguồn, đã dựng kế hoạch, đã ghi (chờ chốt)
+        // Mốc tiến độ import nền: đã đọc nguồn (số dòng), đã dựng kế hoạch (số văn bản cần ghi), đã ghi (chờ chốt); bước ghi là một lô nên số chỉ đổi theo mốc
         public const int IMPORT_PROGRESS_SOURCE_READ = 30;
-        public const string IMPORT_PROGRESS_SOURCE_READ_TEXT = "Đã đọc dữ liệu nguồn";
+        public const string IMPORT_PROGRESS_SOURCE_READ_TEXT_FORMAT = "Đã đọc {0} dòng nguồn";
         public const int IMPORT_PROGRESS_PLAN_BUILT = 60;
-        public const string IMPORT_PROGRESS_PLAN_BUILT_TEXT = "Đã dựng kế hoạch import";
+        public const string IMPORT_PROGRESS_PLAN_BUILT_TEXT_FORMAT = "Đã dựng kế hoạch, cần ghi {0} văn bản";
         public const int IMPORT_PROGRESS_WRITTEN = 90;
-        public const string IMPORT_PROGRESS_WRITTEN_TEXT = "Đã ghi dữ liệu";
+        public const string IMPORT_PROGRESS_WRITTEN_TEXT_FORMAT = "Đã ghi {0} / {0} văn bản";
         // Khoá file Excel tải lên: {IMPORT_OBJECT_KEY_PREFIX}/{userId}/{...}/{tên file} — đúng 4 phần, phần thứ 2 là userId
         public const int IMPORT_EXCEL_FILE_KEY_PART_COUNT = 4;
         public const int IMPORT_EXCEL_FILE_KEY_USER_ID_INDEX = 1;

@@ -10,20 +10,20 @@ hoặc ghi vào một Google Sheet (Task 56, job chạy nền). Nhập Google đ
 
 | Thứ | Chỗ |
 |---|---|
-| Route | `/admin/construction/data-transfer`, `permissionGuard` = có `Function.Construction.Submission.Import` **hoặc** `.Export`, `canDeactivate` inline trong `construction.routes.ts` |
+| Route | `/admin/construction/data-transfer`, `permissionGuard` = có `Function.Construction.Submission.Import` **hoặc** `.Export`; không còn `canDeactivate` (Task 96: import chạy nền, rời màn được) |
 | Menu | "Nhập / Xuất dữ liệu" dưới "Metadata"; `permission` là **mảng key** (`AppMenu.canView`: có một là hiện) |
 | Màn | `data-transfer/data-transfer.component.*`: picker cặp trong `app-page-header`, "Dự án … · N văn bản" là `description` của header (dưới tiêu đề), tab theo quyền |
-| Wizard Nhập | `import-wizard/` giữ trạng thái + gọi API; bước con `import-source-step/` (link + sheet + cột bắt đầu, upload), `import-field-step/` (ghép trường), `import-kind-step/` (kiểu + cột cố định), `import-verify-step/` (chỉ hiển thị) |
+| Wizard Nhập | `import-wizard/` giữ trạng thái + gọi API; bước con `import-source-step/` (link + sheet + cột bắt đầu, upload), `import-field-step/` (ghép trường), `import-kind-step/` (kiểu + cột cố định), `import-verify-step/` (chỉ hiển thị), `import-running-step/` (bước 4 đang chạy: "Tác vụ #id", thanh tiến độ, mốc) |
 | Tab Xuất dữ liệu | `export-panel/`: thẻ chọn đích (Excel / Google Sheet), khối đích Sheet, danh sách "Đã xuất" chung cho cả hai đích |
 | Hằng của màn | `data-transfer.constants.ts`: tên bước, thẻ nguồn / kiểu, `IImportColumnMapping`, `IImportFieldRow`, `toHeaderKey`, `IMPORT_FIXED_COLUMN_KEYS`, `isColumnMappingComplete`, `getVerifyView`, `TOAST_ERROR_CODES`, `EXPORT_TARGET` / `EXPORT_TARGET_OPTIONS`, `IExportJobRow`, `formatNumber` |
 | Hằng chung | `IMPORT_KIND`, `IMPORT_SOURCE`, `BACKGROUND_JOB_STATUS`, `EXPORT_COLUMNS`, `IMPORT_EXCEL_MAX_BYTES`, `JOB_POLL_MS`, `EXPORT_DOWNLOAD_URL_MS` ở `submission.constants.ts` |
-| API | `SubmissionService`: `getImportSheetHeaders` / `matchImportFieldMapping` / `saveImportFieldMapping`, `verifyImport` / `importSheet`, `uploadImportExcel`, `verifyImportExcel` / `createImportExcelJob` / `findImportJob`, `createExportJob` / `findExportJob`, `getExportSheetNames` / `createExportSheetJob` / `findExportSheetJob`. Wizard không còn gọi `DocumentFieldService.getSheetHeaders` (cần quyền `DocumentField.Create`; màn kiểm tra sheet của loại văn bản vẫn dùng) |
+| API | `SubmissionService`: `getImportSheetHeaders` / `matchImportFieldMapping` / `saveImportFieldMapping`, `verifyImport` / `createImportJob`, `uploadImportExcel`, `verifyImportExcel` / `createImportExcelJob` / `findImportJob`, `createExportJob` / `findExportJob`, `getExportSheetNames` / `createExportSheetJob` / `findExportSheetJob`. Wizard không còn gọi `DocumentFieldService.getSheetHeaders` (cần quyền `DocumentField.Create`; màn kiểm tra sheet của loại văn bản vẫn dùng) |
 
 ## Quyết định
 
 - Picker dùng chung với `viewerRoles = ['Admin', 'Leader']`, **không khoá picker** khi đang import (người dùng chốt, lệch 48.4; nhắc lại 24/11: import chạy nền nên không cần khoá).
   Đổi cặp giữa chừng → wizard huỷ subscription (lượt tải file, chạy thử, import, hỏi job) và về bước 1; import Google có
-  thể vẫn chạy xong ở BE nhưng màn không hiện kết quả. Tab vẫn khoá khi đang import.
+  thể vẫn chạy xong ở BE nhưng màn không hiện kết quả. Tab không khoá khi đang import (Task 96).
 - Bố cục (sửa 24/11 sau khi xem trên trình duyệt): giữ thanh bước dọc và tiêu đề khung "Tên bước · Bước x / 4"; nội dung bước
   lấp hết bề ngang cột phải (bỏ giới hạn 720 px), khung **không** đặt chiều cao tối thiểu (cao theo nội dung / thanh bước).
   "Không đọc được tên cột" ở bước 3 là hộp cảnh báo vàng. Tab Xuất: các nhóm cột thêm chia đều một hàng
@@ -39,8 +39,8 @@ hoặc ghi vào một Google Sheet (Task 56, job chạy nền). Nhập Google đ
 - Bước 3 (63.6, 63.7): thẻ kiểu + ô cột cố định theo kiểu (Thêm mới có link bắt buộc + Số trang; Bổ sung link tuỳ chọn; Ghi đè chọn trường trong các trường đã ghép, `columnImport` = cột đã ghép của trường). Gợi ý chỉ từ cột bắt đầu; cột cố định trùng cột trường → dòng vàng, không chặn.
 - Bước 3 → 4 **luôn** qua chạy thử; Quay lại từ bước 4 xoá kết quả (BE không lưu chạy thử). Lỗi chạy thử → ở bước 3, khung
   đỏ `whitespace-pre-line`, cao tối đa 240 px. Lỗi import / job → bước 4, nút chính thành "Thử lại" (= chạy thử lại). Chạy thử có `outOfEnum` (Task 75) thì mỗi trường hiện một banner info (`--app-blue-soft`) "{tên trường}: {n} ô ngoài danh mục (vd. …). Vẫn import được." — nút import không đổi. Cảnh báo Task 77 ở `IVerifyView.warnings` (banner vàng `--app-amber-soft`): `reQaCount` > 0 "n văn bản đã QA sẽ về Chờ QA…", Thêm mới `fileNameOnlyMatchCount` > 0 (quên Cột Hồ sơ / Cột Hộp), Bổ sung / Ghi đè không khớp hết `sheetRowCount`; không khớp một phần ở `notes` (dòng xám). Không chặn nút; toast xong import nhận câu BE đã nối "n văn bản về Chờ QA". Số chạy thử là số ô có dữ liệu BE đếm, FE không tự đếm: ô trống / chỉ có khoảng trắng không tính, chữ "null" / "undefined" là dữ liệu nên vẫn tính (chốt 27/11).
-- Import Google đồng bộ: khoá nút + tab, hỏi khi rời trang (`canDeactivate` + `beforeunload`). Excel tạo job rồi hỏi
-  `findImportJob` mỗi `JOB_POLL_MS`, không hỏi khi rời. Xong → khối "Import xong", màn cha tải lại số văn bản.
+- Import (Task 96): Google và Excel đều tạo tác vụ nền kèm `requestId`, wizard theo `taskId` qua `PairImportStore` + `BackgroundTaskUpdated`,
+  hết chạy thì `findImportJob` lấy kết quả; không hỏi định kỳ, không hỏi khi rời. Xong → khối "Import xong", màn cha tải lại số văn bản. Chi tiết: [19](19-man-tien-do-xu-ly.md).
 - Body (63.9): ô trống gửi `''`; ghi đè gửi `linkColumnImport = ''`; Google cả 3 kiểu gửi `url` + `sheetName` của bước 1; Excel gửi `fileKey` + `sheetName` (không `url`); cả hai nguồn gửi `startColumn`.
 - Ô "Cột Số trang" (Task 62, tuỳ chọn) chỉ hiện ở kiểu Thêm mới, header "Số trang" điền sẵn; kiểu khác body gửi `pageCountColumn = ''`. Chạy thử Thêm mới có thêm ô số phụ "Văn bản có số trang" chỉ khi đã nhập cột.
 
@@ -48,7 +48,8 @@ Bẫy: ghi đè gửi `columnImport` = tên header của cột đã ghép cho tr
 Bẫy: `toHeaderKey` (hoa thường + gộp khoảng trắng) phải khớp `IsFieldImportMatch` của BE, nếu không FE báo "đủ" còn BE trả `309` / `307`.
 - Tab Xuất: lọc trạng thái dùng `sh-select` để trống = "Tất cả" (có nút xoá); ô QA và nhóm cột QA ẩn khi dự án không QA
   (cột QA đã tick không gửi). "Sẽ xuất" = `count.total` — BE `count` đã lọc theo `statusCheck` / `statusQa` / `keyword`.
-- Danh sách "File đã xuất" chỉ trong phiên trang (BE không có API liệt kê job). "Tải về" quá 15 phút → gọi lại job lấy link mới.
+- Danh sách "File đã xuất" chỉ trong phiên trang (BE không có API liệt kê job; xem mọi tác vụ ở màn Tiến độ xử lý). "Tải về" quá 15 phút → gọi lại job lấy link mới;
+  `352` (file đã dọn) → "File đã hết hạn" + "Xuất lại". Tạo job gửi `requestId`, trạng thái dòng đổi theo `BackgroundTaskUpdated` (nối lại thì hỏi lại dòng chưa xong).
 - Lỗi chung (48.18): `211` / `337` toast câu BE thay vì khung đỏ, `337` thêm `reload()` picker; HTTP 400 toast
   "Dữ liệu gửi lên không hợp lệ" ở `httpErrorInterceptor` (áp cho cả app).
 
@@ -56,7 +57,7 @@ Bẫy: `toHeaderKey` (hoa thường + gộp khoảng trắng) phải khớp `IsF
   Link, tên sheet, dòng bắt đầu **giữ khi đổi đích** Excel ↔ Sheet; **đổi cặp dự án / loại** (khoá `projectId-documentTypeId`, tải lại cùng cặp thì không đổi) → link rỗng, xoá danh sách sheet, dòng bắt đầu về 1.
 - "Lấy danh sách sheet": lỗi hiện đỏ dưới ô link (không toast, `isResponseSucceed(res, false)`), sửa link thì danh sách + tên sheet + lỗi bị xoá và lượt gọi dở bị huỷ; thành công tự chọn sheet đầu.
 - Checkbox "Kèm bảng gộp theo hồ sơ" (Task 76, dưới nhóm cột thêm): mặc định tắt, áp cho cả hai đích, giữ khi đổi đích (`selectTarget` không đụng), không ghi URL; chỉ gửi `includeProfileSummary=true` khi bật (tắt thì không có tham số). Dòng "Đã xuất" lưu cờ lúc tạo job (`IExportJobRow.includeProfileSummary`) và hiện chip "Kèm gom hồ sơ" (BE không trả cờ). Hộp xác nhận Sheet thêm câu "Tab "Gom hồ sơ" của file cũng bị xoá hết rồi ghi lại." khi bật; chọn đúng tab "Gom hồ sơ" làm tab chính khi bật thì BE trả 400, toast câu BE. Luật gộp: [../../be/nghiep-vu/35-bang-gop-theo-ho-so.md](../../be/nghiep-vu/35-bang-gop-theo-ho-so.md). Đã kiểm trình duyệt Excel 2026-11-28; tab "Gom hồ sơ" trên Google đã kiểm bằng API + Google thật (Task 72.3), chưa bấm hộp xác nhận Sheet trên trình duyệt.
-- Nút "Xuất Google Sheet" khoá khi: chưa có văn bản, đang tạo job, thiếu link / tên sheet / dòng bắt đầu, hoặc (người dùng chốt, thêm vào 56.8) **còn dòng "Đang ghi…" cùng link + tên sheet** trong danh sách. Bấm → hộp xác nhận xoá-rồi-ghi (không hoàn tác) → tạo job; dòng Sheet lên đầu "Đã xuất" kèm số văn bản lúc bấm, hỏi job mỗi `JOB_POLL_MS`. Nút Excel và Sheet dùng chung cờ `isCreating`.
+- Nút "Xuất Google Sheet" khoá khi: chưa có văn bản, đang tạo job, thiếu link / tên sheet / dòng bắt đầu, hoặc (người dùng chốt, thêm vào 56.8) **còn dòng "Đang ghi…" cùng link + tên sheet** trong danh sách. Bấm → hộp xác nhận xoá-rồi-ghi (không hoàn tác) → tạo job; dòng Sheet lên đầu "Đã xuất" kèm số văn bản lúc bấm. Nút Excel và Sheet dùng chung cờ `isCreating`.
 
 Bẫy: `[class]` binding đi kèm `class` tĩnh trên cùng thẻ thì Angular gộp hai bên; đừng lặp class trạng thái ở cả hai.
 

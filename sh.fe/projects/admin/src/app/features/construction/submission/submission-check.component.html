@@ -5,6 +5,10 @@
     </div>
 } @else if (project && submission) {
     <div class="flex h-[calc(100vh-var(--app-topbar-h)-3.25rem)] flex-col overflow-hidden rounded-md border border-gray-200 bg-white">
+        <!-- Màn chỉ đọc sẵn có thì không thêm dải thứ hai -->
+        @if (isPairImporting && !readonlyBanner) {
+            <app-pair-import-banner class="mx-3 mt-3 block shrink-0" [note]="pairImportNote" />
+        }
         <!-- Cỡ theo 05-conventions (lớp Tailwind px); thuộc tính PrimeNG tự đặt (padding, gap, cỡ chữ nút, độ rộng nút icon) cần ! mới đè được -->
         <div class="flex h-14 shrink-0 items-center gap-3 border-b border-gray-200 pr-3 pl-2">
             <button pButton type="button" icon="pi pi-arrow-left" severity="secondary" [text]="true" aria-label="Về danh sách" pTooltip="Về danh sách"
@@ -59,7 +63,7 @@
                 @if (!readonlyBanner) {
                     <button pButton type="button" [label]="isReturned ? 'Lưu · gửi QA lại' : 'Lưu'" icon="pi pi-check" pTooltip="Ctrl + Enter"
                         tooltipPosition="bottom" class="ml-1 h-8.5 gap-1.5! px-4! text-[13px]! [&_.p-button-label]:font-semibold!"
-                        [loading]="saving" [disabled]="isBusy" (click)="save()"></button>
+                        [loading]="saving" [disabled]="isBusy || isPairImporting" (click)="save()"></button>
                 }
             </div>
         </div>

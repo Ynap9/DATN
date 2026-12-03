@@ -4,6 +4,7 @@ namespace sh.be.applications.Module.Core.Dtos.BackgroundTask
     {
         public int Id { get; set; }
         public string Kind { get; set; } = String.Empty;
+        public string Title { get; set; } = String.Empty;
         public int Status { get; set; }
         public int? ProjectId { get; set; }
         public string? ProjectName { get; set; }

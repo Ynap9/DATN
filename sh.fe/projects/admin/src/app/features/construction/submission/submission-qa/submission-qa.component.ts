@@ -5,7 +5,8 @@ import { FormControl } from '@angular/forms';
 import { ShInputTextComponent } from '@sh/ui';
 import { SplitterModule, SplitterResizeEndEvent } from 'primeng/splitter';
 import { TagModule } from 'primeng/tag';
-import { catchError, combineLatest, finalize, forkJoin, map, of, startWith, Subject, switchMap } from 'rxjs';
+import { catchError, combineLatest, distinctUntilChanged, finalize, forkJoin, map, of, startWith, Subject, switchMap } from 'rxjs';
+import { PairImportStore } from '@/core/realtime/pair-import.store';
 import { IViewProject } from '@/models/project.model';
 import {
     IFindSubmissionDetail,
@@ -19,6 +20,7 @@ import { ProjectService } from '@/services/project.service';
 import { SharedService } from '@/services/shared.service';
 import { SubmissionService } from '@/services/submission.service';
 import { BaseComponent } from '@/shared/base/base.component';
+import { PairImportBannerComponent } from '@/shared/components/pair-import-banner/pair-import-banner.component';
 import { DOCUMENT_ENUM_OUT_OF_TEXT } from '@/shared/constants/document-field.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { PROJECT_STATUS, PROJECT_URL } from '@/shared/constants/project.constants';
@@ -38,6 +40,7 @@ import {
 import { SharedImports } from '@/shared/import.shared';
 import { IBaseResponse } from '@/shared/models/request-paging.base.models';
 import { isOutOfEnum } from '@/shared/utils/enum-value';
+import { isFieldDataChanged } from '../submission-fields';
 import { openSubmissionHistory } from '../submission-history-dialog/submission-history-dialog.component';
 import { FONT_SIZE_MAX, FONT_SIZE_MIN, ISubmissionLayout, readSubmissionLayout, writeSubmissionLayout } from '../submission-layout';
 import { SubmissionPdfCacheService } from '../submission-pdf-viewer/submission-pdf-cache.service';
@@ -79,7 +82,7 @@ const BANNER_STYLES: Record<BannerTone, { box: string; icon: string }> = {
 // Màn QA: chấm Đạt / Trả lại một văn bản (Task 44)
 @Component({
     selector: 'app-submission-qa',
-    imports: [SharedImports, SplitterModule, TagModule, ShInputTextComponent, SubmissionPdfViewerComponent],
+    imports: [SharedImports, SplitterModule, TagModule, ShInputTextComponent, SubmissionPdfViewerComponent, PairImportBannerComponent],
     templateUrl: './submission-qa.component.html',
     // Phím tắt nghe ở document để vẫn chạy khi focus rơi về body; đóng tab / F5 khi đang chấm dở thì trình duyệt hỏi (44.13)
     host: { '(document:keydown)': 'onKeydown($event)', '(window:beforeunload)': 'onBeforeUnload($event)' },
@@ -89,6 +92,7 @@ export class SubmissionQaComponent extends BaseComponent {
     private readonly _projectService = inject(ProjectService);
     private readonly _submissionService = inject(SubmissionService);
     private readonly _sharedService = inject(SharedService);
+    private readonly _pairImportStore = inject(PairImportStore);
     private readonly _location = inject(Location);
     private readonly _locale = inject(LOCALE_ID);
     private readonly _element = inject(ElementRef<HTMLElement>).nativeElement;
@@ -115,6 +119,9 @@ export class SubmissionQaComponent extends BaseComponent {
     // GET {id}/qa trả 820: văn bản không được giao cho người xem (44.17)
     isNotAssigned = false;
     readonlyBanner: IQaBanner | null = null;
+    // Cặp đang import nền: khoá Đạt / Trả lại; Để sau, ◀ ▶, đánh dấu Sai, Lịch sử vẫn dùng được
+    isPairImporting = false;
+    readonly pairImportNote = 'Tạm thời chưa chấm được văn bản, bạn vẫn xem được.';
     // Trường hiện: isShowListView, cộng trường "Lần trước sai" dù ẩn; thứ tự BE trả (44.7)
     visibleFields: ISubmissionField[] = [];
     readonly isOutOfEnum = isOutOfEnum;
@@ -256,7 +263,7 @@ export class SubmissionQaComponent extends BaseComponent {
 
     // Đạt khi không đánh dấu trường nào, ngược lại Trả lại; Trả lại thiếu lý do thì chỉ focus ô nhập (44.16)
     submitReview() {
-        if (!this.submission || !this.canReview || this.isBusy) return;
+        if (!this.submission || !this.canReview || this.isBusy || this.isPairImporting) return;
         if (this.markedFieldIds.size && !this.trimmedReason) {
             this.focusReason();
             return;
@@ -308,6 +315,7 @@ export class SubmissionQaComponent extends BaseComponent {
                     return;
                 }
                 this.watchSubmission();
+                this.watchPairImport();
             });
     }
 
@@ -410,6 +418,37 @@ export class SubmissionQaComponent extends BaseComponent {
                 if (!this.isResponseSucceed(res, false)) return this.handleSubmissionError(res);
                 this.isNotAssigned = false;
                 this.applySubmission(res.data, qaLogs);
+            });
+    }
+
+    // Cặp thôi import thì xem văn bản đang mở có bị đổi không
+    private watchPairImport() {
+        this._pairImportStore
+            .watch(this._projectId, this._documentTypeId)
+            .pipe(
+                map((running) => !!running),
+                distinctUntilChanged(),
+                takeUntilDestroyed(this._destroyRef),
+            )
+            .subscribe((isImporting) => {
+                const isFinished = this.isPairImporting && !isImporting;
+                this.isPairImporting = isImporting;
+                if (isFinished) this.reloadAfterImport();
+            });
+    }
+
+    // Có ô bị đổi thì nạp bản mới, bỏ dấu Sai chưa chấm (dấu có thể không còn đúng) và báo; màn QA không có ô nhập nên không hỏi
+    private reloadAfterImport() {
+        const current = this.submission;
+        if (!current) return;
+        this._submissionService
+            .findQaById(current.id, this.detailQuery())
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (current !== this.submission || !this.isResponseSucceed(res, false) || !isFieldDataChanged(current.fields, res.data.fields)) return;
+                this.markedFieldIds = new Set();
+                this.applySubmission(res.data, this.qaLogs);
+                this.messageInfo('Văn bản vừa được cập nhật');
             });
     }
 

@@ -5,6 +5,10 @@
     </div>
 } @else if (project && submission) {
     <div class="flex h-[calc(100vh-var(--app-topbar-h)-3.25rem)] flex-col overflow-hidden rounded-md border border-gray-200 bg-white">
+        <!-- Màn chỉ xem sẵn có thì không thêm dải thứ hai -->
+        @if (isPairImporting && canReview) {
+            <app-pair-import-banner class="mx-3 mt-3 block shrink-0" [note]="pairImportNote" />
+        }
         <!-- Cùng khuôn thanh trên màn Nhập liệu (53.15); thuộc tính PrimeNG tự đặt (padding, gap, cỡ chữ nút, độ rộng nút icon) cần ! mới đè được -->
         <div class="flex h-14 shrink-0 items-center gap-3 border-b border-gray-200 pr-3 pl-2">
             <button pButton type="button" icon="pi pi-arrow-left" severity="secondary" [text]="true" aria-label="Về danh sách" pTooltip="Về danh sách"
@@ -148,7 +152,7 @@
                                             <p-button label="Để sau" severity="secondary" [outlined]="true" size="small" [disabled]="isBusy || isEdge('next')"
                                                 (onClick)="navigate('next')" />
                                             <p-button label="Đạt · sang văn bản sau" icon="pi pi-check" size="small" pTooltip="Ctrl + Enter" tooltipPosition="top"
-                                                [loading]="submitting" [disabled]="isBusy" (onClick)="submitReview()" />
+                                                [loading]="submitting" [disabled]="isBusy || isPairImporting" (onClick)="submitReview()" />
                                         </div>
                                     </div>
                                 } @else {
@@ -180,7 +184,7 @@
                                                 </span>
                                             </div>
                                             <p-button label="Trả lại · sang văn bản sau" icon="pi pi-undo" severity="danger" size="small" pTooltip="Ctrl + Enter"
-                                                tooltipPosition="top" [loading]="submitting" [disabled]="isBusy || !trimmedReason" (onClick)="submitReview()" />
+                                                tooltipPosition="top" [loading]="submitting" [disabled]="isBusy || isPairImporting || !trimmedReason" (onClick)="submitReview()" />
                                         </div>
                                     </div>
                                 }

@@ -17,4 +17,6 @@ export type RealtimeStatus = (typeof REALTIME_STATUS)[keyof typeof REALTIME_STAT
 export const REALTIME_EVENT = {
     NOTIFICATION_CREATED: 'NotificationCreated',
     NOTIFICATION_READ: 'NotificationRead',
+    BACKGROUND_TASK_UPDATED: 'BackgroundTaskUpdated',
+    PAIR_IMPORT_CHANGED: 'PairImportChanged',
 } as const;

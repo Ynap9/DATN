@@ -117,8 +117,8 @@ chạy thử → xác nhận → tạo tác vụ (nhận `jobId`) → hỏi tr�
 
 - Handler `SubmissionImportBackgroundTaskHandler` đọc `ParametersJson` `{ Source GOOGLE / EXCEL, Mode APPEND / BLANK / OVERWRITE, FileName, Request }`
   (`Request` = DTO route gửi) rồi gọi `Import*FromJob`: kiểm lại toàn bộ theo **người tạo tác vụ** (gồm `337`; dự án có thể vừa sang `DONE` /
-  `ACCEPTING`), đọc nguồn, rồi transaction như [mục trên](#ghi-dữ-liệu--một-transaction). Tiến độ 30 đã đọc nguồn · 60 đã dựng kế hoạch · 90 đã ghi;
-  100.000 dòng đủ 10 ô im lặng dài nhất 28 s, xa mốc watchdog 10 phút ([số đo](36-tac-vu-nen.md#watchdog-và-dọn)).
+  `ACCEPTING`), đọc nguồn, rồi transaction như [mục trên](#ghi-dữ-liệu--một-transaction). Tiến độ 30 "Đã đọc n dòng nguồn" · 60 "Đã dựng kế hoạch,
+  cần ghi n văn bản" · 90 "Đã ghi n / n văn bản" (n = văn bản thêm mới hoặc có ô đổi, ghi một lô nên số chỉ đổi theo mốc); 100.000 dòng im lặng dài nhất 28 s ([số đo](36-tac-vu-nen.md#watchdog-và-dọn)).
   `importedBy` và audit là người tạo; audit Excel thêm "từ file Excel {tên file}, sheet {sheet}".
 - **Thành công chốt cùng transaction**: ngay trước Commit, `SucceedInTransactionAsync` UPDATE tác vụ `WHERE Status = Đang chạy`; 0 dòng (watchdog
   đã chốt Lỗi) → `215` "Tác vụ đã bị chốt", Rollback cả import. Nên chạy lại không bao giờ ghi đôi.

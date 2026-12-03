@@ -45,7 +45,6 @@ export class DataTransferComponent extends BaseComponent {
     private readonly _sharedService = inject(SharedService);
     private readonly _submissionService = inject(SubmissionService);
     private readonly _destroyRef = inject(DestroyRef);
-    private readonly _importWizard = viewChild(ImportWizardComponent);
     private readonly _pairPicker = viewChild(ProjectPairPicker);
 
     readonly tabKey = DATA_TRANSFER_TAB;
@@ -62,8 +61,6 @@ export class DataTransferComponent extends BaseComponent {
     pairs: IViewProjectPair[] | null = null;
     pair: IViewProjectPair | null = null;
     totalSubmissions: number | null = null;
-    // Đang import thì khoá tab (48.4)
-    isImporting = false;
 
     // "<trạng thái dự án> · <N> văn bản" bên phải hàng tab (48.3)
     get pairSummary() {
@@ -85,10 +82,6 @@ export class DataTransferComponent extends BaseComponent {
         }
     }
 
-    selectTab(tab: DataTransferTab) {
-        if (!this.isImporting) this.activeTab = tab;
-    }
-
     // Không còn quản lý dự án (337) → tải lại danh sách cặp
     reloadPairs() {
         this._pairPicker()?.reload();
@@ -96,25 +89,6 @@ export class DataTransferComponent extends BaseComponent {
 
     onImported() {
         if (this.pair) this.loadTotalSubmissions(this.pair);
-    }
-
-    // Rời màn khi đang import Google (đồng bộ) thì hỏi trước (48.13)
-    canDeactivate(): boolean | Promise<boolean> {
-        return this._importWizard()?.isLeaveBlocked ? this.confirmLeave() : true;
-    }
-
-    private confirmLeave(): Promise<boolean> {
-        return new Promise((resolve) =>
-            this._confirmationService.confirm({
-                message: 'Import đang chạy, rời trang có thể không biết kết quả. Vẫn rời?',
-                closable: true,
-                closeOnEscape: true,
-                rejectButtonProps: { label: 'Ở lại', severity: 'secondary', outlined: true },
-                acceptButtonProps: { label: 'Rời đi', severity: 'danger' },
-                accept: () => resolve(true),
-                reject: () => resolve(false),
-            }),
-        );
     }
 
     // Số văn bản của cặp; đổi cặp nhanh thì bỏ kết quả của cặp cũ về sau

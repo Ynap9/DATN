@@ -87,6 +87,7 @@ Task 42, `/admin/construction/project/:id/metadata/:documentTypeId` (`features/c
 - **58.1 Ai thấy:** `canDelete` = Admin / SuperAdmin **và** `Submission.Delete` **và** không ở "Xem theo QA" **và** (SuperAdmin hoặc dự án không `DONE` / `EXPIRED`). Sai thì màn y như cũ (không cột tick, không thanh chọn). Admin nhận biết bằng `roles.includes(AuthConstants.ADMIN_ROLE)`.
 - **58.2 / 58.3 Cột tick:** chỉ thẻ `app-data-table` thường gắn `selectable` + `[(selection)]` + `[rowDisabledReason]` ([05](05-conventions.md)). Ô khoá theo `statusCheck`: Chưa kiểm ai cũng tick; Đã kiểm chỉ SuperAdmin; Trả lại không ai. Tick header chỉ chọn dòng tick được.
 - **58.4 Thanh chọn:** có ≥ 1 dòng chọn thì hiện trên bảng "Đã chọn n văn bản trong trang này", "Bỏ chọn", nút đỏ "Xoá n văn bản".
+- **Cặp đang import (Task 96):** chỉ người có `Submission.Delete` theo dõi; banner, mọi ô tick khoá "Cặp đang import" (header tự khoá), bỏ chọn, đóng dialog xoá. Xem [19](19-man-tien-do-xu-ly.md).
 - **58.5 Phạm vi:** chỉ trang đang xem. `load()` đặt `selectedRows = []` nên đổi tab / lọc / từ khoá / trang / chế độ, Làm mới và xoá xong đều bỏ chọn.
 - **58.6 Xác nhận:** dialog liệt kê file (`Hồ sơ · người giữ` lấy từ `holderUserName` của `paging`, trống thì "Chưa giao"), 3 hệ quả và cảnh báo không hoàn tác. Đang gọi API thì Huỷ và nút đóng bị khoá.
 - **58.7 Xong:** toast "Đã xoá n văn bản" + "và m ô dữ liệu đã nhập", rồi `refresh()` (bảng, số đếm tab, "Tiếp tục văn bản đang làm").

@@ -21,8 +21,6 @@ const PROJECT_DEADLINE_PERMISSIONS = [PermissionConstants.FUNCTION_PROJECT_DEADL
 
 // Rời chi tiết Metadata khi tab Prompt OCR còn thay đổi chưa lưu thì hỏi trước
 const metadataDetailDeactivateGuard: CanDeactivateFn<DocumentTypeDetailComponent> = (component) => component.canDeactivate();
-// Rời màn Nhập / Xuất dữ liệu khi đang import Google thì hỏi trước
-const dataTransferDeactivateGuard: CanDeactivateFn<DataTransferComponent> = (component) => component.canDeactivate();
 // Rời màn Cấu hình khi còn sửa chưa lưu thì hỏi trước
 const projectConfigDeactivateGuard: CanDeactivateFn<ProjectConfigComponent> = (component) => component.canDeactivate();
 // Rời màn Nhập liệu khi còn sửa chưa lưu thì hỏi trước
@@ -57,7 +55,6 @@ export const CONSTRUCTION_ROUTES: Routes = [
         path: 'data-transfer',
         component: DataTransferComponent,
         canActivate: [permissionGuard],
-        canDeactivate: [dataTransferDeactivateGuard],
         data: { permissions: DATA_TRANSFER_PERMISSIONS },
     },
     {

@@ -1,6 +1,6 @@
 # Realtime và Thông báo (Core)
 
-> **Phần 18/18** · trước: [17-man-kiem-tra-dong-goi.md](17-man-kiem-tra-dong-goi.md) · mục lục: [README.md](README.md)
+> **Phần 18/19** · trước: [17-man-kiem-tra-dong-goi.md](17-man-kiem-tra-dong-goi.md) · mục lục: [README.md](README.md)
 
 Task 95 (2026-12-02): kết nối SignalR một lần cho cả app, chuông + popover ở topbar, toast cho tin cần làm ngay,
 2 dialog (văn bản QA trả lại, chi tiết tác vụ nền) và trang `/admin/core/notification`. Nghiệp vụ phát tin, API và
@@ -29,6 +29,8 @@ và `shared/components`. Đừng chuyển về `features/core/...`: `core` impor
 - Tự nối lại theo mốc `0 / 2 / 5 / 10 s`; hết lượt (hoặc server đóng) thì thử lại đều mỗi 5 s cho tới khi được.
 - `status` (signal): `connected` → topbar "Trực tuyến" chấm xanh; còn lại "Đang kết nối lại" chấm cam (`is-offline`).
 - `on<T>(event)` trả Observable; người nghe giữ theo tên sự kiện nên kết nối tạo mới vẫn gắn lại được.
+- Sự kiện (`REALTIME_EVENT`): `NotificationCreated`, `NotificationRead`; Task 96 thêm `BackgroundTaskUpdated` (màn Tiến độ xử lý, wizard,
+  tab Xuất) và `PairImportChanged` (`PairImportStore`, [19](19-man-tien-do-xu-ly.md)).
 
 ## NotificationStore
 
@@ -67,7 +69,7 @@ Lưu ý: BE gắn `backgroundTaskId` cho dòng của Admin cả khi tác vụ **
   Lúc / "Mở" (màn Nhập liệu); "Mở danh sách Trả lại" sang danh sách cặp `?statusCheck=2`. Văn bản đã xoá BE không trả.
 - Dialog tác vụ: Kind dạng chữ (`BACKGROUND_TASK_KIND_LABELS`, chưa khai thì hiện mã), Dự án, Người chạy, Kết quả
   ("thử lại a / b lần"), Thời gian, Mã job (`hangfireJobId`), khối `<pre>` `errorDetail` chỉ khi API trả (Admin).
-  Nút "Mở Tiến độ xử lý" để Task 96.
+  Task 96 làm lại dialog và thêm nút "Mở Tiến độ xử lý": xem [19](19-man-tien-do-xu-ly.md).
 
 ## Trang Thông báo
 
@@ -86,4 +88,4 @@ trang 23/23, test tổng theo checklist 19/19 (DEV_DELAY xong / lỗi thật, 2 
 Lưu ý: Hangfire trên DB dev chung có cả server máy khác; job bị máy kia nhận thì `NotificationCreated` phát trên hub máy kia,
 trình duyệt nối vào server mình không thấy badge nhảy. Không phải lỗi FE; khi demo / test thì dùng DB riêng hoặc tạo lại tác vụ.
 
-> **Tiếp:** hết bộ tài liệu — quay lại [README.md](README.md).
+> **Tiếp:** [19-man-tien-do-xu-ly.md](19-man-tien-do-xu-ly.md) — màn Tiến độ xử lý và khoá nút khi cặp đang import.

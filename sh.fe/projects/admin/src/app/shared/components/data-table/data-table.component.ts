@@ -91,6 +91,11 @@ export class DataTable implements OnInit, AfterViewInit {
         return columns.map((col) => (col.locked ? col : ordered.shift()!)).filter((col) => col.locked || visibleKeys.has(this.getColumnKey(col)));
     });
     readonly isRowSelectable = (event: { data: any }) => !this.rowDisabledReason()?.(event.data);
+
+    // Ô tick cả trang khoá khi không còn dòng nào chọn được; gọi từ template vì lý do khoá có thể đọc trạng thái ngoài signal của màn
+    hasSelectableRow() {
+        return this.data().some((row) => this.isRowSelectable({ data: row }));
+    }
     readonly hasFrozen = computed(() => this.visibleColumns().some((col) => col.frozen));
     // Hàng tiêu đề nhóm: cột liền nhau cùng group gộp colspan, cột không group là ô trống; cột đầu mỗi nhóm có vạch trái
     readonly columnGroups = computed(() => {
