@@ -44,7 +44,7 @@ quyền / dữ liệu của mình.
 - Gọi `OnRunningChangedAsync(task, true)` của handler khi bắt đầu mỗi lần chạy và `(task, false)` khi chốt Thành công / Lỗi (hẹn thử lại không
   gọi); lỗi trong hook chỉ log. Import dùng hook này để đẩy `PairImportChanged`.
 - Sau lần lưu cuối, tác vụ đã chốt Thành công / Lỗi thì báo người tạo + thành viên cặp có vai trò trong `NotifiedMemberRoles` (lỗi: thêm mọi Admin)
-  qua `INotificationService.NotifyAsync` ([37](37-thong-bao.md#nguồn-phát-đợt-này)); ghi thông báo lỗi chỉ log, không đổi trạng thái tác vụ.
+  qua `INotificationService.NotifyAsync` ([37](37-thong-bao.md#nguồn-phát)); ghi thông báo lỗi chỉ log, không đổi trạng thái tác vụ.
 
 | Kết quả | Trạng thái | `ErrorMessage` |
 |---|---|---|
@@ -83,13 +83,29 @@ transaction đang giữ nó. Tiến độ gộp chưa lưu không có timer ghi 
 | Job định kỳ (cron trong `BackgroundJob:Jobs`) | Luật |
 |---|---|
 | `background-task-watchdog` (`*/5 * * * *`) | Đang chạy có nhịp sống cuối (chưa báo thì lấy `StartedDate`) cũ hơn **10 phút** → Lỗi "Tác vụ bị gián đoạn, vui lòng chạy lại". Chờ quá **30 phút** mà Kind không có handler hoặc không có server nghe queue → Lỗi câu `211`. Cả hai nhả `ExclusiveKey` |
-| `background-task-cleanup` (`0 2 * * *`) | Xoá cứng tác vụ Thành công / Lỗi có `FinishedDate` quá **30 ngày**, cùng thông báo quá 30 ngày ([37](37-thong-bao.md#nguồn-phát-đợt-này)). File kết quả do handler tự dọn |
+| `background-task-cleanup` (`0 2 * * *`) | Xoá cứng tác vụ Thành công / Lỗi có `FinishedDate` quá **30 ngày**, cùng thông báo quá 30 ngày ([37](37-thong-bao.md#nguồn-phát)). File kết quả do handler tự dọn |
 
 Watchdog không đẩy SignalR; màn hình thấy trạng thái Lỗi ở lần tải lại.
 
 Lưu ý: handler chậm, không báo tiến độ quá 10 phút sẽ bị watchdog chốt Lỗi nhưng vẫn chạy tiếp; khi xong job ghi đè thành Thành công (handler
 `SucceedsInOwnTransaction` như import thì ngược lại: chốt nhận `215`, Rollback, tác vụ giữ Lỗi). Handler
 chạy lâu phải gọi `ReportAsync` đều (dưới 10 phút một lần), đừng nới mốc watchdog để chữa.
+
+Lưu ý: `ReportAsync` lưu nhịp sống tối đa 1 lần / giây; lần báo cách lần lưu trước dưới 1 giây chỉ giữ trên entity, chờ lần sau mang theo.
+Nên khoảng im lặng watchdog thấy là giữa hai lần **đã lưu**: import Thêm mới dựng kế hoạch dưới 1 giây nên mốc 60 không được lưu, im lặng là 30 → 90.
+
+Đã đo 2026-12-03 (Task 100) import lớn trên LocalDB cùng máy (i5-10400F 6 nhân, RAM 16 GB, SSD NVMe, BE Release), dự án 10 trường, đọc
+`HeartbeatDate` mỗi 0,5 s; mọi lượt Thành công ở lần chạy đầu. Khoảng im lặng dài nhất (tổng thời gian):
+
+| Lượt | Google | Excel (s3rver) |
+|---|---|---|
+| Thêm mới 20.000 / 50.000 / 100.000 dòng đủ 10 ô | 4,8 / 11,9 / **28,3 s** (6,8 / 15,3 / 33,5 s) | 4,9 / 11,7 / 23,6 s (6,7 / 15,2 / 30,6 s) |
+| Ghi đè 1 trường trên 100.000 hồ sơ | 6,4 s, đọc nguồn (11,7 s) | 7,0 s, đọc nguồn (11,8 s) |
+| Thêm mới 100.000 chỉ 5 trường, rồi Bổ sung 5 trường còn lại (500.000 ô) | 24,8 s (28,9 s) · 9,8 s, 60 → 90 (18,4 s) | 23,3 s (28,6 s) · 9,6 s (19,5 s) |
+
+Kết luận: dài nhất 28,3 s, dưới 10 % ngưỡng 5 phút (nửa mốc watchdog) nên **không** chia lô bước ghi. Tăng gần tuyến tính (~0,28 s / 1.000
+dòng đủ 10 ô). Server thật qua mạng chậm hơn LocalDB nhưng bước ghi là bulk lô 100.000 nên ít lượt đi – về; thêm luật ghi theo từng văn bản
+(vòng lặp gọi DB) trong transaction import thì phải đo lại.
 
 ## API
 
@@ -121,7 +137,7 @@ versioning). Đó vẫn là "không có route", đừng thêm action trả 404 �
 ## Thêm một Kind mới
 
 1. Hằng `KIND_*` + class `IBackgroundTaskHandler` (`Queue`, `SucceededNotificationType` / `FailedNotificationType` — Type thông báo gửi
-   người tạo khi xong / lỗi, [37](37-thong-bao.md#nguồn-phát-đợt-này), `ExecuteAsync`) ở `applications/Module/<M>/Jobs/`; đọc tham số từ
+   người tạo khi xong / lỗi, [37](37-thong-bao.md#nguồn-phát), `ExecuteAsync`) ở `applications/Module/<M>/Jobs/`; đọc tham số từ
    `ParametersJson`, gọi `ReportAsync` đều, trả object kết quả (hoặc `null`). Tuỳ chọn (mặc định giữ như cũ): `NotifiedMemberRoles`,
    `SucceedsInOwnTransaction`, `OnRunningChangedAsync`.
 2. `Program.cs`: `AddKeyedScoped<IBackgroundTaskHandler, XxxHandler>(KIND_XXX)`.
