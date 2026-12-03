@@ -52,6 +52,10 @@ Mục menu xét key trong `app.menu.ts`; có **bất kỳ** key trong mảng là
 - Lỗi trong dialog giữ dialog; `onMemberError` báo màn tải lại cặp (`805`, `818`) hoặc bảng (`806`). `821` / `808` / `809` toast câu BE.
 - Đã kiểm 2026-11-27 trên dự án test `ZZTEST60` (đã xoá): 24/24 lần kiểm phủ 12 ca bảng 60.2 — Admin, 2 Leader cùng cặp,
   Leader không có cặp, dự án Đã xong, dự án không QA (nút QA khoá), lỗi `821` giả lập (toast câu BE, dialog giữ).
+- Đã kiểm ghi thật 2026-12-02 (Task 88, LocalDB riêng `ZZTEST88` đã xoá, BE bản main): 34 lần kiểm Thành viên + Đơn giá bằng tài khoản
+  thật Admin, Leader A, Leader B, Leader không cặp. Admin thêm lẻ / cả nhóm / sửa giá + Leader quản lý / gỡ có xác nhận, dự án Đã xong và
+  Hết hạn chỉ xem; đủ 12 ca 60.2; lỗi thật `821` `809` `808` (DB không đổi sau lỗi); giá trên màn khớp `wage/paging`. Mỗi thao tác ghi đối
+  chiếu DB + `core.AuditLog`. Đạt hết.
 - Lưu ý: Ô "Admin quản lý" / "Không chọn" dùng giá trị giả `'admin'` / `0` vì `p-select` coi option có value `null` là chưa chọn. Id thật
   là GUID / số dương nên không trùng; lúc gửi BE phải đổi lại thành không gửi (`clearManager` khi sửa).
 - Lưu ý: Ô chọn người tìm qua server (`onFilter` của `sh-multi-select`): mỗi lần tìm thay `options`, nên phải ghép lại người đã chọn kèm nhãn
@@ -80,5 +84,8 @@ Mục menu xét key trong `app.menu.ts`; có **bất kỳ** key trong mảng là
 - Lưu ý: HTTP 400 của `[ApiController]` bị `httpErrorInterceptor` báo câu chung. Bốn API ghi (`create`, `update`, `addMembers`,
   `removeMembers`) đặt `SKIP_ERROR_TOAST` để dialog tự báo "Dữ liệu gửi lên không hợp lệ"; gọi chúng phải tự xử lý `error`.
 - Gợi ý người gửi `excludeStaffGroupId`, nên người đã lưu vừa bỏ trong dialog không hiện lại trong gợi ý tới khi Lưu.
+- Đã kiểm ghi thật 2026-12-02 (Task 88, `ZZTEST88` đã xoá): 9 lần kiểm. `owners` trả 200 trên BE bản main (49A), lọc Trưởng nhóm ghi
+  `ownerUserId` lên URL; Admin tạo / thêm người / bỏ người (vai trò khoá) / xoá có xác nhận, DB + audit đúng từng bước; Leader chỉ thấy
+  nhóm mình, không gọi `owners`; Leader đụng nhóm người khác `801`; thêm QA vào nhóm Nhập liệu `804`. Đạt hết.
 
 > **Tiếp:** [11-man-nhap-xuat.md](11-man-nhap-xuat.md) — màn Nhập / Xuất dữ liệu (wizard import, xuất Excel chạy nền).

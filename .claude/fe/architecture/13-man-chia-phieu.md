@@ -47,6 +47,8 @@ Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md)
 - Gửi: Nhập liệu cả phiếu `{ ticketId }`, theo nút `revoke { assigneeUserId, items }` / `transfer { fromUserId, toUserId, items }`; QA
   luôn `ticketId`, cả phiếu không gửi `items`.
 - Xong: toast, đóng dialog chuyển / thu hồi, tải lại bảng phiếu; đóng dialog phiếu thì bảng người tải lại (cột Phiếu đang làm).
+  Trang vừa hết phiếu (chuyển / thu hồi hết trang cuối) → lùi về trang cuối và tải lại đúng một lần, không lặp.
+  Thiếu `FUNCTION_PROJECT_MEMBER_MANAGE` → không gọi `member/paging`, dòng vàng thay ô chọn người nhận, nút Chuyển khoá.
   Lỗi: `815 816 817` → đóng, tải lại bảng phiếu; `818 805` → đóng cả hai, `reload()` picker; mã khác giữ dialog. Bốn API ghi đặt
   `SKIP_ERROR_TOAST` → HTTP 400 báo "Dữ liệu gửi lên không hợp lệ".
 - Lệch thiết kế theo CASE: dòng phụ dialog chuyển / thu hồi chỉ "<n> văn bản" (thiết kế có thêm "x chưa kiểm").
@@ -70,6 +72,10 @@ Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md)
 - Lưu ý: Lần đầu chạy `npm install` thiếu gói thì dev server 4200 đang mở hiện lớp lỗi Vite che mọi cú bấm tới khi nạp lại trang.
 
 ## Đã kiểm
+
+Task 80.1 / 80.2, 2026-12-02, Chrome headless trên LocalDB riêng (đã xoá): 4 ca. 80.1: 11 phiếu, chuyển nốt phiếu trang 2 thì
+dialog về trang 1 đủ 10 phiếu (đối chiếu DB). 80.2: Leader bị gỡ quyền Quản lý thành viên dự án trong DB test, màn hiện câu xin quyền
+và không gọi `member/paging`. Chưa đo lại trên build cũ để so: ca 80.1 chỉ chứng minh bản mới.
 
 Task 84, 2026-12-02, Chrome headless trên LocalDB riêng (đã xoá): 25 ca, gồm chia đều 494 / 493 / 493, Hồ sơ + Nhập tay vượt trần,
 tổng vượt số hồ sơ (lỗi BE dưới bảng), bỏ người bằng ×, hai tab giao chồng → `827` thật rồi giao lại đúng 160 / 160 / 160 (đối chiếu DB),
