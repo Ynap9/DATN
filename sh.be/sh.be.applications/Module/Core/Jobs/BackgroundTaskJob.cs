@@ -4,17 +4,11 @@ using Microsoft.Extensions.Logging;
 using sh.be.applications.Base;
 using sh.be.applications.Base.Interfaces.Api;
 using sh.be.applications.Base.Interfaces.External.BackgroundJob;
-using sh.be.applications.Base.Interfaces.External.SignalR;
-using sh.be.applications.Module.Core.Dtos.BackgroundTask;
-using sh.be.applications.Module.Core.Dtos.Notification;
 using sh.be.applications.Module.Core.Interfaces.Services;
 using sh.be.domain.Base;
-using sh.be.domain.Module.Auth.Repositories;
-using sh.be.domain.Module.Construction.Projects.Repositories;
 using sh.be.domain.Module.Core.Entities;
 using sh.be.domain.Module.Core.Repositories;
 using sh.be.shared.Constants.Core;
-using sh.be.shared.Constants.SignalR;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 using System.Text.Json;
@@ -26,29 +20,23 @@ namespace sh.be.applications.Module.Core.Jobs
     public class BackgroundTaskJob : BaseService, IBackgroundTaskProgress
     {
         private readonly IBackgroundTaskRepository _backgroundTaskRepository;
-        private readonly IRoleRepository _roleRepository;
-        private readonly IProjectRepository _projectRepository;
         private readonly IBackgroundJobExternal _backgroundJobExternal;
-        private readonly ISignalRExternal _signalRExternal;
         private readonly IServiceScopeFactory _serviceScopeFactory;
-        private readonly INotificationService _notificationService;
+        private readonly IBackgroundTaskService _backgroundTaskService;
 
         private BackgroundTask? _backgroundTask;
         private List<string> _recipientUserIds = [];
         private DateTime? _lastSavedDate;
 
         public BackgroundTaskJob(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<BackgroundTaskJob> logger, IRequestContext requestContext, TimeProvider timeProvider,
-            IBackgroundTaskRepository backgroundTaskRepository, IRoleRepository roleRepository, IProjectRepository projectRepository,
-            IBackgroundJobExternal backgroundJobExternal, ISignalRExternal signalRExternal, IServiceScopeFactory serviceScopeFactory, INotificationService notificationService
+            IBackgroundTaskRepository backgroundTaskRepository, IBackgroundJobExternal backgroundJobExternal, IServiceScopeFactory serviceScopeFactory,
+            IBackgroundTaskService backgroundTaskService
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider)
         {
             _backgroundTaskRepository = backgroundTaskRepository;
-            _roleRepository = roleRepository;
-            _projectRepository = projectRepository;
             _backgroundJobExternal = backgroundJobExternal;
-            _signalRExternal = signalRExternal;
             _serviceScopeFactory = serviceScopeFactory;
-            _notificationService = notificationService;
+            _backgroundTaskService = backgroundTaskService;
         }
 
         // Chạy handler theo Kind rồi ghi kết quả; lỗi tạm thời còn lượt thì hẹn chạy lại, lỗi khác hoặc hết lượt thì chốt Lỗi
@@ -62,14 +50,7 @@ namespace sh.be.applications.Module.Core.Jobs
                 return;
             }
 
-            // Người nhận tiến độ: người tạo, Leader đang hoạt động của dự án, Admin (SignalR bỏ qua người không online)
-            var recipientUserIds = await _roleRepository.GetAdminUserIdsAsync();
-            recipientUserIds.Add(backgroundTask.CreatedByUserId);
-            if (backgroundTask.ProjectId != null)
-            {
-                recipientUserIds.AddRange(await _projectRepository.GetActiveLeaderUserIdsAsync(backgroundTask.ProjectId.Value));
-            }
-            _recipientUserIds = recipientUserIds.Distinct().ToList();
+            _recipientUserIds = await _backgroundTaskService.GetUpdatedRecipientUserIdsAsync(backgroundTask);
             _backgroundTask = backgroundTask;
 
             backgroundTask.Start(GetVietnamTime());
@@ -81,7 +62,7 @@ namespace sh.be.applications.Module.Core.Jobs
             try
             {
                 handler = handlerScope.ServiceProvider.GetRequiredKeyedService<IBackgroundTaskHandler>(backgroundTask.Kind);
-                await NotifyRunningChangedAsync(handler, true);
+                await _backgroundTaskService.NotifyRunningChangedAsync(backgroundTask, handler, true);
                 var result = await handler.ExecuteAsync(backgroundTask, this);
                 // Handler đã chốt Thành công trong transaction của nó (DbContext khác): đọc lại để không ghi đè, bỏ tiến độ chưa lưu
                 if (handler.SucceedsInOwnTransaction)
@@ -92,6 +73,12 @@ namespace sh.be.applications.Module.Core.Jobs
                 {
                     backgroundTask.Succeed(result != null ? JsonSerializer.Serialize(result) : null, GetVietnamTime());
                 }
+            }
+            catch (UserFriendlyException ex) when (ex.ErrorCode == ErrorCodes.CoreErrorBackgroundTaskClosed)
+            {
+                // Watchdog đã chốt Lỗi và đã báo trong lúc lần chạy này còn sống; giữ trạng thái watchdog ghi, không báo lần hai
+                _logger.LogWarning($"{nameof(ExecuteAsync)}, taskId={taskId}, kind={backgroundTask.Kind}, closed by watchdog");
+                return;
             }
             catch (Exception ex)
             {
@@ -112,24 +99,10 @@ namespace sh.be.applications.Module.Core.Jobs
             }
             await SaveAndNotifyAsync();
 
-            // Đã chốt thì báo người tạo và thành viên cặp theo vai trò handler khai, Type theo handler; lỗi thì mọi Admin nhận thêm dòng có BackgroundTaskId.
             // Kind không còn handler thì không biết Type nên không báo
             if (handler != null && backgroundTask.IsFinished())
             {
-                await NotifyRunningChangedAsync(handler, false);
-                var isSucceeded = backgroundTask.Status == BackgroundTaskConst.STATUS_SUCCEEDED;
-                await _notificationService.NotifyAsync(new NotifyRequestDto
-                {
-                    Type = isSucceeded ? handler.SucceededNotificationType : handler.FailedNotificationType,
-                    ProjectId = backgroundTask.ProjectId,
-                    DocumentTypeId = backgroundTask.DocumentTypeId,
-                    BackgroundTaskId = backgroundTask.Id,
-                    UserIds = [backgroundTask.CreatedByUserId],
-                    MemberRoles = handler.NotifiedMemberRoles,
-                    IncludeAdmins = !isSucceeded,
-                    ActorUserId = backgroundTask.CreatedByUserId,
-                    ErrorMessage = backgroundTask.ErrorMessage,
-                });
+                await _backgroundTaskService.NotifyFinishedAsync(backgroundTask, handler);
             }
         }
 
@@ -145,46 +118,12 @@ namespace sh.be.applications.Module.Core.Jobs
             await SaveAndNotifyAsync();
         }
 
-        // Báo handler tác vụ bắt đầu chạy / đã chốt; lỗi chỉ ghi log, không làm hỏng tác vụ
-        private async Task NotifyRunningChangedAsync(IBackgroundTaskHandler handler, bool isRunning)
-        {
-            try
-            {
-                await handler.OnRunningChangedAsync(_backgroundTask!, isRunning);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, $"{nameof(NotifyRunningChangedAsync)}, taskId={_backgroundTask!.Id}, isRunning={isRunning}");
-            }
-        }
-
-        // Lưu trạng thái tác vụ rồi đẩy BackgroundTaskUpdated; lỗi đẩy SignalR chỉ ghi log, không làm hỏng tác vụ
+        // Lưu trạng thái tác vụ rồi đẩy BackgroundTaskUpdated
         private async Task SaveAndNotifyAsync()
         {
             await _unitOfWork.SaveChangesAsync();
             _lastSavedDate = GetVietnamTime();
-
-            var payload = new ViewBackgroundTaskUpdatedDto
-            {
-                Id = _backgroundTask!.Id,
-                Kind = _backgroundTask.Kind,
-                Status = _backgroundTask.Status,
-                Progress = _backgroundTask.Progress,
-                ProgressText = _backgroundTask.ProgressText,
-                ProjectId = _backgroundTask.ProjectId,
-                DocumentTypeId = _backgroundTask.DocumentTypeId,
-            };
-            try
-            {
-                foreach (var userId in _recipientUserIds)
-                {
-                    await _signalRExternal.SendToUserAsync(userId, SignalRConst.EVENT_BACKGROUND_TASK_UPDATED, payload);
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, $"{nameof(SaveAndNotifyAsync)}, taskId={_backgroundTask.Id}");
-            }
+            await _backgroundTaskService.SendUpdatedAsync(_backgroundTask!, _recipientUserIds);
         }
     }
 }

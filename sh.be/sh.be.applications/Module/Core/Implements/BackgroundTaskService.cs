@@ -4,16 +4,20 @@ using Microsoft.Extensions.Logging;
 using sh.be.applications.Base;
 using sh.be.applications.Base.Interfaces.Api;
 using sh.be.applications.Base.Interfaces.External.BackgroundJob;
+using sh.be.applications.Base.Interfaces.External.SignalR;
 using sh.be.applications.Module.Core.Dtos.BackgroundTask;
+using sh.be.applications.Module.Core.Dtos.Notification;
 using sh.be.applications.Module.Core.Interfaces.Queries;
 using sh.be.applications.Module.Core.Interfaces.Services;
 using sh.be.applications.Module.Core.Jobs;
 using sh.be.domain.Base;
 using sh.be.domain.Module.Auth.Repositories;
 using sh.be.domain.Module.Auth.Services;
+using sh.be.domain.Module.Construction.Projects.Repositories;
 using sh.be.domain.Module.Core.Entities;
 using sh.be.domain.Module.Core.Repositories;
 using sh.be.shared.Constants.Core;
+using sh.be.shared.Constants.SignalR;
 using sh.be.shared.HttpRequest.BaseRequest;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
@@ -28,10 +32,14 @@ namespace sh.be.applications.Module.Core.Implements
         private readonly IRoleRepository _roleRepository;
         private readonly IBackgroundJobExternal _backgroundJobExternal;
         private readonly IServiceProvider _serviceProvider;
+        private readonly IProjectRepository _projectRepository;
+        private readonly ISignalRExternal _signalRExternal;
+        private readonly INotificationService _notificationService;
 
         public BackgroundTaskService(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<BackgroundTaskService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IBackgroundTaskRepository backgroundTaskRepository, IBackgroundTaskQuery backgroundTaskQuery, IRoleRepository roleRepository,
-            IBackgroundJobExternal backgroundJobExternal, IServiceProvider serviceProvider
+            IBackgroundJobExternal backgroundJobExternal, IServiceProvider serviceProvider, IProjectRepository projectRepository, ISignalRExternal signalRExternal,
+            INotificationService notificationService
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider)
         {
             _backgroundTaskRepository = backgroundTaskRepository;
@@ -39,6 +47,9 @@ namespace sh.be.applications.Module.Core.Implements
             _roleRepository = roleRepository;
             _backgroundJobExternal = backgroundJobExternal;
             _serviceProvider = serviceProvider;
+            _projectRepository = projectRepository;
+            _signalRExternal = signalRExternal;
+            _notificationService = notificationService;
         }
 
         // Tạo tác vụ nền rồi đưa vào queue của Kind; gửi lại cùng requestId trả tác vụ cũ, khoá độc quyền đang có người giữ thì 212
@@ -122,6 +133,77 @@ namespace sh.be.applications.Module.Core.Implements
                 FailTimes = dto.FailTimes,
             };
             return EnqueueAsync(BackgroundTaskConst.KIND_DEV_DELAY, dto.ProjectId, dto.DocumentTypeId, dto.RequestId, parameters, dto.ExclusiveKey);
+        }
+
+        // Người nhận BackgroundTaskUpdated: người tạo, Leader đang hoạt động của dự án, Admin (SignalR bỏ qua người không online)
+        public async Task<List<string>> GetUpdatedRecipientUserIdsAsync(BackgroundTask backgroundTask)
+        {
+            var recipientUserIds = await _roleRepository.GetAdminUserIdsAsync();
+            recipientUserIds.Add(backgroundTask.CreatedByUserId);
+            if (backgroundTask.ProjectId != null)
+            {
+                recipientUserIds.AddRange(await _projectRepository.GetActiveLeaderUserIdsAsync(backgroundTask.ProjectId.Value));
+            }
+            return recipientUserIds.Distinct().ToList();
+        }
+
+        // Đẩy BackgroundTaskUpdated theo trạng thái đã lưu của tác vụ; lỗi đẩy SignalR chỉ ghi log, không làm hỏng tác vụ
+        public async Task SendUpdatedAsync(BackgroundTask backgroundTask, IReadOnlyCollection<string> recipientUserIds)
+        {
+            var payload = new ViewBackgroundTaskUpdatedDto
+            {
+                Id = backgroundTask.Id,
+                Kind = backgroundTask.Kind,
+                Status = backgroundTask.Status,
+                Progress = backgroundTask.Progress,
+                ProgressText = backgroundTask.ProgressText,
+                ProjectId = backgroundTask.ProjectId,
+                DocumentTypeId = backgroundTask.DocumentTypeId,
+            };
+            try
+            {
+                foreach (var userId in recipientUserIds)
+                {
+                    await _signalRExternal.SendToUserAsync(userId, SignalRConst.EVENT_BACKGROUND_TASK_UPDATED, payload);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, $"{nameof(SendUpdatedAsync)}, taskId={backgroundTask.Id}");
+            }
+        }
+
+        // Báo handler tác vụ bắt đầu chạy / đã chốt; lỗi chỉ ghi log, không làm hỏng tác vụ
+        public async Task NotifyRunningChangedAsync(BackgroundTask backgroundTask, IBackgroundTaskHandler handler, bool isRunning)
+        {
+            try
+            {
+                await handler.OnRunningChangedAsync(backgroundTask, isRunning);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, $"{nameof(NotifyRunningChangedAsync)}, taskId={backgroundTask.Id}, isRunning={isRunning}");
+            }
+        }
+
+        // Tác vụ đã chốt: báo handler thôi chạy, rồi báo người tạo và thành viên cặp theo vai trò handler khai, Type theo handler;
+        // lỗi thì mọi Admin nhận thêm dòng có BackgroundTaskId
+        public async Task NotifyFinishedAsync(BackgroundTask backgroundTask, IBackgroundTaskHandler handler)
+        {
+            await NotifyRunningChangedAsync(backgroundTask, handler, false);
+            var isSucceeded = backgroundTask.Status == BackgroundTaskConst.STATUS_SUCCEEDED;
+            await _notificationService.NotifyAsync(new NotifyRequestDto
+            {
+                Type = isSucceeded ? handler.SucceededNotificationType : handler.FailedNotificationType,
+                ProjectId = backgroundTask.ProjectId,
+                DocumentTypeId = backgroundTask.DocumentTypeId,
+                BackgroundTaskId = backgroundTask.Id,
+                UserIds = [backgroundTask.CreatedByUserId],
+                MemberRoles = handler.NotifiedMemberRoles,
+                IncludeAdmins = !isSucceeded,
+                ActorUserId = backgroundTask.CreatedByUserId,
+                ErrorMessage = backgroundTask.ErrorMessage,
+            });
         }
 
         // Admin trả null (không giới hạn), người khác trả userId để lọc theo dự án mình là Leader

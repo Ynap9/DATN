@@ -3,7 +3,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CheckboxModule } from 'primeng/checkbox';
-import { debounceTime, filter, finalize, Observable, Subscription } from 'rxjs';
+import { debounceTime, filter, finalize, merge, Observable, Subscription } from 'rxjs';
 import { ShInputNumberComponent, ShSelectComponent } from '@sh/ui';
 import { RealtimeService } from '@/core/realtime/realtime.service';
 import { IBackgroundTaskUpdatedEvent } from '@/models/background-task.model';
@@ -26,6 +26,7 @@ import {
 } from '@/shared/constants/submission.constants';
 import { SharedImports } from '@/shared/import.shared';
 import { IBaseResponse, IBaseResponseWithData } from '@/shared/models/request-paging.base.models';
+import { pollWhileDisconnected } from '@/shared/utils/realtime-poll';
 import { newRequestId } from '@/shared/utils/request-id';
 import { EXPORT_DEFAULT_COLUMNS, EXPORT_TARGET, EXPORT_TARGET_OPTIONS, ExportTarget, formatNumber, IExportJobRow, TOAST_ERROR_CODES } from '../data-transfer.constants';
 
@@ -132,12 +133,10 @@ export class ExportPanelComponent extends BaseComponent {
                 const row = this.jobs.find((job) => job.jobId === String(event.id) && job.status < BACKGROUND_JOB_STATUS.DONE);
                 if (row) this.refreshJob(row);
             });
-        // Tin phát lúc mất kết nối không tới: nối lại thì hỏi lại mọi dòng chưa xong
-        toObservable(this._realtimeService.status)
-            .pipe(
-                filter((status, index) => index > 0 && status === REALTIME_STATUS.CONNECTED),
-                takeUntilDestroyed(),
-            )
+        // Tin phát lúc mất kết nối không tới: nối lại thì hỏi lại mọi dòng chưa xong, còn mất kết nối thì hỏi định kỳ
+        const status$ = toObservable(this._realtimeService.status);
+        merge(status$.pipe(filter((status, index) => index > 0 && status === REALTIME_STATUS.CONNECTED)), pollWhileDisconnected(status$))
+            .pipe(takeUntilDestroyed())
             .subscribe(() => this.jobs.filter((job) => job.status < BACKGROUND_JOB_STATUS.DONE).forEach((job) => this.refreshJob(job)));
     }
 
@@ -304,7 +303,7 @@ export class ExportPanelComponent extends BaseComponent {
         return this._requestId;
     }
 
-    // Hỏi trạng thái một dòng: lúc vừa tạo, khi BackgroundTaskUpdated báo xong / lỗi, và khi nối lại
+    // Hỏi trạng thái một dòng: lúc vừa tạo, khi BackgroundTaskUpdated báo xong / lỗi, khi nối lại và định kỳ khi mất kết nối
     private refreshJob(row: IExportJobRow) {
         if (row.target === EXPORT_TARGET.SHEET) {
             this._submissionService

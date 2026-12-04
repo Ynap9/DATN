@@ -40,7 +40,7 @@ hoặc ghi vào một Google Sheet (Task 56, job chạy nền). Nhập Google đ
 - Bước 3 → 4 **luôn** qua chạy thử; Quay lại từ bước 4 xoá kết quả (BE không lưu chạy thử). Lỗi chạy thử → ở bước 3, khung
   đỏ `whitespace-pre-line`, cao tối đa 240 px. Lỗi import / job → bước 4, nút chính thành "Thử lại" (= chạy thử lại). Chạy thử có `outOfEnum` (Task 75) thì mỗi trường hiện một banner info (`--app-blue-soft`) "{tên trường}: {n} ô ngoài danh mục (vd. …). Vẫn import được." — nút import không đổi. Cảnh báo Task 77 ở `IVerifyView.warnings` (banner vàng `--app-amber-soft`): `reQaCount` > 0 "n văn bản đã QA sẽ về Chờ QA…", Thêm mới `fileNameOnlyMatchCount` > 0 (quên Cột Hồ sơ / Cột Hộp), Bổ sung / Ghi đè không khớp hết `sheetRowCount`; không khớp một phần ở `notes` (dòng xám). Không chặn nút; toast xong import nhận câu BE đã nối "n văn bản về Chờ QA". Số chạy thử là số ô có dữ liệu BE đếm, FE không tự đếm: ô trống / chỉ có khoảng trắng không tính, chữ "null" / "undefined" là dữ liệu nên vẫn tính (chốt 27/11).
 - Import (Task 96): Google và Excel đều tạo tác vụ nền kèm `requestId`, wizard theo `taskId` qua `PairImportStore` + `BackgroundTaskUpdated`,
-  hết chạy thì `findImportJob` lấy kết quả; không hỏi định kỳ, không hỏi khi rời. Xong → khối "Import xong", màn cha tải lại số văn bản. Chi tiết: [19](19-man-tien-do-xu-ly.md).
+  hết chạy thì `findImportJob` lấy kết quả; hub không connected thì hỏi lại 30 s một lần, không hỏi khi rời. Xong → khối "Import xong", màn cha tải lại số văn bản. Chi tiết: [19](19-man-tien-do-xu-ly.md).
 - Body (63.9): ô trống gửi `''`; ghi đè gửi `linkColumnImport = ''`; Google cả 3 kiểu gửi `url` + `sheetName` của bước 1; Excel gửi `fileKey` + `sheetName` (không `url`); cả hai nguồn gửi `startColumn`.
 - Ô "Cột Số trang" (Task 62, tuỳ chọn) chỉ hiện ở kiểu Thêm mới, header "Số trang" điền sẵn; kiểu khác body gửi `pageCountColumn = ''`. Chạy thử Thêm mới có thêm ô số phụ "Văn bản có số trang" chỉ khi đã nhập cột.
 
@@ -49,7 +49,7 @@ Bẫy: `toHeaderKey` (hoa thường + gộp khoảng trắng) phải khớp `IsF
 - Tab Xuất: lọc trạng thái dùng `sh-select` để trống = "Tất cả" (có nút xoá); ô QA và nhóm cột QA ẩn khi dự án không QA
   (cột QA đã tick không gửi). "Sẽ xuất" = `count.total` — BE `count` đã lọc theo `statusCheck` / `statusQa` / `keyword`.
 - Danh sách "File đã xuất" chỉ trong phiên trang (BE không có API liệt kê job; xem mọi tác vụ ở màn Tiến độ xử lý). "Tải về" quá 15 phút → gọi lại job lấy link mới;
-  `352` (file đã dọn) → "File đã hết hạn" + "Xuất lại". Tạo job gửi `requestId`, trạng thái dòng đổi theo `BackgroundTaskUpdated` (nối lại thì hỏi lại dòng chưa xong).
+  `352` (file đã dọn) → "File đã hết hạn" + "Xuất lại". Tạo job gửi `requestId`, trạng thái dòng đổi theo `BackgroundTaskUpdated` (nối lại thì hỏi lại dòng chưa xong, hub không connected thì 30 s một lần).
 - Lỗi chung (48.18): `211` / `337` toast câu BE thay vì khung đỏ, `337` thêm `reload()` picker; HTTP 400 toast
   "Dữ liệu gửi lên không hợp lệ" ở `httpErrorInterceptor` (áp cho cả app).
 

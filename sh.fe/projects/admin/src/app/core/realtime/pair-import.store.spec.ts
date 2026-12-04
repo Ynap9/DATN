@@ -1,11 +1,11 @@
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { discardPeriodicTasks, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { of, Subject, throwError } from 'rxjs';
 import { RealtimeService } from '@/core/realtime/realtime.service';
 import { IBackgroundTaskUpdatedEvent } from '@/models/background-task.model';
 import { IImportRunning, IPairImportChangedEvent } from '@/models/submission.model';
 import { SubmissionService } from '@/services/submission.service';
-import { REALTIME_EVENT, REALTIME_STATUS, RealtimeStatus } from '@/shared/constants/realtime.constants';
+import { REALTIME_EVENT, REALTIME_POLL_INTERVAL_MS, REALTIME_STATUS, RealtimeStatus } from '@/shared/constants/realtime.constants';
 import { IPairImportProgress, PairImportStore } from './pair-import.store';
 
 describe('PairImportStore', () => {
@@ -92,6 +92,36 @@ describe('PairImportStore', () => {
         expect(findImportRunning).toHaveBeenCalledTimes(2);
         expect(values.at(-1)).toBeNull();
     });
+
+    it('mất kết nối mà cặp đang import thì hỏi lại định kỳ, đổi qua lại reconnecting / disconnected không đặt lại hẹn giờ', fakeAsync(() => {
+        watch();
+        status.set(REALTIME_STATUS.RECONNECTING);
+        TestBed.tick();
+        tick(REALTIME_POLL_INTERVAL_MS / 2);
+        status.set(REALTIME_STATUS.DISCONNECTED);
+        TestBed.tick();
+        findImportRunning.and.returnValue(running({ isRunning: false, taskId: null, progress: null }));
+        tick(REALTIME_POLL_INTERVAL_MS / 2);
+        expect(findImportRunning).toHaveBeenCalledTimes(2);
+        expect(values.at(-1)).toBeNull();
+        discardPeriodicTasks();
+    }));
+
+    it('mất kết nối mà cặp không import thì không hỏi định kỳ', fakeAsync(() => {
+        findImportRunning.and.returnValue(running({ isRunning: false, taskId: null, progress: null }));
+        watch();
+        status.set(REALTIME_STATUS.DISCONNECTED);
+        TestBed.tick();
+        tick(REALTIME_POLL_INTERVAL_MS * 2);
+        expect(findImportRunning).toHaveBeenCalledTimes(1);
+        discardPeriodicTasks();
+    }));
+
+    it('hub connected thì không hỏi định kỳ', fakeAsync(() => {
+        watch();
+        tick(REALTIME_POLL_INTERVAL_MS * 2);
+        expect(findImportRunning).toHaveBeenCalledTimes(1);
+    }));
 
     it('huỷ theo dõi cuối cùng thì thôi nghe sự kiện, theo dõi khác của cùng cặp vẫn chạy', () => {
         const first = watch();
