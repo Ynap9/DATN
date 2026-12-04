@@ -3,6 +3,7 @@
 > Trạng thái: **sửa lại 02/12 sau rà soát, đã duyệt 02/12** (bản 28/11 đã duyệt, chưa code). Mô hình đích: [../ky-so/06-de-xuat-mo-hinh.md](../ky-so/06-de-xuat-mo-hinh.md); lỗi và số đo
 > mới: [../ky-so/07-ra-soat-truoc-thi-cong.md](../ky-so/07-ra-soat-truoc-thi-cong.md). Plan cũ [ky-so-local.plan.md](ky-so-local.plan.md) (runner 3 chặng, cầu dao TSA) giữ nguyên, plan này nối tiếp.
 > Danh sách task gốc: `Downloads\Cường\M3_KySo_KhoLuuTru_DanhSachTask.txt` (KS-01…KS-16).
+> Hiện trạng 04/12/2026: các đợt đã thi công và ký thật bằng token; phần còn lại là kiểm chứng sâu (Adobe, veraPDF, rút token giữa lô, PDF lớn, chứng thư thứ hai).
 
 ## Bộ plan
 

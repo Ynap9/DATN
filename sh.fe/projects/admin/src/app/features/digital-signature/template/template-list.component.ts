@@ -5,12 +5,14 @@ import { MenuItem } from 'primeng/api';
 import { PaginatorState } from 'primeng/paginator';
 import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import { IViewTemplate } from '@/models/template.model';
+import { SharedService } from '@/services/shared.service';
 import { TemplateService } from '@/services/template.service';
 import { BaseComponent } from '@/shared/base/base.component';
 import { DataTable } from '@/shared/components/data-table/data-table.component';
 import { PageHeader } from '@/shared/components/page-header/page-header.component';
 import { CellViewTypes } from '@/shared/constants/data-table.constants';
 import { TEMPLATE_KIND, TEMPLATE_KINDS, TEMPLATE_URL } from '@/shared/constants/digital-signature.constants';
+import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { SharedImports } from '@/shared/import.shared';
 import { IColumn, ITableEvent } from '@/shared/models/data-table.models';
 import { TEMPLATE_OPEN_ACTION, TemplateBlocksCellComponent, TemplateNameCellComponent, TemplateRow } from './template-cells';
@@ -31,6 +33,13 @@ const TEMPLATE_ACTIONS = {
 export class TemplateListComponent extends BaseComponent {
     private readonly _templateService = inject(TemplateService);
     private readonly _destroyRef = inject(DestroyRef);
+    private readonly _sharedService = inject(SharedService);
+
+    readonly canCreate = this._sharedService.isGranted(PermissionConstants.FUNCTION_TEMPLATE_CREATE);
+    private readonly _rowActions = [
+        ...(this._sharedService.isGranted(PermissionConstants.FUNCTION_TEMPLATE_UPDATE) ? [{ type: TEMPLATE_ACTIONS.RENAME, label: 'Đổi tên', icon: 'pi pi-pencil' }] : []),
+        ...(this._sharedService.isGranted(PermissionConstants.FUNCTION_TEMPLATE_DELETE) ? [{ type: TEMPLATE_ACTIONS.DELETE, label: 'Xóa', icon: 'pi pi-trash', severity: 'danger' as const }] : []),
+    ];
 
     readonly breadcrumbs: MenuItem[] = [{ label: 'Ký số' }, { label: 'Mẫu chữ ký' }];
     readonly keyword = new FormControl('', { nonNullable: true });
@@ -46,15 +55,7 @@ export class TemplateListComponent extends BaseComponent {
         { header: 'Khối chữ ký', field: 'stampImageUrl', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: TemplateBlocksCellComponent, headerContainerStyle: CENTER, cellStyle: CENTER },
         { header: 'Người tạo', field: 'createdByName', headerContainerStyle: CENTER, cellStyle: `${CENTER}; white-space: nowrap` },
         { header: 'Cập nhật', field: 'updatedDate', cellViewType: CellViewTypes.DATE, dateFormat: 'dd/MM/yyyy HH:mm', headerContainerStyle: CENTER, cellStyle: `${CENTER}; white-space: nowrap` },
-        {
-            header: 'Thao tác',
-            cellViewType: CellViewTypes.ACTIONS,
-            headerContainerStyle: 'width: 100px; text-align: center',
-            actions: [
-                { type: TEMPLATE_ACTIONS.RENAME, label: 'Đổi tên', icon: 'pi pi-pencil' },
-                { type: TEMPLATE_ACTIONS.DELETE, label: 'Xóa', icon: 'pi pi-trash', severity: 'danger' },
-            ],
-        },
+        ...(this._rowActions.length ? [{ header: 'Thao tác', cellViewType: CellViewTypes.ACTIONS, headerContainerStyle: 'width: 100px; text-align: center', actions: this._rowActions }] : []),
     ];
 
     override ngOnInit(): void {

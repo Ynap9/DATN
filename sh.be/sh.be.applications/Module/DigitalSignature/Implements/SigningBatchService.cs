@@ -101,9 +101,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         public async Task<FindSigningBatchByIdDto> Create(CreateSigningBatchDto dto)
         {
             _logger.LogInformation($"{nameof(Create)}, dto={JsonSerializer.Serialize(dto)}");
-            var template = await _templateRepository.FindByIdAsync(dto.TemplateId)
-                ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorTemplateNotFound);
-            TemplateDomainService.EnsureConfigured(await _templateRepository.GetPositionsAsync(template.Id));
+            var template = await EnsureSigningTemplateAsync(dto.TemplateId);
 
             var signingBatch = SigningBatch.Create(template.Id, getCurrentUserId(), GetVietnamTime());
             signingBatch.NameSignedFolder(dto.SignedFolderName);
@@ -127,9 +125,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         public async Task<FindSigningBatchByIdDto> CreateFromProject(CreateProjectSigningBatchDto dto)
         {
             _logger.LogInformation($"{nameof(CreateFromProject)}, dto={JsonSerializer.Serialize(dto)}");
-            var template = await _templateRepository.FindByIdAsync(dto.TemplateId)
-                ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorTemplateNotFound);
-            TemplateDomainService.EnsureConfigured(await _templateRepository.GetPositionsAsync(template.Id));
+            var template = await EnsureSigningTemplateAsync(dto.TemplateId);
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
             var project = await _projectDomainService.EnsureSignableProjectAsync(dto.ProjectId);
 
@@ -261,7 +257,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             _logger.LogInformation($"{nameof(OpenSession)}, id={id}");
             SigningBatchDomainService.EnsureOwnerConfirmed(dto.IsOwnerConfirmed);
             var signingBatch = await FindOwnedSigningBatchAsync(id);
-            TemplateDomainService.EnsureConfigured(await _templateRepository.GetPositionsAsync(signingBatch.TemplateId));
+            await EnsureSigningTemplateAsync(signingBatch.TemplateId);
             var otherBatchIds = await _signingBatchRepository.GetSessionCapableBatchIdsAsync(getCurrentUserId(), id);
             if (otherBatchIds.Any(_signingQueueExternal.IsSessionAlive))
             {
@@ -307,6 +303,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             var now = GetVietnamTime();
             var signingBatch = await FindOwnedSigningBatchAsync(id);
             _signingRunner.EnsureNotRunning(id);
+            await EnsureProjectStillSignableAsync(signingBatch);
             var oldData = new { signingBatch.Id, signingBatch.Status, signingBatch.FailedFiles };
 
             var failedFiles = await _signingBatchRepository.GetFailedFilesAsync(id);
@@ -369,12 +366,25 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             var oldData = new { signingBatch.Id, signingBatch.Status, signingBatch.TotalFiles, signingBatch.SignedFiles };
             signingBatch.Delete(getCurrentUserId(), now);
 
-            _signingBatchRepository.Update(signingBatch);
-            await _signingBatchRepository.DeleteFilesAsync(id, getCurrentUserId(), now);
-            await _signingSourceService.ClearSigned(id);
-            AddAuditLog(AuditLogConstants.ACTION_SIGNING_BATCH_DELETE, AuditLogConstants.ACTION_TYPE_DELETE, $"Xóa lô ký {signingBatch.SignedFolderName}", oldData, null);
-            await _unitOfWork.SaveChangesAsync();
+            // Xoá file và gỡ dấu đã ký chạy thẳng xuống DB, phải chung transaction để lỗi giữa chừng không để lô nửa vời
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                _signingBatchRepository.Update(signingBatch);
+                await _signingBatchRepository.DeleteFilesAsync(id, getCurrentUserId(), now);
+                await _signingSourceService.ClearSigned(id);
+                AddAuditLog(AuditLogConstants.ACTION_SIGNING_BATCH_DELETE, AuditLogConstants.ACTION_TYPE_DELETE, $"Xóa lô ký {signingBatch.SignedFolderName}", oldData, null);
+                await _unitOfWork.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"{nameof(Delete)}, id={id}");
+                await transaction.RollbackAsync();
+                throw;
+            }
 
+            // Kho không rollback được nên chỉ dọn sau khi DB đã chốt
             await _fileStorageExternal.DeleteByPrefixAsync(SigningBatchDomainService.BuildBatchObjectKeyPrefix(id));
         }
 
@@ -471,6 +481,27 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                     : null,
                 ErrorMessage = job.Status == BackgroundJobConst.STATUS_FAILED ? job.ErrorMessage ?? SigningBatchConst.ZIP_FAILED_MESSAGE : null,
             });
+        }
+
+        // Mẫu dùng để ký phải còn tồn tại và cho ra khối chữ ký nhìn thấy được
+        private async Task<Template> EnsureSigningTemplateAsync(int templateId)
+        {
+            var template = await _templateRepository.FindByIdAsync(templateId)
+                ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorTemplateNotFound);
+            TemplateDomainService.EnsureConfigured(template, await _templateRepository.GetPositionsAsync(template.Id));
+            return template;
+        }
+
+        // Lô dự án có thể tạm dừng lâu: dự án có thể đã rời trạng thái ký được, người ký có thể đã thôi làm Leader
+        private async Task EnsureProjectStillSignableAsync(SigningBatch signingBatch)
+        {
+            if (!signingBatch.ProjectId.HasValue)
+            {
+                return;
+            }
+
+            await EnsureAdminOrProjectLeaderAsync(signingBatch.ProjectId.Value);
+            await _projectDomainService.EnsureSignableProjectAsync(signingBatch.ProjectId.Value);
         }
 
         private async Task<FindSigningBatchByIdDto> FindById(int id)

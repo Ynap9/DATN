@@ -61,7 +61,7 @@ Vì vậy mới có `HomeComponent`; đừng xoá nó khi chưa có trang mặc 
 | `loading`, `totalRecords`, `MAX_PAGE_SIZE`, `START_PAGE_NUMBER` | Trạng thái danh sách |
 | `isResponseSucceed` | Kiểm `status` của envelope |
 | `messageSuccess` / `messageWarning` / `messageError` | Toast |
-| `confirmDelete` / `confirmAction` | Xác nhận, hiện ở `<p-confirmdialog>` trong `AppLayout` |
+| `confirmDelete` / `confirmAction` | Xác nhận, hiện ở `<p-confirmdialog>` trong `AppLayout`; `confirmDelete` nhận thêm `acceptLabel` tuỳ chọn, không truyền thì nút ghi "Xóa" |
 | `onRouteActivated` | Lớp con override để tải lại khi quay về route |
 | `designToString`, `stringToDesign` | Đổi design JSON sang chuỗi và ngược lại |
 

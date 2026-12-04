@@ -7,10 +7,10 @@ namespace sh.be.domain.Module.DigitalSignature.Services
 {
     public static class TemplateDomainService
     {
-        // Mẫu chỉ dùng để ký khi đã lưu cấu hình: chưa có vị trí nào thì chữ ký số dựng ra không hiện trên trang
-        public static void EnsureConfigured(List<TemplatePosition> positions)
+        // Mẫu chỉ dùng để ký khi người xem file thấy được khối chữ ký: không có thì chữ ký số dựng ra ô ẩn trên trang
+        public static void EnsureConfigured(Template template, List<TemplatePosition> positions)
         {
-            if (positions.Count == 0)
+            if (!positions.Any(position => IsVisibleSignature(template, position.Kind)))
             {
                 throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorTemplateNotConfigured);
             }
@@ -34,6 +34,18 @@ namespace sh.be.domain.Module.DigitalSignature.Services
         public static string BuildObjectKeyPrefix(int templateId)
         {
             return $"{TemplateConst.IMAGE_OBJECT_KEY_PREFIX}/{templateId}/";
+        }
+
+        // Khối chữ ký số khi bật hiển thị; ảnh dấu / chữ ký tay chỉ là ô chữ ký khi mẫu đặt chữ ký số vào ảnh
+        private static bool IsVisibleSignature(Template template, int positionKind)
+        {
+            return positionKind switch
+            {
+                TemplatePositionConst.DIGITAL_SIGNATURE => template.IsShowDigitalSignature,
+                TemplatePositionConst.STAMP => template.IsDigitalSignatureInImage && !string.IsNullOrWhiteSpace(template.StampImageObjectKey),
+                TemplatePositionConst.WET_SIGNATURE => template.IsDigitalSignatureInImage && !string.IsNullOrWhiteSpace(template.WetSignatureImageObjectKey),
+                _ => false,
+            };
         }
 
         private static string GetExtension(string fileName)

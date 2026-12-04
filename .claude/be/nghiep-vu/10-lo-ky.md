@@ -13,9 +13,9 @@ Mọi route có gốc `api/digital-signature/signing-batch`; quyền viết tắ
 |---|---|---|
 | Lô đang dở của chính mình (`SIGNING` / `PAUSED` mới nhất, không có → `data = null`) | `GET running` | `.View` |
 | Danh sách lô phân trang, lọc `status`, `fromDate` / `toDate` (theo ngày tạo, trọn ngày cuối), `keyword` (tên thư mục ký), `createdBy` (chỉ Admin dùng); mới nhất trước. **Admin / SuperAdmin thấy mọi lô, người khác chỉ lô mình tạo** | `GET paging` | `.View` |
-| Chi tiết một lô (chủ lô hoặc Admin, chỉ đọc) | `GET {id:int}` | `.View` |
+| Chi tiết một lô (chủ lô hoặc Admin, chỉ đọc; không thấy lô → `604`) | `GET {id:int}` | `.View` |
 | Xoá lô: chỉ chủ lô, lô phải `NEW` / `DONE` / `CANCELLED` / `FAILED` (đang `SIGNING` / `PAUSED` → `647`, hủy trước) | `DELETE {id:int}` | `.Delete` |
-| Nén file đã ký thành ZIP ở nền, trả `jobId` (lô chưa có file ký xong → `645`) / hỏi tiến độ, xong có `downloadUrl` sống 15 phút | `POST {id}/zip` / `GET zip/{jobId}` | `.View` |
+| Nén file đã ký thành ZIP ở nền, trả `jobId` (lô chưa có file ký xong → `645`) / hỏi tiến độ (không có `jobId` → `646`), xong có `downloadUrl` sống 15 phút | `POST {id}/zip` / `GET zip/{jobId}` | `.View` |
 | Danh sách **toàn bộ** file của lô, theo `Order` (chủ lô hoặc Admin) | `GET {id}/files` | `.View` |
 | Tạo lô (`templateId`, `signedFolderName`) / thêm file (multipart `files`) | `POST` / `POST {id}/files` | `.Create` |
 | Dự án ký được của người gọi (đang nghiệm thu / đã xong; Admin mọi dự án, Leader dự án mình quản lý): số văn bản có PDF, đã ký, còn phải ký, chưa đạt điều kiện nghiệm thu | `GET project` | `.Create` |
@@ -49,12 +49,12 @@ rảnh) bằng `isSessionLost = true` → server đóng phiên, lô tự `PAUSED
 |---|---|
 | **Chỉ người tạo lô** xem / sửa được lô, người khác → `616` (kssm không kiểm) | `SigningBatch.EnsureOwnedBy` |
 | Mẫu chữ ký phải còn → `601`; tên đợt ký bỏ `/`, `\`, ký tự điều khiển rồi trim, rỗng → `605` | `SigningBatchService.Create`, `NameSignedFolder` |
-| Mẫu phải đã lưu cấu hình (có ít nhất một vị trí chữ ký), chưa có → `652`; xét khi tạo lô (tải tay và từ dự án) và khi mở phiên | `TemplateDomainService.EnsureConfigured` |
+| Mẫu phải cho ra khối chữ ký nhìn thấy được: có vị trí chữ ký số và bật hiển thị, hoặc bật đặt chữ ký số vào ảnh và có vị trí dấu / chữ ký tay đã có ảnh; không thì `652`; xét khi tạo lô (tải tay và từ dự án) và khi mở phiên (mẫu đã xoá → `601`) | `TemplateDomainService.EnsureConfigured`, `SigningBatchService.EnsureSigningTemplateAsync` |
 | Chỉ thêm file khi lô `NEW` → `607`; lô dự án → `606`; tối đa **200 file / lượt** → `617`, thân request ≤ 512 MB | `CreateFile`, `EnsureAcceptUpload`, `SigningBatchDomainService` |
 | File rỗng, không đuôi `.pdf`, lớn hơn `Files:MaxMegabytes` (mặc định 150 MB) hoặc **trùng tên trong lô** (không phân biệt hoa thường) không được nhận; `AddFiles` trả `skippedFiles` `[{ fileName, reason }]` (rỗng ở API khác). Mỗi file nhận được băm SHA-256 (HOA) lưu ở `SourceSha256` | `SigningBatchDomainService.FindRejectReason`, `SigningBatchService.AddFiles` |
 | Xoá file: lô `SIGNING` → `608`; không thuộc lô → `610`; chỉ file `PENDING` / `FAILED` → `611`. Xoá file cuối **không** xoá lô | `RemoveFile`, `SigningBatchFile.Delete` |
 | Mở phiên: mỗi người một lô còn phiên, lô khác đang giữ phiên → `640` (plugin chỉ có một phiên cho cả máy); chứng thư hỏng hoặc không có `digitalSignature` / `nonRepudiation` → `614`, không chuỗi về CA Ban Cơ yếu đã ghim hoặc hết hạn → `615`, khoá không phải RSA → `641`, policy ngoài `Trust:AllowedPolicies` → `642` (chỉ chặn khi `Trust:EnforcePolicies`, mặc định chỉ cảnh báo), OCSP của người ký **hoặc CA trung gian** báo thu hồi → `636`, không gọi được / không hợp lệ / `unknown` → `637` (không có chế độ bỏ qua); lô phải `NEW` / `PAUSED` / `FAILED` → `618`; lưu thumbprint, serial, subject, issuer của chứng thư | `ICertificateValidatorExternal.LoadTrusted`, `ChangeCertificate` |
-| Bắt đầu: đúng trạng thái trên → `618`; chưa chọn chứng thư → `609`; không có phiên → `619`; phiên khác chứng thư đã lưu → `620`; không còn file chờ → `621`; runner còn đang chạy lô → `608`. File `FAILED` được đưa lại `PENDING` | `SigningBatch.Start`, `ISigningRunner.EnsureNotRunning` |
+| Bắt đầu: lô dự án kiểm lại người gọi còn là Admin hoặc Leader của dự án (`337`) và dự án còn `ACCEPTING` / `DONE` (`648`); đúng trạng thái trên → `618`; chưa chọn chứng thư → `609`; không có phiên → `619`; phiên khác chứng thư đã lưu → `620`; không còn file chờ → `621`; runner còn đang chạy lô → `608`. File `FAILED` được đưa lại `PENDING` | `SigningBatch.Start`, `ISigningRunner.EnsureNotRunning`, `SigningBatchService.EnsureProjectStillSignableAsync` |
 | Tạm dừng chỉ khi `SIGNING` → `622`; huỷ khi chưa `DONE` / `CANCELLED` → `623`; tạm dừng và huỷ đều đóng phiên, để người ký mở được lô khác ngay (không vướng `640`) | `Pause`, `Cancel` |
 | Hết file: còn file lỗi → `FAILED` kèm lý do (ký tiếp để ký lại), không thì `DONE`; đóng phiên | `SigningBatch.Complete` |
 | File đã có chữ ký mà mẫu tắt "cho phép ký đè" → `628` | `SigningBatchDomainService.EnsureSignable` |
@@ -141,7 +141,7 @@ Runner **không** ghi nhật ký từng file (lô 1000 file sẽ là 1000 dòng)
 
 - Chỉ **đọc và tải** (danh sách, chi tiết, file, link bản ký, ZIP) cho phép chủ lô hoặc Admin (`FindViewableSigningBatchAsync`). Mọi thao tác ghi vẫn qua `FindOwnedSigningBatchAsync`: Admin không ký, xoá hay huỷ thay người khác.
 - **Hủy lô** xoá thư mục `source/` trên kho (lô đã hủy không ký tiếp được); file đã ký giữ lại để tải.
-- **Xoá lô** xoá mềm lô và mọi `SigningBatchFile` (`DeleteFilesAsync`, một câu `ExecuteUpdate`), gỡ dấu đã ký của văn bản thuộc lô, ghi nhật ký, rồi xoá cả thư mục `digital-signature/signing-batch/{id}/` trên kho (nguồn, bản ký, ZIP). Kho xoá sau khi DB đã lưu: lỗi kho chỉ để lại file mồ côi, không để lại lô "xoá nửa chừng".
+- **Xoá lô** xoá mềm lô và mọi `SigningBatchFile` (`DeleteFilesAsync`, một câu `ExecuteUpdate`), gỡ dấu đã ký của văn bản thuộc lô, ghi nhật ký (bốn bước chung một transaction vì xoá file và gỡ dấu là `ExecuteUpdate`; kiểm 04/12 trên LocalDB riêng: ép ghi nhật ký lỗi thì lô, file và dấu đã ký giữ nguyên), commit xong mới xoá cả thư mục `digital-signature/signing-batch/{id}/` trên kho (nguồn, bản ký, ZIP). Kho xoá sau khi DB đã lưu: lỗi kho chỉ để lại file mồ côi, không để lại lô "xoá nửa chừng".
 - **Job dọn** `SigningBatchCleanupJob` (`BackgroundJob:Jobs:SigningBatchCleanup`, mặc định `30 2 * * *`): lô còn `NEW` mà lần thao tác cuối (hoặc lúc tạo) quá `SigningBatchConst.ABANDONED_DAYS` = 7 ngày thì xoá như trên. Không đụng lô `SIGNING` / `PAUSED`.
 - **ZIP** `SigningBatchZipJob` chạy queue `export` (cùng cách `SubmissionExportJob`: `IBackgroundJobExternal.Enqueue`, hỏi bằng `FindJob`, chỉ người tạo job hỏi được). Dựng ZIP ra file tạm trên đĩa (`DeleteOnClose`) rồi đưa lên kho, mức nén `NoCompression` vì PDF đã nén sẵn; tên file trong ZIP là `FileName`, đã duy nhất trong lô.
 
@@ -168,13 +168,16 @@ Lưu ý: `diagnostics` gọi mạng thật tới OCSP và TSA của Ban Cơ yế
 - Lưu ý: đo lại 04/12 (máy đo lệch giờ thật 0,6 giây): sau một IP `ocsp.ca.gov.vn` có các node nhanh khoảng 86, 154 và **395 giây**; 3 / 12 lần gọi trúng node 395 giây, vượt `ClockSkewMinutes = 5` nên mở phiên ký từng bị `637` chập chờn. Cách xử lý: `Revocation:FutureToleranceMinutes = 15` chỉ nới cho `thisUpdate` đi trước giờ thật (OCSP và CRL), hạn `nextUpdate` vẫn xét theo `ClockSkewMinutes = 5`. `ksts` / `kssm` không gặp vì dựng chuỗi với `X509RevocationMode.NoCheck`, không hỏi OCSP.
 - Lưu ý: Chưa có WYSIWYS: plugin chỉ ký `signedAttributes` hợp lệ trong phiên có mã và đã được người dùng đồng ý, nhưng không thấy nội dung file. OCSP của Ban Cơ yếu cần mạng: không ra được `ocsp.ca.gov.vn` thì không mở được phiên, kể cả máy dev.
 - Lưu ý: Hai lượt thêm file **đồng thời** vào cùng lô có thể lấy trùng `Order`; FE phải gửi tuần tự từng đợt.
-- Huỷ lô chưa dọn bản nguồn còn lại (chỉ được dọn khi xoá lô); job dọn chỉ xoá lô `NEW` bỏ dở.
+- Job dọn chỉ xoá lô `NEW` bỏ dở.
+- Kiểm 04/12/2026, ký theo dự án bằng token thật trên DB và kho dùng chung: văn bản chung một link PDF gộp một file, tên trùng được đổi theo hộp / hồ sơ,
+  dấu đã ký ghi đủ mọi văn bản, file nguồn giữ nguyên; đã ký hết → `649`, còn lô dở → `650`, Leader ngoài dự án → `337`, lô người khác → `616`;
+  xoá lô đã ký gỡ dấu và xoá file ký. Bấm qua màn FE trên Chrome và Edge: xem [18](../../fe/architecture/18-man-ky-so.md).
 - Số đo 04/12/2026, USB token thật (chứng thư CA phục vụ các cơ quan Nhà nước G2, RSA 3072), plugin 3.1.0, 2 PDF thử qua đủ luồng API: ký được cả 2 ở mức `B-LT`, giữ nguyên byte gốc; plugin ký 2 yêu cầu trong 0,97 giây.
   `POST verify` kết luận hợp lệ đủ 5 điều kiện, sửa 1 byte thì không hợp lệ; pyHanko (CA ghim, không mạng, chỉ dùng DSS, `retroactive_revinfo`) xác nhận nguyên vẹn, hợp lệ, tin cậy. Lần ký thứ hai (mẫu TT05 đã lưu cấu hình, 1 file): góc trên phải trang đầu hiện 2 dòng `TRƯỜNG ĐẠI HỌC XÂY DỰNG HÀ NỘI` và giờ ISO 8601 `+07:00`, nhúng Times New Roman; xin chữ ký vượt số lượt bị plugin trả `HET_LUOT`; phản hồi OCSP trúng node đi trước hơn 6 phút vẫn nhận và đạt `B-LT`.
 - Số đo 04/12/2026, lô 100 file (PDF thử 1 trang, API chạy trên máy phát triển, cùng token và plugin): 100 / 100 đạt `B-LT`; cả lô 52,1 giây (~0,52 giây một file), plugin ký 100 chữ ký trong 16 đợt hết 40,5 giây (`T_token` ~0,41 giây), nên 8 chữ ký còn xa hạn 120 giây của `634`; tải 100 file lên 16,1 giây. RAM tiến trình API 297 → đỉnh 321 → 288 MB. Mở phiên cho lô thứ hai khi đang có phiên bị chặn `640`. Cả 100 file giữ nguyên byte gốc, `POST verify` hợp lệ, pyHanko (không mạng, chỉ dùng DSS) đạt. **Chưa kiểm** Adobe, veraPDF, rút token giữa lô, lô ≥ 1.000 file, PDF lớn bằng token, phiên đủ lâu để lấy lại OCSP.
 - Số đo 04/12/2026 (`ky-so-corpus`, chứng thư tự ký): trang xoay 0 / 90 / 180 / 270, có và không CropBox lệch gốc (8 file), khối chữ ký đều ở góc trên phải theo hướng nhìn, chữ đứng. Bản nối giữ `OutputIntents`, `Metadata`, nhúng Times New Roman, annotation `/F 4`, chép `/ID` của file gốc.
   Lưu ý: file gốc không có `/ID` thì bản ký cũng không có (PDF/A bắt buộc `/ID`, một file mẫu H49 tự khai PDF/A-2 đã thiếu sẵn); đây mới là soát cấu trúc, **không thay** veraPDF.
 - Lưu ý: `POST signatures` trả `619` khi lô vừa xong và phiên đã đóng trước lúc lấy đợt yêu cầu kế: client coi đây là kết thúc, đọc lại lô để lấy kết quả.
-- Lưu ý: khối chữ ký chỉ được tạo khi gọi `UpdateConfig`, nên mẫu chưa lưu cấu hình (chưa có vị trí nào) bị chặn `652` lúc tạo lô và lúc mở phiên. Trước khi chặn, mẫu TT05 chưa lưu vẫn ký được nhưng chữ ký không hiện (`/Rect [0 0 0 0]`).
+- Lưu ý: PDF luôn cần một ô chữ ký, nên mẫu không tạo ra ô nhìn thấy được thì ô đó rỗng (`/Rect [0 0 0 0]`): file ký đúng mật mã nhưng người xem không thấy gì. Vì vậy mẫu chưa lưu cấu hình, mẫu ẩn chữ ký số, mẫu chỉ có ảnh dấu mà không đặt chữ ký số vào ảnh đều bị chặn `652`.
 
 > **Tiếp:** [11-ho-so-import.md](11-ho-so-import.md) — import hồ sơ từ Google Sheet và xem file.

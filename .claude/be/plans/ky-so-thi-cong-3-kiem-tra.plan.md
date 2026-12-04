@@ -2,7 +2,7 @@
 
 > **Phần 3/4** · trước: [ky-so-thi-cong-2-plugin.plan.md](ky-so-thi-cong-2-plugin.plan.md) · mục lục: [ky-so-thi-cong.plan.md](ky-so-thi-cong.plan.md)
 >
-> Trạng thái: **sửa lại 02/12, đã duyệt 02/12** (bản 28/11 đã duyệt); KT-01 (KS-02) và KT-02 (đổi schema, migration `Add_Signing_Evidence`) đã thi công 02/12, NV-02 (BE + FE) đã dựng 02/12, 04/12 gọi thử API với file ký thật, màn FE chưa bấm thử. Căn cứ 5 điều kiện: NĐ 68/2024 Điều 30–32 (đã đọc nguyên văn 02/12, xem
+> Trạng thái: **sửa lại 02/12, đã duyệt 02/12** (bản 28/11 đã duyệt); KT-01 (KS-02) và KT-02 (đổi schema, migration `Add_Signing_Evidence`) đã thi công 02/12, NV-02 (BE + FE) đã dựng 02/12, 04/12 gọi thử API với file ký thật và bấm tab Kiểm tra file trên Edge; tab Chẩn đoán chưa bấm. Căn cứ 5 điều kiện: NĐ 68/2024 Điều 30–32 (đã đọc nguyên văn 02/12, xem
 > [../ky-so/01-phap-ly-va-chuan.md](../ky-so/01-phap-ly-va-chuan.md)); cách kiểm tay: [../ky-so/02-kiem-chung.md](../ky-so/02-kiem-chung.md); rà soát: [../ky-so/07-ra-soat-truoc-thi-cong.md](../ky-so/07-ra-soat-truoc-thi-cong.md) (R4, R10).
 
 ## Input

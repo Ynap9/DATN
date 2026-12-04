@@ -58,6 +58,12 @@ Bước đầu theo màn Lô ký của soHoaSaoMai, hai thẻ cân nhau. Thẻ *
 Một thanh bốn bước: **Mẫu chữ ký** (chọn bằng thẻ) → **File cần ký** (kéo thả; tự chia lượt 200 file, gửi **tuần tự** vì hai lượt song song trùng `Order`; file bị bỏ hiện kèm lý do) → **Chứng thư** (thẻ chứng thư từ plugin, chứng thư không ký được hiện mờ kèm `reason`; cột phải "Sẽ ký như thế này" vẽ **trang đầu của file đầu tiên chưa ký** (`GET {id}/files/{fileId}/source` qua `DownloadService`) kèm khối chữ ký theo mẫu của lô bằng `app-template-page-canvas` ở chế độ chỉ xem (`readonly`, `renderWidth` 300, `maxPages` tới trang cuối có khối; lô không còn file chờ ký thì báo chữ, tải lỗi thì lần vào lại tải lại; mẫu TT05 vẽ khối cố định như màn cấu hình), cùng 3 bước plugin sẽ hỏi; tick "Tôi là chủ chứng thư hoặc được cơ quan uỷ quyền ký") → **Ký**.
 Lô dự án ở bước chứng thư hiện thêm ước thời gian = số file còn × 0,5 giây (làm tròn lên phút), số đo ở [../../be/nghiep-vu/10-lo-ky.md](../../be/nghiep-vu/10-lo-ky.md); lúc đang chạy dùng tốc độ đo thật.
 
+Chứng thư chỉ chọn được khi `canUseCertificate`: `allowsSigning` và plugin không trả `reason`. Mở phiên hỏng lúc lô còn mới thì màn về bước Chứng thư và hiện `run.error` tại đó.
+
+Màn mẫu chữ ký ẩn nút theo quyền: Thêm mẫu (`Template.Create`), Đổi tên (`Template.Update`), Xóa (`Template.Delete`), Lưu cấu hình và hai nút ảnh (`Template.Update`, thiếu thì ghi "Bạn chỉ có quyền xem mẫu"). Menu "Mẫu chữ ký" hiện khi có `Menu.DigitalSignature.Template` hoặc `Template.View`.
+
+Lưu ý: phần đầu màn Lô ký đọc `current = run.batch ?? batch`; cập nhật lô ngoài vòng ký (huỷ, đọc lại tiến độ) phải cập nhật cả `run.batch`, không thì còn hiện trạng thái cũ.
+
 Mẫu TT05 mà chứng thư không có `O` / `OU` thì hiện hộp vàng "sẽ in tên người ký" (luật chọn cơ quan trong `organizationOf`: OU cấp cao nhất, không có thì O, khớp luật máy chủ). Bước Ký có các trạng thái chờ đồng ý ở plugin, đang ký (tốc độ và thời gian còn lại **đo từ lần chạy hiện tại**, chỉ hiện sau 3 file đã ký), tạm dừng (nút Ký tiếp quay lại bước Chứng thư), hoàn tất (4 ô số liệu B-LT / B-T / lỗi). Bảng file lọc theo Tất cả / Đã ký / Chờ ký / Lỗi, phân trang 20 dòng ở FE, có cột mức PAdES (file `B-T` có nhãn "Chưa đủ dữ liệu kiểm lâu dài"), tải bản ký và ngăn kéo **Bằng chứng**.
 
 ## Lịch sử lô ký
@@ -69,10 +75,15 @@ Route `signing-batch-list` (menu "Lịch sử lô ký", cùng quyền `Menu.Digi
 
 Route `signature-check`, chỉ quyền `Function.DigitalSignature.Verify` (menu "Kiểm tra chữ ký", Admin). Hai tab: **Kiểm tra file** (kéo thả hoặc chọn một PDF, bảng 5 điều kiện mỗi chữ ký, kết luận, cảnh báo, nút tải báo cáo JSON dựng ở FE từ kết quả) và **Chẩn đoán dịch vụ ký** (chạy khi mở tab lần đầu và khi bấm "Chạy lại").
 
-## Chưa làm / chưa kiểm
+## Đã kiểm và chưa kiểm
 
-- Chưa có ước thời gian lô dự án (cần số đo `T_token` của lần chạy token thật).
-- Chưa gọi thử API `verify` / `diagnostics` / ZIP / xoá lô trên trình duyệt với dữ liệu thật.
-- Chưa chạy trên trình duyệt với plugin và USB token thật: vòng ký mới được dựng và build sạch (`npm run build:admin`).
+Đã bấm trên Chrome và Edge ngày 04/12/2026, USB token và plugin thật, vai Leader: ký lô dự án và lô tải file lên đạt `B-LT`, xem trước,
+ngăn kéo Bằng chứng, chip "Ký số" ở danh sách văn bản, lịch sử lô, chi tiết lô, tải ZIP, huỷ và xoá lô; tab Kiểm tra file bằng tài khoản Admin.
+Các luật về chứng thư không dùng được, lỗi mở phiên, huỷ lô, nút theo quyền ở màn mẫu và "Xem bản ký" đã kiểm lại cùng ngày (ca plugin từ chối là giả lập).
+
+Chưa kiểm trên trình duyệt: tạm dừng và ký tiếp, rút token giữa lô, mẫu có ảnh dấu / chữ ký tay, kéo thả file, tab Chẩn đoán dịch vụ ký,
+lô hàng nghìn file, tên miền thật (hộp quyền truy cập mạng cục bộ của trình duyệt chưa xuất hiện khi chạy ở `localhost`).
+
+Lưu ý: lô đã huỷ không có nút "Lô mới" ở màn Lô ký (nút chỉ hiện khi lô hoàn tất); phải tải lại trang để tạo lô khác.
 
 > **Tiếp:** hết bộ tài liệu FE.
