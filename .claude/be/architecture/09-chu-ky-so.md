@@ -15,7 +15,7 @@ Mọi file kỹ thuật nằm ở `infrastructure.external/DigitalSignature/` (`
 
 | File | Chứa gì |
 |---|---|
-| `Implements/PdfSignerExternal` | `IPdfSignerExternal`: `CreateContext` (kèm `DisplayName`: mẫu TT05 hiện tên cơ quan, mẫu thường hiện tên người), `Prepare`, `Complete`, `AppendDss`, `HasSignature` |
+| `Implements/PdfSignerExternal` | `IPdfSignerExternal`: `CreateContext` (tên hiện trên chữ ký `SignerName` là chủ chứng thư (`CN`) ở cả hai kiểu mẫu), `Prepare`, `Complete`, `AppendDss`, `HasSignature` |
 | `Base/PdfPreparer` | Thêm một **revision mới** vào cuối PDF: widget chữ ký, ô hình, ô chữ; giữ nguyên byte cũ. Vị trí khối tính theo trang như mắt người thấy (`CropBox`, `/Rotate`) rồi đổi về toạ độ trang gốc, nội dung quay ngược chiều trang bằng `/Matrix` của appearance. `AppendDss` nối một revision `/DSS` |
 | `Base/PdfAppearanceBuilder`, `ImageSizeReader`, `AppearanceFontResolver`, `HexColorReader` | Dựng appearance stream: chữ, con dấu, chữ ký tay |
 | `Base/PdfRevisionReader`, `PdfSignatureReader`, `PdfObjectWriter` (kèm class dữ liệu `Pdf*` cuối mỗi file) | Đọc revision / xref, liệt kê mọi chữ ký (`ReadAll`), phân loại phần nối sau chữ ký (`ClassifyAppended`), đọc `/DSS` (`ReadDss`), ghi object |

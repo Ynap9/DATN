@@ -87,6 +87,7 @@ Quốc hội còn thông qua ngày 21/11/2026 một luật sửa đổi có Lu�
 
 - Điều 8.1.c (nguyên văn): chữ ký số của **cơ quan, tổ chức, cá nhân có thẩm quyền quản lý tài liệu lưu trữ gốc**; hiển thị gồm tên cơ quan, tổ chức, cá nhân và thời gian ký (ngày, tháng, năm;
   giờ, phút, giây; múi giờ Việt Nam theo ISO 8601), phông Times New Roman, chữ in thường, kiểu đứng, cỡ 10, màu đen, **không hiển thị hình ảnh dấu**.
+- Hệ thống hiểu "tên cơ quan, tổ chức, cá nhân" là **chủ chứng thư đang ký** (`CN`), không lấy `OU` / `O` của chứng thư cá nhân: in tên cơ quan khi người ký bằng chứng thư cá nhân làm người xem tưởng đó là chữ ký của cơ quan.
 - Điều 8.2.a: PDF/A hai lớp; thông tin chữ ký hiển thị ở **góc trên bên phải, trang đầu**. Điều 41: bản sao có xác thực (việc của kho). Mức PDF/A đã chốt: [../dong-goi/08-pdfa.md](../dong-goi/08-pdfa.md).
 
 ## Chuẩn kỹ thuật

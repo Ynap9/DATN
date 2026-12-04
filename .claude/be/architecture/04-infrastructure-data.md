@@ -14,7 +14,7 @@ repository, `IUnitOfWork`).
 | `Module/<TenModule>/Repositories/` | Implement `I...Repository` của domain |
 | `Module/<TenModule>/Queries/` | Implement `I...Query` của applications, trả DTO |
 | `Persistence/Db/ShDbContext.cs` | `IdentityUserContext<AppUser>` + `DbSet` + cấu hình model + OpenIddict |
-| `Persistence/Seeder/` | `SeedRole`, `SeedPermission`, `SeedUser`, `SeedRolePermission`, `SeedPackaging` (+ dữ liệu `PackagingSeedData`) |
+| `Persistence/Seeder/` | `SeedRole`, `SeedPermission`, `SeedUser`, `SeedRolePermission`, `SeedPackaging` (+ dữ liệu `PackagingSeedData`), `SeedSigningTemplate` |
 | `Migrations/Auth/`, `Core/`, `Construction/`, `DigitalSignature/`, `Packaging/`, `Operation/`, `Ai/` | Migration tách theo module; `ShDbContextModelSnapshot.cs` chung. Lưu ý: `SO_HOA_DB` dev là DB chung của nhóm, đừng `database update` migration chưa merge |
 
 ## Repository vs Query
@@ -93,6 +93,7 @@ Chạy mỗi lần khởi động (từ `Program.cs`), idempotent: chỉ thêm c
 | `SeedUser` | Tạo role `SuperAdmin`, tài khoản `admin`, gán role |
 | `SeedRolePermission` | Gán đủ mọi quyền cho `SuperAdmin`, `Admin` |
 | `SeedPackaging` | Thêm mã, schema, trường đóng gói còn thiếu từ `PackagingSeedData`; **không sửa** bản ghi đã có ([../nghiep-vu/16-dong-goi-cau-hinh.md](../nghiep-vu/16-dong-goi-cau-hinh.md)) |
+| `SeedSigningTemplate` | Thêm mẫu chữ ký "Ký số TT05" kèm khối chữ ký cố định khi chưa có ([../nghiep-vu/09-mau-chu-ky.md](../nghiep-vu/09-mau-chu-ky.md)) |
 
 Thêm quyền mới = thêm hằng trong `PermissionConstants` + một dòng `Permission.Create(...)` trong `SeedPermission`. Seeder là class tĩnh nên dùng `DateTimeUtils.GetVietnamTime()` thay vì `TimeProvider`.
 

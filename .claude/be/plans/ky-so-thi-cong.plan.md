@@ -36,7 +36,7 @@ Kho (KHO-*) không nằm trong plan này. KY-06 (B-LTA) làm ở KHO-18 / KHO-23
 | Ràng buộc | Nguồn | Chỗ áp dụng |
 |---|---|---|
 | Ký theo dự án chỉ khi `ACCEPTING` / `DONE`; Admin hoặc Leader của dự án mới tạo lô (`337`) | [22](../nghiep-vu/22-nghiem-thu-du-an.md), danh sách task 26/11 | Phần 4 KS-12 |
-| Chữ ký là của **cơ quan có thẩm quyền quản lý tài liệu gốc**: dòng hiển thị tên cơ quan nếu chứng thư có, không thì tên người | TT05 Điều 8.1.c, Q5 | Phần 1 KY-05, Phần 4 NV-04 |
+| Chữ ký là của **cơ quan có thẩm quyền quản lý tài liệu gốc**: dòng hiển thị tên chủ chứng thư `CN` (đổi 04/12) | TT05 Điều 8.1.c, Q5 | Phần 1 KY-05, Phần 4 NV-04 |
 | Chữ đen Times New Roman 10, thường, đứng, góc trên phải trang đầu, không hình dấu, ISO 8601 `+07:00` | TT05 Điều 8.1.c, 8.2.a | Phần 0 bước 1, Phần 1 KY-05 |
 | Chỉ chứng thư Ban Cơ yếu hiện tại; thêm CA khác bằng cấu hình (CA thương mại theo NĐ 23/2025, dùng TSA của chính CA) | Q6, [01](../ky-so/01-phap-ly-va-chuan.md) | Phần 0 bước 2 |
 | Chứng thư công vụ thuộc cơ quan nhà nước, không cấp cho nhà thầu: người ký là người của cơ quan có thẩm quyền, có xác nhận chủ chứng thư / uỷ quyền | NĐ 68 Điều 2, 10; TT05 Điều 8.1.c | Phần 4 NV-05 |
