@@ -120,6 +120,16 @@ API thật trên DB dev chung ngày 2026-12-04, dữ liệu ZZTEST101 đã dọn
 | QA đang tắt | Tắt QA rồi thu hồi phụ trách hộp 2 văn bản | QA nhận "2 văn bản đã được rút khỏi phần bạn chấm" |
 | QA đang tắt | Tắt QA rồi chuyển phụ trách sang QA khác | Người nhận "2 văn bản được chuyển sang phần bạn chấm", người bị lấy câu rút của QA |
 
+Kiểm bù chạy thật ngày 2026-12-04 (Task 99, DB dev chung, `ZZTEST99` đã dọn, file Sheet đã xoá khỏi Drive; ca hạn dự án chạy trên LocalDB riêng `ZZTEST99B4` đã drop) — **25/25 đạt**:
+
+| Ca | Kết quả |
+|---|---|
+| QA trả lại | Hai lần trả trong 10 phút → Data đang giữ một dòng gom "2 văn bản bị QA trả lại", `GroupCount` 2; QA bấm và Leader không nhận; chuông → "Xem văn bản" mở popup đúng 2 văn bản kèm lý do, trường sai; lần trả thứ 3 (văn bản về pool) Data vẫn nhận |
+| Phiếu | Giao Data / QA, thu hồi, chuyển cả hai vai trò: đúng người, đúng số văn bản đổi thật, người mất nhận câu "rút", Leader bấm mọi lượt không có tin |
+| Thành viên | Leader thêm rồi gỡ Data: người đó nhận "Bạn được thêm vào dự án nhập liệu" / "Bạn đã được gỡ khỏi dự án" |
+| Hạn dự án | Tắt mail: 3 mốc (còn 3 ngày, vừa hết hạn, nghiệm thu quá hạn) Leader + mọi Admin nhận đúng câu, Data không; ngoài mốc không phát; chạy lại cùng ngày không thêm tin |
+| Import Google qua job | Bắt đầu: Data / QA câu nghiệp vụ, Admin "Import đang chạy", Leader chạy không nhận; xong: Leader + Data / QA, Admin không; lỗi: Leader + Admin kèm lý do, Data / QA "Dự án đã mở lại nhập liệu", chỉ dòng Admin có `BackgroundTaskId` |
+
 ## Kiểm thử trên máy dev
 
 - Kích tay job: `POST /hangfire/recurring/trigger` (`jobs[]=notification-qa-returned-daily`), như [36](36-tac-vu-nen.md#kiểm-thử-trên-máy-dev).
@@ -129,5 +139,8 @@ API thật trên DB dev chung ngày 2026-12-04, dữ liệu ZZTEST101 đã dọn
 Lưu ý: kích tay job tổng hợp trên DB dev chung gửi cả cho Leader thật nếu dự án thật có văn bản bị QA trả hôm nay; dọn theo `CreatedDate` từ
 lúc bắt đầu test. Kích tay `deadline-check/run` cũng quét mọi dự án thật: xem trước dự án nào rơi vào mốc hôm nay, và thêm tạm dòng
 `ProjectConfig` `DeadlineMailEnabled = false` để không gửi mail thật.
+
+Lưu ý: queue `import` trên DB dev chung có cả server Hangfire của máy đồng đội; job bị máy khác nhận thì chạy bằng code của họ (Task 99 gặp
+lỗi "sự cố hệ thống" như vậy). Đọc `ServerId` ở trạng thái `Processing` trong `hangfire.State` trước khi kết luận, lệch máy thì chạy lại.
 
 > **Tiếp:** [README.md](README.md) — mục lục nghiệp vụ.

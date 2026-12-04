@@ -65,9 +65,10 @@ Bẫy: khung lỗi dùng `whitespace-pre-line` phải đặt `{{ }}` sát thẻ 
 
 Bẫy: "Tải về" sau 15 phút mở link **sau** khi API trả, trình duyệt có thể chặn popup — bấm lại là mở (chưa kiểm).
 
-## Đã kiểm thực tế (Task 72)
+## Đã kiểm thực tế (Task 72, Task 99)
 
 Ngày 2026-11-28, Chrome thật + API thật, dự án tạm ZZTEST72B (không QA) và ZZTEST72G (chỉ để lấy Sheet), Sheet Google thật tạo qua hệ thống.
+- Task 77 qua giao diện (Task 99, 2026-12-04, Chrome thật + DB dev, `ZZTEST99` đã dọn, file Sheet đã xoá khỏi Drive) **16/16**: Thêm mới có dòng trùng tên file khác Hộp / Hồ sơ → banner vàng, nút Import vẫn bấm được; Bổ sung / Ghi đè 2 dòng không khớp → banner vàng "kiểm lại Cột Hồ sơ / Cột Hộp"; Bổ sung / Ghi đè đổi ô văn bản đã QA → "1 văn bản đã QA sẽ về Chờ QA", import thật đúng 1 văn bản về Chờ QA và vào đợt QA của QA phụ trách; Nhập liệu thay chữ bằng U+200B + NBSP → lưu rỗng, mở lại ô trống.
 
 - "Tải file mẫu" đạt: bấm link ở bước 1 tab Nhập, tải `ZZTEST72 Metadata_template.xlsx` (6.458 byte), mở được, một sheet tên metadata,
   5 tiêu đề đúng 5 trường. File mẫu chỉ có cột trường, không có "Tên file", "Hồ sơ", "Hộp", "Link" (đúng thiết kế ở BE 05, các cột này
@@ -93,7 +94,7 @@ Ngày 2026-11-28, Chrome thật + API thật, dự án tạm ZZTEST72B (không Q
   Task 54 (2026-11-24) đã kiểm trên trình duyệt: khoá / mở tab và nguồn Google khoá khi dự án không Sheet, nhưng
   upload / chạy thử / job là response giả lập (MinIO đầy, `209`).
 - Xuất Google Sheet đã kiểm trên trình duyệt 2026-11-25 (API thật + Gmail thật, dự án tạm ZZTEST56F đã dọn): chọn đích; link Sheet chính của dự án → lỗi đỏ dưới ô; sửa link xoá lỗi; lấy tên sheet tự chọn tab đầu; "Ghi vào" theo dòng bắt đầu; Huỷ hộp xác nhận không tạo job; Xuất → "Đang ghi…" → "Đã ghi" + link mở Sheet, nút khoá rồi mở lại; Sheet thật đúng (dòng phía trên giữ, dòng cũ phía dưới xoá); đổi đích qua lại giữ giá trị; đổi cặp làm lại khối đích; nút khoá khi link rỗng.
-  Chưa kiểm: lỗi job (dòng "Lỗi" + câu BE), 337 / 211 / 326, xuất Excel sau khi sửa (code Excel không đổi ngoài cờ `target`), màn hẹp.
+  Kiểm bù Task 99 (2026-12-04, Chrome thật + DB dev, `ZZTEST99` đã dọn, file Sheet đã xoá khỏi Drive): xoá Sheet đích sau khi lấy tên sheet rồi Xuất → dòng chip "Lỗi" + câu BE "Không cập nhật được nguồn dữ liệu…" không tải lại; `326` (tác vụ đã dọn, hỏi lại trạng thái) → dòng Lỗi + câu dưới dòng, không toast; `211` (server queue `export` mất nhịp sống) và `337` (Leader bị tắt khi đang mở màn) → toast câu BE, không thêm dòng, `337` gọi lại `project/paging`; 1280 / 1024 px tab Nhập và Xuất không tràn ngang. Chưa kiểm: xuất Excel sau khi sửa (code Excel không đổi ngoài cờ `target`).
 - Import xong không tải lại số "Sẽ xuất" của tab Xuất (đổi lọc / đổi cặp mới cập nhật).
 
 > **Tiếp:** [12-man-cau-hinh.md](12-man-cau-hinh.md) — màn Cấu hình.
