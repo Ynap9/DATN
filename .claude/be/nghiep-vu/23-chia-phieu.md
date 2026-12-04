@@ -48,10 +48,15 @@ thứ tự: nút không có văn bản `813` → xung đột `812` → QA trùng
 |---|---|---|
 | Chưa ai giữ Data | New | Được giao (gồm văn bản về pool, mọi trạng thái kiểm) |
 | Chính người nhận đang giữ | AlreadyHeld | Bỏ qua |
-| Người khác đang giữ | Conflict | **Chặn cả phiếu** `812` |
+| Người khác đang giữ, `NOT_CHECKED` | Conflict | **Chặn cả phiếu** `812` |
+| Người khác đang giữ, đã kiểm hoặc đang bị QA trả (`CHECKED` / `RETURNED`) | KeptByHolder | Không giao, không chặn: ở lại người giữ, **cảnh báo** "{n} văn bản đã kiểm hoặc đang bị trả vẫn ở người đang giữ" |
 | New, `RETURNED`, người nhận có `SubmissionLog` trên nó | ReturnedToSame | Chỉ **cảnh báo** |
 
+Vì sao KeptByHolder: thu hồi ([26](26-thu-hoi-chuyen-phieu.md)) để lại phần đã kiểm / đang bị trả ở người cũ, nên chọn lại cả hộp phải giao
+được phần còn trống. `KeptByHolderDocuments` chỉ nằm trong `AssignmentPlan`, DTO xem trước không thêm trường (đếm qua `Warnings`).
+
 Lưu: `AssignmentTicket.CreateManual(Data)` → các nút → `SubmissionUser.CreateEntry` từng văn bản New (bulk) → audit `Giao phiếu`.
+Phiếu mới vẫn ghi đủ nút đã chọn kể cả nút còn văn bản KeptByHolder; người giữ cũ vẫn sửa văn bản bị trả của mình.
 
 ### QA — phụ trách nút + đợt
 
@@ -123,6 +128,7 @@ nhập liệu quá 1000 văn bản.
 | 2026-11-11 | QA phụ trách lại / nút mới | Một phiếu phụ trách / QA / cặp, dồn vào phiếu cũ |
 | 2026-11-11 | QA Đạt luồng cũ, không ai giữ | Coi như xong |
 | 2026-11-11 | Hồ sơ phụ trách cả hộp | Hộp là cha: phụ trách mọi hồ sơ trong hộp |
+| 2026-12-04 | Giao lại cả hộp sau thu hồi (A kiểm 4 / 10) | Người nhận lấy 6 văn bản trống, 4 ở lại A; A còn văn bản chưa kiểm thì vẫn `812`, chỉ còn phần của A → `824` |
 
 ## Nối vào luồng kiểm tra / QA
 
@@ -144,7 +150,7 @@ Task 15: thân `SubmissionAssignmentService`, luật ở `AssignmentDomainServic
 | 15.1 | Đếm 3 lần trả | Theo từng người giữ; đổi người = đếm từ 0 |
 | 15.2 / 15.8 | Về pool | Giữ QA cũ; chỉ người xem tất cả xem / sửa được tới khi giao lại |
 | 15.3 | Admin / Leader kiểm hộ | Được; văn bản vẫn của nhân viên, `SubmissionLog` ghi người kiểm thật |
-| 15.6 / 15.9 | QA phụ trách tắt / gỡ; kiểm xong | Không tự giao; còn lại luôn vào đợt QA mở hoặc đợt mới |
+| 15.6 / 15.9 | QA phụ trách tắt / gỡ; kiểm xong | Không tự giao; còn lại luôn vào đợt QA mở hoặc đợt mới. Bật lại QA thì văn bản chờ tự vào đợt ([21](21-thanh-vien-du-an.md)) |
 | 15.10 | Xuất Excel | Không lọc theo người giữ (Task 25, `337`) |
 | 2026-11-12 | Hai QA cùng chấm văn bản của một phiếu Data | Khoá cặp ở D trước khi nạp phiếu, không mất lượt trừ `DocumentCount` |
 

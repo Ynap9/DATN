@@ -27,7 +27,8 @@ Chọn phạm vi **chỉ theo phiếu hoặc theo hộp / hồ sơ**, không ch�
 | Audit | `Thu hồi phiếu`: "Thu hồi {n} văn bản nhập liệu chưa kiểm của {tên}, phiếu #{id}" | `Chuyển phiếu`: "Chuyển {n} văn bản chưa kiểm từ {A} sang {B}, phiếu #{cũ} → #{mới}" |
 
 Văn bản đã kiểm và văn bản đang bị QA trả (`RETURNED`, chưa quá 3 lần) **ở lại người cũ**, lần trả sau vẫn về người cũ sửa. Văn bản bị
-thu hồi hiện "chưa giao" trên cây nhập liệu, giao lại bằng API 23.
+thu hồi hiện "chưa giao" trên cây nhập liệu, giao lại bằng API 23: chọn lại cả hộp / hồ sơ chỉ lấy phần trống, phần ở lại người cũ không
+tính xung đột ([23](23-chia-phieu.md) bảng Data).
 
 ## Phụ trách QA
 

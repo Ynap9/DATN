@@ -2,6 +2,7 @@ using AutoMapper;
 using Microsoft.Extensions.Logging;
 using sh.be.applications.Base;
 using sh.be.applications.Base.Interfaces.Api;
+using sh.be.applications.Module.Construction.Interfaces.Services;
 using sh.be.applications.Module.Core.Dtos.Notification;
 using sh.be.applications.Module.Core.Interfaces.Services;
 using sh.be.applications.Module.Operation.Dtos.ProjectMember;
@@ -34,10 +35,12 @@ namespace sh.be.applications.Module.Operation.Implements
         private readonly ProjectMemberDomainService _projectMemberDomainService;
         private readonly StaffGroupDomainService _staffGroupDomainService;
         private readonly INotificationService _notificationService;
+        private readonly ISubmissionAssignmentService _submissionAssignmentService;
 
         public ProjectMemberService(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<ProjectMemberService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IProjectMemberRepository projectMemberRepository, IStaffGroupRepository staffGroupRepository, IUserRepository userRepository, IProjectMemberQuery projectMemberQuery,
-            ProjectMemberDomainService projectMemberDomainService, StaffGroupDomainService staffGroupDomainService, INotificationService notificationService
+            ProjectMemberDomainService projectMemberDomainService, StaffGroupDomainService staffGroupDomainService, INotificationService notificationService,
+            ISubmissionAssignmentService submissionAssignmentService
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider)
         {
             _projectMemberRepository = projectMemberRepository;
@@ -47,6 +50,7 @@ namespace sh.be.applications.Module.Operation.Implements
             _projectMemberDomainService = projectMemberDomainService;
             _staffGroupDomainService = staffGroupDomainService;
             _notificationService = notificationService;
+            _submissionAssignmentService = submissionAssignmentService;
         }
 
         public async Task<BaseResponsePagingDto<ViewProjectMemberDto>> FindPaging(int projectId, FindPagingProjectMemberDto dto)
@@ -216,32 +220,55 @@ namespace sh.be.applications.Module.Operation.Implements
 
             var oldData = new { member.Id, member.UserId, member.ManagedByUserId, member.IsActive };
             var now = GetVietnamTime();
-            var isChanged = false;
-            if (changesManager && managedByUserId != member.ManagedByUserId)
+            // QA bật lại thì văn bản Data kiểm lúc QA đang tắt (không ai giữ QA) phải vào đợt QA của người đó
+            var isQaReactivated = member.Role == RoleConstants.ROLE_QA && dto.IsActive == true && !member.IsActive;
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
             {
-                member.ChangeManager(managedByUserId, currentUserId, now);
-                isChanged = true;
-            }
-            if (dto.IsActive.HasValue && dto.IsActive.Value != member.IsActive)
-            {
-                if (dto.IsActive.Value)
+                if (isQaReactivated)
                 {
-                    member.Activate(currentUserId, now);
+                    await _submissionAssignmentService.LockPairBeforeSubmissionAsync(access.Project, member.DocumentTypeId);
                 }
-                else
+                var isChanged = false;
+                if (changesManager && managedByUserId != member.ManagedByUserId)
                 {
-                    member.Deactivate(currentUserId, now);
+                    member.ChangeManager(managedByUserId, currentUserId, now);
+                    isChanged = true;
                 }
-                isChanged = true;
-            }
+                if (dto.IsActive.HasValue && dto.IsActive.Value != member.IsActive)
+                {
+                    if (dto.IsActive.Value)
+                    {
+                        member.Activate(currentUserId, now);
+                    }
+                    else
+                    {
+                        member.Deactivate(currentUserId, now);
+                    }
+                    isChanged = true;
+                }
 
-            if (isChanged)
+                if (isChanged)
+                {
+                    // Lưu bật lại trước: luật gắn QA chỉ nhận QA đang hoạt động
+                    await _unitOfWork.SaveChangesAsync();
+                    var assignedQaDocuments = isQaReactivated
+                        ? await _submissionAssignmentService.AssignWaitingToReactivatedQaAsync(member.ProjectId, member.DocumentTypeId, member.UserId, currentUserId, now)
+                        : 0;
+                    var user = await _userRepository.FindByIdAsync(member.UserId);
+                    AddAuditLog(AuditLogConstants.ACTION_PROJECT_MEMBER_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
+                        $"Cập nhật thành viên {user?.UserName ?? member.UserId} của dự án {access.Project.Name} / {access.DocumentType.Name}"
+                            + (assignedQaDocuments > 0 ? $", gắn {assignedQaDocuments} văn bản đang chờ QA" : ""),
+                        oldData, new { member.Id, member.UserId, member.ManagedByUserId, member.IsActive });
+                    await _unitOfWork.SaveChangesAsync();
+                }
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
             {
-                var user = await _userRepository.FindByIdAsync(member.UserId);
-                AddAuditLog(AuditLogConstants.ACTION_PROJECT_MEMBER_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                    $"Cập nhật thành viên {user?.UserName ?? member.UserId} của dự án {access.Project.Name} / {access.DocumentType.Name}",
-                    oldData, new { member.Id, member.UserId, member.ManagedByUserId, member.IsActive });
-                await _unitOfWork.SaveChangesAsync();
+                _logger.LogError(ex, $"{nameof(Update)}, memberId={memberId}");
+                await transaction.RollbackAsync();
+                throw;
             }
 
             return (await _projectMemberQuery.FindByIds([member.Id])).Single();

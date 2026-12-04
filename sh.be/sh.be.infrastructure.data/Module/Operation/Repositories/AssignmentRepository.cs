@@ -102,6 +102,24 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
                 .ToListAsync();
         }
 
+        // Văn bản Đã kiểm, Chưa QA, chưa ai giữ QA của cặp nằm trong nút QA đó đang phụ trách, theo Id
+        public Task<List<Submission>> GetWaitingQaSubmissionsInOwnedNodesAsync(int projectId, int documentTypeId, string qaUserId)
+        {
+            var ownedItems = from t in _shDbContext.AssignmentTickets
+                             where t.ProjectId == projectId && t.DocumentTypeId == documentTypeId && t.Role == RoleConstants.ROLE_QA
+                                 && t.Status == AssignmentConst.STATUS_ACTIVE && t.AssigneeUserId == qaUserId
+                             join i in _shDbContext.AssignmentTicketItems on t.Id equals i.AssignmentTicketId
+                             select i;
+            return _shDbContext.Submissions
+                .AsNoTracking()
+                .Where(s => s.ProjectId == projectId && s.DocumentTypeId == documentTypeId
+                    && s.StatusCheck == SubmissionConst.CHECKED && s.StatusQa == SubmissionConst.QA_NOT_REVIEWED
+                    && !_shDbContext.SubmissionUsers.Any(u => u.SubmissionId == s.Id && u.Role == RoleConstants.ROLE_QA)
+                    && ownedItems.Any(i => i.Box == s.Box && (i.ProfileRange ?? "") == s.ProfileRange))
+                .OrderBy(s => s.Id)
+                .ToListAsync();
+        }
+
         public Task<string?> FindQaReviewerModeAsync(int projectId, string userId)
         {
             return _shDbContext.QaReviewerModes

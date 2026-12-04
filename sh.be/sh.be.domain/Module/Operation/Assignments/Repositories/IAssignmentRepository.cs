@@ -14,6 +14,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Repositories
         Task<HashSet<int>> GetSubmissionIdsCheckedByAsync(List<int> submissionIds, string userId);
         Task<HashSet<(int SubmissionId, string UserId)>> GetSubmissionCheckersAsync(List<int> submissionIds, List<string> userIds);
         Task<List<QaOwnership>> GetActiveQaOwnershipsAsync(int projectId, int documentTypeId);
+        Task<List<Submission>> GetWaitingQaSubmissionsInOwnedNodesAsync(int projectId, int documentTypeId, string qaUserId);
         Task<string?> FindQaReviewerModeAsync(int projectId, string userId);
         Task<AssignmentTicket?> FindTicketByIdAsync(int id);
         Task<QaTicket?> FindOpenQaBatchAsync(int projectId, int documentTypeId, string qaUserId, int addedCount);

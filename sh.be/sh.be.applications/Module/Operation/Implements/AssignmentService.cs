@@ -82,6 +82,15 @@ namespace sh.be.applications.Module.Operation.Implements
                 dto.Items.Select(item => new AssignmentItem(item.Box, item.ProfileRange)).ToList());
 
             var blockErrors = AssignmentDomainService.ResolveBlockErrors(plan);
+            List<string> warnings = [];
+            if (plan.ReturnedToSameDocuments > 0)
+            {
+                warnings.Add($"{plan.ReturnedToSameDocuments} văn bản từng về pool từ chính người nhận");
+            }
+            if (plan.KeptByHolderDocuments > 0)
+            {
+                warnings.Add($"{plan.KeptByHolderDocuments} văn bản đã kiểm hoặc đang bị trả vẫn ở người đang giữ");
+            }
             var holderNames = await _assignmentQuery.FindFullNames(plan.Conflicts.Select(conflict => conflict.HolderUserId).Distinct().ToList());
             return new AssignmentPreviewDto
             {
@@ -108,9 +117,7 @@ namespace sh.be.applications.Module.Operation.Implements
                 EmptyItems = plan.EmptyItems.Select(item => new AssignmentItemDto { Box = item.Box, ProfileRange = item.ProfileRange }).ToList(),
                 CanSave = blockErrors.Count == 0,
                 BlockReasons = blockErrors.Select(error => error.Message).ToList(),
-                Warnings = plan.ReturnedToSameDocuments > 0
-                    ? [$"{plan.ReturnedToSameDocuments} văn bản từng về pool từ chính người nhận"]
-                    : [],
+                Warnings = warnings,
             };
         }
 
