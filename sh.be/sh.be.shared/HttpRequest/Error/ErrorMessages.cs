@@ -146,6 +146,7 @@ namespace sh.be.shared.HttpRequest.Error
             { ErrorCodes.DigitalSignatureErrorProjectNotSignable, "Dự án không ở trạng thái đang nghiệm thu hoặc đã xong nên chưa ký số được" },
             { ErrorCodes.DigitalSignatureErrorProjectHasOpenBatch, "Dự án đang có lô ký chưa xong, hãy ký xong hoặc hủy lô đó trước" },
             { ErrorCodes.DigitalSignatureErrorTemplateNotConfigured, "Mẫu chữ ký chưa có khối chữ ký nhìn thấy được: hãy mở cấu hình mẫu, đặt khối chữ ký số có bật hiển thị hoặc đặt chữ ký số vào ảnh dấu / chữ ký tay, rồi bấm lưu" },
+            { ErrorCodes.DigitalSignatureErrorCertificateKeyTooShort, "Chứng thư số dùng khoá RSA ngắn hơn 3072 bit, không đủ điều kiện ký theo QCVN 16:2025/BQP" },
             { ErrorCodes.DigitalSignatureErrorOwnerNotConfirmed, "Phải xác nhận là chủ chứng thư số hoặc được cơ quan ủy quyền ký" },
             { ErrorCodes.DigitalSignatureErrorProjectNoFileToSign, "Dự án không còn văn bản nào cần ký (không có file PDF hoặc đã ký hết)" },
             { ErrorCodes.DigitalSignatureErrorVerifyFileInvalid, "File kiểm tra phải là PDF, không rỗng và không vượt cỡ cho phép" },
