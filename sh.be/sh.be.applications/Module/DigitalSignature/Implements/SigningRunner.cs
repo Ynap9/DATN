@@ -134,6 +134,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             {
                 _logger.LogError(ex, $"{nameof(RunAsync)}, id={running.Id}");
                 await ReturnSigningFilesAsync(running);
+                _signingQueueExternal.CloseSession(running.Id);
                 await StopBatchAsync(running, signingBatch => signingBatch.Fail(SigningBatchConst.FAILED_BY_SYSTEM_REASON, running.CreatedBy, GetVietnamTime()));
             }
             finally
@@ -155,6 +156,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             catch (UserFriendlyException ex)
             {
                 _logger.LogWarning(ex, $"{nameof(RunPipelineAsync)}, id={running.Id}, cannot create context");
+                _signingQueueExternal.CloseSession(running.Id);
                 await StopBatchAsync(running, signingBatch => StopByError(signingBatch, running, ex));
                 return;
             }
@@ -197,6 +199,8 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                 await ReturnSigningFilesAsync(running);
                 if (running.PauseReason != null)
                 {
+                    // Đóng phiên khi lô còn SIGNING: lúc này chưa ai mở được phiên mới cho lô, nên không đóng nhầm phiên của lần ký tiếp
+                    _signingQueueExternal.CloseSession(running.Id);
                     await StopBatchAsync(running, signingBatch => signingBatch.Pause(running.PauseReason, running.CreatedBy, GetVietnamTime()));
                 }
                 return;
@@ -295,36 +299,10 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                     byte[] pdf;
                     if (file.HasProjectSource())
                     {
-                        // Lô theo dự án: đọc PDF của văn bản đại diện, ưu tiên object key trên kho của hệ thống, không khớp thì tải qua HTTP
+                        // Lô theo dự án: đọc PDF của văn bản đại diện lúc ký, băm luôn để làm bằng chứng nguồn
                         using var sourceScope = _serviceScopeFactory.CreateScope();
-                        var fileUrl = await sourceScope.ServiceProvider.GetRequiredService<ISigningSourceQuery>().FindFileUrl(int.Parse(file.DocumentId!))
-                            ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorSubmissionNotFound);
-                        var maxBytes = _digitalSignatureSettings.Value.Files.MaxMegabytes * SigningBatchConst.BYTES_PER_MEGABYTE;
-                        var objectKey = fileStorageExternal.TryGetObjectKey(fileUrl);
-                        if (objectKey != null)
-                        {
-                            pdf = await fileStorageExternal.DownloadAsync(objectKey, token);
-                        }
-                        else
-                        {
-                            await using var source = (await sourceScope.ServiceProvider.GetRequiredService<IFileDownloadExternal>().OpenPdfAsync(fileUrl, token)).Content;
-                            using var buffer = new MemoryStream();
-                            var chunk = new byte[SigningBatchConst.SOURCE_READ_CHUNK_BYTES];
-                            int read;
-                            while ((read = await source.ReadAsync(chunk, token)) > 0)
-                            {
-                                buffer.Write(chunk, 0, read);
-                                if (buffer.Length > maxBytes)
-                                {
-                                    break;
-                                }
-                            }
-                            pdf = buffer.ToArray();
-                        }
-                        if (pdf.Length > maxBytes)
-                        {
-                            throw new UserFriendlyException(ErrorCodes.BadRequest, string.Format(SigningBatchConst.SKIP_REASON_TOO_LARGE, maxBytes / SigningBatchConst.BYTES_PER_MEGABYTE));
-                        }
+                        pdf = await sourceScope.ServiceProvider.GetRequiredService<ISigningSourceService>()
+                            .ReadPdf(int.Parse(file.DocumentId!), _digitalSignatureSettings.Value.Files.MaxMegabytes * SigningBatchConst.BYTES_PER_MEGABYTE, token);
                         await sourceScope.ServiceProvider.GetRequiredService<ISigningBatchRepository>()
                             .SetFileSourceSha256Async(file, Convert.ToHexString(SHA256.HashData(pdf)), running.CreatedBy, GetVietnamTime());
                     }
@@ -367,9 +345,9 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                 {
                     signature = await _signingQueueExternal.RequestSignatureAsync(running.Id, item.Prepared.SignedAttributes, token);
                 }
-                catch (UserFriendlyException ex) when (ex.ErrorCode == ErrorCodes.DigitalSignatureErrorSigningSessionNotOpen)
+                catch (UserFriendlyException ex) when (SigningBatchDomainService.ResolveSignPauseReason(ex.ErrorCode) is { } pauseReason)
                 {
-                    running.Pause(SigningBatchConst.PAUSED_BY_SESSION_REASON);
+                    running.Pause(pauseReason);
                     return;
                 }
                 catch (Exception ex) when (!token.IsCancellationRequested)
@@ -469,6 +447,14 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
 
             var timestampedAtUtc = _timestampExternal.ReadTimeUtc(timestampToken);
             DateTime? timestampedAt = timestampedAtUtc.HasValue ? TimeZoneInfo.ConvertTimeFromUtc(timestampedAtUtc.Value, BaseService.VietnamTimeZone) : null;
+            // Đánh dấu văn bản trước khi chốt file Đã ký: bước này lỗi thì file bị đánh lỗi và được ký lại,
+            // không để file đã chốt Đã ký bị lật sang lỗi làm số liệu lô đếm một file hai lần
+            if (item.File.HasProjectSource())
+            {
+                using var markScope = _serviceScopeFactory.CreateScope();
+                await markScope.ServiceProvider.GetRequiredService<ISigningSourceService>()
+                    .MarkSigned(int.Parse(item.File.DocumentId!), running.Id, signedObjectKey, GetVietnamTime());
+            }
             using (var scope = _serviceScopeFactory.CreateScope())
             {
                 await scope.ServiceProvider.GetRequiredService<ISigningBatchRepository>()
@@ -477,15 +463,17 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                         item.Prepared.SignedAt, timestampedAt, running.CreatedBy, GetVietnamTime());
             }
             running.CountSigned();
-            if (item.File.HasProjectSource())
+            if (!item.File.HasProjectSource())
             {
-                using var markScope = _serviceScopeFactory.CreateScope();
-                await markScope.ServiceProvider.GetRequiredService<ISigningSourceService>()
-                    .MarkSigned(int.Parse(item.File.DocumentId!), running.Id, signedObjectKey, GetVietnamTime());
-            }
-            else
-            {
-                await fileStorageExternal.DeleteAsync(item.File.SourceObjectKey);
+                // File đã chốt Đã ký: dọn bản nguồn lỗi thì chỉ ghi log, bản nguồn còn sót được dọn khi xoá lô
+                try
+                {
+                    await fileStorageExternal.DeleteAsync(item.File.SourceObjectKey);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, $"{nameof(SaveSignedFileAsync)}, id={running.Id}, fileId={item.File.Id}, không xoá được file nguồn");
+                }
             }
         }
 
@@ -613,8 +601,14 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                 Interlocked.Exchange(ref _timestampFailures, 0);
             }
 
+            // Runner đã bị dừng từ ngoài (người dùng tạm dừng / huỷ, phiên đã đóng) thì lỗi phiên của worker chỉ là hệ quả, không ghi lý do:
+            // ghi vào thì lúc thoát runner đóng phiên thêm lần nữa, trúng phiên mới người dùng vừa mở để ký tiếp
             public void Pause(string reason)
             {
+                if (Cancellation.IsCancellationRequested)
+                {
+                    return;
+                }
                 PauseReason ??= reason;
                 Cancellation.Cancel();
             }

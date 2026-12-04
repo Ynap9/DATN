@@ -1,6 +1,6 @@
 # Nghiên cứu ký số: pháp lý, kiểm chứng, review kssm / soHoaSaoMai
 
-> Viết 2026-11-28, trước khi đưa ký số vào sh. Tài liệu chỉ để review và nghiên cứu, chưa sửa dòng code nào.
+> Viết 2026-11-28, trước khi đưa ký số vào sh. Tài liệu review và nghiên cứu lúc chưa sửa code; hiện trạng sau thi công xem [../nghiep-vu/10-lo-ky.md](../nghiep-vu/10-lo-ky.md).
 > Nguồn gồm: mã kssm (`ksts/kssm.be`), plugin Windows (`Ký số Plugin/Window/ks.plugin`), soHoaSaoMai
 > (`sao_mai_be` + `sao_mai_fe` mục ky-so), bản đã chép vào `sh.be` (`DigitalSignature/*`), văn bản pháp luật,
 > chuẩn ETSI, và kết quả kiểm trên 2 file PDF đã ký thật.

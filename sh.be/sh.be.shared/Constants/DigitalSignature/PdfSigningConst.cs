@@ -44,11 +44,13 @@ namespace sh.be.shared.Constants.DigitalSignature
         public const int STROKE_DIRECTIONS = 8;
 
         public static readonly IReadOnlyList<string> FONT_SEARCH_DIRECTORIES = ["/usr/share/fonts", "/usr/local/share/fonts"];
+        // TT05 Điều 8.1.c đòi đúng Times New Roman nên không liệt kê font thay thế: thiếu file thì phải báo lỗi font
+        public static readonly IReadOnlyList<string> TIMES_NEW_ROMAN_FILES = ["times.ttf", "Times_New_Roman.ttf"];
         public static readonly IReadOnlyList<string> SERIF_REGULAR_FILES = ["times.ttf", "Times_New_Roman.ttf", "LiberationSerif-Regular.ttf", "Tinos-Regular.ttf", "DejaVuSerif.ttf", "NotoSerif-Regular.ttf", "FreeSerif.ttf"];
         public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> FONT_FILES =
             new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase)
             {
-                [TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT] = SERIF_REGULAR_FILES,
+                [TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT] = TIMES_NEW_ROMAN_FILES,
                 ["Arial"] = ["arial.ttf", "LiberationSans-Regular.ttf", "Arimo-Regular.ttf"],
                 ["Verdana"] = ["verdana.ttf", "DejaVuSans.ttf"],
                 ["Georgia"] = ["georgia.ttf", "Gelasio-Regular.ttf"],

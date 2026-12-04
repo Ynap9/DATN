@@ -1,3 +1,4 @@
+using sh.be.domain.Module.DigitalSignature.Entities;
 using sh.be.shared.Constants.DigitalSignature;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
@@ -6,6 +7,15 @@ namespace sh.be.domain.Module.DigitalSignature.Services
 {
     public static class TemplateDomainService
     {
+        // Mẫu chỉ dùng để ký khi đã lưu cấu hình: chưa có vị trí nào thì chữ ký số dựng ra không hiện trên trang
+        public static void EnsureConfigured(List<TemplatePosition> positions)
+        {
+            if (positions.Count == 0)
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorTemplateNotConfigured);
+            }
+        }
+
         public static void EnsureValidImage(string fileName, long length)
         {
             if (length <= 0

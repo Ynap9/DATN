@@ -47,6 +47,11 @@ export class TemplatePageCanvasComponent implements OnDestroy {
     signatureFontSize = input(10);
     // Khối chữ ký số của mẫu TT05 do máy chủ khoá, chỉ hiện để xem
     lockedPositions = input<ITemplatePosition[]>([]);
+    // Chế độ chỉ xem (xem trước lô ký): không kéo, không thả, không xoá khối
+    readonly = input(false);
+    renderWidth = input(PAGE_RENDER_WIDTH);
+    // Chỉ vẽ n trang đầu (0 = mọi trang), để xem trước file dài không phải vẽ hết
+    maxPages = input(0);
 
     readonly kind = TEMPLATE_POSITION_KIND;
     readonly corners: { name: DragMode; style: string }[] = [
@@ -108,6 +113,7 @@ export class TemplatePageCanvasComponent implements OnDestroy {
     // Thả khối từ khay: tâm khối rơi đúng chỗ thả, kích thước mặc định của loại khối
     onDrop(event: DragEvent, page: IPageView) {
         event.preventDefault();
+        if (this.readonly()) return;
         const kind = Number(event.dataTransfer?.getData('text/plain'));
         if (![TEMPLATE_POSITION_KIND.DIGITAL_SIGNATURE, TEMPLATE_POSITION_KIND.STAMP, TEMPLATE_POSITION_KIND.WET_SIGNATURE].includes(kind as 0 | 1 | 2)) return;
         const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
@@ -118,6 +124,7 @@ export class TemplatePageCanvasComponent implements OnDestroy {
     }
 
     startDrag(event: PointerEvent, index: number, mode: DragMode, page: IPageView) {
+        if (this.readonly()) return;
         event.stopPropagation();
         event.preventDefault();
         (event.target as HTMLElement).setPointerCapture(event.pointerId);
@@ -187,9 +194,11 @@ export class TemplatePageCanvasComponent implements OnDestroy {
             this.pageCount.set(document.numPages);
 
             const views: IPageView[] = [];
-            for (let number = 1; number <= document.numPages; number++) {
+            const renderWidth = this.renderWidth();
+            const lastPage = this.maxPages() > 0 ? Math.min(this.maxPages(), document.numPages) : document.numPages;
+            for (let number = 1; number <= lastPage; number++) {
                 const unscaled = (await document.getPage(number)).getViewport({ scale: 1 });
-                const scale = PAGE_RENDER_WIDTH / unscaled.width;
+                const scale = renderWidth / unscaled.width;
                 views.push({ number, width: Math.floor(unscaled.width * scale), height: Math.floor(unscaled.height * scale) });
             }
             if (token !== this._renderToken) return;

@@ -2,9 +2,8 @@
 
 > **Phần 10/22** · trước: [09-mau-chu-ky.md](09-mau-chu-ky.md) · mục lục: [README.md](README.md)
 
-Lô ký (`digitalsignature.SigningBatch`) gom các file PDF người dùng tải lên để ký số hàng loạt bằng USB token qua plugin
-theo một mẫu chữ ký. Mỗi file là một dòng `digitalsignature.SigningBatchFile`. Kiến trúc ký và thứ tự thi công:
-[../plans/ky-so-local.plan.md](../plans/ky-so-local.plan.md). Cập nhật 2026-10-17: đã thi công bước 2–7.
+Lô ký (`digitalsignature.SigningBatch`) gom các file PDF (tải lên hoặc lấy từ dự án) để ký số hàng loạt bằng USB token qua plugin theo một mẫu chữ ký. Mỗi file là một dòng `digitalsignature.SigningBatchFile`. Kiến trúc ký và thứ tự thi công:
+[../plans/ky-so-local.plan.md](../plans/ky-so-local.plan.md). Cập nhật 2026-12-04: đã chạy với USB token thật.
 
 ## Các chức năng
 
@@ -22,15 +21,15 @@ Mọi route có gốc `api/digital-signature/signing-batch`; quyền viết tắ
 | Dự án ký được của người gọi (đang nghiệm thu / đã xong; Admin mọi dự án, Leader dự án mình quản lý): số văn bản có PDF, đã ký, còn phải ký, chưa đạt điều kiện nghiệm thu | `GET project` | `.Create` |
 | Tạo lô từ dự án (`projectId`, `templateId`, `signedFolderName` tuỳ chọn, mặc định tên dự án) | `POST project` | `.Create` |
 | Xoá một file | `DELETE {id}/files/{fileId}` | `.Delete` |
-| Mở phiên (`certificateBase64` do plugin đọc từ token, `isOwnerConfirmed` ghi vào nhật ký) / đóng phiên | `POST {id}/session` / `DELETE {id}/session` | `.Sign` |
+| Mở phiên (`certificateBase64` do plugin đọc từ token, `isOwnerConfirmed` bắt buộc `true`, sai → `651`, ghi vào nhật ký) / đóng phiên | `POST {id}/session` / `DELETE {id}/session` | `.Sign` |
 | Bắt đầu hoặc ký tiếp / tạm dừng / huỷ, trả lô | `POST {id}/start` / `pause` / `cancel` | `.Sign` |
 | Lấy đợt yêu cầu ký (long-poll 25 s, tối đa 8, hết giờ → `[]`) | `GET {id}/requests` | `.Sign` |
 | Nộp chữ ký (`[{requestId, signatureBase64, error, isSessionLost}]`), trả luôn đợt kế | `POST {id}/signatures` | `.Sign` |
 | Tiến độ `{id, status, totalFiles, signedFiles, failedFiles, stopReason, isRunning}` | `GET {id}/progress` | `.View` |
 | Link tải bản ký (ký sẵn, sống 15 phút; chủ lô hoặc Admin) | `GET {id}/files/{fileId}/signed-url` | `.View` |
+| PDF nguồn của một file để xem trước khối chữ ký (trả thẳng byte, lỗi vẫn là `ApiResponse`; lô tải lên đọc `source/` trên kho, lô dự án đọc PDF văn bản qua `ISigningSourceService.ReadPdf` như runner, cùng trần `Files:MaxMegabytes`; chủ lô hoặc Admin) | `GET {id}/files/{fileId}/source` | `.View` |
 
-Lô trả về (`FindSigningBatchByIdDto`): `id`, `templateId`, `projectId` / `projectName` (lô theo dự án, còn lại `null`), `signedFolderName`, `certificateThumbprint`, `status`
-(`SigningBatchConst`: `0` NEW · `1` SIGNING · `2` DONE · `3` CANCELLED · `4` FAILED · `5` PAUSED), `totalFiles`,
+Lô trả về (`FindSigningBatchByIdDto`): `id`, `templateId`, `projectId` / `projectName` (lô theo dự án, còn lại `null`), `signedFolderName`, `certificateThumbprint`, `status` (`SigningBatchConst`: `0` NEW · `1` SIGNING · `2` DONE · `3` CANCELLED · `4` FAILED · `5` PAUSED), `totalFiles`,
 `signedFiles`, `failedFiles`, `stopReason`, `startedAt`, `finishedAt`, `createdDate`, `certificateSerialNumber`, `certificateSubject`, `certificateIssuer`.
 
 File của lô (`GetListSigningBatchFileDto`): `id`, `order`, `fileName`, `status`, `errorMessage`, `signedAt`, `timestampedAt`, `padesLevel`, `sourceSha256`, `signedSha256`, `ocspProducedAt`, `isSignatureValid`, `signatureValidationMessage`.
@@ -38,8 +37,7 @@ File của lô (`GetListSigningBatchFileDto`): `id`, `order`, `fileName`, `statu
 ## Vòng ký phía FE
 
 1. `POST session` → `POST start`.
-2. Lặp: `GET requests` → plugin ký từng `dataBase64` (RSA-SHA256 trên token) → `POST signatures` nhận luôn đợt kế; mảng
-   rỗng là hết giờ chờ, gọi lại. Lỗi `619` là phiên đã đóng: dừng vòng.
+2. Lặp: `GET requests` → plugin ký từng `dataBase64` (RSA-SHA256 trên token) → `POST signatures` nhận luôn đợt kế; mảng rỗng là hết giờ chờ, gọi lại. Lỗi `619` là phiên đã đóng: dừng vòng.
 3. Song song hỏi `GET progress` mỗi 2 s; lô hết `SIGNING` thì dừng.
 
 `dataBase64` là `SignedAttributes` DER (vài trăm byte), không phải file PDF. Plugin báo mất phiên (rút token, hết 15 phút
@@ -51,12 +49,13 @@ rảnh) bằng `isSessionLost = true` → server đóng phiên, lô tự `PAUSED
 |---|---|
 | **Chỉ người tạo lô** xem / sửa được lô, người khác → `616` (kssm không kiểm) | `SigningBatch.EnsureOwnedBy` |
 | Mẫu chữ ký phải còn → `601`; tên đợt ký bỏ `/`, `\`, ký tự điều khiển rồi trim, rỗng → `605` | `SigningBatchService.Create`, `NameSignedFolder` |
+| Mẫu phải đã lưu cấu hình (có ít nhất một vị trí chữ ký), chưa có → `652`; xét khi tạo lô (tải tay và từ dự án) và khi mở phiên | `TemplateDomainService.EnsureConfigured` |
 | Chỉ thêm file khi lô `NEW` → `607`; lô dự án → `606`; tối đa **200 file / lượt** → `617`, thân request ≤ 512 MB | `CreateFile`, `EnsureAcceptUpload`, `SigningBatchDomainService` |
 | File rỗng, không đuôi `.pdf`, lớn hơn `Files:MaxMegabytes` (mặc định 150 MB) hoặc **trùng tên trong lô** (không phân biệt hoa thường) không được nhận; `AddFiles` trả `skippedFiles` `[{ fileName, reason }]` (rỗng ở API khác). Mỗi file nhận được băm SHA-256 (HOA) lưu ở `SourceSha256` | `SigningBatchDomainService.FindRejectReason`, `SigningBatchService.AddFiles` |
 | Xoá file: lô `SIGNING` → `608`; không thuộc lô → `610`; chỉ file `PENDING` / `FAILED` → `611`. Xoá file cuối **không** xoá lô | `RemoveFile`, `SigningBatchFile.Delete` |
 | Mở phiên: mỗi người một lô còn phiên, lô khác đang giữ phiên → `640` (plugin chỉ có một phiên cho cả máy); chứng thư hỏng hoặc không có `digitalSignature` / `nonRepudiation` → `614`, không chuỗi về CA Ban Cơ yếu đã ghim hoặc hết hạn → `615`, khoá không phải RSA → `641`, policy ngoài `Trust:AllowedPolicies` → `642` (chỉ chặn khi `Trust:EnforcePolicies`, mặc định chỉ cảnh báo), OCSP của người ký **hoặc CA trung gian** báo thu hồi → `636`, không gọi được / không hợp lệ / `unknown` → `637` (không có chế độ bỏ qua); lô phải `NEW` / `PAUSED` / `FAILED` → `618`; lưu thumbprint, serial, subject, issuer của chứng thư | `ICertificateValidatorExternal.LoadTrusted`, `ChangeCertificate` |
 | Bắt đầu: đúng trạng thái trên → `618`; chưa chọn chứng thư → `609`; không có phiên → `619`; phiên khác chứng thư đã lưu → `620`; không còn file chờ → `621`; runner còn đang chạy lô → `608`. File `FAILED` được đưa lại `PENDING` | `SigningBatch.Start`, `ISigningRunner.EnsureNotRunning` |
-| Tạm dừng chỉ khi `SIGNING` → `622`; huỷ khi chưa `DONE` / `CANCELLED` → `623` (huỷ đóng luôn phiên) | `Pause`, `Cancel` |
+| Tạm dừng chỉ khi `SIGNING` → `622`; huỷ khi chưa `DONE` / `CANCELLED` → `623`; tạm dừng và huỷ đều đóng phiên, để người ký mở được lô khác ngay (không vướng `640`) | `Pause`, `Cancel` |
 | Hết file: còn file lỗi → `FAILED` kèm lý do (ký tiếp để ký lại), không thì `DONE`; đóng phiên | `SigningBatch.Complete` |
 | File đã có chữ ký mà mẫu tắt "cho phép ký đè" → `628` | `SigningBatchDomainService.EnsureSignable` |
 | Link bản ký chỉ cho file `DONE` → `624` | `SigningBatchFile.GetSignedObjectKey` |
@@ -65,10 +64,11 @@ rảnh) bằng `isSessionLost = true` → server đóng phiên, lô tự `PAUSED
 
 ## Ký theo dự án
 
-Lô theo dự án (`SigningBatch.ProjectId` có giá trị) ký các văn bản của dự án đang nghiệm thu / đã xong. Văn bản ở Construction, lô ở
-DigitalSignature, nên hai module nói chuyện qua hai cổng khai ở DigitalSignature (không thêm tham chiếu `.csproj`, cùng `ShDbContext`):
+Lô theo dự án (`SigningBatch.ProjectId` có giá trị) ký các văn bản của dự án đang nghiệm thu / đã xong. Văn bản ở Construction, lô ở DigitalSignature, nên hai module nói chuyện qua hai cổng khai ở DigitalSignature (không thêm tham chiếu `.csproj`, cùng `ShDbContext`):
 `ISigningSourceQuery` (đọc, `SigningSourceQuery` ở `infrastructure.data/Module/Construction/Queries`) và `ISigningSourceService`
-(ghi, `SigningSourceService` ở `applications/Module/Construction/Implements`, không mở và không commit transaction).
+(ghi, `SigningSourceService` ở `applications/Module/Construction/Implements`, không mở và không commit transaction). `ReadPdf` của cổng ghi
+là chỗ **duy nhất** đọc PDF văn bản (object key trên kho của hệ thống trước, không khớp thì tải HTTP, cắt khi vượt trần), dùng chung cho runner
+và route xem trước. Link trỏ vào mạng nội bộ bị bộ tải HTTP chặn → `354` ([05-infrastructure-external](../architecture/05-infrastructure-external.md)).
 
 | Luật | Nằm ở |
 |---|---|
@@ -87,6 +87,10 @@ kho của hệ thống (`{S3_URL}/{bucket}/{key}`, `IFileStorageExternal.TryGetO
 (`IFileDownloadExternal`). Lớn hơn `Files:MaxMegabytes` thì file lỗi. `SourceSha256` tính **ngay lúc đọc**, trước khi ký. Ký xong **không xoá** nguồn
 (nguồn là file của văn bản). Đọc không được (link hỏng, văn bản đã xoá) thì chỉ file đó lỗi, lô không dừng, ký tiếp để thử lại.
 
+Lưu ý: chốt file `DONE` (`MarkFileSignedAsync`) phải là bước ghi cuối có thể làm file lỗi. Nếu bước sau đó lỗi (đánh dấu văn bản, xoá nguồn
+lô tải tay) mà vẫn đi vào nhánh đánh lỗi, file `DONE` bị lật sang `FAILED`, lô cộng cả `SignedFiles` lẫn `FailedFiles`, làm số file còn phải ký và số
+lượt xin plugin bị sai. Vì vậy `SaveSignedFileAsync` đánh dấu văn bản **trước**; xoá nguồn lỗi thì chỉ ghi log, phần nguồn còn sót được dọn khi huỷ hoặc xoá lô.
+
 Lưu ý: Vì bản nguồn không chép lúc tạo lô, `SourceSha256` là băm của file **lúc ký**, không phải lúc tạo lô; file gốc đổi giữa hai lúc đó thì hồ sơ bằng chứng
 vẫn khớp với file đã ký nhưng không chứng minh được "file lúc bấm tạo lô".
 
@@ -102,12 +106,14 @@ Yêu cầu lớn hơn cả ngân sách được cấp đúng ngân sách, nên f
 |---|---|---|
 | Nhận việc | Một `UPDATE` chuyển 8 file `PENDING` → `SIGNING` | — |
 | Chuẩn bị (4 worker / lô) | Tải nguồn MinIO, kiểm đã ký, `IPdfSignerExternal.Prepare` (ảnh dấu / chữ ký tay đã vẽ cache theo lô) | PDF hỏng `625`, mã hoá `626`, `/DocMDP /P 1` `627`, `628`, ảnh mẫu `633`, vẽ chữ `635` |
-| Ký (8 yêu cầu đang bay) | `ISigningQueueExternal.RequestSignatureAsync`, chờ plugin tối đa 120 s | Plugin báo lỗi `632`, quá giờ `634`; mất phiên → lô `PAUSED` |
+| Ký (8 yêu cầu đang bay) | `ISigningQueueExternal.RequestSignatureAsync`, chờ plugin tối đa 120 s | Chữ ký sai `632` → chỉ file đó lỗi; mất phiên hoặc quá giờ `634` (trình duyệt / plugin ngừng trả lời) → lô `PAUSED`, đóng phiên |
 | Hoàn tất (4 worker / lô) | TSA (3 lần thử) → ghép CMS → gom bằng chứng và nối `/DSS` ([09-chu-ky-so](../architecture/09-chu-ky-so.md#dữ-liệu-kiểm-tra-dài-hạn-dss-pades-b-lt); lỗi thì giữ B-T) → tự kiểm (`ISignatureValidatorExternal`, 5 điều kiện, không gọi mạng; chỉ `Không hợp lệ` mới chặn, `Chưa xác định` vẫn qua) → đẩy bản ký riêng tư → ghi DB (kèm `SignedSha256` của bản cuối, `PadesLevel`, `OcspProducedAt`) → xoá nguồn | TSA `630`, chữ ký sai / không phủ trọn file `631`, chữ ký quá chỗ trống `629` |
 
 - **Cầu dao TSA**: 5 file lỗi TSA **liên tiếp** → lô `PAUSED` lý do TSA; file đó đã `FAILED`, ký tiếp sẽ ký lại.
 - Kết quả và bộ đếm ghi bằng `ExecuteUpdate`; DB ghi trước rồi mới cộng tiến độ trong RAM. `progress` đọc RAM khi lô chạy.
-- Tạm dừng / huỷ / mất phiên: file `SIGNING` trả về `PENDING`. Lỗi hệ thống (DB, MinIO sập) → lô `FAILED` lý do chung.
+- Tạm dừng / huỷ / mất phiên / quá giờ chờ chữ ký: file `SIGNING` trả về `PENDING`. Lỗi hệ thống (DB, MinIO sập) → lô `FAILED` lý do chung. Máy chủ tự dừng lô thì đóng phiên **trước** khi ghi `PAUSED` / `FAILED`, vì lúc lô còn `SIGNING` chưa ai mở được phiên mới nên không đóng nhầm phiên của lần ký tiếp.
+- Lưu ý: trình duyệt mất (rớt mạng, sập tab, `pagehide` bị bỏ) thì máy chủ chỉ biết khi yêu cầu chờ chữ ký quá 120 s (`634`), nên lô có thể còn `SIGNING` tới 2 phút. Token thật chậm tới mức 8 chữ ký không xong trong 120 s sẽ làm lô tạm dừng lặp lại; KS-07 đo `T_token` để xem có cần nới.
+- Lưu ý: người dùng Tạm dừng / Huỷ thì service dừng runner rồi đóng phiên, worker cũ gặp lỗi phiên → `RunningBatch.Pause` bỏ qua khi runner đã bị huỷ; không bỏ qua thì runner lúc thoát đóng phiên lần nữa, trúng phiên mới vừa mở cho lần Ký tiếp (người dùng phải đồng ý plugin + PIN lại).
 - **Khởi động server**: lô `SIGNING` → `PAUSED` ("máy chủ khởi động lại"), file `SIGNING` → `PENDING` (`RecoverAsync`).
 
 ## Lưu file
@@ -157,14 +163,18 @@ Lưu ý: `diagnostics` gọi mạng thật tới OCSP và TSA của Ban Cơ yế
 - Lưu ý: `PadesLevel` là mức của bản đã lưu: `B-LT` khi nhúng đủ OCSP của người ký và CA trung gian, `B-T` khi lấy OCSP sau ký lỗi. File ký trước khi có các cột bằng chứng (`SourceSha256`, `SignedSha256`, `OcspProducedAt`, `PadesLevel`) để `null`, không chạy bù.
 - Lưu ý: Hàng đợi phiên và runner nằm trong RAM: chỉ chạy **một instance**; restart thì lô phải ký tiếp.
 - Số đo 02/12/2026 (`sh.be/tools/ky-so-corpus`, chứng thư tự ký, TSA Ban Cơ yếu thật): 195 PDF thật (137 file gói SIP mẫu, 10 file gói urn mẫu, 11 file H49 Attachment, 37 file rời; 160 file xref stream, 155 file đã có chữ ký, 1 file trang xoay,
-  3 file CropBox) → **193 đạt**, 2 lỗi `625` đều là PDF có `/AcroForm` dạng tham chiếu gián tiếp (không phải tài liệu lưu trữ); pyHanko xác nhận 188 file ≤ 10 MB: nguyên vẹn, hợp lệ, phủ toàn file.
-  Thời gian một file 70 MB khoảng 0,2 giây (không tính token). Cấp phát bộ nhớ trước sửa: 11 lần cỡ file; sau sửa so khớp byte: 6 lần; đỉnh working set đo được tới ~6 lần cỡ file do GC chưa kịp thu, vì vậy
-  trần RAM dựa vào `ByteBudget` chứ không dựa vào số file.
+  3 file CropBox) → **193 đạt**, 2 lỗi `625` đều là PDF có `/AcroForm` dạng tham chiếu gián tiếp (không phải tài liệu lưu trữ); pyHanko xác nhận 188 file ≤ 10 MB: nguyên vẹn, hợp lệ, phủ toàn file. Thời gian một file 70 MB khoảng 0,2 giây (không tính token). Cấp phát bộ nhớ trước sửa: 11 lần cỡ file; sau sửa so khớp byte: 6 lần; đỉnh working set đo được tới ~6 lần cỡ file do GC chưa kịp thu, vì vậy trần RAM dựa vào `ByteBudget` chứ không dựa vào số file.
 - Lưu ý: Đồng hồ responder OCSP `ocsp.ca.gov.vn` chạy **nhanh hơn giờ thật 87–153 giây**, nhiều node lệch khác nhau (6 lần gọi liền, 02/12). Khi kiểm `thisUpdate` / `nextUpdate` phải có dung sai, đừng so chặt với giờ máy chủ.
-- Lưu ý: Chưa có WYSIWYS: plugin ký mọi yêu cầu nhận được (plan đợt C lọc SET OF và mã phiên). OCSP của Ban Cơ yếu cần mạng: không ra được `ocsp.ca.gov.vn` thì không mở được phiên, kể cả máy dev.
+- Lưu ý: đo lại 04/12 (máy đo lệch giờ thật 0,6 giây): sau một IP `ocsp.ca.gov.vn` có các node nhanh khoảng 86, 154 và **395 giây**; 3 / 12 lần gọi trúng node 395 giây, vượt `ClockSkewMinutes = 5` nên mở phiên ký từng bị `637` chập chờn. Cách xử lý: `Revocation:FutureToleranceMinutes = 15` chỉ nới cho `thisUpdate` đi trước giờ thật (OCSP và CRL), hạn `nextUpdate` vẫn xét theo `ClockSkewMinutes = 5`. `ksts` / `kssm` không gặp vì dựng chuỗi với `X509RevocationMode.NoCheck`, không hỏi OCSP.
+- Lưu ý: Chưa có WYSIWYS: plugin chỉ ký `signedAttributes` hợp lệ trong phiên có mã và đã được người dùng đồng ý, nhưng không thấy nội dung file. OCSP của Ban Cơ yếu cần mạng: không ra được `ocsp.ca.gov.vn` thì không mở được phiên, kể cả máy dev.
 - Lưu ý: Hai lượt thêm file **đồng thời** vào cùng lô có thể lấy trùng `Order`; FE phải gửi tuần tự từng đợt.
-- Huỷ lô chưa dọn bản nguồn còn lại; lô `NEW` bỏ dở không bị dọn; chưa có API xoá lô, danh sách lô.
-- Luồng đầy đủ qua API với USB token thật **chưa chạy thử**; phần mật mã đã ký thật qua TSA và OpenSSL xác nhận
-  (chương trình thử gọi thẳng `PdfSignerExternal`, chứng thư tự ký).
+- Huỷ lô chưa dọn bản nguồn còn lại (chỉ được dọn khi xoá lô); job dọn chỉ xoá lô `NEW` bỏ dở.
+- Số đo 04/12/2026, USB token thật (chứng thư CA phục vụ các cơ quan Nhà nước G2, RSA 3072), plugin 3.1.0, 2 PDF thử qua đủ luồng API: ký được cả 2 ở mức `B-LT`, giữ nguyên byte gốc; plugin ký 2 yêu cầu trong 0,97 giây.
+  `POST verify` kết luận hợp lệ đủ 5 điều kiện, sửa 1 byte thì không hợp lệ; pyHanko (CA ghim, không mạng, chỉ dùng DSS, `retroactive_revinfo`) xác nhận nguyên vẹn, hợp lệ, tin cậy. Lần ký thứ hai (mẫu TT05 đã lưu cấu hình, 1 file): góc trên phải trang đầu hiện 2 dòng `TRƯỜNG ĐẠI HỌC XÂY DỰNG HÀ NỘI` và giờ ISO 8601 `+07:00`, nhúng Times New Roman; xin chữ ký vượt số lượt bị plugin trả `HET_LUOT`; phản hồi OCSP trúng node đi trước hơn 6 phút vẫn nhận và đạt `B-LT`.
+- Số đo 04/12/2026, lô 100 file (PDF thử 1 trang, API chạy trên máy phát triển, cùng token và plugin): 100 / 100 đạt `B-LT`; cả lô 52,1 giây (~0,52 giây một file), plugin ký 100 chữ ký trong 16 đợt hết 40,5 giây (`T_token` ~0,41 giây), nên 8 chữ ký còn xa hạn 120 giây của `634`; tải 100 file lên 16,1 giây. RAM tiến trình API 297 → đỉnh 321 → 288 MB. Mở phiên cho lô thứ hai khi đang có phiên bị chặn `640`. Cả 100 file giữ nguyên byte gốc, `POST verify` hợp lệ, pyHanko (không mạng, chỉ dùng DSS) đạt. **Chưa kiểm** Adobe, veraPDF, rút token giữa lô, lô ≥ 1.000 file, PDF lớn bằng token, phiên đủ lâu để lấy lại OCSP.
+- Số đo 04/12/2026 (`ky-so-corpus`, chứng thư tự ký): trang xoay 0 / 90 / 180 / 270, có và không CropBox lệch gốc (8 file), khối chữ ký đều ở góc trên phải theo hướng nhìn, chữ đứng. Bản nối giữ `OutputIntents`, `Metadata`, nhúng Times New Roman, annotation `/F 4`, chép `/ID` của file gốc.
+  Lưu ý: file gốc không có `/ID` thì bản ký cũng không có (PDF/A bắt buộc `/ID`, một file mẫu H49 tự khai PDF/A-2 đã thiếu sẵn); đây mới là soát cấu trúc, **không thay** veraPDF.
+- Lưu ý: `POST signatures` trả `619` khi lô vừa xong và phiên đã đóng trước lúc lấy đợt yêu cầu kế: client coi đây là kết thúc, đọc lại lô để lấy kết quả.
+- Lưu ý: khối chữ ký chỉ được tạo khi gọi `UpdateConfig`, nên mẫu chưa lưu cấu hình (chưa có vị trí nào) bị chặn `652` lúc tạo lô và lúc mở phiên. Trước khi chặn, mẫu TT05 chưa lưu vẫn ký được nhưng chữ ký không hiện (`/Rect [0 0 0 0]`).
 
 > **Tiếp:** [11-ho-so-import.md](11-ho-so-import.md) — import hồ sơ từ Google Sheet và xem file.

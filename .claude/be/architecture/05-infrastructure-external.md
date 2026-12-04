@@ -85,6 +85,12 @@ Lưu ý: Ghi bằng service account thì Google trả `403 storageQuotaExceeded`
   `209`. `DownloadAsync` (nạp RAM) / `DownloadToAsync` (chép thẳng vào stream đích, cho file lớn) lỗi `210`. `GetTemporaryUrl` = link ký sẵn kèm tên gốc; `ExistsAsync` (thêm Task 93) HEAD object, 404 → `false`, lỗi khác `210`. Lỗi `209` / `210` giữ `AmazonS3Exception` ở `InnerException` để khung tác vụ nền thử lại khi 5xx. `Delete*` chỉ log khi lỗi. Section `S3`; thiếu URL / bucket →
   `208`; `ForcePathStyle = true`. Lưu ý: Bucket phải tạo sẵn, thiếu thì upload `209`.
 - `IFileDownloadExternal.OpenPdfAsync`: trả **stream** (không nạp RAM); không phải http(s), lỗi mạng / HTTP, `Content-Type` lạ → `315`.
+  Dùng client tên `FileDownload` (`HttpConst.FILE_DOWNLOAD_HTTP_CLIENT_NAME`) với `HttpFileDownloadExternal.CreateHandler`: lúc mở kết nối
+  phân giải tên miền, có IP nội bộ (loopback, 0/8, 10/8, 100.64/10, 169.254/16, 172.16/12, 192.0.0/24, 192.168/16, 198.18/15, từ 224 trở lên, IPv6 link-local / ULA / multicast, và IPv4 nhúng trong NAT64 / 6to4 / IPv4-compatible) → `354`, chặn
+  SSRF qua link văn bản, cả khi redirect hay tên miền đổi IP. Host tin cậy: host của `S3:S3_URL` (luôn có) + `FileDownload:AllowedPrivateHosts`.
+  Tắt proxy (`UseProxy = false`).
+  Lưu ý: màn xem PDF (`proxy-file`) tải cả link kho của hệ thống qua HTTP → nếu bỏ host `S3_URL` khỏi danh sách tin cậy mà máy chủ phân giải
+  nó ra IP nội bộ thì mọi văn bản không xem được.
 - `IPluginSetupExternal`: whitelist `PluginSettings.SupportedVersions` (`IOptionsMonitor`, sửa appsettings không cần build) + bộ cài
   `sh.be.api/Plugins/` đúng tên `PluginConst.SETUP_FILE_NAME`. Lưu ý: Exe ~160 MB trong `.gitignore`: máy chủ phải chép tay, thiếu thì `613`.
 - `IMailExternal`: `SendAsync`, `SendAccountCreatedAsync`, `SendProjectDeadlineAsync`; tiêu đề + HTML ở tầng ngoài; section `Email`. Lưu ý: Đổi chỗ embedded resource (`Mail/Templates`, `Storage/Files`) phải sửa cả csproj và `FilesNamespace` của `SampleFileExternal` / `PackageArchiveExternal` — build qua nhưng đọc ra `null`. Bẫy: Git Windows (`autocrlf`) checkout `.xsd` thành CRLF nên file nhúng lệch byte gói mẫu (LF); `PackageArchiveExternal.ReadResource` bỏ `\r` khi đọc, đừng xoá bước đó hay "sửa" bằng cách lưu file CRLF.

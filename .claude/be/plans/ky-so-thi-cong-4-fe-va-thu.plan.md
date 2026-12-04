@@ -2,7 +2,7 @@
 
 > **Phần 4/4** · trước: [ky-so-thi-cong-3-kiem-tra.plan.md](ky-so-thi-cong-3-kiem-tra.plan.md) · mục lục: [ky-so-thi-cong.plan.md](ky-so-thi-cong.plan.md)
 >
-> Trạng thái: **sửa lại 02/12, đã duyệt 02/12; bước 1–5 (KS-01…KS-06, NV-03…NV-05) và cột Bằng chứng của bước 6 đã dựng 02/12 (đợt D, chưa chạy với token thật), NV-01 mới có phần tóm tắt, chưa có xem trước PDF; NV-02 (BE + FE), KS-08, KS-09, KS-10, KS-11, KS-15 đã dựng 02/12 (nhóm A của đợt G, chưa gọi thử); KS-12 + KS-13 (BE ký theo dự án, migration `Add_Submission_SignedFile`) đã dựng 02/12, chưa gọi thử API tạo lô và runner với token thật; KS-14 (FE tab "Từ dự án", cột "Đã ký", hành động "Ký số", chip "Ký số" ở danh sách văn bản) đã dựng 02/12, chưa chạy trên trình duyệt với token thật; KS-16, bước 7 chưa làm** (bản 28/11 đã duyệt, chưa code). Chi tiết từng KS ở `Downloads\Cường\M3_KySo_KhoLuuTru_DanhSachTask.txt`; mục dưới chỉ ghi
+> Trạng thái: **sửa lại 02/12, đã duyệt 02/12; bước 1–5 (KS-01…KS-06, NV-03…NV-05) và cột Bằng chứng của bước 6 đã dựng 02/12 (đợt D, chưa chạy với token thật), NV-01 xem trước trang đầu file đầu tiên đã dựng 03/12 (route `GET {id}/files/{fileId}/source`), ước thời gian cho lô dự án đã thêm 04/12 (0,5 giây một file); NV-02 (BE + FE), KS-08, KS-09, KS-10, KS-11, KS-15 đã dựng 02/12 (nhóm A của đợt G, chưa gọi thử); KS-12 + KS-13 (BE ký theo dự án, migration `Add_Submission_SignedFile`) đã dựng 02/12, chưa gọi thử API tạo lô và runner với token thật; KS-14 (FE tab "Từ dự án", cột "Đã ký", hành động "Ký số", chip "Ký số" ở danh sách văn bản) đã dựng 02/12, chưa chạy trên trình duyệt với token thật; bước 7: 04/12 đã ký token thật (lô 100 file, số đo ở nghiep-vu/10), còn Adobe, veraPDF, rút token giữa lô, chứng thư thứ hai; KS-16 đã cập nhật tài liệu 04/12** (bản 28/11 đã duyệt, chưa code). Chi tiết từng KS ở `Downloads\Cường\M3_KySo_KhoLuuTru_DanhSachTask.txt`; mục dưới chỉ ghi
 > **phần đổi** do mô hình mới và nghiệp vụ nghiệm thu ([../nghiep-vu/22-nghiem-thu-du-an.md](../nghiep-vu/22-nghiem-thu-du-an.md)). Giao diện bám màn ký số của soHoaSaoMai.
 
 ## Input
@@ -41,7 +41,7 @@
      "còn n văn bản chưa kiểm / QA Đạt", không chặn. Chép PDF tính luôn `SourceSha256`.
    - **KS-13 đánh dấu đã ký** (`SignedObjectKey`, `SignedDate`, `SigningBatchId`; xác nhận tên cột khi viết task vì đổi schema): thêm luật **xoá dấu "đã ký" khi file PDF của văn bản bị thay**
      (import sửa văn bản, đổi link) để chip "Đã ký" không nói dối; chip "Cần ký lại" ở danh sách.
-   - **KS-14**: "Đã ký n / N" ở danh sách dự án, chip "Đã ký" + xem bản ký ở màn nhập liệu; **bản ký là file ưu tiên khi đóng gói SIP** (việc của Task SIP, ghi rõ để không đóng gói bản chưa ký).
+   - **KS-14**: "Đã ký n / N" ở danh sách dự án, chip "Đã ký" + xem bản ký ở màn nhập liệu; đóng gói SIP theo dự án (dùng bản ký) để sau, chốt 03/12.
    - **KS-15 chẩn đoán**: thêm font Times New Roman có / không, OCSP gọi được, TSA gọi được, CA ghim đã nạp (theo cấu hình), phiên bản plugin hỗ trợ.
    - **KS-16 tài liệu**: `nghiep-vu/09`, `10`, `09-chu-ky-so`; chương báo cáo dùng bảng 5 điều kiện + số đo KS-07.
 9. Build: `npm run build:admin` sạch; BE build sạch; cập nhật `ky-so-local.plan.md` (bước 1 xong) và bộ `.claude/be/ky-so`.

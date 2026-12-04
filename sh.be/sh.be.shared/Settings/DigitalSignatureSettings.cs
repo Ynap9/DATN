@@ -26,6 +26,8 @@ namespace sh.be.shared.Settings
     {
         public List<string> AllowedHosts { get; set; } = new();
         public int ClockSkewMinutes { get; set; } = RevocationConst.DEFAULT_CLOCK_SKEW_MINUTES;
+        // Dung sai riêng cho thisUpdate đi trước giờ thật: có máy của responder chạy nhanh hơn dung sai chung, còn hạn nextUpdate vẫn xét theo ClockSkewMinutes
+        public int FutureToleranceMinutes { get; set; } = RevocationConst.DEFAULT_FUTURE_TOLERANCE_MINUTES;
     }
 
     public class CaPinSettings

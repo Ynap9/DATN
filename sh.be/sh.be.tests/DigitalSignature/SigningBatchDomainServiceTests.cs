@@ -1,5 +1,6 @@
 using sh.be.domain.Module.DigitalSignature.Services;
 using sh.be.shared.Constants.DigitalSignature;
+using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 
 namespace sh.be.tests.DigitalSignature
@@ -31,6 +32,36 @@ namespace sh.be.tests.DigitalSignature
 
             Assert.Null(SigningBatchDomainService.FindRejectReason("A.pdf", 10, MaxLength, acceptedNames));
             Assert.Equal(SigningBatchConst.SKIP_REASON_DUPLICATE, SigningBatchDomainService.FindRejectReason("a.PDF", 10, MaxLength, acceptedNames));
+        }
+
+        [Theory]
+        [InlineData(ErrorCodes.DigitalSignatureErrorSigningSessionNotOpen, SigningBatchConst.PAUSED_BY_SESSION_REASON)]
+        [InlineData(ErrorCodes.DigitalSignatureErrorSigningRequestTimeout, SigningBatchConst.PAUSED_BY_SIGNATURE_TIMEOUT_REASON)]
+        public void ResolveSignPauseReason_PausesBatchWhenSignerSideStopsAnswering(int errorCode, string expected)
+        {
+            Assert.Equal(expected, SigningBatchDomainService.ResolveSignPauseReason(errorCode));
+        }
+
+        [Theory]
+        [InlineData(ErrorCodes.DigitalSignatureErrorSignatureRejected)]
+        [InlineData(ErrorCodes.BadRequest)]
+        public void ResolveSignPauseReason_LeavesFileErrorsToFailOnlyThatFile(int errorCode)
+        {
+            Assert.Null(SigningBatchDomainService.ResolveSignPauseReason(errorCode));
+        }
+
+        [Fact]
+        public void EnsureOwnerConfirmed_RejectsSessionWithoutOwnerConfirmation()
+        {
+            var exception = Assert.Throws<UserFriendlyException>(() => SigningBatchDomainService.EnsureOwnerConfirmed(false));
+
+            Assert.Equal(ErrorCodes.DigitalSignatureErrorOwnerNotConfirmed, exception.ErrorCode);
+        }
+
+        [Fact]
+        public void EnsureOwnerConfirmed_AcceptsConfirmedOwner()
+        {
+            SigningBatchDomainService.EnsureOwnerConfirmed(true);
         }
 
         [Fact]

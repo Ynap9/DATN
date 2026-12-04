@@ -7,7 +7,9 @@ import { SelectButtonModule } from 'primeng/selectbutton';
 import { firstValueFrom } from 'rxjs';
 import { IPluginCertificate } from '@/models/plugin.model';
 import { ISignableProject, ISkippedSigningFile, IViewSigningBatch, IViewSigningBatchFile } from '@/models/signing-batch.model';
-import { IViewTemplate } from '@/models/template.model';
+import { ITemplatePosition, IViewTemplate, IViewTemplateDetail } from '@/models/template.model';
+import { DownloadService } from '@/core/http/download.service';
+import { readErrorResponse } from '@/shared/utils/file-response';
 import { PluginAgentService } from '@/services/plugin-agent.service';
 import { SigningBatchService } from '@/services/signing-batch.service';
 import { TemplateService } from '@/services/template.service';
@@ -21,7 +23,9 @@ import {
     SIGNING_BATCH_STATUS,
     SIGNING_FILE_STATUS,
     SIGNING_UPLOAD_CHUNK_SIZE,
+    TEMPLATE_ARCHIVE_POSITION,
     TEMPLATE_KIND,
+    TEMPLATE_POSITION_KIND,
     TEMPLATE_URL,
 } from '@/shared/constants/digital-signature.constants';
 import { SharedImports } from '@/shared/import.shared';
@@ -29,11 +33,14 @@ import { PluginSetupDialogComponent } from '../plugin/plugin-setup-dialog.compon
 import { PLUGIN_STATE, PluginStateService } from '../plugin/plugin-state.service';
 import { SigningEvidenceComponent } from './signing-evidence.component';
 import { SigningRunService } from './signing-run.service';
+import { TemplatePageCanvasComponent } from '../template/template-page-canvas/template-page-canvas.component';
 
 const FILE_REFRESH_INTERVAL_MS = 3000;
 const FILES_PAGE_SIZE = 20;
 // Số file đã ký tối thiểu trước khi tin vào tốc độ đo được
 const MIN_SIGNED_FOR_SPEED = 3;
+// Thời gian trọn một file (token, dấu thời gian, bằng chứng) đo với PDF nhỏ; chỉ dùng để ước trước khi chạy
+const ESTIMATED_SECONDS_PER_FILE = 0.5;
 
 // Tên cơ quan của chứng thư theo luật của máy chủ: OU đầu tiên theo thứ tự DER (cấp cao nhất), không có thì O.
 // Subject của .NET in ngược thứ tự DER nên OU cấp cao nhất là OU cuối chuỗi
@@ -48,11 +55,12 @@ type BatchSource = 'file' | 'project';
 
 @Component({
     selector: 'app-signing-batch',
-    imports: [SharedImports, PageHeader, StatusBadge, RouterLink, SelectButtonModule, ShSelectComponent],
+    imports: [SharedImports, PageHeader, StatusBadge, RouterLink, SelectButtonModule, ShSelectComponent, TemplatePageCanvasComponent],
     templateUrl: './signing-batch.component.html',
 })
 export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     private readonly _templateService = inject(TemplateService);
+    private readonly _downloadService = inject(DownloadService);
     private readonly _batchService = inject(SigningBatchService);
     private readonly _agent = inject(PluginAgentService);
     private readonly _destroyRef = inject(DestroyRef);
@@ -67,6 +75,11 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     readonly batchStatus = SIGNING_BATCH_STATUS;
     readonly padesHint = PADES_LEVEL_HINT;
     readonly pageSize = FILES_PAGE_SIZE;
+    previewPdf: ArrayBuffer | null = null;
+    previewFileName: string | null = null;
+    previewError: string | null = null;
+    previewTemplate: IViewTemplateDetail | null = null;
+    private _previewKey: string | null = null;
     readonly breadcrumbs: MenuItem[] = [{ label: 'Ký số' }, { label: 'Lô ký' }];
     readonly sources: { value: BatchSource; label: string }[] = [
         { value: 'file', label: 'Tải từ máy' },
@@ -149,8 +162,14 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
         return (this.isArchive ? this.certificateOrganization : null) ?? certificate.commonName;
     }
 
-    get signableFiles() {
-        return this.files.filter((file) => file.status === SIGNING_FILE_STATUS.PENDING || file.status === SIGNING_FILE_STATUS.FAILED);
+    // Số file còn phải ký lấy theo số liệu lô (file đang ký dở và file lỗi đều được ký lại khi bắt đầu),
+    // không đếm từ danh sách file vì danh sách có thể cũ; đây cũng là số lượt xin plugin, thiếu lượt thì file bị đánh lỗi
+    get remainingFiles() {
+        return this.batch ? Math.max(0, this.batch.totalFiles - this.batch.signedFiles) : 0;
+    }
+
+    get estimatedSigningMinutes() {
+        return Math.max(1, Math.ceil((this.remainingFiles * ESTIMATED_SECONDS_PER_FILE) / 60));
     }
 
     get isNew() {
@@ -171,7 +190,7 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     }
 
     get canStart() {
-        return this.pluginState.state === PLUGIN_STATE.READY && !!this.selectedCertificate?.allowsSigning && this.isOwnerConfirmed && this.signableFiles.length > 0;
+        return this.pluginState.state === PLUGIN_STATE.READY && !!this.selectedCertificate?.allowsSigning && this.isOwnerConfirmed && this.remainingFiles > 0;
     }
 
     get progressPercent() {
@@ -364,7 +383,71 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
         if (stage === 3) {
             this.pluginState.check();
             this.loadCertificates();
+            this.loadPreview();
         }
+    }
+
+    // Khối chữ ký số của mẫu TT05 do máy chủ đặt cố định, mẫu thường dùng vị trí đã cấu hình
+    get previewLockedPositions(): ITemplatePosition[] {
+        return this.previewTemplate?.kind === TEMPLATE_KIND.ARCHIVE ? [{ kind: TEMPLATE_POSITION_KIND.DIGITAL_SIGNATURE, ...TEMPLATE_ARCHIVE_POSITION }] : [];
+    }
+
+    // Vẽ tới trang cuối có khối chữ ký để khối đặt ở trang sau trang 1 vẫn thấy được
+    get previewPageCount() {
+        return Math.max(1, ...this.previewPositions.map((position) => position.pageNumber), ...this.previewLockedPositions.map((position) => position.pageNumber));
+    }
+
+    get previewPositions(): ITemplatePosition[] {
+        const template = this.previewTemplate;
+        if (!template) return [];
+        return template.positions.filter((position) => !(template.kind === TEMPLATE_KIND.ARCHIVE && position.kind === TEMPLATE_POSITION_KIND.DIGITAL_SIGNATURE));
+    }
+
+    // Trang đầu của file đầu tiên còn phải ký, vẽ kèm khối chữ ký theo mẫu của lô; chỉ tải lại khi đổi lô hoặc đổi file
+    private loadPreview() {
+        const batch = this.batch;
+        const file = this.files.find((item) => item.status !== SIGNING_FILE_STATUS.DONE);
+        if (!batch) return;
+        if (!file) {
+            this._previewKey = null;
+            this.previewPdf = null;
+            this.previewFileName = null;
+            this.previewError = 'Lô không còn file nào chờ ký để xem trước.';
+            return;
+        }
+        const key = `${batch.id}:${file.id}`;
+        if (key === this._previewKey) return;
+        this._previewKey = key;
+        this.previewFileName = file.fileName;
+        this.previewError = null;
+        this.previewPdf = null;
+        if (this.previewTemplate?.id !== batch.templateId) {
+            this._templateService
+                .findById(batch.templateId)
+                .pipe(takeUntilDestroyed(this._destroyRef))
+                .subscribe((res) => (this.previewTemplate = res.status === 1 ? res.data : null));
+        }
+        this._downloadService
+            .get(this._batchService.sourceFileUrl(batch.id, file.id))
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe({
+                next: async (response) => {
+                    const error = await readErrorResponse(response);
+                    if (key !== this._previewKey) return;
+                    if (error || !response.body) {
+                        // Bỏ khoá để lần vào lại bước Chứng thư tải lại, lỗi có thể chỉ là tạm thời (kho / link ngoài)
+                        this._previewKey = null;
+                        this.previewError = error?.message ?? 'Không tải được file để xem trước.';
+                        return;
+                    }
+                    this.previewPdf = await response.body.arrayBuffer();
+                },
+                error: () => {
+                    if (key !== this._previewKey) return;
+                    this._previewKey = null;
+                    this.previewError = 'Không tải được file để xem trước.';
+                },
+            });
     }
 
     onFilesSelected(event: Event) {
@@ -452,7 +535,7 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
         const certificate = this.selectedCertificate;
         if (!batch || !certificate || !this.canStart) return;
         this.resuming = false;
-        await this.run.run(batch, certificate, this.signableFiles.length, this.isOwnerConfirmed);
+        await this.run.run(batch, certificate, this.remainingFiles, this.isOwnerConfirmed);
         this.afterRun();
     }
 
@@ -555,6 +638,7 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
             .subscribe((res) => {
                 if (res.status === 1) {
                     this.files = res.data;
+                    if (this.currentStep === 3) this.loadPreview();
                 }
             });
     }
