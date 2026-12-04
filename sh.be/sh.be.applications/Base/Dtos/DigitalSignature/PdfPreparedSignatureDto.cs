@@ -7,5 +7,7 @@ namespace sh.be.applications.Base.Dtos.DigitalSignature
         public int ContentsHexLength { get; set; }
         public byte[] SignedAttributes { get; set; } = [];
         public DateTime SignedAt { get; set; }
+        // Dữ liệu kiểm tra dài hạn đã ghi trong phần được ký, null khi không lấy được trước lúc ký
+        public DssEvidenceDto? Evidence { get; set; }
     }
 }
