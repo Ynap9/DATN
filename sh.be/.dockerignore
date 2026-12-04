@@ -1,0 +1,17 @@
+**/.dockerignore
+**/.git
+**/.gitignore
+**/.vs
+**/.vscode
+**/.idea
+**/*.*proj.user
+**/bin
+**/obj
+**/node_modules
+**/Dockerfile*
+**/docker-compose*
+**/appsettings.Development.json
+**/Log/Logs
+**/Log/Archive
+sh.be.tests
+tools

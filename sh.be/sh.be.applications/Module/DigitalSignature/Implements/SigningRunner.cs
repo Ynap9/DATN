@@ -447,6 +447,14 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
 
             var timestampedAtUtc = _timestampExternal.ReadTimeUtc(timestampToken);
             DateTime? timestampedAt = timestampedAtUtc.HasValue ? TimeZoneInfo.ConvertTimeFromUtc(timestampedAtUtc.Value, BaseService.VietnamTimeZone) : null;
+            // Đánh dấu văn bản trước khi chốt file Đã ký: bước này lỗi thì file bị đánh lỗi và được ký lại,
+            // không để file đã chốt Đã ký bị lật sang lỗi làm số liệu lô đếm một file hai lần
+            if (item.File.HasProjectSource())
+            {
+                using var markScope = _serviceScopeFactory.CreateScope();
+                await markScope.ServiceProvider.GetRequiredService<ISigningSourceService>()
+                    .MarkSigned(int.Parse(item.File.DocumentId!), running.Id, signedObjectKey, GetVietnamTime());
+            }
             using (var scope = _serviceScopeFactory.CreateScope())
             {
                 await scope.ServiceProvider.GetRequiredService<ISigningBatchRepository>()
@@ -455,15 +463,17 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                         item.Prepared.SignedAt, timestampedAt, running.CreatedBy, GetVietnamTime());
             }
             running.CountSigned();
-            if (item.File.HasProjectSource())
+            if (!item.File.HasProjectSource())
             {
-                using var markScope = _serviceScopeFactory.CreateScope();
-                await markScope.ServiceProvider.GetRequiredService<ISigningSourceService>()
-                    .MarkSigned(int.Parse(item.File.DocumentId!), running.Id, signedObjectKey, GetVietnamTime());
-            }
-            else
-            {
-                await fileStorageExternal.DeleteAsync(item.File.SourceObjectKey);
+                // File đã chốt Đã ký: dọn bản nguồn lỗi thì chỉ ghi log, bản nguồn còn sót được dọn khi xoá lô
+                try
+                {
+                    await fileStorageExternal.DeleteAsync(item.File.SourceObjectKey);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, $"{nameof(SaveSignedFileAsync)}, id={running.Id}, fileId={item.File.Id}, không xoá được file nguồn");
+                }
             }
         }
 

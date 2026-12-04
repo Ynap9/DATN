@@ -2,7 +2,7 @@
 
 > **Phần 2/4** · trước: [ky-so-thi-cong-1-may-chu.plan.md](ky-so-thi-cong-1-may-chu.plan.md) · mục lục: [ky-so-thi-cong.plan.md](ky-so-thi-cong.plan.md)
 >
-> Trạng thái: **sửa lại 02/12, đã duyệt 02/12; bước 1–5 và 7 (PL-01…05, PL-08, khay) đã thi công 02/12 (đợt C), bước 6 (PL-06) đã sửa script, chưa đóng gói bản phát hành; chưa thử tay với token thật** (bản 28/11 có vé ký PL-07; Q7 dời vé sang đợt H). Review gốc: [../ky-so/05-plugin.md](../ky-so/05-plugin.md) (W1–W7) và
+> Trạng thái: **sửa lại 02/12, đã duyệt 02/12; bước 1–5 và 7 (PL-01…05, PL-08, khay) đã thi công 02/12 (đợt C), bước 6 (PL-06) đã đóng gói bản phát hành 3.1.0 ngày 04/12, chép vào `sh.be.api/Plugins/` (ksts / kssm giữ bản cũ vì chưa theo giao thức mới), máy khác chép tay; chưa thử tay với token thật** (bản 28/11 có vé ký PL-07; Q7 dời vé sang đợt H). Review gốc: [../ky-so/05-plugin.md](../ky-so/05-plugin.md) (W1–W7) và
 > [../ky-so/07-ra-soat-truoc-thi-cong.md](../ky-so/07-ra-soat-truoc-thi-cong.md) (R6–R9). Code plugin ở repo riêng `workspace/Ký số Plugin/Window/ks.plugin` (.NET 9 + WinForms khay).
 
 ## Input
@@ -28,6 +28,7 @@
    **3.1.0** (giao thức `mo-phien` / `ky` đổi) và sửa `Plugin:SupportedVersions` của sh.be thành `["3.1.0"]`.
 6. **PL-06 bộ cài** (2 giờ, W4, W6). `dong-goi.ps1`: `Get-AuthenticodeSignature` của bộ cài bit4id / TokenManager phải `Valid` và đúng nhà phát hành, sai thì dừng.
    `bo-cai.nsi`: ẩn trang chọn môi trường, chỉ bật bằng tham số `/ENV=`. Build exe mới chép vào `sh.be.api/Plugins/` (đã gitignore).
+   Lưu ý: `dong-goi.ps1` chép đè bộ cài vào cả `ksts.be` / `kssm.be`. Hai backend đó chưa theo giao thức 3.1.0 (mã phiên, số lượt ký), và exe không nằm trong git nên đè rồi không lấy lại được. Khi chỉ phát cho sh, chạy bản sao script có `$targets` chỉ gồm sh.be.
 7. **Khay và tài liệu** (1 giờ). Khay hiện "Đã ký x / soFile cho <origin>". `Window/docs/bao-mat-agent-ky-so.md` thêm DNS rebinding, hộp đồng ý, mã phiên; cập nhật
    [../ky-so/05-plugin.md](../ky-so/05-plugin.md) bỏ câu "plugin từ chối khoá phần mềm" thành mô tả đúng sau bước 2.
 8. Build `ks.plugin.sln` sạch; thử tay 6 ca ở Expected output; `dotnet build` sh.be sạch (chỉ đổi `Plugin:SupportedVersions`).

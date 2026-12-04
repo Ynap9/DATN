@@ -90,6 +90,10 @@ kho của hệ thống (`{S3_URL}/{bucket}/{key}`, `IFileStorageExternal.TryGetO
 (`IFileDownloadExternal`). Lớn hơn `Files:MaxMegabytes` thì file lỗi. `SourceSha256` tính **ngay lúc đọc**, trước khi ký. Ký xong **không xoá** nguồn
 (nguồn là file của văn bản). Đọc không được (link hỏng, văn bản đã xoá) thì chỉ file đó lỗi, lô không dừng, ký tiếp để thử lại.
 
+Lưu ý: chốt file `DONE` (`MarkFileSignedAsync`) phải là bước ghi cuối có thể làm file lỗi. Nếu bước sau đó lỗi (đánh dấu văn bản, xoá nguồn
+lô tải tay) mà vẫn đi vào nhánh đánh lỗi, file `DONE` bị lật sang `FAILED`, lô cộng cả `SignedFiles` lẫn `FailedFiles`, làm số file còn phải ký và số
+lượt xin plugin bị sai. Vì vậy `SaveSignedFileAsync` đánh dấu văn bản **trước**; xoá nguồn lỗi thì chỉ ghi log, phần nguồn còn sót được dọn khi huỷ hoặc xoá lô.
+
 Lưu ý: Vì bản nguồn không chép lúc tạo lô, `SourceSha256` là băm của file **lúc ký**, không phải lúc tạo lô; file gốc đổi giữa hai lúc đó thì hồ sơ bằng chứng
 vẫn khớp với file đã ký nhưng không chứng minh được "file lúc bấm tạo lô".
 

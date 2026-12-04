@@ -16,11 +16,24 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             PdfSharpSetup.EnsureFontResolver(fontResolver);
         }
 
+        // PDFsharp nuốt lỗi của font resolver thành InvalidOperationException: đổi lại thành lỗi dựng chữ ký nêu tên font thiếu
+        private static XFont CreateFont(string fontFamily, double fontSize)
+        {
+            try
+            {
+                return new XFont(fontFamily, fontSize);
+            }
+            catch (InvalidOperationException)
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorAppearanceBuildFailed, string.Format(PdfSigningConst.FONT_MISSING_MESSAGE, fontFamily));
+            }
+        }
+
         public PdfRect MeasureText(string firstLine, string secondLine, string fontFamily, double fontSize)
         {
             lock (PdfSharpSetup.Lock)
             {
-                var font = new XFont(fontFamily, fontSize);
+                var font = CreateFont(fontFamily, fontSize);
                 var padding = fontSize * PdfSigningConst.APPEARANCE_PADDING_RATIO;
                 using var gfx = XGraphics.CreateMeasureContext(new XSize(1, 1), XGraphicsUnit.Point, XPageDirection.Downwards);
                 return new PdfRect
@@ -37,7 +50,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             var textColor = HexColorReader.Read(color);
             var tempPdf = Draw(width, height, (gfx, box) =>
             {
-                var font = new XFont(fontFamily, fontSize);
+                var font = CreateFont(fontFamily, fontSize);
                 var padding = fontSize * PdfSigningConst.APPEARANCE_PADDING_RATIO;
                 var lineHeight = font.GetHeight();
                 var brush = new XSolidBrush(textColor == null
