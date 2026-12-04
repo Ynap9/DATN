@@ -45,6 +45,7 @@ export class TemplateConfigComponent extends BaseComponent {
     readonly kind = TEMPLATE_POSITION_KIND;
     readonly fontOptions = TEMPLATE_FONTS.map((font) => ({ label: font, value: font }));
     readonly imageAccept = TEMPLATE_IMAGE_ACCEPT;
+    readonly signatureText = 'Nguyễn Văn An';
     readonly signatureSample = '2026-12-02T10:15:30+07:00';
     readonly lockedPositions: ITemplatePosition[] = [{ kind: TEMPLATE_POSITION_KIND.DIGITAL_SIGNATURE, ...TEMPLATE_ARCHIVE_POSITION }];
 
@@ -81,10 +82,6 @@ export class TemplateConfigComponent extends BaseComponent {
 
     get isArchive() {
         return this.template?.kind === TEMPLATE_KIND.ARCHIVE;
-    }
-
-    get signatureText() {
-        return this.isArchive ? 'SỞ NỘI VỤ TỈNH QUẢNG NINH' : 'Nguyễn Văn An';
     }
 
     // Có thay đổi so với bản đã lưu: trường, khối, ảnh mới / đã bỏ

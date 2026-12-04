@@ -2,6 +2,9 @@ namespace sh.be.shared.Constants.DigitalSignature
 {
     public static class TemplateConst
     {
+        public const string DEFAULT_ARCHIVE_NAME = "Ký số TT05";
+        public const string DEFAULT_ARCHIVE_DESCRIPTION = "Mẫu ký tài liệu lưu trữ theo Thông tư 05/2025/TT-BNV";
+
         public const int DEFAULT_INTENSITY = 140;
         public const int MIN_INTENSITY = 40;
         public const int MAX_INTENSITY = 250;

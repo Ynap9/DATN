@@ -33,6 +33,20 @@ namespace sh.be.tests.DigitalSignature
         {
             yield return [TestPdfFactory.CreateWithXrefTable()];
             yield return [TestPdfFactory.CreateWithXrefStream()];
+            yield return [TestPdfFactory.CreateWithIndirectForm()];
+        }
+
+        [Fact]
+        public void Prepare_AddsSignatureFieldIntoIndirectAcroFormAndArrays()
+        {
+            var prepared = Prepare(TestPdfFactory.CreateWithIndirectForm());
+
+            var revision = PdfRevisionReader.Load(prepared.Bytes);
+            var field = Regex.Match(PdfRevisionReader.GetObjectBody(revision, 5)!, @"(\d+) 0 R").Groups[1].Value;
+            Assert.Contains("/Sig", PdfRevisionReader.GetObjectBody(revision, int.Parse(field, CultureInfo.InvariantCulture)));
+            Assert.Contains(field + " 0 R", PdfRevisionReader.GetObjectBody(revision, 6));
+            Assert.Contains("/SigFlags 3", PdfRevisionReader.GetObjectBody(revision, 4));
+            Assert.Contains("/AcroForm 4 0 R", PdfRevisionReader.GetObjectBody(revision, 1));
         }
 
         [Theory]
@@ -126,11 +140,9 @@ namespace sh.be.tests.DigitalSignature
         }
 
         [Theory]
-        [InlineData("CN=Nguyen Van A, OU=Phong Luu tru, OU=Truong A, O=Bo B", true, "Truong A")]
-        [InlineData("CN=Nguyen Van A, O=Bo B", true, "Bo B")]
-        [InlineData("CN=Nguyen Van A", true, "Nguyen Van A")]
-        [InlineData("CN=Nguyen Van A, OU=Truong A, O=Bo B", false, "Nguyen Van A")]
-        public void CreateContext_ShowsOrganizationOnlyForArchiveTemplate(string subject, bool isArchive, string expected)
+        [InlineData("CN=Nguyen Van A, OU=Phong Luu tru, OU=Truong A, O=Bo B", true)]
+        [InlineData("CN=Nguyen Van A, OU=Truong A, O=Bo B", false)]
+        public void CreateContext_ShowsCertificateOwnerName(string subject, bool isArchive)
         {
             using var rsa = RSA.Create(2048);
             var request = new CertificateRequest(subject, rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
@@ -138,7 +150,6 @@ namespace sh.be.tests.DigitalSignature
 
             var context = _pdfSigner.CreateContext(certificate, [certificate], new PdfSigningOptionsDto { IsArchive = isArchive });
 
-            Assert.Equal(expected, context.DisplayName);
             Assert.Equal("Nguyen Van A", context.SignerName);
         }
 

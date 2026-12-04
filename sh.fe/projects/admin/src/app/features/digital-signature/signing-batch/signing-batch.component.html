@@ -281,13 +281,6 @@
                         }
                     </div>
 
-                    @if (isArchive && selectedCertificate && !certificateOrganization) {
-                        <div class="flex gap-2.5 rounded-lg border border-[#ecd9b0] bg-[var(--app-amber-soft)] px-3.5 py-3 text-[13.5px] text-[#7a4d0f]">
-                            <i class="pi pi-exclamation-triangle mt-0.5"></i>
-                            <div>Mẫu TT05 hiển thị <b>tên cơ quan</b>, nhưng chứng thư này không có tên cơ quan nên sẽ in <b>tên người ký</b>. Bạn vẫn ký được.</div>
-                        </div>
-                    }
-
                     <label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[var(--app-line)] px-3.5 py-3 text-[13.5px]">
                         <input type="checkbox" class="mt-1 size-4 accent-[var(--app-accent)]" [(ngModel)]="isOwnerConfirmed" />
                         <span>Tôi là chủ chứng thư hoặc được cơ quan uỷ quyền ký.<small class="mt-0.5 block text-xs text-[var(--app-muted)]">Chứng thư công vụ chỉ cấp cho cán bộ, cơ quan nhà nước (NĐ 68/2024 Điều 2, 10). Lựa chọn này được ghi vào nhật ký lô.</small></span>
@@ -320,7 +313,6 @@
                             @if (current?.projectId) {
                                 <span class="text-[var(--app-muted)]">Ước thời gian</span><span>khoảng {{ estimatedSigningMinutes }} phút, file lớn sẽ lâu hơn</span>
                             }
-                            <span class="text-[var(--app-muted)]">Hiển thị</span><span>{{ isArchive && certificateOrganization ? 'Tên cơ quan' : 'Tên người ký' }}</span>
                         </div>
                     </section>
                     <section class="flex flex-col gap-2.5 rounded-[10px] border border-[var(--app-line)] bg-[var(--app-surface)] p-[18px] text-[13px] leading-snug">
@@ -401,7 +393,7 @@
                                 <div><b class="block text-lg font-semibold text-[var(--app-ink)]">{{ batchNow.signedFiles }} / {{ batchNow.totalFiles }}</b>đã ký</div>
                                 <div><b class="block text-lg font-semibold" [ngClass]="batchNow.failedFiles > 0 ? 'text-[var(--app-red)]' : ''">{{ batchNow.failedFiles }}</b>lỗi</div>
                                 <div><b class="block text-lg font-semibold text-[var(--app-ink)]">{{ pendingCount }}</b>chờ ký</div>
-                                @if (filesPerMinute; as speed) {
+                                @if (run.filesPerMinute; as speed) {
                                     <div><b class="block text-lg font-semibold text-[var(--app-ink)]">{{ speed | number: '1.0-0' }} file/phút</b>tốc độ</div>
                                     <div><b class="block text-lg font-semibold text-[var(--app-ink)]">~{{ remainingMinutes }} phút</b>còn lại</div>
                                 }
@@ -415,6 +407,8 @@
                             }
                             @if (batchNow.status !== batchStatus.CANCELLED) {
                                 <button pButton type="button" severity="danger" [outlined]="true" icon="pi pi-times" label="Huỷ lô" (click)="cancel()"></button>
+                            } @else {
+                                <button pButton type="button" severity="secondary" [outlined]="true" label="Lô mới" (click)="newBatch()"></button>
                             }
                         </div>
                     </section>
