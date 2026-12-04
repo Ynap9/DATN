@@ -1067,13 +1067,21 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                 .ToListAsync();
             var documentFieldIds = documentFields.Select(d => d.Id).ToList();
 
-            var submissionIds = query.Select(s => s.Id);
-            var dataByCell = _shDbContext.SubmissionDatas
+            // Không lọc SubmissionId IN (truy vấn lọc) ở SQL: plan dựng cho dự án nhỏ dùng lại cho dự án lớn chạy quá CommandTimeout.
+            // Đọc ô của cặp theo luồng, chỉ giữ ô của văn bản đã nạp ở trên
+            var submissionIds = submissions.Select(s => s.Id).ToHashSet();
+            var dataByCell = new Dictionary<(int SubmissionId, int DocumentFieldId), string>();
+            await foreach (var sd in _shDbContext.SubmissionDatas
                 .AsNoTracking()
-                .Where(sd => sd.ProjectId == filter.ProjectId && sd.DocumentTypeId == filter.DocumentTypeId
-                    && documentFieldIds.Contains(sd.DocumentFieldId) && submissionIds.Contains(sd.SubmissionId))
+                .Where(sd => sd.ProjectId == filter.ProjectId && sd.DocumentTypeId == filter.DocumentTypeId && documentFieldIds.Contains(sd.DocumentFieldId))
                 .Select(sd => new { sd.SubmissionId, sd.DocumentFieldId, sd.Data })
-                .ToDictionary(sd => (sd.SubmissionId, sd.DocumentFieldId), sd => sd.Data);
+                .AsAsyncEnumerable())
+            {
+                if (submissionIds.Contains(sd.SubmissionId))
+                {
+                    dataByCell.Add((sd.SubmissionId, sd.DocumentFieldId), sd.Data);
+                }
+            }
 
             var userIds = new List<string?>();
             if (columns.Contains(SubmissionConst.EXPORT_COLUMN_CHECKED_BY))
@@ -1149,21 +1157,25 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
             var documentFieldIds = documentFields.Select(d => d.Id).ToList();
             var fieldNameById = documentFields.ToDictionary(d => d.Id, d => d.Name);
 
-            var submissionIds = query.Select(s => s.Id);
-            var datasBySubmissionId = (await _shDbContext.SubmissionDatas
-                    .AsNoTracking()
-                    .Where(sd => sd.ProjectId == filter.ProjectId && sd.DocumentTypeId == filter.DocumentTypeId
-                        && documentFieldIds.Contains(sd.DocumentFieldId) && submissionIds.Contains(sd.SubmissionId))
-                    .Select(sd => new { sd.SubmissionId, sd.DocumentFieldId, sd.Data })
-                    .ToListAsync())
-                .ToLookup(sd => sd.SubmissionId);
+            // Như FindExportTable: đọc ô của cặp theo luồng, chỉ giữ ô của văn bản đã nạp (không lọc SubmissionId IN ở SQL)
+            var valuesBySubmissionId = submissions.ToDictionary(s => s.Id, _ => new List<ProfileSummaryValue>());
+            await foreach (var sd in _shDbContext.SubmissionDatas
+                .AsNoTracking()
+                .Where(sd => sd.ProjectId == filter.ProjectId && sd.DocumentTypeId == filter.DocumentTypeId && documentFieldIds.Contains(sd.DocumentFieldId))
+                .Select(sd => new { sd.SubmissionId, sd.DocumentFieldId, sd.Data })
+                .AsAsyncEnumerable())
+            {
+                if (valuesBySubmissionId.TryGetValue(sd.SubmissionId, out var values))
+                {
+                    values.Add(new ProfileSummaryValue(fieldNameById[sd.DocumentFieldId], sd.Data));
+                }
+            }
 
             return new SubmissionProfileSummarySourceDto
             {
                 FieldNames = documentFields.Select(d => d.Name).ToList(),
                 Submissions = submissions
-                    .Select(s => new ProfileSummarySubmission(s.Box, s.ProfileRange, s.PageCount,
-                        datasBySubmissionId[s.Id].Select(sd => new ProfileSummaryValue(fieldNameById[sd.DocumentFieldId], sd.Data)).ToList()))
+                    .Select(s => new ProfileSummarySubmission(s.Box, s.ProfileRange, s.PageCount, valuesBySubmissionId[s.Id]))
                     .ToList(),
             };
         }

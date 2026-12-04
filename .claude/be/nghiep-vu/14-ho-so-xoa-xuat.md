@@ -104,14 +104,15 @@ FE gửi lặp `?columns=checkStatus&columns=checkedBy` (hộp tick, mặc đị
 Lỗi nghiệp vụ không trả file: controller trả `ApiResponse` JSON với HTTP 200. FE phải kiểm `Content-Type` của response như
 `proxy-file` ([11-ho-so-import.md](11-ho-so-import.md#xem-file--proxy)).
 
-Lưu ý: Toàn bộ dòng và các ô trường (dictionary mọi ô) vẫn nạp vào RAM, workbook ClosedXML vẫn dựng cả trong RAM; tác vụ nền chỉ bỏ được
+Lưu ý: Toàn bộ dòng và các ô trường của hồ sơ xuất (dictionary) vẫn nạp vào RAM, workbook ClosedXML vẫn dựng cả trong RAM; tác vụ nền chỉ bỏ được
 bản `byte[]` của file (ghi thẳng ra file tạm). Vì vậy trần Excel hạ còn 500.000. Muốn bớt RAM thật phải ghi SAX (`OpenXmlWriter`) + đọc theo lô.
 
-Bẫy plan cache (đo 2026-10-25, chưa sửa): câu đọc `SubmissionData` trong `FindExportTable` có `SubmissionId IN (subquery Submission)`.
-Plan dựng lần đầu cho dự án nhỏ (15 hồ sơ) là nested loops; dùng lại cho 20.000 hồ sơ × 30 trường thì chạy **hơn 10 phút** (quét
-600.000 × 20.000), chỉ dừng ở `CommandTimeout = 600`. Xoá plan thì còn ~10 s. Thử ở SQL với plan dự án nhỏ: câu gốc > 60 s, bỏ điều kiện
-`SubmissionId IN` (lọc theo danh sách `submissions` đã nạp, trong RAM) còn 2,5 s. Đề xuất sửa theo hướng đó, chờ người dùng duyệt vì đổi
-`FindExportTable`; đừng "sửa" bằng `DBCC FREEPROCCACHE`.
+Bẫy plan cache (đo 2026-10-25 trên DB dev chung, đã sửa 2026-12-04): câu đọc `SubmissionData` trong `FindExportTable` từng có
+`SubmissionId IN (subquery Submission)`. Plan dựng cho dự án nhỏ (15 hồ sơ) là nested loops; dùng lại cho 20.000 hồ sơ × 30 trường thì chạy
+**hơn 10 phút**, dừng ở `CommandTimeout = 600`. Nay câu đọc ô chỉ lọc dự án + loại văn bản + danh sách trường, đọc theo luồng
+(`AsAsyncEnumerable`) và chỉ giữ ô của hồ sơ đã nạp ở câu trên; `FindProfileSummarySource` ([35](35-bang-gop-theo-ho-so.md)) cũng vậy.
+Đo trên LocalDB riêng (không tái hiện được treo): cặp 20.000 hồ sơ 2,9–5,3 s, lọc còn 1 hồ sơ 0,7 s; file ra trùng từng ô với trước khi sửa.
+Đừng đưa lại điều kiện `SubmissionId` vào câu SQL đọc ô (lọc theo id chỉ làm trong RAM), và đừng "sửa" bằng `DBCC FREEPROCCACHE`.
 
 Lưu ý: Mọi ô được ghi dạng chuỗi (`SetValue(string)`), kể cả `STT`. Excel sẽ coi số là văn bản và không tính được tổng. Muốn ô số
 thì đổi `ExcelExternal` và kiểu dữ liệu của hàng, đừng xử lý ở FE.
