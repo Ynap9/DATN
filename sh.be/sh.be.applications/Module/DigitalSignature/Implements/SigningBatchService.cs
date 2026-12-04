@@ -366,12 +366,25 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             var oldData = new { signingBatch.Id, signingBatch.Status, signingBatch.TotalFiles, signingBatch.SignedFiles };
             signingBatch.Delete(getCurrentUserId(), now);
 
-            _signingBatchRepository.Update(signingBatch);
-            await _signingBatchRepository.DeleteFilesAsync(id, getCurrentUserId(), now);
-            await _signingSourceService.ClearSigned(id);
-            AddAuditLog(AuditLogConstants.ACTION_SIGNING_BATCH_DELETE, AuditLogConstants.ACTION_TYPE_DELETE, $"Xóa lô ký {signingBatch.SignedFolderName}", oldData, null);
-            await _unitOfWork.SaveChangesAsync();
+            // Xoá file và gỡ dấu đã ký chạy thẳng xuống DB, phải chung transaction để lỗi giữa chừng không để lô nửa vời
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                _signingBatchRepository.Update(signingBatch);
+                await _signingBatchRepository.DeleteFilesAsync(id, getCurrentUserId(), now);
+                await _signingSourceService.ClearSigned(id);
+                AddAuditLog(AuditLogConstants.ACTION_SIGNING_BATCH_DELETE, AuditLogConstants.ACTION_TYPE_DELETE, $"Xóa lô ký {signingBatch.SignedFolderName}", oldData, null);
+                await _unitOfWork.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"{nameof(Delete)}, id={id}");
+                await transaction.RollbackAsync();
+                throw;
+            }
 
+            // Kho không rollback được nên chỉ dọn sau khi DB đã chốt
             await _fileStorageExternal.DeleteByPrefixAsync(SigningBatchDomainService.BuildBatchObjectKeyPrefix(id));
         }
 
