@@ -170,6 +170,7 @@ Lưu ý: `diagnostics` gọi mạng thật tới OCSP và TSA của Ban Cơ yế
   Thời gian một file 70 MB khoảng 0,2 giây (không tính token). Cấp phát bộ nhớ trước sửa: 11 lần cỡ file; sau sửa so khớp byte: 6 lần; đỉnh working set đo được tới ~6 lần cỡ file do GC chưa kịp thu, vì vậy
   trần RAM dựa vào `ByteBudget` chứ không dựa vào số file.
 - Lưu ý: Đồng hồ responder OCSP `ocsp.ca.gov.vn` chạy **nhanh hơn giờ thật 87–153 giây**, nhiều node lệch khác nhau (6 lần gọi liền, 02/12). Khi kiểm `thisUpdate` / `nextUpdate` phải có dung sai, đừng so chặt với giờ máy chủ.
+- Lưu ý: đo lại 04/12 (máy đo lệch giờ thật 0,6 giây): sau một IP `ocsp.ca.gov.vn` có các node nhanh khoảng 86, 154 và **395 giây**; 3 / 12 lần gọi trúng node 395 giây, vượt `ClockSkewMinutes = 5` nên mở phiên ký từng bị `637` chập chờn. Cách xử lý: `Revocation:FutureToleranceMinutes = 15` chỉ nới cho `thisUpdate` đi trước giờ thật (OCSP và CRL), hạn `nextUpdate` vẫn xét theo `ClockSkewMinutes = 5`. `ksts` / `kssm` không gặp vì dựng chuỗi với `X509RevocationMode.NoCheck`, không hỏi OCSP.
 - Lưu ý: Chưa có WYSIWYS: plugin ký mọi yêu cầu nhận được (plan đợt C lọc SET OF và mã phiên). OCSP của Ban Cơ yếu cần mạng: không ra được `ocsp.ca.gov.vn` thì không mở được phiên, kể cả máy dev.
 - Lưu ý: Hai lượt thêm file **đồng thời** vào cùng lô có thể lấy trùng `Order`; FE phải gửi tuần tự từng đợt.
 - Huỷ lô chưa dọn bản nguồn còn lại; lô `NEW` bỏ dở không bị dọn; chưa có API xoá lô, danh sách lô.
