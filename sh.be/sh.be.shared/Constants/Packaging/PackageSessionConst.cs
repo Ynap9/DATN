@@ -30,6 +30,7 @@ namespace sh.be.shared.Constants.Packaging
         public const string VERIFY_JOB_TYPE = "PackageVerify";
         public const string CLEANUP_RECURRING_JOB_ID = "package-session-cleanup";
         public const string VERIFY_FAILED_MESSAGE = "Lỗi hệ thống khi kiểm phiên đóng gói";
+        public const string ALREADY_UPLOADED_REASON = "Đã tải ở đợt trước";
 
         public const string PDFA_PART_PATTERN = @"pdfaid:part\s*=\s*[""'](\d)[""']|<pdfaid:part>\s*(\d)\s*</pdfaid:part>";
         public const string PDFA_CONFORMANCE_PATTERN = @"pdfaid:conformance\s*=\s*[""']([A-Za-z])[""']|<pdfaid:conformance>\s*([A-Za-z])\s*</pdfaid:conformance>";

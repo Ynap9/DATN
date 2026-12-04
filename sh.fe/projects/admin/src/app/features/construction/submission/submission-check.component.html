@@ -105,7 +105,7 @@
                                         <!-- Trường danh mục: gợi ý nhưng vẫn gõ được giá trị khác, không ép chọn -->
                                         <p-autocomplete [fluid]="true" appendTo="body" [dropdown]="true" [forceSelection]="false"
                                             [inputId]="fieldElementId(field.documentFieldId)" [formControlName]="field.documentFieldId"
-                                            [suggestions]="suggestions[field.documentFieldId]" (completeMethod)="suggest(field, $event)"
+                                            [suggestions]="suggestions[field.documentFieldId]" (completeMethod)="suggest(field, $event)" (onInputKeydown)="onEnumKeydown($event)"
                                             [inputStyle]="{ 'font-size.px': layout.fontSize }"
                                             [inputStyleClass]="'h-9 w-full px-2.5! ' + (note?.tone === 'red' ? 'border-red-600!' : note?.tone === 'amber' ? 'border-amber-600!' : '')" />
                                     } @else {

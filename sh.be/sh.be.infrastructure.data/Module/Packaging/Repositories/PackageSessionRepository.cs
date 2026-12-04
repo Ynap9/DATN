@@ -51,6 +51,15 @@ namespace sh.be.infrastructure.data.Module.Packaging.Repositories
                 .ToListAsync();
         }
 
+        // Đường dẫn tương đối các file phiên đã nhận (để bỏ qua file tải lại)
+        public Task<List<string>> GetDocumentPathsAsync(int sessionId)
+        {
+            return _shDbContext.PackageDocuments
+                .Where(pd => pd.SessionId == sessionId)
+                .Select(pd => pd.RelativePath)
+                .ToListAsync();
+        }
+
         public void AddDocuments(List<PackageDocument> documents)
         {
             _shDbContext.PackageDocuments.AddRange(documents);

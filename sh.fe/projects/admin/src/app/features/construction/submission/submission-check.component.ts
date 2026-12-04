@@ -220,6 +220,14 @@ export class SubmissionCheckComponent extends BaseComponent {
         }
     }
 
+    // Ô danh mục đang mở gợi ý tự chặn lan ↑ / ↓ (PrimeNG stopPropagation) nên Ctrl + ↑ / ↓ không tới document: bắt ngay ở ô,
+    // rồi dừng lan để document không chạy lần hai khi gợi ý đóng. Enter không bị chặn nên vẫn để document xử lý
+    onEnumKeydown(event: KeyboardEvent) {
+        if (!event.ctrlKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+        event.stopPropagation();
+        this.onKeydown(event);
+    }
+
     onBeforeUnload(event: BeforeUnloadEvent) {
         if (this.hasChanges()) {
             event.preventDefault();

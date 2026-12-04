@@ -22,12 +22,10 @@ hoặc ghi vào một Google Sheet (Task 56, job chạy nền). Nhập Google đ
 ## Quyết định
 
 - Picker dùng chung với `viewerRoles = ['Admin', 'Leader']`, **không khoá picker** khi đang import (người dùng chốt, lệch 48.4; nhắc lại 24/11: import chạy nền nên không cần khoá).
-  Đổi cặp giữa chừng → wizard huỷ subscription (lượt tải file, chạy thử, import, hỏi job) và về bước 1; import Google có
-  thể vẫn chạy xong ở BE nhưng màn không hiện kết quả. Tab không khoá khi đang import (Task 96).
+  Đổi cặp giữa chừng → wizard huỷ subscription (lượt tải file, chạy thử, import, hỏi job) và về bước 1; import Google có thể vẫn chạy xong ở BE nhưng màn không hiện kết quả. Tab không khoá khi đang import (Task 96).
 - Bố cục (sửa 24/11 sau khi xem trên trình duyệt): giữ thanh bước dọc và tiêu đề khung "Tên bước · Bước x / 4"; nội dung bước
   lấp hết bề ngang cột phải (bỏ giới hạn 720 px), khung **không** đặt chiều cao tối thiểu (cao theo nội dung / thanh bước).
-  "Không đọc được tên cột" ở bước 3 là hộp cảnh báo vàng. Tab Xuất: các nhóm cột thêm chia đều một hàng
-  (`repeat(auto-fit, minmax(180px, 1fr))`), nút "Chọn hết" cạnh tiêu đề "Cột thêm".
+  "Không đọc được tên cột" ở bước 3 là hộp cảnh báo vàng. Tab Xuất: các nhóm cột thêm chia đều một hàng (`repeat(auto-fit, minmax(180px, 1fr))`), nút "Chọn hết" cạnh tiêu đề "Cột thêm".
 - Hai tab ẩn bằng `[class.hidden]` chứ không `@if`, để đổi tab không mất tiến độ wizard / danh sách file đã xuất.
 - Dự án `ACCEPTING` / `DONE` / `EXPIRED` → khung xám thay wizard; tab Xuất vẫn dùng được.
 - Upload: FE chặn đuôi khác `.xlsx` và > 20 MB trước khi gửi; `observe: 'events'` để hiện %.
@@ -46,12 +44,10 @@ hoặc ghi vào một Google Sheet (Task 56, job chạy nền). Nhập Google đ
 
 Bẫy: ghi đè gửi `columnImport` = tên header của cột đã ghép cho trường; từ Task 67 BE đọc đúng cột đã ghép của trường (không dò lại theo tên) nên sheet có nhiều cột trùng tên vẫn không ghi đè nhầm, và FE không còn dòng vàng cảnh báo trùng tên. `columnImport` không khớp cột đã ghép → BE `307`. Đừng thêm lại cảnh báo hay gửi vị trí cột.
 Bẫy: `toHeaderKey` (hoa thường + gộp khoảng trắng) phải khớp `IsFieldImportMatch` của BE, nếu không FE báo "đủ" còn BE trả `309` / `307`.
-- Tab Xuất: lọc trạng thái dùng `sh-select` để trống = "Tất cả" (có nút xoá); ô QA và nhóm cột QA ẩn khi dự án không QA
-  (cột QA đã tick không gửi). "Sẽ xuất" = `count.total` — BE `count` đã lọc theo `statusCheck` / `statusQa` / `keyword`.
+- Tab Xuất: lọc trạng thái dùng `sh-select` để trống = "Tất cả" (có nút xoá); ô QA và nhóm cột QA ẩn khi dự án không QA (cột QA đã tick không gửi). "Sẽ xuất" = `count.total` — BE `count` đã lọc theo `statusCheck` / `statusQa` / `keyword`.
 - Danh sách "File đã xuất" chỉ trong phiên trang (BE không có API liệt kê job; xem mọi tác vụ ở màn Tiến độ xử lý). "Tải về" quá 15 phút → gọi lại job lấy link mới;
   `352` (file đã dọn) → "File đã hết hạn" + "Xuất lại". Tạo job gửi `requestId`, trạng thái dòng đổi theo `BackgroundTaskUpdated` (nối lại thì hỏi lại dòng chưa xong, hub không connected thì 30 s một lần).
-- Lỗi chung (48.18): `211` / `337` toast câu BE thay vì khung đỏ, `337` thêm `reload()` picker; HTTP 400 toast
-  "Dữ liệu gửi lên không hợp lệ" ở `httpErrorInterceptor` (áp cho cả app).
+- Lỗi chung (48.18): `211` / `337` toast câu BE thay vì khung đỏ, `337` thêm `reload()` picker; HTTP 400 toast "Dữ liệu gửi lên không hợp lệ" ở `httpErrorInterceptor` (áp cho cả app).
 
 - Xuất Google Sheet (Task 56, tab đổi tên "Xuất dữ liệu"): người dùng chốt **không điền sẵn** link Sheet của dự án (lệch 56.3 / 56.6) vì đó là nguồn import mà job xoá từ dòng bắt đầu trở xuống; BE cũng chặn Sheet chính của dự án (202), nên người dùng dán link Sheet khác.
   Link, tên sheet, dòng bắt đầu **giữ khi đổi đích** Excel ↔ Sheet; **đổi cặp dự án / loại** (khoá `projectId-documentTypeId`, tải lại cùng cặp thì không đổi) → link rỗng, xoá danh sách sheet, dòng bắt đầu về 1.
@@ -63,15 +59,14 @@ Bẫy: `[class]` binding đi kèm `class` tĩnh trên cùng thẻ thì Angular g
 
 Bẫy: khung lỗi dùng `whitespace-pre-line` phải đặt `{{ }}` sát thẻ mở / đóng, xuống dòng trong template sẽ thành dòng trống.
 
-Bẫy: "Tải về" sau 15 phút mở link **sau** khi API trả, trình duyệt có thể chặn popup — bấm lại là mở (chưa kiểm).
+Bẫy: "Tải về" sau 15 phút mở link **sau** khi API trả, trình duyệt có thể chặn popup — bấm lại là mở (chưa tái hiện: Chrome không giao diện không chặn popup).
+Lưu ý: link đã tải một lần vẫn tải được sau hạn vì Cloudflare trước MinIO lưu đệm (bẫy hạ tầng ở BE [14](../../be/nghiep-vu/14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền)).
 
-## Đã kiểm thực tế (Task 72, Task 99)
+## Đã kiểm thực tế (Task 72, Task 98, Task 99)
 
 Ngày 2026-11-28, Chrome thật + API thật, dự án tạm ZZTEST72B (không QA) và ZZTEST72G (chỉ để lấy Sheet), Sheet Google thật tạo qua hệ thống.
 - Task 77 qua giao diện (Task 99, 2026-12-04, Chrome thật + DB dev, `ZZTEST99` đã dọn, file Sheet đã xoá khỏi Drive) **16/16**: Thêm mới có dòng trùng tên file khác Hộp / Hồ sơ → banner vàng, nút Import vẫn bấm được; Bổ sung / Ghi đè 2 dòng không khớp → banner vàng "kiểm lại Cột Hồ sơ / Cột Hộp"; Bổ sung / Ghi đè đổi ô văn bản đã QA → "1 văn bản đã QA sẽ về Chờ QA", import thật đúng 1 văn bản về Chờ QA và vào đợt QA của QA phụ trách; Nhập liệu thay chữ bằng U+200B + NBSP → lưu rỗng, mở lại ô trống.
-
-- "Tải file mẫu" đạt: bấm link ở bước 1 tab Nhập, tải `ZZTEST72 Metadata_template.xlsx` (6.458 byte), mở được, một sheet tên metadata,
-  5 tiêu đề đúng 5 trường. File mẫu chỉ có cột trường, không có "Tên file", "Hồ sơ", "Hộp", "Link" (đúng thiết kế ở BE 05, các cột này
+- "Tải file mẫu" đạt: bấm link ở bước 1 tab Nhập, tải `ZZTEST72 Metadata_template.xlsx` (6.458 byte), mở được, một sheet tên metadata, 5 tiêu đề đúng 5 trường. File mẫu chỉ có cột trường, không có "Tên file", "Hồ sơ", "Hộp", "Link" (đúng thiết kế ở BE 05, các cột này
   chọn ở bước 3).
 - Đổi cặp ở bước 3 đạt: dán Sheet, lấy sheet, ghép 5 / 5 trường, sang bước 3, đổi dự án ở ô chọn cặp rồi quay lại thì về bước 1, ô link
   trống, danh sách bước sạch.
@@ -79,18 +74,23 @@ Ngày 2026-11-28, Chrome thật + API thật, dự án tạm ZZTEST72B (không Q
   dự án tạm ZZTEST72 (có QA, có Sheet) / ZZTEST72B / ZZTEST72C, user tạm, 2 file Sheet đã xoá khỏi Drive, DB đã drop. Upload tiêm file vào ô upload bằng JS (không mở được hộp chọn file thật).
   Thêm mới: chạy thử 5 văn bản / 25 ô / 8 đang có / 6 dòng / 5 có số trang, import ghi đúng, số văn bản 8 → 13. Bổ sung: chạy thử 14 ô, import ghi 14. Ghi đè (Trích yếu): chạy thử 3 ô, 0 bị bỏ qua,
   import ghi 3 (DB đúng). Xuất Excel: "Sẽ xuất 13", file 14 dòng gồm tiêu đề, 20 cột, mở được, "Tải về" mở tab tải. File sai (thiếu cột Tên file): khung đỏ "Không tìm thấy cột: Tên file" ở bước 3, không tới bước job.
-  Chưa kiểm: dòng job "Lỗi" thật (FE luôn chạy thử trước nên lỗi này bị chặn ở bước 3), upload qua hộp chọn file thật, MinIO thật.
+  Chưa kiểm: dòng job "Lỗi" thật (FE luôn chạy thử trước nên lỗi này bị chặn ở bước 3). Hộp chọn file thật + MinIO thật: Task 98 bên dưới.
+- Task 98 (2026-12-04, LocalDB `ZZTEST98` + MinIO thật, Chrome thật, hộp chọn file thật qua CDP; Google trên DB dev chung): A1 3 kiểu chạy thử = DB
+  (Bổ sung không ghi ô có sẵn); A2 rời màn quay lại thấy "Tác vụ #id", xong về bước 1 + thông báo; Leader thứ hai tự theo tác vụ đang chạy (nút "Đang chạy…"
+  khoá), `212` chỉ qua API; A3 Leader bị gỡ khi tác vụ chờ → khung đỏ `337`, Tiến độ xử lý "Lỗi" + Chi tiết; A4 banner ngoài danh mục 3 kiểu trùng API
+  (Excel 11/11, Google 6/6); A5 xuất Excel → Sẵn sàng (sau khi sửa `210` lượt hỏi đầu, BE 14), quá 15 phút (lệch `Date.now`) "Tải về" lấy link mới, xoá
+  object → "File đã hết hạn" + "Xuất lại"; A6 kèm gom hồ sơ 2 sheet đúng; A7 Sheet kèm gom hồ sơ: hộp xác nhận đủ câu tab "Gom hồ sơ", ghi đúng 2 tab.
 - Lưu ý: muốn có Sheet Google có tiêu đề cột để test mà không có quyền ghi Sheet: tạo dự án tạm có Google Sheet, xoá mềm dự án (Sheet hết là
   Sheet của dự án nên đọc / ghi được), rồi dùng "Xuất ra Google Sheet" đổ dữ liệu vào. File Sheet nằm lại trên Drive, phải xoá tay.
 
 ## Chưa làm / chưa kiểm
 
 - Task 63 đã kiểm trình duyệt 2026-11-27 (API thật + Sheet thật, dự án tạm ZZTEST63 đã dọn): link dự án điền sẵn + tự lấy sheet; dự án không Sheet vẫn chọn được Google, link sai → chữ đỏ không toast; dán Sheet tự do lấy được sheet; ghép (lệch tên → "Chưa chọn cột", "Ghi chú (cột thứ 9 / 10)", bấm Tiếp tục thiếu cột → dòng đỏ, một cột hai trường → hai dòng đỏ + khoá, tên cột lặp ghép thiếu → dòng đỏ); ghép đã lưu điền sẵn khi vào lại; cột bắt đầu = 3 bỏ cột A, B và xoá ô cột cố định; ghi đè chỉ chọn trường đã ghép; chạy thử Thêm mới 4 văn bản / 20 ô (dòng tên "null" bỏ — luật trước Task 67, nay tên file "null" là tên thật) + import thật 4 hồ sơ, 100 trang, ghép lưu DB.
-  Chưa kiểm ở lượt này (phần còn lại xem kiểm bù Task 69.4 bên dưới): Excel (upload / job, MinIO đầy).
+  Excel (upload / job) kiểm ở Task 98 (Đã kiểm thực tế).
   Kiểm thêm 2026-11-27 sau Task 67 (API thật + Sheet thật, dự án tạm ZZTEST63 đã dọn): Thêm mới với ô rỗng / dấu cách / NBSP / U+200B, `abc`, `null`, `undefined`, ` NULL ` → chạy thử 4 ô = import ghi 4, DB lưu `null` / `undefined` / `NULL` nguyên văn, dòng xám mới hiện đúng; Ghi đè: không còn dòng vàng cảnh báo trùng tên, chạy thử 2 ô = ghi 2 (ô `null` ghi đè được, ô chỉ U+200B và ô bằng giá trị cũ không tính); Import tiếp giữ link + sheet.
-- Kiểm bù Task 63 ngày 2026-11-27 (Task 69.4, API thật + Sheet thật, dự án tạm ZZTEST69 đã dọn, 2 file Sheet đã xoá khỏi Drive): Bổ sung chạy thử 5 ô = import ghi 5 ô (1 điền chỗ trống + 4 thêm), ô đã có dữ liệu không bị ghi đè; đổi cặp ở bước 2 → về bước 1, link = Sheet của dự án mới; "Import tiếp" giữ link + sheet, ghép đọc lại ("Đã ghép 2 / 2"); đổi sang sheet khác thì ghép cũ bỏ ("Đã ghép 0 / 2"); ghi đè sheet có 2 cột trùng tên: lựa chọn "Cot F (cột thứ 5)" / "(cột thứ 6)", ghép thiếu → dòng đỏ "Cột Cot F xuất hiện 2 lần…", ghi đè trường F2 chạy thử 2 ô và ghi đúng giá trị cột thứ 6, không đụng F1 (sau Task 67); tài khoản Leader thật chỉ thấy cặp mình là Leader, import Bổ sung chạy thử 2 ô + ghi 2 ô; "Tải file mẫu" ẩn với tài khoản thiếu `DocumentType.View`, có quyền thì hiện (API trả xlsx 200, chưa bấm tải trên trình duyệt). Chưa kiểm: đổi cặp ở bước 3, Excel (upload / job, MinIO đầy).
+- Kiểm bù Task 63 ngày 2026-11-27 (Task 69.4, API thật + Sheet thật, dự án tạm ZZTEST69 đã dọn, 2 file Sheet đã xoá khỏi Drive): Bổ sung chạy thử 5 ô = import ghi 5 ô (1 điền chỗ trống + 4 thêm), ô đã có dữ liệu không bị ghi đè; đổi cặp ở bước 2 → về bước 1, link = Sheet của dự án mới; "Import tiếp" giữ link + sheet, ghép đọc lại ("Đã ghép 2 / 2"); đổi sang sheet khác thì ghép cũ bỏ ("Đã ghép 0 / 2"); ghi đè sheet có 2 cột trùng tên: lựa chọn "Cot F (cột thứ 5)" / "(cột thứ 6)", ghép thiếu → dòng đỏ "Cột Cot F xuất hiện 2 lần…", ghi đè trường F2 chạy thử 2 ô và ghi đúng giá trị cột thứ 6, không đụng F1 (sau Task 67); tài khoản Leader thật chỉ thấy cặp mình là Leader, import Bổ sung chạy thử 2 ô + ghi 2 ô; "Tải file mẫu" ẩn với tài khoản thiếu `DocumentType.View`, có quyền thì hiện (API trả xlsx 200, chưa bấm tải trên trình duyệt). Đổi cặp ở bước 3 kiểm ở Task 72, Excel ở Task 98.
   Lưu ý: cách ghép lưu theo cặp (dự án, loại văn bản), không theo sheet: lưu ghép trên sheet này rồi chuyển sang sheet có tên cột khác thì phải chọn lại cột ("Đã ghép 0 / 2"). Đúng thiết kế "lần sau tự điền", không phải lỗi.
-- Upload / job xuất / popup tải về: đã kiểm với MinIO giả 2026-11-28 (xem Đã kiểm thực tế, Task 72.3); chưa kiểm với MinIO thật.
+- Upload / job xuất / tải về: kiểm với MinIO giả 2026-11-28 (Task 72.3) và MinIO thật 2026-12-04 (Task 98); bẫy chặn popup vẫn chưa tái hiện.
   Task 54 (2026-11-24) đã kiểm trên trình duyệt: khoá / mở tab và nguồn Google khoá khi dự án không Sheet, nhưng
   upload / chạy thử / job là response giả lập (MinIO đầy, `209`).
 - Xuất Google Sheet đã kiểm trên trình duyệt 2026-11-25 (API thật + Gmail thật, dự án tạm ZZTEST56F đã dọn): chọn đích; link Sheet chính của dự án → lỗi đỏ dưới ô; sửa link xoá lỗi; lấy tên sheet tự chọn tab đầu; "Ghi vào" theo dòng bắt đầu; Huỷ hộp xác nhận không tạo job; Xuất → "Đang ghi…" → "Đã ghi" + link mở Sheet, nút khoá rồi mở lại; Sheet thật đúng (dòng phía trên giữ, dòng cũ phía dưới xoá); đổi đích qua lại giữ giá trị; đổi cặp làm lại khối đích; nút khoá khi link rỗng.

@@ -24,7 +24,8 @@ Nghiệp vụ và API BE: [../../be/nghiep-vu/32-dong-goi-phien-kiem.md](../../b
   loại đã tick bỏ qua, phiên DIP luôn nhận `.pdf`; PDF / ảnh > 100 MB, ghi âm / ghi hình > 1 GB là quá cỡ, không gửi.
 - Tải lên: lô ≤ 200 file và ≤ 1,5 GB (BE nhận 2 GB, chừa phần đầu multipart), Excel xếp đầu, gửi tuần tự; tiến độ theo byte quy về cỡ
   file (`event.total` gồm cả phần đầu multipart). Lỗi mạng dừng ở lô k + nút "Thử lại lô này" gửi lại đúng lô k. `addFiles` dùng
-  `SKIP_ERROR_TOAST` vì màn tự hiện banner. Mọi lô xong mà start lỗi thì bấm lại chỉ gọi start, không gửi lại file.
+  `SKIP_ERROR_TOAST` vì màn tự hiện banner. Mọi lô xong mà start lỗi thì bấm lại chỉ gọi start, không gửi lại file. F5 khi đang tải (có hỏi
+  "Rời trang?", cả sau lô lỗi) rồi chọn lại thư mục thì FE gửi lại từ lô đầu; BE bỏ file đã nhận (`skipped` "Đã tải ở đợt trước", BE [32](../../be/nghiep-vu/32-dong-goi-phien-kiem.md)).
 - Start lỗi `704` → toast "Chưa có Excel hoặc file tài liệu hợp lệ"; `211` (task ghi nhầm `210`) → "Máy chủ chạy nền chưa sẵn sàng".
 - Nhớ phiên: `localStorage['packaging.session']` (bọc try/catch). Mở lại: `706` thì quên id; `pending` banner + nút Huỷ; `running` hỏi
   tiếp; đã xong tải kết quả rồi gọi thêm `build-progress` (`progress` không có `buildStatus`), đang dựng thì hỏi tiếp.
@@ -56,6 +57,9 @@ H49.64.33.2001.160 + 3 PDF + 1 PDF lạc → job kiểm thật ra Có lỗi đú
 số trang; dựng ZIP thật, tải qua link ký sẵn, giải nén có `METS.xml` + `representations/rep1/data`; Đóng gói lại → link mới, ZIP cũ bị xoá;
 F5 sau dựng; phiên DIP thiếu `YC2025001.pdf` → gói lỗi đúng lý do, khoá Đóng gói.
 
-Lưu ý: chưa chạy với MinIO thật của nhóm (link ký sẵn, giới hạn dung lượng thật).
+MinIO thật (Task 98, 2026-12-05, LocalDB `ZZTEST98`, Chrome thật qua CDP, BE build hạ link gói 3 phút): thư mục SIP 252 file = lô 200 + 52; lô 2
+mất mạng → thử lại đủ 252; mất phản hồi sau khi BE lưu → thử lại vẫn 252; lô lỗi + F5 + chọn lại → chỉ thêm 52 (trước khi BE bỏ trùng: 304 / 452
+dòng, cả gói lỗi); dựng ZIP SIP 250 văn bản + DIP, tải, checksum khớp; link quá hạn chưa mở → `403`, mở lại tab có link mới; Đóng gói lại, Huỷ, job dọn
+xoá sạch MinIO. Lưu ý: link đã tải một lần vẫn tải được sau hạn vì Cloudflare lưu đệm (BE [14](../../be/nghiep-vu/14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền)).
 
 > **Tiếp:** [18-man-ky-so.md](18-man-ky-so.md) — màn Ký số: mẫu chữ ký, cài plugin, lô ký.
