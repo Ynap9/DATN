@@ -13,7 +13,7 @@ namespace sh.be.tests.DigitalSignature
 
         private readonly List<string> _files = [];
 
-        public TestPki(string policy = AllowedPolicy, X509KeyUsageFlags leafKeyUsage = X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.NonRepudiation, bool leafEcdsa = false)
+        public TestPki(string policy = AllowedPolicy, X509KeyUsageFlags leafKeyUsage = X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.NonRepudiation, bool leafEcdsa = false, int leafKeyBits = RevocationConst.MIN_RSA_KEY_BITS)
         {
             var notBefore = DateTimeOffset.UtcNow.AddDays(-1);
             var notAfter = DateTimeOffset.UtcNow.AddDays(30);
@@ -33,7 +33,7 @@ namespace sh.be.tests.DigitalSignature
 
             var leafRequest = leafEcdsa
                 ? new CertificateRequest("CN=Test Signer", ECDsa.Create(ECCurve.NamedCurves.nistP256), HashAlgorithmName.SHA256)
-                : new CertificateRequest("CN=Test Signer", LeafKey = RSA.Create(2048), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+                : new CertificateRequest("CN=Test Signer", LeafKey = RSA.Create(leafKeyBits), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
             leafRequest.CertificateExtensions.Add(new X509KeyUsageExtension(leafKeyUsage, true));
             leafRequest.CertificateExtensions.Add(new X509AuthorityInformationAccessExtension([OcspUrl], null));
             var policyWriter = new AsnWriter(AsnEncodingRules.DER);
