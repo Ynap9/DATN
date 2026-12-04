@@ -47,7 +47,7 @@ nên `count.total` luôn bằng `paging.totalItems`, và vị trí, hồ sơ li�
   nhập đang giữ, `null` khi không ai giữ). Dòng danh sách thêm `isInPool` (luật như lọc `inPool`).
 - Mỗi dòng có `holderUserName`: `UserName` người đang giữ Data của văn bản (`SubmissionUser` vai trò `Data`), `null` khi chưa giao hoặc người đó đã bị xoá
   (Task 58, FE dùng ở dialog xoá văn bản). Chỉ danh sách này có; `GET {id}`, `next`, `previous` không trả.
-- Dòng danh sách có `signedDate` và `signingBatchId` (bản ký do lô ký theo dự án ghi, [10](10-lo-ky.md#ký-theo-dự-án); chưa ký thì `null`). `GET {id}/signed-url` (quyền `Submission.View`, cùng luật xem như chi tiết) trả link bản ký sống 15 phút, văn bản chưa ký → `353`.
+- Dòng danh sách có `signedDate` và `signingBatchId` (bản ký do lô ký theo dự án ghi, [10](10-lo-ky.md#ký-theo-dự-án); chưa ký thì `null`). `GET {id}/signed-url` (quyền `Submission.View`, cùng luật xem như chi tiết) trả link bản ký sống 15 phút, mở xem trong trình duyệt (`inline`), văn bản chưa ký → `353`.
 - Mỗi dòng có `submissionDatas` theo thứ tự cột: `id`, `documentFieldId`, `data`, `indexRow`, `indexGoogleSheet` và `documentField`
   đầy đủ (khuôn `GetListDocumentFieldDto`, lấy **một lần** cho cả trang rồi gắn vào từng ô). Trường chưa có dữ liệu thì không có phần tử.
 

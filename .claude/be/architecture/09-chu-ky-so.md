@@ -101,6 +101,26 @@ cho `AppearanceFontResolver`. Build với ngữ cảnh là `sh.be/`: `docker bui
 PDFsharp đổi lỗi của font resolver thành `InvalidOperationException`, nên `PdfAppearanceBuilder.CreateFont` đổi lại thành `635` nêu tên font; image cũng không cài gói font hệ điều hành.
 Hệ quả: mẫu chọn Arial / Verdana / Georgia / Courier New chỉ ký được trong container khi chép thêm file font đó vào `Fonts/`.
 
+### Chạy API trong container
+
+```bash
+# Trước khi build phải có sẵn hai thứ không nằm trong git: sh.be.api/Fonts/times*.ttf và sh.be.api/Plugins/Ký số plugin.exe
+docker build -f sh.be.api/Dockerfile -t sh.be.api .        # đứng ở sh.be/
+docker run -d -p 5280:8080 --env-file <file ngoài repo> sh.be.api
+```
+
+File biến môi trường: `ConnectionStrings__SO_HOA_DB`, `AuthServer__SecretKey`, `Email__Smtp__Password`, `S3__S3_ACCESS_KEY`,
+`S3__S3_SECRET_KEY`, `ASPNETCORE_ENVIRONMENT=Production`. SQL Server ở máy chủ Docker thì Data Source dùng `host.docker.internal,<cổng>`.
+
+Đã kiểm 04/12 với DB dev và MinIO thật: `/health` đạt sau vài giây, đăng nhập và các màn đọc DB chạy, chẩn đoán dịch vụ ký đạt cả 5 mục,
+tải file lên rồi đọc lại khớp byte, mẫu Excel / xuất Excel / biên bản nghiệm thu tạo được (Times New Roman), tải bộ cài plugin khớp byte,
+ký 1 file mẫu TT05 bằng token thật đạt PAdES B-LT, kiểm lại đủ 5 điều kiện, giờ trên chữ ký đúng `+07:00`.
+
+Lưu ý: image chép cả `appsettings.json` (còn giá trị bí mật tới khi xong [10](10-bi-mat-cau-hinh.md)), đừng đẩy image lên kho công khai.
+Lưu ý: khoá DataProtection nằm trong container; triển khai thật phải đặt `DataProtection__KeysPath` vào volume.
+Lưu ý: Linux không đọc được phiên bản trong file `.exe`, nên bộ cài tải từ container mang tên không kèm số phiên bản.
+Lưu ý: chạy thêm một API trên cùng DB thì Hangfire hai bên cùng nhận job, và lúc khởi động `ISigningRunner.RecoverAsync` xử lý lô đang ký; đừng bật container khi đang có người ký trên DB đó.
+
 Lưu ý: RAM của chặng chuẩn bị tính theo cỡ file. `PdfPreparer.PatchByteRange` và `PdfSignatureReader` so khớp **byte** (`Span.LastIndexOf`, regex theo đoạn
 `ArrayPool`), băm hai đoạn ByteRange bằng `IncrementalHash`; đừng quay lại `Encoding.Latin1.GetString(cả file)` — mỗi lần là 2 byte / ký tự và từng đẩy
 tổng cấp phát lên 11 lần cỡ file (sau sửa còn 6). `ByteBudget` của runner cấp RAM cho từng file đang bay (xem [10](../nghiep-vu/10-lo-ky.md)).
