@@ -93,7 +93,7 @@ Chạy mỗi lần khởi động (từ `Program.cs`), idempotent: chỉ thêm c
 | `SeedUser` | Tạo role `SuperAdmin`, tài khoản `admin`, gán role |
 | `SeedRolePermission` | Gán đủ mọi quyền cho `SuperAdmin`, `Admin` |
 | `SeedPackaging` | Thêm mã, schema, trường đóng gói còn thiếu từ `PackagingSeedData`; **không sửa** bản ghi đã có ([../nghiep-vu/16-dong-goi-cau-hinh.md](../nghiep-vu/16-dong-goi-cau-hinh.md)) |
-| `SeedSigningTemplate` | Thêm mẫu chữ ký "Ký số TT05" kèm khối chữ ký cố định khi chưa có ([../nghiep-vu/09-mau-chu-ky.md](../nghiep-vu/09-mau-chu-ky.md)) |
+| `SeedSigningTemplate` | Thêm mẫu chữ ký "Ký số TT05" khi chưa có; đặt lại khối chữ ký của mẫu TT05 đã lưu lệch vị trí chuẩn ([../nghiep-vu/09-mau-chu-ky.md](../nghiep-vu/09-mau-chu-ky.md)) |
 
 Thêm quyền mới = thêm hằng trong `PermissionConstants` + một dòng `Permission.Create(...)` trong `SeedPermission`. Seeder là class tĩnh nên dùng `DateTimeUtils.GetVietnamTime()` thay vì `TimeProvider`.
 
