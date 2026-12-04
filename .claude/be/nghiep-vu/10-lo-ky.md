@@ -162,6 +162,8 @@ Lưu ý: `diagnostics` gọi mạng thật tới OCSP và TSA của Ban Cơ yế
 
 - Lưu ý: PDF có thể để `/AcroForm`, `/Fields` hoặc `/Annots` ở object riêng (`N 0 R`); `PdfPreparer` ghi lại đúng object đó trong bản nối thêm. Chỉ chèn thẳng vào catalog thì lỗi `625`.
 - Lưu ý: file lô dự án thiếu đuôi `.pdf` được bù đuôi **trước** khi so trùng tên (`SigningBatchDomainService.BuildProjectFiles`); thiếu đuôi thì ZIP và gói TT05 không nhận ra file.
+- Lưu ý: Microsoft Edge 158 báo bản `B-LT` là **invalid** ("Document has modifications that are not allowed", danh tính người ký vẫn Valid) vì bản nối `/DSS` sau chữ ký; bỏ bản nối thì Edge báo hợp lệ. Thử 04/12 trên một file:
+  `/DSS` do pyHanko ghi, và `/DSS` pyHanko nối vào file soHoaSaoMai ký, cũng bị báo như vậy (soHoaSaoMai không nối `/DSS`). pyHanko, Foxit PDF Reader và bộ kiểm của hệ thống coi bản `B-LT` là không bị sửa. Chưa thử Adobe Acrobat.
 - Lưu ý: `PadesLevel` là mức của bản đã lưu: `B-LT` khi nhúng đủ OCSP của người ký và CA trung gian, `B-T` khi lấy OCSP sau ký lỗi. File ký trước khi có các cột bằng chứng (`SourceSha256`, `SignedSha256`, `OcspProducedAt`, `PadesLevel`) để `null`, không chạy bù.
 - Lưu ý: Hàng đợi phiên và runner nằm trong RAM: chỉ chạy **một instance**; restart thì lô phải ký tiếp.
 - Số đo 02/12/2026 (`sh.be/tools/ky-so-corpus`, chứng thư tự ký, TSA Ban Cơ yếu thật): 195 PDF thật (137 file gói SIP mẫu, 10 file gói urn mẫu, 11 file H49 Attachment, 37 file rời; 160 file xref stream, 155 file đã có chữ ký, 1 file trang xoay,
