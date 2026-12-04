@@ -3,6 +3,7 @@ using Amazon.S3.Model;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using sh.be.applications.Base.Interfaces.External.Storage;
+using sh.be.shared.Constants.Storage;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 using sh.be.shared.Settings;
@@ -96,7 +97,7 @@ namespace sh.be.infrastructure.external.Storage.Implements
             }
         }
 
-        public string GetTemporaryUrl(string objectKey, string fileName, TimeSpan lifetime)
+        public string GetTemporaryUrl(string objectKey, string fileName, TimeSpan lifetime, bool isInline = false)
         {
             var request = new GetPreSignedUrlRequest
             {
@@ -106,7 +107,8 @@ namespace sh.be.infrastructure.external.Storage.Implements
                 Expires = DateTime.UtcNow.Add(lifetime),
                 Protocol = _s3Settings.Url.StartsWith("https", StringComparison.OrdinalIgnoreCase) ? Protocol.HTTPS : Protocol.HTTP,
             };
-            request.ResponseHeaderOverrides.ContentDisposition = $"attachment; filename*=UTF-8''{Uri.EscapeDataString(fileName)}";
+            var disposition = isInline ? StorageConst.DISPOSITION_INLINE : StorageConst.DISPOSITION_ATTACHMENT;
+            request.ResponseHeaderOverrides.ContentDisposition = $"{disposition}; filename*=UTF-8''{Uri.EscapeDataString(fileName)}";
             return _client.Value.GetPreSignedURL(request);
         }
 

@@ -13,9 +13,9 @@ Mọi route có gốc `api/digital-signature/signing-batch`; quyền viết tắ
 |---|---|---|
 | Lô đang dở của chính mình (`SIGNING` / `PAUSED` mới nhất, không có → `data = null`) | `GET running` | `.View` |
 | Danh sách lô phân trang, lọc `status`, `fromDate` / `toDate` (theo ngày tạo, trọn ngày cuối), `keyword` (tên thư mục ký), `createdBy` (chỉ Admin dùng); mới nhất trước. **Admin / SuperAdmin thấy mọi lô, người khác chỉ lô mình tạo** | `GET paging` | `.View` |
-| Chi tiết một lô (chủ lô hoặc Admin, chỉ đọc) | `GET {id:int}` | `.View` |
+| Chi tiết một lô (chủ lô hoặc Admin, chỉ đọc; không thấy lô → `604`) | `GET {id:int}` | `.View` |
 | Xoá lô: chỉ chủ lô, lô phải `NEW` / `DONE` / `CANCELLED` / `FAILED` (đang `SIGNING` / `PAUSED` → `647`, hủy trước) | `DELETE {id:int}` | `.Delete` |
-| Nén file đã ký thành ZIP ở nền, trả `jobId` (lô chưa có file ký xong → `645`) / hỏi tiến độ, xong có `downloadUrl` sống 15 phút | `POST {id}/zip` / `GET zip/{jobId}` | `.View` |
+| Nén file đã ký thành ZIP ở nền, trả `jobId` (lô chưa có file ký xong → `645`) / hỏi tiến độ (không có `jobId` → `646`), xong có `downloadUrl` sống 15 phút | `POST {id}/zip` / `GET zip/{jobId}` | `.View` |
 | Danh sách **toàn bộ** file của lô, theo `Order` (chủ lô hoặc Admin) | `GET {id}/files` | `.View` |
 | Tạo lô (`templateId`, `signedFolderName`) / thêm file (multipart `files`) | `POST` / `POST {id}/files` | `.Create` |
 | Dự án ký được của người gọi (đang nghiệm thu / đã xong; Admin mọi dự án, Leader dự án mình quản lý): số văn bản có PDF, đã ký, còn phải ký, chưa đạt điều kiện nghiệm thu | `GET project` | `.Create` |
@@ -169,6 +169,9 @@ Lưu ý: `diagnostics` gọi mạng thật tới OCSP và TSA của Ban Cơ yế
 - Lưu ý: Chưa có WYSIWYS: plugin chỉ ký `signedAttributes` hợp lệ trong phiên có mã và đã được người dùng đồng ý, nhưng không thấy nội dung file. OCSP của Ban Cơ yếu cần mạng: không ra được `ocsp.ca.gov.vn` thì không mở được phiên, kể cả máy dev.
 - Lưu ý: Hai lượt thêm file **đồng thời** vào cùng lô có thể lấy trùng `Order`; FE phải gửi tuần tự từng đợt.
 - Job dọn chỉ xoá lô `NEW` bỏ dở.
+- Kiểm 04/12/2026, ký theo dự án bằng token thật trên DB và kho dùng chung: văn bản chung một link PDF gộp một file, tên trùng được đổi theo hộp / hồ sơ,
+  dấu đã ký ghi đủ mọi văn bản, file nguồn giữ nguyên; đã ký hết → `649`, còn lô dở → `650`, Leader ngoài dự án → `337`, lô người khác → `616`;
+  xoá lô đã ký gỡ dấu và xoá file ký. Bấm qua màn FE trên Chrome và Edge: xem [18](../../fe/architecture/18-man-ky-so.md).
 - Số đo 04/12/2026, USB token thật (chứng thư CA phục vụ các cơ quan Nhà nước G2, RSA 3072), plugin 3.1.0, 2 PDF thử qua đủ luồng API: ký được cả 2 ở mức `B-LT`, giữ nguyên byte gốc; plugin ký 2 yêu cầu trong 0,97 giây.
   `POST verify` kết luận hợp lệ đủ 5 điều kiện, sửa 1 byte thì không hợp lệ; pyHanko (CA ghim, không mạng, chỉ dùng DSS, `retroactive_revinfo`) xác nhận nguyên vẹn, hợp lệ, tin cậy. Lần ký thứ hai (mẫu TT05 đã lưu cấu hình, 1 file): góc trên phải trang đầu hiện 2 dòng `TRƯỜNG ĐẠI HỌC XÂY DỰNG HÀ NỘI` và giờ ISO 8601 `+07:00`, nhúng Times New Roman; xin chữ ký vượt số lượt bị plugin trả `HET_LUOT`; phản hồi OCSP trúng node đi trước hơn 6 phút vẫn nhận và đạt `B-LT`.
 - Số đo 04/12/2026, lô 100 file (PDF thử 1 trang, API chạy trên máy phát triển, cùng token và plugin): 100 / 100 đạt `B-LT`; cả lô 52,1 giây (~0,52 giây một file), plugin ký 100 chữ ký trong 16 đợt hết 40,5 giây (`T_token` ~0,41 giây), nên 8 chữ ký còn xa hạn 120 giây của `634`; tải 100 file lên 16,1 giây. RAM tiến trình API 297 → đỉnh 321 → 288 MB. Mở phiên cho lô thứ hai khi đang có phiên bị chặn `640`. Cả 100 file giữ nguyên byte gốc, `POST verify` hợp lệ, pyHanko (không mạng, chỉ dùng DSS) đạt. **Chưa kiểm** Adobe, veraPDF, rút token giữa lô, lô ≥ 1.000 file, PDF lớn bằng token, phiên đủ lâu để lấy lại OCSP.

@@ -8,6 +8,7 @@ import { SliderModule } from 'primeng/slider';
 import { finalize } from 'rxjs';
 import { DownloadService } from '@/core/http/download.service';
 import { ITemplatePosition, IViewTemplateDetail } from '@/models/template.model';
+import { SharedService } from '@/services/shared.service';
 import { TemplateService } from '@/services/template.service';
 import { BaseComponent } from '@/shared/base/base.component';
 import { PageHeader } from '@/shared/components/page-header/page-header.component';
@@ -21,6 +22,7 @@ import {
     TEMPLATE_POSITION_KIND,
     TEMPLATE_URL,
 } from '@/shared/constants/digital-signature.constants';
+import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { SharedImports } from '@/shared/import.shared';
 import { readErrorResponse } from '@/shared/utils/file-response';
 import { TemplatePageCanvasComponent } from './template-page-canvas/template-page-canvas.component';
@@ -39,6 +41,7 @@ export class TemplateConfigComponent extends BaseComponent {
     private readonly _destroyRef = inject(DestroyRef);
     private readonly _templateId = Number(this._activatedRoute.snapshot.paramMap.get('id'));
 
+    readonly canUpdate = inject(SharedService).isGranted(PermissionConstants.FUNCTION_TEMPLATE_UPDATE);
     readonly kind = TEMPLATE_POSITION_KIND;
     readonly fontOptions = TEMPLATE_FONTS.map((font) => ({ label: font, value: font }));
     readonly imageAccept = TEMPLATE_IMAGE_ACCEPT;

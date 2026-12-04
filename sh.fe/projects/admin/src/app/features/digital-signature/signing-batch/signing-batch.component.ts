@@ -50,6 +50,11 @@ export function organizationOf(subject: string): string | null {
     return units.length > 0 ? units[units.length - 1].value : (values.find((item) => item.key === 'O')?.value ?? null);
 }
 
+// allowsSigning chỉ nói KeyUsage cho ký; hết hạn, thiếu khoá bí mật hay khoá không nằm trên token thì plugin báo ở reason
+export function canUseCertificate(certificate: IPluginCertificate) {
+    return certificate.allowsSigning && !certificate.reason;
+}
+
 type FileFilter = 'all' | 'done' | 'pending' | 'failed';
 type BatchSource = 'file' | 'project';
 
@@ -75,6 +80,7 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     readonly batchStatus = SIGNING_BATCH_STATUS;
     readonly padesHint = PADES_LEVEL_HINT;
     readonly pageSize = FILES_PAGE_SIZE;
+    readonly canUseCertificate = canUseCertificate;
     previewPdf: ArrayBuffer | null = null;
     previewFileName: string | null = null;
     previewError: string | null = null;
@@ -190,7 +196,7 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     }
 
     get canStart() {
-        return this.pluginState.state === PLUGIN_STATE.READY && !!this.selectedCertificate?.allowsSigning && this.isOwnerConfirmed && this.remainingFiles > 0;
+        return this.pluginState.state === PLUGIN_STATE.READY && !!this.selectedCertificate && canUseCertificate(this.selectedCertificate) && this.isOwnerConfirmed && this.remainingFiles > 0;
     }
 
     get progressPercent() {
@@ -514,8 +520,8 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
             const res = await firstValueFrom(this._agent.getCertificates());
             this.certificates = res.status === 1 ? res.data.certificates : [];
             this.certificatesError = res.status === 1 ? null : res.message;
-            if (!this.certificates.some((certificate) => certificate.thumbprint === this.thumbprint)) {
-                this.thumbprint = this.certificates.find((certificate) => certificate.allowsSigning)?.thumbprint ?? null;
+            if (!this.certificates.some((certificate) => certificate.thumbprint === this.thumbprint && canUseCertificate(certificate))) {
+                this.thumbprint = this.certificates.find(canUseCertificate)?.thumbprint ?? null;
             }
         } catch {
             this.certificates = [];
@@ -525,7 +531,7 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     }
 
     selectCertificate(certificate: IPluginCertificate) {
-        if (certificate.allowsSigning) {
+        if (canUseCertificate(certificate)) {
             this.thumbprint = certificate.thumbprint;
         }
     }
@@ -552,13 +558,14 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
 
     cancel() {
         if (!this.batch) return;
-        this.confirmDelete({ header: 'Huỷ lô ký', message: 'Huỷ lô này? File đã ký được giữ, file chưa ký sẽ không ký nữa.' }, () => {
+        this.confirmDelete({ header: 'Huỷ lô ký', message: 'Huỷ lô này? File đã ký được giữ, file chưa ký sẽ không ký nữa.', acceptLabel: 'Huỷ lô' }, () => {
             this.run.stop();
             this._batchService
                 .cancel(this.batch!.id)
                 .pipe(takeUntilDestroyed(this._destroyRef))
                 .subscribe((res) => {
                     if (this.isResponseSucceed(res, true, 'Đã huỷ lô ký')) {
+                        this.run.attach(res.data);
                         this.batch = res.data;
                         this.afterRun();
                     }
@@ -653,6 +660,10 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
         const res = await firstValueFrom(this._batchService.getProgress(this.batch.id));
         if (res.status === 1) {
             this.batch = { ...this.batch, ...res.data };
+            // Phần đầu màn đọc lô của vòng ký: vòng đã dừng mà không cập nhật theo thì còn hiện trạng thái cũ
+            if (!this.run.running && this.run.batch?.id === this.batch.id) {
+                this.run.batch = this.batch;
+            }
         }
         this.loadFiles();
     }

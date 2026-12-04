@@ -1,10 +1,16 @@
 <app-page-header [title]="template?.name || 'Cấu hình mẫu chữ ký'" description="Cấu hình chữ ký dùng lại cho mọi lần ký của mẫu này." [breadcrumbs]="breadcrumbs">
     @if (template) {
-        <span class="mr-1 inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--app-amber)]" [class.invisible]="!isDirty">
-            <i class="pi pi-circle-fill text-[8px]"></i>Có thay đổi chưa lưu
-        </span>
+        @if (canUpdate) {
+            <span class="mr-1 inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--app-amber)]" [class.invisible]="!isDirty">
+                <i class="pi pi-circle-fill text-[8px]"></i>Có thay đổi chưa lưu
+            </span>
+        } @else {
+            <span class="mr-1 inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--app-muted)]"><i class="pi pi-eye"></i>Bạn chỉ có quyền xem mẫu</span>
+        }
         <button pButton type="button" severity="secondary" [outlined]="true" icon="pi pi-arrow-left" label="Quay lại" (click)="back()"></button>
-        <button pButton type="button" icon="pi pi-save" label="Lưu cấu hình" [loading]="submitting" [disabled]="!isDirty" (click)="save()"></button>
+        @if (canUpdate) {
+            <button pButton type="button" icon="pi pi-save" label="Lưu cấu hình" [loading]="submitting" [disabled]="!isDirty" (click)="save()"></button>
+        }
     }
 </app-page-header>
 
@@ -53,19 +59,21 @@
                     }
                 </div>
 
-                <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
-                    <input #stampInput type="file" class="hidden" [accept]="imageAccept" (change)="onImageSelected($event, kind.STAMP)" />
-                    <input #wetInput type="file" class="hidden" [accept]="imageAccept" (change)="onImageSelected($event, kind.WET_SIGNATURE)" />
-                    <button pButton type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-image" label="Ảnh dấu" (click)="stampInput.click()"></button>
-                    @if (stampUrl) {
-                        <button pButton type="button" size="small" severity="danger" [text]="true" icon="pi pi-times" (click)="removeImage(kind.STAMP)"></button>
-                    }
-                    <button pButton type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-pencil" label="Ảnh chữ ký tay" (click)="wetInput.click()"></button>
-                    @if (wetSignatureUrl) {
-                        <button pButton type="button" size="small" severity="danger" [text]="true" icon="pi pi-times" (click)="removeImage(kind.WET_SIGNATURE)"></button>
-                    }
-                </div>
-                <p class="mb-0 mt-2.5 text-[11.5px] text-[var(--app-faint)]">Chỉ nhận PNG hoặc JPEG, tối đa 5 MB.</p>
+                @if (canUpdate) {
+                    <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+                        <input #stampInput type="file" class="hidden" [accept]="imageAccept" (change)="onImageSelected($event, kind.STAMP)" />
+                        <input #wetInput type="file" class="hidden" [accept]="imageAccept" (change)="onImageSelected($event, kind.WET_SIGNATURE)" />
+                        <button pButton type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-image" label="Ảnh dấu" (click)="stampInput.click()"></button>
+                        @if (stampUrl) {
+                            <button pButton type="button" size="small" severity="danger" [text]="true" icon="pi pi-times" (click)="removeImage(kind.STAMP)"></button>
+                        }
+                        <button pButton type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-pencil" label="Ảnh chữ ký tay" (click)="wetInput.click()"></button>
+                        @if (wetSignatureUrl) {
+                            <button pButton type="button" size="small" severity="danger" [text]="true" icon="pi pi-times" (click)="removeImage(kind.WET_SIGNATURE)"></button>
+                        }
+                    </div>
+                    <p class="mb-0 mt-2.5 text-[11.5px] text-[var(--app-faint)]">Chỉ nhận PNG hoặc JPEG, tối đa 5 MB.</p>
+                }
             </article>
 
             <article class="min-w-0 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] px-3.5 py-3 shadow-[var(--app-shadow)]">
