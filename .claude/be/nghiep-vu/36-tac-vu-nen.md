@@ -1,6 +1,6 @@
 # Core — khung tác vụ nền (BackgroundTask)
 
-> Cập nhật 2026-12-02. Khung chung cho việc chạy lâu (import, xuất, đóng gói…): một bảng `core.BackgroundTask` theo dõi trạng thái,
+> Cập nhật 2026-12-04. Khung chung cho việc chạy lâu (import, xuất, đóng gói…): một bảng `core.BackgroundTask` theo dõi trạng thái,
 > một job Hangfire chung chọn handler theo `Kind`, thử lại lỗi tạm thời, báo tiến độ qua SignalR, watchdog và job dọn. Task 90 chỉ dựng khung
 > + Kind kiểm thử `DEV_DELAY`; Task 92 chuyển import hồ sơ sang khung (Kind `SUBMISSION_IMPORT`, [11](11-ho-so-import.md#import-chạy-nền-google-sheet--excel)),
 > Task 93 chuyển xuất (`SUBMISSION_EXPORT_EXCEL`, `SUBMISSION_EXPORT_SHEET`, [14](14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền), [29](29-xuat-google-sheet.md)); đóng gói là việc sau.
@@ -65,6 +65,8 @@ Handler ghi dữ liệu trong transaction riêng (DbContext khác dòng tác v�
 `IBackgroundTaskService.SucceedInTransactionAsync(taskId, result)` ngay trước Commit, **cùng DI scope** với service ghi dữ liệu. Hàm chạy một câu
 UPDATE (`TrySucceedRunningAsync`) đặt Thành công / 100 / `ResultJson` / nhả `ExclusiveKey` `WHERE Id AND Status = Đang chạy`; 0 dòng (watchdog
 đã chốt Lỗi) → `215` "Tác vụ đã bị chốt" để handler Rollback. Job thấy cờ thì `ReloadAsync` dòng thay vì gọi `Succeed`, nên không ghi đè.
+Job nhận `215` (lần chạy còn sống sau khi watchdog đã chốt và đã báo) thì chỉ ghi WARN rồi thoát: không chốt lại, giữ `ErrorMessage` của
+watchdog, không báo lần hai.
 
 Lưu ý: báo tiến độ phải xong **trước** câu chốt: sau câu UPDATE dòng tác vụ bị khoá tới Commit, `ReportAsync` (DbContext của job) sẽ chờ chính
 transaction đang giữ nó. Tiến độ gộp chưa lưu không có timer ghi muộn nên không dính khoá này.
@@ -77,6 +79,8 @@ transaction đang giữ nó. Tiến độ gộp chưa lưu không có timer ghi 
   `{ id, kind, status, progress, progressText, projectId, documentTypeId }`, **không** có `ErrorDetail`.
 - Người nhận tính một lần lúc bắt đầu chạy: người tạo + Leader đang hoạt động của dự án + mọi Admin / SuperAdmin (gửi người không online là
   no-op). Lỗi đẩy SignalR chỉ ghi log, không làm hỏng tác vụ.
+- Phần "báo tác vụ" dùng chung cho job và watchdog nằm ở `IBackgroundTaskService`: `GetUpdatedRecipientUserIdsAsync` (tập người nhận trên),
+  `SendUpdatedAsync`, `NotifyRunningChangedAsync` (hook, lỗi chỉ log), `NotifyFinishedAsync` (hook `false` + thông báo Thành công / Lỗi).
 
 ## Watchdog và dọn
 
@@ -85,10 +89,13 @@ transaction đang giữ nó. Tiến độ gộp chưa lưu không có timer ghi 
 | `background-task-watchdog` (`*/5 * * * *`) | Đang chạy có nhịp sống cuối (chưa báo thì lấy `StartedDate`) cũ hơn **10 phút** → Lỗi "Tác vụ bị gián đoạn, vui lòng chạy lại". Chờ quá **30 phút** mà Kind không có handler hoặc không có server nghe queue → Lỗi câu `211`. Cả hai nhả `ExclusiveKey` |
 | `background-task-cleanup` (`0 2 * * *`) | Xoá cứng tác vụ Thành công / Lỗi có `FinishedDate` quá **30 ngày**, cùng thông báo quá 30 ngày ([37](37-thong-bao.md#nguồn-phát)). File kết quả do handler tự dọn |
 
-Watchdog không đẩy SignalR; màn hình thấy trạng thái Lỗi ở lần tải lại.
+Sau khi lưu, mỗi tác vụ watchdog vừa chốt được báo như job tự chốt: đẩy `BackgroundTaskUpdated`, Kind còn handler thì gọi thêm
+`OnRunningChangedAsync(task, false)` (import: `PairImportChanged`, màn đang mở tự nhả khoá) và gửi `FailedNotificationType` cùng tham số như job.
+Kind không còn handler chỉ đẩy sự kiện. Báo lỗi ở một tác vụ chỉ ghi log, tác vụ sau vẫn được báo, trạng thái đã lưu không đổi.
 
-Lưu ý: handler chậm, không báo tiến độ quá 10 phút sẽ bị watchdog chốt Lỗi nhưng vẫn chạy tiếp; khi xong job ghi đè thành Thành công (handler
-`SucceedsInOwnTransaction` như import thì ngược lại: chốt nhận `215`, Rollback, tác vụ giữ Lỗi). Handler
+Lưu ý: handler chậm, không báo tiến độ quá 10 phút sẽ bị watchdog chốt Lỗi (và báo Lỗi) nhưng vẫn chạy tiếp; khi xong job ghi đè thành
+Thành công và báo thêm tin Thành công (handler `SucceedsInOwnTransaction` như import thì ngược lại: chốt nhận `215`, Rollback, tác vụ giữ Lỗi,
+chỉ một tin Lỗi). Lần chạy còn sống vẫn có thể đẩy một `BackgroundTaskUpdated` mang trạng thái Đang chạy cũ trước khi thoát. Handler
 chạy lâu phải gọi `ReportAsync` đều (dưới 10 phút một lần), đừng nới mốc watchdog để chữa.
 
 Lưu ý: `ReportAsync` lưu nhịp sống tối đa 1 lần / giây; lần báo cách lần lưu trước dưới 1 giây chỉ giữ trên entity, chờ lần sau mang theo.
@@ -106,6 +113,10 @@ Nên khoảng im lặng watchdog thấy là giữa hai lần **đã lưu**: impo
 Kết luận: dài nhất 28,3 s, dưới 10 % ngưỡng 5 phút (nửa mốc watchdog) nên **không** chia lô bước ghi. Tăng gần tuyến tính (~0,28 s / 1.000
 dòng đủ 10 ô). Server thật qua mạng chậm hơn LocalDB nhưng bước ghi là bulk lô 100.000 nên ít lượt đi – về; thêm luật ghi theo từng văn bản
 (vòng lặp gọi DB) trong transaction import thì phải đo lại.
+
+Đã kiểm 2026-12-04 (Task 102) trên LocalDB riêng, BE Release, Chrome headless: import Đang chạy mất nhịp và Chờ quá lâu không có server
+(19/19) → màn Nhập liệu / QA đang mở tự mất banner, mở Lưu / Đạt; người tạo + Data + QA một tin `IMPORT_FAILED`, Admin có "Xem chi tiết".
+Watchdog chốt khi import 100.000 dòng còn chạy thật (8/8): job gặp `215`, giữ câu watchdog, mỗi người một tin, Rollback.
 
 ## API
 
@@ -151,7 +162,8 @@ versioning). Đó vẫn là "không có route", đừng thêm action trả 404 �
 ## Kiểm thử trên máy dev
 
 - Kích tay job định kỳ: `POST /hangfire/recurring/trigger` (form `jobs[]=background-task-watchdog`, header `X-Requested-With: XMLHttpRequest`);
-  dashboard không cần đăng nhập khi chạy Development. Watchdog thử bằng cách lùi `HeartbeatDate` bằng SQL.
+  dashboard không cần đăng nhập khi chạy Development. Watchdog thử bằng cách lùi `HeartbeatDate` bằng SQL; giả "không có server nghe queue"
+  bằng cách lùi `LastHeartbeat` dòng server của queue trong `HangFire.Server` quá 90 giây (server tự ghi lại sau khoảng 30 giây).
 
 Lưu ý: DB dev dùng chung: máy đồng đội chạy code cũ cũng nghe queue (`HangFire.Server`, cột `Id` có tên máy) và nhận job của mình — Kind
 không có handler bên đó nên tác vụ bị chốt Lỗi `FAILED_MESSAGE` ở tiến độ 0. Khi máy mình đang bận worker, máy kia luôn lấy job chờ. Xem server
@@ -162,7 +174,7 @@ Lưu ý: `DELETE` / `UPDATE` trên `core.BackgroundTask` bằng `sqlcmd` lỗi `
 
 ## Chưa làm
 
-Màn FE Tiến độ xử lý và FE import / xuất chạy nền (Task 96), job đóng gói (`packaging`) chạy qua khung (task sau, hiện vẫn theo cách cũ ở
-[32](32-dong-goi-phien-kiem.md), [33](33-dong-goi-dung-goi.md)). Kiểm MinIO thật cho xuất Excel là Task 98.
+Job đóng gói (`packaging`) chạy qua khung (task sau, hiện vẫn theo cách cũ ở [32](32-dong-goi-phien-kiem.md),
+[33](33-dong-goi-dung-goi.md)). Kiểm MinIO thật cho xuất Excel là Task 98.
 
 > **Tiếp:** [README.md](README.md) — mục lục nghiệp vụ.

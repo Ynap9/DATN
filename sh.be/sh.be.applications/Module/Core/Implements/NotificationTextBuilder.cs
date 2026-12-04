@@ -52,14 +52,13 @@ namespace sh.be.applications.Module.Core.Implements
                     NotificationConst.TITLE_TICKET_REVOKED_QA_FORMAT), text.PairName),
                 NotificationConst.TYPE_TICKET_TRANSFERRED => (FormatByRole(text, NotificationConst.TITLE_TICKET_TRANSFERRED_DATA_FORMAT,
                     NotificationConst.TITLE_TICKET_TRANSFERRED_QA_FORMAT), text.PairName),
-                NotificationConst.TYPE_ACCEPTANCE_STARTED => isManager
-                    ? (NotificationConst.TITLE_ACCEPTANCE_STARTED_MANAGER, JoinSentences(text.PairName, PerformerSentence(text)))
-                    : (NotificationConst.TITLE_ACCEPTANCE_STARTED_STAFF, JoinSentences(text.PairName, NotificationConst.BODY_ACCEPTANCE_STARTED_STAFF)),
-                NotificationConst.TYPE_ACCEPTANCE_REOPENED => isManager
-                    ? (NotificationConst.TITLE_ACCEPTANCE_REOPENED_MANAGER, JoinSentences(text.PairName, PerformerSentence(text)))
-                    : (NotificationConst.TITLE_ENTRY_REOPENED_STAFF, JoinSentences(text.PairName, NotificationConst.BODY_CONTINUE_ENTRY)),
+                // Chỉ Leader và Admin nhận nên không tách câu theo vai trò
+                NotificationConst.TYPE_ACCEPTANCE_STARTED => (NotificationConst.TITLE_ACCEPTANCE_STARTED_MANAGER,
+                    JoinSentences(text.PairName, PerformerSentence(text))),
+                NotificationConst.TYPE_ACCEPTANCE_REOPENED => (NotificationConst.TITLE_ACCEPTANCE_REOPENED_MANAGER,
+                    JoinSentences(text.PairName, PerformerSentence(text))),
                 NotificationConst.TYPE_ACCEPTANCE_DONE => (NotificationConst.TITLE_ACCEPTANCE_DONE,
-                    JoinSentences(text.PairName, isManager ? PerformerSentence(text) : NotificationConst.BODY_ACCEPTANCE_DONE_STAFF)),
+                    JoinSentences(text.PairName, PerformerSentence(text))),
                 NotificationConst.TYPE_MEMBER_ADDED => (text.MemberRole switch
                 {
                     RoleConstants.ROLE_LEADER => NotificationConst.TITLE_MEMBER_ADDED_LEADER,

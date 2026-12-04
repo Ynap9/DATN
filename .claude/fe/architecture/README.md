@@ -1,10 +1,18 @@
 # Kiến trúc Frontend sh.fe
 
 > Angular 21 standalone, zone.js, PrimeNG 21 (theme Aura), Tailwind 4. Phân tầng gọn theo tinh thần clean,
-> chia tính năng theo module BE. Cập nhật 2026-11-14.
+> chia tính năng theo module BE. Đối chiếu code 2026-12-04.
 
-Trạng thái: **bộ khung**. Đã có layout (gốc Sakai), trang đăng nhập (chưa gọi API), auth / guard / interceptor,
-UI kit `@sh/ui`, màn Người dùng, Vai trò, Nhật ký, Loại / trường văn bản (`construction`) và Thành viên dự án (`operation`).
+Các màn đã có (theo `features/<module>/<module>.routes.ts`), cùng layout (gốc Sakai), đăng nhập gọi API, guard / interceptor, UI kit `@sh/ui`; module `ai` chưa có route riêng (Prompt OCR là tab của màn Metadata):
+
+| Module | Màn |
+|---|---|
+| `auth` | Đăng nhập, Người dùng, Vai trò |
+| `core` | Thông báo, Nhật ký, Tiến độ xử lý (tác vụ nền) |
+| `construction` | Dự án, Báo cáo tiến độ (`project/:id`), Danh sách văn bản, Nhập liệu, QA, Metadata, Nhập / Xuất dữ liệu, Cấu hình, Hạn dự án |
+| `operation` | Chia phiếu, Thành viên dự án, Nhóm nhân viên, Tiền công |
+| `digital-signature` | Lô ký, Lịch sử lô ký, Kiểm tra chữ ký, Mẫu chữ ký |
+| `packaging` | Cấu hình đóng gói, Kiểm tra & đóng gói |
 
 ## Các tầng
 
@@ -61,7 +69,7 @@ URL FE `/admin/<module>/...` trùng tên module BE `api/v1/<module>/...` để t
 | [01-workspace.md](01-workspace.md) | `angular.json`, alias import, environment, lệnh build, số đo |
 | [02-app-admin.md](02-app-admin.md) | `app.config.ts`, routing, `core/` (layout, error), `shared/`, `features/` |
 | [03-lib-components.md](03-lib-components.md) | UI kit `@sh/ui`: component, pipe, validator, `Page`, `Utils` |
-| [04-http-auth.md](04-http-auth.md) | `core/auth` (chưa có) và `core/http` (interceptor, tải file) |
+| [04-http-auth.md](04-http-auth.md) | `core/auth` (đăng nhập, guard) và `core/http` (interceptor, tải file) |
 | [05-conventions.md](05-conventions.md) | **Quy ước code bắt buộc**, bảng "đặt đúng chỗ" |
 | [06-them-man-hinh.md](06-them-man-hinh.md) | Các bước thêm một màn hình gọi API BE |
 | [07-man-construction.md](07-man-construction.md) | Ghi chú từng màn module `construction`: Metadata (tab Prompt OCR), Dự án, Danh sách văn bản; Báo cáo tiến độ ở file 15 |

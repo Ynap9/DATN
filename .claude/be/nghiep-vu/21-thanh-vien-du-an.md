@@ -56,6 +56,12 @@ LeaderUserId)` để service khỏi đọc lại tên dự án / loại văn b�
 - **Không** đổi vai trò (gỡ rồi thêm lại).
 - Tắt nhân viên: không nhận phiếu **mới**, phiếu đang giữ vẫn làm. Tắt Leader: mất quyền quản lý ngay; nhân viên giữ `ManagedByUserId`,
   trong lúc đó Admin quản lý họ; bật lại là như cũ. Tắt **không** thu hồi văn bản.
+- Bật lại **QA** (tắt → bật): cùng transaction, khoá cặp trước (`LockPairBeforeSubmissionAsync`), lưu bật, rồi
+  `AssignWaitingToReactivatedQaAsync` gắn văn bản `CHECKED`, `QA_NOT_REVIEWED`, chưa ai giữ QA, thuộc nút người đó đang phụ trách vào
+  đợt QA theo đúng luật kiểm xong ([23](23-chia-phieu.md) mục C: bỏ văn bản QA đó từng kiểm / đang giữ Data, bỏ khi `SAMPLE`). Mỗi lô
+  ≤ 5000 (một đợt), lưu giữa các lô. Phiếu phụ trách cộng số gắn; audit thêm ", gắn {n} văn bản đang chờ QA". Không phát tin mới.
+  Vì sao: lúc QA tắt, văn bản Data kiểm xong dừng ở bước C (QA phụ trách không còn hoạt động) và không ai giữ QA.
+  Bật lại Data / Leader hoặc chỉ đổi manager: không gắn gì. Lỗi khi gắn → rollback cả lượt sửa.
 
 ## Gỡ / thu hồi
 

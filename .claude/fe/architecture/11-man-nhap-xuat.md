@@ -40,7 +40,7 @@ hoặc ghi vào một Google Sheet (Task 56, job chạy nền). Nhập Google đ
 - Bước 3 → 4 **luôn** qua chạy thử; Quay lại từ bước 4 xoá kết quả (BE không lưu chạy thử). Lỗi chạy thử → ở bước 3, khung
   đỏ `whitespace-pre-line`, cao tối đa 240 px. Lỗi import / job → bước 4, nút chính thành "Thử lại" (= chạy thử lại). Chạy thử có `outOfEnum` (Task 75) thì mỗi trường hiện một banner info (`--app-blue-soft`) "{tên trường}: {n} ô ngoài danh mục (vd. …). Vẫn import được." — nút import không đổi. Cảnh báo Task 77 ở `IVerifyView.warnings` (banner vàng `--app-amber-soft`): `reQaCount` > 0 "n văn bản đã QA sẽ về Chờ QA…", Thêm mới `fileNameOnlyMatchCount` > 0 (quên Cột Hồ sơ / Cột Hộp), Bổ sung / Ghi đè không khớp hết `sheetRowCount`; không khớp một phần ở `notes` (dòng xám). Không chặn nút; toast xong import nhận câu BE đã nối "n văn bản về Chờ QA". Số chạy thử là số ô có dữ liệu BE đếm, FE không tự đếm: ô trống / chỉ có khoảng trắng không tính, chữ "null" / "undefined" là dữ liệu nên vẫn tính (chốt 27/11).
 - Import (Task 96): Google và Excel đều tạo tác vụ nền kèm `requestId`, wizard theo `taskId` qua `PairImportStore` + `BackgroundTaskUpdated`,
-  hết chạy thì `findImportJob` lấy kết quả; không hỏi định kỳ, không hỏi khi rời. Xong → khối "Import xong", màn cha tải lại số văn bản. Chi tiết: [19](19-man-tien-do-xu-ly.md).
+  hết chạy thì `findImportJob` lấy kết quả; hub không connected thì hỏi lại 30 s một lần, không hỏi khi rời. Xong → khối "Import xong", màn cha tải lại số văn bản. Chi tiết: [19](19-man-tien-do-xu-ly.md).
 - Body (63.9): ô trống gửi `''`; ghi đè gửi `linkColumnImport = ''`; Google cả 3 kiểu gửi `url` + `sheetName` của bước 1; Excel gửi `fileKey` + `sheetName` (không `url`); cả hai nguồn gửi `startColumn`.
 - Ô "Cột Số trang" (Task 62, tuỳ chọn) chỉ hiện ở kiểu Thêm mới, header "Số trang" điền sẵn; kiểu khác body gửi `pageCountColumn = ''`. Chạy thử Thêm mới có thêm ô số phụ "Văn bản có số trang" chỉ khi đã nhập cột.
 
@@ -49,7 +49,7 @@ Bẫy: `toHeaderKey` (hoa thường + gộp khoảng trắng) phải khớp `IsF
 - Tab Xuất: lọc trạng thái dùng `sh-select` để trống = "Tất cả" (có nút xoá); ô QA và nhóm cột QA ẩn khi dự án không QA
   (cột QA đã tick không gửi). "Sẽ xuất" = `count.total` — BE `count` đã lọc theo `statusCheck` / `statusQa` / `keyword`.
 - Danh sách "File đã xuất" chỉ trong phiên trang (BE không có API liệt kê job; xem mọi tác vụ ở màn Tiến độ xử lý). "Tải về" quá 15 phút → gọi lại job lấy link mới;
-  `352` (file đã dọn) → "File đã hết hạn" + "Xuất lại". Tạo job gửi `requestId`, trạng thái dòng đổi theo `BackgroundTaskUpdated` (nối lại thì hỏi lại dòng chưa xong).
+  `352` (file đã dọn) → "File đã hết hạn" + "Xuất lại". Tạo job gửi `requestId`, trạng thái dòng đổi theo `BackgroundTaskUpdated` (nối lại thì hỏi lại dòng chưa xong, hub không connected thì 30 s một lần).
 - Lỗi chung (48.18): `211` / `337` toast câu BE thay vì khung đỏ, `337` thêm `reload()` picker; HTTP 400 toast
   "Dữ liệu gửi lên không hợp lệ" ở `httpErrorInterceptor` (áp cho cả app).
 
@@ -65,9 +65,10 @@ Bẫy: khung lỗi dùng `whitespace-pre-line` phải đặt `{{ }}` sát thẻ 
 
 Bẫy: "Tải về" sau 15 phút mở link **sau** khi API trả, trình duyệt có thể chặn popup — bấm lại là mở (chưa kiểm).
 
-## Đã kiểm thực tế (Task 72)
+## Đã kiểm thực tế (Task 72, Task 99)
 
 Ngày 2026-11-28, Chrome thật + API thật, dự án tạm ZZTEST72B (không QA) và ZZTEST72G (chỉ để lấy Sheet), Sheet Google thật tạo qua hệ thống.
+- Task 77 qua giao diện (Task 99, 2026-12-04, Chrome thật + DB dev, `ZZTEST99` đã dọn, file Sheet đã xoá khỏi Drive) **16/16**: Thêm mới có dòng trùng tên file khác Hộp / Hồ sơ → banner vàng, nút Import vẫn bấm được; Bổ sung / Ghi đè 2 dòng không khớp → banner vàng "kiểm lại Cột Hồ sơ / Cột Hộp"; Bổ sung / Ghi đè đổi ô văn bản đã QA → "1 văn bản đã QA sẽ về Chờ QA", import thật đúng 1 văn bản về Chờ QA và vào đợt QA của QA phụ trách; Nhập liệu thay chữ bằng U+200B + NBSP → lưu rỗng, mở lại ô trống.
 
 - "Tải file mẫu" đạt: bấm link ở bước 1 tab Nhập, tải `ZZTEST72 Metadata_template.xlsx` (6.458 byte), mở được, một sheet tên metadata,
   5 tiêu đề đúng 5 trường. File mẫu chỉ có cột trường, không có "Tên file", "Hồ sơ", "Hộp", "Link" (đúng thiết kế ở BE 05, các cột này
@@ -93,7 +94,7 @@ Ngày 2026-11-28, Chrome thật + API thật, dự án tạm ZZTEST72B (không Q
   Task 54 (2026-11-24) đã kiểm trên trình duyệt: khoá / mở tab và nguồn Google khoá khi dự án không Sheet, nhưng
   upload / chạy thử / job là response giả lập (MinIO đầy, `209`).
 - Xuất Google Sheet đã kiểm trên trình duyệt 2026-11-25 (API thật + Gmail thật, dự án tạm ZZTEST56F đã dọn): chọn đích; link Sheet chính của dự án → lỗi đỏ dưới ô; sửa link xoá lỗi; lấy tên sheet tự chọn tab đầu; "Ghi vào" theo dòng bắt đầu; Huỷ hộp xác nhận không tạo job; Xuất → "Đang ghi…" → "Đã ghi" + link mở Sheet, nút khoá rồi mở lại; Sheet thật đúng (dòng phía trên giữ, dòng cũ phía dưới xoá); đổi đích qua lại giữ giá trị; đổi cặp làm lại khối đích; nút khoá khi link rỗng.
-  Chưa kiểm: lỗi job (dòng "Lỗi" + câu BE), 337 / 211 / 326, xuất Excel sau khi sửa (code Excel không đổi ngoài cờ `target`), màn hẹp.
+  Kiểm bù Task 99 (2026-12-04, Chrome thật + DB dev, `ZZTEST99` đã dọn, file Sheet đã xoá khỏi Drive): xoá Sheet đích sau khi lấy tên sheet rồi Xuất → dòng chip "Lỗi" + câu BE "Không cập nhật được nguồn dữ liệu…" không tải lại; `326` (tác vụ đã dọn, hỏi lại trạng thái) → dòng Lỗi + câu dưới dòng, không toast; `211` (server queue `export` mất nhịp sống) và `337` (Leader bị tắt khi đang mở màn) → toast câu BE, không thêm dòng, `337` gọi lại `project/paging`; 1280 / 1024 px tab Nhập và Xuất không tràn ngang. Chưa kiểm: xuất Excel sau khi sửa (code Excel không đổi ngoài cờ `target`).
 - Import xong không tải lại số "Sẽ xuất" của tab Xuất (đổi lọc / đổi cặp mới cập nhật).
 
 > **Tiếp:** [12-man-cau-hinh.md](12-man-cau-hinh.md) — màn Cấu hình.

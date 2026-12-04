@@ -118,7 +118,9 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             List<AssignmentSubmissionRow> rows, HashSet<int> returnedToSameIds)
         {
             var newRows = rows.Where(row => row.DataHolderUserId == null).ToList();
-            var conflictRows = rows.Where(row => row.DataHolderUserId != null && row.DataHolderUserId != assigneeUserId).ToList();
+            var otherHeldRows = rows.Where(row => row.DataHolderUserId != null && row.DataHolderUserId != assigneeUserId).ToList();
+            // Người khác giữ mà đã kiểm / đang bị trả là phần Thu hồi để lại: ở lại người giữ, không chặn; chỉ văn bản chưa kiểm mới là xung đột
+            var conflictRows = otherHeldRows.Where(row => row.StatusCheck == SubmissionConst.NOT_CHECKED).ToList();
             return new AssignmentPlan
             {
                 Role = RoleConstants.ROLE_DATA,
@@ -129,6 +131,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                 NewSubmissionIds = newRows.Select(row => row.SubmissionId).ToList(),
                 AlreadyHeldDocuments = rows.Count(row => row.DataHolderUserId == assigneeUserId),
                 ConflictDocuments = conflictRows.Count,
+                KeptByHolderDocuments = otherHeldRows.Count - conflictRows.Count,
                 ReturnedToSameDocuments = newRows.Count(row => returnedToSameIds.Contains(row.SubmissionId)),
                 Conflicts = conflictRows
                     .GroupBy(row => (ToNodeKey(row.Box, row.ProfileRange), row.DataHolderUserId!))
@@ -1011,6 +1014,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
         public int LaterDocuments { get; init; }
         public int SameAsEntryDocuments { get; init; }
         public int ReturnedToSameDocuments { get; init; }
+        public int KeptByHolderDocuments { get; init; }
         public List<AssignmentConflict> Conflicts { get; init; } = [];
         public List<AssignmentNode> NewOwnedNodes { get; init; } = [];
         public int? OwnershipTicketId { get; init; }

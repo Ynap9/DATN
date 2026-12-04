@@ -53,6 +53,10 @@ Cùng quyền `Function.Construction.Submission.Import` + Admin / Leader của d
 
 ## Ghép đủ trường và đếm chạy thử
 
+Lưu ý: cách ghép lưu chung cho cặp (dự án, loại văn bản), không theo người hay sheet. Hai người chạy wizard cùng cặp với hai sheet khác
+cột thì lượt import dùng ghép **lưu sau cùng** (đọc lại sau khi khoá cặp), có thể không khớp sheet của người lưu trước. Đã chốt 2026-12-04
+không sửa code vì ít xảy ra; gặp thì chạy thử lại để thấy `307` / số ô lệch trước khi import.
+
 - **Mọi import** (3 kiểu, Google + Excel, chạy thử + job) kiểm trong `ResolveImportMappingAsync` (gọi từ `LoadProjectSheetAsync` / `LoadOverwriteSheetAsync`): mọi trường của cặp phải có `FieldImport` khác rỗng và
   tìm được cột trên sheet; thiếu → `307` "Chưa ghép đủ cột cho trường: {tên}, …. Hãy ghép ở bước Ghép trường." (trước đây trường thiếu cột bị bỏ qua êm). Cặp không có trường
   nào → `400` "Loại văn bản chưa có trường nào". Overwrite cũng chạy `309` và kiểm này (trước chỉ kiểm cột ghi đè).
@@ -142,6 +146,7 @@ Task 77, 2026-12-01, API thật trên DB dev (`ZZTEST77`, Google Sheet qua API d
 dự án không QA `reQaCount = 0`, chạy thử khớp số thật, `fileNameOnlyMatchCount` / `unmatchedRowCount` / `sheetRowCount`, Nhập liệu U+200B → rỗng; import 5.000 dòng (11 giây) đang chạy thì
 Bắt đầu nghiệm thu chờ 11 giây rồi đếm đủ 5.000 hồ sơ, import sau đó `341`; 5 lượt import + Check + chấm QA song song (dự án QA) và import + Check (không QA) không `1205` / `500` / `423`
 (chỉ `812` / `310` do chờ khoá), văn bản cuối vẫn tự vào nghiệm thu; Check giữa lúc import Bổ sung 5.000 dòng chờ 9 giây rồi lưu, ô 'USER' không bị ghi đè.
+Giao diện Task 77 đã kiểm ở Task 99 (2026-12-04, Chrome thật, 16/16), biên bản ở FE [11](../../fe/architecture/11-man-nhap-xuat.md#đã-kiểm-thực-tế-task-72-task-99).
 
 Lưu ý: **Chưa kiểm sống:** `337` ở job Excel (77.10: MinIO dùng chung đầy ổ, và queue `import` dùng chung với máy đồng đội nên job có thể bị server khác nhận), mới đọc code.
 Lưu ý: Test tự viết phải xoá **cả cột** `A:Z` của tab trước khi ghi lại sheet; xoá theo dải dòng cũ để sót hàng của lần ghi 5.000 dòng trước, import ra thêm hàng nghìn văn bản lạ.

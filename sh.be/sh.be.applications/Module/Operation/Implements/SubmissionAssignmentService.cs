@@ -14,6 +14,7 @@ using sh.be.domain.Module.Operation.Assignments.Repositories;
 using sh.be.domain.Module.Operation.Assignments.Services;
 using sh.be.domain.Module.Operation.ProjectMembers.Repositories;
 using sh.be.shared.Constants.Auth;
+using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.Core;
 using sh.be.shared.Constants.Operation;
 using sh.be.shared.HttpRequest.Error;
@@ -122,7 +123,27 @@ namespace sh.be.applications.Module.Operation.Implements
             {
                 return;
             }
+            await AssignToQaOwnersAsync(submissions, userId, now);
+        }
 
+        // Gắn văn bản đang chờ QA cho QA vừa bật lại, mỗi lô tối đa một đợt QA; lưu giữa các lô để đợt đã đầy không nhận thêm
+        public async Task<int> AssignWaitingToReactivatedQaAsync(int projectId, int documentTypeId, string qaUserId, string userId, DateTime now)
+        {
+            _logger.LogInformation($"{nameof(AssignWaitingToReactivatedQaAsync)}, projectId={projectId}, documentTypeId={documentTypeId}, qaUserId={qaUserId}, userId={userId}");
+            var submissions = await _assignmentRepository.GetWaitingQaSubmissionsInOwnedNodesAsync(projectId, documentTypeId, qaUserId);
+            var assignedCount = 0;
+            foreach (var submissionChunk in submissions.Chunk(QaAssignmentConst.TICKET_MAX_DOCUMENTS))
+            {
+                assignedCount += await AssignToQaOwnersAsync([.. submissionChunk], userId, now);
+                await _unitOfWork.SaveChangesAsync();
+            }
+            return assignedCount;
+        }
+
+        // Văn bản cùng cặp vào đợt QA của QA phụ trách theo luật ResolveQaOwnersForCheckedAsync, cộng phiếu phụ trách; trả số văn bản đã gắn
+        private async Task<int> AssignToQaOwnersAsync(List<Submission> submissions, string userId, DateTime now)
+        {
+            var assignedCount = 0;
             var ownerBySubmissionId = await _assignmentDomainService.ResolveQaOwnersForCheckedAsync(submissions);
             foreach (var ownerGroup in submissions.Where(submission => ownerBySubmissionId.ContainsKey(submission.Id)).GroupBy(submission => ownerBySubmissionId[submission.Id]))
             {
@@ -146,7 +167,9 @@ namespace sh.be.applications.Module.Operation.Implements
                 var ownershipTicket = await _assignmentRepository.FindTicketByIdAsync(owner.TicketId)
                     ?? throw new UserFriendlyException(ErrorCodes.OperationErrorTicketNotFound);
                 ownershipTicket.AddDocuments(documentCount, userId, now);
+                assignedCount += documentCount;
             }
+            return assignedCount;
         }
 
         // Cập nhật người giữ / phiếu nhập liệu theo kết quả QA: về pool khi cần, chốt phiếu DONE khi mọi văn bản đã đạt; trả người nhập đang giữ lúc chấm

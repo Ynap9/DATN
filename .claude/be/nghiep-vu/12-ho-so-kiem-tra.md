@@ -169,7 +169,7 @@ gọi cả HTTP. Một request nhẹ (`count` 16 hồ sơ) đã tốn ~136 ms (�
 - Lưu ý: `field-values` không lọc chậm (~1 s ở DB): plan **sort theo `Data` (`nvarchar(max)`)** rồi seek `Submission` cho từng ô; nhiều ô cùng giá trị thì
   không dừng sớm được. Đo tay: `GROUP BY CAST(Data AS nvarchar(4000))` còn 114 ms, nhưng EF cần thêm `DbFunction` trong `ShDbContext` và giá trị
   dài hơn 4.000 ký tự bị cắt khi gộp — chưa làm, chờ chốt. Đừng thêm index / `INCLUDE` cột `Data` (xem dưới).
-- Lưu ý: **Chưa đo** import append 20.000 hồ sơ (mục tiêu < 60 s); import chưa gọi lại sau khi gộp vào `SubmissionService` — code chỉ chuyển chỗ.
+- Lưu ý: Số đo import lớn (Thêm mới 20.000 / 50.000 / 100.000 dòng, Ghi đè, Bổ sung) ở [36](36-tac-vu-nen.md#watchdog-và-dọn): Thêm mới 100.000 dòng Google hết 33,5 s.
 - Lưu ý: Hai người cùng kiểm một hồ sơ: người lưu sau ghi đè (last write wins); chặn thì gửi kèm `ModifiedDate` để so — chưa làm.
 - Lưu ý: Lọc theo giá trị trường phải đọc cột `SubmissionData.Data` (`nvarchar(max)`, không index được) cho từng hồ sơ trong phạm vi lọc.
   Đừng thêm index / `INCLUDE` cột này: nhân đôi dung lượng và làm chậm bulk import. Nếu đo thấy chậm thì tính cột băm có index.

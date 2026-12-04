@@ -5,6 +5,9 @@ export const REALTIME_HUB_PATH = '/hubs/notification';
 export const REALTIME_RECONNECT_DELAYS_MS = [0, 2000, 5000, 10000];
 export const REALTIME_RETRY_INTERVAL_MS = 5000;
 
+// Chu kỳ hỏi lại REST khi hub không connected (tin phát lúc mất kết nối không tới); connected thì không hỏi định kỳ
+export const REALTIME_POLL_INTERVAL_MS = 30000;
+
 export const REALTIME_STATUS = {
     CONNECTED: 'connected',
     RECONNECTING: 'reconnecting',

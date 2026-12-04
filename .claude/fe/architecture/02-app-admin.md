@@ -70,9 +70,9 @@ lặp theo dòng bảng, vì mỗi instance tạo thêm một subscription.
 
 ## Layout
 
-`AppLayout` gồm topbar, sidebar (chứa `AppMenu`, khối user có nút **Đăng xuất** chưa nối logic),
-vùng `router-outlet`. Tên user ở sidebar đang để cố định, chờ phần auth. `AppMenu.model` là
-`MenuItem[]` PrimeNG, hiện gán `[]` trong `setMenu()`.
+`AppLayout` gồm topbar, sidebar (chứa `AppMenu`, khối user có nút **Đăng xuất** gọi `AuthService.logout`),
+vùng `router-outlet`. Tên user ở sidebar lấy `fullName` (không có thì `userName`) của `SharedService.currentUser`.
+`AppMenu.model` là `MenuItem[]` PrimeNG, tiêm token `APP_MENU` do `app.config.ts` cấp từ `app.menu.ts`.
 
 `AppMenu` lọc mục theo `permission` (một key hoặc mảng key — có một là hiện) qua `SharedService.isGranted`;
 `auth.guard` gọi `setCurrentUser()` sau khi lấy thông tin người đăng nhập.

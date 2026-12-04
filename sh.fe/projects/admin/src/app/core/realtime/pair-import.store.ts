@@ -1,11 +1,12 @@
 import { inject, Injectable } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { BehaviorSubject, catchError, distinctUntilChanged, EMPTY, filter, map, Observable, Subscription, switchMap } from 'rxjs';
+import { BehaviorSubject, catchError, distinctUntilChanged, EMPTY, filter, map, merge, Observable, Subscription, switchMap } from 'rxjs';
 import { RealtimeService } from '@/core/realtime/realtime.service';
 import { IBackgroundTaskUpdatedEvent } from '@/models/background-task.model';
 import { IPairImportChangedEvent } from '@/models/submission.model';
 import { SubmissionService } from '@/services/submission.service';
 import { REALTIME_EVENT, REALTIME_STATUS } from '@/shared/constants/realtime.constants';
+import { pollWhileDisconnected } from '@/shared/utils/realtime-poll';
 
 export interface IPairImportProgress {
     taskId: number;
@@ -13,7 +14,8 @@ export interface IPairImportProgress {
 }
 
 // Cặp dự án · loại văn bản đang import nền, chỉ giữ cặp đang có màn theo dõi. Nguồn chính là REST import/running (lần theo dõi đầu
-// và mỗi lần nối lại, vì tin phát lúc mất mạng không tới); PairImportChanged thêm / bỏ cặp, BackgroundTaskUpdated cập nhật tiến độ.
+// và mỗi lần nối lại, vì tin phát lúc mất mạng không tới; mất kết nối thì hỏi định kỳ cặp đang import); PairImportChanged thêm / bỏ cặp,
+// BackgroundTaskUpdated cập nhật tiến độ.
 @Injectable({ providedIn: 'root' })
 export class PairImportStore {
     private readonly _realtimeService = inject(RealtimeService);
@@ -38,11 +40,14 @@ export class PairImportStore {
                     distinctUntilChanged((previous, current) => previous?.taskId === current?.taskId && previous?.progress === current?.progress),
                 )
                 .subscribe(subscriber);
-            // Lần đầu luôn hỏi REST, sau đó hỏi lại mỗi lần kết nối lại; lỗi (cả 303 không thuộc cặp) coi như không chạy, lỗi mạng giữ trạng thái cũ
+            // Lần đầu luôn hỏi REST, sau đó hỏi lại mỗi lần kết nối lại và định kỳ khi mất kết nối mà cặp đang import;
+            // lỗi (cả 303 không thuộc cặp) coi như không chạy, lỗi mạng giữ trạng thái cũ
             subscription.add(
-                this._status$
+                merge(
+                    this._status$.pipe(filter((status, index) => index === 0 || status === REALTIME_STATUS.CONNECTED)),
+                    pollWhileDisconnected(this._status$).pipe(filter(() => this._running.value.has(key))),
+                )
                     .pipe(
-                        filter((status, index) => index === 0 || status === REALTIME_STATUS.CONNECTED),
                         switchMap(() => this._submissionService.findImportRunning(projectId, documentTypeId).pipe(catchError(() => EMPTY))),
                     )
                     .subscribe((res) => {

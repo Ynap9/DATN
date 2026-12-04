@@ -51,7 +51,7 @@ Gốc `api/v1/construction/project`.
 
 `GET acceptance` từ Task 30: người không thuộc dự án (không phải Admin, không có `ProjectMember` chưa gỡ) → `303`; Leader / Data / QA
 của dự án xem **đủ như nhau** (cùng số liệu, chỉ `canForce` khác Admin) vì nhân viên cũng cần biết tiến trình dự án
-([07](07-du-an.md#phạm-vi-xem--task-30)). Ba API chuyển trả lại đúng dữ liệu `GET acceptance` sau khi chuyển; sau commit `start` / `finish` / `reopen` phát `ACCEPTANCE_STARTED` / `_DONE` / `_REOPENED` cho mọi thành viên + Admin trừ người bấm (người có `Accept`, không riêng Admin), `expire` không phát. `GET` trả `ViewProjectAcceptanceDto`: `projectId`, `projectName`,
+([07](07-du-an.md#phạm-vi-xem--task-30)). Ba API chuyển trả lại đúng dữ liệu `GET acceptance` sau khi chuyển; sau commit `start` / `finish` / `reopen` phát `ACCEPTANCE_STARTED` / `_DONE` / `_REOPENED` cho Leader dự án + Admin trừ người bấm (người có `Accept`, không riêng Admin), `expire` không phát. `GET` trả `ViewProjectAcceptanceDto`: `projectId`, `projectName`,
 `status`, `isReady`, `canForce` (người gọi là Admin / SuperAdmin), `documentTypes` (mỗi loại văn bản một dòng), `total` (dòng tổng),
 `lastTransition`. Mỗi dòng (`GetListProjectAcceptanceSummaryDto`): `documentTypeId`, `documentTypeName`, `isRemoved`,
 `totalSubmissions`, `totalNotChecked`, `totalChecked`, `totalReturned`, `totalQaNotReviewed` / `totalQaPassed` (chỉ đếm trong
@@ -88,7 +88,7 @@ trạng thái nguồn `342` (entity `StartAcceptance` / `FinishAcceptance` / `Re
 `ProjectDomainService.TryStartAcceptanceAsync` (đếm theo cờ của `project`) — dự án `DOING` → khoá dòng `Project`
 (`ProjectRepository.LockAsync`, `UPDLOCK, HOLDLOCK`) → đếm → đủ thì `TryStartAcceptanceAsync` (UPDATE có điều kiện trạng thái) trả `1`
 mới gọi `project.StartAcceptance`, rồi ghi audit `IsAutomatic = true`, người ghi = người vừa QA / kiểm / xoá. Khối này là private
-`SubmissionService.TryStartAcceptanceAutomaticallyAsync` (trả `bool`), mỗi chỗ gọi giữ điều kiện riêng. Cờ đã chuyển mang ra ngoài transaction: sau commit phát `ACCEPTANCE_STARTED` ([37](37-thong-bao.md)) cho mọi thành viên + Admin, không gửi người thực hiện → câu "Tự động", người vừa bấm vẫn nhận.
+`SubmissionService.TryStartAcceptanceAutomaticallyAsync` (trả `bool`), mỗi chỗ gọi giữ điều kiện riêng. Cờ đã chuyển mang ra ngoài transaction: sau commit phát `ACCEPTANCE_STARTED` ([37](37-thong-bao.md)) cho Leader dự án + Admin, không gửi người thực hiện → câu "Tự động", Leader / Admin vừa bấm vẫn nhận.
 
 Bẫy: DB bật `READ_COMMITTED_SNAPSHOT`, nên hai request QA đạt **song song** hai văn bản cuối cùng thấy văn bản kia "chưa đạt" và
 **không ai** chuyển (đã tái hiện 1/3 vòng trên DB dev). Khoá dòng dự án trước khi đếm buộc request sau chờ request trước commit;
@@ -139,15 +139,11 @@ Lưu ý: Mở lại nghiệm thu bổ sung cấu hình trường dự án còn t
 
 ## Đã kiểm thực tế
 
-Ngày 2026-11-11 trên DB dev (dữ liệu `ZZTEST23`, xoá sạch sau test): bấm tay **48/48** — `GET` đúng số từng loại và dòng tổng,
-`canForce` theo Admin / Leader; `340` (kèm số), `341`, `342`, `303`, `400`, `401`; Admin force có lý do (đã trim) → audit `IsForced`;
-đang `ACCEPTING` kiểm tra / QA vẫn được; luật `PUT`; loại đã gỡ `isRemoved` vẫn chặn; dự án 0 văn bản. Tự chuyển **15/15**: văn bản
-áp cuối không chuyển, văn bản cuối → `ACCEPTING` + 1 audit tự động, QA khi `ACCEPTING` không thêm audit, dự án `EXPIRED` không
-chuyển; 6/6 vòng QA song song hai văn bản cuối → đúng 1 audit.
-Chạy lại sau khi siết quyền (Leader chỉ dự án mình quản lý, reopen chỉ Admin, chặn dự án rỗng) — **55/55** + **15/15**: Leader chưa
-là Leader của dự án / Leader `IsActive = 0` → `337`; Leader reopen → `400`, dự án vẫn `ACCEPTING`; dự án rỗng Admin force → `340`.
-Ngày 2026-11-12, bắt đầu cho lý do tuỳ chọn — **10/10** trên dự án tạm: Admin force không lý do → `ACCEPTING`, audit `Reason: null`;
-lý do `ok` → lưu `ok`; 1001 ký tự → `400`; hoàn tất force không lý do vẫn `400` (luật cũ, Task 28 đã bỏ).
+Ngày 2026-11-11 trên DB dev (`ZZTEST23`, đã xoá): bấm tay **48/48** — `GET` đúng số từng loại và tổng, `canForce` theo Admin / Leader;
+`340` (kèm số), `341`, `342`, `303`, `400`, `401`; force có lý do → audit `IsForced`; `ACCEPTING` vẫn kiểm / QA được; loại đã gỡ vẫn chặn.
+Tự chuyển **15/15**: văn bản cuối → `ACCEPTING` + 1 audit, `EXPIRED` không chuyển; 6/6 vòng QA song song hai văn bản cuối → đúng 1 audit.
+Sau khi siết quyền **55/55** + **15/15**: Leader chưa là Leader / tắt → `337`; Leader reopen → `400`; dự án rỗng force → `340`.
+Ngày 2026-11-12 lý do tuỳ chọn **10/10**: force không lý do → `Reason: null`; `ok` → `ok`; 1001 ký tự → `400`.
 Ngày 2026-11-13 (Task 28, dự án tạm `ZZTEST28B` / `C`, xoá sạch) — điều kiện + lý do **18/18**: không QA kiểm 2/3 → `340` "Còn 1 văn
 bản chưa kiểm", kiểm hết (kể cả QA chưa chấm / không đạt) → đủ; có QA giữ vế QA; hoàn tất force không lý do → `DONE`, audit `Reason`
 `null`; `ok` → `ok`; 1001 ký tự → `400`; reopen không lý do vẫn `400`. Tự chuyển ở `Check` **12/12** + rollback **2/2**: văn bản cuối →
@@ -155,16 +151,15 @@ bản chưa kiểm", kiểm hết (kể cả QA chưa chấm / không đạt) �
 chuyển; 3/3 vòng kiểm song song hai văn bản cuối → đúng 1 audit; ném lỗi tạm sau khối tự chuyển → không lưu gì.
 Ngày 2026-11-14 (Task 32, `ZZTEST32` đã dọn): `Check` / `ReviewQa` sau khi gom khối vẫn chuyển đúng; `Delete` văn bản cuối còn chặn (có
 và không QA) → `ACCEPTING` + audit, `lastTransition` đúng; đang `ACCEPTING`, còn chặn, xoá hết văn bản → không đổi; `325` → không lưu gì.
-Ngày 2026-11-14 (Task 34, `ZZTEST34` đã dọn) — biên bản **36/36** (30 ca chạy thẳng + 6 ca bảng chuyển chạy lại sau khi sửa script so chữ bị
-xuống dòng trong ô): `DOING` / `EXPIRED` → `400`; dự án có QA đi force có lý do → reopen → QA văn bản cuối tự chuyển → hoàn tất
-đủ điều kiện, PDF `DONE` đúng 4 dòng chuyển, người / cách chuyển / lý do; bảng loại văn bản + Tổng khớp `GET acceptance`, số ô A 3 / B 2 /
-C (đã gỡ) 1 khớp đếm tay (loại ô trắng, trường không tính tiền, trường và văn bản đã xoá); Leader đang hoạt động xuất được, Leader tắt / Data
-/ QA `337`, người ngoài `303` cùng thông báo id không có; dự án không QA không có cột QA, văn bản chưa kiểm không tính ô; 61 lần chuyển → 7
-trang, lặp hàng tiêu đề, lý do dài xuống dòng không đè ô; 5 request song song đều trả PDF; `lastTransition` y như cũ. Chưa kiểm xuất biên
-bản xen với ký số lô (người dùng bỏ qua, cần token).
+Ngày 2026-11-14 (Task 34, `ZZTEST34` đã dọn) — biên bản **36/36**: `DOING` / `EXPIRED` → `400`; force → reopen → tự chuyển → hoàn tất,
+PDF `DONE` đúng 4 dòng chuyển; bảng loại văn bản + Tổng khớp `GET acceptance`, số ô khớp đếm tay; Leader tắt / Data / QA `337`, người ngoài
+`303`; dự án không QA không có cột QA; 61 lần chuyển → 7 trang, lặp tiêu đề; 5 request song song đều trả PDF. Chưa kiểm xen ký số lô (cần token).
 
 Task 74 (2026-11-28, API thật + SMTP giả, `ZZTEST74*` đã dọn): job với 74A `DOING` hết hôm qua / 74B, 74C `ACCEPTING` (hết hôm qua / còn 2 ngày) → 74A `EXPIRED`, 74B / 74C giữ `ACCEPTING`;
 `expire`: Leader `403`, user gán `Accept` `400`, 74C / 74A `342`, lý do 5 ký tự `400`, Admin 74B → `EXPIRED` + audit + `lastTransition`, gia hạn → `DOING`, PDF có dòng mới; `PUT status = 5` `342`.
+Task 104 (2026-12-04, LocalDB riêng bật RCSI, đã xoá; giữ khoá `core.AuditLog` 8 giây để hai lượt chen nhau): trước khi sửa, chấm Không đạt + Hoàn tất
+không ép đều `200`, dự án `DONE` còn văn bản `2 / 2`. Sau khi sửa **9/9**: chấm trước → Hoàn tất `340`; Hoàn tất trước → Admin thường `316`, SuperAdmin
+vẫn chấm được; 120 lượt Đạt / Không đạt song song 2 loại văn bản: không `500`, không deadlock (`320` là văn bản vừa bị trả chưa kiểm lại).
 
 ## Giới hạn
 
@@ -174,7 +169,12 @@ Lưu ý: QA chế độ `SAMPLE` không QA hết văn bản nên dự án không
 
 Lưu ý: Khoá dòng dự án làm các lần QA đạt trên cùng dự án `DOING` xếp hàng ở bước cuối (khoá giữ tới commit, ngắn).
 Từ Task 28 khoá này **cũng chạy ở mỗi lần Check** của dự án không QA đang `DOING`. Thứ tự khoá chung cặp dự án + loại văn bản → văn bản → dự án: `Check` / `ReviewQa` khoá cặp ở mọi dự án (Task 77.11), `Delete`
-và import (Task 77.5) cặp rồi dự án. `Bắt đầu` / `Hoàn tất` / `Mở lại` / `Hết hạn` nghiệm thu và `ProjectDeadlineJob` chỉ khoá dự án, mở
+và import (Task 77.5) cặp rồi dự án. `ReviewQa` **Không đạt** (Task 104) khoá thêm dự án ngay sau văn bản, nạp lại rồi kiểm lại `EnsureEditable` trước khi ghi:
+không khoá thì Hoàn tất đếm theo bản đã commit (RCSI), chốt `DONE` trong lúc lượt chấm chưa commit. Đạt không khoá thêm (tự chuyển đã khoá dự án). `Bắt đầu` / `Hoàn tất` / `Mở lại` / `Hết hạn` nghiệm thu và `ProjectDeadlineJob` chỉ khoá dự án, mở
 transaction rồi mới đọc trạng thái (Task 77.6): import đang chạy thì nút chờ import commit rồi mới đếm, không ngược chiều.
+
+Lưu ý: Khe hẹp còn lại ở `Check` dự án có QA (chưa sửa, ngoài Task 104): đọc trạng thái dự án trước khoá, không khoá dự án (`SubmissionService.Check`),
+sửa ô văn bản Đạt khi đọc thấy `DOING` thì về Chờ QA (`Submission.Check`, `keepsQaPassed`). Dự án vừa tự vào nghiệm thu **và** được Hoàn tất trước khi
+Check commit thì `DONE` còn văn bản Chờ QA. Sửa thì khoá + nạp lại dự án như `ReviewQa` Không đạt.
 
 > **Tiếp:** [23-chia-phieu.md](23-chia-phieu.md) — cây Hộp → Hồ sơ, giao phiếu nhập liệu, QA phụ trách nút + đợt QA, phiếu của tôi.

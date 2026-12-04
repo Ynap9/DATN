@@ -1,6 +1,6 @@
 import { Component, DestroyRef, effect, inject, input, output, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { filter, finalize, Subscription, switchMap } from 'rxjs';
+import { filter, finalize, merge, Subscription, switchMap } from 'rxjs';
 import { IPairImportProgress, PairImportStore } from '@/core/realtime/pair-import.store';
 import { RealtimeService } from '@/core/realtime/realtime.service';
 import { IBackgroundTaskUpdatedEvent } from '@/models/background-task.model';
@@ -25,6 +25,7 @@ import { REALTIME_EVENT, REALTIME_STATUS } from '@/shared/constants/realtime.con
 import { BACKGROUND_JOB_STATUS, IMPORT_KIND, IMPORT_SOURCE, ImportKind, ImportSource, SUBMISSION_ERROR_CODE } from '@/shared/constants/submission.constants';
 import { SharedImports } from '@/shared/import.shared';
 import { IBaseResponse } from '@/shared/models/request-paging.base.models';
+import { pollWhileDisconnected } from '@/shared/utils/realtime-poll';
 import { newRequestId } from '@/shared/utils/request-id';
 import {
     createColumnMapping,
@@ -182,12 +183,10 @@ export class ImportWizardComponent extends BaseComponent {
             .on<IBackgroundTaskUpdatedEvent>(REALTIME_EVENT.BACKGROUND_TASK_UPDATED)
             .pipe(takeUntilDestroyed())
             .subscribe((event) => this.onTaskUpdated(event));
-        // Tin phát lúc mất kết nối không tới: nối lại thì hỏi lại tác vụ của mình
-        toObservable(this._realtimeService.status)
-            .pipe(
-                filter((status, index) => index > 0 && status === REALTIME_STATUS.CONNECTED),
-                takeUntilDestroyed(),
-            )
+        // Tin phát lúc mất kết nối không tới: nối lại thì hỏi lại tác vụ của mình, còn mất kết nối thì hỏi định kỳ
+        const status$ = toObservable(this._realtimeService.status);
+        merge(status$.pipe(filter((status, index) => index > 0 && status === REALTIME_STATUS.CONNECTED)), pollWhileDisconnected(status$))
+            .pipe(takeUntilDestroyed())
             .subscribe(() => this.checkOwnTask());
     }
 

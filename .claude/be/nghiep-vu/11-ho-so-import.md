@@ -121,7 +121,7 @@ chạy thử → xác nhận → tạo tác vụ (nhận `jobId`) → hỏi tr�
   cần ghi n văn bản" · 90 "Đã ghi n / n văn bản" (n = văn bản thêm mới hoặc có ô đổi, ghi một lô nên số chỉ đổi theo mốc); 100.000 dòng im lặng dài nhất 28 s ([số đo](36-tac-vu-nen.md#watchdog-và-dọn)).
   `importedBy` và audit là người tạo; audit Excel thêm "từ file Excel {tên file}, sheet {sheet}".
 - **Thành công chốt cùng transaction**: ngay trước Commit, `SucceedInTransactionAsync` UPDATE tác vụ `WHERE Status = Đang chạy`; 0 dòng (watchdog
-  đã chốt Lỗi) → `215` "Tác vụ đã bị chốt", Rollback cả import. Nên chạy lại không bao giờ ghi đôi.
+  đã chốt Lỗi) → `215` "Tác vụ đã bị chốt", Rollback cả import; job không chốt lại, không báo lần hai (watchdog đã báo). Nên chạy lại không bao giờ ghi đôi.
 - **Thử lại** chỉ lỗi tạm thời của khung (deadlock / lock timeout, Google 429 / ≥ 500, mất mạng, hết giờ): lỗi nổ trước Commit nên đã Rollback sạch.
   Lỗi nghiệp vụ và lỗi khác → Lỗi ngay. Route đồng bộ vẫn trả câu cũ `203` (lỗi Google gốc nằm ở `InnerException` cho khung phân loại).
 - Route đồng bộ Google (`import/append` …) giữ tới khi FE chuyển (Task 96); trong lúc đó cặp đang có import nền → `212`, kiểm **trước** khoá cặp

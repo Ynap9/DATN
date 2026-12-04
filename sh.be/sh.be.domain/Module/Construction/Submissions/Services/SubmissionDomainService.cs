@@ -58,6 +58,14 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
             project.EnsureImportable();
         }
 
+        // Gọi trong transaction sau khi khoá cặp và văn bản: khoá dòng Project (cùng khoá Hoàn tất nghiệm thu), nạp lại rồi kiểm lại, dự án vừa Xong / hết hạn thì không ghi tiếp
+        public async Task EnsureEditableProjectLockedAsync(Project project, bool isSuperAdmin)
+        {
+            await _projectRepository.LockAsync(project.Id);
+            await _projectRepository.ReloadAsync(project);
+            project.EnsureEditable(isSuperAdmin);
+        }
+
         public async Task<Project> EnsureProjectExistsAsync(int projectId)
         {
             return await _projectRepository.FindByIdAsync(projectId)

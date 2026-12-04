@@ -23,6 +23,7 @@ using sh.be.domain.Module.Construction.Submissions.Repositories;
 using sh.be.domain.Module.Construction.Submissions.Services;
 using sh.be.domain.Module.Core.Entities;
 using sh.be.domain.Module.Core.Repositories;
+using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.BackgroundJob;
 using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.Core;
@@ -653,12 +654,18 @@ namespace sh.be.applications.Module.Construction.Implements
             {
                 var currentUserId = getCurrentUserId();
                 var roleNames = await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId);
-                var project = await _submissionDomainService.EnsureEditableProjectAsync(dto.ProjectId, PermissionDomainService.IsSuperAdmin(roleNames));
+                var isSuperAdmin = PermissionDomainService.IsSuperAdmin(roleNames);
+                var project = await _submissionDomainService.EnsureEditableProjectAsync(dto.ProjectId, isSuperAdmin);
                 project.EnsureQaEnabled();
                 // Khoá cặp rồi mới khoá văn bản như Check: 2 lượt chấm / Xoá cùng văn bản chạy lần lượt, không deadlock với Xoá / giao việc
                 await _submissionAssignmentService.LockPairBeforeSubmissionAsync(project, dto.DocumentTypeId);
                 var submission = await _submissionDomainService.EnsureSubmissionExistsForUpdateAsync(dto.Id);
                 submission.EnsureBelongsTo(dto.ProjectId, dto.DocumentTypeId);
+                // Không đạt tạo văn bản chặn nghiệm thu: khoá dự án (sau cặp, văn bản) để Hoàn tất đang đếm không chốt Xong trước khi lượt này commit
+                if (dto.Result == SubmissionConst.QA_FAILED)
+                {
+                    await _submissionDomainService.EnsureEditableProjectLockedAsync(project, isSuperAdmin);
+                }
                 var qaTicket = await _qaAssignmentDomainService.EnsureReviewableAsync(submission, currentUserId, PermissionDomainService.IsAdmin(roleNames));
                 var mappings = await _submissionDomainService.GetImportMappingsAsync(dto.ProjectId, dto.DocumentTypeId);
                 var userName = (await _userRepository.FindByIdAsync(currentUserId))?.UserName ?? currentUserId;
@@ -1668,14 +1675,14 @@ namespace sh.be.applications.Module.Construction.Implements
             return true;
         }
 
-        // Báo mọi thành viên dự án và Admin rằng dự án vừa tự vào nghiệm thu; không gửi người thực hiện nên câu ghi "Tự động" và người bấm vẫn nhận
+        // Báo Leader dự án và Admin rằng dự án vừa tự vào nghiệm thu; không gửi người thực hiện nên câu ghi "Tự động" và người bấm vẫn nhận
         private async Task NotifyAcceptanceStartedAutomaticallyAsync(int projectId)
         {
             await _notificationService.NotifyAsync(new NotifyRequestDto
             {
                 Type = NotificationConst.TYPE_ACCEPTANCE_STARTED,
                 ProjectId = projectId,
-                MemberRoles = [.. ProjectMemberConst.ROLES],
+                MemberRoles = [RoleConstants.ROLE_LEADER],
                 IncludeAdmins = true,
             });
         }

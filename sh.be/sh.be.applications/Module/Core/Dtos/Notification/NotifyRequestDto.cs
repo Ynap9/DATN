@@ -10,6 +10,8 @@ namespace sh.be.applications.Module.Core.Dtos.Notification
         public int? BackgroundTaskId { get; set; }
         public List<string> UserIds { get; set; } = [];
         public List<string> MemberRoles { get; set; } = [];
+        // Vai trò của người nhận trong cặp khi nơi phát đã biết (người nhận có thể đang bị tắt); trống thì tra thành viên đang hoạt động
+        public string? RecipientRole { get; set; }
         // Thêm mọi Admin / SuperAdmin vào người nhận
         public bool IncludeAdmins { get; set; }
         public string? ActorUserId { get; set; }
