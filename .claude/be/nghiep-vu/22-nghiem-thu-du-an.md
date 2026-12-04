@@ -51,7 +51,7 @@ Gốc `api/v1/construction/project`.
 
 `GET acceptance` từ Task 30: người không thuộc dự án (không phải Admin, không có `ProjectMember` chưa gỡ) → `303`; Leader / Data / QA
 của dự án xem **đủ như nhau** (cùng số liệu, chỉ `canForce` khác Admin) vì nhân viên cũng cần biết tiến trình dự án
-([07](07-du-an.md#phạm-vi-xem--task-30)). Ba API chuyển trả lại đúng dữ liệu `GET acceptance` sau khi chuyển; sau commit `start` / `finish` / `reopen` phát `ACCEPTANCE_STARTED` / `_DONE` / `_REOPENED` cho mọi thành viên + Admin trừ người bấm (người có `Accept`, không riêng Admin), `expire` không phát. `GET` trả `ViewProjectAcceptanceDto`: `projectId`, `projectName`,
+([07](07-du-an.md#phạm-vi-xem--task-30)). Ba API chuyển trả lại đúng dữ liệu `GET acceptance` sau khi chuyển; sau commit `start` / `finish` / `reopen` phát `ACCEPTANCE_STARTED` / `_DONE` / `_REOPENED` cho Leader dự án + Admin trừ người bấm (người có `Accept`, không riêng Admin), `expire` không phát. `GET` trả `ViewProjectAcceptanceDto`: `projectId`, `projectName`,
 `status`, `isReady`, `canForce` (người gọi là Admin / SuperAdmin), `documentTypes` (mỗi loại văn bản một dòng), `total` (dòng tổng),
 `lastTransition`. Mỗi dòng (`GetListProjectAcceptanceSummaryDto`): `documentTypeId`, `documentTypeName`, `isRemoved`,
 `totalSubmissions`, `totalNotChecked`, `totalChecked`, `totalReturned`, `totalQaNotReviewed` / `totalQaPassed` (chỉ đếm trong
@@ -88,7 +88,7 @@ trạng thái nguồn `342` (entity `StartAcceptance` / `FinishAcceptance` / `Re
 `ProjectDomainService.TryStartAcceptanceAsync` (đếm theo cờ của `project`) — dự án `DOING` → khoá dòng `Project`
 (`ProjectRepository.LockAsync`, `UPDLOCK, HOLDLOCK`) → đếm → đủ thì `TryStartAcceptanceAsync` (UPDATE có điều kiện trạng thái) trả `1`
 mới gọi `project.StartAcceptance`, rồi ghi audit `IsAutomatic = true`, người ghi = người vừa QA / kiểm / xoá. Khối này là private
-`SubmissionService.TryStartAcceptanceAutomaticallyAsync` (trả `bool`), mỗi chỗ gọi giữ điều kiện riêng. Cờ đã chuyển mang ra ngoài transaction: sau commit phát `ACCEPTANCE_STARTED` ([37](37-thong-bao.md)) cho mọi thành viên + Admin, không gửi người thực hiện → câu "Tự động", người vừa bấm vẫn nhận.
+`SubmissionService.TryStartAcceptanceAutomaticallyAsync` (trả `bool`), mỗi chỗ gọi giữ điều kiện riêng. Cờ đã chuyển mang ra ngoài transaction: sau commit phát `ACCEPTANCE_STARTED` ([37](37-thong-bao.md)) cho Leader dự án + Admin, không gửi người thực hiện → câu "Tự động", Leader / Admin vừa bấm vẫn nhận.
 
 Bẫy: DB bật `READ_COMMITTED_SNAPSHOT`, nên hai request QA đạt **song song** hai văn bản cuối cùng thấy văn bản kia "chưa đạt" và
 **không ai** chuyển (đã tái hiện 1/3 vòng trên DB dev). Khoá dòng dự án trước khi đếm buộc request sau chờ request trước commit;

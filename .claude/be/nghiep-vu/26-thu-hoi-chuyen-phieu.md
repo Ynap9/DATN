@@ -70,7 +70,7 @@ Sau commit, mỗi tin gửi đúng một người, trừ người bấm ([37](37
 |---|---|
 | Thu hồi nhập liệu | `TICKET_REVOKED` cho người giữ, đếm văn bản của các phiếu có dòng bị xoá |
 | Chuyển nhập liệu | `TICKET_TRANSFERRED` cho người nhận, `TICKET_REVOKED` cho người bị chuyển đi, cùng danh sách |
-| Thu hồi / chuyển phụ trách QA | Như hai dòng trên với văn bản chưa đạt bị lấy; **0 văn bản** (chỉ lấy nút) thì không phát |
+| Thu hồi / chuyển phụ trách QA | Như hai dòng trên với văn bản chưa đạt bị lấy, câu của QA cho cả hai bên kể cả QA đang tắt; **0 văn bản** (chỉ lấy nút) thì không phát |
 
 Lưu ý: chuyển QA gộp vào phụ trách có sẵn của Q2, nên thu hồi cả phiếu đó sau này rút luôn văn bản vừa chuyển sang; muốn rút riêng thì gửi `items`.
 

@@ -99,7 +99,7 @@ namespace sh.be.applications.Module.Core.Implements
                 var payloadJson = payload.TotalCount > 0 ? JsonSerializer.Serialize(payload) : null;
 
                 text.SubmissionCount = payload.TotalCount;
-                text.MemberRole = members.FirstOrDefault(m => m.UserId == userId)?.Role;
+                text.MemberRole = dto.RecipientRole ?? members.FirstOrDefault(m => m.UserId == userId)?.Role;
                 var (title, body) = NotificationTextBuilder.Build(dto.Type, managerUserIds.Contains(userId), text);
                 if (notification == null)
                 {

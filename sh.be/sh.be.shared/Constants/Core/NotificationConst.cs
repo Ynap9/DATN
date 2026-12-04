@@ -69,12 +69,9 @@ namespace sh.be.shared.Constants.Core
         public const string TITLE_TICKET_TRANSFERRED_DATA_FORMAT = "{0} văn bản được chuyển cho bạn";
         public const string TITLE_TICKET_TRANSFERRED_QA_FORMAT = "{0} văn bản được chuyển sang phần bạn chấm";
 
-        public const string TITLE_ACCEPTANCE_STARTED_STAFF = "Dự án đã vào nghiệm thu";
         public const string TITLE_ACCEPTANCE_STARTED_MANAGER = "Dự án vào nghiệm thu";
-        public const string BODY_ACCEPTANCE_STARTED_STAFF = "Nhập liệu và chấm QA tạm khoá.";
         public const string TITLE_ACCEPTANCE_REOPENED_MANAGER = "Dự án được mở lại nghiệm thu";
         public const string TITLE_ACCEPTANCE_DONE = "Dự án đã hoàn tất nghiệm thu";
-        public const string BODY_ACCEPTANCE_DONE_STAFF = "Cảm ơn bạn đã tham gia.";
         public const string BODY_AUTOMATIC = "Tự động";
         public const string BODY_PERFORMER_FORMAT = "Người thực hiện: {0}";
 

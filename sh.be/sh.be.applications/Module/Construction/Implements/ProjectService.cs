@@ -18,9 +18,9 @@ using sh.be.domain.Module.Construction.Projects.Entities;
 using sh.be.domain.Module.Construction.Projects.Repositories;
 using sh.be.domain.Module.Construction.Projects.Services;
 using sh.be.domain.Module.Core.Repositories;
+using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.Core;
-using sh.be.shared.Constants.Operation;
 using sh.be.shared.HttpRequest.BaseRequest;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
@@ -588,14 +588,14 @@ namespace sh.be.applications.Module.Construction.Implements
             }
         }
 
-        // Báo mọi thành viên dự án và Admin khi trạng thái nghiệm thu được đổi bằng tay, trừ chính người bấm
+        // Báo Leader dự án và Admin khi trạng thái nghiệm thu được đổi bằng tay, trừ chính người bấm
         private async Task NotifyAcceptanceChangedAsync(string type, int projectId, string actorUserId)
         {
             await _notificationService.NotifyAsync(new NotifyRequestDto
             {
                 Type = type,
                 ProjectId = projectId,
-                MemberRoles = [.. ProjectMemberConst.ROLES],
+                MemberRoles = [RoleConstants.ROLE_LEADER],
                 IncludeAdmins = true,
                 ActorUserId = actorUserId,
                 ExcludeActor = true,

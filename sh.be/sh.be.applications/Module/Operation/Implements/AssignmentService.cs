@@ -191,7 +191,8 @@ namespace sh.be.applications.Module.Operation.Implements
                 await _unitOfWork.SaveChangesAsync();
 
                 await transaction.CommitAsync();
-                await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_ASSIGNED, projectId, documentTypeId, plan.AssigneeUserId, plan.NewSubmissionIds);
+                await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_ASSIGNED, projectId, documentTypeId, plan.AssigneeUserId, null,
+                    plan.NewSubmissionIds);
             }
             catch (Exception ex)
             {
@@ -399,7 +400,7 @@ namespace sh.be.applications.Module.Operation.Implements
                 result.UnassignedDocuments = plan.UnassignedDocuments;
                 foreach (var assigneeHolders in holders.GroupBy(holder => holder.UserId))
                 {
-                    await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_ASSIGNED, projectId, documentTypeId, assigneeHolders.Key,
+                    await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_ASSIGNED, projectId, documentTypeId, assigneeHolders.Key, null,
                         assigneeHolders.Select(holder => holder.SubmissionId).ToList());
                 }
             }
@@ -500,7 +501,7 @@ namespace sh.be.applications.Module.Operation.Implements
 
                 await transaction.CommitAsync();
                 await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_REVOKED, projectId, documentTypeId, plan.HolderUserId,
-                    revokedTickets.SelectMany(revokedTicket => revokedTicket.SubmissionIds).ToList());
+                    RoleConstants.ROLE_DATA, revokedTickets.SelectMany(revokedTicket => revokedTicket.SubmissionIds).ToList());
             }
             catch (Exception ex)
             {
@@ -578,8 +579,10 @@ namespace sh.be.applications.Module.Operation.Implements
                 await transaction.CommitAsync();
                 // Người nhận được báo văn bản chuyển tới, người bị chuyển đi được báo văn bản bị rút
                 var transferredSubmissionIds = plan.Rows.Select(row => row.SubmissionId).ToList();
-                await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_TRANSFERRED, projectId, documentTypeId, dto.ToUserId, transferredSubmissionIds);
-                await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_REVOKED, projectId, documentTypeId, dto.FromUserId, transferredSubmissionIds);
+                await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_TRANSFERRED, projectId, documentTypeId, dto.ToUserId, RoleConstants.ROLE_DATA,
+                    transferredSubmissionIds);
+                await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_REVOKED, projectId, documentTypeId, dto.FromUserId, RoleConstants.ROLE_DATA,
+                    transferredSubmissionIds);
             }
             catch (Exception ex)
             {
@@ -627,7 +630,7 @@ namespace sh.be.applications.Module.Operation.Implements
                 if (result.AffectedDocuments > 0)
                 {
                     await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_REVOKED, projectId, documentTypeId, ownership.AssigneeUserId,
-                        plan.UnfinishedRows.Select(row => row.SubmissionId).ToList());
+                        RoleConstants.ROLE_QA, plan.UnfinishedRows.Select(row => row.SubmissionId).ToList());
                 }
             }
             catch (Exception ex)
@@ -722,8 +725,10 @@ namespace sh.be.applications.Module.Operation.Implements
                 if (result.AffectedDocuments > 0)
                 {
                     var transferredSubmissionIds = plan.UnfinishedRows.Select(row => row.SubmissionId).ToList();
-                    await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_TRANSFERRED, projectId, documentTypeId, dto.ToUserId, transferredSubmissionIds);
-                    await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_REVOKED, projectId, documentTypeId, sourceOwnership.AssigneeUserId, transferredSubmissionIds);
+                    await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_TRANSFERRED, projectId, documentTypeId, dto.ToUserId, RoleConstants.ROLE_QA,
+                        transferredSubmissionIds);
+                    await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_REVOKED, projectId, documentTypeId, sourceOwnership.AssigneeUserId,
+                        RoleConstants.ROLE_QA, transferredSubmissionIds);
                 }
             }
             catch (Exception ex)
@@ -751,8 +756,8 @@ namespace sh.be.applications.Module.Operation.Implements
             return await _assignmentQuery.FindMyAssignments(getCurrentUserId(), dto);
         }
 
-        // Báo một người văn bản của họ ở cặp vừa được giao / rút / chuyển, trừ chính người bấm; câu theo vai trò của họ trong cặp
-        private async Task NotifyTicketChangedAsync(string type, int projectId, int documentTypeId, string userId, List<int> submissionIds)
+        // Báo một người văn bản của họ ở cặp vừa được giao / rút / chuyển, trừ chính người bấm; câu theo vai trò phiếu nếu truyền, không thì vai trò trong cặp
+        private async Task NotifyTicketChangedAsync(string type, int projectId, int documentTypeId, string userId, string? recipientRole, List<int> submissionIds)
         {
             await _notificationService.NotifyAsync(new NotifyRequestDto
             {
@@ -760,6 +765,7 @@ namespace sh.be.applications.Module.Operation.Implements
                 ProjectId = projectId,
                 DocumentTypeId = documentTypeId,
                 UserIds = [userId],
+                RecipientRole = recipientRole,
                 ActorUserId = getCurrentUserId(),
                 ExcludeActor = true,
                 SubmissionIds = submissionIds,

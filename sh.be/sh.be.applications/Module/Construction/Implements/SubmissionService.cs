@@ -23,6 +23,7 @@ using sh.be.domain.Module.Construction.Submissions.Repositories;
 using sh.be.domain.Module.Construction.Submissions.Services;
 using sh.be.domain.Module.Core.Entities;
 using sh.be.domain.Module.Core.Repositories;
+using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.BackgroundJob;
 using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.Core;
@@ -1668,14 +1669,14 @@ namespace sh.be.applications.Module.Construction.Implements
             return true;
         }
 
-        // Báo mọi thành viên dự án và Admin rằng dự án vừa tự vào nghiệm thu; không gửi người thực hiện nên câu ghi "Tự động" và người bấm vẫn nhận
+        // Báo Leader dự án và Admin rằng dự án vừa tự vào nghiệm thu; không gửi người thực hiện nên câu ghi "Tự động" và người bấm vẫn nhận
         private async Task NotifyAcceptanceStartedAutomaticallyAsync(int projectId)
         {
             await _notificationService.NotifyAsync(new NotifyRequestDto
             {
                 Type = NotificationConst.TYPE_ACCEPTANCE_STARTED,
                 ProjectId = projectId,
-                MemberRoles = [.. ProjectMemberConst.ROLES],
+                MemberRoles = [RoleConstants.ROLE_LEADER],
                 IncludeAdmins = true,
             });
         }

@@ -1,6 +1,6 @@
 # Core — thông báo theo vai trò (UserNotification)
 
-> Cập nhật 2026-12-03. Thông báo trong ứng dụng cho từng người: một dòng `core.UserNotification` mỗi người nhận, câu dựng theo vai trò,
+> Cập nhật 2026-12-04. Thông báo trong ứng dụng cho từng người: một dòng `core.UserNotification` mỗi người nhận, câu dựng theo vai trò,
 > gom tin dồn dập, tổng hợp QA trả lại 17:30 cho Leader, API "của tôi" và SignalR. Phát từ kết thúc [tác vụ nền](36-tac-vu-nen.md), job tổng hợp
 > và các điểm nghiệp vụ (QA trả lại, nghiệm thu, hạn dự án, import bắt đầu, phiếu, thành viên — mục "Nguồn phát").
 
@@ -23,7 +23,7 @@ Index `(UserId, IsRead, CreatedDate)` phục vụ đếm chưa đọc và danh s
 ## Phát — `INotificationService.NotifyAsync`
 
 Nghiệp vụ gọi **sau `CommitAsync`** (nghiệp vụ lỗi / rollback thì không phát), với `NotifyRequestDto`: `Type`, cặp, `BackgroundTaskId`, `UserIds`,
-`MemberRoles`, `IncludeAdmins`, `ActorUserId`, `ExcludeActor`, `ErrorMessage`, `SubmissionIds`, `ProjectCounts`, `DeadlineType` / `EndedAt` / `DaysLeft`.
+`MemberRoles`, `RecipientRole`, `IncludeAdmins`, `ActorUserId`, `ExcludeActor`, `ErrorMessage`, `SubmissionIds`, `ProjectCounts`, `DeadlineType` / `EndedAt` / `DaysLeft`.
 
 - Người nhận = `UserIds` ∪ thành viên **đang hoạt động** của cặp có vai trò trong `MemberRoles` (không truyền loại văn bản thì mọi loại của dự
   án) ∪ mọi Admin / SuperAdmin khi `IncludeAdmins`; bỏ trùng, nên người vừa là người tạo vừa là Admin chỉ có một dòng.
@@ -37,7 +37,8 @@ Nghiệp vụ gọi **sau `CommitAsync`** (nghiệp vụ lỗi / rollback thì k
 
 Admin / SuperAdmin hệ thống và Leader của cặp nhận **câu quản lý**; Data / QA nhận **câu nghiệp vụ**, không số liệu kỹ thuật. Câu chữ là hằng ở
 `NotificationConst`; "cặp" = "Dự án · Loại văn bản" (tin cấp dự án — nghiệm thu, hạn — chỉ có tên dự án). Phiếu và thành viên chọn câu theo
-vai trò của người nhận trong cặp (`MemberRole`), không theo cột quản lý / nghiệp vụ.
+vai trò của người nhận trong cặp (`MemberRole`), không theo cột quản lý / nghiệp vụ: lấy `RecipientRole` nếu nơi phát truyền, không thì tra
+thành viên đang hoạt động của cặp.
 
 | Type | Leader / Admin | Data / QA |
 |---|---|---|
@@ -49,9 +50,9 @@ vai trò của người nhận trong cặp (`MemberRole`), không theo cột qu�
 | `QA_RETURNED_DAILY` | "QA trả lại trong ngày" — "n văn bản ở m dự án: A (x), B (y)" | không nhận |
 | `IMPORT_STARTED` | "Import đang chạy" — "cặp. Người chạy: X" | "Dự án đang cập nhật dữ liệu" — "cặp. Tạm dừng sửa văn bản cho tới khi xong." |
 | `PROJECT_DEADLINE` | "Dự án sắp hết hạn" — "dự án. Còn n ngày, kết thúc dd/MM/yyyy"; "Dự án đã hết hạn" / "Dự án đang nghiệm thu đã quá hạn" — "dự án. Đã kết thúc dd/MM/yyyy" | không nhận |
-| `ACCEPTANCE_STARTED` | "Dự án vào nghiệm thu" — "dự án. Người thực hiện: X" (tự vào: "Tự động") | "Dự án đã vào nghiệm thu" — "dự án. Nhập liệu và chấm QA tạm khoá." |
-| `ACCEPTANCE_REOPENED` | "Dự án được mở lại nghiệm thu" — "dự án. Người thực hiện: X" | "Dự án đã mở lại nhập liệu" — "dự án. Bạn có thể nhập liệu tiếp." |
-| `ACCEPTANCE_DONE` | "Dự án đã hoàn tất nghiệm thu" — "dự án. Người thực hiện: X" | cùng tiêu đề — "dự án. Cảm ơn bạn đã tham gia." |
+| `ACCEPTANCE_STARTED` | "Dự án vào nghiệm thu" — "dự án. Người thực hiện: X" (tự vào: "Tự động") | không nhận |
+| `ACCEPTANCE_REOPENED` | "Dự án được mở lại nghiệm thu" — "dự án. Người thực hiện: X" | không nhận |
+| `ACCEPTANCE_DONE` | "Dự án đã hoàn tất nghiệm thu" — "dự án. Người thực hiện: X" | không nhận |
 | `TICKET_ASSIGNED` | — | Data "n văn bản mới được giao nhập liệu"; QA "n văn bản mới chờ bạn chấm", n = 0 thì "Bạn được giao phụ trách QA" — body "cặp" |
 | `TICKET_REVOKED` | — | Data "n văn bản đã được rút khỏi phiếu của bạn"; QA "n văn bản đã được rút khỏi phần bạn chấm" |
 | `TICKET_TRANSFERRED` | — | Data "n văn bản được chuyển cho bạn"; QA "n văn bản được chuyển sang phần bạn chấm" |
@@ -74,15 +75,18 @@ văn bản (bỏ trùng, giữ 200 mới nhất), `TotalCount` cộng thêm số
 | Kết thúc tác vụ nền (`BackgroundTaskJob`) | Sau lần lưu cuối, tác vụ đã chốt và còn handler → báo **người tạo** + thành viên cặp có vai trò trong `NotifiedMemberRoles` bằng Type handler khai (`SucceededNotificationType` / `FailedNotificationType`). `SUBMISSION_IMPORT` = `IMPORT_DONE` / `IMPORT_FAILED`, thêm Data + QA của cặp (cả xong lẫn lỗi; `IMPORT_STARTED` phát lúc bắt đầu, xem dòng dưới); `SUBMISSION_EXPORT_EXCEL` / `SUBMISSION_EXPORT_SHEET` = `EXPORT_DONE` / `EXPORT_FAILED`, chỉ người tạo, không gom tin; `DEV_DELAY` = Type import, chỉ người tạo. Lỗi → thêm `IncludeAdmins` (mỗi Admin một dòng có `BackgroundTaskId`). Hẹn thử lại, watchdog chốt Lỗi, Kind không còn handler: không báo |
 | `notification-qa-returned-daily` (`30 17 * * *`, `BackgroundJob:Jobs:QaReturnedDailyNotification`) | Đếm văn bản **khác nhau** có lượt QA Không đạt (`SubmissionQaLog.NewStatusQa = QA_FAILED`) trong ngày, theo dự án; văn bản / dự án đã xoá không tính. Mỗi Leader đang hoạt động một dòng `QA_RETURNED_DAILY` gồm các dự án mình được phân, xếp số giảm dần. Ngày trống không gửi; Admin / SuperAdmin không nhận kể cả khi là Leader dự án |
 | QA chấm Không đạt (`SubmissionService.ReviewQa`) | `QA_RETURNED` cho Data đang giữ văn bản, `ExcludeActor`. Người giữ đọc **trước** khi lượt trả thứ 3 nhả văn bản về pool; văn bản không có người giữ thì không phát |
-| Tự vào nghiệm thu (`Check` dự án không QA, `ReviewQa` Đạt, `Delete`) | `ACCEPTANCE_STARTED` cho mọi thành viên dự án + Admin, **không** gửi `ActorUserId` → câu "Tự động", người vừa bấm vẫn nhận |
-| Nghiệm thu bằng tay (`ProjectService` Start / Finish / Reopen) | `ACCEPTANCE_STARTED` / `ACCEPTANCE_DONE` / `ACCEPTANCE_REOPENED` cho mọi thành viên + Admin, `ExcludeActor`. `ExpireAcceptance` không phát (đã có `PROJECT_DEADLINE`) |
+| Tự vào nghiệm thu (`Check` dự án không QA, `ReviewQa` Đạt, `Delete`) | `ACCEPTANCE_STARTED` cho Leader dự án + Admin, **không** gửi `ActorUserId` → câu "Tự động", Leader / Admin vừa bấm vẫn nhận, Data / QA vừa bấm thì không |
+| Nghiệm thu bằng tay (`ProjectService` Start / Finish / Reopen) | `ACCEPTANCE_STARTED` / `ACCEPTANCE_DONE` / `ACCEPTANCE_REOPENED` cho Leader dự án + Admin, `ExcludeActor`. `ExpireAcceptance` không phát (đã có `PROJECT_DEADLINE`) |
 | Import bắt đầu chạy (`SubmissionImportBackgroundTaskHandler.OnRunningChangedAsync`) | `IMPORT_STARTED` khi tác vụ chuyển Đang chạy ở lượt đầu (`Attempt == 0`; lượt thử lại không phát) cho thành viên cặp mọi vai trò + Admin; actor = người tạo, `ExcludeActor` |
 | Job hạn dự án (`ProjectDeadlineJob`, [15](15-han-du-an.md)) | `PROJECT_DEADLINE` cho Leader dự án + Admin theo mốc `ClassifyDeadlineMilestone`; chạy **trước** nhánh mail nên không phụ thuộc công tắc mail; dự án đã có tin trong ngày thì bỏ qua (`GetNotifiedProjectIdsAsync`) |
-| Phiếu (`AssignmentService`, [23](23-chia-phieu.md), [26](26-thu-hoi-chuyen-phieu.md)) | `TICKET_*` cho đúng một người mỗi tin, `ExcludeActor`; số văn bản là văn bản đổi thật. Chia hàng loạt: mỗi người một tin số của chính họ. Chuyển: người nhận `TRANSFERRED`, người mất `REVOKED`. Thu hồi / chuyển phụ trách QA không rút văn bản nào thì không phát |
+| Phiếu (`AssignmentService`, [23](23-chia-phieu.md), [26](26-thu-hoi-chuyen-phieu.md)) | `TICKET_*` cho đúng một người mỗi tin, `ExcludeActor`; số văn bản là văn bản đổi thật. Chia hàng loạt: mỗi người một tin số của chính họ. Chuyển: người nhận `TRANSFERRED`, người mất `REVOKED`. Thu hồi / chuyển truyền `RecipientRole` theo vai trò phiếu (nhập liệu Data, phụ trách QA cả hai bên QA), nên QA đang tắt vẫn nhận câu của QA. Thu hồi / chuyển phụ trách QA không rút văn bản nào thì không phát |
 | Thành viên (`ProjectMemberService`, [21](21-thanh-vien-du-an.md)) | `MEMBER_ADDED` cho từng người vừa thêm (mọi đường thêm đi qua `SaveAddedAsync`; người bị bỏ qua không nhận), `MEMBER_REMOVED` cho người bị gỡ; `ExcludeActor`. Sửa giá / bật tắt không phát |
 
-Lưu ý: người nhận dựng lúc phát, nên Data đã bị gỡ khỏi dự án vẫn nhận `QA_RETURNED` của văn bản mình còn giữ, còn người đã gỡ không nhận
+Lưu ý: người nhận dựng lúc phát, nên Data đã bị gỡ khỏi dự án vẫn nhận `QA_RETURNED` của văn bản mình còn giữ, còn Leader đã gỡ không nhận
 tin nghiệm thu (lọc thành viên đang hoạt động). Đừng lọc thêm người giữ theo tư cách thành viên — văn bản vẫn đứng tên họ.
+
+Lưu ý: tin nghiệm thu chỉ gửi Leader + Admin vì nghiệm thu chỉ khoá import (Data / QA vẫn nhập liệu và chấm) và tin dẫn tới màn Báo cáo
+tiến độ mà Data / QA không vào được. Đừng thêm lại Data / QA vào người nhận; tin cũ đã phát cho họ trong DB để nguyên.
 
 Dọn: gộp vào `background-task-cleanup` (02:00) — xoá cứng dòng có `CreatedDate` quá **30 ngày** (`RETENTION_DAYS`), đã đọc hay chưa.
 
@@ -104,6 +108,17 @@ Sau `read` / `read-all` đẩy SignalR `NotificationRead` `{ unreadCount }` tớ
 
 Lưu ý: Data / QA mở chi tiết tác vụ nền từ thông báo nhận **403** (thiếu `Function.Core.BackgroundTask.View`), không phải 404 — dòng của họ vốn
 không có `backgroundTaskId`. Đừng cấp quyền xem tác vụ nền cho Data / QA để chữa; FE chỉ hiện nút chi tiết khi có `backgroundTaskId`.
+
+## Đã kiểm thực tế
+
+API thật trên DB dev chung ngày 2026-12-04, dữ liệu ZZTEST101 đã dọn về 0, đếm dòng `core.UserNotification` theo dự án tạm: 9 / 9 đạt.
+
+| Ca | Thao tác | Kết quả |
+|---|---|---|
+| Bấm tay | Admin Start, Reopen, rồi Start + Finish (ép) | Mỗi lần Leader + 2 Admin khác nhận câu quản lý kèm "Người thực hiện"; Data, QA, người bấm không có dòng |
+| Tự vào | QA chấm Đạt văn bản cuối của dự án có QA | Dự án `ACCEPTING`; Leader + cả 3 Admin nhận "Tự động"; Data, QA không nhận |
+| QA đang tắt | Tắt QA rồi thu hồi phụ trách hộp 2 văn bản | QA nhận "2 văn bản đã được rút khỏi phần bạn chấm" |
+| QA đang tắt | Tắt QA rồi chuyển phụ trách sang QA khác | Người nhận "2 văn bản được chuyển sang phần bạn chấm", người bị lấy câu rút của QA |
 
 ## Kiểm thử trên máy dev
 
