@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.Db;
+using sh.be.shared.HttpRequest.Error;
+using sh.be.shared.HttpRequest.Exception;
 using sh.be.shared.Interfaces;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -45,6 +48,7 @@ namespace sh.be.domain.Module.Construction.DocumentFields.Entities
             bool isChargeable, string? fieldNameOcr, bool isFieldOcr, int order,
             string? createdBy, DateTime? createdDate)
         {
+            EnsureValidNameAndField(name, field);
             return new DocumentField
             {
                 DocumentTypeId = documentTypeId,
@@ -70,6 +74,7 @@ namespace sh.be.domain.Module.Construction.DocumentFields.Entities
             bool isShowTableView, bool isShowListView, int? width,
             bool isChargeable, string? fieldNameOcr, bool isFieldOcr, string? modifiedBy, DateTime modifiedDate)
         {
+            EnsureValidNameAndField(name, field);
             Name = name;
             Field = field;
             FieldType = fieldType;
@@ -119,6 +124,19 @@ namespace sh.be.domain.Module.Construction.DocumentFields.Entities
             Deleted = true;
             DeletedDate = deletedDate;
             DeletedBy = deletedBy;
+        }
+
+        // Tên / mã chỉ có khoảng trắng coi như rỗng, kiểm tên trước; giá trị hợp lệ giữ nguyên, không cắt khoảng trắng
+        private static void EnsureValidNameAndField(string name, string field)
+        {
+            if (String.IsNullOrWhiteSpace(name))
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, DocumentFieldConst.NAME_REQUIRED_MESSAGE);
+            }
+            if (String.IsNullOrWhiteSpace(field))
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, DocumentFieldConst.FIELD_REQUIRED_MESSAGE);
+            }
         }
     }
 }

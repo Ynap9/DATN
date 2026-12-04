@@ -32,6 +32,8 @@ Body sửa: mọi trường trừ `documentTypeId` (kể cả `fieldType`, `enum
 
 - Tạo: loại văn bản phải tồn tại và chưa xoá → nếu không, lỗi `301`.
 - `Field` **duy nhất trong cùng loại văn bản** (bản ghi chưa xoá) → trùng trả `409`; khi sửa, không tính trùng với chính nó.
+- `Name` rỗng / chỉ khoảng trắng → `400` "Tên trường không được để trống"; `Field` rỗng → `400` "Mã trường không được để trống" (kiểm `Name` trước), cả tạo và sửa,
+  trong `DocumentField.Create` / `Update` (Task 107, đã kiểm ở [05](05-loai-van-ban.md#đã-kiểm-thực-tế)); giá trị hợp lệ không cắt khoảng trắng. Thêm nhanh giữ luật dưới.
 
 ### Thêm nhanh
 
@@ -170,8 +172,6 @@ lọc trống chạy với trường mới. DB dev đếm 0 cặp thiếu cấu 
 Lưu ý: Chưa có unique index cho `(DocumentTypeId, Field)`; trùng `Field` chặn bằng code dưới khoá ở trên, ghi thẳng vào DB thì không.
 
 Lưu ý: Xoá loại văn bản không xoá các trường của nó; trường vẫn còn nhưng không tạo thêm được vào loại văn bản đã xoá.
-
-Lưu ý: Chưa kiểm `Name`, `Field` rỗng, giống `DocumentType`.
 
 Lưu ý: Tạo trường đúng lúc dự án đang gắn loại văn bản đó có thể sót một dòng cấu hình: hai transaction không thấy dữ liệu chưa commit của nhau và không dùng chung khoá
 (tạo trường khoá thứ tự loại văn bản, gắn dự án thì không). Cửa sổ rất hẹp, chưa chặn; gặp thì chạy lại câu đếm "cặp thiếu cấu hình" và chèn bù.

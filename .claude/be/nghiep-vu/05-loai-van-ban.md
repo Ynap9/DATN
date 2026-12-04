@@ -25,6 +25,8 @@ Body tạo / sửa: `{ "name": "...", "defaultView": 1 }`. Bỏ `defaultView` kh
 - `Name` **duy nhất** trong các bản ghi chưa xoá (`DocumentTypeDomainService.EnsureUniqueNameAsync`) → trùng trả `409`
   "Tên loại văn bản đã tồn tại". Khi sửa, bản ghi đang sửa không tính là trùng với chính nó.
 - So khớp tên **không phân biệt hoa thường** (theo collation mặc định của SQL Server).
+- `Name` rỗng hoặc chỉ khoảng trắng → `400` "Tên loại văn bản không được để trống", cả tạo và sửa (Task 107). Kiểm trong `DocumentType.Create` / `Update`
+  nên mọi đường gọi cùng chịu; tên hợp lệ lưu đúng như gửi, không cắt khoảng trắng. Gửi `null` thì `[ApiController]` trả `400` trước khi vào service.
 - Xoá là **xoá mềm**: bản ghi biến mất khỏi danh sách và chi tiết (lỗi `301`), tên được dùng lại. Còn dự án chưa xoá đang gắn
   loại này → `346` (Task 29, [25](25-xoa-du-an-danh-sach-cap.md#chặn-xoá-loại-văn-bản-đang-dùng--346)).
 - Danh sách lọc `keyword` theo `Name`, sắp mới tạo trước; `pageSize = -1` lấy tất cả. Mỗi dòng có thêm số trường, số dự án đang
@@ -84,11 +86,15 @@ Template Excel (2026-10-15): loại có 7 trường → đúng 7 header theo th�
 hơn 31 ký tự → sheet đã thay `_` và cắt đúng; `fieldImport` rỗng / toàn khoảng trắng → lấy `Name`; không tồn tại → `301`;
 không token → `401`.
 
+Tên rỗng (Task 107, 2026-12-04, DB dev chung, `ZZTEST107` đã dọn kèm audit) — **17/17**: tạo / sửa loại văn bản và trường với `""`, `"   "` → `400` đúng câu,
+số loại văn bản / trường / audit không đổi; tạo, sửa hợp lệ và thêm nhanh `"F01; ;;  F02  "` (tạo F01, F02) vẫn chạy. Cùng 13 unit test hai entity.
+
 ## Giới hạn
 
 Lưu ý: Chưa có unique index trong DB cho `Name`; hai request tạo cùng tên gần như đồng thời vẫn có thể lọt. Muốn chặn hẳn
 cần index có lọc `Deleted = 0` — là đổi schema, hỏi trước.
 
-Lưu ý: Chưa kiểm `Name` rỗng; `POST` với `name` rỗng hiện vẫn tạo được bản ghi.
+Lưu ý: Kiểm trùng tên chạy trước entity: DB còn bản ghi tên rỗng tạo từ trước Task 107 thì gửi tên rỗng nhận `409` thay vì `400` (vẫn bị chặn).
+DB dev ngày 2026-12-04 không có bản ghi nào như vậy; đừng sửa dữ liệu cũ trong task này.
 
 > **Tiếp:** [06-truong-van-ban.md](06-truong-van-ban.md) — các trường của một loại văn bản.

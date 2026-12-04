@@ -11,7 +11,7 @@
 |---|---|
 | Tham số | `ExportSubmissionDto.IncludeProfileSummary` (`?includeProfileSummary=`), mặc định `false` = hành vi cũ, file không đổi. Dùng ở `POST export-excel/job` và `POST export-sheet/job` |
 | Hàm gộp | `SubmissionDomainService.BuildProfileSummary(fieldNames, submissions)` (static thuần, không DB / Google), hằng ở `ProfileSummaryConst` |
-| Dữ liệu vào | `ISubmissionQuery.FindProfileSummarySource(filter, restrictedUserId)`: cùng bộ lọc `ApplyFilter` + người giữ với `FindExportTable` (đúng tập văn bản đang xuất, không lấy thêm) nhưng đọc **mọi trường** của cặp dự án + loại văn bản, không phụ thuộc `columns` đã chọn |
+| Dữ liệu vào | `ISubmissionQuery.FindProfileSummarySource(filter, restrictedUserId)`: cùng bộ lọc `ApplyFilter` + người giữ với `FindExportTable` (đúng tập văn bản đang xuất, không lấy thêm) nhưng đọc **mọi trường** của cặp dự án + loại văn bản, không phụ thuộc `columns` đã chọn; đọc ô theo luồng như `FindExportTable`, không lọc `SubmissionId IN` ở SQL (bẫy plan cache ở [14](14-ho-so-xoa-xuat.md#xuất-excel)) |
 
 ## Luật gộp
 

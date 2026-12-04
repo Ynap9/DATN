@@ -7,7 +7,6 @@ using sh.be.domain.Module.Auth.Repositories;
 using sh.be.domain.Module.Construction.Projects.Repositories;
 using sh.be.domain.Module.Core.Entities;
 using sh.be.domain.Module.Operation.ProjectMembers.Repositories;
-using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.BackgroundJob;
 using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.Core;
@@ -41,7 +40,8 @@ namespace sh.be.applications.Module.Construction.Jobs
         public string Queue => BackgroundJobConst.QUEUE_IMPORT;
         public string SucceededNotificationType => NotificationConst.TYPE_IMPORT_DONE;
         public string FailedNotificationType => NotificationConst.TYPE_IMPORT_FAILED;
-        public List<string> NotifiedMemberRoles => [RoleConstants.ROLE_DATA, RoleConstants.ROLE_QA];
+        public List<string> NotifiedMemberRoles => [.. ProjectMemberConst.ROLES];
+        public bool NotifiesAdminsOnSuccess => true;
         public bool SucceedsInOwnTransaction => true;
 
         // Import tự chốt Thành công trong transaction ghi dữ liệu nên không trả kết quả cho job chung
@@ -96,17 +96,24 @@ namespace sh.be.applications.Module.Construction.Jobs
             // Lần thử lại không báo lại; người chạy import không nhận tin về thao tác của chính mình
             if (isRunning && backgroundTask.Attempt == 0)
             {
-                await _notificationService.NotifyAsync(new NotifyRequestDto
-                {
-                    Type = NotificationConst.TYPE_IMPORT_STARTED,
-                    ProjectId = projectId,
-                    DocumentTypeId = documentTypeId,
-                    MemberRoles = [.. ProjectMemberConst.ROLES],
-                    IncludeAdmins = true,
-                    ActorUserId = backgroundTask.CreatedByUserId,
-                    ExcludeActor = true,
-                });
+                await _notificationService.NotifyAsync(BuildStartedNotifyRequest(backgroundTask));
             }
+        }
+
+        // Tin import đang chạy: mọi thành viên cặp + Admin trừ người chạy; câu quản lý chỉ Admin, Leader khác nhận câu như thành viên
+        public static NotifyRequestDto BuildStartedNotifyRequest(BackgroundTask backgroundTask)
+        {
+            return new NotifyRequestDto
+            {
+                Type = NotificationConst.TYPE_IMPORT_STARTED,
+                ProjectId = backgroundTask.ProjectId,
+                DocumentTypeId = backgroundTask.DocumentTypeId,
+                MemberRoles = [.. ProjectMemberConst.ROLES],
+                IncludeAdmins = true,
+                ActorUserId = backgroundTask.CreatedByUserId,
+                ExcludeActor = true,
+                IsManagerTextActorOnly = true,
+            };
         }
     }
 }
