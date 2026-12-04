@@ -40,6 +40,19 @@ namespace sh.be.tests.DigitalSignature
         }
 
         [Fact]
+        public void BuildProjectFiles_AppendsPdfExtensionBeforeCheckingDuplicates()
+        {
+            var files = SigningBatchDomainService.BuildProjectFiles(
+            [
+                Candidate(1, "H05.0000001", "u1", "H01", "HS-1"),
+                Candidate(2, "b", "u2", "H01", "HS-1"),
+                Candidate(3, "b.PDF", "u3", "H02", "HS-2"),
+            ]);
+
+            Assert.Equal(["H05.0000001.pdf", "H01_HS-1_b.pdf", "H02_HS-2_b.PDF"], files.Select(file => file.FileName).ToArray());
+        }
+
+        [Fact]
         public void BuildProjectFiles_PrefixesBoxAndProfileToEveryFileOfADuplicatedName()
         {
             var files = SigningBatchDomainService.BuildProjectFiles(

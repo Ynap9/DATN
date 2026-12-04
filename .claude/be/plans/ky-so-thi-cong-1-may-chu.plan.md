@@ -31,8 +31,8 @@
    lô nhỏ so với số file. Nội dung DSS theo QCVN 16 mục 2.1.2 (ba tầng): chuỗi người ký + OCSP người ký; CA trung gian + OCSP của nó (đã kiểm: trả lời được) **và CRL của Root** `rootcag2.crl` (đã kiểm: tải được, 879 byte, host `ca.gov.vn` trong danh sách cho phép);
    chuỗi + OCSP của chứng thư TSA. CRL của CA phục vụ (`cpcag2.crl`) không dùng vì trả 404. Revocation cho chính Root: chưa có nguồn công bố; không hỏi được Ban Cơ yếu nên chỉ nhúng CRL Root đã tải được và ghi giới hạn này vào tài liệu 10 và báo cáo. Lấy OCSP lỗi sau khi đã ký → file vẫn `DONE` mức B-T kèm cờ `PadesLevel = B-T` và cảnh báo, ký tiếp không tự sửa (xem Điểm cần chú ý).
 6. **KY-05 hai kiểu mẫu** (7 giờ, Q5, R12). `Template.Kind` int (1 = Tài liệu lưu trữ TT05, 2 = Văn bản thường, mặc định 2). Kiểu 1 khoá ở domain khối chữ ký số: chữ
-   đen `#000000`, Times New Roman 10, chữ thường, trang 1 góc trên phải. **Đã chốt 02/12 khi thi công: vẫn cho thêm ảnh dấu và chữ ký tay như soHoaSaoMai, không chặn** (bỏ mã `638` cũ; `638` nay là kiểu mẫu ngoài 1, 2). Dòng hiển thị: **tên cơ quan nếu có, không thì tên
-   người** (cơ quan = `OU` đầu tiên, rồi `O`, rồi `CN`) + thời gian ISO 8601 `yyyy-MM-ddTHH:mm:ss+07:00` (bỏ phần lẻ giây của `APPEARANCE_TIME_FORMAT`).
+   đen `#000000`, Times New Roman 10, chữ thường, trang 1 góc trên phải. **Đã chốt 02/12 khi thi công: vẫn cho thêm ảnh dấu và chữ ký tay như soHoaSaoMai, không chặn** (bỏ mã `638` cũ; `638` nay là kiểu mẫu ngoài 1, 2). Dòng hiển thị: **tên chủ chứng thư**
+   (`CN`, đổi 04/12; luật cũ lấy tên cơ quan) + thời gian ISO 8601 `yyyy-MM-ddTHH:mm:ss+07:00` (bỏ phần lẻ giây của `APPEARANCE_TIME_FORMAT`).
    `PdfPreparer`: tính vị trí theo `/Rotate` và `CropBox` để "góc trên bên phải" đúng theo mắt người; bỏ `Math.Clamp` số trang: mẫu đặt ở trang X mà file có Y trang →
    file `FAILED` "Mẫu đặt ở trang X, file có Y trang" (K6, mã `643`).
 7. **KY-07 giữ PDF/A-2b** (2 giờ). Font nhúng (Times New Roman từ Phần 0), annotation `/F 4`, không làm mất `OutputIntent` / XMP; đo veraPDF ở KS-07.

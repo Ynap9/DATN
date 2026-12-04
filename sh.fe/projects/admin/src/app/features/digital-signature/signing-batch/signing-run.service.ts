@@ -12,6 +12,9 @@ import { PLUGIN_ERROR_CODE, PLUGIN_SESSION_HEADER, SIGNING_BATCH_STATUS, SIGNING
 // Mã lỗi plugin nghĩa là phiên đã mất: lô tạm dừng, không đốt file thành lỗi
 const SESSION_LOST_CODES: string[] = [PLUGIN_ERROR_CODE.SESSION_CLOSED, PLUGIN_ERROR_CODE.TOKEN_REMOVED];
 
+// Số file đã ký tối thiểu trước khi tin vào tốc độ đo được
+const MIN_SIGNED_FOR_SPEED = 3;
+
 // Câu riêng cho lỗi mở phiên mà người dùng cần xử lý, không cho thử lại ngay
 const SESSION_ERROR_MESSAGES: Record<number, string> = {
     [SIGNING_ERROR_CODE.CERTIFICATE_REVOKED]: 'Chứng thư số đã bị thu hồi, không thể ký.',
@@ -32,9 +35,11 @@ export class SigningRunService {
     // consent: đang chờ người dùng đồng ý và nhập PIN ở plugin; running: đã bắt đầu ký
     phase: 'idle' | 'consent' | 'running' = 'idle';
     error: string | null = null;
-    // Mốc đo tốc độ của lần chạy hiện tại (số file đã ký lúc bắt đầu và thời điểm)
-    startedAtMs = 0;
-    baseSigned = 0;
+    // Số file mỗi phút của lần chạy hiện tại, null khi chưa đủ file để đoán. Chốt theo nhịp đọc tiến độ:
+    // tính theo đồng hồ ngay lúc vẽ thì mỗi lần vẽ ra một số khác
+    filesPerMinute: number | null = null;
+    private _startedAtMs = 0;
+    private _baseSigned = 0;
     private _stopRequested = false;
     private _progressTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -69,8 +74,8 @@ export class SigningRunService {
             this.batch = this.unwrap(await firstValueFrom(this._batchService.start(batch.id)));
             started = true;
             this.phase = 'running';
-            this.startedAtMs = Date.now();
-            this.baseSigned = this.batch.signedFiles;
+            this._startedAtMs = Date.now();
+            this._baseSigned = this.batch.signedFiles;
             this.startProgressPolling(batch.id);
             await this.loop(batch.id);
         } catch (error) {
@@ -91,6 +96,7 @@ export class SigningRunService {
             }
             this.running = false;
             this.phase = 'idle';
+            this.filesPerMinute = null;
         }
     }
 
@@ -204,10 +210,18 @@ export class SigningRunService {
             const progress = (await firstValueFrom(this._batchService.getProgress(batchId))).data;
             if (this.batch && this.batch.id === batchId) {
                 this.batch = { ...this.batch, ...progress };
+                this.measureSpeed(this.batch.signedFiles);
             }
         } catch {
             // Lần đếm tiến độ lỗi không làm hỏng vòng ký
         }
+    }
+
+    private measureSpeed(signedFiles: number) {
+        if (this.phase !== 'running') return;
+        const minutes = (Date.now() - this._startedAtMs) / 60000;
+        const signed = signedFiles - this._baseSigned;
+        this.filesPerMinute = signed >= MIN_SIGNED_FOR_SPEED && minutes > 0 ? signed / minutes : null;
     }
 
     private describe(error: unknown) {
