@@ -50,9 +50,9 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
         }
 
         // Dựng bản nối chờ chữ ký và signedAttributes từ hash hai đoạn ByteRange
-        public PdfPreparedSignatureDto Prepare(byte[] pdf, PdfSigningContextDto context, DateTime signedAt)
+        public PdfPreparedSignatureDto Prepare(byte[] pdf, PdfSigningContextDto context, DateTime signedAt, DssEvidenceDto? evidence = null)
         {
-            var prepared = _pdfPreparer.Prepare(pdf, context, signedAt);
+            var prepared = _pdfPreparer.Prepare(pdf, context, signedAt, evidence);
             return new PdfPreparedSignatureDto
             {
                 Bytes = prepared.Bytes,
@@ -60,6 +60,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
                 ContentsHexLength = prepared.ContentsHexLength,
                 SignedAttributes = CmsBuilder.BuildSignedAttributes(prepared.SignedContentHash, context.SigningCertificateV2),
                 SignedAt = signedAt,
+                Evidence = evidence,
             };
         }
 

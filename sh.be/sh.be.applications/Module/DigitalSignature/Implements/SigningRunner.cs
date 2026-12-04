@@ -310,6 +310,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                     {
                         pdf = await fileStorageExternal.DownloadAsync(file.SourceObjectKey, token);
                     }
+                    var evidence = await CollectEvidenceBeforeSigningAsync(running, context, file, token);
                     grantedBytes = await running.Budget.AcquireAsync(pdf.Length * SigningBatchConst.PREPARE_BYTES_FACTOR, token);
                     heldBytes = Math.Min(grantedBytes, pdf.Length);
                     await _prepareSlots.WaitAsync(token);
@@ -317,7 +318,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                     {
                         SigningBatchDomainService.EnsureSignable(_pdfSignerExternal.HasSignature(pdf), running.AllowSigningSignedPdf);
                         var now = _timeProvider.GetUtcNow();
-                        preparedSignature = _pdfSignerExternal.Prepare(pdf, context, TimeZoneInfo.ConvertTime(now, BaseService.VietnamTimeZone).DateTime);
+                        preparedSignature = _pdfSignerExternal.Prepare(pdf, context, TimeZoneInfo.ConvertTime(now, BaseService.VietnamTimeZone).DateTime, evidence);
                     }
                     finally
                     {
@@ -332,6 +333,20 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                 }
                 running.Budget.Release(grantedBytes - heldBytes);
                 await writer.WriteAsync(new PreparedFile(file, preparedSignature, heldBytes), token);
+            }
+        }
+
+        // Dữ liệu kiểm tra dài hạn lấy trước để ghi vào phần được ký; không lấy được thì file vẫn ký, bổ sung sau khi có dấu thời gian
+        private async Task<DssEvidenceDto?> CollectEvidenceBeforeSigningAsync(RunningBatch running, PdfSigningContextDto context, SigningBatchFile file, CancellationToken token)
+        {
+            try
+            {
+                return await _signingEvidenceExternal.CollectBeforeSigningAsync(context.Certificate, token);
+            }
+            catch (Exception ex) when (!token.IsCancellationRequested)
+            {
+                _logger.LogWarning(ex, $"{nameof(CollectEvidenceBeforeSigningAsync)}, id={running.Id}, fileId={file.Id}, chưa lấy được dữ liệu kiểm tra dài hạn");
+                return null;
             }
         }
 
@@ -404,6 +419,11 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             }
         }
 
+        private async Task<SignatureReportDto?> ValidateSignedAsync(byte[] signedPdf)
+        {
+            return (await _signatureValidatorExternal.ValidateAsync(signedPdf, false, true, CancellationToken.None)).LastOrDefault();
+        }
+
         private async Task<byte[]> RequestTimestampAsync(byte[] signature, CancellationToken token)
         {
             await _timestampSlots.WaitAsync(token);
@@ -421,20 +441,27 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             DateTime timestampReceivedUtc)
         {
             var signedPdf = _pdfSignerExternal.Complete(item.Prepared, item.Signature, timestampToken, context);
-            // Bằng chứng thu hồi lấy sau token TSA; lỗi thì file đã ký giữ mức B-T, không làm hỏng chữ ký đã có dấu thời gian
-            DateTime? ocspProducedAtUtc = null;
-            try
+            var embedded = item.Prepared.Evidence;
+            var ocspProducedAtUtc = embedded?.SignerOcspProducedAtUtc;
+            var report = await ValidateSignedAsync(signedPdf);
+            // Dữ liệu ghi trước lúc ký đã cũ, thiếu hoặc không khớp máy TSA: lấy lại và nối sau chữ ký để không mất dữ liệu kiểm lâu dài.
+            // Lấy lỗi thì file giữ mức đang có, không làm hỏng chữ ký đã có dấu thời gian
+            if (embedded == null || report?.PadesLevel == SignatureValidationConst.PADES_B_T || !_signingEvidenceExternal.CoversTimestamp(embedded, timestampToken))
             {
-                var evidence = await _signingEvidenceExternal.CollectAsync(context.Certificate, timestampToken, timestampReceivedUtc, CancellationToken.None);
-                signedPdf = _pdfSignerExternal.AppendDss(signedPdf, evidence);
-                ocspProducedAtUtc = evidence.SignerOcspProducedAtUtc;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, $"{nameof(SaveSignedFileAsync)}, id={running.Id}, fileId={item.File.Id}, không nhúng được DSS, file giữ mức B-T");
+                try
+                {
+                    var evidence = await _signingEvidenceExternal.CollectAsync(context.Certificate, timestampToken, timestampReceivedUtc, CancellationToken.None);
+                    signedPdf = _pdfSignerExternal.AppendDss(signedPdf, evidence);
+                    ocspProducedAtUtc = evidence.SignerOcspProducedAtUtc;
+                    report = await ValidateSignedAsync(signedPdf);
+                    _logger.LogWarning($"{nameof(SaveSignedFileAsync)}, id={running.Id}, fileId={item.File.Id}, phải nối dữ liệu kiểm tra sau chữ ký");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, $"{nameof(SaveSignedFileAsync)}, id={running.Id}, fileId={item.File.Id}, không bổ sung được dữ liệu kiểm tra dài hạn");
+                }
             }
 
-            var report = (await _signatureValidatorExternal.ValidateAsync(signedPdf, false, true, CancellationToken.None)).LastOrDefault();
             if (report == null || report.Conclusion == SignatureValidationConst.CONCLUSION_INVALID)
             {
                 throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSignatureInvalid);

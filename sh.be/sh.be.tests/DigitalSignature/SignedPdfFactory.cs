@@ -14,16 +14,16 @@ namespace sh.be.tests.DigitalSignature
     {
         private static readonly PdfSignerExternal Signer = new(NullLogger<PdfSignerExternal>.Instance);
 
-        private static PdfPreparedSignatureDto Prepare(TestPki pki, byte[] pdf, out PdfSigningContextDto context)
+        private static PdfPreparedSignatureDto Prepare(TestPki pki, byte[] pdf, out PdfSigningContextDto context, DssEvidenceDto? evidence = null)
         {
             context = Signer.CreateContext(pki.Leaf, [pki.Leaf, pki.Intermediate], new PdfSigningOptionsDto { DigitalSignatureColor = "#000000", DigitalSignatureFont = "Arial", DigitalSignatureFontSize = 10 });
-            return Signer.Prepare(pdf, context, DateTime.Now);
+            return Signer.Prepare(pdf, context, DateTime.Now, evidence);
         }
 
         // Ký bằng đúng đường của hệ thống: signedAttributes do CmsBuilder dựng, khoá của người ký, token TSA giả đóng lên chữ ký
-        public static byte[] SignWithTimestamp(TestPki pki, byte[] pdf, DateTimeOffset? signedAt = null)
+        public static byte[] SignWithTimestamp(TestPki pki, byte[] pdf, DateTimeOffset? signedAt = null, DssEvidenceDto? evidence = null)
         {
-            var prepared = Prepare(pki, pdf, out var context);
+            var prepared = Prepare(pki, pdf, out var context, evidence);
             var signature = pki.LeafKey!.SignData(prepared.SignedAttributes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
             return Signer.Complete(prepared, signature, TestTimestampAuthority.CreateToken(pki, signature, signedAt ?? DateTimeOffset.UtcNow), context);
         }
