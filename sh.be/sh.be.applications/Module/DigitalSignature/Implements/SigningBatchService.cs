@@ -103,6 +103,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             _logger.LogInformation($"{nameof(Create)}, dto={JsonSerializer.Serialize(dto)}");
             var template = await _templateRepository.FindByIdAsync(dto.TemplateId)
                 ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorTemplateNotFound);
+            TemplateDomainService.EnsureConfigured(await _templateRepository.GetPositionsAsync(template.Id));
 
             var signingBatch = SigningBatch.Create(template.Id, getCurrentUserId(), GetVietnamTime());
             signingBatch.NameSignedFolder(dto.SignedFolderName);
@@ -128,6 +129,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             _logger.LogInformation($"{nameof(CreateFromProject)}, dto={JsonSerializer.Serialize(dto)}");
             var template = await _templateRepository.FindByIdAsync(dto.TemplateId)
                 ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorTemplateNotFound);
+            TemplateDomainService.EnsureConfigured(await _templateRepository.GetPositionsAsync(template.Id));
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
             var project = await _projectDomainService.EnsureSignableProjectAsync(dto.ProjectId);
 
@@ -259,6 +261,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             _logger.LogInformation($"{nameof(OpenSession)}, id={id}");
             SigningBatchDomainService.EnsureOwnerConfirmed(dto.IsOwnerConfirmed);
             var signingBatch = await FindOwnedSigningBatchAsync(id);
+            TemplateDomainService.EnsureConfigured(await _templateRepository.GetPositionsAsync(signingBatch.TemplateId));
             var otherBatchIds = await _signingBatchRepository.GetSessionCapableBatchIdsAsync(getCurrentUserId(), id);
             if (otherBatchIds.Any(_signingQueueExternal.IsSessionAlive))
             {

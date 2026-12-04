@@ -145,6 +145,7 @@ namespace sh.be.shared.HttpRequest.Error
             { ErrorCodes.DigitalSignatureErrorSigningBatchNotDeletable, "Lô đang ký hoặc tạm dừng, hãy hủy lô trước khi xóa" },
             { ErrorCodes.DigitalSignatureErrorProjectNotSignable, "Dự án không ở trạng thái đang nghiệm thu hoặc đã xong nên chưa ký số được" },
             { ErrorCodes.DigitalSignatureErrorProjectHasOpenBatch, "Dự án đang có lô ký chưa xong, hãy ký xong hoặc hủy lô đó trước" },
+            { ErrorCodes.DigitalSignatureErrorTemplateNotConfigured, "Mẫu chữ ký chưa lưu cấu hình vị trí chữ ký, hãy mở cấu hình mẫu và bấm lưu trước khi ký" },
             { ErrorCodes.DigitalSignatureErrorOwnerNotConfirmed, "Phải xác nhận là chủ chứng thư số hoặc được cơ quan ủy quyền ký" },
             { ErrorCodes.DigitalSignatureErrorProjectNoFileToSign, "Dự án không còn văn bản nào cần ký (không có file PDF hoặc đã ký hết)" },
             { ErrorCodes.DigitalSignatureErrorVerifyFileInvalid, "File kiểm tra phải là PDF, không rỗng và không vượt cỡ cho phép" },
