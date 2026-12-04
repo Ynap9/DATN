@@ -557,6 +557,12 @@ namespace sh.be.applications.Module.Construction.Implements
                 var submission = await _submissionDomainService.EnsureSubmissionExistsForUpdateAsync(dto.Id);
                 submission.EnsureBelongsTo(dto.ProjectId, dto.DocumentTypeId);
                 await _submissionAssignmentService.EnsureCanCheckAsync(submission, currentUserId);
+                // Sửa văn bản QA đạt có thể đưa nó về Chờ QA: khoá dự án (sau cặp, văn bản) để Hoàn tất không chốt Xong trước khi lượt này commit,
+                // và đọc lại trạng thái dự án mới nhất cho luật giữ QA đạt khi đang nghiệm thu
+                if (submission.StatusQa == SubmissionConst.QA_PASSED)
+                {
+                    await _submissionDomainService.EnsureEditableProjectLockedAsync(project, isSuperAdmin);
+                }
                 var mappings = await _submissionDomainService.GetImportMappingsAsync(dto.ProjectId, dto.DocumentTypeId);
                 var existingDatas = await _submissionRepository.GetDatasBySubmissionIdAsync(dto.Id);
                 var userName = (await _userRepository.FindByIdAsync(currentUserId))?.UserName ?? currentUserId;
