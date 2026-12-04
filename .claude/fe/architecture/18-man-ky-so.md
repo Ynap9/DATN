@@ -64,7 +64,7 @@ Màn mẫu chữ ký ẩn nút theo quyền: Thêm mẫu (`Template.Create`), Đ
 
 Lưu ý: phần đầu màn Lô ký đọc `current = run.batch ?? batch`; cập nhật lô ngoài vòng ký (huỷ, đọc lại tiến độ) phải cập nhật cả `run.batch`, không thì còn hiện trạng thái cũ.
 
-Mẫu TT05 mà chứng thư không có `O` / `OU` thì hiện hộp vàng "sẽ in tên người ký" (luật chọn cơ quan trong `organizationOf`: OU cấp cao nhất, không có thì O, khớp luật máy chủ). Bước Ký có các trạng thái chờ đồng ý ở plugin, đang ký (tốc độ và thời gian còn lại **đo từ lần chạy hiện tại**, chỉ hiện sau 3 file đã ký), tạm dừng (nút Ký tiếp quay lại bước Chứng thư), hoàn tất (4 ô số liệu B-LT / B-T / lỗi). Bảng file lọc theo Tất cả / Đã ký / Chờ ký / Lỗi, phân trang 20 dòng ở FE, có cột mức PAdES (file `B-T` có nhãn "Chưa đủ dữ liệu kiểm lâu dài"), tải bản ký và ngăn kéo **Bằng chứng**.
+Chữ ký xem trước in tên chủ chứng thư (`commonName`) ở cả hai kiểu mẫu. Bước Ký có các trạng thái chờ đồng ý ở plugin, đang ký (tốc độ và thời gian còn lại **đo từ lần chạy hiện tại**, chỉ hiện sau 3 file đã ký; `SigningRunService.filesPerMinute` chốt theo nhịp đọc tiến độ, đừng tính theo đồng hồ trong getter của component vì Angular ném `NG0100`), tạm dừng (nút Ký tiếp quay lại bước Chứng thư), hoàn tất (4 ô số liệu B-LT / B-T / lỗi). Bảng file lọc theo Tất cả / Đã ký / Chờ ký / Lỗi, phân trang 20 dòng ở FE, có cột mức PAdES (file `B-T` có nhãn "Chưa đủ dữ liệu kiểm lâu dài"), tải bản ký và ngăn kéo **Bằng chứng**.
 
 ## Lịch sử lô ký
 
@@ -81,9 +81,12 @@ Route `signature-check`, chỉ quyền `Function.DigitalSignature.Verify` (menu 
 ngăn kéo Bằng chứng, chip "Ký số" ở danh sách văn bản, lịch sử lô, chi tiết lô, tải ZIP, huỷ và xoá lô; tab Kiểm tra file bằng tài khoản Admin.
 Các luật về chứng thư không dùng được, lỗi mở phiên, huỷ lô, nút theo quyền ở màn mẫu và "Xem bản ký" đã kiểm lại cùng ngày (ca plugin từ chối là giả lập).
 
-Chưa kiểm trên trình duyệt: tạm dừng và ký tiếp, rút token giữa lô, mẫu có ảnh dấu / chữ ký tay, kéo thả file, tab Chẩn đoán dịch vụ ký,
-lô hàng nghìn file, tên miền thật (hộp quyền truy cập mạng cục bộ của trình duyệt chưa xuất hiện khi chạy ở `localhost`).
+Cùng ngày kiểm thêm: tạm dừng, tải lại trang, ký tiếp, rút token giữa lô; mẫu có ảnh dấu / chữ ký tay; kéo thả file; tab Chẩn đoán dịch vụ ký; hộp cài plugin và tải bộ cài; thêm, cấu hình, đổi tên, xoá mẫu.
 
-Lưu ý: lô đã huỷ không có nút "Lô mới" ở màn Lô ký (nút chỉ hiện khi lô hoàn tất); phải tải lại trang để tạo lô khác.
+Chưa kiểm trên trình duyệt: lô hàng nghìn file, tên miền thật (hộp quyền truy cập mạng cục bộ của trình duyệt chưa xuất hiện khi chạy ở `localhost`).
+
+Lô đã huỷ hiện nút "Lô mới" thay chỗ nút "Huỷ lô".
+
+Lưu ý: rút token thì vòng ký phía trình duyệt dừng trước khi máy chủ chốt `PAUSED`; nhịp làm mới danh sách file phải đọc lại cả trạng thái lô (`afterRun`), không thì màn kẹt ở "Đang ký" và thiếu nút "Ký tiếp".
 
 > **Tiếp:** hết bộ tài liệu FE.

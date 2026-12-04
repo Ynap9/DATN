@@ -2,6 +2,9 @@ namespace sh.be.shared.Constants.DigitalSignature
 {
     public static class TemplateConst
     {
+        public const string DEFAULT_ARCHIVE_NAME = "Ký số TT05";
+        public const string DEFAULT_ARCHIVE_DESCRIPTION = "Mẫu ký tài liệu lưu trữ theo Thông tư 05/2025/TT-BNV";
+
         public const int DEFAULT_INTENSITY = 140;
         public const int MIN_INTENSITY = 40;
         public const int MAX_INTENSITY = 250;
@@ -23,10 +26,14 @@ namespace sh.be.shared.Constants.DigitalSignature
         public static readonly IReadOnlyList<int> KINDS = [KIND_ARCHIVE, KIND_STANDARD];
 
         public const int ARCHIVE_SIGNATURE_PAGE = 1;
-        public const double ARCHIVE_SIGNATURE_X_RATIO = 0.55;
-        public const double ARCHIVE_SIGNATURE_Y_RATIO = 0.03;
-        public const double ARCHIVE_SIGNATURE_WIDTH_RATIO = 0.4;
-        public const double ARCHIVE_SIGNATURE_HEIGHT_RATIO = 0.06;
+        // Khối 170 x 30 pt sát góc trên bên phải, chừa lề 8 pt, đo trên trang A4 tham chiếu
+        public const double ARCHIVE_SIGNATURE_X_RATIO = (PdfSigningConst.REFERENCE_PAGE_WIDTH - ARCHIVE_SIGNATURE_MARGIN - ARCHIVE_SIGNATURE_WIDTH) / PdfSigningConst.REFERENCE_PAGE_WIDTH;
+        public const double ARCHIVE_SIGNATURE_Y_RATIO = ARCHIVE_SIGNATURE_MARGIN / PdfSigningConst.REFERENCE_PAGE_HEIGHT;
+        public const double ARCHIVE_SIGNATURE_WIDTH_RATIO = ARCHIVE_SIGNATURE_WIDTH / PdfSigningConst.REFERENCE_PAGE_WIDTH;
+        public const double ARCHIVE_SIGNATURE_HEIGHT_RATIO = ARCHIVE_SIGNATURE_HEIGHT / PdfSigningConst.REFERENCE_PAGE_HEIGHT;
+        private const double ARCHIVE_SIGNATURE_MARGIN = 8;
+        private const double ARCHIVE_SIGNATURE_WIDTH = 170;
+        private const double ARCHIVE_SIGNATURE_HEIGHT = 30;
 
         public const string COLOR_PATTERN = "^#[0-9A-Fa-f]{6}$";
 

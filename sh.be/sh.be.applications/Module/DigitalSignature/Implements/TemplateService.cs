@@ -63,10 +63,29 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             _logger.LogInformation($"{nameof(Create)}, dto={JsonSerializer.Serialize(dto)}");
             var template = Template.Create(dto.Name, dto.Description, dto.Kind, getCurrentUserId(), GetVietnamTime());
 
-            _templateRepository.Add(template);
-            AddAuditLog(AuditLogConstants.ACTION_TEMPLATE_CREATE, AuditLogConstants.ACTION_TYPE_CREATE, $"Tạo mẫu chữ ký {template.Name}",
-                null, new { template.Name, template.Description, template.Kind });
-            await _unitOfWork.SaveChangesAsync();
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                _templateRepository.Add(template);
+                AddAuditLog(AuditLogConstants.ACTION_TEMPLATE_CREATE, AuditLogConstants.ACTION_TYPE_CREATE, $"Tạo mẫu chữ ký {template.Name}",
+                    null, new { template.Name, template.Description, template.Kind });
+                await _unitOfWork.SaveChangesAsync();
+
+                // Mẫu TT05 có khối chữ ký cố định nên lưu luôn lúc tạo, không bắt người dùng bấm lưu cấu hình mới ký được
+                if (template.IsArchive)
+                {
+                    await _templateRepository.ReplacePositionsAsync(template.Id, [template.CreateArchiveSignaturePosition(getCurrentUserId(), GetVietnamTime())]);
+                    await _unitOfWork.SaveChangesAsync();
+                }
+
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"{nameof(Create)}, name={dto.Name}");
+                await transaction.RollbackAsync();
+                throw;
+            }
 
             return await FindById(template.Id);
         }
