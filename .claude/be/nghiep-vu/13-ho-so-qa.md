@@ -79,6 +79,9 @@ Thống kê QA theo trường, theo người nhập và dòng thời gian một 
 - Task 40: transaction mở **trước** mọi luật, đọc văn bản `WITH (UPDLOCK, ROWLOCK)` như Check — 2 lượt chấm / Xoá cùng văn bản chạy
   lần lượt, lượt sau xét trên trạng thái đã commit. Khoá cặp (`LockPairBeforeSubmissionAsync`) **trước** khoá văn bản, cùng thứ tự
   với Xoá / giao việc; ngược lại thì chấm Không đạt đua Xoá thành deadlock (bẫy ghi ở [12](12-ho-so-kiem-tra.md)).
+- Task 104: chấm **Không đạt** khoá thêm dòng `Project` sau văn bản (`EnsureEditableProjectLockedAsync`: khoá, nạp lại, `EnsureEditable`) trước khi ghi.
+  Hoàn tất nghiệm thu đang đếm thì chờ lượt chấm commit rồi thấy văn bản bị trả (`340`); Hoàn tất commit trước thì lượt chấm thấy `DONE` → `316`
+  (SuperAdmin vẫn chấm). Đạt không khoá thêm ([22](22-nghiem-thu-du-an.md#giới-hạn)).
 - Dự án `ACCEPTING` vẫn QA được. Chấm **Đạt** trên dự án `DOING` mà mọi văn bản đã `CHECKED` + `QA_PASSED` → dự án **tự**
   sang `ACCEPTING` trong cùng transaction, sau khối chốt phiếu FULL, kèm audit `Bắt đầu nghiệm thu` `IsAutomatic = true`
   ([22-nghiem-thu-du-an.md](22-nghiem-thu-du-an.md#tự-chuyển-trong-reviewqa--check--delete)).
@@ -122,8 +125,8 @@ Lưu ý: **Chưa đo tốc độ** trên 20.000 hồ sơ (mục tiêu `qa/paging
 
 Lưu ý: Hai người QA cùng một hồ sơ: người lưu sau ghi đè (last write wins), giống `check`.
 
-Lưu ý: Tái kiểm tra có sửa ô vẫn giữ kết quả Đạt; import blank / overwrite cũng không reset QA. Muốn bắt QA chấm lại khi dữ liệu đổi
-thì sửa `Submission.Check` / `SubmissionImportDomainService` — đổi nghiệp vụ, hỏi trước.
+Lưu ý: Tái kiểm tra có sửa ô đưa hồ sơ đã QA về Chờ QA, chỉ giữ Đạt khi dự án `ACCEPTING` (bảng trên, `Submission.Check`); import Bổ sung /
+Ghi đè đổi ô của hồ sơ đã đạt cũng về Chờ QA (mục `PUT qa` ở trên). Đổi các luật này là đổi nghiệp vụ, hỏi trước.
 
 Lưu ý: User bị xoá là xoá **cứng** (`UserManager.DeleteAsync`), nên `qaUserName` / `checkedUserName` / `userName` của người đã xoá là `null`.
 
