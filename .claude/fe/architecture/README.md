@@ -68,7 +68,7 @@ URL FE `/admin/<module>/...` trùng tên module BE `api/v1/<module>/...` để t
 | [08-man-nhap-lieu.md](08-man-nhap-lieu.md) | Màn Nhập liệu (PDF + form, nút trước / sau, Lưu, chỉ đọc) và dialog Lịch sử văn bản |
 | [09-man-qa.md](09-man-qa.md) | Màn QA (đánh dấu trường Sai, Đạt / Trả lại, banner chỉ đọc, Lần trước sai) |
 | [10-man-operation.md](10-man-operation.md) | Màn module `operation`: Thành viên dự án (Admin + Leader theo cặp, chọn cặp trên URL, Thêm / Sửa giá / Gỡ); Nhóm nhân viên (Tạo / Sửa / Xoá, nhóm lệch vai trò); picker cặp dùng chung |
-| [11-man-nhap-xuat.md](11-man-nhap-xuat.md) | Màn Nhập / Xuất dữ liệu: wizard import Google Sheet / Excel (chạy thử, job nền), tab Xuất Excel chọn cột thêm |
+| [11-man-nhap-xuat.md](11-man-nhap-xuat.md) | Màn Nhập / Xuất dữ liệu: wizard import Google Sheet / Excel (chạy thử, tác vụ nền theo `taskId`), tab Xuất Excel / Google Sheet |
 | [12-man-cau-hinh.md](12-man-cau-hinh.md) | Màn Cấu hình: kết nối Google (quay về `?google=`), ứng dụng Google (che secret, Đổi), hạn dự án; lưu từng dòng PUT / POST, 409 / 304 |
 | [13-man-chia-phieu.md](13-man-chia-phieu.md) | Màn Chia phiếu: cây hộp / hồ sơ, xem trước, giao; phiếu của một người, chuyển / thu hồi phiếu và phụ trách QA |
 | [14-man-tien-cong.md](14-man-tien-cong.md) | Màn Tiền công: chế độ Admin / Leader / nhân viên theo cặp, nhóm cột Thực nhận / Giá công ty, dải tổng, Xuất Excel |
@@ -77,6 +77,7 @@ URL FE `/admin/<module>/...` trùng tên module BE `api/v1/<module>/...` để t
 | [17-man-kiem-tra-dong-goi.md](17-man-kiem-tra-dong-goi.md) | Màn Kiểm tra & đóng gói TT05: chọn thư mục, tải theo lô + thử lại, nhớ phiên qua F5, báo cáo sheet, bảng gói, dialog dựng ZIP, tab gói |
 | [18-man-ky-so.md](18-man-ky-so.md) | Màn Ký số: mẫu chữ ký (pdf.js kéo thả khối), cài plugin, lô ký (vòng ký với plugin ở máy người dùng, mã phiên, mất phiên) |
 | [18-realtime-thong-bao.md](18-realtime-thong-bao.md) | Realtime + Thông báo: `RealtimeService` (hub, nối lại), `NotificationStore`, chuông + popover, bấm tin đi đâu, dialog QA trả lại / chi tiết tác vụ, trang `/admin/core/notification` |
+| [19-man-tien-do-xu-ly.md](19-man-tien-do-xu-ly.md) | Màn Tiến độ xử lý (tác vụ nền theo SignalR, dialog chi tiết), `PairImportStore` + banner, bảng khoá nút từng màn khi cặp đang import |
 
 ## Nguyên tắc không đổi
 

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using sh.be.applications.Module.Core.Dtos.BackgroundTask;
 using sh.be.applications.Module.Core.Interfaces.Queries;
 using sh.be.domain.Module.Core.Entities;
+using sh.be.domain.Module.Core.Services;
 using sh.be.infrastructure.data.Persistence.Db;
 using sh.be.shared.Constants.Auth;
 using sh.be.shared.HttpRequest.BaseRequest;
@@ -49,44 +50,52 @@ namespace sh.be.infrastructure.data.Module.Core.Queries
             }
 
             var totalCount = await query.CountAsync();
-            var items = await query
+            var rows = await query
                 .OrderByDescending(t => t.CreatedDate)
                 .ThenByDescending(t => t.Id)
                 .Paging(dto)
-                .Select(t => new ViewBackgroundTaskDto
+                .Select(t => new
                 {
-                    Id = t.Id,
-                    Kind = t.Kind,
-                    Status = t.Status,
-                    ProjectId = t.ProjectId,
-                    ProjectName = _shDbContext.Projects.Where(p => p.Id == t.ProjectId).Select(p => p.Name).FirstOrDefault(),
-                    DocumentTypeId = t.DocumentTypeId,
-                    DocumentTypeName = _shDbContext.DocumentTypes.Where(d => d.Id == t.DocumentTypeId).Select(d => d.Name).FirstOrDefault(),
-                    CreatedByUserId = t.CreatedByUserId,
-                    CreatedByFullName = _shDbContext.Users.Where(u => u.Id == t.CreatedByUserId).Select(u => u.FullName).FirstOrDefault(),
-                    Attempt = t.Attempt,
-                    MaxAttempts = t.MaxAttempts,
-                    Progress = t.Progress,
-                    ProgressText = t.ProgressText,
-                    ErrorMessage = t.ErrorMessage,
-                    CreatedDate = t.CreatedDate,
-                    StartedDate = t.StartedDate,
-                    FinishedDate = t.FinishedDate,
+                    t.ParametersJson,
+                    Task = new ViewBackgroundTaskDto
+                    {
+                        Id = t.Id,
+                        Kind = t.Kind,
+                        Status = t.Status,
+                        ProjectId = t.ProjectId,
+                        ProjectName = _shDbContext.Projects.Where(p => p.Id == t.ProjectId).Select(p => p.Name).FirstOrDefault(),
+                        DocumentTypeId = t.DocumentTypeId,
+                        DocumentTypeName = _shDbContext.DocumentTypes.Where(d => d.Id == t.DocumentTypeId).Select(d => d.Name).FirstOrDefault(),
+                        CreatedByUserId = t.CreatedByUserId,
+                        CreatedByFullName = _shDbContext.Users.Where(u => u.Id == t.CreatedByUserId).Select(u => u.FullName).FirstOrDefault(),
+                        Attempt = t.Attempt,
+                        MaxAttempts = t.MaxAttempts,
+                        Progress = t.Progress,
+                        ProgressText = t.ProgressText,
+                        ErrorMessage = t.ErrorMessage,
+                        CreatedDate = t.CreatedDate,
+                        StartedDate = t.StartedDate,
+                        FinishedDate = t.FinishedDate,
+                    },
                 })
                 .ToListAsync();
 
+            foreach (var row in rows)
+            {
+                row.Task.Title = BackgroundTaskDomainService.BuildTitle(row.Task.Kind, row.ParametersJson);
+            }
             return new BaseResponsePagingDto<ViewBackgroundTaskDto>
             {
-                Items = items,
+                Items = rows.Select(row => row.Task).ToList(),
                 TotalItems = totalCount,
             };
         }
 
         // Chi tiết tác vụ trong phạm vi người xem; ErrorDetail chỉ trả cho Admin
-        public Task<FindBackgroundTaskByIdDto?> FindById(int id, string? leaderUserId)
+        public async Task<FindBackgroundTaskByIdDto?> FindById(int id, string? leaderUserId)
         {
             var isAdmin = leaderUserId == null;
-            return FilterByViewer(_shDbContext.BackgroundTasks.AsNoTracking(), leaderUserId)
+            var backgroundTask = await FilterByViewer(_shDbContext.BackgroundTasks.AsNoTracking(), leaderUserId)
                 .Where(t => t.Id == id)
                 .Select(t => new FindBackgroundTaskByIdDto
                 {
@@ -114,6 +123,11 @@ namespace sh.be.infrastructure.data.Module.Core.Queries
                     HeartbeatDate = t.HeartbeatDate,
                 })
                 .FirstOrDefaultAsync();
+            if (backgroundTask != null)
+            {
+                backgroundTask.Title = BackgroundTaskDomainService.BuildTitle(backgroundTask.Kind, backgroundTask.ParametersJson);
+            }
+            return backgroundTask;
         }
 
         // Leader chỉ thấy tác vụ có dự án mà mình là Leader đang hoạt động; tác vụ không gắn dự án chỉ Admin thấy

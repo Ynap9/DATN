@@ -13,6 +13,11 @@
             <span>{{ guide }}</span>
         </div>
 
+        <!-- Dự án đóng đã có dải chỉ xem, không thêm dải thứ hai -->
+        @if (isPairImporting && !isClosed) {
+            <app-pair-import-banner [note]="pairImportNote" />
+        }
+
         @if (isClosed) {
             <div class="flex items-start gap-2 rounded-md border border-gray-200 bg-gray-50 p-3 text-[13px]">
                 <i class="pi pi-lock mt-0.5 text-base text-gray-500"></i>

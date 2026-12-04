@@ -6,6 +6,7 @@ import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { catchError, debounceTime, finalize, forkJoin, map, of, Subject, switchMap } from 'rxjs';
 import { IBulkAssignmentPerson, IBulkAssignmentPreview, IBulkAssignmentRequest, IBulkAssignmentSummary } from '@/models/assignment.model';
 import { IViewProjectMember } from '@/models/project-member.model';
+import { PairImportStore } from '@/core/realtime/pair-import.store';
 import { AssignmentService } from '@/services/assignment.service';
 import { ProjectMemberService } from '@/services/project-member.service';
 import { SharedService } from '@/services/shared.service';
@@ -31,7 +32,7 @@ import {
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { IBaseResponse } from '@/shared/models/request-paging.base.models';
 import { SharedImports } from '@/shared/import.shared';
-import { ASSIGN_DIALOG_RESULT, IBulkAssignDialogData } from '../assignment-cells';
+import { ASSIGN_DIALOG_RESULT, IBulkAssignDialogData, watchPairImporting } from '../assignment-cells';
 
 interface IMemberOption {
     userId: string;
@@ -101,6 +102,7 @@ export class BulkAssignDialogComponent extends BaseComponent {
     previewError = '';
     previewing = false;
     assigning = false;
+    isPairImporting = false;
 
     get isManual() {
         return this.mode === BULK_MODE.MANUAL;
@@ -181,11 +183,18 @@ export class BulkAssignDialogComponent extends BaseComponent {
     }
 
     get canAssign() {
-        return !!this.preview?.canSave && this.receiverCount > 0 && !this.previewing && !this.assigning;
+        return !!this.preview?.canSave && this.receiverCount > 0 && !this.previewing && !this.assigning && !this.isPairImporting;
     }
 
     get assignLabel() {
         return this.isQa ? `Giao cho ${this.receiverCount} QA` : `Giao ${this.receiverCount} phiếu`;
+    }
+
+    constructor() {
+        super();
+        watchPairImporting(inject(PairImportStore), this.pair)
+            .pipe(takeUntilDestroyed())
+            .subscribe((isImporting) => (this.isPairImporting = isImporting));
     }
 
     override ngOnInit(): void {

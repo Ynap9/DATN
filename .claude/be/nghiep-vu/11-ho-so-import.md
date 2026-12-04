@@ -117,7 +117,8 @@ chạy thử → xác nhận → tạo tác vụ (nhận `jobId`) → hỏi tr�
 
 - Handler `SubmissionImportBackgroundTaskHandler` đọc `ParametersJson` `{ Source GOOGLE / EXCEL, Mode APPEND / BLANK / OVERWRITE, FileName, Request }`
   (`Request` = DTO route gửi) rồi gọi `Import*FromJob`: kiểm lại toàn bộ theo **người tạo tác vụ** (gồm `337`; dự án có thể vừa sang `DONE` /
-  `ACCEPTING`), đọc nguồn, rồi transaction như [mục trên](#ghi-dữ-liệu--một-transaction). Tiến độ 30 đã đọc nguồn · 60 đã dựng kế hoạch · 90 đã ghi.
+  `ACCEPTING`), đọc nguồn, rồi transaction như [mục trên](#ghi-dữ-liệu--một-transaction). Tiến độ 30 "Đã đọc n dòng nguồn" · 60 "Đã dựng kế hoạch,
+  cần ghi n văn bản" · 90 "Đã ghi n / n văn bản" (n = văn bản thêm mới hoặc có ô đổi, ghi một lô nên số chỉ đổi theo mốc); 100.000 dòng im lặng dài nhất 28 s ([số đo](36-tac-vu-nen.md#watchdog-và-dọn)).
   `importedBy` và audit là người tạo; audit Excel thêm "từ file Excel {tên file}, sheet {sheet}".
 - **Thành công chốt cùng transaction**: ngay trước Commit, `SucceedInTransactionAsync` UPDATE tác vụ `WHERE Status = Đang chạy`; 0 dòng (watchdog
   đã chốt Lỗi) → `215` "Tác vụ đã bị chốt", Rollback cả import. Nên chạy lại không bao giờ ghi đôi.
@@ -126,7 +127,7 @@ chạy thử → xác nhận → tạo tác vụ (nhận `jobId`) → hỏi tr�
 - Route đồng bộ Google (`import/append` …) giữ tới khi FE chuyển (Task 96); trong lúc đó cặp đang có import nền → `212`, kiểm **trước** khoá cặp
   (sau khoá thì phải chờ hết 5 giây rồi nhận `310`). Verify không khoá, vẫn chạy khi cặp đang import.
 - Bắt đầu mỗi lần chạy và khi chốt đẩy SignalR `PairImportChanged` `{ projectId, documentTypeId, isRunning, taskId, finishedDate }` tới thành viên
-  đang hoạt động của cặp, Leader dự án, Admin; hẹn thử lại không gửi `false`. Xong / lỗi báo người tạo + Data / QA của cặp ([37](37-thong-bao.md#nguồn-phát-đợt-này)).
+  đang hoạt động của cặp, Leader dự án, Admin; hẹn thử lại không gửi `false`. Xong / lỗi báo người tạo + Data / QA của cặp ([37](37-thong-bao.md#nguồn-phát)).
 - `fileKey` = `construction/submission-import/{yyyyMMdd}/{userId}/{guid}/{tên file đã làm sạch}`. Key đi qua FE nên mọi API nhận key kiểm đúng
   prefix, đúng 4 phần và phần `userId` là người gọi (`EnsureExcelFileOwnedBy`); sai hoặc file đã bị dọn → `343`. Tên file lấy từ cuối key.
 - Giới hạn Excel → `343`: chỉ `.xlsx` mở được bằng ClosedXML, ≤ 20 MB, ≤ 100.000 dòng dữ liệu (đếm cả dòng trống giữa); `RequestSizeLimit` = 25 MB

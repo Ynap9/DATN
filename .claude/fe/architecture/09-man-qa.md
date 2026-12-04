@@ -34,6 +34,8 @@ trường không khớp rồi chấm Đạt hoặc Trả lại, xong tự sang v
 - Lỗi khi chấm 316 / 320 / 323 / 332 / 334 / 345 → tải lại dự án + văn bản (thường thành chỉ đọc), giữ nguyên đánh dấu nếu
   vẫn cùng văn bản. Đổi văn bản thì xoá đánh dấu.
 - Có đánh dấu hoặc lý do mà rời màn → hỏi "Bỏ kết quả đang chấm?". Cờ `_allowLeave` như màn Nhập liệu.
+- Cặp đang import (Task 96, [19](19-man-tien-do-xu-ly.md)): banner vàng (chỉ khi được chấm) + khoá Đạt / Trả lại; Để sau và đánh dấu Sai vẫn dùng.
+  Xong mà dữ liệu đổi → bỏ dấu Sai (giữ lý do đã gõ), nạp bản mới + toast "Văn bản vừa được cập nhật".
 
 ## Bẫy
 

@@ -1,6 +1,9 @@
 import { Component, DestroyRef, effect, inject, input, output, untracked, viewChild } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, Subscription, switchMap, takeWhile, timer } from 'rxjs';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { filter, finalize, Subscription, switchMap } from 'rxjs';
+import { IPairImportProgress, PairImportStore } from '@/core/realtime/pair-import.store';
+import { RealtimeService } from '@/core/realtime/realtime.service';
+import { IBackgroundTaskUpdatedEvent } from '@/models/background-task.model';
 import { ISheetHeader } from '@/models/document-field.model';
 import { IViewProjectPair } from '@/models/project.model';
 import {
@@ -12,20 +15,17 @@ import {
     IUploadImportExcelResult,
 } from '@/models/submission.model';
 import { ProjectService } from '@/services/project.service';
+import { SharedService } from '@/services/shared.service';
 import { SubmissionService } from '@/services/submission.service';
 import { BaseComponent } from '@/shared/base/base.component';
+import { BACKGROUND_TASK_STATUS } from '@/shared/constants/background-task.constants';
+import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { PROJECT_URL } from '@/shared/constants/project.constants';
-import {
-    BACKGROUND_JOB_STATUS,
-    IMPORT_KIND,
-    IMPORT_SOURCE,
-    ImportKind,
-    ImportSource,
-    JOB_POLL_MS,
-    SUBMISSION_ERROR_CODE,
-} from '@/shared/constants/submission.constants';
+import { REALTIME_EVENT, REALTIME_STATUS } from '@/shared/constants/realtime.constants';
+import { BACKGROUND_JOB_STATUS, IMPORT_KIND, IMPORT_SOURCE, ImportKind, ImportSource, SUBMISSION_ERROR_CODE } from '@/shared/constants/submission.constants';
 import { SharedImports } from '@/shared/import.shared';
 import { IBaseResponse } from '@/shared/models/request-paging.base.models';
+import { newRequestId } from '@/shared/utils/request-id';
 import {
     createColumnMapping,
     getVerifyView,
@@ -33,7 +33,6 @@ import {
     IImportFieldRow,
     IMPORT_DEFAULT_START_COLUMN,
     IMPORT_FIXED_COLUMN_KEYS,
-    IMPORT_JOB_RUNNING_MESSAGE,
     IMPORT_KIND_OPTIONS,
     IMPORT_STEPS,
     isColumnMappingComplete,
@@ -43,6 +42,7 @@ import {
 } from '../data-transfer.constants';
 import { ImportFieldStepComponent } from '../import-field-step/import-field-step.component';
 import { ImportKindStepComponent } from '../import-kind-step/import-kind-step.component';
+import { ImportRunningStepComponent } from '../import-running-step/import-running-step.component';
 import { ImportSourceStepComponent } from '../import-source-step/import-source-step.component';
 import { ImportVerifyStepComponent } from '../import-verify-step/import-verify-step.component';
 
@@ -53,21 +53,21 @@ const STEP = {
     VERIFY: 3,
 } as const;
 
-// Wizard import 4 bước của tab Nhập (48.5); đổi cặp → về bước 1, bỏ file đã tải (48.4)
+// Wizard import 4 bước của tab Nhập (48.5); đổi cặp → về bước 1, bỏ file đã tải (48.4). Import chạy nền theo tác vụ: cặp đang import
+// (của mình hay người khác, kể cả rời màn vào lại) thì mở thẳng bước 4 ở trạng thái đang chạy
 @Component({
     selector: 'app-import-wizard',
-    imports: [SharedImports, ImportSourceStepComponent, ImportFieldStepComponent, ImportKindStepComponent, ImportVerifyStepComponent],
+    imports: [SharedImports, ImportSourceStepComponent, ImportFieldStepComponent, ImportKindStepComponent, ImportVerifyStepComponent, ImportRunningStepComponent],
     templateUrl: './import-wizard.component.html',
-    host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
 })
 export class ImportWizardComponent extends BaseComponent {
     private readonly _projectService = inject(ProjectService);
     private readonly _submissionService = inject(SubmissionService);
+    private readonly _pairImportStore = inject(PairImportStore);
+    private readonly _realtimeService = inject(RealtimeService);
     private readonly _destroyRef = inject(DestroyRef);
 
     pair = input.required<IViewProjectPair>();
-    // true khi đang import: màn cha khoá tab (48.4)
-    importingChange = output<boolean>();
     // Import xong: màn cha tải lại số văn bản (48.14)
     imported = output<void>();
     // 337: không còn quản lý dự án, màn cha tải lại danh sách cặp (48.18)
@@ -77,6 +77,7 @@ export class ImportWizardComponent extends BaseComponent {
 
     readonly stepKey = STEP;
     readonly steps = IMPORT_STEPS;
+    readonly canViewTasks = inject(SharedService).isGranted(PermissionConstants.FUNCTION_BACKGROUND_TASK_VIEW);
 
     step: number = STEP.SOURCE;
     source: ImportSource = IMPORT_SOURCE.SHEET;
@@ -102,9 +103,16 @@ export class ImportWizardComponent extends BaseComponent {
     verifyError: string | null = null;
     importError: string | null = null;
     isVerifying = false;
-    isImporting = false;
+    // Đang gửi yêu cầu tạo tác vụ import
+    isStarting = false;
+    // Tác vụ import đang chạy của cặp; ownTaskId = tác vụ wizard này tạo, chỉ tác vụ của mình mới hiện tóm tắt lựa chọn và kết quả
+    running: IPairImportProgress | null = null;
+    progressText: string | null = null;
+    ownTaskId: number | null = null;
     // Khác null = import xong, thay nội dung wizard bằng khối Xong
     doneMessage: string | null = null;
+    // Sinh một lần mỗi lần bấm Import, bấm lại sau lỗi mạng dùng lại để BE không tạo tác vụ thứ hai
+    private _requestId: string | null = null;
     private _requestSubscription: Subscription | null = null;
 
     get verifyView() {
@@ -112,16 +120,7 @@ export class ImportWizardComponent extends BaseComponent {
     }
 
     get isBusy() {
-        return this.isVerifying || this.isImporting || this.isSavingFields;
-    }
-
-    // Chỉ import Google chạy đồng bộ: rời trang là không biết kết quả
-    get isLeaveBlocked() {
-        return this.isImporting && this.source === IMPORT_SOURCE.SHEET;
-    }
-
-    get runningMessage() {
-        return this.isImporting ? IMPORT_JOB_RUNNING_MESSAGE[this.source] : null;
+        return this.isVerifying || this.isStarting || this.isSavingFields || !!this.running;
     }
 
     // Nguồn · kiểu · các cột đã chọn
@@ -141,6 +140,7 @@ export class ImportWizardComponent extends BaseComponent {
         if (this.step === STEP.FIELD && this.isSavingFields) return 'Đang lưu…';
         if (this.step === STEP.KIND) return this.isVerifying ? 'Đang chạy thử…' : 'Chạy thử';
         if (this.step !== STEP.VERIFY) return 'Tiếp tục';
+        if (this.running) return 'Đang chạy…';
         if (this.importError) return this.isVerifying ? 'Đang chạy thử…' : 'Thử lại';
         return this.verifyView?.actionLabel ?? '';
     }
@@ -172,11 +172,33 @@ export class ImportWizardComponent extends BaseComponent {
             const pair = this.pair();
             untracked(() => this.reset(pair));
         });
+        toObservable(this.pair)
+            .pipe(
+                switchMap((pair) => this._pairImportStore.watch(pair.projectId, pair.documentTypeId)),
+                takeUntilDestroyed(),
+            )
+            .subscribe((running) => this.onPairImport(running));
+        this._realtimeService
+            .on<IBackgroundTaskUpdatedEvent>(REALTIME_EVENT.BACKGROUND_TASK_UPDATED)
+            .pipe(takeUntilDestroyed())
+            .subscribe((event) => this.onTaskUpdated(event));
+        // Tin phát lúc mất kết nối không tới: nối lại thì hỏi lại tác vụ của mình
+        toObservable(this._realtimeService.status)
+            .pipe(
+                filter((status, index) => index > 0 && status === REALTIME_STATUS.CONNECTED),
+                takeUntilDestroyed(),
+            )
+            .subscribe(() => this.checkOwnTask());
+    }
+
+    // Tác vụ đang chạy không do wizard này tạo: lựa chọn trên wizard không phải của tác vụ đó
+    get isForeignRunning() {
+        return !!this.running && this.running.taskId !== this.ownTaskId;
     }
 
     // Dòng xám dưới tên bước: lựa chọn đã chọn, chỉ hiện từ bước đang đứng trở về trước
     getStepSummary(index: number) {
-        if (index > this.step) return '';
+        if (index > this.step || this.isForeignRunning) return '';
         if (index === STEP.SOURCE) {
             const sheetName = this.source === IMPORT_SOURCE.SHEET ? this.googleSheet : this.sheetName;
             if (!sheetName) return '';
@@ -223,10 +245,6 @@ export class ImportWizardComponent extends BaseComponent {
 
     openSubmissionList() {
         this.router.navigate([PROJECT_URL, this.pair().projectId, 'metadata', this.pair().documentTypeId]);
-    }
-
-    onBeforeUnload(event: BeforeUnloadEvent) {
-        if (this.isLeaveBlocked) event.preventDefault();
     }
 
     // Bước 1 đổi link / sheet / file / cột bắt đầu thì ghép cũ không còn đúng: bước 2 tải lại từ BE, ô cột cố định không còn trong header mới bị xoá (63.10)
@@ -301,60 +319,88 @@ export class ImportWizardComponent extends BaseComponent {
             });
     }
 
-    // Google import đồng bộ; Excel tạo job rồi hỏi trạng thái (48.13)
+    // Google và Excel đều tạo tác vụ nền rồi theo dõi theo taskId; 212 (cặp đang có tác vụ) hiện câu BE ở khung đỏ như lỗi khác
     private runImport() {
-        this.setImporting(true);
-        if (this.source === IMPORT_SOURCE.SHEET) {
-            this._requestSubscription = this._submissionService
-                .importSheet(this.kind, this.buildSheetBody())
-                .pipe(
-                    finalize(() => this.setImporting(false)),
-                    takeUntilDestroyed(this._destroyRef),
-                )
-                .subscribe((res) => {
-                    if (this.isResponseSucceed(res, false)) {
-                        this.finish(res.data.message);
-                    } else {
-                        this.importError = this.toBoxError(res);
-                    }
-                });
-            return;
-        }
-
-        this._requestSubscription = this._submissionService
-            .createImportExcelJob(this.kind, this.buildExcelBody())
-            .pipe(takeUntilDestroyed(this._destroyRef))
-            .subscribe({
-                next: (res) => {
-                    if (this.isResponseSucceed(res, false)) {
-                        this.pollJob(res.data.jobId);
-                    } else {
-                        this.importError = this.toBoxError(res);
-                        this.setImporting(false);
-                    }
-                },
-                error: () => this.setImporting(false),
-            });
-    }
-
-    // Hỏi job mỗi JOB_POLL_MS tới khi xong / lỗi; 344 (job không thấy) cũng dừng
-    private pollJob(jobId: string) {
-        this._requestSubscription = timer(0, JOB_POLL_MS)
+        this._requestId ??= newRequestId();
+        const requestId = this._requestId;
+        const request =
+            this.source === IMPORT_SOURCE.SHEET
+                ? this._submissionService.createImportJob(this.kind, { ...this.buildSheetBody(), requestId })
+                : this._submissionService.createImportExcelJob(this.kind, { ...this.buildExcelBody(), requestId });
+        this.importError = null;
+        this.isStarting = true;
+        this._requestSubscription = request
             .pipe(
-                switchMap(() => this._submissionService.findImportJob(jobId)),
-                takeWhile((res) => this.isResponseSucceed(res, false) && res.data.status < BACKGROUND_JOB_STATUS.DONE, true),
-                finalize(() => this.setImporting(false)),
+                finalize(() => (this.isStarting = false)),
                 takeUntilDestroyed(this._destroyRef),
             )
             .subscribe((res) => {
+                this._requestId = null;
                 if (!this.isResponseSucceed(res, false)) {
+                    this.importError = this.toBoxError(res);
+                    return;
+                }
+                this.ownTaskId = Number(res.data.jobId);
+                if (this.running?.taskId !== this.ownTaskId) this.running = { taskId: this.ownTaskId, progress: 0 };
+                // Tác vụ nhỏ có thể xong trước khi nhận được id: hỏi trạng thái một lần
+                this.checkOwnTask();
+            });
+    }
+
+    // Cặp bắt đầu / thôi import; tác vụ của mình thôi chạy thì chờ BackgroundTaskUpdated / GET job báo kết quả
+    private onPairImport(running: IPairImportProgress | null) {
+        if (running) {
+            if (running.taskId !== this.running?.taskId) {
+                this.progressText = null;
+                if (running.taskId !== this.ownTaskId) this.showForeignRunning();
+            }
+            this.running = running;
+        } else if (this.running && this.running.taskId !== this.ownTaskId) {
+            // Tác vụ không do wizard này tạo đã xong: dữ liệu đã đổi nên làm lại từ bước 1
+            this.running = null;
+            this.progressText = null;
+            this.importMore();
+        }
+    }
+
+    private onTaskUpdated(event: IBackgroundTaskUpdatedEvent) {
+        if (event.id !== this.running?.taskId) return;
+        this.progressText = event.progressText;
+        if (event.id === this.ownTaskId && (event.status === BACKGROUND_TASK_STATUS.SUCCEEDED || event.status === BACKGROUND_TASK_STATUS.FAILED)) this.checkOwnTask();
+    }
+
+    // Lấy kết quả tác vụ của mình (câu kết quả / câu lỗi); còn chạy thì thôi
+    private checkOwnTask() {
+        const taskId = this.ownTaskId;
+        if (taskId === null) return;
+        this._submissionService
+            .findImportJob(String(taskId))
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (taskId !== this.ownTaskId) return;
+                const isSucceed = this.isResponseSucceed(res, false);
+                if (isSucceed && res.data.status !== BACKGROUND_JOB_STATUS.DONE && res.data.status !== BACKGROUND_JOB_STATUS.FAILED) return;
+                this.ownTaskId = null;
+                this.running = null;
+                this.progressText = null;
+                if (!isSucceed) {
                     this.importError = this.toBoxError(res);
                 } else if (res.data.status === BACKGROUND_JOB_STATUS.DONE) {
                     this.finish(res.data.resultMessage ?? '');
-                } else if (res.data.status === BACKGROUND_JOB_STATUS.FAILED) {
+                } else {
                     this.importError = res.data.errorMessage;
                 }
             });
+    }
+
+    // Người khác (hoặc chính mình trước khi rời màn) đang import cặp này: bỏ lựa chọn dở, hiện bước 4 đang chạy
+    private showForeignRunning() {
+        this._requestSubscription?.unsubscribe();
+        this.isVerifying = false;
+        this.isSavingFields = false;
+        this.clearVerify();
+        this.doneMessage = null;
+        this.step = STEP.VERIFY;
     }
 
     // 211 / 337 báo bằng toast (337 kèm tải lại danh sách cặp) và trả null; lỗi khác trả câu BE để hiện khung đỏ (48.18)
@@ -370,16 +416,11 @@ export class ImportWizardComponent extends BaseComponent {
         this.imported.emit();
     }
 
-    private setImporting(value: boolean) {
-        if (this.isImporting === value) return;
-        this.isImporting = value;
-        this.importingChange.emit(value);
-    }
-
     private clearVerify() {
         this.verifyResult = null;
         this.verifyError = null;
         this.importError = null;
+        this._requestId = null;
     }
 
     // Body chung (48.15): ô trống gửi ''; ghi đè không dùng cột link
@@ -416,12 +457,16 @@ export class ImportWizardComponent extends BaseComponent {
         return this.kind === IMPORT_KIND.OVERWRITE ? { ...body, ...this.buildOverwriteFields() } : body;
     }
 
-    // Mặc định nguồn Google, link điền sẵn theo dự án; bỏ lượt tải file / chạy thử / import đang chờ của cặp cũ
+    // Mặc định nguồn Google, link điền sẵn theo dự án; bỏ lượt tải file / chạy thử của cặp cũ. Tác vụ import của cặp cũ vẫn chạy ở BE,
+    // chọn lại cặp đó thì PairImportStore báo lại
     private reset(pair: IViewProjectPair) {
         this._sourceStep()?.changeFile();
         this._requestSubscription?.unsubscribe();
         this.isVerifying = false;
-        this.setImporting(false);
+        this.isStarting = false;
+        this.running = null;
+        this.progressText = null;
+        this.ownTaskId = null;
         this.clearVerify();
         this.doneMessage = null;
         this.step = STEP.SOURCE;

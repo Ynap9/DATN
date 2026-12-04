@@ -12,7 +12,7 @@
 | `core/http/` | Interceptor dạng hàm, `HttpContextToken`, `DownloadService` — xem [04-http-auth.md](04-http-auth.md) |
 | `core/error/` | `GlobalErrorHandler` |
 | `core/layout/` | `app-layout`, `app-topbar`, `app-notification-bell`, `app-sidebar`, `app-menu`, `app-menuitem`, `app-footer`, `layout.service.ts`, `layout.models.ts` |
-| `core/realtime/`, `core/notification/` | Kết nối SignalR, `NotificationStore`, `NotificationActionService` — xem [18-realtime-thong-bao.md](18-realtime-thong-bao.md) |
+| `core/realtime/`, `core/notification/` | Kết nối SignalR, `NotificationStore`, `NotificationActionService` — xem [18-realtime-thong-bao.md](18-realtime-thong-bao.md); `PairImportStore` (cặp đang import) — xem [19-man-tien-do-xu-ly.md](19-man-tien-do-xu-ly.md) |
 | `shared/base/` | `BaseComponent` — lớp nền cho component trang |
 | `features/home/` | Trang chủ `/admin` |
 | `features/<module>/` | `auth`, `core`, `construction`, `digital-signature`, `packaging`, `operation`, `ai` — mỗi module một `<module>.routes.ts` |

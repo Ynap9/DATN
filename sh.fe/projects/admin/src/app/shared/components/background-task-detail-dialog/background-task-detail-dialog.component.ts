@@ -1,27 +1,38 @@
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { DialogService, DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { TagModule } from 'primeng/tag';
 import { finalize } from 'rxjs';
 import { IBackgroundTaskDetail } from '@/models/background-task.model';
 import { BackgroundTaskService } from '@/services/background-task.service';
+import { SharedService } from '@/services/shared.service';
 import { BaseComponent } from '@/shared/base/base.component';
-import { BACKGROUND_TASK_KIND_LABELS, BACKGROUND_TASK_STATUSES } from '@/shared/constants/background-task.constants';
+import { AuthConstants } from '@/shared/constants/auth.constants';
+import { BACKGROUND_TASK_URL } from '@/shared/constants/background-task.constants';
+import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { SharedImports } from '@/shared/import.shared';
+import { getBackgroundTaskStatus } from '@/shared/utils/background-task-status';
 
-// Mở dialog chi tiết tác vụ nền (Admin mở từ thông báo lỗi có backgroundTaskId)
-export function openBackgroundTaskDetail(dialogService: DialogService, taskId: number) {
+interface IBackgroundTaskDetailDialogData {
+    taskId: number;
+    canOpenList: boolean;
+}
+
+// Mở dialog chi tiết tác vụ nền; mở từ ngoài màn Tiến độ xử lý (thông báo) thì có nút sang màn đó
+export function openBackgroundTaskDetail(dialogService: DialogService, taskId: number, canOpenList = true) {
+    const data: IBackgroundTaskDetailDialogData = { taskId, canOpenList };
     return dialogService.open(BackgroundTaskDetailDialogComponent, {
         header: `Chi tiết tác vụ #${taskId}`,
         width: '620px',
         breakpoints: { '700px': '95vw' },
         modal: true,
         closable: true,
-        data: taskId,
+        data,
     });
 }
 
-// Thông tin chạy + khối lỗi kỹ thuật; khối lỗi chỉ có khi API trả errorDetail (Admin)
+// Câu lỗi cho người dùng ai cũng thấy; khối kỹ thuật (errorDetail) và mã job chỉ Admin (BE trả errorDetail = null cho người khác)
 @Component({
     selector: 'app-background-task-detail-dialog',
     imports: [SharedImports, TagModule],
@@ -29,28 +40,28 @@ export function openBackgroundTaskDetail(dialogService: DialogService, taskId: n
 })
 export class BackgroundTaskDetailDialogComponent extends BaseComponent implements OnInit {
     private readonly _backgroundTaskService = inject(BackgroundTaskService);
+    private readonly _sharedService = inject(SharedService);
+    private readonly _router = inject(Router);
     private readonly _ref = inject(DynamicDialogRef);
     private readonly _destroyRef = inject(DestroyRef);
-    private readonly _taskId: number = inject(DynamicDialogConfig).data;
+    private readonly _data: IBackgroundTaskDetailDialogData = inject(DynamicDialogConfig).data;
 
+    readonly isAdmin = this._sharedService.isSuperAdmin() || this._sharedService.roles.includes(AuthConstants.ADMIN_ROLE);
+    readonly canOpenList = this._data.canOpenList && this._sharedService.isGranted(PermissionConstants.FUNCTION_BACKGROUND_TASK_VIEW);
     task?: IBackgroundTaskDetail;
 
-    get kindLabel() {
-        return this.task ? (BACKGROUND_TASK_KIND_LABELS[this.task.kind] ?? this.task.kind) : '';
-    }
-
     get status() {
-        return BACKGROUND_TASK_STATUSES.find((item) => item.value === this.task?.status);
+        return this.task ? getBackgroundTaskStatus(this.task) : undefined;
     }
 
-    get pairText() {
-        return [this.task?.projectName, this.task?.documentTypeName].filter(Boolean).join(' · ') || '—';
+    get subtitle() {
+        return [this.task?.projectName, this.task?.documentTypeName, this.task?.createdByFullName].filter(Boolean).join(' · ');
     }
 
     override ngOnInit(): void {
         this.loading = true;
         this._backgroundTaskService
-            .findById(this._taskId)
+            .findById(this._data.taskId)
             .pipe(
                 finalize(() => (this.loading = false)),
                 takeUntilDestroyed(this._destroyRef),
@@ -60,6 +71,11 @@ export class BackgroundTaskDetailDialogComponent extends BaseComponent implement
                     this.task = res.data;
                 }
             });
+    }
+
+    openList() {
+        this._ref.close();
+        this._router.navigateByUrl(BACKGROUND_TASK_URL);
     }
 
     close() {

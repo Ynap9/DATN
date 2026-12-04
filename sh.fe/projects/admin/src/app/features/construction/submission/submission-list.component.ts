@@ -10,7 +10,8 @@ import { InputIconModule } from 'primeng/inputicon';
 import { TabsModule } from 'primeng/tabs';
 import { TagModule } from 'primeng/tag';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { debounceTime, finalize, forkJoin, Subscription } from 'rxjs';
+import { debounceTime, distinctUntilChanged, finalize, forkJoin, map, Subscription } from 'rxjs';
+import { PairImportStore } from '@/core/realtime/pair-import.store';
 import { IDocumentFieldDropdown } from '@/models/document-field.model';
 import { IViewProject } from '@/models/project.model';
 import { IDeleteSubmissionResult, ILatestWorkingSubmission, IListQaSubmission, IQaCount, ISubmissionColumn, ISubmissionFilter } from '@/models/submission.model';
@@ -22,6 +23,7 @@ import { SubmissionService } from '@/services/submission.service';
 import { BaseComponent } from '@/shared/base/base.component';
 import { DataTable } from '@/shared/components/data-table/data-table.component';
 import { PageHeader } from '@/shared/components/page-header/page-header.component';
+import { PairImportBannerComponent } from '@/shared/components/pair-import-banner/pair-import-banner.component';
 import { AuthConstants } from '@/shared/constants/auth.constants';
 import { TableEventTypes } from '@/shared/constants/data-table.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
@@ -84,7 +86,20 @@ const EMPTY_OPTION: IFieldValueOption = { value: '(Trống)', isEmpty: true };
 
 @Component({
     selector: 'app-submission-list',
-    imports: [SharedImports, AutoCompleteModule, IconFieldModule, InputIconModule, TabsModule, TagModule, ToggleSwitchModule, ShSelectComponent, DataTable, PageHeader, SubmissionDeleteDialogComponent],
+    imports: [
+        SharedImports,
+        AutoCompleteModule,
+        IconFieldModule,
+        InputIconModule,
+        TabsModule,
+        TagModule,
+        ToggleSwitchModule,
+        ShSelectComponent,
+        DataTable,
+        PageHeader,
+        SubmissionDeleteDialogComponent,
+        PairImportBannerComponent,
+    ],
     templateUrl: './submission-list.component.html',
 })
 export class SubmissionListComponent extends BaseComponent {
@@ -93,6 +108,7 @@ export class SubmissionListComponent extends BaseComponent {
     private readonly _submissionService = inject(SubmissionService);
     private readonly _documentFieldService = inject(DocumentFieldService);
     private readonly _sharedService = inject(SharedService);
+    private readonly _pairImportStore = inject(PairImportStore);
     private readonly _destroyRef = inject(DestroyRef);
 
     private readonly _projectId = Number(this._activatedRoute.snapshot.paramMap.get('id'));
@@ -121,6 +137,9 @@ export class SubmissionListComponent extends BaseComponent {
     latestWorking: ILatestWorkingSubmission | null = null;
     selectedRows: SubmissionRow[] = [];
     deleteDialogVisible = false;
+    // Cặp đang import nền: khoá Xoá và ô chọn; chỉ người có quyền xoá mới theo dõi, banner chỉ hiện khi đang xoá được (canDelete)
+    isPairImporting = false;
+    readonly pairImportNote = 'Tạm thời chưa xoá được văn bản.';
     // Chế độ của lần tải "Tiếp tục văn bản đang làm" gần nhất: chỉ gọi lại khi đổi chế độ hoặc Làm mới
     private _latestWorkingView?: SubmissionView;
     // Request paging / count đang chờ: gọi lại thì huỷ lần trước để response cũ về sau không đè kết quả mới
@@ -182,6 +201,7 @@ export class SubmissionListComponent extends BaseComponent {
 
     // Lý do khoá ô chọn: Đã kiểm chỉ SuperAdmin xoá được, Trả lại không ai xoá được (BE vẫn kiểm lại 325 / 336)
     readonly deleteDisabledReason = (row: SubmissionRow) => {
+        if (this.isPairImporting) return 'Cặp đang import';
         if (row.statusCheck === SUBMISSION_CHECK_STATUS.RETURNED) return 'Trả lại: đang chờ người nhập sửa, không xoá được';
         if (row.statusCheck === SUBMISSION_CHECK_STATUS.CHECKED && !this._sharedService.isSuperAdmin()) return 'Đã kiểm: chỉ SuperAdmin xoá được';
         return null;
@@ -225,6 +245,7 @@ export class SubmissionListComponent extends BaseComponent {
                     this.resolveMissingRole();
                 }
                 this.loadDocumentFields();
+                if (this._sharedService.isGranted(PermissionConstants.FUNCTION_SUBMISSION_DELETE)) this.watchPairImport();
                 this._activatedRoute.queryParamMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe((params) => {
                     this.query = readSubmissionQuery(params);
                     this.syncFilterControls();
@@ -445,6 +466,24 @@ export class SubmissionListComponent extends BaseComponent {
                 suggestions: [],
             };
         });
+    }
+
+    // Bắt đầu import thì bỏ các dòng đang chọn
+    private watchPairImport() {
+        this._pairImportStore
+            .watch(this._projectId, this._documentTypeId)
+            .pipe(
+                map((running) => !!running),
+                distinctUntilChanged(),
+                takeUntilDestroyed(this._destroyRef),
+            )
+            .subscribe((isImporting) => {
+                this.isPairImporting = isImporting;
+                if (isImporting) {
+                    this.selectedRows = [];
+                    this.deleteDialogVisible = false;
+                }
+            });
     }
 
     private loadDocumentFields() {

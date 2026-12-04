@@ -362,6 +362,8 @@ export interface IImportSubmission {
     box: string;
     pageCountColumn: string;
     startColumn: number;
+    // Chỉ gửi khi tạo tác vụ import: cùng requestId thì BE trả tác vụ cũ, không tạo thêm
+    requestId?: string;
 }
 
 // Body import Google Sheet: đọc đúng link + sheet người dùng gửi (63A), không đọc Sheet gắn với dự án
@@ -473,11 +475,6 @@ export interface IVerifyImportResultMap {
     overwrite: IVerifyImportOverwrite;
 }
 
-export interface IImportSubmissionResult {
-    message: string;
-    totalDataFields: number;
-    reQaCount: number;
-}
 
 // status theo BACKGROUND_JOB_STATUS
 export interface ISubmissionImportJob {
@@ -489,7 +486,8 @@ export interface ISubmissionImportJob {
 }
 
 // columns = mã cột thêm (EXPORT_COLUMNS), gửi lặp ?columns=a&columns=b; includeProfileSummary = kèm bảng gộp theo hồ sơ (chỉ gửi khi bật)
-export type IExportSubmission = ISubmissionFilter & { columns?: string[]; includeProfileSummary?: boolean };
+// requestId: cùng mã thì BE trả tác vụ cũ, không tạo thêm
+export type IExportSubmission = ISubmissionFilter & { columns?: string[]; includeProfileSummary?: boolean; requestId?: string };
 
 export interface ISubmissionExportJob {
     jobId: string;
@@ -511,4 +509,21 @@ export interface ISubmissionExportSheetJob {
     jobId: string;
     status: number;
     errorMessage: string | null;
+}
+
+// Cặp có đang import nền (chờ / chạy / chờ thử lại); taskId, progress null khi không
+export interface IImportRunning {
+    isRunning: boolean;
+    taskId: number | null;
+    startedDate: string | null;
+    progress: number | null;
+}
+
+// Sự kiện SignalR PairImportChanged: cặp bắt đầu / thôi chạy import nền
+export interface IPairImportChangedEvent {
+    projectId: number;
+    documentTypeId: number;
+    isRunning: boolean;
+    taskId: number;
+    finishedDate: string | null;
 }

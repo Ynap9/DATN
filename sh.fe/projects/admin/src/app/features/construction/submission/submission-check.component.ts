@@ -5,13 +5,15 @@ import { FormControl, FormGroup } from '@angular/forms';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
 import { SplitterModule, SplitterResizeEndEvent } from 'primeng/splitter';
 import { TagModule } from 'primeng/tag';
-import { combineLatest, finalize, startWith, Subject, switchMap } from 'rxjs';
+import { combineLatest, distinctUntilChanged, finalize, map, startWith, Subject, switchMap } from 'rxjs';
+import { PairImportStore } from '@/core/realtime/pair-import.store';
 import { IViewProject } from '@/models/project.model';
 import { ICheckSubmission, IFindSubmissionDetail, ISubmissionDetail, ISubmissionField, ISubmissionFilter } from '@/models/submission.model';
 import { ProjectService } from '@/services/project.service';
 import { SharedService } from '@/services/shared.service';
 import { SubmissionService } from '@/services/submission.service';
 import { BaseComponent } from '@/shared/base/base.component';
+import { PairImportBannerComponent } from '@/shared/components/pair-import-banner/pair-import-banner.component';
 import { DOCUMENT_ENUM_OUT_OF_TEXT } from '@/shared/constants/document-field.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { PROJECT_STATUS, PROJECT_URL } from '@/shared/constants/project.constants';
@@ -29,6 +31,7 @@ import {
 import { SharedImports } from '@/shared/import.shared';
 import { IBaseResponse } from '@/shared/models/request-paging.base.models';
 import { isOutOfEnum } from '@/shared/utils/enum-value';
+import { isFieldDataChanged } from './submission-fields';
 import { openSubmissionHistory } from './submission-history-dialog/submission-history-dialog.component';
 import { SubmissionPdfCacheService } from './submission-pdf-viewer/submission-pdf-cache.service';
 import { SubmissionPdfViewerComponent } from './submission-pdf-viewer/submission-pdf-viewer.component';
@@ -67,7 +70,7 @@ interface IWrongFieldNote {
 // Màn Nhập liệu: kiểm tra một văn bản (Task 43)
 @Component({
     selector: 'app-submission-check',
-    imports: [SharedImports, AutoCompleteModule, SplitterModule, TagModule, SubmissionPdfViewerComponent],
+    imports: [SharedImports, AutoCompleteModule, SplitterModule, TagModule, SubmissionPdfViewerComponent, PairImportBannerComponent],
     templateUrl: './submission-check.component.html',
     // Phím tắt nghe ở document để vẫn chạy khi focus rơi về body (sau khi đóng hộp hỏi); đóng tab / F5 khi có sửa thì trình duyệt hỏi (43.12)
     host: { '(document:keydown)': 'onKeydown($event)', '(window:beforeunload)': 'onBeforeUnload($event)' },
@@ -77,6 +80,7 @@ export class SubmissionCheckComponent extends BaseComponent {
     private readonly _projectService = inject(ProjectService);
     private readonly _submissionService = inject(SubmissionService);
     private readonly _sharedService = inject(SharedService);
+    private readonly _pairImportStore = inject(PairImportStore);
     private readonly _location = inject(Location);
     private readonly _element = inject(ElementRef<HTMLElement>).nativeElement;
     private readonly _injector = inject(Injector);
@@ -107,6 +111,9 @@ export class SubmissionCheckComponent extends BaseComponent {
     // Trường QA đánh sai còn trong cấu hình (43.15)
     wrongFieldIds = new Set<number>();
     readonlyBanner: IReadonlyBanner | null = null;
+    // Cặp đang import nền: khoá Lưu, ô vẫn gõ được
+    isPairImporting = false;
+    readonly pairImportNote = 'Tạm thời chưa lưu được văn bản, bạn vẫn xem và gõ được.';
     override form = new FormGroup<Record<string, FormControl<string>>>({});
     saving = false;
     navigating = false;
@@ -192,6 +199,7 @@ export class SubmissionCheckComponent extends BaseComponent {
                     return;
                 }
                 this.watchSubmission();
+                this.watchPairImport();
             });
     }
 
@@ -250,7 +258,7 @@ export class SubmissionCheckComponent extends BaseComponent {
 
     // Lưu = Kiểm tra (43.10); Quản lý sửa văn bản đã QA đạt thì hỏi trước vì văn bản phải QA lại, trừ khi dự án đang nghiệm thu (74.6)
     save() {
-        if (!this.submission || this.readonlyBanner || this.isBusy) return;
+        if (!this.submission || this.readonlyBanner || this.isBusy || this.isPairImporting) return;
         if (this.submission.statusQa !== SUBMISSION_QA_STATUS.PASSED || !this.hasChanges() || this.keepsQaPassed) {
             this.submitCheck();
             return;
@@ -341,6 +349,60 @@ export class SubmissionCheckComponent extends BaseComponent {
                 this.isNotAssigned = false;
                 this.applySubmission(res.data);
             });
+    }
+
+    // Cặp thôi import thì xem văn bản đang mở có bị đổi không
+    private watchPairImport() {
+        this._pairImportStore
+            .watch(this._projectId, this._documentTypeId)
+            .pipe(
+                map((running) => !!running),
+                distinctUntilChanged(),
+                takeUntilDestroyed(this._destroyRef),
+            )
+            .subscribe((isImporting) => {
+                const isFinished = this.isPairImporting && !isImporting;
+                this.isPairImporting = isImporting;
+                if (isFinished) this.reloadAfterImport();
+            });
+    }
+
+    // Không đổi ô nào → thôi; đổi mà chưa gõ gì → nạp bản mới + toast; đã gõ chưa lưu → hỏi giữ bản đang gõ hay tải lại (thiết kế Màn 5)
+    private reloadAfterImport() {
+        const current = this.submission;
+        if (!current) return;
+        this._submissionService
+            .findById(current.id, this.detailQuery())
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (current !== this.submission || !this.isResponseSucceed(res, false) || !isFieldDataChanged(current.fields, res.data.fields)) return;
+                if (!this.hasChanges()) {
+                    this.applySubmission(res.data);
+                    this.messageInfo('Văn bản vừa được cập nhật');
+                    return;
+                }
+                this._confirmationService.confirm({
+                    header: 'Văn bản vừa được cập nhật',
+                    message: `${current.fileName} bị import đổi trong lúc bạn đang mở. Tải lại để thấy dữ liệu mới. Phần bạn đang gõ chưa lưu sẽ mất.`,
+                    closable: true,
+                    closeOnEscape: true,
+                    rejectButtonProps: { label: 'Giữ bản đang gõ', severity: 'secondary', outlined: true },
+                    acceptButtonProps: { label: 'Tải lại văn bản' },
+                    accept: () => this.applySubmission(res.data),
+                    reject: () => this.keepTypedValues(res.data),
+                });
+            });
+    }
+
+    // Lấy bản server mới làm mốc so sánh, ô đã gõ giữ chữ đang gõ
+    private keepTypedValues(submission: ISubmissionDetail) {
+        const typedValues = this.visibleFields
+            .filter((field) => this.isEdited(field))
+            .map((field) => [field.documentFieldId, this.form.controls[field.documentFieldId].value] as const);
+        this.applySubmission(submission);
+        for (const [documentFieldId, value] of typedValues) {
+            this.form.controls[documentFieldId]?.setValue(value);
+        }
     }
 
     // Dựng lại form theo văn bản vừa tải; sửa được thì focus trường sai đầu tiên nếu đang bị trả, không thì trường đầu tiên (43.7 / 53.12)

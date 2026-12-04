@@ -31,6 +31,8 @@ Task 43, giao diện làm lại ở Task 53 (cập nhật 2026-11-23). Màn làm
   tải lại văn bản để form khớp giá trị vừa lưu.
 - Lỗi khi Lưu: luôn giữ giá trị đang gõ. 826 / 316 / 323 thì tải lại dự án + văn bản (thành chỉ đọc). 820 hiện trạng thái trống
   "không được giao".
+- Cặp đang import (Task 96, [19](19-man-tien-do-xu-ly.md)): banner vàng + khoá Lưu (cả Ctrl + Enter), ô vẫn gõ. Xong mà dữ liệu văn bản đổi
+  (`isFieldDataChanged`): chưa gõ gì → nạp bản mới + toast "Văn bản vừa được cập nhật"; đang gõ → hỏi "Tải lại văn bản" / "Giữ bản đang gõ".
 - Cờ `_allowLeave` cho lần điều hướng sau "Rời đi" hoặc sau Lưu đi qua guard, tránh hỏi hai lần. Guard chạy cả khi chỉ đổi `:submissionId`.
 - Dialog Lịch sử: BE trả cũ → mới, FE đảo lại. `changedFields = null` mà `changedDataCount > 0` là log trước Task 43A, hiện
   "Bản ghi cũ…". Lỗi thì toast rồi đóng. Danh sách có mục "Lịch sử" cho mọi vai trò.

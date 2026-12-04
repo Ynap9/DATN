@@ -103,6 +103,12 @@
     transition: width 0.2s;
 }
 
+@each $tone in 'blue', 'amber', 'green', 'red' {
+    .data-table-progress-fill--#{$tone} {
+        background: var(--app-#{$tone});
+    }
+}
+
 .data-table-progress-value {
     min-width: 36px;
     text-align: right;

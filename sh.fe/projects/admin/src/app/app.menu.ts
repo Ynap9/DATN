@@ -1,4 +1,5 @@
 import { MenuItem } from 'primeng/api';
+import { BACKGROUND_TASK_URL } from '@/shared/constants/background-task.constants';
 import { METADATA_URL } from '@/shared/constants/document-type.constants';
 import { PACKAGE_CONFIG_URL, PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
@@ -66,5 +67,9 @@ export const APP_MENU_ITEMS: MenuItem[] = [
             { label: 'Nhật ký hệ thống', icon: 'pi pi-history', routerLink: ['/admin/core/audit-log'], permission: PermissionConstants.FUNCTION_AUDIT_LOG_VIEW },
             { label: 'Cấu hình', icon: 'pi pi-cog', routerLink: ['/admin/construction/project-config'], permission: PermissionConstants.MENU_PROJECT_CONFIG },
         ],
+    },
+    {
+        label: 'Hệ thống',
+        items: [{ label: 'Tiến độ xử lý', icon: 'pi pi-sync', routerLink: [BACKGROUND_TASK_URL], permission: PermissionConstants.FUNCTION_BACKGROUND_TASK_VIEW }],
     },
 ];

@@ -52,9 +52,9 @@
                                     <p-button size="small" [text]="true" [label]="expandedIds.has(ticket.id) ? 'Thu gọn' : 'Chi tiết'"
                                         [ariaLabel]="'Chi tiết phiếu #' + ticket.id" (onClick)="toggleDetail(ticket)" />
                                     @if (canMove(ticket)) {
-                                        <p-button size="small" label="Chuyển" [outlined]="true" [ariaLabel]="'Chuyển phiếu #' + ticket.id"
+                                        <p-button size="small" label="Chuyển" [outlined]="true" [ariaLabel]="'Chuyển phiếu #' + ticket.id" [disabled]="isPairImporting"
                                             (onClick)="openMove(ticket, moveMode.TRANSFER)" />
-                                        <p-button size="small" label="Thu hồi" severity="danger" [outlined]="true" [ariaLabel]="'Thu hồi phiếu #' + ticket.id"
+                                        <p-button size="small" label="Thu hồi" severity="danger" [outlined]="true" [ariaLabel]="'Thu hồi phiếu #' + ticket.id" [disabled]="isPairImporting"
                                             (onClick)="openMove(ticket, moveMode.REVOKE)" />
                                     }
                                 </div>

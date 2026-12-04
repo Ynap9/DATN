@@ -6,6 +6,7 @@ import { ShSelectComponent } from '@sh/ui';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { finalize, Observable } from 'rxjs';
 import { IAssignmentChangeResult, IAssignmentItem } from '@/models/assignment.model';
+import { PairImportStore } from '@/core/realtime/pair-import.store';
 import { AssignmentService } from '@/services/assignment.service';
 import { ProjectMemberService } from '@/services/project-member.service';
 import { SharedService } from '@/services/shared.service';
@@ -15,7 +16,7 @@ import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { IBaseResponse, IBaseResponseWithData } from '@/shared/models/request-paging.base.models';
 import { SharedImports } from '@/shared/import.shared';
 import { getBoxLabel, getProfileLabel } from '../assign-dialog/assign-dialog.component';
-import { IMoveDialogData, MOVE_DIALOG_RESULT, MOVE_MODE } from '../assignment-cells';
+import { IMoveDialogData, MOVE_DIALOG_RESULT, MOVE_MODE, watchPairImporting } from '../assignment-cells';
 
 const INVALID_REQUEST = 'Dữ liệu gửi lên không hợp lệ';
 // Người nhận tải một lần, tối đa BE cho phép; lọc ngay trong ô chọn
@@ -83,11 +84,19 @@ export class MoveDialogComponent extends BaseComponent {
     recipients: IRecipientOption[] = [];
     loadingRecipients = false;
     submitting = false;
+    isPairImporting = false;
 
     get canSubmit() {
-        if (this.submitting) return false;
+        if (this.submitting || this.isPairImporting) return false;
         if (this.scope === SCOPE.ITEMS && !this.selectedIndexes.size) return false;
         return !this.isTransfer || (this.canViewMembers && !!this.recipientId.value);
+    }
+
+    constructor() {
+        super();
+        watchPairImporting(inject(PairImportStore), this.pair)
+            .pipe(takeUntilDestroyed())
+            .subscribe((isImporting) => (this.isPairImporting = isImporting));
     }
 
     override ngOnInit(): void {

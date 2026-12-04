@@ -12,10 +12,10 @@
     <div class="mt-4 flex flex-col gap-4">
         <div class="flex gap-1 self-start rounded-[10px] bg-[#e6eae8] p-1" role="tablist">
             @for (tab of tabs; track tab.key) {
-                <button type="button" role="tab" [attr.aria-selected]="activeTab === tab.key" [disabled]="isImporting"
-                    class="inline-flex h-[34px] cursor-pointer items-center rounded-[7px] border-0 px-[18px] text-[13px] font-semibold disabled:cursor-not-allowed"
+                <button type="button" role="tab" [attr.aria-selected]="activeTab === tab.key"
+                    class="inline-flex h-[34px] cursor-pointer items-center rounded-[7px] border-0 px-[18px] text-[13px] font-semibold"
                     [class]="activeTab === tab.key ? 'bg-white text-[var(--app-accent-700)] shadow-sm' : 'bg-transparent text-[var(--app-muted)]'"
-                    (click)="selectTab(tab.key)">
+                    (click)="activeTab = tab.key">
                     {{ tab.label }}
                 </button>
             }
@@ -30,7 +30,7 @@
                         <span>{{ notImportableMessage }}</span>
                     </div>
                 } @else {
-                    <app-import-wizard [pair]="pair" (importingChange)="isImporting = $event" (imported)="onImported()" (forbidden)="reloadPairs()" />
+                    <app-import-wizard [pair]="pair" (imported)="onImported()" (forbidden)="reloadPairs()" />
                 }
             </div>
         }

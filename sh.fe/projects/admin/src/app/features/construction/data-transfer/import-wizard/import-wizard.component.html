@@ -63,8 +63,11 @@
                         }
                     }
                     @case (stepKey.VERIFY) {
-                        @if (verifyView; as view) {
-                            <app-import-verify-step [chips]="summaryChips" [view]="view" [runningMessage]="runningMessage" [errorMessage]="importError" />
+                        @if (running) {
+                            <app-import-running-step [taskId]="running.taskId" [progress]="running.progress" [progressText]="progressText"
+                                [chips]="isForeignRunning ? [] : summaryChips" [canViewTasks]="canViewTasks" />
+                        } @else if (verifyView; as view) {
+                            <app-import-verify-step [chips]="summaryChips" [view]="view" [errorMessage]="importError" />
                         }
                     }
                 }

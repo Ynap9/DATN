@@ -1,37 +1,46 @@
 import { Component, computed, DestroyRef, effect, inject, input, output, untracked } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { CheckboxModule } from 'primeng/checkbox';
-import { debounceTime, finalize, Subscription, switchMap, takeWhile, timer } from 'rxjs';
+import { debounceTime, filter, finalize, Observable, Subscription } from 'rxjs';
 import { ShInputNumberComponent, ShSelectComponent } from '@sh/ui';
+import { RealtimeService } from '@/core/realtime/realtime.service';
+import { IBackgroundTaskUpdatedEvent } from '@/models/background-task.model';
 import { IViewProjectPair } from '@/models/project.model';
-import { ISubmissionExportJob, ISubmissionExportSheetJob, ISubmissionFilter } from '@/models/submission.model';
+import { IExportSubmission, ISubmissionExportJob, ISubmissionExportSheetJob, ISubmissionFilter } from '@/models/submission.model';
+import { SharedService } from '@/services/shared.service';
 import { SubmissionService } from '@/services/submission.service';
 import { BaseComponent } from '@/shared/base/base.component';
+import { BACKGROUND_TASK_STATUS, BACKGROUND_TASK_URL } from '@/shared/constants/background-task.constants';
+import { PermissionConstants } from '@/shared/constants/permission.constants';
+import { REALTIME_EVENT, REALTIME_STATUS } from '@/shared/constants/realtime.constants';
 import {
     BACKGROUND_JOB_STATUS,
     EXPORT_COLUMN_GROUP,
     EXPORT_COLUMNS,
     EXPORT_DOWNLOAD_URL_MS,
-    JOB_POLL_MS,
     SUBMISSION_CHECK_STATUSES,
     SUBMISSION_ERROR_CODE,
     SUBMISSION_QA_STATUSES,
 } from '@/shared/constants/submission.constants';
 import { SharedImports } from '@/shared/import.shared';
-import { IBaseResponse } from '@/shared/models/request-paging.base.models';
-import { EXPORT_DEFAULT_COLUMNS, EXPORT_TARGET, EXPORT_TARGET_OPTIONS, ExportTarget, formatNumber, IExportJobRow } from '../data-transfer.constants';
+import { IBaseResponse, IBaseResponseWithData } from '@/shared/models/request-paging.base.models';
+import { newRequestId } from '@/shared/utils/request-id';
+import { EXPORT_DEFAULT_COLUMNS, EXPORT_TARGET, EXPORT_TARGET_OPTIONS, ExportTarget, formatNumber, IExportJobRow, TOAST_ERROR_CODES } from '../data-transfer.constants';
 
 const SEARCH_DEBOUNCE_MS = 400;
 
-// Tab Xuất dữ liệu: chọn đích (Excel / Google Sheet), lọc văn bản + chọn cột thêm, tạo job xuất chạy nền và theo dõi tới khi xong (48.16, 48.17, 56)
+// Tab Xuất dữ liệu: chọn đích (Excel / Google Sheet), lọc văn bản + chọn cột thêm, tạo tác vụ xuất chạy nền và theo dõi bằng
+// BackgroundTaskUpdated tới khi xong (48.16, 48.17, 56); không khoá khi cặp đang import vì xuất chỉ đọc dữ liệu
 @Component({
     selector: 'app-export-panel',
-    imports: [SharedImports, CheckboxModule, ShSelectComponent, ShInputNumberComponent],
+    imports: [SharedImports, RouterLink, CheckboxModule, ShSelectComponent, ShInputNumberComponent],
     templateUrl: './export-panel.component.html',
 })
 export class ExportPanelComponent extends BaseComponent {
     private readonly _submissionService = inject(SubmissionService);
+    private readonly _realtimeService = inject(RealtimeService);
     private readonly _destroyRef = inject(DestroyRef);
 
     pair = input.required<IViewProjectPair>();
@@ -45,6 +54,8 @@ export class ExportPanelComponent extends BaseComponent {
     readonly targetKey = EXPORT_TARGET;
     readonly formatNumber = formatNumber;
     readonly keyword = new FormControl('', { nonNullable: true });
+    readonly taskListUrl = BACKGROUND_TASK_URL;
+    readonly canViewTasks = inject(SharedService).isGranted(PermissionConstants.FUNCTION_BACKGROUND_TASK_VIEW);
 
     target: ExportTarget = EXPORT_TARGET.EXCEL;
     // Đích Google Sheet (56.3): link do người dùng dán, tên sheet chọn từ danh sách BE trả
@@ -62,7 +73,11 @@ export class ExportPanelComponent extends BaseComponent {
     // null = đang đếm
     total: number | null = null;
     isCreating = false;
+    // Lỗi tạo tác vụ (212 đang có xuất cùng cặp / cùng tab…) hiện dưới nút Xuất
+    createError: string | null = null;
     jobs: IExportJobRow[] = [];
+    // Sinh một lần mỗi lần bấm Xuất, bấm lại sau lỗi mạng dùng lại để BE không tạo tác vụ thứ hai
+    private _requestId: string | null = null;
     private _countSubscription: Subscription | null = null;
     private _sheetNamesSubscription: Subscription | null = null;
     // Đổi cặp dự án / loại (tải lại cùng cặp thì không đổi) mới làm lại khối đích Sheet (56.6)
@@ -107,10 +122,30 @@ export class ExportPanelComponent extends BaseComponent {
             });
         });
         this.keyword.valueChanges.pipe(debounceTime(SEARCH_DEBOUNCE_MS), takeUntilDestroyed(this._destroyRef)).subscribe(() => this.loadCount());
+        this._realtimeService
+            .on<IBackgroundTaskUpdatedEvent>(REALTIME_EVENT.BACKGROUND_TASK_UPDATED)
+            .pipe(
+                filter((event) => event.status === BACKGROUND_TASK_STATUS.SUCCEEDED || event.status === BACKGROUND_TASK_STATUS.FAILED),
+                takeUntilDestroyed(),
+            )
+            .subscribe((event) => {
+                const row = this.jobs.find((job) => job.jobId === String(event.id) && job.status < BACKGROUND_JOB_STATUS.DONE);
+                if (row) this.refreshJob(row);
+            });
+        // Tin phát lúc mất kết nối không tới: nối lại thì hỏi lại mọi dòng chưa xong
+        toObservable(this._realtimeService.status)
+            .pipe(
+                filter((status, index) => index > 0 && status === REALTIME_STATUS.CONNECTED),
+                takeUntilDestroyed(),
+            )
+            .subscribe(() => this.jobs.filter((job) => job.status < BACKGROUND_JOB_STATUS.DONE).forEach((job) => this.refreshJob(job)));
     }
 
     selectTarget(target: ExportTarget) {
+        if (target === this.target) return;
         this.target = target;
+        this.createError = null;
+        this._requestId = null;
     }
 
     // Sửa link thì danh sách sheet, tên sheet và câu lỗi cũ không còn đúng, phải bấm lấy lại (56.5)
@@ -179,58 +214,13 @@ export class ExportPanelComponent extends BaseComponent {
     }
 
     exportExcel() {
-        if (!this.total || this.isCreating) return;
-        this.isCreating = true;
-        this._submissionService
-            .createExportJob({ ...this.buildFilter(), columns: this.activeColumns, includeProfileSummary: this.includeProfileSummary || undefined })
-            .pipe(
-                finalize(() => (this.isCreating = false)),
-                takeUntilDestroyed(this._destroyRef),
-            )
-            .subscribe((res) => {
-                if (!this.isSucceed(res)) return;
-                const row: IExportJobRow = {
-                    ...res.data,
-                    target: EXPORT_TARGET.EXCEL,
-                    includeProfileSummary: this.includeProfileSummary,
-                    downloadUrl: null,
-                    errorMessage: null,
-                    readyAt: null,
-                };
-                this.jobs = [row, ...this.jobs];
-                this.pollJob(row);
-            });
+        if (!this.total) return;
+        this.createExcelJob({ ...this.buildFilter(), columns: this.activeColumns, includeProfileSummary: this.includeProfileSummary || undefined });
     }
 
-    // Dòng Sheet ghi lại link và tên sheet đã dùng, số văn bản lúc bấm để hiện trong danh sách "Đã xuất" (56.10, 56.11)
-    private createSheetJob(total: number, sheetName: string, startRow: number) {
-        const url = this.sheetUrl.trim();
-        this.isCreating = true;
-        this._submissionService
-            .createExportSheetJob({ ...this.buildFilter(), columns: this.activeColumns, includeProfileSummary: this.includeProfileSummary || undefined, url, sheetName, startRow })
-            .pipe(
-                finalize(() => (this.isCreating = false)),
-                takeUntilDestroyed(this._destroyRef),
-            )
-            .subscribe((res) => {
-                if (!this.isSucceed(res)) return;
-                const row: IExportJobRow = {
-                    jobId: res.data.jobId,
-                    target: EXPORT_TARGET.SHEET,
-                    fileName: '',
-                    sheetUrl: url,
-                    sheetName,
-                    startRow,
-                    total,
-                    includeProfileSummary: this.includeProfileSummary,
-                    status: res.data.status,
-                    downloadUrl: null,
-                    errorMessage: null,
-                    readyAt: null,
-                };
-                this.jobs = [row, ...this.jobs];
-                this.pollSheetJob(row);
-            });
+    // File đã bị dọn (352): xuất lại đúng bộ lọc + cột lúc bấm lần trước, thành một dòng mới
+    reExport(row: IExportJobRow) {
+        if (row.query) this.createExcelJob(row.query);
     }
 
     // Link quá 15 phút thì hỏi lại job để lấy link mới rồi mới mở
@@ -244,55 +234,120 @@ export class ExportPanelComponent extends BaseComponent {
             .findExportJob(row.jobId)
             .pipe(takeUntilDestroyed(this._destroyRef))
             .subscribe((res) => {
-                this.applyJob(row, res.data, res.message, this.isResponseSucceed(res));
+                this.applyJob(row, res);
                 if (row.downloadUrl) window.open(row.downloadUrl, '_blank');
             });
     }
 
-    // Hỏi job mỗi JOB_POLL_MS tới khi xong / lỗi; 326 (job không thấy) cũng dừng
-    private pollJob(row: IExportJobRow) {
-        timer(0, JOB_POLL_MS)
+    private createExcelJob(query: IExportSubmission) {
+        this.createJob(this._submissionService.createExportJob({ ...query, requestId: this.useRequestId() }), (job) => ({
+            ...job,
+            target: EXPORT_TARGET.EXCEL,
+            query,
+            isExpired: false,
+            includeProfileSummary: !!query.includeProfileSummary,
+            downloadUrl: null,
+            errorMessage: null,
+            readyAt: null,
+        }));
+    }
+
+    // Dòng Sheet ghi lại link và tên sheet đã dùng, số văn bản lúc bấm để hiện trong danh sách "Đã xuất" (56.10, 56.11)
+    private createSheetJob(total: number, sheetName: string, startRow: number) {
+        const url = this.sheetUrl.trim();
+        const query = { ...this.buildFilter(), columns: this.activeColumns, includeProfileSummary: this.includeProfileSummary || undefined, url, sheetName, startRow };
+        this.createJob(this._submissionService.createExportSheetJob({ ...query, requestId: this.useRequestId() }), (job) => ({
+            jobId: job.jobId,
+            target: EXPORT_TARGET.SHEET,
+            fileName: '',
+            isExpired: false,
+            sheetUrl: url,
+            sheetName,
+            startRow,
+            total,
+            includeProfileSummary: this.includeProfileSummary,
+            status: job.status,
+            downloadUrl: null,
+            errorMessage: null,
+            readyAt: null,
+        }));
+    }
+
+    // Lỗi tạo tác vụ hiện dưới nút (211 / 337 vẫn toast, 337 báo màn cha); thành công thêm dòng rồi hỏi trạng thái một lần vì tác vụ nhỏ có thể xong trước khi nhận được id
+    private createJob<T>(request: Observable<IBaseResponseWithData<T>>, toRow: (job: T) => IExportJobRow) {
+        if (this.isCreating) return;
+        this.isCreating = true;
+        this.createError = null;
+        request
             .pipe(
-                switchMap(() => this._submissionService.findExportJob(row.jobId)),
-                takeWhile((res) => this.isResponseSucceed(res, false) && res.data.status < BACKGROUND_JOB_STATUS.DONE, true),
+                finalize(() => (this.isCreating = false)),
                 takeUntilDestroyed(this._destroyRef),
             )
-            .subscribe((res) => this.applyJob(row, res.data, res.message, this.isResponseSucceed(res, false)));
+            .subscribe((res) => {
+                this._requestId = null;
+                if (!this.isResponseSucceed(res, false)) {
+                    if (TOAST_ERROR_CODES.includes(res.code)) {
+                        this.isSucceed(res);
+                    } else {
+                        this.createError = res.message;
+                    }
+                    return;
+                }
+                const row = toRow(res.data);
+                this.jobs = [row, ...this.jobs];
+                this.refreshJob(row);
+            });
     }
 
-    // Lỗi API (326…) coi như job lỗi, hiện câu BE trả dưới tên file
-    private applyJob(row: IExportJobRow, job: ISubmissionExportJob, message: string, isSucceed: boolean) {
-        if (!isSucceed) {
-            row.status = BACKGROUND_JOB_STATUS.FAILED;
-            row.errorMessage = message;
+    private useRequestId() {
+        this._requestId ??= newRequestId();
+        return this._requestId;
+    }
+
+    // Hỏi trạng thái một dòng: lúc vừa tạo, khi BackgroundTaskUpdated báo xong / lỗi, và khi nối lại
+    private refreshJob(row: IExportJobRow) {
+        if (row.target === EXPORT_TARGET.SHEET) {
+            this._submissionService
+                .findExportSheetJob(row.jobId)
+                .pipe(takeUntilDestroyed(this._destroyRef))
+                .subscribe((res) => this.applySheetJob(row, res));
             return;
         }
-        row.status = job.status;
-        row.errorMessage = job.errorMessage;
-        row.downloadUrl = job.downloadUrl;
-        row.readyAt = job.downloadUrl ? Date.now() : null;
+        this._submissionService
+            .findExportJob(row.jobId)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => this.applyJob(row, res));
     }
 
-    // Như pollJob cho job ghi Google Sheet (56.12)
-    private pollSheetJob(row: IExportJobRow) {
-        timer(0, JOB_POLL_MS)
-            .pipe(
-                switchMap(() => this._submissionService.findExportSheetJob(row.jobId)),
-                takeWhile((res) => this.isResponseSucceed(res, false) && res.data.status < BACKGROUND_JOB_STATUS.DONE, true),
-                takeUntilDestroyed(this._destroyRef),
-            )
-            .subscribe((res) => this.applySheetJob(row, res.data, res.message, this.isResponseSucceed(res, false)));
-    }
-
-    // Lỗi API (326…) coi như dòng lỗi, hiện câu BE trả dưới dòng
-    private applySheetJob(row: IExportJobRow, job: ISubmissionExportSheetJob, message: string, isSucceed: boolean) {
-        if (!isSucceed) {
-            row.status = BACKGROUND_JOB_STATUS.FAILED;
-            row.errorMessage = message;
+    // 352 file đã bị dọn → "File đã hết hạn" thay link; lỗi API khác (326…) coi như job lỗi, hiện câu BE trả dưới tên file
+    private applyJob(row: IExportJobRow, res: IBaseResponseWithData<ISubmissionExportJob>) {
+        if (res.code === SUBMISSION_ERROR_CODE.EXPORT_FILE_EXPIRED) {
+            row.status = BACKGROUND_JOB_STATUS.DONE;
+            row.isExpired = true;
+            row.downloadUrl = null;
+            row.readyAt = null;
             return;
         }
-        row.status = job.status;
-        row.errorMessage = job.errorMessage;
+        if (!this.isResponseSucceed(res, false)) {
+            row.status = BACKGROUND_JOB_STATUS.FAILED;
+            row.errorMessage = res.message;
+            return;
+        }
+        row.status = res.data.status;
+        row.errorMessage = res.data.errorMessage;
+        row.downloadUrl = res.data.downloadUrl;
+        row.readyAt = res.data.downloadUrl ? Date.now() : null;
+    }
+
+    // Lỗi API (326…) coi như dòng lỗi, hiện câu BE trả dưới dòng (56.12)
+    private applySheetJob(row: IExportJobRow, res: IBaseResponseWithData<ISubmissionExportSheetJob>) {
+        if (!this.isResponseSucceed(res, false)) {
+            row.status = BACKGROUND_JOB_STATUS.FAILED;
+            row.errorMessage = res.message;
+            return;
+        }
+        row.status = res.data.status;
+        row.errorMessage = res.data.errorMessage;
     }
 
     private clearSheetNames() {
@@ -305,6 +360,8 @@ export class ExportPanelComponent extends BaseComponent {
     // Link để trống cho người dùng dán (không điền sẵn Sheet của dự án, vì đó là nguồn import), dòng bắt đầu về 1
     private resetSheetTarget() {
         this.clearSheetNames();
+        this.createError = null;
+        this._requestId = null;
         this.sheetUrl = '';
         this.startRow = 1;
     }

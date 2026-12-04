@@ -17,10 +17,10 @@ import {
     IImportExcelOverwriteSubmission,
     IImportExcelSubmission,
     IImportFieldMapping,
+    IImportRunning,
     IImportOverwriteSubmission,
     IImportSheetHeadersQuery,
     IImportSheetSubmission,
-    IImportSubmissionResult,
     ILatestWorkingSubmission,
     IListQaSubmission,
     IListSubmission,
@@ -157,9 +157,9 @@ export class SubmissionService {
         return this.http.post<IBaseResponseWithData<IVerifyImportResultMap[K]>>(`${this.api}/import/${kind}/verify`, body);
     }
 
-    // Import đồng bộ từ Google Sheet, có thể mất tới 1 phút
-    importSheet(kind: ImportKind, body: IImportSheetSubmission | IImportOverwriteSubmission) {
-        return this.http.post<IBaseResponseWithData<IImportSubmissionResult>>(`${this.api}/import/${kind}`, body);
+    // Đưa import Google Sheet vào hàng chờ chạy nền, trả jobId (= id tác vụ nền)
+    createImportJob(kind: ImportKind, body: IImportSheetSubmission | IImportOverwriteSubmission) {
+        return this.http.post<IBaseResponseWithData<ISubmissionImportJob>>(`${this.api}/import/${kind}/job`, body);
     }
 
     // Tên sheet + header dòng 1 của link Google Sheet; Admin / Leader của dự án, thay document-field/sheet-header
@@ -196,8 +196,17 @@ export class SubmissionService {
         return this.http.post<IBaseResponseWithData<ISubmissionImportJob>>(`${this.api}/import/excel/${kind}`, body);
     }
 
+    // Trạng thái tác vụ import Google / Excel, kèm câu kết quả hoặc câu lỗi khi xong
     findImportJob(jobId: string) {
-        return this.http.get<IBaseResponseWithData<ISubmissionImportJob>>(`${this.api}/import/excel/job/${jobId}`);
+        return this.http.get<IBaseResponseWithData<ISubmissionImportJob>>(`${this.api}/import/job/${jobId}`);
+    }
+
+    // Cặp có đang import nền không; hỏi ngầm khi vào màn / nối lại nên không toast lỗi mạng
+    findImportRunning(projectId: number, documentTypeId: number) {
+        return this.http.get<IBaseResponseWithData<IImportRunning>>(`${this.api}/import/running`, {
+            params: { projectId, documentTypeId },
+            context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+        });
     }
 
     // BE đọc bộ lọc + columns từ query (FromQuery), không có body

@@ -5,6 +5,7 @@ import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { finalize } from 'rxjs';
 import { IAssignmentItem, IAssignmentTicket } from '@/models/assignment.model';
+import { PairImportStore } from '@/core/realtime/pair-import.store';
 import { AssignmentService } from '@/services/assignment.service';
 import { BaseComponent } from '@/shared/base/base.component';
 import {
@@ -16,7 +17,7 @@ import {
 } from '@/shared/constants/assignment.constants';
 import { SharedImports } from '@/shared/import.shared';
 import { getBoxLabel, getProfileLabel } from '../assign-dialog/assign-dialog.component';
-import { IMoveDialogData, ITicketDialogData, MOVE_DIALOG_RESULT, MOVE_MODE, MoveMode, TICKET_DIALOG_RESULT } from '../assignment-cells';
+import { IMoveDialogData, ITicketDialogData, MOVE_DIALOG_RESULT, MOVE_MODE, MoveMode, TICKET_DIALOG_RESULT, watchPairImporting } from '../assignment-cells';
 import { MoveDialogComponent } from '../move-dialog/move-dialog.component';
 
 // Lọc trạng thái phiếu: mặc định Đang làm; "Mọi trạng thái" = không gửi status
@@ -64,6 +65,15 @@ export class TicketDialogComponent extends BaseComponent {
     loadingItems = new Set<number>();
     // Đã chuyển / thu hồi ít nhất một lần → bảng người cần tải lại khi đóng
     private _hasChanged = false;
+    // Cặp đang import: khoá Chuyển / Thu hồi, danh sách phiếu vẫn xem được
+    isPairImporting = false;
+
+    constructor() {
+        super();
+        watchPairImporting(inject(PairImportStore), this.pair)
+            .pipe(takeUntilDestroyed())
+            .subscribe((isImporting) => (this.isPairImporting = isImporting));
+    }
 
     override ngOnInit(): void {
         this.loadTickets();
@@ -125,6 +135,7 @@ export class TicketDialogComponent extends BaseComponent {
     }
 
     openMove(ticket: IAssignmentTicket, mode: MoveMode) {
+        if (this.isPairImporting) return;
         const data: IMoveDialogData = {
             pair: this.pair,
             member: this.member,

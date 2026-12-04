@@ -62,7 +62,7 @@ quá 6–7 file mới chia thư mục con (`components/`).
 - `DataTable` có thêm `paginator` (mặc định `true`), `reorderable` + output `rowReorder`, `selectable` + `[(selection)]`, cột `SWITCH`
   (bấm phát `CELL_CLICK`, khoá bằng `disabled`). Không truyền thì bảng y như cũ. Dòng trống thay nội dung bằng phần tử con có
   thuộc tính `tableEmpty` (vd. câu hướng dẫn + nút thêm), không có thì hiện "Không có dữ liệu".
-- Cột `PROGRESS` (giá trị 0..100, làm tròn, tooltip `progressTooltip(row)`), `BADGE` (`badge(row)` → `{ label, tone }`, tone
+- Cột `PROGRESS` (giá trị 0..100, làm tròn, tooltip `progressTooltip(row)`, màu `progressTone(row)` → tone, null / không khai thì màu chính), `BADGE` (`badge(row)` → `{ label, tone }`, tone
   `blue` / `amber` / `green` / `red` / `gray` theo biến `--app-<tone>` / `--app-<tone>-soft`), `frozen: 'left' | 'right'` (có cột
   frozen thì bảng tự bật cuộn ngang; dưới 768px cột `left` thôi dính để còn chỗ cuộn, cột `right` vẫn dính), `NUMBER` (số vi-VN 1.234, thiếu / null → "—" mờ; `CURRENCY` rỗng ra ô trống). Nhãn BADGE
   là component `StatusBadge` (`shared/components/status-badge`) — chỗ khác cần cùng nhãn (vd. thẻ dự án) dùng lại nó. Task 38.
@@ -70,7 +70,7 @@ quá 6–7 file mới chia thư mục con (`components/`).
   có thể trùng / đổi chữ thì khai `key`. Cache cũ khoá theo vị trí bị bỏ qua (người dùng kéo lại một lần).
 - Cột liền nhau cùng `group: '<nhãn>'` gộp một ô tiêu đề nhóm ở hàng trên, cột đầu nhóm có vạch trái; `[rowClass]="(row) => 'cls'"`
   gắn class lên `<tr>` (style ở scss màn bằng `:host ::ng-deep`). Không khai thì bảng y như cũ. Task 59 (Tiền công).
-- `[rowDisabledReason]="(row) => string | null"` (đi với `selectable`): trả chữ thì ô tick của dòng bị khoá mờ, di chuột hiện chữ đó, tick cả trang bỏ qua dòng khoá (`rowSelectable` của `p-table`); trả `null` là chọn được. Không khai thì mọi dòng như cũ (màn Metadata). Task 58.
+- `[rowDisabledReason]="(row) => string | null"` (đi với `selectable`): trả chữ thì ô tick của dòng bị khoá mờ, di chuột hiện chữ đó, tick cả trang bỏ qua dòng khoá (`rowSelectable` của `p-table`) và tự khoá khi không còn dòng nào chọn được; trả `null` là chọn được. Không khai thì mọi dòng như cũ (màn Metadata). Task 58.
 - Lưu ý: Căn lề ô dùng `cellStyle: 'text-align: right'` (cùng chuỗi với `headerContainerStyle`), **không** `cellClass: 'text-right'`: CSS `td` của bảng đè mất class.
 - Lọc theo cột: cột khai `filter: { type: 'text' | 'select' | 'dateRange', options? }` thì tiêu đề có phễu + popover
   (`DataTableColumnFilter`). Màn giữ state, truyền `[filterValues]` (key cột → giá trị; khoảng ngày `{ from?, to? }` dạng

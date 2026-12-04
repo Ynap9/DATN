@@ -7,12 +7,13 @@ import { InputIconModule } from 'primeng/inputicon';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { debounceTime, finalize } from 'rxjs';
 import { IAssignmentConflict, IAssignmentItem, IAssignmentNode, IAssignmentPreview, IAssignmentRequest } from '@/models/assignment.model';
+import { PairImportStore } from '@/core/realtime/pair-import.store';
 import { AssignmentService } from '@/services/assignment.service';
 import { BaseComponent } from '@/shared/base/base.component';
 import { ASSIGNMENT_ERROR_CODE, ASSIGNMENT_ITEMS_MAX, ASSIGNMENT_ROLE, ASSIGNMENT_TREE_PAGE_SIZE } from '@/shared/constants/assignment.constants';
 import { IBaseResponse } from '@/shared/models/request-paging.base.models';
 import { SharedImports } from '@/shared/import.shared';
-import { ASSIGN_DIALOG_RESULT, IAssignDialogData } from '../assignment-cells';
+import { ASSIGN_DIALOG_RESULT, IAssignDialogData, watchPairImporting } from '../assignment-cells';
 
 const SEARCH_DEBOUNCE_MS = 400;
 // Hồ sơ của một hộp tải một lần, tối đa BE cho phép
@@ -91,6 +92,7 @@ export class AssignDialogComponent extends BaseComponent {
     preview: IAssignmentPreview | null = null;
     previewing = false;
     assigning = false;
+    isPairImporting = false;
 
     get boxRangeText() {
         if (!this.totalBoxes) return 'Không có hộp';
@@ -100,7 +102,7 @@ export class AssignDialogComponent extends BaseComponent {
     }
 
     get canAssign() {
-        return !!this.preview?.canSave && !this.previewing && !this.assigning;
+        return !!this.preview?.canSave && !this.previewing && !this.assigning && !this.isPairImporting;
     }
 
     // Số trên khung xem trước theo vai trò; danger = tô đỏ khi > 0
@@ -121,6 +123,13 @@ export class AssignDialogComponent extends BaseComponent {
             { label: 'Người khác đang giữ', value: preview.conflictDocuments, danger: true },
             { label: 'QA từng nhập / đang nhập văn bản', value: preview.sameAsEntryDocuments, danger: true },
         ];
+    }
+
+    constructor() {
+        super();
+        watchPairImporting(inject(PairImportStore), this.pair)
+            .pipe(takeUntilDestroyed())
+            .subscribe((isImporting) => (this.isPairImporting = isImporting));
     }
 
     override ngOnInit(): void {

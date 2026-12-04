@@ -1,4 +1,4 @@
-import { IOutOfEnumField, IVerifyImportAppend, IVerifyImportBlank, IVerifyImportOverwrite } from '@/models/submission.model';
+import { IExportSubmission, IOutOfEnumField, IVerifyImportAppend, IVerifyImportBlank, IVerifyImportOverwrite } from '@/models/submission.model';
 import { IMPORT_KIND, IMPORT_SOURCE, ImportKind, ImportSource, SUBMISSION_ERROR_CODE } from '@/shared/constants/submission.constants';
 
 const NUMBER_FORMAT = new Intl.NumberFormat('vi-VN');
@@ -123,10 +123,12 @@ export interface IVerifyView {
     outOfEnum: IOutOfEnumField[];
 }
 
-export const IMPORT_JOB_RUNNING_MESSAGE: Record<ImportSource, string> = {
-    [IMPORT_SOURCE.SHEET]: 'Đang import, có thể mất tới 1 phút. Đừng đóng trang.',
-    [IMPORT_SOURCE.EXCEL]: 'Đã đưa vào hàng chờ chạy nền, đang import… Có thể rời trang, kết quả vẫn được ghi.',
-};
+// Mốc tiến độ import nền: đạt % này thì mốc sáng lên (BE báo 30 đã đọc nguồn, 60 đã dựng kế hoạch, rồi ghi tới 90)
+export const IMPORT_RUNNING_STAGES: { label: string; progress: number }[] = [
+    { label: 'Đã đọc nguồn', progress: 30 },
+    { label: 'Đã dựng kế hoạch', progress: 60 },
+    { label: 'Đang ghi dữ liệu', progress: 60 },
+];
 
 function buildReQaWarning(reQaCount: number) {
     return reQaCount > 0 ? [`${formatNumber(reQaCount)} văn bản đã QA sẽ về Chờ QA vì đổi dữ liệu.`] : [];
@@ -205,11 +207,14 @@ export const EXPORT_TARGET_OPTIONS: { value: ExportTarget; label: string; descri
 ];
 
 // Một dòng "Đã xuất": chỉ giữ trong phiên của trang, BE không có API liệt kê job (48.17, 56.11)
-// Dòng Excel dùng fileName / downloadUrl / readyAt; dòng Sheet dùng sheetUrl / sheetName / startRow / total (fileName để '')
+// Dòng Excel dùng fileName / downloadUrl / readyAt / query; dòng Sheet dùng sheetUrl / sheetName / startRow / total (fileName để '')
 export interface IExportJobRow {
     jobId: string;
     target: ExportTarget;
     fileName: string;
+    // Bộ lọc + cột lúc bấm, để "Xuất lại" khi file đã bị dọn
+    query?: IExportSubmission;
+    isExpired: boolean;
     sheetUrl?: string;
     sheetName?: string;
     startRow?: number;
