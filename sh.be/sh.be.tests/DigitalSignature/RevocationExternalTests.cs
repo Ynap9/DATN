@@ -112,8 +112,9 @@ namespace sh.be.tests.DigitalSignature
 
         [Theory]
         [InlineData(3, true)]
-        [InlineData(10, false)]
-        public async Task CheckAsync_ToleratesResponderClockAheadUpToConfiguredSkew(int minutesAhead, bool accepted)
+        [InlineData(10, true)]
+        [InlineData(20, false)]
+        public async Task CheckAsync_ToleratesResponderClockAheadUpToFutureTolerance(int minutesAhead, bool accepted)
         {
             using var pki = new TestPki();
             var responder = new TestOcspResponder { ThisUpdateOffset = TimeSpan.FromMinutes(minutesAhead) };
@@ -134,6 +135,16 @@ namespace sh.be.tests.DigitalSignature
         {
             using var pki = new TestPki();
             var responder = new TestOcspResponder { ThisUpdateOffset = TimeSpan.FromHours(-4), NextUpdateOffset = TimeSpan.FromHours(-1) };
+            var external = CreateExternal(new StubHandler(request => responder.Respond(request, pki.Intermediate, pki.IntermediateKey)));
+
+            await Assert.ThrowsAsync<UserFriendlyException>(() => Check(pki, external));
+        }
+
+        [Fact]
+        public async Task CheckAsync_RejectsResponseExpiredBeyondClockSkewEvenWithWiderFutureTolerance()
+        {
+            using var pki = new TestPki();
+            var responder = new TestOcspResponder { ThisUpdateOffset = TimeSpan.FromHours(-4), NextUpdateOffset = TimeSpan.FromMinutes(-10) };
             var external = CreateExternal(new StubHandler(request => responder.Respond(request, pki.Intermediate, pki.IntermediateKey)));
 
             await Assert.ThrowsAsync<UserFriendlyException>(() => Check(pki, external));

@@ -18,7 +18,7 @@
 
             @for (item of pagePositions(page.number); track item.index) {
                 @let position = item.position;
-                <div class="group absolute cursor-move" [style.left.%]="position.xRatio * 100" [style.top.%]="position.yRatio * 100" [style.width.%]="position.widthRatio * 100"
+                <div class="group absolute" [class.cursor-move]="!readonly()" [style.left.%]="position.xRatio * 100" [style.top.%]="position.yRatio * 100" [style.width.%]="position.widthRatio * 100"
                     [style.height.%]="position.heightRatio * 100" (pointerdown)="startDrag($event, item.index, 'move', page)">
                     @switch (position.kind) {
                         @case (kind.DIGITAL_SIGNATURE) {
@@ -39,6 +39,7 @@
                             }
                         }
                     }
+                    @if (!readonly()) {
                     <span class="pointer-events-none absolute inset-0 border border-dashed border-transparent group-hover:border-[var(--app-accent)]"></span>
                     <span class="absolute -top-6 left-1/2 hidden size-4 -translate-x-1/2 cursor-pointer place-items-center rounded-full bg-[var(--app-red)] text-[11px] leading-none text-white group-hover:grid"
                         (pointerdown)="$event.stopPropagation()" (click)="remove(item.index)">×</span>
@@ -46,10 +47,11 @@
                         <span class="absolute z-[1] hidden size-3.5 rounded-[3px] border-2 border-[var(--app-accent)] bg-white shadow group-hover:block hover:bg-[var(--app-accent)]" [ngClass]="corner.style"
                             (pointerdown)="startDrag($event, item.index, corner.name, page)"></span>
                     }
+                    }
                 </div>
             }
 
-            <span class="pointer-events-none absolute bottom-1.5 right-1.5 rounded-full bg-[rgba(16,32,28,0.55)] px-[7px] py-px text-[10.5px] text-white">{{ page.number }}/{{ pages().length }}</span>
+            <span class="pointer-events-none absolute bottom-1.5 right-1.5 rounded-full bg-[rgba(16,32,28,0.55)] px-[7px] py-px text-[10.5px] text-white">{{ page.number }}/{{ pageCount() }}</span>
         </div>
     }
 

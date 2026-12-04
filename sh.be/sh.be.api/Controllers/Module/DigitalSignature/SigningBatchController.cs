@@ -313,6 +313,21 @@ namespace sh.be.api.Controllers.Module.DigitalSignature
             }
         }
 
+        [HttpGet("{id}/files/{fileId}/source")]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW)]
+        public async Task<IActionResult> GetSourceFile([FromRoute] int id, [FromRoute] int fileId, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var file = await _signingBatchService.GetSourceFile(id, fileId, cancellationToken);
+                return File(file.Content, file.ContentType, file.FileName);
+            }
+            catch (Exception ex)
+            {
+                return Ok(OkException(ex));
+            }
+        }
+
         [HttpGet("{id}/files/{fileId}/signed-url")]
         [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW)]
         public async Task<ApiResponse> GetSignedFileUrl([FromRoute] int id, [FromRoute] int fileId)

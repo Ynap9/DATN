@@ -67,6 +67,27 @@ namespace sh.be.domain.Module.DigitalSignature.Services
             return message.Length > SigningBatchConst.MAX_ERROR_MESSAGE_LENGTH ? message[..SigningBatchConst.MAX_ERROR_MESSAGE_LENGTH] : message;
         }
 
+        // Chứng thư công vụ chỉ cấp cho cán bộ / cơ quan nhà nước: người mở phiên phải xác nhận là chủ chứng thư hoặc được cơ quan ủy quyền
+        public static void EnsureOwnerConfirmed(bool isOwnerConfirmed)
+        {
+            if (!isOwnerConfirmed)
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorOwnerNotConfirmed);
+            }
+        }
+
+        // Phía máy người ký ngừng trả lời (phiên đóng hoặc quá hạn chờ chữ ký) thì cả lô tạm dừng, không đánh lỗi từng file;
+        // lỗi riêng của một chữ ký (sai khoá, rác) chỉ làm hỏng đúng file đó
+        public static string? ResolveSignPauseReason(int errorCode)
+        {
+            return errorCode switch
+            {
+                ErrorCodes.DigitalSignatureErrorSigningSessionNotOpen => SigningBatchConst.PAUSED_BY_SESSION_REASON,
+                ErrorCodes.DigitalSignatureErrorSigningRequestTimeout => SigningBatchConst.PAUSED_BY_SIGNATURE_TIMEOUT_REASON,
+                _ => null,
+            };
+        }
+
         // Gộp văn bản trùng link thành một file ký (đại diện là văn bản có Id nhỏ nhất) và đặt tên file không trùng trong lô.
         // Tên giữ nguyên nếu duy nhất; trùng thì cả nhóm trùng đổi thành "Hộp_Hồ sơ_tên", vẫn trùng thì thêm Id văn bản đứng trước.
         public static List<ProjectSigningFile> BuildProjectFiles(List<ProjectSigningCandidate> candidates)

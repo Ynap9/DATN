@@ -88,16 +88,22 @@ export class SigningBatchService {
         });
     }
 
-    closeSession(id: number) {
-        return this.http.delete<IBaseResponse>(`${this.api}/${id}/session`);
+    // PDF nguồn của một file trong lô để xem trước khối chữ ký, tải bằng DownloadService; lỗi nghiệp vụ vẫn là JSON nằm trong blob
+    sourceFileUrl(id: number, fileId: number) {
+        return `${this.api}/${id}/files/${fileId}/source`;
+    }
+
+    // skipErrorToast: lời gọi dọn dẹp sau khi vòng ký đã gãy, lỗi (mất mạng, lô đã tự dừng) là điều chờ sẵn nên không hiện toast
+    closeSession(id: number, skipErrorToast = false) {
+        return this.http.delete<IBaseResponse>(`${this.api}/${id}/session`, { context: new HttpContext().set(SKIP_ERROR_TOAST, skipErrorToast) });
     }
 
     start(id: number) {
         return this.http.post<IBaseResponseWithData<IViewSigningBatch>>(`${this.api}/${id}/start`, null);
     }
 
-    pause(id: number) {
-        return this.http.post<IBaseResponseWithData<IViewSigningBatch>>(`${this.api}/${id}/pause`, null);
+    pause(id: number, skipErrorToast = false) {
+        return this.http.post<IBaseResponseWithData<IViewSigningBatch>>(`${this.api}/${id}/pause`, null, { context: new HttpContext().set(SKIP_ERROR_TOAST, skipErrorToast) });
     }
 
     cancel(id: number) {

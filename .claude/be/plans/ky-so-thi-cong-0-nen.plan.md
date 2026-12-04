@@ -2,7 +2,7 @@
 
 > **Phần 0/4** · mục lục: [ky-so-thi-cong.plan.md](ky-so-thi-cong.plan.md) · tiếp: [ky-so-thi-cong-1-may-chu.plan.md](ky-so-thi-cong-1-may-chu.plan.md)
 >
-> Trạng thái: **đã thi công 02/12, chờ review và commit** (duyệt 02/12, thêm sau rà soát [../ky-so/07-ra-soat-truoc-thi-cong.md](../ky-so/07-ra-soat-truoc-thi-cong.md), mục R1, R2, R3, R11).
+> Trạng thái: **đã thi công 02/12, đã commit; container chạy API với DB thật chưa thử** (duyệt 02/12, thêm sau rà soát [../ky-so/07-ra-soat-truoc-thi-cong.md](../ky-so/07-ra-soat-truoc-thi-cong.md), mục R1, R2, R3, R11).
 > Mục đích: lỗi không liên quan chuẩn PAdES nhưng làm hỏng ký thật (font, RAM, PDF lạ, thiếu test) phải lộ ra **trước** khi sửa mật mã.
 
 ## Input
@@ -43,7 +43,7 @@
 - Font, `DigitalSignatureSettings`, `SkippedFiles`, `ByteBudget`, `sh.be.tests` (34 test xanh), `tools/ky-so-corpus` + `kiem-pyhanko.py` đã có; số đo và bảng pass ở [../nghiep-vu/10-lo-ky.md](../nghiep-vu/10-lo-ky.md).
 - 195 PDF thật chạy qua `Prepare` + ký + TSA thật: 193 đạt, 2 lỗi `625` (`/AcroForm` gián tiếp, không phải tài liệu lưu trữ; chưa sửa vì chỉ 1%). pyHanko: 188 / 188 file ≤ 10 MB đạt.
 - Cấp phát bộ nhớ mỗi file giảm từ 11 xuống 6 lần cỡ file nhờ so khớp byte; không phải viết lại `PdfRevisionReader`. Trang xoay (1 file) ký qua được nhưng `/Rotate` chưa được xử lý nên vị trí chữ ký chưa đúng, sửa ở KY-05.
-- Chưa làm: chạy container thật (cần Docker), lấy mẫu từ MinIO `datn/pdf` (dùng PDF có sẵn trên máy để khỏi tải thêm dung lượng).
+- Container đã đo 04/12: image build được (ngữ cảnh `sh.be/`), `ky-so-corpus` chạy trong image ký 1 PDF mẫu và nhúng `Times New Roman`; thiếu Times New Roman (kể cả khi có font Liberation Serif) thì lỗi `635` nêu tên font. Chưa làm: khởi động API trong container với DB thật, lấy mẫu từ MinIO `datn/pdf` (dùng PDF có sẵn trên máy để khỏi tải thêm dung lượng).
 
 ## Expected output
 

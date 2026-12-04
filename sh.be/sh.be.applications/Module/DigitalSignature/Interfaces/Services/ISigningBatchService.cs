@@ -1,3 +1,4 @@
+using sh.be.applications.Base.Dtos.DataReader;
 using sh.be.applications.Base.Dtos.DigitalSignature;
 using sh.be.applications.Module.DigitalSignature.Dtos.SigningBatch;
 using sh.be.shared.HttpRequest.BaseRequest;
@@ -24,6 +25,7 @@ namespace sh.be.applications.Module.DigitalSignature.Interfaces.Services
         Task<List<SignatureRequestDto>> TakeRequests(int id, CancellationToken cancellationToken);
         Task<List<SignatureRequestDto>> SubmitSignatures(int id, List<SignatureResultDto> results, CancellationToken cancellationToken);
         Task<string> GetSignedFileUrl(int id, int fileId);
+        Task<ExportFileDto> GetSourceFile(int id, int fileId, CancellationToken cancellationToken);
         Task Delete(int id);
         Task<ViewSigningBatchZipJobDto> CreateZipJob(int id);
         Task<ViewSigningBatchZipJobDto> FindZipJob(string jobId);

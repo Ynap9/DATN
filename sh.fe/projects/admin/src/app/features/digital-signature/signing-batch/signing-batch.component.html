@@ -296,32 +296,32 @@
                             <span class="grid size-[30px] place-items-center rounded-lg bg-[var(--app-accent-soft)] text-[var(--app-accent)]"><i class="pi pi-eye"></i></span>
                             <p class="m-0 text-[15px] font-semibold">Sẽ ký như thế này</p>
                         </div>
-                        <div class="grid place-items-center rounded-lg bg-[#e9ecea] p-3.5">
-                            <div class="relative h-[252px] w-[178px] overflow-hidden border border-[var(--app-line-strong)] bg-white p-3 shadow">
-                                @if (isArchive) {
-                                    <div class="absolute right-[9px] top-[9px] max-w-[108px] text-right font-['Times_New_Roman',serif] text-[7.4px] font-semibold leading-tight text-black">
-                                        {{ previewName }}<small class="block text-[6.2px] font-normal">2026-12-02T10:15:30+07:00</small>
-                                    </div>
-                                } @else {
-                                    <div class="absolute bottom-3 left-3 max-w-[108px] font-['Times_New_Roman',serif] text-[7.4px] font-semibold leading-tight text-black">
-                                        {{ previewName }}<small class="block text-[6.2px] font-normal">2026-12-02T10:15:30+07:00</small>
-                                    </div>
-                                }
-                                <div class="h-[30px]"></div>
-                                @for (width of [100, 90, 100, 96, 100, 70, 100, 92, 100, 98, 100, 60, 100, 94, 100]; track $index) {
-                                    <div class="mb-1.5 h-[3px] rounded-sm bg-[#e3e7e5]" [style.width.%]="width"></div>
-                                }
-                            </div>
+                        <div class="grid max-h-[460px] place-items-center overflow-auto rounded-lg bg-[#e9ecea] p-3.5">
+                            @if (previewError) {
+                                <p class="m-0 py-10 text-center text-[13px] text-[var(--app-muted)]">{{ previewError }}</p>
+                            } @else if (previewPdf) {
+                                <app-template-page-canvas [pdfData]="previewPdf" [positions]="previewPositions" [lockedPositions]="previewLockedPositions" [readonly]="true" [renderWidth]="300" [maxPages]="previewPageCount"
+                                    [stampUrl]="previewTemplate?.stampImageUrl ?? null" [wetSignatureUrl]="previewTemplate?.wetSignatureImageUrl ?? null" [signatureText]="previewName"
+                                    [signatureColor]="isArchive ? '#000000' : (previewTemplate?.digitalSignatureColor ?? '#000000')"
+                                    [signatureFont]="isArchive ? 'Times New Roman' : (previewTemplate?.digitalSignatureFont ?? 'Times New Roman')"
+                                    [signatureFontSize]="isArchive ? 10 : (previewTemplate?.digitalSignatureFontSize ?? 10)" />
+                            } @else {
+                                <p class="m-0 py-10 text-center text-[13px] text-[var(--app-muted)]"><i class="pi pi-spin pi-spinner mr-1.5"></i>Đang tải trang đầu để xem trước…</p>
+                            }
                         </div>
                         <div class="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 text-[13.5px]">
+                            <span class="text-[var(--app-muted)]">File xem trước</span><span class="truncate" [title]="previewFileName ?? ''">{{ previewFileName ?? '—' }}</span>
                             <span class="text-[var(--app-muted)]">Mẫu</span><span>{{ batchTemplate?.name }}</span>
-                            <span class="text-[var(--app-muted)]">Số file</span><span><b>{{ signableFiles.length }}</b> file chờ ký</span>
+                            <span class="text-[var(--app-muted)]">Số file</span><span><b>{{ remainingFiles }}</b> file chờ ký</span>
+                            @if (current?.projectId) {
+                                <span class="text-[var(--app-muted)]">Ước thời gian</span><span>khoảng {{ estimatedSigningMinutes }} phút, file lớn sẽ lâu hơn</span>
+                            }
                             <span class="text-[var(--app-muted)]">Hiển thị</span><span>{{ isArchive && certificateOrganization ? 'Tên cơ quan' : 'Tên người ký' }}</span>
                         </div>
                     </section>
                     <section class="flex flex-col gap-2.5 rounded-[10px] border border-[var(--app-line)] bg-[var(--app-surface)] p-[18px] text-[13px] leading-snug">
                         <p class="m-0 text-sm font-semibold">Khi bấm Bắt đầu ký</p>
-                        @for (item of ['Hộp đồng ý hiện ở plugin trên máy bạn, hỏi có cho trang này ký ' + signableFiles.length + ' file không.', 'Nhập PIN một lần trên hộp của USB token. PIN không đi qua trình duyệt.', 'Hệ thống ký tự động cả lô. Giữ tab mở và token cắm tới khi xong.']; track $index) {
+                        @for (item of ['Hộp đồng ý hiện ở plugin trên máy bạn, hỏi có cho trang này ký ' + remainingFiles + ' file không.', 'Nhập PIN một lần trên hộp của USB token. PIN không đi qua trình duyệt.', 'Hệ thống ký tự động cả lô. Giữ tab mở và token cắm tới khi xong.']; track $index) {
                             <div class="flex items-start gap-2.5">
                                 <span class="grid size-[22px] flex-none place-items-center rounded-full bg-[var(--app-accent-soft)] text-xs font-bold text-[var(--app-accent-700)]">{{ $index + 1 }}</span>
                                 <span>{{ item }}</span>
@@ -331,7 +331,7 @@
                 </div>
             </div>
             <div class="sticky bottom-0 flex items-center gap-3.5 rounded-[10px] border border-[var(--app-line)] bg-white px-4 py-3 shadow-[0_-4px_14px_rgba(16,32,28,0.06)]">
-                <b class="text-sm">{{ signableFiles.length }} file</b>
+                <b class="text-sm">{{ remainingFiles }} file</b>
                 @if (selectedCertificate) {
                     <span class="text-[13px] text-[var(--app-muted)]">ký bằng {{ selectedCertificate.commonName }}</span>
                 }

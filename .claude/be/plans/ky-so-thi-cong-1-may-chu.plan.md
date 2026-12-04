@@ -20,7 +20,7 @@
    thư phiên; sai → `632` cho đúng file, **không gọi TSA**. Khoá không phải RSA bị chặn từ `OpenSession` (mã `641`, khớp PL-05).
 4. **KY-02 kiểm chứng thư trước khi ký, fail-closed** (6 giờ). `IRevocationExternal` (BouncyCastle, thêm vào `infrastructure.external` — Q2): `CheckAsync(cert, issuer)`
    gửi OCSP có nonce tới URL trong AIA, **chỉ khi host nằm trong `Revocation:AllowedHosts`**, kiểm chữ ký responder (chuỗi về CA ghim, EKU OCSP Signing), nonce, trạng thái,
-   `thisUpdate` / `nextUpdate` **với dung sai `ClockSkewMinutes` (5 phút)**: responder chạy nhanh tới ~2,5 phút nên so chặt với giờ máy chủ sẽ chặn ngẫu nhiên.
+   `thisUpdate` / `nextUpdate` **với dung sai `ClockSkewMinutes` (5 phút; riêng `thisUpdate` đi trước giờ thật dùng `FutureToleranceMinutes` 15 phút)**: responder chạy nhanh tới ~2,5 phút nên so chặt với giờ máy chủ sẽ chặn ngẫu nhiên.
    `OpenSession` gọi sau `LoadTrusted`; KeyUsage phải có `digitalSignature` hoặc `nonRepudiation`, **không đòi EKU** (chứng thư Ban Cơ yếu không có Document Signing).
    Theo NĐ 68 Điều 31, 32: kiểm trạng thái **cả chứng thư người ký lẫn CA trung gian** (không chỉ chứng thư lá), và **phạm vi sử dụng**: `certificatePolicies` của chứng thư phải nằm trong
    `Trust:AllowedPolicies` (mặc định `2.16.704.1.1.1.1.1`), sai → `642`; vì chưa có CP / CPS nên bước này **chạy ở chế độ cảnh báo** (ghi nhật ký, không chặn) cho tới khi KS-07 thử đủ chứng thư cá nhân và cơ quan, rồi mới bật chặn bằng cấu hình `Trust:EnforcePolicies`. Khoá RSA dưới 3072 bit chỉ **cảnh báo** (QCVN 16 mục 2.3), không chặn.

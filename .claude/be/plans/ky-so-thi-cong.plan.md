@@ -42,7 +42,7 @@ Kho (KHO-*) không nằm trong plan này. KY-06 (B-LTA) làm ở KHO-18 / KHO-23
 | Kiểm trước khi ký: hạn, trạng thái **cả CA trung gian**, phạm vi sử dụng (policy); gắn dấu thời gian | NĐ 68 Điều 29, 31, 32 | Phần 1 KY-02 |
 | Bằng chứng nhúng đủ ba tầng (người ký, trung gian, gốc) kèm CRL / OCSP và dấu thời gian | QCVN 16:2025 mục 2.1.2 | Phần 1 KY-04 |
 | Chỉ file PDF đã ký mới coi là "Đã ký"; đổi file thì mất dấu | R13 | Phần 4 KS-13 |
-| Bản ký là file đóng gói SIP (M2) | TT05 Chương IV–VII | Phần 4 KS-14 (Task SIP làm) |
+| Bản ký là file đóng gói SIP: để sau cùng đóng gói theo dự án (chốt 03/12), hiện đóng gói chỉ nhận file tải lên | TT05 Chương IV–VII | Ngoài plan ký số |
 | Một người một lô đang ký (plugin chỉ có một phiên) | R8 | Phần 1 SV-01 |
 
 ## Quyết định đã có
@@ -65,6 +65,6 @@ Kho (KHO-*) không nằm trong plan này. KY-06 (B-LTA) làm ở KHO-18 / KHO-23
 
 ## Mã lỗi mới (hỏi duyệt khi viết code vì là hợp đồng với FE)
 
-`636` chứng thư bị thu hồi · `637` không kiểm được trạng thái · `638` kiểu mẫu chữ ký không hợp lệ · `639` thiếu khoá vé (đợt H) · `640` đang ký lô khác · `641` khoá không phải RSA · `642` chứng thư sai phạm vi sử dụng (policy; chỉ chặn khi bật `Trust:EnforcePolicies`) · `643` mẫu đặt khối ở trang không có trong file.
+`636` chứng thư bị thu hồi · `637` không kiểm được trạng thái · `638` kiểu mẫu chữ ký không hợp lệ · `639` thiếu khoá vé (đợt H) · `640` đang ký lô khác · `641` khoá không phải RSA · `642` chứng thư sai phạm vi sử dụng (policy; chỉ chặn khi bật `Trust:EnforcePolicies`) · `643` mẫu đặt khối ở trang không có trong file · `651` mở phiên chưa xác nhận chủ chứng thư / được uỷ quyền (03/12).
 
 > **Tiếp:** [ky-so-thi-cong-0-nen.plan.md](ky-so-thi-cong-0-nen.plan.md) — đợt 0: nền vận hành.

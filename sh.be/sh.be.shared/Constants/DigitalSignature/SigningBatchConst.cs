@@ -60,6 +60,7 @@ namespace sh.be.shared.Constants.DigitalSignature
         public const string PAUSED_BY_USER_REASON = "Người dùng tạm dừng";
         public const string PAUSED_BY_TSA_REASON = "TSA lỗi liên tiếp nên lô tạm dừng. Thử ký tiếp sau ít phút";
         public const string PAUSED_BY_SESSION_REASON = "Phiên ký đã đóng (plugin tắt, rút token hoặc đóng tab)";
+        public const string PAUSED_BY_SIGNATURE_TIMEOUT_REASON = "Quá thời gian chờ chữ ký từ máy người ký (mất kết nối trình duyệt hoặc plugin). Bấm ký tiếp để ký các file còn lại";
         public const string PAUSED_BY_RESTART_REASON = "Máy chủ khởi động lại khi lô đang ký";
         public const string FAILED_BY_SYSTEM_REASON = "Lỗi hệ thống khi ký lô";
         public const int MAX_ERROR_MESSAGE_LENGTH = 1000;

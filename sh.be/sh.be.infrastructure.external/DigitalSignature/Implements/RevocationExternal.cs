@@ -90,7 +90,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
                 var skew = TimeSpan.FromMinutes(settings.ClockSkewMinutes);
                 var thisUpdate = DateTime.SpecifyKind(crl.ThisUpdate, DateTimeKind.Utc);
                 var nextUpdate = crl.NextUpdate == null ? (DateTime?)null : DateTime.SpecifyKind(crl.NextUpdate.Value, DateTimeKind.Utc);
-                if (thisUpdate > now + skew || nextUpdate == null || nextUpdate < now - skew)
+                if (thisUpdate > now + TimeSpan.FromMinutes(settings.FutureToleranceMinutes) || nextUpdate == null || nextUpdate < now - skew)
                 {
                     throw Unavailable($"CRL ngoài thời hiệu, thisUpdate={thisUpdate:O}, nextUpdate={nextUpdate:O}");
                 }
@@ -191,7 +191,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
                 var skew = TimeSpan.FromMinutes(settings.ClockSkewMinutes);
                 var thisUpdate = DateTime.SpecifyKind(single.ThisUpdate, DateTimeKind.Utc);
                 var nextUpdate = single.NextUpdate.HasValue ? DateTime.SpecifyKind(single.NextUpdate.Value, DateTimeKind.Utc) : (DateTime?)null;
-                if (thisUpdate > now + skew || nextUpdate == null || nextUpdate < now - skew)
+                if (thisUpdate > now + TimeSpan.FromMinutes(settings.FutureToleranceMinutes) || nextUpdate == null || nextUpdate < now - skew)
                 {
                     throw Unavailable($"phản hồi ngoài thời hiệu, thisUpdate={thisUpdate:O}, nextUpdate={nextUpdate:O}");
                 }

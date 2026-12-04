@@ -9,6 +9,7 @@ namespace sh.be.shared.Constants.DigitalSignature
         public const int NONCE_BYTES = 16;
 
         public const int DEFAULT_CLOCK_SKEW_MINUTES = 5;
+        public const int DEFAULT_FUTURE_TOLERANCE_MINUTES = 15;
         public const int REFRESH_BEFORE_MINUTES = 10;
         public const int MIN_RSA_KEY_BITS = 3072;
         public const int CRL_MAX_BYTES = 1024 * 1024;
