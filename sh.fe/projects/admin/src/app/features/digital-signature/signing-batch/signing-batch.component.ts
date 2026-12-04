@@ -39,6 +39,8 @@ const FILE_REFRESH_INTERVAL_MS = 3000;
 const FILES_PAGE_SIZE = 20;
 // Số file đã ký tối thiểu trước khi tin vào tốc độ đo được
 const MIN_SIGNED_FOR_SPEED = 3;
+// Thời gian trọn một file (token, dấu thời gian, bằng chứng) đo với PDF nhỏ; chỉ dùng để ước trước khi chạy
+const ESTIMATED_SECONDS_PER_FILE = 0.5;
 
 // Tên cơ quan của chứng thư theo luật của máy chủ: OU đầu tiên theo thứ tự DER (cấp cao nhất), không có thì O.
 // Subject của .NET in ngược thứ tự DER nên OU cấp cao nhất là OU cuối chuỗi
@@ -164,6 +166,10 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     // không đếm từ danh sách file vì danh sách có thể cũ; đây cũng là số lượt xin plugin, thiếu lượt thì file bị đánh lỗi
     get remainingFiles() {
         return this.batch ? Math.max(0, this.batch.totalFiles - this.batch.signedFiles) : 0;
+    }
+
+    get estimatedSigningMinutes() {
+        return Math.max(1, Math.ceil((this.remainingFiles * ESTIMATED_SECONDS_PER_FILE) / 60));
     }
 
     get isNew() {

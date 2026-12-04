@@ -2,7 +2,7 @@
 
 > **Phần 2/4** · trước: [ky-so-thi-cong-1-may-chu.plan.md](ky-so-thi-cong-1-may-chu.plan.md) · mục lục: [ky-so-thi-cong.plan.md](ky-so-thi-cong.plan.md)
 >
-> Trạng thái: **sửa lại 02/12, đã duyệt 02/12; bước 1–5 và 7 (PL-01…05, PL-08, khay) đã thi công 02/12 (đợt C), bước 6 (PL-06) đã đóng gói bản phát hành 3.1.0 ngày 04/12, chép vào `sh.be.api/Plugins/` (ksts / kssm giữ bản cũ vì chưa theo giao thức mới), máy khác chép tay; chưa thử tay với token thật** (bản 28/11 có vé ký PL-07; Q7 dời vé sang đợt H). Review gốc: [../ky-so/05-plugin.md](../ky-so/05-plugin.md) (W1–W7) và
+> Trạng thái: **sửa lại 02/12, đã duyệt 02/12; bước 1–5 và 7 (PL-01…05, PL-08, khay) đã thi công 02/12 (đợt C), bước 6 (PL-06) đã đóng gói bản phát hành 3.1.0 ngày 04/12, chép vào `sh.be.api/Plugins/` (ksts / kssm giữ bản cũ vì chưa theo giao thức mới), máy khác chép tay; 04/12 đã ký thật qua token, rút token giữa lô chưa thử** (bản 28/11 có vé ký PL-07; Q7 dời vé sang đợt H). Review gốc: [../ky-so/05-plugin.md](../ky-so/05-plugin.md) (W1–W7) và
 > [../ky-so/07-ra-soat-truoc-thi-cong.md](../ky-so/07-ra-soat-truoc-thi-cong.md) (R6–R9). Code plugin ở repo riêng `workspace/Ký số Plugin/Window/ks.plugin` (.NET 9 + WinForms khay).
 
 ## Input

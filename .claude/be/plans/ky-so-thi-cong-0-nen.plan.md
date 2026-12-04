@@ -2,7 +2,7 @@
 
 > **Phần 0/4** · mục lục: [ky-so-thi-cong.plan.md](ky-so-thi-cong.plan.md) · tiếp: [ky-so-thi-cong-1-may-chu.plan.md](ky-so-thi-cong-1-may-chu.plan.md)
 >
-> Trạng thái: **đã thi công 02/12, chờ review và commit** (duyệt 02/12, thêm sau rà soát [../ky-so/07-ra-soat-truoc-thi-cong.md](../ky-so/07-ra-soat-truoc-thi-cong.md), mục R1, R2, R3, R11).
+> Trạng thái: **đã thi công 02/12, đã commit; container chạy API với DB thật chưa thử** (duyệt 02/12, thêm sau rà soát [../ky-so/07-ra-soat-truoc-thi-cong.md](../ky-so/07-ra-soat-truoc-thi-cong.md), mục R1, R2, R3, R11).
 > Mục đích: lỗi không liên quan chuẩn PAdES nhưng làm hỏng ký thật (font, RAM, PDF lạ, thiếu test) phải lộ ra **trước** khi sửa mật mã.
 
 ## Input

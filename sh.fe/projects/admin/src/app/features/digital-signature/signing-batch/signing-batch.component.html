@@ -313,6 +313,9 @@
                             <span class="text-[var(--app-muted)]">File xem trước</span><span class="truncate" [title]="previewFileName ?? ''">{{ previewFileName ?? '—' }}</span>
                             <span class="text-[var(--app-muted)]">Mẫu</span><span>{{ batchTemplate?.name }}</span>
                             <span class="text-[var(--app-muted)]">Số file</span><span><b>{{ remainingFiles }}</b> file chờ ký</span>
+                            @if (current?.projectId) {
+                                <span class="text-[var(--app-muted)]">Ước thời gian</span><span>khoảng {{ estimatedSigningMinutes }} phút, file lớn sẽ lâu hơn</span>
+                            }
                             <span class="text-[var(--app-muted)]">Hiển thị</span><span>{{ isArchive && certificateOrganization ? 'Tên cơ quan' : 'Tên người ký' }}</span>
                         </div>
                     </section>
