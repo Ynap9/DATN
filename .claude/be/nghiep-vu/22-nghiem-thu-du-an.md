@@ -173,8 +173,8 @@ và import (Task 77.5) cặp rồi dự án. `ReviewQa` **Không đạt** (Task 
 không khoá thì Hoàn tất đếm theo bản đã commit (RCSI), chốt `DONE` trong lúc lượt chấm chưa commit. Đạt không khoá thêm (tự chuyển đã khoá dự án). `Bắt đầu` / `Hoàn tất` / `Mở lại` / `Hết hạn` nghiệm thu và `ProjectDeadlineJob` chỉ khoá dự án, mở
 transaction rồi mới đọc trạng thái (Task 77.6): import đang chạy thì nút chờ import commit rồi mới đếm, không ngược chiều.
 
-Lưu ý: Khe hẹp còn lại ở `Check` dự án có QA (chưa sửa, ngoài Task 104): đọc trạng thái dự án trước khoá, không khoá dự án (`SubmissionService.Check`),
-sửa ô văn bản Đạt khi đọc thấy `DOING` thì về Chờ QA (`Submission.Check`, `keepsQaPassed`). Dự án vừa tự vào nghiệm thu **và** được Hoàn tất trước khi
-Check commit thì `DONE` còn văn bản Chờ QA. Sửa thì khoá + nạp lại dự án như `ReviewQa` Không đạt.
+`Check` văn bản đang **QA đạt** (Task 106) cũng khoá dự án sau văn bản, nạp lại rồi kiểm lại `EnsureEditable`: sửa ô khi đọc thấy `DOING` đưa văn bản về Chờ QA (`keepsQaPassed`), không khoá thì dự án vừa tự vào nghiệm thu **và** được Hoàn tất trước khi Check commit sẽ `DONE` còn văn bản Chờ QA (tái hiện trên LocalDB 2026-12-04). Văn bản không ở QA đạt không khoá dự án, để các lượt kiểm cùng dự án không xếp hàng.
+Đã kiểm 2026-12-04 (LocalDB riêng, giữ khoá `core.AuditLog` cho các lượt chen nhau): vào nghiệm thu chờ Check commit 5,5 s rồi Hoàn tất `340`; Hoàn tất trước thì Admin thường sửa văn bản QA đạt `316`; đang nghiệm thu Check trước giữ QA đạt rồi Hoàn tất `DONE`; 40 lượt Check + chấm QA song song cùng dự án không 500, không deadlock.
+Lưu ý: SuperAdmin vẫn sửa được văn bản QA đạt sau Hoàn tất (`EnsureEditable` cho phép), dự án `DONE` khi đó có văn bản Chờ QA; spec giữ luật này, đừng chặn ở `Check`.
 
 > **Tiếp:** [23-chia-phieu.md](23-chia-phieu.md) — cây Hộp → Hồ sơ, giao phiếu nhập liệu, QA phụ trách nút + đợt QA, phiếu của tôi.

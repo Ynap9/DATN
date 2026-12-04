@@ -10,6 +10,7 @@ using sh.be.domain.Module.Construction.DocumentTypes.Repositories;
 using sh.be.domain.Module.Construction.Projects.Repositories;
 using sh.be.domain.Module.Core.Entities;
 using sh.be.domain.Module.Core.Repositories;
+using sh.be.domain.Module.Operation.ProjectMembers.Entities;
 using sh.be.domain.Module.Operation.ProjectMembers.Repositories;
 using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.Core;
@@ -48,21 +49,14 @@ namespace sh.be.applications.Module.Core.Implements
         {
             var members = dto.ProjectId != null ? await _projectMemberRepository.GetActiveMembersAsync(dto.ProjectId.Value, dto.DocumentTypeId) : [];
             var adminUserIds = (await _roleRepository.GetAdminUserIdsAsync()).ToHashSet();
-            // Người tạo là Admin cũng chỉ có một dòng (bỏ trùng)
-            var recipientUserIds = dto.UserIds
-                .Concat(members.Where(m => dto.MemberRoles.Contains(m.Role)).Select(m => m.UserId))
-                .Concat(dto.IncludeAdmins ? adminUserIds : [])
-                .Where(userId => !dto.ExcludeActor || userId != dto.ActorUserId)
-                .Distinct()
-                .ToList();
+            var recipientUserIds = ResolveRecipientUserIds(dto, members, adminUserIds);
             if (recipientUserIds.Count == 0)
             {
                 return;
             }
 
-            // Admin / SuperAdmin hệ thống và Leader của cặp nhận câu quản lý; chỉ Admin có BackgroundTaskId
-            var managerUserIds = members.Where(m => m.Role == RoleConstants.ROLE_LEADER).Select(m => m.UserId).ToHashSet();
-            managerUserIds.UnionWith(adminUserIds);
+            // Chỉ Admin có BackgroundTaskId
+            var managerUserIds = ResolveManagerUserIds(dto, members, adminUserIds);
 
             var project = dto.ProjectId != null ? await _projectRepository.FindByIdAsNoTrackingAsync(dto.ProjectId.Value) : null;
             var documentType = dto.DocumentTypeId != null ? await _documentTypeRepository.FindByIdAsync(dto.DocumentTypeId.Value) : null;
@@ -130,6 +124,27 @@ namespace sh.be.applications.Module.Core.Implements
                     UnreadCount = await _userNotificationRepository.CountUnreadAsync(notification.UserId),
                 });
             }
+        }
+
+        // Người nhận: UserIds + thành viên có vai trò trong MemberRoles + mọi Admin khi IncludeAdmins, bỏ người bấm khi ExcludeActor; người tạo là Admin cũng chỉ một dòng
+        public static List<string> ResolveRecipientUserIds(NotifyRequestDto dto, IEnumerable<ProjectMember> members, IReadOnlySet<string> adminUserIds)
+        {
+            return dto.UserIds
+                .Concat(members.Where(m => dto.MemberRoles.Contains(m.Role)).Select(m => m.UserId))
+                .Concat(dto.IncludeAdmins ? adminUserIds : [])
+                .Where(userId => !dto.ExcludeActor || userId != dto.ActorUserId)
+                .Distinct()
+                .ToList();
+        }
+
+        // Người nhận câu quản lý: Admin / SuperAdmin hệ thống, thêm Leader của cặp (hoặc chỉ người bấm khi IsManagerTextActorOnly)
+        public static HashSet<string> ResolveManagerUserIds(NotifyRequestDto dto, IEnumerable<ProjectMember> members, IReadOnlySet<string> adminUserIds)
+        {
+            var managerUserIds = dto.IsManagerTextActorOnly
+                ? (dto.ActorUserId != null ? [dto.ActorUserId] : new HashSet<string>())
+                : members.Where(m => m.Role == RoleConstants.ROLE_LEADER).Select(m => m.UserId).ToHashSet();
+            managerUserIds.UnionWith(adminUserIds);
+            return managerUserIds;
         }
     }
 }

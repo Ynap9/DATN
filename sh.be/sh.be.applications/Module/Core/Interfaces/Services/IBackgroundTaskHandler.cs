@@ -15,6 +15,9 @@ namespace sh.be.applications.Module.Core.Interfaces.Services
         // Vai trò thành viên đang hoạt động của cặp nhận thêm thông báo Thành công / Lỗi (ngoài người tạo)
         List<string> NotifiedMemberRoles => [];
 
+        // true: mọi Admin nhận cả thông báo Thành công (mặc định chỉ nhận Lỗi)
+        bool NotifiesAdminsOnSuccess => false;
+
         // true: handler tự chốt Thành công trong transaction ghi dữ liệu của nó (IBackgroundTaskService.SucceedInTransactionAsync),
         // job chung chỉ đọc lại tác vụ, không ghi Thành công lần nữa
         bool SucceedsInOwnTransaction => false;

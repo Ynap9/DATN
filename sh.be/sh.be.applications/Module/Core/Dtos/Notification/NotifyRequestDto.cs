@@ -17,6 +17,8 @@ namespace sh.be.applications.Module.Core.Dtos.Notification
         public string? ActorUserId { get; set; }
         // Bỏ ActorUserId khỏi người nhận: người bấm không nhận tin về thao tác của chính mình
         public bool ExcludeActor { get; set; }
+        // Câu quản lý chỉ cho Admin / SuperAdmin và ActorUserId; Leader khác của cặp nhận câu như thành viên
+        public bool IsManagerTextActorOnly { get; set; }
         public string? ErrorMessage { get; set; }
         // Loại báo hạn ở ProjectDeadlineConst
         public int? DeadlineType { get; set; }
