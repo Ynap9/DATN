@@ -12,6 +12,8 @@ namespace sh.be.shared.Constants.DigitalSignature
         public const int VIETNAM_UTC_OFFSET_HOURS = 7;
 
         public const string SIGNATURE_MARKER_PATTERN = @"/ByteRange\s*\[|/Type\s*/Sig\b";
+        // Đứng sau tên khoá: tham chiếu tới object riêng, thế hệ 0 vì bản nối luôn ghi "N 0 obj"
+        public const string INDIRECT_REFERENCE_PATTERN = @"\s+(\d+)\s+0\s+R";
         public const string BYTE_RANGE_PATTERN = @"/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]";
         public const int SIGNATURE_SCAN_CHUNK_CHARS = 262144;
         public const int SIGNATURE_SCAN_OVERLAP_CHARS = 64;
@@ -29,6 +31,10 @@ namespace sh.be.shared.Constants.DigitalSignature
 
         public const string APPEARANCE_TIME_FORMAT = "yyyy-MM-ddTHH:mm:ss'+07:00'";
         public const double APPEARANCE_PADDING_RATIO = 0.2;
+        // OCSP lấy trước khi ký chỉ dùng lại trong khoảng này: bộ kiểm đòi thisUpdate không cũ hơn giờ dấu thời gian quá dung sai đồng hồ
+        public const int PRE_SIGNING_EVIDENCE_MAX_AGE_SECONDS = 60;
+        public const int TIMESTAMP_PROBE_BYTES = 32;
+
         public const double REFERENCE_PAGE_WIDTH = 595;
         public const double REFERENCE_PAGE_HEIGHT = 842;
 

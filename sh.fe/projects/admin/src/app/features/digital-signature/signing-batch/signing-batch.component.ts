@@ -37,17 +37,12 @@ import { TemplatePageCanvasComponent } from '../template/template-page-canvas/te
 
 const FILE_REFRESH_INTERVAL_MS = 3000;
 const FILES_PAGE_SIZE = 20;
-// Số file đã ký tối thiểu trước khi tin vào tốc độ đo được
-const MIN_SIGNED_FOR_SPEED = 3;
 // Thời gian trọn một file (token, dấu thời gian, bằng chứng) đo với PDF nhỏ; chỉ dùng để ước trước khi chạy
 const ESTIMATED_SECONDS_PER_FILE = 0.5;
 
-// Tên cơ quan của chứng thư theo luật của máy chủ: OU đầu tiên theo thứ tự DER (cấp cao nhất), không có thì O.
-// Subject của .NET in ngược thứ tự DER nên OU cấp cao nhất là OU cuối chuỗi
-export function organizationOf(subject: string): string | null {
-    const values = Array.from(subject.matchAll(/(?:^|,\s*)(CN|OU|O)=((?:[^,\\]|\\.)*)/g)).map((match) => ({ key: match[1], value: match[2].replace(/\\(.)/g, '$1') }));
-    const units = values.filter((item) => item.key === 'OU');
-    return units.length > 0 ? units[units.length - 1].value : (values.find((item) => item.key === 'O')?.value ?? null);
+// allowsSigning chỉ nói KeyUsage cho ký; hết hạn, thiếu khoá bí mật hay khoá không nằm trên token thì plugin báo ở reason
+export function canUseCertificate(certificate: IPluginCertificate) {
+    return certificate.allowsSigning && !certificate.reason;
 }
 
 type FileFilter = 'all' | 'done' | 'pending' | 'failed';
@@ -75,6 +70,7 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     readonly batchStatus = SIGNING_BATCH_STATUS;
     readonly padesHint = PADES_LEVEL_HINT;
     readonly pageSize = FILES_PAGE_SIZE;
+    readonly canUseCertificate = canUseCertificate;
     previewPdf: ArrayBuffer | null = null;
     previewFileName: string | null = null;
     previewError: string | null = null;
@@ -151,15 +147,9 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
         return this.batchTemplate?.kind === TEMPLATE_KIND.ARCHIVE;
     }
 
-    get certificateOrganization() {
-        return this.selectedCertificate ? organizationOf(this.selectedCertificate.subject) : null;
-    }
-
-    // Tên in trên chữ ký: mẫu TT05 in tên cơ quan nếu chứng thư có, còn lại in tên người ký
+    // Tên in trên chữ ký là chủ chứng thư
     get previewName() {
-        const certificate = this.selectedCertificate;
-        if (!certificate) return 'Tên người ký';
-        return (this.isArchive ? this.certificateOrganization : null) ?? certificate.commonName;
+        return this.selectedCertificate?.commonName ?? 'Tên người ký';
     }
 
     // Số file còn phải ký lấy theo số liệu lô (file đang ký dở và file lỗi đều được ký lại khi bắt đầu),
@@ -190,7 +180,7 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     }
 
     get canStart() {
-        return this.pluginState.state === PLUGIN_STATE.READY && !!this.selectedCertificate?.allowsSigning && this.isOwnerConfirmed && this.remainingFiles > 0;
+        return this.pluginState.state === PLUGIN_STATE.READY && !!this.selectedCertificate && canUseCertificate(this.selectedCertificate) && this.isOwnerConfirmed && this.remainingFiles > 0;
     }
 
     get progressPercent() {
@@ -202,16 +192,8 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
         return this.files.filter((file) => file.status === SIGNING_FILE_STATUS.PENDING || file.status === SIGNING_FILE_STATUS.SIGNING).length;
     }
 
-    // Tốc độ đo từ lần chạy hiện tại; chưa đủ file thì không đoán
-    get filesPerMinute() {
-        const batch = this.current;
-        const minutes = (Date.now() - this.run.startedAtMs) / 60000;
-        const signed = batch ? batch.signedFiles - this.run.baseSigned : 0;
-        return this.run.phase === 'running' && signed >= MIN_SIGNED_FOR_SPEED && minutes > 0 ? signed / minutes : null;
-    }
-
     get remainingMinutes() {
-        const speed = this.filesPerMinute;
+        const speed = this.run.filesPerMinute;
         return speed ? Math.max(1, Math.ceil(this.pendingCount / speed)) : null;
     }
 
@@ -291,7 +273,8 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
                 .subscribe((res) => res.data && this.openBatch(res.data));
         }
         this.pluginState.check().then((state) => this.promptPluginOnce(state));
-        this._filesTimer = setInterval(() => this.batch && this.shouldRefreshFiles() && this.loadFiles(), FILE_REFRESH_INTERVAL_MS);
+        // Vòng ký đã dừng (rút token) mà máy chủ chốt trạng thái lô chậm hơn: hỏi lại cả trạng thái, không chỉ danh sách file
+        this._filesTimer = setInterval(() => this.batch && this.shouldRefreshFiles() && (this.run.running ? this.loadFiles() : this.afterRun()), FILE_REFRESH_INTERVAL_MS);
     }
 
     ngOnDestroy() {
@@ -514,8 +497,8 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
             const res = await firstValueFrom(this._agent.getCertificates());
             this.certificates = res.status === 1 ? res.data.certificates : [];
             this.certificatesError = res.status === 1 ? null : res.message;
-            if (!this.certificates.some((certificate) => certificate.thumbprint === this.thumbprint)) {
-                this.thumbprint = this.certificates.find((certificate) => certificate.allowsSigning)?.thumbprint ?? null;
+            if (!this.certificates.some((certificate) => certificate.thumbprint === this.thumbprint && canUseCertificate(certificate))) {
+                this.thumbprint = this.certificates.find(canUseCertificate)?.thumbprint ?? null;
             }
         } catch {
             this.certificates = [];
@@ -525,7 +508,7 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     }
 
     selectCertificate(certificate: IPluginCertificate) {
-        if (certificate.allowsSigning) {
+        if (canUseCertificate(certificate)) {
             this.thumbprint = certificate.thumbprint;
         }
     }
@@ -552,13 +535,14 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
 
     cancel() {
         if (!this.batch) return;
-        this.confirmDelete({ header: 'Huỷ lô ký', message: 'Huỷ lô này? File đã ký được giữ, file chưa ký sẽ không ký nữa.' }, () => {
+        this.confirmDelete({ header: 'Huỷ lô ký', message: 'Huỷ lô này? File đã ký được giữ, file chưa ký sẽ không ký nữa.', acceptLabel: 'Huỷ lô' }, () => {
             this.run.stop();
             this._batchService
                 .cancel(this.batch!.id)
                 .pipe(takeUntilDestroyed(this._destroyRef))
                 .subscribe((res) => {
                     if (this.isResponseSucceed(res, true, 'Đã huỷ lô ký')) {
+                        this.run.attach(res.data);
                         this.batch = res.data;
                         this.afterRun();
                     }
@@ -653,6 +637,10 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
         const res = await firstValueFrom(this._batchService.getProgress(this.batch.id));
         if (res.status === 1) {
             this.batch = { ...this.batch, ...res.data };
+            // Phần đầu màn đọc lô của vòng ký: vòng đã dừng mà không cập nhật theo thì còn hiện trạng thái cũ
+            if (!this.run.running && this.run.batch?.id === this.batch.id) {
+                this.run.batch = this.batch;
+            }
         }
         this.loadFiles();
     }

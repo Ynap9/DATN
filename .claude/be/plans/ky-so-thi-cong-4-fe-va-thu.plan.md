@@ -2,7 +2,7 @@
 
 > **Phần 4/4** · trước: [ky-so-thi-cong-3-kiem-tra.plan.md](ky-so-thi-cong-3-kiem-tra.plan.md) · mục lục: [ky-so-thi-cong.plan.md](ky-so-thi-cong.plan.md)
 >
-> Trạng thái: **sửa lại 02/12, đã duyệt 02/12; bước 1–5 (KS-01…KS-06, NV-03…NV-05) và cột Bằng chứng của bước 6 đã dựng 02/12 (đợt D, chưa chạy với token thật), NV-01 xem trước trang đầu file đầu tiên đã dựng 03/12 (route `GET {id}/files/{fileId}/source`), ước thời gian cho lô dự án đã thêm 04/12 (0,5 giây một file); NV-02 (BE + FE), KS-08, KS-09, KS-10, KS-11, KS-15 đã dựng 02/12 (nhóm A của đợt G, chưa gọi thử); KS-12 + KS-13 (BE ký theo dự án, migration `Add_Submission_SignedFile`) đã dựng 02/12, chưa gọi thử API tạo lô và runner với token thật; KS-14 (FE tab "Từ dự án", cột "Đã ký", hành động "Ký số", chip "Ký số" ở danh sách văn bản) đã dựng 02/12, chưa chạy trên trình duyệt với token thật; bước 7: 04/12 đã ký token thật (lô 100 file, số đo ở nghiep-vu/10), còn Adobe, veraPDF, rút token giữa lô, chứng thư thứ hai; KS-16 đã cập nhật tài liệu 04/12** (bản 28/11 đã duyệt, chưa code). Chi tiết từng KS ở `Downloads\Cường\M3_KySo_KhoLuuTru_DanhSachTask.txt`; mục dưới chỉ ghi
+> Trạng thái: **sửa lại 02/12, đã duyệt 02/12; bước 1–5 (KS-01…KS-06, NV-03…NV-05) và cột Bằng chứng của bước 6 đã dựng 02/12 (đợt D), NV-01 xem trước trang đầu file đầu tiên đã dựng 03/12 (route `GET {id}/files/{fileId}/source`), ước thời gian cho lô dự án đã thêm 04/12 (0,5 giây một file); NV-02 (BE + FE), KS-08, KS-09, KS-10, KS-11, KS-15 đã dựng 02/12 (nhóm A của đợt G); KS-12 + KS-13 (BE ký theo dự án, migration `Add_Submission_SignedFile`) đã dựng 02/12; KS-14 (FE tab "Từ dự án", cột "Đã ký", hành động "Ký số", chip "Ký số" ở danh sách văn bản) đã dựng 02/12; bước 7: 04/12 đã ký token thật (lô 100 file, số đo ở nghiep-vu/10), ký theo dự án qua API và qua màn trên Chrome / Edge đạt, còn Adobe, veraPDF, rút token giữa lô, chứng thư thứ hai; KS-16 đã cập nhật tài liệu 04/12** (bản 28/11 đã duyệt, chưa code). Chi tiết từng KS ở `Downloads\Cường\M3_KySo_KhoLuuTru_DanhSachTask.txt`; mục dưới chỉ ghi
 > **phần đổi** do mô hình mới và nghiệp vụ nghiệm thu ([../nghiep-vu/22-nghiem-thu-du-an.md](../nghiep-vu/22-nghiem-thu-du-an.md)). Giao diện bám màn ký số của soHoaSaoMai.
 
 ## Input
@@ -18,7 +18,7 @@
    `X-Phien-Ky`. Dò trạng thái timeout ≥ 3 giây. **NV-03** phân biệt: gọi được; không kết nối (`TypeError` sau ≥ 3 giây) → "Chưa cài / chưa chạy plugin"; Chrome chặn quyền mạng cục bộ
    (`navigator.permissions.query({ name: 'loopback-network' })` = `denied`) → hướng dẫn mở lại quyền. Plugin báo phiên bản lỗi thời → nút tải bộ cài. Thử trên Chrome và Edge hiện hành.
 3. **KS-03 + KS-04 mẫu chữ ký** (16 giờ + 1 giờ). Chọn kiểu khi tạo, không đổi sau: **Tài liệu lưu trữ (TT05)** → khối chữ ký số khoá góc trên phải trang 1, ẩn màu / font / cỡ (ảnh dấu và chữ ký tay vẫn cho thêm, chốt 02/12),
-   hiện dòng "Theo TT05/2025 Điều 8: hiển thị tên cơ quan nếu chứng thư có, không thì tên người"; **Văn bản thường** giữ đủ như danh sách task.
+   hiện dòng "Theo TT05/2025 Điều 8: hiển thị tên chủ chứng thư" (đổi 04/12); **Văn bản thường** giữ đủ như danh sách task.
 4. **KS-05 tạo lô** (5 giờ): như danh sách task. Kết quả `AddFiles` hiện số file bị bỏ **kèm lý do** (trùng tên, không PDF, quá cỡ), không bỏ lặng.
 5. **KS-06 vòng ký** (10 giờ + 3 giờ NV-01 + 1 giờ NV-04 + 1 giờ NV-05).
    - **NV-01** trước khi mở phiên: xem trước file đầu (pdf.js) có khối chữ ký theo mẫu; tóm tắt "N file · chứng thư <CN, cơ quan> (hạn <ngày>) · mẫu <tên> · kiểu <TT05 / thường>";

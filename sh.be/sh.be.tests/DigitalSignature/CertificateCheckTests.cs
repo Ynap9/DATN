@@ -76,6 +76,16 @@ namespace sh.be.tests.DigitalSignature
             Assert.Equal(ErrorCodes.DigitalSignatureErrorInvalidCertificate, exception.ErrorCode);
         }
 
+        [Fact]
+        public async Task CheckForSigningAsync_RejectsRsaKeyShorterThanRegulationMinimum()
+        {
+            using var pki = new TestPki(leafKeyBits: 2048);
+
+            var exception = await Assert.ThrowsAsync<UserFriendlyException>(() => CreateValidator(pki, new ScriptedRevocation()).CheckForSigningAsync(pki.Leaf, DateTime.UtcNow, CancellationToken.None));
+
+            Assert.Equal(ErrorCodes.DigitalSignatureErrorCertificateKeyTooShort, exception.ErrorCode);
+        }
+
         [Theory]
         [InlineData(false, 0)]
         [InlineData(true, ErrorCodes.DigitalSignatureErrorCertificatePolicyNotAllowed)]

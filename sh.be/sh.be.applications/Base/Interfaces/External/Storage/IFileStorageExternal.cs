@@ -6,7 +6,7 @@ namespace sh.be.applications.Base.Interfaces.External.Storage
         Task UploadPrivateAsync(Stream content, string objectKey, string contentType, CancellationToken cancellationToken = default);
         Task<byte[]> DownloadAsync(string objectKey, CancellationToken cancellationToken = default);
         Task DownloadToAsync(string objectKey, Stream destination, CancellationToken cancellationToken = default);
-        string GetTemporaryUrl(string objectKey, string fileName, TimeSpan lifetime);
+        string GetTemporaryUrl(string objectKey, string fileName, TimeSpan lifetime, bool isInline = false);
         string? TryGetObjectKey(string fileUrl);
         // Object còn trên kho không (đã bị dọn thì false); lỗi khác của kho vẫn ném
         Task<bool> ExistsAsync(string objectKey, CancellationToken cancellationToken = default);

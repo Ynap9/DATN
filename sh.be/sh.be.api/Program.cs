@@ -593,6 +593,7 @@ using (var scope = app.Services.CreateScope())
     await SeedUser.SeedAsync(shDbContext,userManager);
     await SeedRolePermission.SeedAsync(shDbContext);
     await SeedPackaging.SeedAsync(shDbContext);
+    await SeedSigningTemplate.SeedAsync(shDbContext);
 }
 await app.Services.GetRequiredService<ISigningRunner>().RecoverAsync();
 #endregion

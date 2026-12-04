@@ -24,7 +24,7 @@ export const TEMPLATE_POSITION_KIND = {
 } as const;
 
 // Khối chữ ký số của mẫu TT05 do máy chủ đặt (TemplateConst.ARCHIVE_SIGNATURE_*), FE chỉ vẽ để xem
-export const TEMPLATE_ARCHIVE_POSITION = { pageNumber: 1, xRatio: 0.55, yRatio: 0.03, widthRatio: 0.4, heightRatio: 0.06 } as const;
+export const TEMPLATE_ARCHIVE_POSITION = { pageNumber: 1, xRatio: (595 - 8 - 170) / 595, yRatio: 8 / 842, widthRatio: 170 / 595, heightRatio: 30 / 842 } as const;
 
 export const TEMPLATE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const TEMPLATE_IMAGE_ACCEPT = '.png,.jpg,.jpeg';

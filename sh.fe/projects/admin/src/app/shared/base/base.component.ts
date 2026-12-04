@@ -114,7 +114,7 @@ export abstract class BaseComponent implements OnInit {
         });
     }
 
-    confirmDelete(opt: { header: string; message: string }, acceptCallback = () => {}) {
+    confirmDelete(opt: { header: string; message: string; acceptLabel?: string }, acceptCallback = () => {}) {
         this._confirmationService.confirm({
             message: opt.message,
             header: opt.header,
@@ -127,7 +127,7 @@ export abstract class BaseComponent implements OnInit {
                 outlined: true,
             },
             acceptButtonProps: {
-                label: 'Xóa',
+                label: opt.acceptLabel ?? 'Xóa',
                 severity: 'danger',
             },
             accept: () => {

@@ -15,8 +15,8 @@ Mọi file kỹ thuật nằm ở `infrastructure.external/DigitalSignature/` (`
 
 | File | Chứa gì |
 |---|---|
-| `Implements/PdfSignerExternal` | `IPdfSignerExternal`: `CreateContext` (kèm `DisplayName`: mẫu TT05 hiện tên cơ quan, mẫu thường hiện tên người), `Prepare`, `Complete`, `AppendDss`, `HasSignature` |
-| `Base/PdfPreparer` | Thêm một **revision mới** vào cuối PDF: widget chữ ký, ô hình, ô chữ; giữ nguyên byte cũ. Vị trí khối tính theo trang như mắt người thấy (`CropBox`, `/Rotate`) rồi đổi về toạ độ trang gốc, nội dung quay ngược chiều trang bằng `/Matrix` của appearance. `AppendDss` nối một revision `/DSS` |
+| `Implements/PdfSignerExternal` | `IPdfSignerExternal`: `CreateContext` (tên hiện trên chữ ký `SignerName` là chủ chứng thư (`CN`) ở cả hai kiểu mẫu), `Prepare` (kèm dữ liệu kiểm tra nếu có), `Complete`, `AppendDss`, `HasSignature` |
+| `Base/PdfPreparer` | Thêm một **revision mới** vào cuối PDF: widget chữ ký, ô hình, ô chữ; giữ nguyên byte cũ. Vị trí khối tính theo trang như mắt người thấy (`CropBox`, `/Rotate`) rồi đổi về toạ độ trang gốc, nội dung quay ngược chiều trang bằng `/Matrix` của appearance. `/DSS` ghi trong cùng revision với chữ ký; `AppendDss` nối riêng một revision `/DSS` khi cần bổ sung |
 | `Base/PdfAppearanceBuilder`, `ImageSizeReader`, `AppearanceFontResolver`, `HexColorReader` | Dựng appearance stream: chữ, con dấu, chữ ký tay |
 | `Base/PdfRevisionReader`, `PdfSignatureReader`, `PdfObjectWriter` (kèm class dữ liệu `Pdf*` cuối mỗi file) | Đọc revision / xref, liệt kê mọi chữ ký (`ReadAll`), phân loại phần nối sau chữ ký (`ClassifyAppended`), đọc `/DSS` (`ReadDss`), ghi object |
 | `Implements/SignatureValidatorExternal` | `ISignatureValidatorExternal.ValidateAsync(pdf, online, lastOnly)`: báo cáo từng chữ ký theo 5 điều kiện (toàn vẹn, người ký, thời điểm TSA, hiệu lực lúc ký, chuỗi về Root ghim), mức PAdES, cảnh báo; `Hợp lệ` chỉ khi đủ 5, thiếu dữ liệu điều kiện 4 → `Chưa xác định`. `SigningRunner` gọi với `online=false, lastOnly=true` sau khi ghép CMS, kết luận `Không hợp lệ` → lỗi file |
@@ -25,13 +25,13 @@ Mọi file kỹ thuật nằm ở `infrastructure.external/DigitalSignature/` (`
 | `Implements/TimestampExternal` | `ITimestampExternal`: TSA RFC 3161 Ban Cơ yếu (URL từ `DigitalSignatureSettings.Tsa.Url`, mặc định `TimestampConst.DEFAULT_URL`), băm SHA-256, nonce, retry; client `TimestampConst.HTTP_CLIENT_NAME`, timeout 180 s |
 | `Implements/CertificateValidatorExternal` | `ICertificateValidatorExternal`: đọc chứng thư base64 (`LoadTrusted`), dựng chuỗi về CA ghim (`IsTrusted`, `BuildTrustedChain` cho CMS), kiểm trước khi ký (`CheckForSigningAsync`) |
 | `Implements/RevocationExternal` | `IRevocationExternal`: OCSP có nonce (BouncyCastle) tới host trong `Revocation:AllowedHosts`, kiểm chữ ký responder / nonce / thời hiệu, trả good / revoked / unknown; `FetchCrlAsync` tải CRL theo địa chỉ trong chứng thư (cùng danh sách host, tối đa 1 MB), kiểm chữ ký CA và thời hiệu |
-| `Implements/SigningEvidenceExternal` | `ISigningEvidenceExternal.CollectAsync`: gom chứng thư, OCSP, CRL để nhúng DSS cho một file đã có token TSA; đệm OCSP và CRL theo chứng thư, dùng chung mọi file và mọi lô |
+| `Implements/SigningEvidenceExternal` | `ISigningEvidenceExternal`: gom chứng thư, OCSP, CRL cho DSS trước khi ký (`CollectBeforeSigningAsync`) hoặc sau khi có token TSA (`CollectAsync`); `CoversTimestamp` đối chiếu máy TSA; đệm OCSP và CRL theo chứng thư, dùng chung mọi file và mọi lô |
 
 ## Pipeline của một lô
 
 ```text
 ClaimAsync ──> PrepareAsync ──> SignAsync ──────────> FinishAsync
-DB: PENDING→SIGNING  tải PDF, dựng signedAttributes   chờ plugin ký   TSA → ghép CMS → lưu MinIO → DB DONE
+DB: PENDING→SIGNING  tải PDF, gom DSS, dựng signedAttributes   chờ plugin ký   TSA → ghép CMS → lưu MinIO → DB DONE
    1 worker          PREPARE_WORKERS = 4              REQUEST_BATCH_SIZE = 8   TSA_CONNECTIONS = 4
 ```
 
@@ -41,12 +41,12 @@ lô song song, số worker prepare = số core CPU, `FINISH_SLOTS = 4` cho bư�
 1. **CreateContext** — nạp `Template`, vị trí, ảnh con dấu / chữ ký tay. Chứng thư lấy bản **copy** từ phiên
    (`CopySessionCertificate`).
 2. **Prepare** — tải PDF nguồn (lô dự án: đọc từ văn bản, xem [10](../nghiep-vu/10-lo-ky.md#ký-theo-dự-án)); `PdfPreparer` đọc revision, từ chối PDF không hỗ trợ / mã hoá / khoá (`625`–`627`). PDF đã có chữ ký
-   chỉ được ký khi template cho phép (`628`). Kết quả: `signedAttributes` = băm phần byte theo `ByteRange`.
+   chỉ được ký khi template cho phép (`628`). Dữ liệu kiểm tra dài hạn lấy ngay trước bước này và ghi vào phần được ký. Kết quả: `signedAttributes` = băm phần byte theo `ByteRange`.
 3. **Sign** — `RequestSignatureAsync` đưa `signedAttributes` vào hàng đợi phiên. Plugin trên máy người dùng long-poll
    `TakeRequestsAsync` (25 giây) rồi trả về `SubmitSignatures`. Quá 120 giây → `634`.
 4. **Finish** — `RequestTimestampAsync` xin token TSA trên băm chữ ký, retry với thời gian chờ nhân đôi.
-   `PdfSignerExternal.Complete` ghép CMS vào vùng placeholder hex (quá chỗ → `629`). Sau token, `CollectAsync` + `AppendDss` nối bản `/DSS`
-   (xem [Dữ liệu kiểm tra dài hạn](#dữ-liệu-kiểm-tra-dài-hạn-dss-pades-b-lt)); rồi `ISignatureValidatorExternal` kiểm lại file cuối (không hợp lệ → `631`). Upload private với key `SigningBatchDomainService.BuildSignedObjectKey(lô, thứ tự)`, ghi DB qua
+   `PdfSignerExternal.Complete` ghép CMS vào vùng placeholder hex (quá chỗ → `629`). `ISignatureValidatorExternal` kiểm file cuối; thiếu dữ liệu kiểm tra thì
+   nối bổ sung (xem [Dữ liệu kiểm tra dài hạn](#dữ-liệu-kiểm-tra-dài-hạn-dss-pades-b-lt)) rồi kiểm lại (không hợp lệ → `631`). Upload private với key `SigningBatchDomainService.BuildSignedObjectKey(lô, thứ tự)`, ghi DB qua
    `MarkFileSignedAsync`, rồi xoá file nguồn.
 
 Hết file: lô `DONE`, `CloseSession`. Lô dừng giữa chừng thì `Pause` hoặc `Fail`.
@@ -71,7 +71,7 @@ Hết file: lô `DONE`, `CloseSession`. Lô dừng giữa chừng thì `Pause` h
 
 ## Dữ liệu kiểm tra dài hạn (DSS, PAdES B-LT)
 
-Sau khi có token TSA, `SigningRunner.SaveSignedFileAsync` gom bằng chứng và nối **một revision** `/DSS << /Certs /OCSPs /CRLs >>` (không `/VRI`) vào file đã ký; chữ ký cũ không đổi một byte.
+`/DSS << /Certs /OCSPs /CRLs >>` (không `/VRI`) được ghi **trong cùng revision với chữ ký**, trước khi tính `ByteRange`: file ký xong không có byte nào nối thêm sau chữ ký.
 
 | Bằng chứng | Nguồn | Bắt buộc |
 |---|---|---|
@@ -80,9 +80,12 @@ Sau khi có token TSA, `SigningRunner.SaveSignedFileAsync` gom bằng chứng v�
 | CRL do Root phát (địa chỉ trong chứng thư CA trung gian, ví dụ `rootcag2.crl`) | `FetchCrlAsync` | Không: tải lỗi thì bỏ, ghi log |
 | Chuỗi chứng thư TSA và OCSP của chứng thư TSA | Token TSA + `CheckAsync` | Không: lỗi thì bỏ, ghi log |
 
-- OCSP chỉ dùng lại khi được yêu cầu **sau lúc file nhận token TSA** (đồng hồ máy chủ so với đồng hồ máy chủ, không so với `genTime` của TSA): phản hồi cũ hơn token không chứng minh được chứng thư chưa bị thu hồi lúc ký. Các file hoàn tất cùng lúc chờ chung một lần hỏi.
+- Trước khi ký, OCSP chỉ dùng lại trong `PdfSigningConst.PRE_SIGNING_EVIDENCE_MAX_AGE_SECONDS` (60 giây): bộ kiểm đòi `thisUpdate` không cũ hơn giờ TSA quá `ClockSkewMinutes`. Các file chuẩn bị gần nhau chờ chung một lần hỏi.
+- Chứng thư TSA phải biết trước khi ký: `SigningEvidenceExternal` nhớ chứng thư TSA đã gặp, lần đầu xin một token thử trên dữ liệu ngẫu nhiên.
+- Nối bổ sung `/DSS` **sau** chữ ký chỉ khi: không lấy được dữ liệu trước lúc ký; file kiểm ra `B-T` (OCSP đã cũ vì chờ ký lâu); hoặc dữ liệu không chứa chứng thư của máy TSA đã đóng dấu. Mỗi lần nối ghi một cảnh báo log. Khi nối, OCSP chỉ dùng lại nếu được yêu cầu **sau lúc file nhận token TSA** (so đồng hồ máy chủ với đồng hồ máy chủ).
 - Không lấy được bằng chứng bắt buộc thì file vẫn `DONE` ở mức **B-T** (`SigningBatchFile.PadesLevel`), chữ ký đã có dấu thời gian không bị bỏ; ký tiếp không tự bổ sung DSS.
-- File đã có `/DSS` (ký chồng) thì gộp thêm vào các mảng cũ; mảng cũ là tham chiếu gián tiếp thì không gộp được, file giữ mức B-T.
+- File đã có `/DSS` (ký chồng) thì gộp thêm vào các mảng cũ, kể cả mảng là object riêng.
+- Lưu ý: Microsoft Edge 158 báo chữ ký **invalid** ("Document has modifications that are not allowed") khi có **bất kỳ** bản nối nào sau chữ ký, kể cả bản chỉ chứa `/DSS`. Vì vậy `/DSS` phải nằm trong phần được ký; file phải nối bổ sung sẽ bị Edge báo như trên dù bộ kiểm của hệ thống vẫn đạt.
 - Revocation của chính Root: chưa có nguồn công bố, chỉ nhúng CRL Root khi tải được.
 
 ## Chứng thư tin cậy
@@ -100,6 +103,26 @@ cho `AppearanceFontResolver`. Build với ngữ cảnh là `sh.be/`: `docker bui
 `PdfSigningConst.TIMES_NEW_ROMAN_FILES` chỉ nhận file Times New Roman thật: đừng thêm Liberation Serif, DejaVu Serif… vào danh sách này, vì chữ ký sẽ dựng bằng font khác mà không báo lỗi (trái TT05 Điều 8.1.c).
 PDFsharp đổi lỗi của font resolver thành `InvalidOperationException`, nên `PdfAppearanceBuilder.CreateFont` đổi lại thành `635` nêu tên font; image cũng không cài gói font hệ điều hành.
 Hệ quả: mẫu chọn Arial / Verdana / Georgia / Courier New chỉ ký được trong container khi chép thêm file font đó vào `Fonts/`.
+
+### Chạy API trong container
+
+```bash
+# Trước khi build phải có sẵn hai thứ không nằm trong git: sh.be.api/Fonts/times*.ttf và sh.be.api/Plugins/Ký số plugin.exe
+docker build -f sh.be.api/Dockerfile -t sh.be.api .        # đứng ở sh.be/
+docker run -d -p 5280:8080 --env-file <file ngoài repo> sh.be.api
+```
+
+File biến môi trường: `ConnectionStrings__SO_HOA_DB`, `AuthServer__SecretKey`, `Email__Smtp__Password`, `S3__S3_ACCESS_KEY`,
+`S3__S3_SECRET_KEY`, `ASPNETCORE_ENVIRONMENT=Production`. SQL Server ở máy chủ Docker thì Data Source dùng `host.docker.internal,<cổng>`.
+
+Đã kiểm 04/12 với DB dev và MinIO thật: `/health` đạt sau vài giây, đăng nhập và các màn đọc DB chạy, chẩn đoán dịch vụ ký đạt cả 5 mục,
+tải file lên rồi đọc lại khớp byte, mẫu Excel / xuất Excel / biên bản nghiệm thu tạo được (Times New Roman), tải bộ cài plugin khớp byte,
+ký 1 file mẫu TT05 bằng token thật đạt PAdES B-LT, kiểm lại đủ 5 điều kiện, giờ trên chữ ký đúng `+07:00`.
+
+Lưu ý: image chép cả `appsettings.json` (còn giá trị bí mật tới khi xong [10](10-bi-mat-cau-hinh.md)), đừng đẩy image lên kho công khai.
+Lưu ý: khoá DataProtection nằm trong container; triển khai thật phải đặt `DataProtection__KeysPath` vào volume.
+Lưu ý: Linux không đọc được phiên bản trong file `.exe`, nên bộ cài tải từ container mang tên không kèm số phiên bản.
+Lưu ý: chạy thêm một API trên cùng DB thì Hangfire hai bên cùng nhận job, và lúc khởi động `ISigningRunner.RecoverAsync` xử lý lô đang ký; đừng bật container khi đang có người ký trên DB đó.
 
 Lưu ý: RAM của chặng chuẩn bị tính theo cỡ file. `PdfPreparer.PatchByteRange` và `PdfSignatureReader` so khớp **byte** (`Span.LastIndexOf`, regex theo đoạn
 `ArrayPool`), băm hai đoạn ByteRange bằng `IncrementalHash`; đừng quay lại `Encoding.Latin1.GetString(cả file)` — mỗi lần là 2 byte / ký tự và từng đẩy

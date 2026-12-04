@@ -3,7 +3,9 @@
 <div class="flex flex-wrap items-center gap-3 mb-4">
     <input pInputText class="w-full sm:w-80" placeholder="Tìm theo tên mẫu" [formControl]="keyword" />
     <span class="text-sm text-muted-color">{{ totalRecords }} mẫu</span>
-    <p-button class="ml-auto" icon="pi pi-plus" label="Thêm mẫu" (onClick)="openForm()" />
+    @if (canCreate) {
+        <p-button class="ml-auto" icon="pi pi-plus" label="Thêm mẫu" (onClick)="openForm()" />
+    }
 </div>
 
 <app-data-table [columns]="columns" [data]="templates" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize"

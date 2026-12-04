@@ -222,6 +222,10 @@
         }
 
         @case (3) {
+            <!-- Lô còn mới mà mở phiên hỏng thì màn quay về bước này, lý do phải hiện tại đây -->
+            @if (run.error && !run.running) {
+                <div class="rounded-md border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-3 py-2 text-sm text-[var(--app-red)]">{{ run.error }}</div>
+            }
             @if (pluginState.state !== pluginReady) {
                 <div class="flex items-center gap-3 rounded-lg border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-5 py-4 text-[13.5px] text-[#8e1f1f]">
                     <i class="pi pi-exclamation-triangle text-base"></i>
@@ -246,26 +250,26 @@
                         @for (certificate of certificates; track certificate.thumbprint) {
                             @let selected = thumbprint === certificate.thumbprint;
                             <button type="button" class="flex items-center gap-3.5 rounded-[10px] border-[1.5px] px-4 py-3 text-left"
-                                [ngClass]="[selected ? 'border-[var(--app-accent)] bg-[#f7fbf9] shadow-[0_0_0_3px_var(--app-accent-soft)]' : 'border-[var(--app-line)] bg-white', certificate.allowsSigning ? 'cursor-pointer' : 'cursor-not-allowed opacity-75 bg-[#fafbfa]']"
+                                [ngClass]="[selected ? 'border-[var(--app-accent)] bg-[#f7fbf9] shadow-[0_0_0_3px_var(--app-accent-soft)]' : 'border-[var(--app-line)] bg-white', canUseCertificate(certificate) ? 'cursor-pointer' : 'cursor-not-allowed opacity-75 bg-[#fafbfa]']"
                                 (click)="selectCertificate(certificate)">
                                 <span class="grid size-[18px] flex-none place-items-center rounded-full border-[1.5px]" [ngClass]="selected ? 'border-[var(--app-accent)]' : 'border-[var(--app-line-strong)]'">
                                     @if (selected) {
                                         <span class="size-[9px] rounded-full bg-[var(--app-accent)]"></span>
                                     }
                                 </span>
-                                <span class="grid size-10 flex-none place-items-center rounded-[10px] text-[19px]" [ngClass]="certificate.allowsSigning ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent)]' : 'bg-[#f1f3f2] text-[var(--app-faint)]'">
+                                <span class="grid size-10 flex-none place-items-center rounded-[10px] text-[19px]" [ngClass]="canUseCertificate(certificate) ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent)]' : 'bg-[#f1f3f2] text-[var(--app-faint)]'">
                                     <i class="pi pi-id-card"></i>
                                 </span>
                                 <span class="min-w-0 flex-1">
                                     <span class="block text-[14.5px] font-semibold">{{ certificate.commonName }}</span>
                                     <span class="mt-0.5 block text-[12.5px] text-[var(--app-muted)]">{{ certificate.issuerCommonName }}{{ certificate.keyProvider ? ' · ' + certificate.keyProvider : '' }}</span>
-                                    @if (!certificate.allowsSigning) {
+                                    @if (!canUseCertificate(certificate)) {
                                         <span class="mt-0.5 block text-[12.5px] text-[var(--app-red)]">Không ký được: {{ certificate.reason }}</span>
                                     }
                                 </span>
                                 <span class="flex flex-none flex-col items-end gap-1.5 text-[12.5px] text-[var(--app-muted)]">
-                                    <span class="rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="certificate.allowsSigning ? 'bg-[var(--app-green-soft)] text-[var(--app-green)]' : certificate.isExpired ? 'bg-[var(--app-red-soft)] text-[var(--app-red)]' : 'bg-[#f1f3f2] text-[var(--app-muted)]'">
-                                        {{ certificate.allowsSigning ? 'Ký được' : certificate.isExpired ? 'Hết hạn' : 'Không ký được' }}
+                                    <span class="rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="canUseCertificate(certificate) ? 'bg-[var(--app-green-soft)] text-[var(--app-green)]' : certificate.isExpired ? 'bg-[var(--app-red-soft)] text-[var(--app-red)]' : 'bg-[#f1f3f2] text-[var(--app-muted)]'">
+                                        {{ canUseCertificate(certificate) ? 'Ký được' : certificate.isExpired ? 'Hết hạn' : 'Không ký được' }}
                                     </span>
                                     Hiệu lực đến {{ certificate.validTo }}
                                 </span>
@@ -276,13 +280,6 @@
                             </p>
                         }
                     </div>
-
-                    @if (isArchive && selectedCertificate && !certificateOrganization) {
-                        <div class="flex gap-2.5 rounded-lg border border-[#ecd9b0] bg-[var(--app-amber-soft)] px-3.5 py-3 text-[13.5px] text-[#7a4d0f]">
-                            <i class="pi pi-exclamation-triangle mt-0.5"></i>
-                            <div>Mẫu TT05 hiển thị <b>tên cơ quan</b>, nhưng chứng thư này không có tên cơ quan nên sẽ in <b>tên người ký</b>. Bạn vẫn ký được.</div>
-                        </div>
-                    }
 
                     <label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[var(--app-line)] px-3.5 py-3 text-[13.5px]">
                         <input type="checkbox" class="mt-1 size-4 accent-[var(--app-accent)]" [(ngModel)]="isOwnerConfirmed" />
@@ -316,7 +313,6 @@
                             @if (current?.projectId) {
                                 <span class="text-[var(--app-muted)]">Ước thời gian</span><span>khoảng {{ estimatedSigningMinutes }} phút, file lớn sẽ lâu hơn</span>
                             }
-                            <span class="text-[var(--app-muted)]">Hiển thị</span><span>{{ isArchive && certificateOrganization ? 'Tên cơ quan' : 'Tên người ký' }}</span>
                         </div>
                     </section>
                     <section class="flex flex-col gap-2.5 rounded-[10px] border border-[var(--app-line)] bg-[var(--app-surface)] p-[18px] text-[13px] leading-snug">
@@ -397,7 +393,7 @@
                                 <div><b class="block text-lg font-semibold text-[var(--app-ink)]">{{ batchNow.signedFiles }} / {{ batchNow.totalFiles }}</b>đã ký</div>
                                 <div><b class="block text-lg font-semibold" [ngClass]="batchNow.failedFiles > 0 ? 'text-[var(--app-red)]' : ''">{{ batchNow.failedFiles }}</b>lỗi</div>
                                 <div><b class="block text-lg font-semibold text-[var(--app-ink)]">{{ pendingCount }}</b>chờ ký</div>
-                                @if (filesPerMinute; as speed) {
+                                @if (run.filesPerMinute; as speed) {
                                     <div><b class="block text-lg font-semibold text-[var(--app-ink)]">{{ speed | number: '1.0-0' }} file/phút</b>tốc độ</div>
                                     <div><b class="block text-lg font-semibold text-[var(--app-ink)]">~{{ remainingMinutes }} phút</b>còn lại</div>
                                 }
@@ -411,6 +407,8 @@
                             }
                             @if (batchNow.status !== batchStatus.CANCELLED) {
                                 <button pButton type="button" severity="danger" [outlined]="true" icon="pi pi-times" label="Huỷ lô" (click)="cancel()"></button>
+                            } @else {
+                                <button pButton type="button" severity="secondary" [outlined]="true" label="Lô mới" (click)="newBatch()"></button>
                             }
                         </div>
                     </section>

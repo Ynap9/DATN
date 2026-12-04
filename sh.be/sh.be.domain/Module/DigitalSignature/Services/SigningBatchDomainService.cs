@@ -90,11 +90,15 @@ namespace sh.be.domain.Module.DigitalSignature.Services
 
         // Gộp văn bản trùng link thành một file ký (đại diện là văn bản có Id nhỏ nhất) và đặt tên file không trùng trong lô.
         // Tên giữ nguyên nếu duy nhất; trùng thì cả nhóm trùng đổi thành "Hộp_Hồ sơ_tên", vẫn trùng thì thêm Id văn bản đứng trước.
+        // Tên văn bản thiếu đuôi .pdf được bù đuôi: file trong ZIP cần đuôi để mở được, đóng gói TT05 cũng lấy tên bỏ đuôi làm mã văn bản.
         public static List<ProjectSigningFile> BuildProjectFiles(List<ProjectSigningCandidate> candidates)
         {
             var representatives = candidates
                 .GroupBy(candidate => candidate.FileUrl, StringComparer.OrdinalIgnoreCase)
                 .Select(group => group.OrderBy(candidate => candidate.SubmissionId).First())
+                .Select(candidate => candidate.FileName.EndsWith(SigningBatchConst.PDF_EXTENSION, StringComparison.OrdinalIgnoreCase)
+                    ? candidate
+                    : candidate with { FileName = candidate.FileName + SigningBatchConst.PDF_EXTENSION })
                 .OrderBy(candidate => candidate.SubmissionId)
                 .ToList();
 

@@ -24,11 +24,13 @@ Port từ module template của `kssm.be` (2026-10-17); khác kssm ở chỗ có
 
 | `kind` | Tên | Luật |
 |---|---|---|
-| `1` | Tài liệu lưu trữ (TT05) | Khối chữ ký số khoá: chữ đen `#000000`, Times New Roman cỡ 10, góc trên bên phải trang 1, hiện dòng chữ ký số (không đặt chữ ký số vào ảnh); dòng chữ hiện **tên cơ quan** nếu chứng thư có (`OU` đầu, rồi `O`), không thì tên người ký. Vẫn cho thêm ảnh dấu đỏ và chữ ký tay |
+| `1` | Tài liệu lưu trữ (TT05) | Khối chữ ký số khoá: chữ đen `#000000`, Times New Roman cỡ 10, góc trên bên phải trang 1 (khối 170 × 30 pt trên A4, cách mép trên và mép phải 8 pt như soHoaSaoMai; khổ khác nhân theo tỉ lệ), hiện dòng chữ ký số (không đặt chữ ký số vào ảnh); dòng chữ hiện **tên chủ chứng thư** (`CN`): chứng thư cá nhân ra tên người, chứng thư cơ quan ra tên cơ quan. Vẫn cho thêm ảnh dấu đỏ và chữ ký tay |
 | `2` | Văn bản thường (mặc định) | Cấu hình tự do như trước; dòng chữ hiện tên người ký |
 
 Chọn lúc tạo, **không đổi sau khi tạo**; `kind` ngoài `1`, `2` → `638`. Kiểu `1`: `PUT {id}/config` bỏ mọi khối chữ ký số trong payload, bỏ màu / font / cỡ / `isShowDigitalSignature` / `isDigitalSignatureInImage` gửi lên và ghi lại đúng khối cố định
 (`Template.UpdateConfig`, `Template.CreateArchiveSignaturePosition`). Dòng thời gian dạng ISO 8601 `yyyy-MM-ddTHH:mm:ss+07:00` ở cả hai kiểu. Mẫu đặt khối ở trang lớn hơn số trang của file ký → file `FAILED` (`643`).
+
+Mẫu kiểu `1` được ghi khối chữ ký **ngay lúc tạo** (`TemplateService.Create`, cùng transaction) nên ký được liền. Hệ thống seed sẵn mẫu "Ký số TT05" (`SeedSigningTemplate`, bỏ qua khi đã có mẫu cùng tên chưa xoá). Cũng seeder đó đặt lại khối chữ ký của mọi mẫu kiểu `1` đã lưu lệch vị trí chuẩn.
 
 **Tạo trước, cấu hình sau:** object key của ảnh chứa `templateId`, nên phải có `Id` rồi mới lưu được ảnh. Màn hình gọi
 `POST` lấy `id`, rồi `PUT {id}/config`.

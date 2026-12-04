@@ -82,8 +82,10 @@ Lưu ý: Ghi bằng service account thì Google trả `403 storageQuotaExceeded`
 ## Storage, Mail
 
 - `IFileStorageExternal`: `UploadAsync` `PublicRead` trả URL công khai (ảnh mẫu chữ ký), `UploadPrivateAsync` cho file nguồn / bản ký; lỗi
-  `209`. `DownloadAsync` (nạp RAM) / `DownloadToAsync` (chép thẳng vào stream đích, cho file lớn) lỗi `210`. `GetTemporaryUrl` = link ký sẵn kèm tên gốc; `ExistsAsync` (thêm Task 93) HEAD object, 404 → `false`, lỗi khác `210`. Lỗi `209` / `210` giữ `AmazonS3Exception` ở `InnerException` để khung tác vụ nền thử lại khi 5xx. `Delete*` chỉ log khi lỗi. Section `S3`; thiếu URL / bucket →
+  `209`. `DownloadAsync` (nạp RAM) / `DownloadToAsync` (chép thẳng vào stream đích, cho file lớn) lỗi `210`. `GetTemporaryUrl` = link ký sẵn kèm tên gốc, mặc định tải về (`attachment`), `isInline: true` thì mở xem trong trình duyệt (link xem bản ký của văn bản); `ExistsAsync` (thêm Task 93) HEAD object, 404 → `false`, lỗi khác `210`. Lỗi `209` / `210` giữ `AmazonS3Exception` ở `InnerException` để khung tác vụ nền thử lại khi 5xx. `Delete*` chỉ log khi lỗi. Section `S3`; thiếu URL / bucket →
   `208`; `ForcePathStyle = true`. Lưu ý: Bucket phải tạo sẵn, thiếu thì upload `209`.
+- Lưu ý: MinIO **bỏ qua ACL `public-read` của từng object**: ảnh dấu / chữ ký tay trả `403` dù đã đẩy bằng `PublicRead`. Mỗi môi trường phải thêm bucket policy cho `s3:GetObject` trên
+  `arn:aws:s3:::<bucket>/digital-signature/template/*` (thêm vào các statement đang có, không ghi đè). Ai có link đều xem được ảnh; bản ký và file nguồn vẫn riêng tư.
 - `IFileDownloadExternal.OpenPdfAsync`: trả **stream** (không nạp RAM); không phải http(s), lỗi mạng / HTTP, `Content-Type` lạ → `315`.
   Dùng client tên `FileDownload` (`HttpConst.FILE_DOWNLOAD_HTTP_CLIENT_NAME`) với `HttpFileDownloadExternal.CreateHandler`: lúc mở kết nối
   phân giải tên miền, có IP nội bộ (loopback, 0/8, 10/8, 100.64/10, 169.254/16, 172.16/12, 192.0.0/24, 192.168/16, 198.18/15, từ 224 trở lên, IPv6 link-local / ULA / multicast, và IPv4 nhúng trong NAT64 / 6to4 / IPv4-compatible) → `354`, chặn

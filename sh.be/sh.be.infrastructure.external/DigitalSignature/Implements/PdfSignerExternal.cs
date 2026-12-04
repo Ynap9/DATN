@@ -28,14 +28,12 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
         // Dựng ngữ cảnh ký với chuỗi chứng thư đã dựng từ CA ghim
         public PdfSigningContextDto CreateContext(X509Certificate2 certificate, IReadOnlyList<X509Certificate2> chain, PdfSigningOptionsDto options)
         {
-            var signerName = certificate.GetNameInfo(X509NameType.SimpleName, false);
             return new PdfSigningContextDto
             {
                 Certificate = certificate,
                 Chain = chain,
-                SignerName = signerName,
-                // Tài liệu lưu trữ ký thay cơ quan có thẩm quyền: hiện tên cơ quan nếu chứng thư có, không thì tên người ký
-                DisplayName = options.IsArchive ? CertificateNameReader.ReadOrganization(certificate) ?? signerName : signerName,
+                // Tên hiện trên chữ ký là chủ chứng thư: chứng thư cá nhân ra tên người, chứng thư cơ quan ra tên cơ quan
+                SignerName = certificate.GetNameInfo(X509NameType.SimpleName, false),
                 SigningCertificateV2 = CmsBuilder.BuildSigningCertificateV2(certificate),
                 Options = options,
             };
@@ -52,9 +50,9 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
         }
 
         // Dựng bản nối chờ chữ ký và signedAttributes từ hash hai đoạn ByteRange
-        public PdfPreparedSignatureDto Prepare(byte[] pdf, PdfSigningContextDto context, DateTime signedAt)
+        public PdfPreparedSignatureDto Prepare(byte[] pdf, PdfSigningContextDto context, DateTime signedAt, DssEvidenceDto? evidence = null)
         {
-            var prepared = _pdfPreparer.Prepare(pdf, context, signedAt);
+            var prepared = _pdfPreparer.Prepare(pdf, context, signedAt, evidence);
             return new PdfPreparedSignatureDto
             {
                 Bytes = prepared.Bytes,
@@ -62,6 +60,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
                 ContentsHexLength = prepared.ContentsHexLength,
                 SignedAttributes = CmsBuilder.BuildSignedAttributes(prepared.SignedContentHash, context.SigningCertificateV2),
                 SignedAt = signedAt,
+                Evidence = evidence,
             };
         }
 

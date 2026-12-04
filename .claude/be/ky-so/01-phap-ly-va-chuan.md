@@ -2,19 +2,21 @@
 
 > **Phần 1/7** · mục lục: [README.md](README.md)
 >
-> Cập nhật 2026-12-02: đối chiếu lại với nguyên văn trên mạng (không còn chỉ dựa bản tóm tắt). Mỗi mục ghi **mức đã đối chiếu**; chương báo cáo đồ án
-> vẫn phải chép lại từ Công báo hoặc `vanban.chinhphu.vn`, vì các trang dưới đây là bản của bên thứ ba.
+> Cập nhật 2026-12-04: đối chiếu QCVN 16, NĐ 23/2025, Luật Lưu trữ và Luật GDĐT với file gốc trên `datafiles.chinhphu.vn`. Mỗi mục ghi **mức đã đối chiếu**;
+> phần nào còn dựa trang bên thứ ba thì chương báo cáo phải chép lại từ Công báo hoặc `vanban.chinhphu.vn`.
 
 ## Văn bản và mức đã đối chiếu
 
 | Văn bản | Dùng cho | Mức đối chiếu 02/12 |
 |---|---|---|
-| Luật Giao dịch điện tử 20/2023/QH15 (hiệu lực 01/7/2024) | Giá trị pháp lý, điều kiện chữ ký số | Nguyên văn Điều 3, 8–13, 21–24, 31 tại `vcci.com.vn` (trang cắt ở Điều 40) |
+| Luật Giao dịch điện tử 20/2023/QH15 (hiệu lực 01/7/2024) | Giá trị pháp lý, điều kiện chữ ký số | Điều 22 đối chiếu 04/12 với văn bản hợp nhất `36/VBHN-VPQH` (chính phủ); Điều 3, 8–13, 21, 23, 24, 31 đọc 02/12 tại `vcci.com.vn` |
 | NĐ 68/2024/NĐ-CP (ký 25/6/2024, hiệu lực 15/8/2024) | Chữ ký số **chuyên dùng công vụ** do Ban Cơ yếu cấp | Nguyên văn Điều 1–34 tại `vcci.com.vn` (gồm Điều 2, 3, 8, 9, 10, 29–32) |
-| NĐ 23/2025/NĐ-CP (hiệu lực 10/4/2025) | Chữ ký số **công cộng** (CA thương mại), dấu thời gian | Nguyên văn Điều 1–22 tại `hoatieu.vn`, `saovietlaw.com`; **Điều 24, 25, 26, 32, 33 chỉ có tóm tắt** |
-| TT 76/2025/TT-BQP, QCVN 16:2025/BQP (hiệu lực 02/9/2025) | Xác thực tài liệu lưu trữ số ký bằng chứng thư công vụ | Toàn văn quy chuẩn tại `dulieuphapluat.vn` (trang ghi "đang cập nhật"); **chưa đối chiếu file gốc** `76-bqp.signed.pdf` ở `vanban.chinhphu.vn` (docid 214684) |
-| Luật Lưu trữ 33/2024/QH15 | Tài liệu lưu trữ số | Chỉ qua tài liệu giới thiệu; **chưa đọc nguyên văn Điều 36** (PDF Công báo là ảnh nén) |
+| NĐ 23/2025/NĐ-CP (hiệu lực 10/4/2025) | Chữ ký số **công cộng** (CA thương mại), dấu thời gian | Điều 24, 26, 32, 33 đối chiếu 04/12 với bản gốc `23-cp.signed.pdf` (chính phủ, bản quét); Điều 1–22 đọc 02/12 tại `hoatieu.vn`, `saovietlaw.com` |
+| TT 76/2025/TT-BQP, QCVN 16:2025/BQP (hiệu lực 02/9/2025) | Xác thực tài liệu lưu trữ số ký bằng chứng thư công vụ | Đối chiếu 04/12 với bản gốc `76-bqp.signed.pdf` (chính phủ, bản quét): mục 1.1, 1.2, 2.1–2.3, 3, 4, 5 |
+| Luật Lưu trữ 33/2024/QH15 | Tài liệu lưu trữ số | Điều 36 đối chiếu 04/12 với văn bản hợp nhất `34/VBHN-VPQH` (chính phủ) |
 | TT05/2025/TT-BNV | Hình thức chữ ký trên tài liệu lưu trữ số hoá | Nguyên văn trong repo: `../dong-goi/tai-lieu/TT05-2025-TT-BNV.txt` |
+
+Bản gốc: `https://datafiles.chinhphu.vn/cpp/files/vbpq/` + `2025/7/76-bqp.signed.pdf`, `2025/02/23-cp.signed.pdf`, `2026/3/34-vbhn-vpqh.pdf`, `2026/3/36-vbhn-vpqh.pdf`.
 
 Lưu ý: `thuvienphapluat.vn` trả 403 cho công cụ đọc tự động, `ca.gov.vn` ngắt kết nối với bản https. `ca.gov.vn/pki/pub/policies/CP` (http) trả 404, nên **chưa đọc được chính sách chứng thư (CP / CPS)** của Ban Cơ yếu.
 
@@ -23,7 +25,7 @@ Lưu ý: `thuvienphapluat.vn` trả 403 cho công cụ đọc tự động, `ca.
 - Điều 3: khoản 11 chữ ký điện tử; khoản 12 chữ ký số (khóa không đối xứng, bảo đảm xác thực, toàn vẹn, chống chối bỏ); khoản 15 dấu thời gian ("cho phép xác định thời gian thông điệp
   đó tồn tại ở một thời điểm cụ thể"). Ba loại chữ ký ở Điều 22 khoản 1: **chuyên dùng** (cơ quan, tổ chức tạo lập, dùng riêng), **số công cộng**, **số chuyên dùng công vụ**.
 - Điều 22 khoản 2 (chữ ký điện tử chuyên dùng) gồm các điểm a–d; **khoản 3 (chữ ký số)** thêm: mọi thay đổi sau thời điểm ký đều có thể bị phát hiện (d), được bảo đảm bởi chứng
-  thư chữ ký số (đ), yêu cầu về phương tiện tạo chữ ký (e; nội dung điểm e chưa đọc chi tiết). Một số trang tóm tắt ghi nhầm điểm đ vào khoản 2.
+  thư chữ ký số (đ), yêu cầu về phương tiện tạo chữ ký (e: dữ liệu tạo chữ ký không bị tiết lộ, thu thập, dùng để giả mạo; chỉ sử dụng một lần duy nhất; không làm thay đổi dữ liệu cần ký). Một số trang tóm tắt ghi nhầm điểm đ vào khoản 2.
 - Điều 23: chữ ký số có giá trị pháp lý tương đương chữ ký trên văn bản giấy (khoản 2); khi luật yêu cầu văn bản do **cơ quan, tổ chức xác nhận** thì ký bằng chữ ký số của cơ quan, tổ chức đó là đủ (khoản 3).
 - Điều 24: dịch vụ chứng thực chữ ký số chuyên dùng công vụ do cơ yếu quản lý, gồm cấp dấu thời gian trong hoạt động công vụ.
 - Điều 10 (toàn vẹn như bản gốc), Điều 13 khoản 1 (lưu trữ phải xác định được nguồn gốc, thời gian), Điều 31 khoản 3 (dấu thời gian là thời gian tổ chức cấp nhận được thông điệp): cơ sở cho hồ sơ bằng chứng (KT-02).
@@ -51,9 +53,10 @@ Nghị định này không định nghĩa "dấu thời gian" và "đường d�
 - Điều 7: chứng thư chữ ký số công cộng tối đa 3 năm; chứng thư dịch vụ chứng thực công cộng tối đa 10 năm; chứng thư gốc quốc gia 25 năm.
 - Điều 15 khoản 1: **người ký phải kiểm tra trạng thái chứng thư trước khi ký**; Điều 16 khoản 2: người nhận kiểm tra trạng thái chứng thư **tại thời điểm ký**.
 - Điều 14 khoản 1: dùng chữ ký số đúng thẩm quyền của cơ quan và chức danh. Điều 18 khoản 3: nhà cung cấp cập nhật danh sách chứng thư thu hồi, truy cập 24/7.
-- Dấu thời gian: tóm tắt (chưa đối chiếu nguyên văn) nói dấu thời gian phải do tổ chức dịch vụ tin cậy **được cấp phép** cấp (Điều 24, 32). Khi mở rộng CA phải dùng TSA của chính CA đó; chưa biết TSA Ban Cơ yếu có cho CA thương mại dùng không.
+- Dấu thời gian: Điều 24 khoản 1, thời gian gắn vào thông điệp là lúc tổ chức cung cấp dịch vụ **nhận** thông điệp. Điều 32 khoản 1: khi cần xác thực thời gian ký, dấu thời gian phải do tổ chức dịch vụ tin cậy về dấu thời gian **được cấp phép** cấp; khoản 3: người nhận chịu trách nhiệm khi chấp nhận dấu thời gian mà không kiểm. Khi mở rộng CA phải dùng TSA của chính CA đó; chưa biết TSA Ban Cơ yếu có cho CA thương mại dùng không.
+- Điều 26 khoản 1: dịch vụ chứng thực chữ ký số công cộng có ba mô hình (thiết bị phần cứng, thiết bị di động, ký từ xa); đồ án chỉ làm mô hình phần cứng.
 
-## QCVN 16:2025/BQP (đọc qua bản của bên thứ ba)
+## QCVN 16:2025/BQP
 
 | Mục | Nội dung | Hệ quả |
 |---|---|---|
@@ -64,10 +67,27 @@ Nghị định này không định nghĩa "dấu thời gian" và "đường d�
 | 2.3 Bảng 3–6 | Khóa: RSA nlen **≥ 3072**, ECDSA ≥ 256; băm: SHA-256 trở lên; bảng ghi mốc **sử dụng đến 2027** | Chứng thư mẫu RSA 3072 đạt; sau 2027 phải theo dõi bản sửa quy chuẩn |
 | 4.2 | Chứng nhận hợp quy, công bố hợp quy do các bên liên quan thực hiện | Chưa rõ áp dụng cho phần mềm này; ghi vào báo cáo như rủi ro pháp lý |
 
+Lưu ý: 2.1.2 đòi dữ liệu thu hồi cho **cả chứng thư gốc**. Hệ thống nhúng chứng thư gốc, nhưng chưa thấy nguồn công bố trạng thái thu hồi của chính Root;
+CRL do Root phát (liệt kê CA bị thu hồi) được nhúng khi tải được ([../architecture/09-chu-ky-so.md](../architecture/09-chu-ky-so.md)). Chương báo cáo phải nêu như giới hạn.
+Lưu ý: Bảng 5 đòi RSA ≥ 3072: `CertificateValidatorExternal.CheckForSigningAsync` chặn ký khoá ngắn hơn (`653`, `RevocationConst.MIN_RSA_KEY_BITS`); bộ kiểm file đã ký chỉ cảnh báo, không đổi kết luận.
+
+## Luật Lưu trữ 33/2024/QH15, Điều 36
+
+| Khoản | Nội dung | Hệ quả |
+|---|---|---|
+| 1 | Hồ sơ, tài liệu lưu trữ số thu nộp theo quy trình, tiêu chuẩn, cấu trúc dữ liệu, **được kiểm tra xác thực** và truyền nhận trong môi trường điện tử an toàn | Bộ kiểm chữ ký và gói SIP |
+| 2.b | Bảo quản an toàn, toàn vẹn nội dung và khuôn dạng, **bảo đảm được xác thực lâu dài** | B-LT khi ký; B-LTA / PoEAttributes là việc của kho |
+| 6 | Bộ trưởng Bộ Quốc phòng ban hành tiêu chuẩn, quy chuẩn về bảo mật, xác thực trong lưu trữ thuộc lĩnh vực cơ yếu, chữ ký số chuyên dùng công vụ | Căn cứ của QCVN 16 |
+| 7 | Bộ trưởng Bộ Nội vụ quy định chi tiết khoản 1–4 | TT05/2025/TT-BNV |
+
+Lưu ý: bản hợp nhất `34/VBHN-VPQH` gồm sửa đổi của Luật An ninh mạng 116/2025/QH15 (hiệu lực 01/7/2026, đổi cụm "an toàn thông tin" thành "an ninh mạng").
+Quốc hội còn thông qua ngày 21/11/2026 một luật sửa đổi có Luật Lưu trữ, hiệu lực 01/3/2027 (theo báo chí); **chưa đọc** để biết có chạm Điều 36 không.
+
 ## TT05/2025/TT-BNV
 
 - Điều 8.1.c (nguyên văn): chữ ký số của **cơ quan, tổ chức, cá nhân có thẩm quyền quản lý tài liệu lưu trữ gốc**; hiển thị gồm tên cơ quan, tổ chức, cá nhân và thời gian ký (ngày, tháng, năm;
   giờ, phút, giây; múi giờ Việt Nam theo ISO 8601), phông Times New Roman, chữ in thường, kiểu đứng, cỡ 10, màu đen, **không hiển thị hình ảnh dấu**.
+- Hệ thống hiểu "tên cơ quan, tổ chức, cá nhân" là **chủ chứng thư đang ký** (`CN`), không lấy `OU` / `O` của chứng thư cá nhân: in tên cơ quan khi người ký bằng chứng thư cá nhân làm người xem tưởng đó là chữ ký của cơ quan.
 - Điều 8.2.a: PDF/A hai lớp; thông tin chữ ký hiển thị ở **góc trên bên phải, trang đầu**. Điều 41: bản sao có xác thực (việc của kho). Mức PDF/A đã chốt: [../dong-goi/08-pdfa.md](../dong-goi/08-pdfa.md).
 
 ## Chuẩn kỹ thuật
@@ -93,11 +113,10 @@ Bốn mức chữ ký của ETSI: **B-B** cơ bản; **B-T** thêm dấu thời 
 
 TSA chạy http không phải lỗ hổng: token có chữ ký TSA và nonce nên sửa trên đường truyền sẽ bị phát hiện.
 
-## Chưa đối chiếu, cần làm trước khi viết báo cáo
+## Chưa đối chiếu
 
-1. File gốc `76-bqp.signed.pdf` của QCVN 16 (so với bản `dulieuphapluat.vn`, nhất là mục 2.1.2 và Bảng 5).
-2. Điều 24, 26, 32, 33 NĐ 23/2025 và Điều 36 Luật Lưu trữ (nguyên văn).
-3. Chính sách chứng thư (CP / CPS) của Ban Cơ yếu: phạm vi sử dụng của policy `2.16.704.1.1.1.1.1`, điều kiện dùng TSA / OCSP, giới hạn truy vấn. **Không hỏi trực tiếp được** (02/12); thay bằng bằng chứng thực tế: ksts và SIP đã gọi TSA, OCSP của Ban Cơ yếu và ký ổn định, nên không coi là chặn. Kiểm lại ở KS-07 với vài chứng thư thật (cá nhân, cơ quan) và ghi giới hạn đã quan sát vào tài liệu 10.
-4. Điểm e khoản 3 Điều 22 Luật GDĐT (yêu cầu về phương tiện tạo chữ ký).
+1. Chính sách chứng thư (CP / CPS) của Ban Cơ yếu: phạm vi sử dụng của policy `2.16.704.1.1.1.1.1`, điều kiện dùng TSA / OCSP, giới hạn truy vấn. **Không hỏi trực tiếp được** (02/12); thay bằng bằng chứng thực tế: ksts và SIP đã gọi TSA, OCSP của Ban Cơ yếu và ký ổn định, nên không coi là chặn.
+2. Luật sửa đổi Luật Lưu trữ hiệu lực 01/3/2027 (xem mục Điều 36).
+3. QCVN 16 Bảng 5, 6 chỉ cho dùng RSA ≥ 3072 / SHA-256 trở lên **đến năm 2027**: theo dõi bản sửa quy chuẩn.
 
 > **Tiếp:** [02-kiem-chung.md](02-kiem-chung.md) giải thích cách chứng minh một file đã được ký số và kết quả đo thật.
