@@ -54,18 +54,19 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             }
             stamps.ForEach(stamp => stamp.Number = next++);
 
-            var objects = new List<PdfIndirectObject> { new() { Number = revision.RootObjectNumber, DictText = BuildCatalog(catalog, fieldNumber) } };
+            var rewritten = new Dictionary<int, string>();
+            var objects = new List<PdfIndirectObject> { new() { Number = revision.RootObjectNumber, DictText = BuildCatalog(revision, catalog, fieldNumber, rewritten) } };
             foreach (var group in plan.Annotations.GroupBy(a => a.PageObjectNumber))
             {
                 var page = PdfRevisionReader.GetObjectBody(revision, group.Key)
                     ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorPdfUnsupported);
                 foreach (var annotation in group)
                 {
-                    page = PdfObjectWriter.AppendToArray(page, "Annots", annotation.Number)
-                        ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorPdfUnsupported);
+                    page = AppendToArray(revision, page, "Annots", annotation.Number, rewritten);
                 }
                 objects.Add(new PdfIndirectObject { Number = group.Key, DictText = page });
             }
+            objects.AddRange(rewritten.Select(item => new PdfIndirectObject { Number = item.Key, DictText = item.Value }));
             objects.AddRange(BuildSignatureField(widgets, fieldNumber, valueNumber));
             objects.AddRange(stamps.Select(stamp => new PdfIndirectObject { Number = stamp.Number, DictText = PdfObjectWriter.Write(BuildAnnotation(stamp, "Stamp")) }));
             objects.AddRange(plan.AppearanceObjects);
@@ -111,7 +112,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
                 var rect = ToPoints(position, shown);
                 if (isText)
                 {
-                    rect = FitText(rect, _appearanceBuilder.MeasureText(context.DisplayName, signedAtText, options.DigitalSignatureFont, fontSize), shown);
+                    rect = FitText(rect, _appearanceBuilder.MeasureText(context.SignerName, signedAtText, options.DigitalSignatureFont, fontSize), shown);
                 }
                 else
                 {
@@ -124,7 +125,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
                 }
 
                 var appearance = isText
-                    ? _appearanceBuilder.BuildText(context.DisplayName, signedAtText, options.DigitalSignatureColor, options.DigitalSignatureFont, fontSize,
+                    ? _appearanceBuilder.BuildText(context.SignerName, signedAtText, options.DigitalSignatureColor, options.DigitalSignatureFont, fontSize,
                         plan.NextObjectNumber, rect.Width, rect.Height, geometry.Rotation)
                     : BuildImageAppearance(context, position.Kind, image!, plan.NextObjectNumber, rect, geometry.Rotation);
                 plan.AppearanceObjects.AddRange(appearance.Objects);
@@ -499,8 +500,21 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             return new PdfRect { X = x, Y = y, Width = rect.Width, Height = rect.Height };
         }
 
-        private static string BuildCatalog(string catalog, int fieldNumber)
+        private static string BuildCatalog(PdfRevision revision, string catalog, int fieldNumber, Dictionary<int, string> rewritten)
         {
+            var reference = Regex.Match(catalog, "/AcroForm" + PdfSigningConst.INDIRECT_REFERENCE_PATTERN);
+            if (reference.Success)
+            {
+                var number = int.Parse(reference.Groups[1].Value, CultureInfo.InvariantCulture);
+                var body = PdfRevisionReader.GetObjectBody(revision, number);
+                if (body == null || !PdfRevisionReader.IsDictionaryStart(body, 0))
+                {
+                    throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorPdfUnsupported);
+                }
+                rewritten[number] = AddSignatureField(revision, body, fieldNumber, rewritten);
+                return catalog;
+            }
+
             var at = catalog.IndexOf("/AcroForm", StringComparison.Ordinal);
             if (at < 0)
             {
@@ -519,14 +533,38 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             }
 
             var acroForm = PdfRevisionReader.ExtractDictionary(catalog, p);
-            var updated = PdfObjectWriter.AppendToArray(acroForm, "Fields", fieldNumber)
-                ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorPdfUnsupported);
-            if (!Regex.IsMatch(updated, @"/SigFlags\s+\d"))
+            return catalog[..p] + AddSignatureField(revision, acroForm, fieldNumber, rewritten) + catalog[(p + acroForm.Length)..];
+        }
+
+        private static string AddSignatureField(PdfRevision revision, string acroForm, int fieldNumber, Dictionary<int, string> rewritten)
+        {
+            var updated = AppendToArray(revision, acroForm, "Fields", fieldNumber, rewritten);
+            if (Regex.IsMatch(updated, @"/SigFlags\s+\d"))
             {
-                var close = updated.LastIndexOf(">>", StringComparison.Ordinal);
-                updated = updated[..close] + "/SigFlags 3" + updated[close..];
+                return updated;
             }
-            return catalog[..p] + updated + catalog[(p + acroForm.Length)..];
+            var close = updated.LastIndexOf(">>", StringComparison.Ordinal);
+            return updated[..close] + "/SigFlags 3" + updated[close..];
+        }
+
+        // Mảng nằm ngay trong dictionary thì sửa tại chỗ; mảng là object riêng thì ghi bản mới của object đó, dictionary giữ nguyên
+        private static string AppendToArray(PdfRevision revision, string dictionary, string key, int objectNumber, Dictionary<int, string> rewritten)
+        {
+            var reference = Regex.Match(dictionary, "/" + key + PdfSigningConst.INDIRECT_REFERENCE_PATTERN);
+            if (!reference.Success)
+            {
+                return PdfObjectWriter.AppendToArray(dictionary, key, objectNumber)
+                    ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorPdfUnsupported);
+            }
+
+            var number = int.Parse(reference.Groups[1].Value, CultureInfo.InvariantCulture);
+            var array = rewritten.GetValueOrDefault(number) ?? PdfRevisionReader.GetObjectBody(revision, number);
+            if (array == null || !array.StartsWith('[') || !array.EndsWith(']'))
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorPdfUnsupported);
+            }
+            rewritten[number] = array[..^1] + " " + objectNumber + " 0 R]";
+            return dictionary;
         }
 
         private static string BuildXrefStream(PdfRevision revision, int xrefNumber, Dictionary<int, long> offsets, int newSize)

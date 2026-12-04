@@ -18,7 +18,7 @@
    `X-Phien-Ky`. Dò trạng thái timeout ≥ 3 giây. **NV-03** phân biệt: gọi được; không kết nối (`TypeError` sau ≥ 3 giây) → "Chưa cài / chưa chạy plugin"; Chrome chặn quyền mạng cục bộ
    (`navigator.permissions.query({ name: 'loopback-network' })` = `denied`) → hướng dẫn mở lại quyền. Plugin báo phiên bản lỗi thời → nút tải bộ cài. Thử trên Chrome và Edge hiện hành.
 3. **KS-03 + KS-04 mẫu chữ ký** (16 giờ + 1 giờ). Chọn kiểu khi tạo, không đổi sau: **Tài liệu lưu trữ (TT05)** → khối chữ ký số khoá góc trên phải trang 1, ẩn màu / font / cỡ (ảnh dấu và chữ ký tay vẫn cho thêm, chốt 02/12),
-   hiện dòng "Theo TT05/2025 Điều 8: hiển thị tên cơ quan nếu chứng thư có, không thì tên người"; **Văn bản thường** giữ đủ như danh sách task.
+   hiện dòng "Theo TT05/2025 Điều 8: hiển thị tên chủ chứng thư" (đổi 04/12); **Văn bản thường** giữ đủ như danh sách task.
 4. **KS-05 tạo lô** (5 giờ): như danh sách task. Kết quả `AddFiles` hiện số file bị bỏ **kèm lý do** (trùng tên, không PDF, quá cỡ), không bỏ lặng.
 5. **KS-06 vòng ký** (10 giờ + 3 giờ NV-01 + 1 giờ NV-04 + 1 giờ NV-05).
    - **NV-01** trước khi mở phiên: xem trước file đầu (pdf.js) có khối chữ ký theo mẫu; tóm tắt "N file · chứng thư <CN, cơ quan> (hạn <ngày>) · mẫu <tên> · kiểu <TT05 / thường>";
