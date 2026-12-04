@@ -84,7 +84,7 @@ Body: `{ id, projectId, documentTypeId, datas: [{ documentFieldId, data }], note
 - Task 40: mở transaction **trước** mọi luật, đọc văn bản `WITH (UPDLOCK, ROWLOCK)` (`EnsureSubmissionExistsForUpdateAsync`) giữ tới commit —
   Check / QA / Xoá cùng văn bản chạy lần lượt, request sau xét trên trạng thái đã commit (không còn ghi vào văn bản vừa bị xoá).
 - Thứ tự khoá chung **cặp `ProjectDocumentType` → văn bản** (như Xoá / import / giao việc): mọi dự án (kể cả không QA, Task 77.11) gọi
-  `LockPairBeforeSubmissionAsync` trước khi khoá dòng văn bản (timeout 5 giây → `812`), nên Check xếp hàng với import cùng cặp, ô vừa lưu không bị import ghi đè.
+  `LockPairBeforeSubmissionAsync` trước khi khoá dòng văn bản (timeout 5 giây → `812`), nên Check xếp hàng với import cùng cặp, ô vừa lưu không bị import ghi đè. Văn bản đang QA đạt khoá thêm dòng dự án sau văn bản (Task 106, [22](22-nghiem-thu-du-an.md#giới-hạn)) để Hoàn tất không chốt Xong trước khi Check commit.
 - Lưu ý: Check khoá văn bản trước rồi mới khoá cặp ở `AssignCheckedToQaAsync` → đua với Xoá (khoá cặp trước) thành deadlock, Xoá nhận
   500 ở 10/10 vòng → nguyên nhân: hai luồng khoá ngược chiều → mọi thao tác cần cả hai khoá phải lấy cặp trước, văn bản sau
   (kiểm thật 20/11: 0/28 vòng lỗi sau khi sửa). Deadlock còn sót ở chỗ khác trả `423`, xem [06-shared](../architecture/06-shared.md).

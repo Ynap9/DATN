@@ -43,7 +43,7 @@ quyền / dữ liệu của mình.
   vì tầng applications không tham chiếu Hangfire.
 - Gọi `OnRunningChangedAsync(task, true)` của handler khi bắt đầu mỗi lần chạy và `(task, false)` khi chốt Thành công / Lỗi (hẹn thử lại không
   gọi); lỗi trong hook chỉ log. Import dùng hook này để đẩy `PairImportChanged`.
-- Sau lần lưu cuối, tác vụ đã chốt Thành công / Lỗi thì báo người tạo + thành viên cặp có vai trò trong `NotifiedMemberRoles` (lỗi: thêm mọi Admin)
+- Sau lần lưu cuối, tác vụ đã chốt Thành công / Lỗi thì báo người tạo + thành viên cặp có vai trò trong `NotifiedMemberRoles` (lỗi, hoặc cả Thành công khi handler khai `NotifiesAdminsOnSuccess`: thêm mọi Admin; câu quản lý chỉ người tạo + Admin)
   qua `INotificationService.NotifyAsync` ([37](37-thong-bao.md#nguồn-phát)); ghi thông báo lỗi chỉ log, không đổi trạng thái tác vụ.
 
 | Kết quả | Trạng thái | `ErrorMessage` |
@@ -153,7 +153,7 @@ versioning). Đó vẫn là "không có route", đừng thêm action trả 404 �
 
 1. Hằng `KIND_*` + class `IBackgroundTaskHandler` (`Queue`, `SucceededNotificationType` / `FailedNotificationType` — Type thông báo gửi
    người tạo khi xong / lỗi, [37](37-thong-bao.md#nguồn-phát), `ExecuteAsync`) ở `applications/Module/<M>/Jobs/`; đọc tham số từ
-   `ParametersJson`, gọi `ReportAsync` đều, trả object kết quả (hoặc `null`). Tuỳ chọn (mặc định giữ như cũ): `NotifiedMemberRoles`,
+   `ParametersJson`, gọi `ReportAsync` đều, trả object kết quả (hoặc `null`). Tuỳ chọn (mặc định giữ như cũ): `NotifiedMemberRoles`, `NotifiesAdminsOnSuccess`,
    `SucceedsInOwnTransaction`, `OnRunningChangedAsync`.
 2. `Program.cs`: `AddKeyedScoped<IBackgroundTaskHandler, XxxHandler>(KIND_XXX)`; thêm hằng `TITLE_*` + nhánh trong `BuildTitle` (thiếu thì hiện mã Kind).
 3. Service nghiệp vụ kiểm quyền / dữ liệu rồi gọi `EnqueueAsync`; việc không được chạy song song trên cặp thì truyền `exclusiveKey`.

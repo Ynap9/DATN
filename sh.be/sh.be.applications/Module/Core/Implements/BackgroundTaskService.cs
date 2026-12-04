@@ -187,12 +187,18 @@ namespace sh.be.applications.Module.Core.Implements
         }
 
         // Tác vụ đã chốt: báo handler thôi chạy, rồi báo người tạo và thành viên cặp theo vai trò handler khai, Type theo handler;
-        // lỗi thì mọi Admin nhận thêm dòng có BackgroundTaskId
+        // lỗi (hoặc thành công khi handler khai) thì mọi Admin nhận thêm dòng có BackgroundTaskId; câu quản lý chỉ cho người tạo và Admin
         public async Task NotifyFinishedAsync(BackgroundTask backgroundTask, IBackgroundTaskHandler handler)
         {
             await NotifyRunningChangedAsync(backgroundTask, handler, false);
+            await _notificationService.NotifyAsync(BuildFinishedNotifyRequest(backgroundTask, handler));
+        }
+
+        // Yêu cầu thông báo kết quả của tác vụ đã chốt (job và watchdog dùng chung)
+        public static NotifyRequestDto BuildFinishedNotifyRequest(BackgroundTask backgroundTask, IBackgroundTaskHandler handler)
+        {
             var isSucceeded = backgroundTask.Status == BackgroundTaskConst.STATUS_SUCCEEDED;
-            await _notificationService.NotifyAsync(new NotifyRequestDto
+            return new NotifyRequestDto
             {
                 Type = isSucceeded ? handler.SucceededNotificationType : handler.FailedNotificationType,
                 ProjectId = backgroundTask.ProjectId,
@@ -200,10 +206,11 @@ namespace sh.be.applications.Module.Core.Implements
                 BackgroundTaskId = backgroundTask.Id,
                 UserIds = [backgroundTask.CreatedByUserId],
                 MemberRoles = handler.NotifiedMemberRoles,
-                IncludeAdmins = !isSucceeded,
+                IncludeAdmins = !isSucceeded || handler.NotifiesAdminsOnSuccess,
                 ActorUserId = backgroundTask.CreatedByUserId,
+                IsManagerTextActorOnly = true,
                 ErrorMessage = backgroundTask.ErrorMessage,
-            });
+            };
         }
 
         // Admin trả null (không giới hạn), người khác trả userId để lọc theo dự án mình là Leader

@@ -23,7 +23,7 @@ Index `(UserId, IsRead, CreatedDate)` phục vụ đếm chưa đọc và danh s
 ## Phát — `INotificationService.NotifyAsync`
 
 Nghiệp vụ gọi **sau `CommitAsync`** (nghiệp vụ lỗi / rollback thì không phát), với `NotifyRequestDto`: `Type`, cặp, `BackgroundTaskId`, `UserIds`,
-`MemberRoles`, `RecipientRole`, `IncludeAdmins`, `ActorUserId`, `ExcludeActor`, `ErrorMessage`, `SubmissionIds`, `ProjectCounts`, `DeadlineType` / `EndedAt` / `DaysLeft`.
+`MemberRoles`, `RecipientRole`, `IncludeAdmins`, `ActorUserId`, `ExcludeActor`, `IsManagerTextActorOnly`, `ErrorMessage`, `SubmissionIds`, `ProjectCounts`, `DeadlineType` / `EndedAt` / `DaysLeft`.
 
 - Người nhận = `UserIds` ∪ thành viên **đang hoạt động** của cặp có vai trò trong `MemberRoles` (không truyền loại văn bản thì mọi loại của dự
   án) ∪ mọi Admin / SuperAdmin khi `IncludeAdmins`; bỏ trùng, nên người vừa là người tạo vừa là Admin chỉ có một dòng.
@@ -35,7 +35,9 @@ Nghiệp vụ gọi **sau `CommitAsync`** (nghiệp vụ lỗi / rollback thì k
 
 ## Câu theo vai trò — `NotificationTextBuilder`
 
-Admin / SuperAdmin hệ thống và Leader của cặp nhận **câu quản lý**; Data / QA nhận **câu nghiệp vụ**, không số liệu kỹ thuật. Câu chữ là hằng ở
+Admin / SuperAdmin hệ thống và Leader của cặp nhận **câu quản lý**; Data / QA nhận **câu nghiệp vụ**, không số liệu kỹ thuật. Nơi phát bật
+`IsManagerTextActorOnly` (tin import bắt đầu và mọi tin kết quả tác vụ nền, Task 106) thì câu quản lý chỉ cho Admin / SuperAdmin và `ActorUserId`
+(người chạy), Leader khác của cặp nhận câu nghiệp vụ; chọn ở `NotificationWriter.ResolveManagerUserIds`. Câu chữ là hằng ở
 `NotificationConst`; "cặp" = "Dự án · Loại văn bản" (tin cấp dự án — nghiệm thu, hạn — chỉ có tên dự án). Phiếu và thành viên chọn câu theo
 vai trò của người nhận trong cặp (`MemberRole`), không theo cột quản lý / nghiệp vụ: lấy `RecipientRole` nếu nơi phát truyền, không thì tra
 thành viên đang hoạt động của cặp.
@@ -72,12 +74,12 @@ văn bản (bỏ trùng, giữ 200 mới nhất), `TotalCount` cộng thêm số
 
 | Nguồn | Luật |
 |---|---|
-| Kết thúc tác vụ nền (`BackgroundTaskJob`) | Sau lần lưu cuối, tác vụ đã chốt và còn handler → báo **người tạo** + thành viên cặp có vai trò trong `NotifiedMemberRoles` bằng Type handler khai (`SucceededNotificationType` / `FailedNotificationType`). `SUBMISSION_IMPORT` = `IMPORT_DONE` / `IMPORT_FAILED`, thêm Data + QA của cặp (cả xong lẫn lỗi; `IMPORT_STARTED` phát lúc bắt đầu, xem dòng dưới); `SUBMISSION_EXPORT_EXCEL` / `SUBMISSION_EXPORT_SHEET` = `EXPORT_DONE` / `EXPORT_FAILED`, chỉ người tạo, không gom tin; `DEV_DELAY` = Type import, chỉ người tạo. Lỗi → thêm `IncludeAdmins` (mỗi Admin một dòng có `BackgroundTaskId`). Watchdog chốt Lỗi báo y như vậy ([36](36-tac-vu-nen.md#watchdog-và-dọn)); hẹn thử lại, Kind không còn handler: không báo |
+| Kết thúc tác vụ nền (`BackgroundTaskJob`) | Sau lần lưu cuối, tác vụ đã chốt và còn handler → báo **người tạo** + thành viên cặp có vai trò trong `NotifiedMemberRoles` bằng Type handler khai (`SucceededNotificationType` / `FailedNotificationType`). `SUBMISSION_IMPORT` = `IMPORT_DONE` / `IMPORT_FAILED`, thêm mọi thành viên cặp (Leader, Data, QA) và mọi Admin cả khi xong (`NotifiesAdminsOnSuccess`, Task 106); `IMPORT_STARTED` phát lúc bắt đầu, xem dòng dưới; `SUBMISSION_EXPORT_EXCEL` / `SUBMISSION_EXPORT_SHEET` = `EXPORT_DONE` / `EXPORT_FAILED`, chỉ người tạo, không gom tin; `DEV_DELAY` = Type import, chỉ người tạo. Lỗi → thêm `IncludeAdmins` (mỗi Admin một dòng có `BackgroundTaskId`). Luôn bật `IsManagerTextActorOnly`: câu quản lý chỉ người tạo + Admin (xuất không tách câu nên không đổi). Dựng yêu cầu ở `BackgroundTaskService.BuildFinishedNotifyRequest`. Watchdog chốt Lỗi báo y như vậy ([36](36-tac-vu-nen.md#watchdog-và-dọn)); hẹn thử lại, Kind không còn handler: không báo |
 | `notification-qa-returned-daily` (`30 17 * * *`, `BackgroundJob:Jobs:QaReturnedDailyNotification`) | Đếm văn bản **khác nhau** có lượt QA Không đạt (`SubmissionQaLog.NewStatusQa = QA_FAILED`) trong ngày, theo dự án; văn bản / dự án đã xoá không tính. Mỗi Leader đang hoạt động một dòng `QA_RETURNED_DAILY` gồm các dự án mình được phân, xếp số giảm dần. Ngày trống không gửi; Admin / SuperAdmin không nhận kể cả khi là Leader dự án |
 | QA chấm Không đạt (`SubmissionService.ReviewQa`) | `QA_RETURNED` cho Data đang giữ văn bản, `ExcludeActor`. Người giữ đọc **trước** khi lượt trả thứ 3 nhả văn bản về pool; văn bản không có người giữ thì không phát |
 | Tự vào nghiệm thu (`Check` dự án không QA, `ReviewQa` Đạt, `Delete`) | `ACCEPTANCE_STARTED` cho Leader dự án + Admin, **không** gửi `ActorUserId` → câu "Tự động", Leader / Admin vừa bấm vẫn nhận, Data / QA vừa bấm thì không |
 | Nghiệm thu bằng tay (`ProjectService` Start / Finish / Reopen) | `ACCEPTANCE_STARTED` / `ACCEPTANCE_DONE` / `ACCEPTANCE_REOPENED` cho Leader dự án + Admin, `ExcludeActor`. `ExpireAcceptance` không phát (đã có `PROJECT_DEADLINE`) |
-| Import bắt đầu chạy (`SubmissionImportBackgroundTaskHandler.OnRunningChangedAsync`) | `IMPORT_STARTED` khi tác vụ chuyển Đang chạy ở lượt đầu (`Attempt == 0`; lượt thử lại không phát) cho thành viên cặp mọi vai trò + Admin; actor = người tạo, `ExcludeActor` |
+| Import bắt đầu chạy (`SubmissionImportBackgroundTaskHandler.OnRunningChangedAsync`) | `IMPORT_STARTED` khi tác vụ chuyển Đang chạy ở lượt đầu (`Attempt == 0`; lượt thử lại không phát) cho thành viên cặp mọi vai trò + Admin; actor = người tạo, `ExcludeActor`, `IsManagerTextActorOnly` (Leader khác nhận câu nghiệp vụ); dựng ở `BuildStartedNotifyRequest` |
 | Job hạn dự án (`ProjectDeadlineJob`, [15](15-han-du-an.md)) | `PROJECT_DEADLINE` cho Leader dự án + Admin theo mốc `ClassifyDeadlineMilestone`; chạy **trước** nhánh mail nên không phụ thuộc công tắc mail; dự án đã có tin trong ngày thì bỏ qua (`GetNotifiedProjectIdsAsync`) |
 | Phiếu (`AssignmentService`, [23](23-chia-phieu.md), [26](26-thu-hoi-chuyen-phieu.md)) | `TICKET_*` cho đúng một người mỗi tin, `ExcludeActor`; số văn bản là văn bản đổi thật. Chia hàng loạt: mỗi người một tin số của chính họ. Chuyển: người nhận `TRANSFERRED`, người mất `REVOKED`. Thu hồi / chuyển truyền `RecipientRole` theo vai trò phiếu (nhập liệu Data, phụ trách QA cả hai bên QA), nên QA đang tắt vẫn nhận câu của QA. Thu hồi / chuyển phụ trách QA không rút văn bản nào thì không phát |
 | Thành viên (`ProjectMemberService`, [21](21-thanh-vien-du-an.md)) | `MEMBER_ADDED` cho từng người vừa thêm (mọi đường thêm đi qua `SaveAddedAsync`; người bị bỏ qua không nhận), `MEMBER_REMOVED` cho người bị gỡ; `ExcludeActor`. Sửa giá / bật tắt không phát |
@@ -128,7 +130,17 @@ Kiểm bù chạy thật ngày 2026-12-04 (Task 99, DB dev chung, `ZZTEST99` đ�
 | Phiếu | Giao Data / QA, thu hồi, chuyển cả hai vai trò: đúng người, đúng số văn bản đổi thật, người mất nhận câu "rút", Leader bấm mọi lượt không có tin |
 | Thành viên | Leader thêm rồi gỡ Data: người đó nhận "Bạn được thêm vào dự án nhập liệu" / "Bạn đã được gỡ khỏi dự án" |
 | Hạn dự án | Tắt mail: 3 mốc (còn 3 ngày, vừa hết hạn, nghiệm thu quá hạn) Leader + mọi Admin nhận đúng câu, Data không; ngoài mốc không phát; chạy lại cùng ngày không thêm tin |
-| Import Google qua job | Bắt đầu: Data / QA câu nghiệp vụ, Admin "Import đang chạy", Leader chạy không nhận; xong: Leader + Data / QA, Admin không; lỗi: Leader + Admin kèm lý do, Data / QA "Dự án đã mở lại nhập liệu", chỉ dòng Admin có `BackgroundTaskId` |
+| Import Google qua job (luật trước Task 106) | Bắt đầu: Data / QA câu nghiệp vụ, Admin "Import đang chạy", Leader chạy không nhận; xong: Leader + Data / QA, Admin không; lỗi: Leader + Admin kèm lý do, Data / QA "Dự án đã mở lại nhập liệu", chỉ dòng Admin có `BackgroundTaskId` |
+
+Task 106 ngày 2026-12-04 (LocalDB riêng, import Excel thật lên MinIO thật, Leader A chạy, cặp có Leader B / Data / QA, Admin thường + SuperAdmin; dữ liệu và file đã dọn) — **8/8 đạt**, cùng 6 unit test `NotificationRecipientTests`:
+
+| Ca | Kết quả |
+|---|---|
+| K5 bắt đầu | Leader A không nhận; Leader B, Data, QA "Dự án đang cập nhật dữ liệu"; hai Admin "Import đang chạy" |
+| K3 xong | Leader A + hai Admin "Import xong"; Leader B, Data, QA "Đã cập nhật xong dữ liệu"; `BackgroundTaskId` chỉ dòng Admin |
+| K4 lỗi (file thiếu cột Pdf) | Leader A + hai Admin "Import không thành công" kèm lý do; Leader B, Data, QA "Dự án đã mở lại nhập liệu", không lý do |
+| K6 Admin thường chạy | Người chạy không nhận tin bắt đầu, nhận "Import xong"; Leader A, B nhận câu nghiệp vụ |
+| K7 xuất Excel xong | Chỉ Leader A (người tạo) "Xuất dữ liệu xong", Admin không nhận như cũ; ca xuất lỗi chỉ kiểm bằng unit test |
 
 ## Kiểm thử trên máy dev
 
