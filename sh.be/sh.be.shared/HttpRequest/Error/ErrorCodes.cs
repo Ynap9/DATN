@@ -151,6 +151,7 @@ namespace sh.be.shared.HttpRequest.Error
         public const int DigitalSignatureErrorProjectHasOpenBatch = 650;
         public const int DigitalSignatureErrorOwnerNotConfirmed = 651;
         public const int DigitalSignatureErrorTemplateNotConfigured = 652;
+        public const int DigitalSignatureErrorCertificateKeyTooShort = 653;
 
         public const int PackagingErrorPackageTypeInvalid = 701;
         public const int PackagingErrorMetadataTypeInvalid = 702;

@@ -69,7 +69,7 @@ Nghị định này không định nghĩa "dấu thời gian" và "đường d�
 
 Lưu ý: 2.1.2 đòi dữ liệu thu hồi cho **cả chứng thư gốc**. Hệ thống nhúng chứng thư gốc, nhưng chưa thấy nguồn công bố trạng thái thu hồi của chính Root;
 CRL do Root phát (liệt kê CA bị thu hồi) được nhúng khi tải được ([../architecture/09-chu-ky-so.md](../architecture/09-chu-ky-so.md)). Chương báo cáo phải nêu như giới hạn.
-Lưu ý: Bảng 5 đòi RSA ≥ 3072 nhưng `CertificateValidatorExternal` và bộ kiểm **chỉ cảnh báo** khi khoá ngắn hơn (`RevocationConst.MIN_RSA_KEY_BITS`), không chặn ký.
+Lưu ý: Bảng 5 đòi RSA ≥ 3072: `CertificateValidatorExternal.CheckForSigningAsync` chặn ký khoá ngắn hơn (`653`, `RevocationConst.MIN_RSA_KEY_BITS`); bộ kiểm file đã ký chỉ cảnh báo, không đổi kết luận.
 
 ## Luật Lưu trữ 33/2024/QH15, Điều 36
 

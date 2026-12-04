@@ -117,10 +117,10 @@ namespace sh.be.infrastructure.external.DigitalSignature.Implements
                 _logger.LogWarning(string.Format(RevocationConst.POLICY_WARNING, certificate.Subject, string.Join(", ", policies)));
             }
 
-            var keyBits = certificate.GetRSAPublicKey()?.KeySize;
-            if (keyBits < RevocationConst.MIN_RSA_KEY_BITS)
+            // QCVN 16:2025 bảng 5: chỉ chặn lúc ký; file đã ký bằng khoá ngắn hơn vẫn kiểm được và chỉ bị cảnh báo
+            if (certificate.GetRSAPublicKey()?.KeySize < RevocationConst.MIN_RSA_KEY_BITS)
             {
-                _logger.LogWarning(string.Format(RevocationConst.WEAK_KEY_WARNING, certificate.Subject, keyBits, RevocationConst.MIN_RSA_KEY_BITS));
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorCertificateKeyTooShort);
             }
 
             var chain = (FindChain(certificate, verificationTimeUtc) ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorUntrustedCertificate))
