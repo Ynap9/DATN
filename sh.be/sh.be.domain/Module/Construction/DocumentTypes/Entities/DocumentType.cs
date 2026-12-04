@@ -1,5 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.Db;
+using sh.be.shared.HttpRequest.Error;
+using sh.be.shared.HttpRequest.Exception;
 using sh.be.shared.Interfaces;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -29,6 +32,7 @@ namespace sh.be.domain.Module.Construction.DocumentTypes.Entities
 
         public static DocumentType Create(string name, string? createdBy, DateTime? createdDate, int defaultView = 1)
         {
+            EnsureValidName(name);
             return new DocumentType
             {
                 Name = name,
@@ -40,6 +44,7 @@ namespace sh.be.domain.Module.Construction.DocumentTypes.Entities
 
         public void Update(string name, int defaultView, string? modifiedBy, DateTime modifiedDate)
         {
+            EnsureValidName(name);
             Name = name;
             DefaultView = defaultView;
             ModifiedBy = modifiedBy;
@@ -51,6 +56,15 @@ namespace sh.be.domain.Module.Construction.DocumentTypes.Entities
             Deleted = true;
             DeletedDate = deletedDate;
             DeletedBy = deletedBy;
+        }
+
+        // Tên chỉ có khoảng trắng coi như rỗng; tên hợp lệ giữ nguyên, không cắt khoảng trắng
+        private static void EnsureValidName(string name)
+        {
+            if (String.IsNullOrWhiteSpace(name))
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, DocumentTypeConst.NAME_REQUIRED_MESSAGE);
+            }
         }
     }
 }
