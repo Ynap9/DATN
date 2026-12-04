@@ -11,9 +11,16 @@ namespace sh.be.infrastructure.data.Persistence.Seeder
     public static class SeedSigningTemplate
     {
         private const string CreatedBy = "system";
+        private const double RatioTolerance = 0.0001;
 
         // Luôn có sẵn một mẫu TT05 kèm khối chữ ký ở góc trên bên phải trang đầu, dùng ký được ngay
         public static async Task SeedAsync(ShDbContext dbContext)
+        {
+            await CreateDefaultAsync(dbContext);
+            await SyncArchivePositionsAsync(dbContext);
+        }
+
+        private static async Task CreateDefaultAsync(ShDbContext dbContext)
         {
             if (await dbContext.Templates.AnyAsync(t => !t.Deleted && t.Name == TemplateConst.DEFAULT_ARCHIVE_NAME))
             {
@@ -42,6 +49,32 @@ namespace sh.be.infrastructure.data.Persistence.Seeder
             await dbContext.SaveChangesAsync();
 
             await transaction.CommitAsync();
+        }
+
+        // Khối chữ ký của mẫu TT05 do hệ thống quy định, người dùng không kéo được: mẫu đã lưu lệch vị trí chuẩn thì đặt lại
+        private static async Task SyncArchivePositionsAsync(ShDbContext dbContext)
+        {
+            var outdated = await (from position in dbContext.TemplatePositions
+                                  join template in dbContext.Templates on position.TemplateId equals template.Id
+                                  where !template.Deleted && !position.Deleted
+                                      && template.Kind == TemplateConst.KIND_ARCHIVE
+                                      && position.Kind == TemplatePositionConst.DIGITAL_SIGNATURE
+                                      && (Math.Abs(position.XRatio - TemplateConst.ARCHIVE_SIGNATURE_X_RATIO) > RatioTolerance
+                                          || Math.Abs(position.YRatio - TemplateConst.ARCHIVE_SIGNATURE_Y_RATIO) > RatioTolerance)
+                                  select new { Position = position, Template = template })
+                .ToListAsync();
+            if (outdated.Count == 0)
+            {
+                return;
+            }
+
+            var createdDate = DateTimeUtils.GetVietnamTime();
+            foreach (var item in outdated)
+            {
+                dbContext.TemplatePositions.Remove(item.Position);
+                dbContext.TemplatePositions.Add(item.Template.CreateArchiveSignaturePosition(CreatedBy, createdDate));
+            }
+            await dbContext.SaveChangesAsync();
         }
     }
 }
