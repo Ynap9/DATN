@@ -18,7 +18,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             _appearanceBuilder = appearanceBuilder;
         }
 
-        public PdfPrepared Prepare(byte[] pdf, PdfSigningContextDto context, DateTime signedAt)
+        public PdfPrepared Prepare(byte[] pdf, PdfSigningContextDto context, DateTime signedAt, DssEvidenceDto? evidence = null)
         {
             var revision = PdfRevisionReader.Load(pdf);
             var catalog = PdfRevisionReader.GetObjectBody(revision, revision.RootObjectNumber)
@@ -55,7 +55,14 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             stamps.ForEach(stamp => stamp.Number = next++);
 
             var rewritten = new Dictionary<int, string>();
-            var objects = new List<PdfIndirectObject> { new() { Number = revision.RootObjectNumber, DictText = BuildCatalog(revision, catalog, fieldNumber, rewritten) } };
+            var signedCatalog = BuildCatalog(revision, catalog, fieldNumber, rewritten);
+            var dssObjects = new List<PdfIndirectObject>();
+            if (evidence != null)
+            {
+                // Dữ liệu kiểm tra dài hạn nằm ngay trong phần được ký: nối thêm sau chữ ký thì trình xem như Edge coi là file bị sửa
+                signedCatalog = AddDss(revision, signedCatalog, evidence, dssObjects, rewritten, ref next);
+            }
+            var objects = new List<PdfIndirectObject> { new() { Number = revision.RootObjectNumber, DictText = signedCatalog } };
             foreach (var group in plan.Annotations.GroupBy(a => a.PageObjectNumber))
             {
                 var page = PdfRevisionReader.GetObjectBody(revision, group.Key)
@@ -70,6 +77,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             objects.AddRange(BuildSignatureField(widgets, fieldNumber, valueNumber));
             objects.AddRange(stamps.Select(stamp => new PdfIndirectObject { Number = stamp.Number, DictText = PdfObjectWriter.Write(BuildAnnotation(stamp, "Stamp")) }));
             objects.AddRange(plan.AppearanceObjects);
+            objects.AddRange(dssObjects);
             objects.Add(new PdfIndirectObject { Number = valueNumber, DictText = BuildSignatureValue(context, signedAt) });
 
             return WriteRevision(pdf, revision, objects, next);
@@ -216,7 +224,7 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             return "/ByteRange [" + string.Join(" ", Enumerable.Repeat(new string(' ', PdfSigningConst.BYTE_RANGE_FIELD_WIDTH), 4)) + "]";
         }
 
-        // Nối bản /DSS (chứng thư, OCSP, CRL, không /VRI) sau chữ ký; /DSS đã có thì gộp thêm vào các mảng cũ
+        // Nối bản /DSS sau chữ ký, dùng khi dữ liệu ghi trước lúc ký không đủ để đạt B-LT
         public byte[] AppendDss(byte[] pdf, DssEvidenceDto evidence)
         {
             var revision = PdfRevisionReader.Load(pdf);
@@ -224,13 +232,29 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
                 ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorPdfUnsupported);
             var next = revision.Size;
             var objects = new List<PdfIndirectObject>();
+            var rewritten = new Dictionary<int, string>();
+            var updatedCatalog = AddDss(revision, catalog, evidence, objects, rewritten, ref next);
+            if (updatedCatalog != catalog)
+            {
+                objects.Add(new PdfIndirectObject { Number = revision.RootObjectNumber, DictText = updatedCatalog });
+            }
+            objects.AddRange(rewritten.Select(item => new PdfIndirectObject { Number = item.Key, DictText = item.Value }));
+
+            return AppendRevision(pdf, revision, objects, next);
+        }
+
+        // Dựng /DSS (chứng thư, OCSP, CRL, không /VRI); /DSS đã có thì gộp thêm vào các mảng cũ. Trả catalog trỏ tới /DSS
+        private static string AddDss(PdfRevision revision, string catalog, DssEvidenceDto evidence, List<PdfIndirectObject> objects,
+            Dictionary<int, string> rewritten, ref int next)
+        {
+            var number = next;
             List<int> Embed(List<byte[]> items)
             {
                 var numbers = new List<int>();
                 foreach (var item in items)
                 {
-                    objects.Add(new PdfIndirectObject { Number = next, DictText = "<</Length " + item.Length + ">>", StreamData = item });
-                    numbers.Add(next++);
+                    objects.Add(new PdfIndirectObject { Number = number, DictText = "<</Length " + item.Length + ">>", StreamData = item });
+                    numbers.Add(number++);
                 }
                 return numbers;
             }
@@ -240,28 +264,33 @@ namespace sh.be.infrastructure.external.DigitalSignature.Base
             var inlineAt = reference.Success ? -1 : catalog.IndexOf("/DSS", StringComparison.Ordinal);
             var inlineStart = inlineAt < 0 ? -1 : PdfRevisionReader.SkipWhiteSpace(catalog, inlineAt + "/DSS".Length);
             var isInline = inlineStart >= 0 && PdfRevisionReader.IsDictionaryStart(catalog, inlineStart);
-            var dssNumber = reference.Success ? int.Parse(reference.Groups[1].Value) : next++;
+            var dssNumber = reference.Success ? int.Parse(reference.Groups[1].Value, CultureInfo.InvariantCulture) : number++;
             var dss = reference.Success ? PdfRevisionReader.GetObjectBody(revision, dssNumber)
                 : isInline ? PdfRevisionReader.ExtractDictionary(catalog, inlineStart) : "<<>>";
+            if (dss == null)
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorPdfUnsupported);
+            }
             foreach (var (key, numbers) in embedded)
             {
-                foreach (var number in numbers)
+                foreach (var item in numbers)
                 {
-                    dss = PdfObjectWriter.AppendToArray(dss ?? String.Empty, key, number)
-                        ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorPdfUnsupported);
+                    dss = AppendToArray(revision, dss, key, item, rewritten);
                 }
             }
+            objects.Add(new PdfIndirectObject { Number = dssNumber, DictText = dss });
+            next = number;
 
-            objects.Add(new PdfIndirectObject { Number = dssNumber, DictText = dss! });
-            if (!reference.Success)
+            if (reference.Success)
             {
-                var updatedCatalog = isInline
-                    ? catalog[..inlineAt] + "/DSS " + dssNumber + " 0 R" + catalog[(inlineStart + PdfRevisionReader.ExtractDictionary(catalog, inlineStart).Length)..]
-                    : catalog[..catalog.LastIndexOf(">>", StringComparison.Ordinal)] + "/DSS " + dssNumber + " 0 R" + catalog[catalog.LastIndexOf(">>", StringComparison.Ordinal)..];
-                objects.Add(new PdfIndirectObject { Number = revision.RootObjectNumber, DictText = updatedCatalog });
+                return catalog;
             }
-
-            return AppendRevision(pdf, revision, objects, next);
+            if (isInline)
+            {
+                return catalog[..inlineAt] + "/DSS " + dssNumber + " 0 R" + catalog[(inlineStart + PdfRevisionReader.ExtractDictionary(catalog, inlineStart).Length)..];
+            }
+            var close = catalog.LastIndexOf(">>", StringComparison.Ordinal);
+            return catalog[..close] + "/DSS " + dssNumber + " 0 R" + catalog[close..];
         }
 
         private static PdfPrepared WriteRevision(byte[] pdf, PdfRevision revision, List<PdfIndirectObject> objects, int xrefNumber)

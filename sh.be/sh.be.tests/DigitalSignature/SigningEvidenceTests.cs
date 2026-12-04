@@ -60,10 +60,27 @@ namespace sh.be.tests.DigitalSignature
             }
         }
 
-        private static SigningEvidenceExternal CreateCollector(TestPki pki, PkiRevocation revocation)
+        // Máy TSA giả trả lại token của file mẫu
+        private sealed class FixedTimestamp(byte[]? token) : ITimestampExternal
+        {
+            public int Requests { get; private set; }
+
+            public Task<byte[]> RequestTokenAsync(byte[] signature, CancellationToken cancellationToken)
+            {
+                Requests++;
+                return token != null ? Task.FromResult(token) : throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorTimestampFailed);
+            }
+
+            public DateTime? ReadTimeUtc(byte[] timestampToken)
+            {
+                return null;
+            }
+        }
+
+        private static SigningEvidenceExternal CreateCollector(TestPki pki, PkiRevocation revocation, ITimestampExternal? timestamp = null)
         {
             var certificateValidator = new CertificateValidatorExternal(Options.Create(pki.Settings), revocation, NullLogger<CertificateValidatorExternal>.Instance);
-            return new SigningEvidenceExternal(certificateValidator, revocation, TimeProvider.System, NullLogger<SigningEvidenceExternal>.Instance);
+            return new SigningEvidenceExternal(certificateValidator, revocation, timestamp ?? new FixedTimestamp(null), TimeProvider.System, NullLogger<SigningEvidenceExternal>.Instance);
         }
 
         private static SignatureValidatorExternal CreateValidator(TestPki pki, PkiRevocation revocation)
@@ -171,6 +188,55 @@ namespace sh.be.tests.DigitalSignature
             Assert.Equal(evidence.Certificates.Count, dss.Certificates.Count);
             Assert.Equal(evidence.Ocsps.Count, dss.Ocsps.Count);
             Assert.Equal(evidence.Crls.Count, dss.Crls.Count);
+        }
+
+        [Fact]
+        public async Task CollectBeforeSigningAsync_ProbesTimestampAuthorityOnceAndReusesFreshOcsp()
+        {
+            using var pki = new TestPki();
+            var revocation = new PkiRevocation(pki);
+            var token = SignedToken(pki, out _);
+            var timestamp = new FixedTimestamp(token);
+            var collector = CreateCollector(pki, revocation, timestamp);
+
+            var evidence = await collector.CollectBeforeSigningAsync(pki.Leaf, CancellationToken.None);
+            await collector.CollectBeforeSigningAsync(pki.Leaf, CancellationToken.None);
+
+            Assert.Equal(1, timestamp.Requests);
+            Assert.Equal(1, revocation.Checks[pki.Leaf.Subject]);
+            Assert.Equal(4, evidence.Certificates.Count);
+            Assert.True(collector.CoversTimestamp(evidence, token));
+        }
+
+        [Fact]
+        public async Task CollectBeforeSigningAsync_KeepsSignerEvidenceWhenTimestampProbeFails()
+        {
+            using var pki = new TestPki();
+            var revocation = new PkiRevocation(pki);
+            var token = SignedToken(pki, out _);
+            var collector = CreateCollector(pki, revocation);
+
+            var evidence = await collector.CollectBeforeSigningAsync(pki.Leaf, CancellationToken.None);
+
+            Assert.Equal(3, evidence.Certificates.Count);
+            Assert.False(collector.CoversTimestamp(evidence, token));
+        }
+
+        [Fact]
+        public async Task Prepare_WritesValidationDataInsideSignedPartSoNothingIsAppendedAfterSignature()
+        {
+            using var pki = new TestPki();
+            var revocation = new PkiRevocation(pki);
+            var evidence = await CreateCollector(pki, revocation, new FixedTimestamp(SignedToken(pki, out _))).CollectBeforeSigningAsync(pki.Leaf, CancellationToken.None);
+
+            var signed = SignedPdfFactory.SignWithTimestamp(pki, TestPdfFactory.CreateWithXrefTable(), evidence: evidence);
+
+            var range = PdfSignatureReader.ReadAll(signed).Single().ByteRange;
+            Assert.Equal(signed.Length, range[2] + range[3]);
+            Assert.Equal(evidence.Ocsps.Count, PdfSignatureReader.ReadDss(signed).Ocsps.Count);
+            var report = (await CreateValidator(pki, revocation).ValidateAsync(signed, false, true, CancellationToken.None)).Single();
+            Assert.Equal(SignatureValidationConst.CONCLUSION_VALID, report.Conclusion);
+            Assert.Equal(SignatureValidationConst.PADES_B_LT, report.PadesLevel);
         }
 
         [Fact]

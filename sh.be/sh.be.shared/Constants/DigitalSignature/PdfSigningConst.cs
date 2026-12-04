@@ -31,6 +31,10 @@ namespace sh.be.shared.Constants.DigitalSignature
 
         public const string APPEARANCE_TIME_FORMAT = "yyyy-MM-ddTHH:mm:ss'+07:00'";
         public const double APPEARANCE_PADDING_RATIO = 0.2;
+        // OCSP lấy trước khi ký chỉ dùng lại trong khoảng này: bộ kiểm đòi thisUpdate không cũ hơn giờ dấu thời gian quá dung sai đồng hồ
+        public const int PRE_SIGNING_EVIDENCE_MAX_AGE_SECONDS = 60;
+        public const int TIMESTAMP_PROBE_BYTES = 32;
+
         public const double REFERENCE_PAGE_WIDTH = 595;
         public const double REFERENCE_PAGE_HEIGHT = 842;
 
