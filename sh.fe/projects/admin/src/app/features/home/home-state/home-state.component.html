@@ -1,5 +1,5 @@
 @if (!canView()) {
-    <div class="home-message">Bạn chưa được cấp quyền xem mục này</div>
+    <div class="home-message">{{ noPermissionText }}</div>
 } @else if (error() && !loading()) {
     <div class="home-message">
         <span>Chưa tải được trang chủ</span>

@@ -202,3 +202,163 @@ export interface IViewCostUser {
     items: IGetListCostUserProject[];
     summary: IViewCostUserTotal;
 }
+
+export interface IGetListDashboardWrongField {
+    documentFieldId: number;
+    name: string;
+    wrongCount: number;
+}
+
+// Một văn bản cụ thể để mở màn Nhập liệu / QA
+export interface IViewDashboardSubmissionRef {
+    projectId: number;
+    documentTypeId: number;
+    submissionId: number;
+}
+
+// Văn bản lưu / chấm gần nhất còn mở được; workedDate là lúc lưu / chấm
+export interface IViewDashboardLatest {
+    submissionId: number;
+    projectId: number;
+    documentTypeId: number;
+    fileName: string;
+    box: string;
+    profileRange: string;
+    workedDate: string | null;
+}
+
+// Số văn bản kèm cặp dự án · loại văn bản có nhiều nhất; count 0 thì cặp null
+export interface IViewDashboardPairCount {
+    count: number;
+    projectId: number | null;
+    documentTypeId: number | null;
+}
+
+export interface IFindLeaderDashboard extends IFindDashboard {
+    projectId?: number;
+}
+
+export interface IGetListDashboardProject {
+    id: number;
+    name: string;
+    isQaEnabled: boolean;
+}
+
+// Tiền thực nhận các dòng mình quản lý; Leader không thấy giá công ty
+export interface IViewDashboardLeaderMoney {
+    actualAmount: number;
+    memberCount: number;
+}
+
+// holdingNotChecked = văn bản đang giữ chưa Đã kiểm
+export interface IGetListDashboardMember {
+    userId: string;
+    userName: string | null;
+    fullName: string | null;
+    checkedCount: number;
+    holdingNotChecked: number;
+}
+
+export interface IViewLeaderDashboardAlerts {
+    poolDocuments: number;
+    unassignedDocuments: number;
+    warningProjects: IViewDashboardWarning;
+    returnedHeld: number;
+}
+
+// projects luôn là mọi dự án trong phạm vi, không phụ thuộc projectId đang lọc
+export interface IViewLeaderDashboard {
+    fromDate: string;
+    toDate: string;
+    projects: IGetListDashboardProject[];
+    documents: IViewDashboardDocuments;
+    progress: IViewDashboardProgress;
+    days: IGetListDashboardDay[];
+    firstPass: IViewDashboardFirstPass;
+    money: IViewDashboardLeaderMoney;
+    members: IGetListDashboardMember[];
+    topWrongFields: IGetListDashboardWrongField[];
+    alerts: IViewLeaderDashboardAlerts;
+}
+
+// Tiền thực nhận của mình; quantity = trường tính tiền (Data) / lượt chấm (QA)
+export interface IViewDashboardStaffMoney {
+    actualAmount: number;
+    quantity: number;
+}
+
+export interface IViewDashboardToCheck {
+    total: number;
+    returned: number;
+}
+
+export interface IGetListDashboardCheckedDay {
+    date: string;
+    checkedCount: number;
+}
+
+// workingDays = số ngày có văn bản được tính lượt kiểm trong kỳ
+export interface IViewDashboardChecked {
+    total: number;
+    deltaPercent: number | null;
+    workingDays: number;
+    days: IGetListDashboardCheckedDay[];
+}
+
+// returnedTwice: văn bản đang giữ đã bị trả 2 lần, first là văn bản để mở
+export interface IViewDataDashboardAlerts {
+    returnedTwice: { count: number; first: IViewDashboardSubmissionRef | null };
+    returned: IViewDashboardPairCount;
+    warningProjects: IViewDashboardWarning;
+}
+
+export interface IViewDataDashboard {
+    fromDate: string;
+    toDate: string;
+    latest: IViewDashboardLatest | null;
+    toCheck: IViewDashboardToCheck;
+    checked: IViewDashboardChecked;
+    money: IViewDashboardStaffMoney;
+    documents: IViewDashboardDocuments;
+    topWrongFields: IGetListDashboardWrongField[];
+    alerts: IViewDataDashboardAlerts;
+}
+
+// rechecked = từng bị Không đạt, đã sửa và chờ chấm lại
+export interface IViewDashboardWaiting {
+    total: number;
+    rechecked: number;
+}
+
+export interface IGetListDashboardReviewDay {
+    date: string;
+    passedCount: number;
+    failedCount: number;
+}
+
+export interface IViewDashboardReviews {
+    total: number;
+    passed: number;
+    failed: number;
+    passRate: number | null;
+    deltaPercent: number | null;
+    days: IGetListDashboardReviewDay[];
+}
+
+// waiting: đợt QA còn mở cũ nhất và cặp chờ chấm nhiều nhất
+export interface IViewQaDashboardAlerts {
+    rechecked: number;
+    waiting: { count: number; oldestBatchDate: string | null; projectId: number | null; documentTypeId: number | null };
+    warningProjects: IViewDashboardWarning;
+}
+
+export interface IViewQaDashboard {
+    fromDate: string;
+    toDate: string;
+    latest: IViewDashboardLatest | null;
+    waiting: IViewDashboardWaiting;
+    reviews: IViewDashboardReviews;
+    money: IViewDashboardStaffMoney;
+    topWrongFields: IGetListDashboardWrongField[];
+    alerts: IViewQaDashboardAlerts;
+}

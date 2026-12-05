@@ -1,5 +1,6 @@
 import { formatDate } from '@angular/common';
-import { IFindDashboard } from '@/models/dashboard.model';
+import { IFindDashboard, IViewDashboardDocuments } from '@/models/dashboard.model';
+import { PROJECT_URL } from '@/shared/constants/project.constants';
 
 export const HOME_RANGE = {
     DAYS_7: '7',
@@ -19,7 +20,7 @@ export const DEFAULT_HOME_RANGE: HomeRange = HOME_RANGE.DAYS_30;
 
 // Định dạng ngày gửi BE; chỉ gồm số nên không phụ thuộc locale
 const DATE_PARAM_FORMAT = 'yyyy-MM-dd';
-const DATE_PARAM_LOCALE = 'en-US';
+export const DATE_PARAM_LOCALE = 'en-US';
 
 // Giá trị ?range= không hợp lệ thì về mặc định
 export function parseHomeRange(value: string | null): HomeRange {
@@ -56,7 +57,8 @@ export interface IHomeAttentionItem {
     title: string;
     severity: HomeSeverity;
     note: string;
-    link: string;
+    // Không có link thì dòng chỉ báo số, không bấm được
+    link?: string | (string | number)[];
 }
 
 // color là tên token --app-*
@@ -91,3 +93,75 @@ export const HOME_FLOW_MODE_OPTIONS: { value: HomeFlowMode; label: string }[] = 
     { value: HOME_FLOW_MODE.CUMULATIVE, label: 'Luỹ kế' },
     { value: HOME_FLOW_MODE.OUTPUT, label: 'Sản lượng' },
 ];
+
+// Đường nhỏ trong thẻ: khung 96 x 30, mỗi điểm gộp 1 / 3 / 7 ngày theo khoảng 7 / 30 / 90 ngày
+const SPARK_WIDTH = 96;
+const SPARK_HEIGHT = 30;
+export const SPARK_GROUP_DAYS: Record<HomeRange, number> = {
+    [HOME_RANGE.DAYS_7]: 1,
+    [HOME_RANGE.DAYS_30]: 3,
+    [HOME_RANGE.DAYS_90]: 7,
+};
+
+// Đường SVG qua các điểm, co theo min / max; dưới 2 điểm thì không vẽ
+export function buildSparkPath(values: number[]): string | null {
+    if (values.length < 2) {
+        return null;
+    }
+    const min = Math.min(...values);
+    const spread = Math.max(...values) - min || 1;
+    return values
+        .map((value, index) => {
+            const x = 2 + ((SPARK_WIDTH - 4) * index) / (values.length - 1);
+            const y = SPARK_HEIGHT - 3 - ((SPARK_HEIGHT - 6) * (value - min)) / spread;
+            return `${index ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+        })
+        .join(' ');
+}
+
+// Thời điểm lưu / chấm gần nhất: trong hôm nay chỉ ghi giờ
+export function formatWorkedTime(value: string | null, now: Date): string {
+    if (!value) {
+        return '';
+    }
+    const date = new Date(value);
+    const isToday = date.toDateString() === now.toDateString();
+    return isToday ? `${formatDate(date, 'HH:mm', DATE_PARAM_LOCALE)} hôm nay` : formatDate(date, 'dd/MM HH:mm', DATE_PARAM_LOCALE);
+}
+
+// Số phiếu / đợt QA hiện ở trang chủ Nhập liệu / QA
+export const HOME_TICKET_LIMIT = 3;
+
+// Một phiếu / đợt QA: done / total vẽ thanh, link mở danh sách văn bản của cặp
+export interface IHomeTicketItem {
+    title: string;
+    done: number;
+    total: number;
+    link: (string | number)[];
+}
+
+export const HOME_NO_PERMISSION_TEXT = 'Bạn chưa được cấp quyền xem mục này';
+
+// Không còn tên lẫn tên đăng nhập = tài khoản đã bị xoá khỏi hệ thống (xoá mềm vẫn giữ tên)
+export const DELETED_USER_LABEL = 'Tài khoản đã xoá';
+
+// Vòng trạng thái văn bản: 4 nhóm cố định, thêm "Đã kiểm (không QA)" khi có
+export function buildStatusParts(documents: IViewDashboardDocuments): IHomeDonutPart[] {
+    return [
+        { label: 'QA đạt', value: documents.qaPassed, color: '--app-accent' },
+        { label: 'Chờ QA', value: documents.waitingQa, color: '--app-amber' },
+        { label: 'Chưa kiểm', value: documents.notChecked, color: '--app-line-strong' },
+        { label: 'Bị trả', value: documents.returned, color: '--app-red' },
+        ...(documents.checkedNoQa > 0 ? [{ label: 'Đã kiểm (không QA)', value: documents.checkedNoQa, color: '--app-blue' }] : []),
+    ];
+}
+
+// Danh sách văn bản của một cặp dự án · loại văn bản
+export function pairListLink(projectId: number, documentTypeId: number): (string | number)[] {
+    return [PROJECT_URL, projectId, 'metadata', documentTypeId];
+}
+
+// Màn Nhập liệu (screen 'check') hoặc màn QA ('qa') của một văn bản
+export function submissionLink(ref: { projectId: number; documentTypeId: number; submissionId: number }, screen: 'check' | 'qa'): (string | number)[] {
+    return [...pairListLink(ref.projectId, ref.documentTypeId), screen, ref.submissionId];
+}

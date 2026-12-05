@@ -62,6 +62,6 @@ Link "Chưa đặt giá" sang Thành viên dự án đúng cặp (`?projectId=&d
 người xem là Leader của đúng cặp (dự án đang chọn, `row.documentTypeId`) tra trong `pairs` đã tải. Không xét theo chế độ `leader`: khi "Tất cả"
 có thể lẫn dòng của cặp mình chỉ là Data / QA, dòng đó không link vì màn Thành viên không nhận cặp ấy. Nhân viên: nhãn chỉ là chữ.
 
-Màn Chi phí ([22](22-man-chi-phi.md)) mở màn này bằng `?projectId=` từ dialog chi tiết dự án.
+Màn Chi phí ([23](23-man-chi-phi.md)) mở màn này bằng `?projectId=` từ dialog chi tiết dự án.
 
 > **Tiếp:** [15-man-bao-cao-tien-do.md](15-man-bao-cao-tien-do.md) — màn Báo cáo tiến độ: lọc, các khối, khối Năng suất (Task 71).

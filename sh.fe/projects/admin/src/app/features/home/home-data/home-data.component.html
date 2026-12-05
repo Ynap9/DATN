@@ -1,0 +1,78 @@
+<app-home-header [range]="range()" (rangeChange)="changeRange($event)" (refresh)="load()" />
+<app-home-state [canView]="canView" [loading]="loading" [error]="error" [hasData]="!!dashboard()" (retry)="load()">
+    @if (dashboard(); as data) {
+        @if (data.latest; as latest) {
+            <app-home-latest
+                label="Văn bản lưu gần nhất"
+                [time]="latestTime()"
+                [fileName]="latest.fileName"
+                [box]="latest.box"
+                [profileRange]="latest.profileRange"
+                buttonLabel="Tiếp tục"
+                [link]="submissionLink(latest, 'check')"
+            />
+        }
+
+        <div class="role-stats">
+            <app-home-stat-card label="Còn phải kiểm" icon="pi pi-inbox" [value]="formatNumber(data.toCheck.total)" unit="văn bản">
+                Gồm <b>{{ formatNumber(data.toCheck.returned) }}</b> văn bản QA trả lại
+            </app-home-stat-card>
+            <app-home-stat-card
+                label="Đã kiểm trong kỳ"
+                icon="pi pi-check-circle"
+                [value]="formatNumber(data.checked.total)"
+                unit="văn bản"
+                [delta]="data.checked.deltaPercent"
+                deltaUnit="percent"
+            >
+                @if (checkedSparkPath(); as path) {
+                    <svg statVisual class="role-spark" width="96" height="30" aria-hidden="true"><path [attr.d]="path" /></svg>
+                }
+                @if (data.checked.workingDays > 0) {
+                    Trung bình <b>{{ formatDecimal(data.checked.total / data.checked.workingDays) }}</b> văn bản mỗi ngày làm
+                }
+            </app-home-stat-card>
+            @if (canViewWage) {
+                <app-home-stat-card label="Tiền công" icon="pi pi-wallet" [value]="formatMillions(data.money.actualAmount, 2)" unit="triệu">
+                    <b>{{ formatNumber(data.money.quantity) }}</b> trường tính tiền đã kiểm
+                </app-home-stat-card>
+            } @else {
+                <app-home-stat-card label="Tiền công" icon="pi pi-wallet" value="—">{{ noPermissionText }}</app-home-stat-card>
+            }
+        </div>
+
+        <div class="role-row role-row--wide">
+            <section class="role-card">
+                <div class="role-card-head">
+                    <h3>Sản lượng</h3>
+                    <div class="role-legend">
+                        <span><i></i>Đã kiểm</span>
+                    </div>
+                </div>
+                <app-home-daily-chart
+                    ariaLabel="Biểu đồ số văn bản đã kiểm theo ngày"
+                    [dates]="dates()"
+                    [series]="outputSeries()"
+                    [groupWeekly]="isWeekly()"
+                />
+            </section>
+            <section class="role-card">
+                <h3>Văn bản đang giữ</h3>
+                <app-home-donut [parts]="statusParts()" [centerValue]="formatNumber(data.documents.total)" centerLabel="văn bản" />
+            </section>
+        </div>
+
+        <div class="role-row role-row--three">
+            <app-home-tickets title="Phiếu" [items]="ticketItems()" emptyText="Chưa có phiếu đang làm" />
+            <section class="role-card">
+                <h3>Trường hay bị trả</h3>
+                @if (canViewQaStats) {
+                    <app-home-bar-list [items]="wrongFields()" color="--app-red" emptyText="Chưa có trường nào bị trả trong kỳ" />
+                } @else {
+                    <p class="role-denied">{{ noPermissionText }}</p>
+                }
+            </section>
+            <app-home-attention [items]="attentionItems()" />
+        </div>
+    }
+</app-home-state>

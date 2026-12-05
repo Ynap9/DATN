@@ -1,6 +1,6 @@
 # Màn Chi phí (Operation)
 
-> **Phần 22/22** · trước: [21-man-trang-chu.md](21-man-trang-chu.md) · mục lục: [README.md](README.md)
+> **Phần 23/23** · trước: [22-man-trang-chu-vai.md](22-man-trang-chu-vai.md) · mục lục: [README.md](README.md)
 
 Chỉ đọc, chỉ Admin / SuperAdmin: chi phí tiền công theo dự án và theo người. Luật tính tiền, ai bị tính, dự án Hết hạn ở
 [BE 41](../../be/nghiep-vu/41-chi-phi.md); FE **không tự tính tiền**, chỉ hiện số BE trả và định dạng.

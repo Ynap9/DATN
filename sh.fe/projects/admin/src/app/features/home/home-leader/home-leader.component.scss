@@ -1,0 +1,62 @@
+@use '../home-role';
+
+.leader-project {
+    width: 240px;
+}
+
+// Hiện 5 người, nhiều hơn thì cuộn trong khối
+.leader-members {
+    max-height: 200px;
+    padding: 4px 18px 12px;
+    overflow-y: auto;
+}
+
+.leader-member {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) 68px;
+    align-items: center;
+    gap: 10px;
+    height: 38px;
+    font-size: 12.8px;
+
+    span {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        color: var(--app-ink);
+    }
+
+    b {
+        font-weight: 600;
+        text-align: right;
+        color: var(--app-ink);
+    }
+}
+
+.leader-member-track {
+    display: flex;
+    gap: 2px;
+    height: 10px;
+    overflow: hidden;
+    border-radius: 5px;
+    background: var(--app-bg);
+
+    i {
+        display: block;
+        height: 100%;
+    }
+
+    .is-checked {
+        background: var(--app-accent);
+    }
+
+    .is-holding {
+        background: var(--app-line-strong);
+    }
+}
+
+@media (max-width: 768px) {
+    .leader-project {
+        width: 100%;
+    }
+}

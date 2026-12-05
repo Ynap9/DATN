@@ -10,6 +10,8 @@ import { IHomeBarItem } from '../home.constants';
 export class HomeBarListComponent {
     items = input.required<IHomeBarItem[]>();
     emptyText = input.required<string>();
+    // Tên token --app-* của thanh
+    color = input('--app-accent');
 
     readonly formatNumber = formatNumber;
 
