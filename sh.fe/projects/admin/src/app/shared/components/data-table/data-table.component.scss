@@ -48,6 +48,16 @@
         border-bottom: 0;
     }
 
+    .p-datatable .p-datatable-tfoot > tr.data-table-total-row > td {
+        padding: 12px 16px;
+        border-top: 1px solid var(--app-line-strong);
+        background: var(--app-bg);
+        font-size: 14px;
+        font-weight: 700;
+        white-space: nowrap;
+        color: var(--app-ink);
+    }
+
     .p-paginator {
         padding: 0;
         background: transparent;

@@ -1,0 +1,25 @@
+<div class="flex flex-col gap-4">
+    <p class="m-0 text-[13px] text-[var(--app-muted)]">
+        @if (user) {
+            Thực nhận <b class="text-[var(--app-ink)]">{{ formatCostMoney(user.summary.actualAmount) }}</b> · Giá công ty
+            <b class="text-[var(--app-ink)]">{{ formatCostMoney(user.summary.companyAmount) }}</b>
+        } @else if (loading) {
+            <p-skeleton width="320px" height="16px" />
+        }
+    </p>
+
+    <app-data-table
+        tableKey="operation-cost-user"
+        [columns]="columns"
+        [data]="user?.items ?? []"
+        [loading]="loading"
+        [paginator]="false"
+        [footerCells]="footerCells"
+    >
+        <span tableEmpty>Người này chưa có khối lượng ở vai này</span>
+    </app-data-table>
+
+    <div class="flex justify-end border-t border-[var(--app-line)] pt-4">
+        <p-button label="Đóng" (onClick)="close()" />
+    </div>
+</div>

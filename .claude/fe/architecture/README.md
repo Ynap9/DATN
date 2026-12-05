@@ -1,7 +1,7 @@
 # Kiến trúc Frontend sh.fe
 
 > Angular 21 standalone, zone.js, PrimeNG 21 (theme Aura), Tailwind 4. Phân tầng gọn theo tinh thần clean,
-> chia tính năng theo module BE. Đối chiếu code 2026-12-05.
+> chia tính năng theo module BE. Đối chiếu code 2026-12-06.
 
 Các màn đã có (theo `features/<module>/<module>.routes.ts`), cùng layout (gốc Sakai), đăng nhập gọi API, guard / interceptor, UI kit `@sh/ui` (Prompt OCR là tab của màn Metadata):
 
@@ -11,7 +11,7 @@ Các màn đã có (theo `features/<module>/<module>.routes.ts`), cùng layout (
 | `home` | Trang chủ Admin (`/admin`) |
 | `core` | Thông báo, Nhật ký, Tiến độ xử lý (tác vụ nền) |
 | `construction` | Dự án, Báo cáo tiến độ (`project/:id`), Danh sách văn bản, Nhập liệu, QA, Metadata, Nhập / Xuất dữ liệu, Cấu hình, Hạn dự án |
-| `operation` | Chia phiếu, Thành viên dự án, Nhóm nhân viên, Tiền công |
+| `operation` | Chia phiếu, Thành viên dự án, Nhóm nhân viên, Tiền công, Chi phí |
 | `digital-signature` | Lô ký, Lịch sử lô ký, Kiểm tra chữ ký, Mẫu chữ ký |
 | `packaging` | Cấu hình đóng gói, Kiểm tra & đóng gói |
 | `ai` | Nhà cung cấp AI (danh sách, chi tiết có tab Model và Header thêm) |
@@ -91,6 +91,7 @@ URL FE `/admin/<module>/...` trùng tên module BE `api/v1/<module>/...` để t
 | [20-man-ai-nha-cung-cap.md](20-man-ai-nha-cung-cap.md) | Màn Nhà cung cấp AI: danh sách, chi tiết, dialog API key, tab Model + form model, quyền theo nút, bẫy mẫu request JSON |
 | [21-man-trang-chu.md](21-man-trang-chu.md) | Trang chủ Admin: `?range=` 7 / 30 / 90, các khối dùng chung `features/home`, 4 thẻ, biểu đồ luỹ kế / sản lượng, trạng thái, năng suất, Cần chú ý |
 | [22-man-trang-chu-vai.md](22-man-trang-chu-vai.md) | Trang chủ Leader / Nhập liệu / QA: chọn trang theo vai, quyền từng khối, dropdown dự án và ẩn phần QA, dải văn bản gần nhất, phiếu / đợt QA |
+| [23-man-chi-phi.md](23-man-chi-phi.md) | Màn Chi phí (Admin): dải 4 số, hai tab theo dự án / theo người, dòng tổng `footerCells`, dialog chi tiết, mở Tiền công theo `?projectId=` |
 
 ## Nguyên tắc không đổi
 
