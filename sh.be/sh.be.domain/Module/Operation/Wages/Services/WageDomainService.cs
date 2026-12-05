@@ -29,6 +29,14 @@ namespace sh.be.domain.Module.Operation.Wages.Services
             return quantity * (price ?? 0m);
         }
 
+        // Khối lượng Data = ô có dữ liệu của trường tính tiền, QA = lượt chấm (dự án không QA thì QA không có khối lượng); thành tiền = khối lượng × đơn giá
+        public static WageLine CalculateLine(string role, bool isQaEnabled, int fieldCount, int reviewCount, decimal? actualPrice, decimal? companyPrice,
+            bool canViewCompanyPrice)
+        {
+            var quantity = role == RoleConstants.ROLE_DATA ? fieldCount : isQaEnabled ? reviewCount : 0;
+            return new WageLine(quantity, CalculateAmount(quantity, actualPrice), canViewCompanyPrice ? CalculateAmount(quantity, companyPrice) : null);
+        }
+
         public static void EnsureCanExport(bool isAdmin)
         {
             if (!isAdmin)
@@ -39,4 +47,6 @@ namespace sh.be.domain.Module.Operation.Wages.Services
     }
 
     public record WageMember(int DocumentTypeId, string UserId, string Role, string? ManagedByUserId, bool IsActive, bool IsRemoved);
+
+    public record WageLine(int Quantity, decimal ActualAmount, decimal? CompanyAmount);
 }

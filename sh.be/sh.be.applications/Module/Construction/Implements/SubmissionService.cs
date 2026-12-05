@@ -538,7 +538,8 @@ namespace sh.be.applications.Module.Construction.Implements
             await _submissionDomainService.EnsureReadableDocumentTypeAsync(dto.ProjectId, dto.DocumentTypeId);
             var currentUserId = getCurrentUserId();
             var restrictedUserId = await _submissionAssignmentService.ResolveRestrictedUserIdAsync(dto.ProjectId, dto.DocumentTypeId, currentUserId);
-            return await _submissionQuery.FindLatestWorking(dto.ProjectId, dto.DocumentTypeId, type, currentUserId, restrictedUserId);
+            return await _submissionQuery.FindLatestWorking([new SubmissionPairDto { ProjectId = dto.ProjectId, DocumentTypeId = dto.DocumentTypeId }],
+                type, currentUserId, restrictedUserId);
         }
 
         // Kiểm tra hồ sơ: lưu dữ liệu sửa + log (kèm cũ → mới từng ô) + audit, chuyển văn bản vừa kiểm cho QA phụ trách; dự án không QA thì tự vào nghiệm thu
@@ -806,7 +807,8 @@ namespace sh.be.applications.Module.Construction.Implements
             var (fromDate, toDate) = NormalizeQaStatsDateRange(dto.FromDate, dto.ToDate);
             await _submissionDomainService.EnsureReadableDocumentTypeAsync(dto.ProjectId, dto.DocumentTypeId);
             var restrictedUserId = await _submissionAssignmentService.ResolveRestrictedUserIdAsync(dto.ProjectId, dto.DocumentTypeId, getCurrentUserId());
-            return await _submissionQuery.FindProgressDailyStats(dto.ProjectId, dto.DocumentTypeId, fromDate, toDate, restrictedUserId);
+            return await _submissionQuery.FindProgressDailyStats([new SubmissionPairDto { ProjectId = dto.ProjectId, DocumentTypeId = dto.DocumentTypeId }],
+                fromDate, toDate, restrictedUserId);
         }
 
         // Năng suất theo người (Data + QA) trong khoảng ngày, không phụ thuộc QA; Data / QA chỉ thấy dòng của mình
@@ -1651,17 +1653,7 @@ namespace sh.be.applications.Module.Construction.Implements
 
         private (DateTime FromDate, DateTime ToDate) NormalizeQaStatsDateRange(DateTime? fromDate, DateTime? toDate)
         {
-            var normalizedToDate = (toDate ?? GetVietnamTime()).Date;
-            var normalizedFromDate = (fromDate ?? normalizedToDate.AddDays(-(SubmissionConst.QA_STATS_DEFAULT_DAYS - 1))).Date;
-            if (normalizedFromDate > normalizedToDate)
-            {
-                throw new UserFriendlyException(ErrorCodes.BadRequest, "Từ ngày không được sau đến ngày");
-            }
-            if ((normalizedToDate - normalizedFromDate).Days + 1 > SubmissionConst.QA_STATS_MAX_DAYS)
-            {
-                throw new UserFriendlyException(ErrorCodes.BadRequest, $"Khoảng thời gian tối đa {SubmissionConst.QA_STATS_MAX_DAYS} ngày");
-            }
-            return (normalizedFromDate, normalizedToDate);
+            return SubmissionDomainService.NormalizeStatsDateRange(fromDate, toDate, GetVietnamTime());
         }
 
         // Đủ điều kiện thì tự vào nghiệm thu + audit tự động trong transaction của Check / ReviewQa / Delete; trả true để người gọi báo sau Commit

@@ -3,6 +3,8 @@ namespace sh.be.applications.Module.Construction.Dtos.Submission
     public class ViewLatestWorkingSubmissionDto
     {
         public int SubmissionId { get; set; }
+        public int ProjectId { get; set; }
+        public int DocumentTypeId { get; set; }
         public string Name { get; set; } = String.Empty;
         public string FileName { get; set; } = String.Empty;
         public string ProfileRange { get; set; } = String.Empty;

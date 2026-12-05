@@ -20,6 +20,8 @@ namespace sh.be.shared.Constants.Construction
         public const string QA_STATS_ORDER_ACCURACY = "accuracy";
         public const string UNKNOWN_ENTRY_USER_NAME = "Không xác định";
         public const string DELETED_FIELD_NAME_SUFFIX = " (đã xoá)";
+        public const string FIELD_NAME_WITH_DOCUMENT_TYPE_FORMAT = "{0} ({1})";
+        public const string PAIR_KEY_SEPARATOR = ":";
         public const int TIMELINE_MAX_EVENTS = 500;
         public const string TIMELINE_EVENT_CHECK = "CHECK";
         public const string TIMELINE_EVENT_QA = "QA";

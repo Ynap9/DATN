@@ -43,4 +43,4 @@
 - Lưu ý: Thư mục đóng gói tự sinh phải đặt mã lưu trữ tài liệu (`docCode`) = mã hồ sơ + "." + 7 chữ số; để bằng tên file thì mọi tài liệu lỗi
   ([32](32-dong-goi-phien-kiem.md)). Mã tài liệu `docId` vẫn là tên file để ghép file với dòng.
 
-> **Tiếp:** [README.md](README.md) — mục lục nghiệp vụ.
+> **Tiếp:** [39-trang-chu-theo-vai.md](39-trang-chu-theo-vai.md) — trang chủ theo vai trò (Task 85).

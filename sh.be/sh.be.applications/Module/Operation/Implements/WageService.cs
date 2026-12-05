@@ -133,12 +133,13 @@ namespace sh.be.applications.Module.Operation.Implements
                 var quantity = member.Role == RoleConstants.ROLE_QA && !project.IsQaEnabled
                     ? new WageQuantityDto()
                     : quantities.GetValueOrDefault((member.DocumentTypeId, member.UserId)) ?? new WageQuantityDto();
-                var quantityValue = member.Role == RoleConstants.ROLE_DATA ? quantity.FieldCount : quantity.ReviewCount;
-                if (member.IsRemoved && quantityValue == 0)
+                var canViewCompanyPrice = WageDomainService.CanViewCompanyPrice(scopeMember, currentUserId, isAdmin, leadingDocumentTypeIds);
+                var line = WageDomainService.CalculateLine(member.Role, project.IsQaEnabled, quantity.FieldCount, quantity.ReviewCount, member.ActualPrice,
+                    member.CompanyPrice, canViewCompanyPrice);
+                if (member.IsRemoved && line.Quantity == 0)
                 {
                     continue;
                 }
-                var canViewCompanyPrice = WageDomainService.CanViewCompanyPrice(scopeMember, currentUserId, isAdmin, leadingDocumentTypeIds);
                 rows.Add(new GetListWageDto
                 {
                     MemberId = member.MemberId,
@@ -150,7 +151,7 @@ namespace sh.be.applications.Module.Operation.Implements
                     Role = member.Role,
                     IsActive = member.IsActive,
                     IsRemoved = member.IsRemoved,
-                    Quantity = quantityValue,
+                    Quantity = line.Quantity,
                     DocumentCount = quantity.DocumentCount,
                     ReviewCount = quantity.ReviewCount,
                     ReviewDocumentCount = quantity.ReviewDocumentCount,
@@ -159,8 +160,8 @@ namespace sh.be.applications.Module.Operation.Implements
                     CompanyPrice = canViewCompanyPrice ? member.CompanyPrice : null,
                     ActualPrice = member.ActualPrice,
                     IsPriceMissing = member.ActualPrice == null,
-                    ActualAmount = WageDomainService.CalculateAmount(quantityValue, member.ActualPrice),
-                    CompanyAmount = canViewCompanyPrice ? WageDomainService.CalculateAmount(quantityValue, member.CompanyPrice) : null,
+                    ActualAmount = line.ActualAmount,
+                    CompanyAmount = line.CompanyAmount,
                 });
             }
 

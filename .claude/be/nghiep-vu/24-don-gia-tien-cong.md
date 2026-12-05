@@ -82,7 +82,7 @@ Phạm vi xét theo từng cặp (dự án, loại văn bản): một người c
   **hiện tại** nên đổi cờ thì khối lượng văn bản đã kiểm đổi theo (sau tối đa 60 giây cache) — cùng luật `filledFieldCount` ở [25](25-xoa-du-an-danh-sach-cap.md).
 - **QA** (theo loại văn bản, người): `reviewCount` = số lượt chấm (bỏ lượt Đạt → Đạt); `reviewDocumentCount` = số văn bản khác nhau đã chấm; `passedCount`, `failedCount`; `quantity` = `reviewCount` (K3).
 - `actualAmount` = `quantity` × `ActualPrice` (null coi là 0); `companyAmount` = `quantity` × `CompanyPrice`, `null` với người không thấy
-  giá công ty.
+  giá công ty. Khối lượng + thành tiền một dòng ở `WageDomainService.CalculateLine`, trang chủ ([39](39-trang-chu-theo-vai.md)) dùng chung.
 - Thành viên chưa làm gì vẫn có dòng với `quantity` 0. Thành viên đã gỡ mà `quantity` 0 thì bỏ.
 - Tổng (`summary`): tổng `quantity` theo vai trò, tổng `actualAmount`, tổng `companyAmount` (`null` nếu người gọi không thấy giá công ty).
   Tổng tính trên **toàn bộ dòng trong phạm vi**, không theo trang.

@@ -3,7 +3,7 @@
 > Chức năng và luật nghiệp vụ của module `Auth` (người dùng, vai trò, quyền), `Core` (nhật ký hệ thống) và
 > `Construction` (loại văn bản, dự án, hồ sơ), `DigitalSignature` (mẫu chữ ký, lô ký), `Packaging` (cấu hình đóng gói TT05), `Operation` (vận hành — nền móng
 > Task 9, nhóm nhân viên Task 10, thành viên dự án Task 11, đơn giá và thống kê tiền công Task 12, chia phiếu Task 13) và `Ai` (cửa gọi AI — nhà cung cấp Task 19, prompt OCR Task 21).
-> Đối chiếu với code `sh.be` ngày 2026-12-04. Kiến trúc và quy ước code nằm ở [../architecture/README.md](../architecture/README.md).
+> Đối chiếu với code `sh.be` ngày 2026-12-05. Kiến trúc và quy ước code nằm ở [../architecture/README.md](../architecture/README.md).
 
 ## Mục lục
 
@@ -48,6 +48,7 @@
 | [36-tac-vu-nen.md](36-tac-vu-nen.md) | Core (Task 90): khung tác vụ nền `core.BackgroundTask` — job chung chọn handler theo `Kind`, chống trùng `requestId` / `ExclusiveKey` (`212`), thử lại lỗi tạm thời 30 giây / 2 phút / 5 phút, tiến độ + SignalR `BackgroundTaskUpdated`, watchdog, dọn 30 ngày, API `core/background-task` (Admin + Leader dự án, `213`), Kind kiểm thử `DEV_DELAY`; Task 92: chốt Thành công cùng transaction của handler (`215`), Kind `SUBMISSION_IMPORT`; Task 93: Kind `SUBMISSION_EXPORT_EXCEL` / `SUBMISSION_EXPORT_SHEET` |
 | [37-thong-bao.md](37-thong-bao.md) | Core (Task 91): thông báo theo vai trò `core.UserNotification` — `NotifyAsync` ghi scope riêng (lỗi chỉ log), câu Leader / Admin khác Data / QA, gom tin 10 phút, báo kết thúc tác vụ nền, tổng hợp QA trả lại 17:30 cho Leader, các điểm nghiệp vụ (QA trả lại, nghiệm thu, hạn, import bắt đầu, phiếu, thành viên), dọn 30 ngày, 5 API "của tôi" (`214`), SignalR `NotificationCreated` / `NotificationRead` |
 | [38-kiem-tron-luong-demo.md](38-kiem-tron-luong-demo.md) | Task 108: kết quả chạy trọn nghiệp vụ 4 vai trò trên DB demo (dự án có / không QA, menu, nghiệm thu, tiền công, xuất, đóng gói) và các ghi nhận |
+| [39-trang-chu-theo-vai.md](39-trang-chu-theo-vai.md) | Vận hành (Task 85): 4 API trang chủ Admin / Leader / Data / QA, key `Function.Operation.Dashboard.View`, 5 nhóm trạng thái văn bản cộng bằng tổng, tiến độ + ETA, kỳ trước, QA đạt lần đầu, trường sai nhiều, tiền theo luật tiền công, cảnh báo |
 
 ## Thuật ngữ
 
