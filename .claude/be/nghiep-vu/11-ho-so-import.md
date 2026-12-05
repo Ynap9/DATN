@@ -141,7 +141,7 @@ Lưu ý: Server import chết đột ngột vẫn coi là sống tới 90 giây 
 
 Đã kiểm 2026-12-02 gọi API thật trên DB dev (ZZTEST92, đã dọn, 32/33 + chạy bù): 3 kiểu Google qua `/job`, `212` (cả route đồng bộ), verify khi đang
 import, `running` + `303`, `PairImportChanged`, chốt Lỗi tay giữa chừng → `215` Rollback, `ACCEPTING` giữa chừng, deadlock thật → thử lại rồi Thành
-công đúng 1 lần, hết lượt → Lỗi, Leader bị gỡ khi chờ thử lại → `337`. **Chưa kiểm** Excel qua khung (MinIO đầy, `209`).
+công đúng 1 lần, hết lượt → Lỗi, Leader bị gỡ khi chờ thử lại → `337`. Excel qua khung: Task 98 (2026-12-04, LocalDB + MinIO thật, wizard thật) 3 kiểu chạy thử = DB, `212`, gỡ Leader → `337`.
 
 ## Xem file — proxy
 

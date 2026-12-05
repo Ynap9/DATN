@@ -38,10 +38,8 @@ Luật:
 - Một lần xoá là một transaction. Trước khi đọc hồ sơ, lệnh khoá dòng `ProjectDocumentType` như import
   ([11-ho-so-import.md](11-ho-so-import.md#ghi-dữ-liệu--một-transaction)), nên xoá và import cùng loại văn bản không chạy song song.
   Task 40: đọc văn bản `WITH (UPDLOCK, ROWLOCK)` (`GetByIdsForUpdateAsync`), nên Check / QA đang ghi dở thì chờ nó commit rồi mới xét
-  `325` / `336` trên trạng thái mới — hết hở xoá nhầm văn bản vừa kiểm. Thứ tự khoá cặp → văn bản; Check / QA cũng theo thứ tự
-  này để không deadlock ([12](12-ho-so-kiem-tra.md)).
-- Xoá mềm hồ sơ (`Deleted`, `DeletedBy`, `DeletedDate`) và toàn bộ `SubmissionData` của chúng. `SubmissionLog` và
-  `SubmissionQaLog` giữ nguyên.
+  `325` / `336` trên trạng thái mới — hết hở xoá nhầm văn bản vừa kiểm. Thứ tự khoá cặp → văn bản; Check / QA cũng theo thứ tự này để không deadlock ([12](12-ho-so-kiem-tra.md)).
+- Xoá mềm hồ sơ (`Deleted`, `DeletedBy`, `DeletedDate`) và toàn bộ `SubmissionData` của chúng. `SubmissionLog` và `SubmissionQaLog` giữ nguyên.
 - Ghi `AuditLog` action `Xóa hồ sơ`, type `Delete`, mô tả `Xóa N hồ sơ của dự án …, loại văn bản Id = …`. Giá trị cũ là danh sách
   `Id, FileName, ProfileRange, Box, StatusCheck, StatusQa` của từng hồ sơ.
 - Cùng transaction, sau khi lưu xoá (Task 32): gỡ người giữ, trừ phiếu nhập liệu, xét `DONE` qua `ReleaseDeletedSubmissionsAsync`
@@ -59,8 +57,7 @@ còn các API theo `{id}` của hồ sơ đã xoá trả `305`.
 ## Xuất Excel
 
 `GET export-excel` nhận bộ lọc chung (`projectId`, `documentTypeId`, `statusCheck`, `statusQa`, `keyword`, hai cặp trường), cột tuỳ chọn
-`columns` (Task 27) và **không** phân trang: xuất mọi hồ sơ khớp bộ lọc, sắp theo `Id` (thứ tự import). Dùng chung `SubmissionQuery.ApplyFilter` với
-danh sách, nên số dòng bằng `count.total` cùng bộ lọc.
+`columns` (Task 27) và **không** phân trang: xuất mọi hồ sơ khớp bộ lọc, sắp theo `Id` (thứ tự import). Dùng chung `SubmissionQuery.ApplyFilter` với danh sách, nên số dòng bằng `count.total` cùng bộ lọc.
 
 - Tên file `{Tên dự án}_{Tên loại văn bản}_{yyyyMMddHHmm}.xlsx`. Sheet mang tên loại văn bản.
 - Hàng 1 là tiêu đề, in đậm và cố định. Độ rộng cột tự chỉnh theo 200 dòng đầu, kẹp trong khoảng 8–60.
@@ -71,8 +68,7 @@ danh sách, nên số dòng bằng `count.total` cùng bộ lọc.
 - Xuất được cả khi dự án `DONE`. Không đổi trạng thái, không ghi audit.
 - Xuất chỉ cho Admin / SuperAdmin hoặc Leader đang hoạt động của dự án để làm báo cáo (Task 25, cả `export-excel/job`); nhân viên
   không xuất được (`337`). **Lọc theo người giữ** như số "Sẽ xuất" của `count` (Task 93, lật luật Task 25): Leader thiếu
-  `Assignment.ViewAllSubmission` chỉ xuất văn bản mình đang giữ (`SubmissionUser`), Admin / Leader có quyền đó xuất đủ. Áp cả sheet "Gom hồ sơ"
-  và xuất Google Sheet.
+  `Assignment.ViewAllSubmission` chỉ xuất văn bản mình đang giữ (`SubmissionUser`), Admin / Leader có quyền đó xuất đủ. Áp cả sheet "Gom hồ sơ" và xuất Google Sheet.
 
 ### Cột tuỳ chọn
 
@@ -101,8 +97,7 @@ FE gửi lặp `?columns=checkStatus&columns=checkedBy` (hộp tick, mặc đị
 | Mã trong `columns` không có trong bảng cột tuỳ chọn | `400` |
 | Số hồ sơ vượt `EXPORT_EXCEL_MAX_ROWS` (500.000), đếm trước khi đọc dữ liệu: "…hãy lọc bớt hoặc xuất ra Google Sheet"; xuất Google Sheet giữ trần 1.048.575 câu cũ | `322` |
 
-Lỗi nghiệp vụ không trả file: controller trả `ApiResponse` JSON với HTTP 200. FE phải kiểm `Content-Type` của response như
-`proxy-file` ([11-ho-so-import.md](11-ho-so-import.md#xem-file--proxy)).
+Lỗi nghiệp vụ không trả file: controller trả `ApiResponse` JSON với HTTP 200. FE phải kiểm `Content-Type` của response như `proxy-file` ([11-ho-so-import.md](11-ho-so-import.md#xem-file--proxy)).
 
 Lưu ý: Toàn bộ dòng và các ô trường của hồ sơ xuất (dictionary) vẫn nạp vào RAM, workbook ClosedXML vẫn dựng cả trong RAM; tác vụ nền chỉ bỏ được
 bản `byte[]` của file (ghi thẳng ra file tạm). Vì vậy trần Excel hạ còn 500.000. Muốn bớt RAM thật phải ghi SAX (`OpenXmlWriter`) + đọc theo lô.
@@ -156,6 +151,11 @@ khuôn: [29](29-xuat-google-sheet.md). `includeProfileSummary` thêm sheet "Gom 
 Lưu ý: MinIO đầy ổ trả `507` ("minimum free drive threshold") cũng là 5xx nên tác vụ thử lại đủ 3 lần (~7,5 phút) rồi mới Lỗi `209`.
 Đúng luật khung; đừng "sửa" bằng cách bỏ S3 khỏi lỗi tạm, vì MinIO 503 lúc khởi động lại là lỗi cần thử lại.
 
+Lưu ý: MinIO dev nằm sau Cloudflare: HEAD **đầu tiên** trên object mới đuôi `.xlsx` / `.zip` / `.pdf` / `.docx` / `.csv` trả `403` (lượt sau `200`, GET không
+bị), nên lượt hỏi job đầu từng báo `210` dù tác vụ Thành công. `S3FileStorageExternal.ExistsAsync` hỏi lại khi `403` (`StorageConst.EXISTS_HEAD_ATTEMPTS` = 2): đừng gỡ vòng này, đừng coi `403` là "không có object" (báo nhầm `352`).
+Lưu ý: Cloudflare lưu đệm file tải qua link ký sẵn theo nguyên URL: link **đã tải một lần** vẫn tải được sau hạn (`cf-cache-status: HIT`), link chưa
+ai mở thì hết hạn đúng (`403 Request has expired`), sai chữ ký vẫn `403`. Chặn hẳn phải sửa luật cache Cloudflare của bucket (hạ tầng), không sửa ở code.
+
 Lưu ý: Máy đồng đội chạy code cũ cùng DB vẫn nhận tác vụ queue `export` (bẫy ở [36](36-tac-vu-nen.md)); kiểm `HangFire.Server` trước khi test.
 
 ## Đã kiểm thực tế (xuất nền)
@@ -168,8 +168,9 @@ Task 93 (2026-12-03, Debug cổng 5347, DB dev chung qua tunnel, máy đồng đ
   cùng tab, tab khác cùng file chạy; Leader bị gỡ trước khi chạy → Lỗi ngay `337`; không còn file tạm. Hạ tạm trần Excel 5 / Sheet 7: `322`
   câu gợi ý Google Sheet ở cả `/job` lẫn `GET export-excel`, không tác vụ rác; Sheet 6 dòng vẫn chạy, 8 dòng → `322` câu cũ; `EXPORT_DONE` chỉ
   người tạo, `EXPORT_FAILED` người tạo + Admin kèm lý do.
-- **Chưa kiểm**: xuất Excel Thành công, link tải, `352` — MinIO đầy (`507`), 3 tác vụ đều thử lại đủ 3 lần trên server máy dev rồi Lỗi `209`
-  (kiểm được nhánh thử lại khi MinIO lỗi). Hai ca FAIL còn lại là lỗi script (chỉ dòng Admin mang `BackgroundTaskId`), chạy lại ở lượt trần đều qua.
+- MinIO đầy (`507`) lúc đó: 3 tác vụ Excel thử lại đủ 3 lần rồi Lỗi `209` (kiểm được nhánh thử lại). Hai ca FAIL còn lại là lỗi script.
+- Task 98 (2026-12-04, LocalDB `ZZTEST98` + MinIO thật, bản build hạ hạn link 2 phút, Chrome thật, 13/13): Thành công, link đúng `X-Amz-Expires`,
+  tải mở được; quá ngưỡng FE hỏi lại job lấy link mới; xoá object → `352`, Xuất lại được; kèm gom hồ sơ ra 2 sheet ([35](35-bang-gop-theo-ho-so.md)).
 
 Số đo trước Task 93 (2026-10-25, job Hangfire cũ, Release, DB qua tunnel `cloudflared` ~130 ms mỗi câu, 20.000 hồ sơ × 30 trường, file 5,06 MB):
 `GET export-excel` 9,4–13,3 s; job một mình 18,6 s gồm upload; 5 lượt cùng lúc RAM đỉnh 782 MB (nền) so với 1.177 MB (`GET` cũ). Bấm 5 lần liền:
