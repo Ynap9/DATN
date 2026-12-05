@@ -353,25 +353,16 @@ namespace sh.be.applications.Module.Operation.Implements
             var oldData = new { member.Id, member.UserId, member.Role, member.ManagedByUserId };
             var now = GetVietnamTime();
 
-            RevokeOnRemoveResult revoke;
-            List<int> unmanagedMemberIds = [];
+            MemberRemoval removal;
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
-                revoke = await _projectMemberDomainService.RevokeHeldDocumentsAsync(member, currentUserId, now);
-                if (member.Role == RoleConstants.ROLE_LEADER)
-                {
-                    foreach (var managedMember in await _projectMemberRepository.GetManagedMembersAsync(member.ProjectId, member.DocumentTypeId, member.UserId))
-                    {
-                        managedMember.ChangeManager(null, currentUserId, now);
-                        unmanagedMemberIds.Add(managedMember.Id);
-                    }
-                }
-                member.Remove(currentUserId, now);
+                removal = await _projectMemberDomainService.RemoveMemberAsync(member, currentUserId, now);
+                var revoke = removal.Revoke;
 
                 AddAuditLog(AuditLogConstants.ACTION_PROJECT_MEMBER_REMOVE, AuditLogConstants.ACTION_TYPE_DELETE,
                     $"Gỡ {user?.UserName ?? member.UserId} khỏi dự án {access.Project.Name} / {access.DocumentType.Name}, thu hồi {revoke.RevokedDocumentCount} văn bản",
-                    oldData, new { revoke.RevokedDocumentCount, revoke.CancelledAssignmentTicketIds, revoke.CancelledQaTicketIds, revoke.CancelledQaOwnershipTicketIds, UnmanagedMemberIds = unmanagedMemberIds });
+                    oldData, new { revoke.RevokedDocumentCount, revoke.CancelledAssignmentTicketIds, revoke.CancelledQaTicketIds, revoke.CancelledQaOwnershipTicketIds, removal.UnmanagedMemberIds });
                 await _unitOfWork.SaveChangesAsync();
 
                 await transaction.CommitAsync();
@@ -386,11 +377,11 @@ namespace sh.be.applications.Module.Operation.Implements
 
             return new RemoveProjectMemberResultDto
             {
-                RevokedDocumentCount = revoke.RevokedDocumentCount,
-                KeptDocumentCount = revoke.KeptDocumentCount,
-                CancelledAssignmentTicketIds = revoke.CancelledAssignmentTicketIds,
-                CancelledQaTicketIds = revoke.CancelledQaTicketIds,
-                UnmanagedMemberCount = unmanagedMemberIds.Count,
+                RevokedDocumentCount = removal.Revoke.RevokedDocumentCount,
+                KeptDocumentCount = removal.Revoke.KeptDocumentCount,
+                CancelledAssignmentTicketIds = removal.Revoke.CancelledAssignmentTicketIds,
+                CancelledQaTicketIds = removal.Revoke.CancelledQaTicketIds,
+                UnmanagedMemberCount = removal.UnmanagedMemberIds.Count,
             };
         }
 

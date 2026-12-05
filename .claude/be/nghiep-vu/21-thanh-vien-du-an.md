@@ -90,6 +90,21 @@ phát `MEMBER_REMOVED` cho người bị gỡ (một câu chung, không nêu s�
 - Gỡ rồi thêm lại cùng người được; văn bản đã thu hồi **không** tự quay lại. Thêm lại cùng vai trò thì chép đơn giá từ dòng đã gỡ
   mới nhất (Task 12B, [24](24-don-gia-tien-cong.md)); khác vai trò thì giá trống.
 
+## Tự gỡ khi xoá người dùng / đổi vai trò
+
+Phần gỡ một dòng dùng chung `ProjectMemberDomainService.RemoveMemberAsync` (thu hồi như bảng trên → Leader thì bỏ người quản lý → `Remove`,
+trả `MemberRemoval`) cho API 14 và `UserService` ([01](01-nguoi-dung.md)); mỗi dòng một audit `_REMOVE` cùng nội dung. Dòng lấy bằng
+`GetMembersOfUserAsync(userId, trạng thái dự án)`, theo (dự án, loại văn bản) tăng dần, chung transaction với việc xoá / đổi vai trò:
+lỗi ở dự án nào thì không đổi gì.
+
+| Đường | Dòng bị gỡ | Thông báo |
+|---|---|---|
+| Xoá người dùng | Mọi dòng chưa gỡ, mọi trạng thái dự án (cả Đã xong / Hết hạn); rời mọi nhóm nhân viên | Không |
+| Đổi vai trò | `SelectMembersLosingRole`: `Role` không còn trong vai trò mới, chỉ dự án `MEMBER_OPEN_STATUSES` (`DOING`, `ACCEPTING`) | `MEMBER_REMOVED` từng cặp sau commit |
+
+API 14 vẫn chặn dự án `DONE` / `EXPIRED` (`818`), nay viết qua cùng hằng `MEMBER_OPEN_STATUSES`. Tiền công không đổi luật: văn bản đã kiểm ở lại
+người cũ, dòng "Đã gỡ" còn tên và tiền ([24](24-don-gia-tien-cong.md)).
+
 Phụ thuộc giữa module chỉ một chiều Operation → Construction (2026-11-10): luật huỷ phiếu QA chỉ có một bản ở
 [18C](18-qa-cham-mau.md#18c--phiếu-qa). Lưu ý: Construction không được `using` gì của Operation — cần dữ liệu `ProjectMember` thì
 repository Construction chiếu ra record riêng (`QaMember`), đừng trả entity Operation.
@@ -113,7 +128,7 @@ IsActive}`), `_REMOVE` (một dòng cho cả lần gỡ, mới = số thu hồi 
 
 | Tầng | File |
 |---|---|
-| Domain | `ProjectMembers/Repositories/IProjectMemberRepository`, `Services/ProjectMemberDomainService` (`EnsureCanManageAsync`, `EnsureCanTouchMember`, `EnsureManagerAsync`, `ResolveSkipReason`, `ResolveGroupMemberRole`, `RevokeHeldDocumentsAsync`, `EnsureValidPrice`; record `OperationAccess`, `RevokeOnRemoveResult` cùng file) |
+| Domain | `ProjectMembers/Repositories/IProjectMemberRepository`, `Services/ProjectMemberDomainService` (`EnsureCanManageAsync`, `EnsureCanTouchMember`, `EnsureManagerAsync`, `ResolveSkipReason`, `ResolveGroupMemberRole`, `SelectMembersLosingRole`, `RemoveMemberAsync` (gọi `RevokeHeldDocumentsAsync` private), `EnsureValidPrice`; record `OperationAccess`, `RevokeOnRemoveResult`, `MemberRemoval` cùng file) |
 | Applications | `Dtos/ProjectMember/*`, `IProjectMemberQuery`, `IProjectMemberService` / `ProjectMemberService` |
 | Data | `Module/Operation/Repositories/ProjectMemberRepository` (đọc thẳng bảng Construction cùng `ShDbContext`), `Queries/ProjectMemberQuery` |
 | Api | `Controllers/Module/Operation/ProjectMemberController` |
@@ -137,6 +152,22 @@ gỡ Leader chỉ bỏ quản lý trong cặp; `338` / `339`; phiếu giao trư�
 QA 101 vòng, không QA 75 vòng, **0 vòng** văn bản `CHECKED` mất người giữ; chỉ ra (a) kiểm xong + còn người giữ hoặc (b) `820` + văn bản
 sạch (log: `820` bắt ở `AssignCheckedToQaAsync` trong transaction). Đối chứng bỏ `UPDLOCK`: 18/50 vòng `CHECKED` không người giữ. Gỡ không
 đua (2 chưa kiểm, 1 bị trả, 1 đã kiểm) → thu hồi 3, giữ 1 như trước.
+
+Tự gỡ (Task 110, 2026-12-05, API thật DB dev chung, `ZZTEST110` đã dọn) **16/16**: dự án có QA đang triển khai, dự án không QA Đã xong, dự án thứ ba.
+
+| # | Kiểm | Kết quả |
+|---|---|---|
+| K1 | Xoá Data giữ 2 đã kiểm + 2 chưa kiểm | 2 chưa kiểm về pool, 2 đã kiểm ở lại; tiền công dòng "Đã gỡ" có tên, 4 ô · 1.000; rời nhóm nhân viên, người khác còn |
+| K2 | Xoá QA có đợt mở (2 văn bản) và phụ trách 2 hộp | Đợt `CANCELLED`, phụ trách huỷ, không còn giữ văn bản; Data kiểm xong văn bản hộp đó sau → không vào đợt |
+| K3 | Xoá Leader | Thành viên còn, `ManagedByUserId` trống |
+| K4 | Xoá Data thuộc dự án Đã xong | Dòng gỡ được; tiền công trước / sau đều 4 ô · 1.000, còn tên |
+| K5 | Data → QA; Data thêm / bớt Leader | Gỡ dòng Data ở dự án mở, 1 tin `MEMBER_REMOVED`, dự án Đã xong giữ; thêm / bớt Leader không gỡ |
+| K6 | Sau xoá | Đăng nhập, refresh qua cookie → "Tài khoản không tồn tại"; tạo lại cùng tên / email → đúng câu "thuộc tài khoản đã xoá" |
+| K7 | Tên người đã xoá | Lịch sử văn bản, nhật ký, xuất Excel tiền công vẫn ra |
+| K8 | CHECK tạm chặn dòng ở dự án thứ hai | `500`, không dòng nào bị gỡ, tài khoản chưa xoá, vai trò còn, vẫn đăng nhập được |
+
+Lưu ý: ép lỗi bằng trigger không dùng được: EF Core ghi `UPDATE … OUTPUT` không `INTO`, SQL Server từ chối trên bảng có trigger nên hỏng từ dòng đầu.
+Dùng CHECK constraint tạm `WITH NOCHECK` để hỏng đúng dòng muốn.
 
 Chưa kiểm thực tế: dữ liệu nhập của văn bản `RETURNED` (seed không có `SubmissionData`; câu thu hồi chỉ xoá `SubmissionUser`).
 

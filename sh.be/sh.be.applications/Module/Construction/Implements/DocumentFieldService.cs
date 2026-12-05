@@ -153,12 +153,14 @@ namespace sh.be.applications.Module.Construction.Implements
             }
         }
 
+        // Sửa trường; đổi cờ Tính tiền thì đổi theo ở cấu hình các dự án đang mở
         public async Task Update(int id, UpdateDocumentFieldDto dto)
         {
             _logger.LogInformation($"{nameof(Update)}, id={id}, dto={JsonSerializer.Serialize(dto)}");
             var documentField = await _documentFieldRepository.FindByIdAsync(id)
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorDocumentFieldNotFound);
             var oldData = ToAuditData(documentField);
+            var isChargeableChanged = documentField.IsChargeable != dto.IsChargeable;
             var currentUserId = getCurrentUserId();
             var now = GetVietnamTime();
 
@@ -171,6 +173,10 @@ namespace sh.be.applications.Module.Construction.Implements
                 documentField.Update(dto.Name, dto.Field, dto.FieldType, enumId, dto.FieldImport, dto.IsShow,
                     dto.IsShowTableView, dto.IsShowListView, dto.Width,
                     dto.IsChargeable, dto.FieldNameOcr, dto.IsFieldOcr, currentUserId, now);
+                if (isChargeableChanged)
+                {
+                    await ChangeProjectChargeableAsync(documentField, currentUserId, now);
+                }
 
                 _documentFieldRepository.Update(documentField);
                 AddAuditLog(AuditLogConstants.ACTION_DOCUMENT_FIELD_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE, $"Cập nhật trường {documentField.Name} của loại văn bản có Id = {documentField.DocumentTypeId}",
@@ -186,20 +192,38 @@ namespace sh.be.applications.Module.Construction.Implements
             }
         }
 
+        // Sửa cấu hình hiển thị / Tính tiền / OCR của trường; đổi cờ Tính tiền thì đổi theo ở cấu hình các dự án đang mở
         public async Task UpdateSetting(int id, UpdateSettingDocumentFieldDto dto)
         {
             _logger.LogInformation($"{nameof(UpdateSetting)}, id={id}, dto={JsonSerializer.Serialize(dto)}");
             var documentField = await _documentFieldRepository.FindByIdAsync(id)
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorDocumentFieldNotFound);
             var oldData = ToAuditData(documentField);
+            var isChargeableChanged = documentField.IsChargeable != dto.IsChargeable;
+            var currentUserId = getCurrentUserId();
+            var now = GetVietnamTime();
 
-            documentField.UpdateSetting(dto.IsShow, dto.IsChargeable, dto.IsFieldOcr, dto.FieldNameOcr,
-                getCurrentUserId(), GetVietnamTime());
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                documentField.UpdateSetting(dto.IsShow, dto.IsChargeable, dto.IsFieldOcr, dto.FieldNameOcr, currentUserId, now);
+                if (isChargeableChanged)
+                {
+                    await ChangeProjectChargeableAsync(documentField, currentUserId, now);
+                }
 
-            _documentFieldRepository.Update(documentField);
-            AddAuditLog(AuditLogConstants.ACTION_DOCUMENT_FIELD_UPDATE_SETTING, AuditLogConstants.ACTION_TYPE_UPDATE, $"Cập nhật cấu hình trường {documentField.Name} của loại văn bản có Id = {documentField.DocumentTypeId}",
-                oldData, ToAuditData(documentField));
-            await _unitOfWork.SaveChangesAsync();
+                _documentFieldRepository.Update(documentField);
+                AddAuditLog(AuditLogConstants.ACTION_DOCUMENT_FIELD_UPDATE_SETTING, AuditLogConstants.ACTION_TYPE_UPDATE, $"Cập nhật cấu hình trường {documentField.Name} của loại văn bản có Id = {documentField.DocumentTypeId}",
+                    oldData, ToAuditData(documentField));
+                await _unitOfWork.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"{nameof(UpdateSetting)}, id={id}");
+                await transaction.RollbackAsync();
+                throw;
+            }
         }
 
         public Task ChangeOrderTableView(int id, ChangeOrderDocumentFieldDto dto)
@@ -247,6 +271,7 @@ namespace sh.be.applications.Module.Construction.Implements
             }
         }
 
+        // Xoá mềm trường cùng cấu hình của nó ở các dự án đang mở
         public async Task Delete(int id)
         {
             _logger.LogInformation($"{nameof(Delete)}, id={id}");
@@ -262,7 +287,7 @@ namespace sh.be.applications.Module.Construction.Implements
             {
                 await _documentFieldDomainService.LockOrderAsync(documentField.DocumentTypeId);
                 documentField.Delete(currentUserId, now);
-                await DeleteProjectDocumentFieldsAsync([id], currentUserId, now);
+                await DeleteProjectDocumentFieldsAsync(documentField.DocumentTypeId, [id], currentUserId, now);
 
                 _documentFieldRepository.Update(documentField);
                 AddAuditLog(AuditLogConstants.ACTION_DOCUMENT_FIELD_DELETE, AuditLogConstants.ACTION_TYPE_DELETE, $"Xóa trường {documentField.Name} của loại văn bản có Id = {documentField.DocumentTypeId}",
@@ -278,6 +303,7 @@ namespace sh.be.applications.Module.Construction.Implements
             }
         }
 
+        // Xoá mềm nhiều trường của một loại văn bản cùng cấu hình của chúng ở các dự án đang mở
         public async Task QuickDelete(QuickDeleteDocumentFieldDto dto)
         {
             _logger.LogInformation($"{nameof(QuickDelete)}, dto={JsonSerializer.Serialize(dto)}");
@@ -300,7 +326,7 @@ namespace sh.be.applications.Module.Construction.Implements
                     documentField.Delete(currentUserId, now);
                     _documentFieldRepository.Update(documentField);
                 }
-                await DeleteProjectDocumentFieldsAsync(ids, currentUserId, now);
+                await DeleteProjectDocumentFieldsAsync(dto.DocumentTypeId, ids, currentUserId, now);
 
                 AddAuditLog(AuditLogConstants.ACTION_DOCUMENT_FIELD_QUICK_DELETE, AuditLogConstants.ACTION_TYPE_DELETE, $"Xóa nhanh {documentFields.Count} trường của loại văn bản có Id = {dto.DocumentTypeId}",
                     oldData, null);
@@ -324,12 +350,34 @@ namespace sh.be.applications.Module.Construction.Implements
                 lastOrderFieldImports.GetValueOrDefault(projectDocumentType.ProjectId), createdBy, createdDate)));
         }
 
-        private async Task DeleteProjectDocumentFieldsAsync(IReadOnlyCollection<int> documentFieldIds, string? deletedBy, DateTime deletedDate)
+        // Đổi cờ Tính tiền ở cấu hình dự án đang mở theo trường; dự án đang nghiệm thu / đã xong giữ cờ cũ
+        private async Task ChangeProjectChargeableAsync(DocumentField documentField, string? modifiedBy, DateTime modifiedDate)
         {
-            var projectDocumentFields = await _projectRepository.GetDocumentFieldsByDocumentFieldIdsAsync(documentFieldIds);
+            await LockProjectsAsync(documentField.DocumentTypeId);
+            var projectDocumentFields = await _projectRepository.GetOpenProjectDocumentFieldsAsync([documentField.Id]);
+            foreach (var projectDocumentField in projectDocumentFields)
+            {
+                projectDocumentField.ChangeChargeable(documentField.IsChargeable, modifiedBy, modifiedDate);
+            }
+        }
+
+        // Xoá mềm cấu hình của trường ở dự án đang mở; dự án đang nghiệm thu / đã xong giữ cấu hình để số ô và tiền công không đổi
+        private async Task DeleteProjectDocumentFieldsAsync(int documentTypeId, IReadOnlyCollection<int> documentFieldIds, string? deletedBy, DateTime deletedDate)
+        {
+            await LockProjectsAsync(documentTypeId);
+            var projectDocumentFields = await _projectRepository.GetOpenProjectDocumentFieldsAsync(documentFieldIds);
             foreach (var projectDocumentField in projectDocumentFields)
             {
                 projectDocumentField.Delete(deletedBy, deletedDate);
+            }
+        }
+
+        // Khoá dòng Project của các dự án đang gắn loại văn bản theo Id tăng dần rồi mới đọc trạng thái, để không chen giữa lúc dự án vào nghiệm thu / được trả về
+        private async Task LockProjectsAsync(int documentTypeId)
+        {
+            foreach (var projectId in await _projectRepository.GetProjectIdsByDocumentTypeIdAsync(documentTypeId))
+            {
+                await _projectRepository.LockAsync(projectId);
             }
         }
 

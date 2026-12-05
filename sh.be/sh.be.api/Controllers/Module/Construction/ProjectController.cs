@@ -281,20 +281,5 @@ namespace sh.be.api.Controllers.Module.Construction
                 return OkException(ex);
             }
         }
-
-        [HttpDelete("{id}")]
-        [Permission(PermissionConstants.FUNCTION_PROJECT_DELETE)]
-        public async Task<ApiResponse> Delete([FromRoute] int id)
-        {
-            try
-            {
-                await _projectService.Delete(id);
-                return new();
-            }
-            catch (Exception ex)
-            {
-                return OkException(ex);
-            }
-        }
     }
 }

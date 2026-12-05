@@ -38,7 +38,7 @@ Người được tính **không phải lúc nào cũng là người bấm** (Ad
 | Mảng | Trường | Cách đếm |
 |---|---|---|
 | `dataUsers` | `documentCount` | Số văn bản **khác nhau** của các lượt kiểm được tính cho người đó |
-| | `fieldCount` | Tổng ô có dữ liệu (`Data.Trim() <> ""`) của trường `IsChargeable` trên các văn bản đó, đọc **giá trị hiện tại** (như K1 tiền công), mỗi văn bản cộng một lần |
+| | `fieldCount` | Tổng ô có dữ liệu (`Data.Trim() <> ""`) của trường tính tiền theo dòng cấu hình dự án trên các văn bản đó, đọc **giá trị hiện tại** (như K1 tiền công [24](24-don-gia-tien-cong.md)), mỗi văn bản cộng một lần |
 | `qaUsers` | `reviewCount`, `reviewDocumentCount` | Số lượt chấm; số văn bản khác nhau |
 | | `passedCount`, `failedCount` | Theo `NewStatusQa` |
 | cả hai | `workingDays` | Số ngày khác nhau có lượt được tính |

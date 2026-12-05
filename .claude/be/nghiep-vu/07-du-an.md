@@ -15,7 +15,6 @@ Trường: `Name`, `StartedAt`, `EndedAt`, `Status`, `UrlGoogleSheetSync`, `Goog
 | Xem chi tiết | `GET api/construction/project/{id}` | `Function.Construction.Project.View` |
 | Tạo mới (kèm tạo Google Sheet khi chọn) | `POST api/construction/project` | `Function.Construction.Project.Create` |
 | Cập nhật | `PUT api/construction/project/{id}` | `Function.Construction.Project.Update` |
-| Xoá | `DELETE api/construction/project/{id}` | `Function.Construction.Project.Delete` |
 | Xoá kèm dữ liệu phụ thuộc, chỉ Admin ([25](25-xoa-du-an-danh-sach-cap.md)) | `DELETE api/construction/project/admin/delete/{id:int}` | `Function.Construction.Project.Delete` |
 | Tổng hợp nghiệm thu, xuất PDF biên bản nghiệm thu ([22-nghiem-thu-du-an.md](22-nghiem-thu-du-an.md)) | `GET api/construction/project/{id:int}/acceptance`, `.../acceptance/report` | `Function.Construction.Project.View` |
 | Bắt đầu / hoàn tất nghiệm thu, trả về đang triển khai | `POST .../{id:int}/acceptance/start`, `.../finish`, `.../reopen` | `Function.Construction.Project.Accept` |
@@ -72,20 +71,21 @@ Ghi qua CRUD dự án (`documentTypeIds`), theo mẫu `User` – `UserRole`:
 - Gắn một loại văn bản (`ProjectService.AddDocumentTypesAsync`) = thêm dòng `ProjectDocumentType` **và** chép mọi trường chưa
   xoá của loại đó vào `ProjectDocumentTypeDocumentField` (`ProjectDocumentType.AssignDocumentFields`): `FieldImport` lấy từ
   `DocumentField.FieldImport` (rỗng nếu null), `OrderFieldImport` đánh `1, 2, …` **riêng cho từng loại**, theo `OrderTableView` rồi `Id`.
-- Tạo: một transaction — lưu dự án lấy `Id`, rồi gắn loại văn bản + audit, lưu lần hai; lỗi → rollback và xoá file sheet.
-- Sửa: **so khác biệt** với danh sách cũ, một transaction. Loại giữ nguyên **không đụng** (giữ `FieldImport` / thứ tự đã chỉnh).
+- Tạo: một transaction — lưu dự án lấy `Id`, gắn loại văn bản + audit, lưu lần hai; lỗi → rollback, xoá file sheet.
+- Sửa: một transaction, khoá dòng `Project` rồi nạp lại bản đã đọc (`ReloadAsync`) trước khi xét luật trạng thái: form cũ chen lúc dự án vào nghiệm thu / Hoàn tất → `342`,
+  không ghi đè trạng thái mới; đổi tên Google Sheet làm trước transaction, lỗi thì đổi lại. **So khác biệt** với danh sách cũ, loại giữ nguyên **không đụng**.
   Loại bị bỏ (gỡ, chỉ khi chưa có văn bản) thì **xoá mềm** ở cả hai bảng (Task 36, trước đó xoá cứng). Loại thêm vào mà từng gỡ thì **khôi phục** dòng cũ
-  (`ProjectDocumentType.Restore` + `RestoreDocumentFields`): giữ `FieldImport` / `OrderFieldImport` cũ, trường đã xoá trong lúc gỡ
+  (`ProjectDocumentType.Restore` + `RestoreDocumentFields`): giữ `FieldImport` / `OrderFieldImport` cũ, cờ Tính tiền theo trường hiện tại, trường đã xoá trong lúc gỡ
   vẫn xoá, trường thêm sau khi gỡ thì chép mới nối cuối thứ tự (`max + 1`, theo `OrderTableView`); loại chưa từng gắn thì gắn như trên.
-- Xoá dự án (API cũ): xoá mềm luôn các dòng ở cả hai bảng; API Admin xoá thêm 14 bảng khác ([25](25-xoa-du-an-danh-sach-cap.md)). `GET {id}` trả `documentTypeIds` đang gắn.
-- Xoá trường (`DELETE document-field/{id}` hoặc `quick-delete`) → xoá mềm dòng của trường đó ở mọi dự án
-  (`DocumentFieldService.DeleteProjectDocumentFieldsAsync`); `OrderFieldImport` các trường còn lại **không đánh lại** (để hở,
-  giống `OrderTableView`). **Thêm** trường sau khi loại đã gắn vào dự án thì chưa đồng bộ sang dự án.
+- Xoá dự án chỉ còn API Admin `DELETE admin/delete/{id}`: xoá mềm cả hai bảng cùng 14 bảng khác ([25](25-xoa-du-an-danh-sach-cap.md)). `GET {id}` trả `documentTypeIds` đang gắn.
+- Xoá trường (`DELETE document-field/{id}` hoặc `quick-delete`) → xoá mềm dòng của trường đó ở dự án đang mở (`DOING` / `EXPIRED`);
+  dự án đang nghiệm thu / đã xong giữ dòng (`DocumentFieldService.DeleteProjectDocumentFieldsAsync`). `OrderFieldImport` các trường còn lại
+  **không đánh lại** (để hở, giống `OrderTableView`). **Thêm** trường sau khi loại đã gắn vào dự án thì thêm dòng cho dự án đang mở, nối cuối thứ tự import ([06](06-truong-van-ban.md)).
 
-Trường văn bản theo dự án: bảng `construction.ProjectDocumentTypeDocumentField` (`ProjectId`, `DocumentTypeId`,
-`DocumentFieldId`, `FieldImport` bắt buộc, `OrderFieldImport`, cột tạo / sửa / xoá, cờ `Deleted`), khoá ghép ba cột,
-index `IX_ProjectDocumentTypeDocumentField_DocumentFieldId`; migration `Add_ProjectDocumentTypeDocumentField`. Chưa có
-khoá ngoại; chưa có API riêng — chỉ được ghi qua CRUD dự án (xem trên).
+Trường văn bản theo dự án: bảng `construction.ProjectDocumentTypeDocumentField` (`ProjectId`, `DocumentTypeId`, `DocumentFieldId`, `FieldImport` bắt buộc,
+`OrderFieldImport`, `IsChargeable` = cờ Tính tiền **của dự án**, cột tạo / sửa / xoá, `Deleted`), khoá ghép ba cột, index `IX_ProjectDocumentTypeDocumentField_DocumentFieldId`.
+Migration `Add_ProjectDocumentTypeDocumentField_IsChargeable` điền cờ mọi dòng (kể cả đã xoá mềm) bằng cờ trường lúc chạy nên số liệu không đổi (đo trên DB demo, [24](24-don-gia-tien-cong.md)).
+Chưa có khoá ngoại, chưa có API riêng: ghi qua CRUD dự án, CRUD trường ([06](06-truong-van-ban.md)) và mở lại nghiệm thu ([22](22-nghiem-thu-du-an.md)).
 
 Lưu ý: Khoá ghép + xoá mềm (cả hai bảng): gán lại cặp đã xoá mềm bằng `Add` sẽ trùng khoá chính — phải khôi phục dòng cũ
 (`GetDeletedDocumentTypesAsync` / `GetDeletedDocumentFieldsAsync` dùng `IgnoreQueryFilters()`), đừng thêm dòng mới, đừng quay lại xoá cứng.

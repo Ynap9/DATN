@@ -100,8 +100,12 @@ namespace sh.be.api.Controllers.Module.Auth
                     );
                     string subject = result.Principal!.GetClaim(Claims.Subject)!;
 
-                    var user = await userManager.FindByIdAsync(subject)
-                        ?? throw new UserFriendlyException(ErrorCodes.AuthErrorUserNotFound);
+                    // Tài khoản đã xoá mềm coi như không tồn tại
+                    var user = await userManager.FindByIdAsync(subject);
+                    if (user == null || user.Deleted)
+                    {
+                        throw new UserFriendlyException(ErrorCodes.AuthErrorUserNotFound);
+                    }
 
                     _logger.LogInformation("Authorization code grant for user: {UserId}", user.Id);
 
@@ -155,8 +159,9 @@ namespace sh.be.api.Controllers.Module.Auth
 
                     string password = request.Password!;
 
+                    // Tài khoản đã xoá mềm báo và ghi nhật ký như tài khoản không tồn tại
                     var user = await userManager.FindByNameAsync(username);
-                    if (user == null)
+                    if (user == null || user.Deleted)
                     {
                         await _auditLogService.Create(new CreateAuditLogDto
                         {
@@ -238,8 +243,12 @@ namespace sh.be.api.Controllers.Module.Auth
                     var application = await _applicationManager.FindByClientIdAsync(request.ClientId) ??
                         throw new InvalidOperationException("The application cannot be found.");
 
-                    var user = await userManager.FindByIdAsync(userid)
-                        ?? throw new UserFriendlyException(ErrorCodes.NotFound, "Tài khoản không tồn tại");
+                    // Tài khoản đã xoá mềm coi như không tồn tại (refresh qua cookie của web cũng đi nhánh này)
+                    var user = await userManager.FindByIdAsync(userid);
+                    if (user == null || user.Deleted)
+                    {
+                        throw new UserFriendlyException(ErrorCodes.NotFound, "Tài khoản không tồn tại");
+                    }
 
                     if (await userManager.IsLockedOutAsync(user))
                     {

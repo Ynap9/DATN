@@ -26,6 +26,7 @@ namespace sh.be.domain.Module.Construction.Projects.Repositories
         void Update(Project project);
         Task<List<ProjectDocumentType>> GetDocumentTypesAsync(int projectId);
         Task<List<ProjectDocumentType>> GetDocumentTypesByDocumentTypeIdAsync(int documentTypeId);
+        Task<List<int>> GetProjectIdsByDocumentTypeIdAsync(int documentTypeId);
         Task<Dictionary<int, int>> GetLastOrderFieldImportsAsync(int documentTypeId);
         Task<List<int>> GetDocumentTypeIdsAsync(int projectId);
         Task<bool> ExistsDocumentTypeAsync(int projectId, int documentTypeId);
@@ -37,7 +38,7 @@ namespace sh.be.domain.Module.Construction.Projects.Repositories
         Task<List<ProjectDocumentTypeDocumentField>> GetDocumentFieldsAsync(int projectId);
         Task<List<ProjectDocumentTypeDocumentField>> GetDocumentFieldsAsync(int projectId, int documentTypeId);
         Task<List<ProjectDocumentTypeDocumentField>> GetTrackedDocumentFieldsAsync(int projectId, int documentTypeId);
-        Task<List<ProjectDocumentTypeDocumentField>> GetDocumentFieldsByDocumentFieldIdsAsync(IReadOnlyCollection<int> documentFieldIds);
+        Task<List<ProjectDocumentTypeDocumentField>> GetOpenProjectDocumentFieldsAsync(IReadOnlyCollection<int> documentFieldIds);
         void AddDocumentFields(IEnumerable<ProjectDocumentTypeDocumentField> projectDocumentFields);
         Task DeleteDocumentFieldsAsync(int projectId, IReadOnlyCollection<int> documentTypeIds, string? deletedBy, DateTime deletedDate);
         Task<List<ProjectDocumentTypeDocumentField>> GetDeletedDocumentFieldsAsync(int projectId, IReadOnlyCollection<int> documentTypeIds);
