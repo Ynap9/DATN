@@ -133,7 +133,57 @@ namespace sh.be.domain.Module.Operation.Dashboards.Services
                 WarningCount: warning.Count,
                 MinDaysLeft: warning.Count == 0 ? null : warning.Min(c => c.DaysLeft));
         }
+
+        // Dự án Hết hạn vẫn liệt kê ở màn Chi phí nhưng không có tiền
+        public static bool IsCostCounted(int projectStatus)
+        {
+            return DashboardConst.COST_PROJECT_STATUSES.Contains(projectStatus);
+        }
+
+        // Cộng tiền các dòng tiền công của dự án được tính tiền; giá công ty null khi không dòng nào có giá công ty, chênh lệch = giá công ty − thực nhận
+        public static CostTotal SumCost(List<CostLine> lines)
+        {
+            var counted = lines.Where(l => IsCostCounted(l.ProjectStatus)).ToList();
+            var companyLines = counted.Where(l => l.CompanyAmount.HasValue).ToList();
+            var actualAmount = counted.Sum(l => l.ActualAmount);
+            decimal? companyAmount = companyLines.Count > 0 ? companyLines.Sum(l => l.CompanyAmount!.Value) : null;
+            return new CostTotal(actualAmount, companyAmount, companyAmount - actualAmount);
+        }
+
+        public static void EnsureCostPageSize(int pageSize)
+        {
+            if (pageSize <= 0 || pageSize > DashboardConst.COST_MAX_PAGE_SIZE)
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, DashboardConst.COST_PAGE_SIZE_MESSAGE);
+            }
+        }
+
+        // Không gửi giai đoạn = cả bốn giai đoạn
+        public static List<int> ResolveCostStatuses(List<int>? statuses)
+        {
+            if (statuses == null || statuses.Count == 0)
+            {
+                return ProjectConst.STATUSES.ToList();
+            }
+            if (statuses.Any(s => !ProjectConst.STATUSES.Contains(s)))
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, DashboardConst.COST_STATUS_MESSAGE);
+            }
+            return statuses.Distinct().ToList();
+        }
+
+        public static void EnsureCostRole(string? role, bool isRequired)
+        {
+            if ((role == null && isRequired) || (role != null && role is not (RoleConstants.ROLE_DATA or RoleConstants.ROLE_QA)))
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, DashboardConst.COST_ROLE_MESSAGE);
+            }
+        }
     }
+
+    public record CostLine(int ProjectStatus, decimal ActualAmount, decimal? CompanyAmount);
+
+    public record CostTotal(decimal ActualAmount, decimal? CompanyAmount, decimal? Difference);
 
     public record DashboardDocumentCount(int StatusCheck, int StatusQa, bool IsQaEnabled, bool HasDataHolder, int Count);
 

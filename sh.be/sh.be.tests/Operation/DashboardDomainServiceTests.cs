@@ -148,5 +148,53 @@ namespace sh.be.tests.Operation
         {
             Assert.Equal(expected, DashboardDomainService.IsOneReturnFromPool(returnCount));
         }
+
+        [Fact]
+        public void SumCost_SkipsExpiredProjectAndCompanyPriceMissingLines()
+        {
+            var total = DashboardDomainService.SumCost(
+            [
+                new(ProjectConst.DOING, 1000m, 1500m),
+                new(ProjectConst.ACCEPTING, 400m, null),
+                new(ProjectConst.DONE, 600m, 900m),
+                new(ProjectConst.EXPIRED, 5000m, 7000m),
+            ]);
+
+            Assert.Equal(2000m, total.ActualAmount);
+            Assert.Equal(2400m, total.CompanyAmount);
+            Assert.Equal(400m, total.Difference);
+        }
+
+        [Fact]
+        public void SumCost_CompanyAmountNullWhenNoCountedLineHasCompanyPrice()
+        {
+            var noCompanyPrice = DashboardDomainService.SumCost([new(ProjectConst.DOING, 300m, null), new(ProjectConst.EXPIRED, 100m, 200m)]);
+            var onlyExpired = DashboardDomainService.SumCost([new(ProjectConst.EXPIRED, 100m, 200m)]);
+
+            Assert.Equal(300m, noCompanyPrice.ActualAmount);
+            Assert.Null(noCompanyPrice.CompanyAmount);
+            Assert.Null(noCompanyPrice.Difference);
+            Assert.Equal(0m, onlyExpired.ActualAmount);
+            Assert.Null(onlyExpired.CompanyAmount);
+        }
+
+        [Fact]
+        public void ResolveCostStatuses_DefaultsToAllFourAndRejectsUnknown()
+        {
+            Assert.Equal(ProjectConst.STATUSES, DashboardDomainService.ResolveCostStatuses(null));
+            Assert.Equal([ProjectConst.EXPIRED], DashboardDomainService.ResolveCostStatuses([ProjectConst.EXPIRED, ProjectConst.EXPIRED]));
+
+            Assert.Throws<UserFriendlyException>(() => DashboardDomainService.ResolveCostStatuses([1]));
+        }
+
+        [Fact]
+        public void EnsureCostRole_AcceptsDataOrQaAndRequiresRoleWhenAsked()
+        {
+            DashboardDomainService.EnsureCostRole(null, false);
+            DashboardDomainService.EnsureCostRole(RoleConstants.ROLE_QA, true);
+
+            Assert.Throws<UserFriendlyException>(() => DashboardDomainService.EnsureCostRole(null, true));
+            Assert.Throws<UserFriendlyException>(() => DashboardDomainService.EnsureCostRole(RoleConstants.ROLE_LEADER, false));
+        }
     }
 }
