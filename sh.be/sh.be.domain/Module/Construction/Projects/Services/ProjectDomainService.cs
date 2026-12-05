@@ -307,7 +307,31 @@ namespace sh.be.domain.Module.Construction.Projects.Services
             }
             return trimmedReason;
         }
+
+        // Dự án mở lại từ nghiệm thu thì cấu hình trường theo trường hiện tại (Id → cờ Tính tiền): dòng của trường đã xoá bị xoá mềm,
+        // dòng còn lại lấy cờ của trường
+        public static ProjectDocumentFieldSync SyncDocumentFields(List<ProjectDocumentTypeDocumentField> projectDocumentFields,
+            Dictionary<int, bool> isChargeableByFieldId, string? syncedBy, DateTime syncedDate)
+        {
+            var removedCount = 0;
+            var changedCount = 0;
+            foreach (var projectDocumentField in projectDocumentFields)
+            {
+                if (!isChargeableByFieldId.TryGetValue(projectDocumentField.DocumentFieldId, out var isChargeable))
+                {
+                    projectDocumentField.Delete(syncedBy, syncedDate);
+                    removedCount++;
+                }
+                else if (projectDocumentField.ChangeChargeable(isChargeable, syncedBy, syncedDate))
+                {
+                    changedCount++;
+                }
+            }
+            return new ProjectDocumentFieldSync(removedCount, changedCount);
+        }
     }
+
+    public record ProjectDocumentFieldSync(int RemovedCount, int ChangedCount);
 
     public record ProjectDeadlineSettings(int WarningDays, bool IsMailEnabled, List<string> DefaultedConfigNames);
 

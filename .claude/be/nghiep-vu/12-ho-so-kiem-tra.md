@@ -129,7 +129,7 @@ Bốn API chỉ đọc, quyền `Function.Construction.Submission.View`, không 
 - `logs`: lọc `oldStatus` (`0` kiểm tra lần đầu, `1` tái kiểm tra, `2` kiểm tra lại hồ sơ bị trả lại) thay cho `newStatus` của spec — `NewStatus`
   luôn là `1`. `toDate` tính trọn ngày; `fromDate > toDate` → `400`. Tên file lấy `IgnoreQueryFilters` nên hồ sơ đã xoá vẫn thấy tên.
   Index `SubmissionLog (ProjectId, DocumentTypeId, CreatedDate)`, migration `Add_SubmissionLog_ProjectIndex`.
-- `summary`: ô chỉ tính trường thuộc cấu hình, `Data` khác rỗng, hồ sơ chưa xoá; ô tính tiền = trường `IsChargeable` của hồ sơ `CHECKED`
+- `summary`: ô chỉ tính trường thuộc cấu hình, `Data` khác rỗng, hồ sơ chưa xoá; ô tính tiền = trường có cờ `IsChargeable` của dòng cấu hình dự án ([24](24-don-gia-tien-cong.md) K1) của hồ sơ `CHECKED`
   (hồ sơ trả lại không tính). Không tính tiền (cần đơn giá theo người — module phân công). `checkedPercent` làm tròn 2 số lẻ, chưa có hồ sơ → `0`.
 
 ## Đã kiểm thực tế

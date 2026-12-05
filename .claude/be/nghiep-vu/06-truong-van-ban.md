@@ -133,12 +133,14 @@ nên lúc hai trường đổi chỗ sẽ trùng tạm thời và báo lỗi. Gh
 - Dropdown trả `{ id, name }` trường chưa xoá của **một** loại văn bản (sắp `OrderTableView`, `Id`); không có thì trả rỗng, không lỗi.
 - Danh sách lọc theo `documentTypeId` (tuỳ chọn) và `keyword` trên `Name` / `Field`; sắp theo loại văn bản, `OrderTableView`, `Id`.
 - Sửa không đổi được `DocumentTypeId`. Xoá là xoá mềm; xem lại sau xoá trả `302`. Mỗi thao tác ghi để lại audit kèm giá trị cũ và mới.
-- Cấu hình trường của dự án (`ProjectDocumentTypeDocumentField`, [07](07-du-an.md)) đi theo trường, cùng transaction: xoá (một / nhanh) xoá mềm dòng của trường
-  ở **mọi dự án**; tạo (một / nhanh, Task 42 bước 0) thêm dòng cho mọi dự án chưa xoá đang gắn loại văn bản (cột sheet của từng dự án sửa riêng ở wizard import, [30](30-import-ghep-truong.md)) — `FieldImport` của trường, thứ tự import nối sau
-  số lớn nhất của cặp kể cả dòng đã xoá mềm (`ProjectDocumentType.AppendDocumentFields`). Trước đó trường thêm sau không vào dự án cũ: không thành cột, kiểm tra
-  và `field-values` trả `311`. Tạo trường phải `SaveChanges` một lần trước để có `Id` rồi mới thêm cấu hình. Chỉ dự án `DOING` / `EXPIRED` nhận dòng mới
-  (`ProjectConst.NEW_FIELD_STATUSES`, Task 74.7): dự án `ACCEPTING` / `DONE` đã chốt nên bỏ qua. Trường còn thiếu được bổ sung (`AddMissingDocumentFieldsAsync`, nối cuối thứ tự import) ở
-  hai lúc: mở lại nghiệm thu ([22](22-nghiem-thu-du-an.md)) và gia hạn dự án Hết hạn về Đang triển khai sau khi Chuyển Hết hạn (Task 78.1, [15](15-han-du-an.md)).
+- Cấu hình trường của dự án (`ProjectDocumentTypeDocumentField`, [07](07-du-an.md)) đi theo trường, cùng transaction, **chỉ ở dự án đang mở** `DOING` / `EXPIRED`
+  (`ProjectConst.NEW_FIELD_STATUSES`); dự án `ACCEPTING` / `DONE` đã chốt giữ nguyên dòng và cờ Tính tiền của dòng (`IsChargeable` lưu theo dự án, Task 109).
+  Tạo (một / nhanh) thêm dòng: `FieldImport` + cờ của trường, thứ tự import nối sau số lớn nhất của cặp kể cả dòng đã xoá mềm (`AppendDocumentFields`; phải
+  `SaveChanges` trước để có `Id`; cột sheet từng dự án sửa ở wizard import, [30](30-import-ghep-truong.md)). Đổi cờ Tính tiền (`PUT {id}`, `{id}/setting`) đổi cờ dòng,
+  cờ không đổi thì không đụng dự án; xoá (một / nhanh) xoá mềm dòng. Trước khi đọc trạng thái, khoá dòng `Project` của mọi dự án gắn loại theo `Id` tăng dần
+  (`DocumentFieldService.LockProjectsAsync`, sau khoá thứ tự loại văn bản) để không chen giữa lúc dự án vào nghiệm thu. Đổi tên / kiểu / danh mục / cờ hiển thị vẫn áp mọi dự án.
+- Mở lại từ nghiệm thu (reopen, Chuyển Hết hạn) đồng bộ dòng theo trường hiện tại ([22](22-nghiem-thu-du-an.md)); gia hạn Hết hạn → Đang triển khai bù trường thiếu ([15](15-han-du-an.md)).
+  Tiền công, số ô, thống kê và hiển thị trường của cặp đọc dòng cấu hình ([24](24-don-gia-tien-cong.md) K1); màn Loại văn bản đọc cờ của `DocumentField`.
 
 ## Đã kiểm thực tế
 
@@ -163,16 +165,15 @@ Dropdown, đối chiếu `GET paging`: đủ 4 trường đúng thứ tự, đ�
 Map `fieldImport` (2026-10-14, sheet thật 2 tab, 7 trường): khớp cả khi khác hoa thường / thừa khoảng trắng, `"Người"` không
 khớp `"Người ký"`, `fieldImport` rỗng hoặc dòng header trống → `[]`, đổi tab đổi kết quả; `400`, `202`, `204`, `301`, `401` đúng.
 
-Gắn trường thêm sau vào dự án (2026-11-21, API thật, dữ liệu `ZZTEST42S0` đã dọn) — 12/12: tạo một / thêm nhanh ra thứ tự `3` / `4, 5` ở dự án thường, `51` / `52, 53`
-ở dự án có dòng đã xoá thứ tự `50`; dự án đã xoá và cặp đã gỡ không được thêm; thêm nhanh trùng tên → `409`, không thêm cấu hình; cột paging, kiểm tra, `field-values`,
-lọc trống chạy với trường mới. DB dev đếm 0 cặp thiếu cấu hình nên không cần script bù.
+Gắn trường thêm sau vào dự án (2026-11-21, `ZZTEST42S0` đã dọn) 12/12: thứ tự `3` / `4, 5` ở dự án thường, `51` / `52, 53` ở dự án có dòng đã xoá thứ tự `50`; dự án đã
+xoá, cặp đã gỡ không được thêm; trùng tên `409`; cột paging, kiểm tra, `field-values`, lọc trống chạy với trường mới; DB dev 0 cặp thiếu cấu hình.
+Trường + cờ theo dự án (Task 109, 2026-12-05, DB dev chung `ZZTEST109` đã dọn + DB demo) K1–K9 đạt, bảng ở [24](24-don-gia-tien-cong.md#đã-kiểm-thực-tế): xoá trường có
+dữ liệu thì dự án Xong còn cột + giá trị ở danh sách, chi tiết, xuất Excel và giữ tiền công; dự án mở mất cột như cũ.
 
 ## Giới hạn
 
 Lưu ý: Chưa có unique index cho `(DocumentTypeId, Field)`; trùng `Field` chặn bằng code dưới khoá ở trên, ghi thẳng vào DB thì không.
-
 Lưu ý: Xoá loại văn bản không xoá các trường của nó; trường vẫn còn nhưng không tạo thêm được vào loại văn bản đã xoá.
-
 Lưu ý: Tạo trường đúng lúc dự án đang gắn loại văn bản đó có thể sót một dòng cấu hình: hai transaction không thấy dữ liệu chưa commit của nhau và không dùng chung khoá
 (tạo trường khoá thứ tự loại văn bản, gắn dự án thì không). Cửa sổ rất hẹp, chưa chặn; gặp thì chạy lại câu đếm "cặp thiếu cấu hình" và chèn bù.
 

@@ -45,7 +45,7 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Services
             {
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorDocumentTypeNotInProject);
             }
-            if (requireOpenProject && project.Status is ProjectConst.DONE or ProjectConst.EXPIRED)
+            if (requireOpenProject && !ProjectConst.MEMBER_OPEN_STATUSES.Contains(project.Status))
             {
                 throw new UserFriendlyException(ErrorCodes.OperationErrorProjectClosed);
             }
@@ -111,7 +111,30 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Services
             return RoleConstants.EXCLUSIVE_STAFF_ROLES.FirstOrDefault(roleNames.Contains);
         }
 
-        public async Task<RevokeOnRemoveResult> RevokeHeldDocumentsAsync(ProjectMember member, string? modifiedBy, DateTime now)
+        // Dòng thành viên của người dùng có vai trò không còn trong danh sách vai trò mới
+        public static List<ProjectMember> SelectMembersLosingRole(IEnumerable<ProjectMember> members, IReadOnlyCollection<string> roleNames)
+        {
+            return members.Where(member => !roleNames.Contains(member.Role)).ToList();
+        }
+
+        // Gỡ thành viên khỏi cặp: thu hồi văn bản đang giữ, Leader bị gỡ thì thành viên mình quản lý mất người quản lý, rồi gỡ dòng
+        public async Task<MemberRemoval> RemoveMemberAsync(ProjectMember member, string? removedBy, DateTime now)
+        {
+            var revoke = await RevokeHeldDocumentsAsync(member, removedBy, now);
+            List<int> unmanagedMemberIds = [];
+            if (member.Role == RoleConstants.ROLE_LEADER)
+            {
+                foreach (var managedMember in await _projectMemberRepository.GetManagedMembersAsync(member.ProjectId, member.DocumentTypeId, member.UserId))
+                {
+                    managedMember.ChangeManager(null, removedBy, now);
+                    unmanagedMemberIds.Add(managedMember.Id);
+                }
+            }
+            member.Remove(removedBy, now);
+            return new MemberRemoval(revoke, unmanagedMemberIds);
+        }
+
+        private async Task<RevokeOnRemoveResult> RevokeHeldDocumentsAsync(ProjectMember member, string? modifiedBy, DateTime now)
         {
             var revokedCount = 0;
             List<int> examinedTicketIds = [];
@@ -158,6 +181,8 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Services
     }
 
     public record OperationAccess(Project Project, DocumentType DocumentType, bool IsAdmin, string? LeaderUserId);
+
+    public record MemberRemoval(RevokeOnRemoveResult Revoke, List<int> UnmanagedMemberIds);
 
     public record RevokeOnRemoveResult(int RevokedDocumentCount, int KeptDocumentCount, List<int> CancelledAssignmentTicketIds, List<int> CancelledQaTicketIds,
         List<int> CancelledQaOwnershipTicketIds);
