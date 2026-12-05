@@ -3,7 +3,8 @@ import { TagModule } from 'primeng/tag';
 import { IProgressDataUser, IProgressQaUser, IProgressUser } from '@/models/submission.model';
 import { CellViewTypes } from '@/shared/constants/data-table.constants';
 import { IColumn } from '@/shared/models/data-table.models';
-import { formatPercent, REPORT_COLORS } from '../project-report.constants';
+import { formatPercent } from '@/shared/utils/number-format';
+import { REPORT_COLORS } from '../project-report.constants';
 
 const UNASSIGNED_NAME = 'Không gắn người';
 const EMPTY_TEXT = '—';

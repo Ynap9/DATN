@@ -1,0 +1,20 @@
+<div class="attention-head">
+    <h3>Cần chú ý</h3>
+    <span class="attention-count">{{ visibleItems().length }}</span>
+</div>
+<div class="attention-list">
+    @for (item of visibleItems(); track item.title) {
+        <a class="attention-item" [class]="'is-' + item.severity" [routerLink]="item.link">
+            <span class="attention-number">{{ formatNumber(item.count) }}</span>
+            <span class="attention-text">
+                <b>{{ item.title }}</b>
+                <small
+                    ><em>{{ severityLabel[item.severity] }}</em> · {{ item.note }}</small
+                >
+            </span>
+            <i class="pi pi-angle-right"></i>
+        </a>
+    } @empty {
+        <p class="attention-empty">Không có việc cần chú ý</p>
+    }
+</div>

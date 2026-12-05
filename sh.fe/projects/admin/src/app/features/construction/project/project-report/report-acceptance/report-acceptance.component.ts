@@ -16,7 +16,8 @@ import { IBaseResponseWithData } from '@/shared/models/request-paging.base.model
 import { ITableBadge } from '@/shared/models/data-table.models';
 import { readErrorResponse } from '@/shared/utils/file-response';
 import { AcceptanceReasonComponent } from '../../acceptance-reason/acceptance-reason.component';
-import { formatNumber, REPORT_COLORS, toPercent } from '../project-report.constants';
+import { formatNumber, toPercent } from '@/shared/utils/number-format';
+import { REPORT_COLORS } from '../project-report.constants';
 
 const ACCEPTANCE_START_STATUSES: number[] = [PROJECT_STATUS.DOING];
 const ACCEPTANCE_REPORT_STATUSES: number[] = [PROJECT_STATUS.ACCEPTING, PROJECT_STATUS.DONE];

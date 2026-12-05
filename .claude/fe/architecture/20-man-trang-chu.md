@@ -1,0 +1,67 @@
+# Trang chủ Admin (`/admin`)
+
+> **Phần 20/20** · trước: [19-man-tien-do-xu-ly.md](19-man-tien-do-xu-ly.md) · mục lục: [README.md](README.md)
+
+Trang chủ `features/home/`, hiện làm cho Admin / SuperAdmin; vai khác chỉ có lời chào. Nghiệp vụ và luật đếm của API ở
+[BE 39](../../be/nghiep-vu/39-trang-chu-theo-vai.md), tài liệu này chỉ ghi phía FE.
+
+## Route, API, quyền
+
+- `/admin` (con `''` của `AppLayout`) nạp lười `HomeComponent` bằng `loadComponent` để chart.js không vào bundle đầu. `HomeComponent` chọn theo vai:
+  Admin / SuperAdmin → `app-home-admin`, vai khác → thẻ "Xin chào". Trang cho Leader / Data / QA sẽ dùng lại các khối chung bên dưới.
+- API `GET operation/dashboard/admin?fromDate&toDate` (`DashboardService.findAdmin`, model `models/dashboard.model.ts`). Quyền
+  `Function.Operation.Dashboard.View` (`FUNCTION_DASHBOARD_VIEW`); thiếu quyền thì không gọi API.
+- Khoảng 7 / 30 (mặc định) / 90 ngày ở `?range=`. Thiếu / sai thì ghi `?range=30` (`replaceUrl`) rồi mới tải, nên chỉ một request.
+  `buildHomeRange`: gồm cả hai đầu, kết thúc hôm nay theo lịch địa phương. Đổi khoảng / Làm mới đi qua `switchMap` huỷ request cũ; số cũ
+  giữ và làm mờ (`is-stale`) tới khi có số mới.
+
+## Khối dùng chung (`features/home/`)
+
+| Khối | Việc |
+|---|---|
+| `home-header` | Tiêu đề, chọn 7 / 30 / 90 ngày, nút Làm mới |
+| `home-state` | Không quyền: "Bạn chưa được cấp quyền xem mục này"; lỗi: "Chưa tải được trang chủ" + Thử lại; chưa có số: skeleton; tải lại: mờ |
+| `home-stat-card` | Nhãn + giá trị + đơn vị; delta ▲ xanh / ▼ đỏ, `null` ẩn, 0 → "0 điểm" xám không mũi tên; slot `[statVisual]` + dòng ghi chú (rỗng tự ẩn) |
+| `home-donut` | Vòng + chú giải số và %, tổng 0 vẽ vòng xám |
+| `home-bar-list` | Thanh theo giá trị lớn nhất, có câu khi trống |
+| `home-attention` | Ẩn dòng số 0, số ở tiêu đề = số dòng đang hiện, không còn dòng nào thì "Không có việc cần chú ý"; mức Khẩn đỏ / Cần xử lý vàng / Theo dõi xanh; bấm mở màn đích |
+| `home-daily-chart` | Cột + đường theo ngày; `groupWeekly` gộp 7 ngày tính lùi từ ngày cuối, tooltip "Tuần đến dd/MM" |
+
+Khung thẻ ở `_home-card.scss`, kiểu và hằng chung (`HOME_RANGE`, `HOME_SEVERITY`, `IHomeDonutPart`, `IHomeChartSeries`, `HOME_FLOW_MODE`) ở
+`home.constants.ts`. Số định dạng bằng `formatNumber`, `formatPercent`, `formatPoints`, `formatDecimal`, `formatMillions`, `toPercent` ở
+`shared/utils/number-format.ts` (dùng chung với [15](15-man-bao-cao-tien-do.md)).
+
+## Trang Admin (`home-admin/`)
+
+Thứ tự từ trên xuống, mọi số lấy từ một response:
+
+1. **Bốn thẻ**
+   - Tiến độ số hoá: `progress.percent` + thanh; "Còn {n} văn bản" với n = `total − qaPassed − checkedNoQa`; `etaDays` null thì bỏ vế "khoảng … ngày".
+   - QA đạt ngay lần đầu: `firstPass.rate`, null → "—". Đường nhỏ gộp 1 / 3 / 7 ngày theo 7 / 30 / 90, bỏ nhóm không có lượt chấm đầu, dưới 2 điểm không vẽ.
+     Ghi chú "n văn bản đang bị trả · m đã về pool" lấy `documents.returned` và `documents.returnedPool`.
+   - Tiền công: đơn vị triệu; không có giá công ty thì ẩn dòng "Giá công ty · chênh lệch".
+   - Token AI trong kỳ: "—" + "Đợt sau · làm cùng luồng OCR".
+2. **Tiến độ và sản lượng** (`home-admin-flow`), chọn 1 trong 2 chế độ:
+   - Luỹ kế (mặc định): hai đường luỹ kế Đã kiểm / QA đạt, đường đứt Tổng khối lượng, nét dự báo tuyến tính từ ngày cuối tới tổng sau `etaDays`,
+     chỉ vẽ tối đa 60% độ dài kỳ; tiêu đề "Dự kiến kiểm xong khoảng dd/MM" khi có `etaDays`.
+   - Sản lượng: cột Đã kiểm + đường QA đạt; khoảng 90 ngày gộp tuần. Gộp tuần chỉ ở chế độ này, Luỹ kế vẽ từng ngày.
+3. **Trạng thái văn bản**: QA đạt, Chờ QA, Chưa kiểm, Bị trả (= `documents.returned`); thêm "Đã kiểm (không QA)" khi > 0.
+4. **Năng suất nhập liệu** (`topEntryUsers`): người không còn tên lẫn tên đăng nhập hiện "Tài khoản đã xoá".
+5. **Cần chú ý** 4 dòng: Dự án quá hạn → Hạn dự án; Tác vụ nền bị lỗi → Tiến độ xử lý; Dự án sắp hết hạn → Hạn dự án; Văn bản về pool → Chia phiếu (`ASSIGNMENT_URL`).
+6. Cuối trang chỉ có tiêu đề "OCR và AI" + nhãn "Đợt sau"; không có bảng dự án.
+
+Dưới 1200 px thẻ chia 2 cột, các hàng xếp dọc. Màu dùng token `--app-*`: Đã kiểm `--app-accent`, QA đạt `--app-blue` (theme không có tím).
+
+Lưu ý: chart.js vẽ canvas nên đọc màu bằng `readCssVar(document.documentElement, …)` (`shared/utils/css-var.ts`). Đọc trên phần tử của khối thì ra chuỗi
+rỗng khi khối chưa gắn DOM (view nằm trong `@if`, lần tải đầu): vòng tròn tô đen, đường ra màu mặc định, và `computed` không tính lại tới khi dữ liệu đổi.
+
+Lưu ý: nội dung chiếu vào `app-home-state` vẫn được tạo ở phía cha dù trạng thái đang là lỗi / skeleton, nên phải bọc `@if (dashboard(); as data)`
+để không đọc `null`.
+
+## Đã kiểm thực tế
+
+Chrome headless qua CDP, DB demo `SO_HOA_DEMO`: 1366 / 1920 / 1100 px; 7 / 30 / 90 ngày; hai chế độ biểu đồ; dòng Cần chú ý bấm đúng màn;
+`?range` sai tự về 30; Làm mới; chặn API ra lỗi 500 → "Chưa tải được trang chủ" + Thử lại; vai khác chỉ có lời chào; DB trống (LocalDB). Đạt.
+Chưa kiểm trình duyệt: nhãn chênh lệch bằng 0 của thẻ (demo không có delta 0).
+
+> **Tiếp:** hết bộ tài liệu — quay lại [README.md](README.md).

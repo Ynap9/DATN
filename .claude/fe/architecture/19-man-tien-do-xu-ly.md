@@ -1,6 +1,6 @@
 # Màn Tiến độ xử lý và khoá nút khi cặp đang import
 
-> **Phần 19/19** · trước: [18-realtime-thong-bao.md](18-realtime-thong-bao.md) · mục lục: [README.md](README.md)
+> **Phần 19/20** · trước: [18-realtime-thong-bao.md](18-realtime-thong-bao.md) · mục lục: [README.md](README.md)
 
 Task 96 (2026-12-04). Màn liệt kê tác vụ nền (import / xuất) cập nhật theo SignalR, và cách các màn ghi dữ liệu tự khoá nút khi cặp
 dự án · loại văn bản đang import; Task 102 thêm hỏi lại khi hub không nối được. Nghiệp vụ tác vụ nền, quyền và trường `title` ở
@@ -88,4 +88,4 @@ Hub bình thường: 70 s trên Nhập liệu + Nhập / Xuất không có lư�
 
 Lưu ý: một lượt ghi đè ~22 s không đủ cho vừa rời / vào lại màn vừa đổi tab, kịch bản kiểm phải tách hai lượt import.
 
-> **Tiếp:** hết bộ tài liệu — quay lại [README.md](README.md).
+> **Tiếp:** [20-man-trang-chu.md](20-man-trang-chu.md) — Trang chủ Admin.

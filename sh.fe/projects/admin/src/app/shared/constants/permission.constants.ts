@@ -54,6 +54,7 @@ export const PermissionConstants = {
     FUNCTION_ASSIGNMENT_MANAGE: 'Function.Operation.Assignment.Manage',
     MENU_OPERATION_ASSIGNMENT: 'Menu.Operation.Assignment',
     FUNCTION_WAGE_VIEW: 'Function.Operation.Wage.View',
+    FUNCTION_DASHBOARD_VIEW: 'Function.Operation.Dashboard.View',
     FUNCTION_PACKAGE_CONFIG_VIEW: 'Function.Packaging.Config.View',
     MENU_PACKAGE_BUILD: 'Menu.Packaging.Package',
     FUNCTION_PACKAGE_BUILD: 'Function.Packaging.Package.Build',

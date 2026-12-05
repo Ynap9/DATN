@@ -109,30 +109,6 @@ export function formatRangeLabel(fromDate: string, toDate: string, locale: strin
     return `${formatDate(fromDate, sameYear ? 'dd/MM' : 'dd/MM/yyyy', locale)} – ${formatDate(toDate, 'dd/MM/yyyy', locale)}`;
 }
 
-const NUMBER_FORMAT = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
-const PERCENT_FORMAT = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
-
-// Số kiểu vi-VN: 1.240; 0,13
-export function formatNumber(value: number) {
-    return NUMBER_FORMAT.format(value);
-}
-
-// Phần trăm 0–100 kiểu vi-VN, 1 số lẻ: 70,2%
-export function formatPercent(value: number) {
-    return `${PERCENT_FORMAT.format(value)}%`;
-}
-
-// Tỷ lệ phần trăm part / total; total = 0 thì 0
-export function toPercent(part: number, total: number) {
-    return total ? (part / total) * 100 : 0;
-}
-
-// Đọc token màu --app-* cho chart.js (canvas không dùng được var() của CSS). Token khai báo ở .layout-wrapper,
-// không ở :root, nên đọc trên chính phần tử của khối
-export function readCssVar(element: Element, name: string) {
-    return getComputedStyle(element).getPropertyValue(name).trim();
-}
-
 // Bỏ giờ phút, cộng thêm số ngày theo lịch địa phương
 function addDays(date: Date, days: number) {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);

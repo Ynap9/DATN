@@ -1,0 +1,23 @@
+// Khung thẻ dùng chung của trang chủ (trang và các khối con)
+@mixin home-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border: 1px solid var(--app-line);
+    border-radius: 14px;
+    background: var(--app-surface);
+}
+
+@mixin home-card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px 4px;
+}
+
+@mixin home-card-title {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--app-ink);
+}

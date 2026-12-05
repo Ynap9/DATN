@@ -1,13 +1,14 @@
 # Kiến trúc Frontend sh.fe
 
 > Angular 21 standalone, zone.js, PrimeNG 21 (theme Aura), Tailwind 4. Phân tầng gọn theo tinh thần clean,
-> chia tính năng theo module BE. Đối chiếu code 2026-12-04.
+> chia tính năng theo module BE. Đối chiếu code 2026-12-05.
 
 Các màn đã có (theo `features/<module>/<module>.routes.ts`), cùng layout (gốc Sakai), đăng nhập gọi API, guard / interceptor, UI kit `@sh/ui`; module `ai` chưa có route riêng (Prompt OCR là tab của màn Metadata):
 
 | Module | Màn |
 |---|---|
 | `auth` | Đăng nhập, Người dùng, Vai trò |
+| `home` | Trang chủ Admin (`/admin`) |
 | `core` | Thông báo, Nhật ký, Tiến độ xử lý (tác vụ nền) |
 | `construction` | Dự án, Báo cáo tiến độ (`project/:id`), Danh sách văn bản, Nhập liệu, QA, Metadata, Nhập / Xuất dữ liệu, Cấu hình, Hạn dự án |
 | `operation` | Chia phiếu, Thành viên dự án, Nhóm nhân viên, Tiền công |
@@ -55,7 +56,7 @@ không làm gãy module khác — giống luật module BE không tham chiếu c
 main.ts → bootstrapApplication(App, appConfig)
 /auth/login            features/auth (AUTH_PUBLIC_ROUTES)
 /admin                 AppLayout
-   ''                  HomeComponent
+   ''                  HomeComponent (lazy, loadComponent)
    auth | core | construction | digital-signature | packaging | operation | ai   → <module>.routes.ts (lazy)
 **                     ShNotFoundComponent
 ```
@@ -86,6 +87,7 @@ URL FE `/admin/<module>/...` trùng tên module BE `api/v1/<module>/...` để t
 | [18-man-ky-so.md](18-man-ky-so.md) | Màn Ký số: mẫu chữ ký (pdf.js kéo thả khối), cài plugin, lô ký (vòng ký với plugin ở máy người dùng, mã phiên, mất phiên) |
 | [18-realtime-thong-bao.md](18-realtime-thong-bao.md) | Realtime + Thông báo: `RealtimeService` (hub, nối lại), `NotificationStore`, chuông + popover, bấm tin đi đâu, dialog QA trả lại / chi tiết tác vụ, trang `/admin/core/notification` |
 | [19-man-tien-do-xu-ly.md](19-man-tien-do-xu-ly.md) | Màn Tiến độ xử lý (tác vụ nền theo SignalR, dialog chi tiết), `PairImportStore` + banner, bảng khoá nút từng màn khi cặp đang import |
+| [20-man-trang-chu.md](20-man-trang-chu.md) | Trang chủ Admin: `?range=` 7 / 30 / 90, các khối dùng chung `features/home`, 4 thẻ, biểu đồ luỹ kế / sản lượng, trạng thái, năng suất, Cần chú ý |
 
 ## Nguyên tắc không đổi
 
