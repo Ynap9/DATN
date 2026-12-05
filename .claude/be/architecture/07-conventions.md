@@ -26,7 +26,7 @@
 
 ## Comment
 
-Theo [../../quy-uoc-code-chung.md](../../quy-uoc-code-chung.md): chỉ comment luật nghiệp vụ hoặc lý do kỹ thuật của đúng khối
+Theo [../../chung/quy-uoc-code-chung.md](../../chung/quy-uoc-code-chung.md): chỉ comment luật nghiệp vụ hoặc lý do kỹ thuật của đúng khối
 code; cấm số task / case, ngày chốt, lịch sử sửa, trỏ tài liệu, `TODO`; method `Implements/`, `Repositories/` có 1 dòng `//`.
 Sửa base code (`BaseService`, `BaseQuery`, `ApiResponse`, pipeline) theo mục Sửa base code của cùng file.
 
@@ -39,7 +39,7 @@ Sửa base code (`BaseService`, `BaseQuery`, `ApiResponse`, pipeline) theo mục
   (`isRandomPassword`, `hasRole`); danh sách dùng số nhiều (`roleIds`, `userRoles`).
 - Không viết tắt khó đoán (`usrRl`, `pmsKey`); chỉ giữ viết tắt phổ biến (`id`, `dto`, `ex`).
 - **Xét trước khi viết hàm mới**: đã có hàm làm việc này chưa, và theo bảng [Đặt đúng tầng](#đặt-đúng-tầng) nó thuộc đâu.
-- Tách hàm, kiểu tập hợp, hằng, thứ tự thành phần trong class: theo [../../quy-uoc-code-chung.md](../../quy-uoc-code-chung.md).
+- Tách hàm, kiểu tập hợp, hằng, thứ tự thành phần trong class: theo [../../chung/quy-uoc-code-chung.md](../../chung/quy-uoc-code-chung.md).
 
 ## Tên và namespace
 

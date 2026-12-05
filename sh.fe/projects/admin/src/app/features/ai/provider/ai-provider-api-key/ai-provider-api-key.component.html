@@ -1,0 +1,37 @@
+<div class="flex flex-col gap-4">
+    @if (detail) {
+        <span class="-mt-1 text-[13px] text-muted-color">{{ detail.name }} · {{ detail.code }} · {{ keyHeaderText }}</span>
+        <div class="grid grid-cols-[140px_1fr] gap-2 text-[13px]">
+            <span class="text-muted-color">Key hiện tại</span>
+            @if (detail.hasApiKey) {
+                <span class="font-mono text-muted-color"><i class="pi pi-key text-xs"></i> {{ detail.apiKeyFingerprint }}… <span class="font-sans text-xs">(8 ký tự đầu mã băm)</span></span>
+            } @else {
+                <span class="text-muted-color">Chưa có key</span>
+            }
+        </div>
+    }
+
+    <div class="flex flex-col gap-2">
+        <label for="aiProviderApiKey">Key mới</label>
+        <p-password inputId="aiProviderApiKey" [formControl]="apiKey" [feedback]="false" [toggleMask]="true" [maxlength]="apiKeyMax" autocomplete="off"
+            styleClass="w-full" inputStyleClass="w-full" />
+        @if (apiKeyError) {
+            <small class="text-red-600">{{ apiKeyError }}</small>
+        } @else {
+            <small class="text-muted-color">1 – {{ apiKeyMax }} ký tự, không khoảng trắng. Lưu mã hoá, không hiện lại sau khi lưu</small>
+        }
+    </div>
+
+    <div class="rounded-md border border-[#f0dcb4] bg-[#fdf6ea] px-3 py-2.5 text-[13px] text-[#8a5a12]">
+        Thay key làm mọi lượt gọi sau đó dùng key mới. Muốn lấy lại key đang dùng thì tải file API key (ghi nhật ký).
+    </div>
+
+    <div class="flex gap-2 border-t border-[var(--app-line)] pt-4">
+        @if (detail?.hasApiKey) {
+            <p-button label="Xóa key" icon="pi pi-trash" severity="danger" [outlined]="true" [disabled]="submitting" (onClick)="confirmClear()" />
+        }
+        <span class="flex-1"></span>
+        <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="cancel()" />
+        <p-button label="Lưu key" [loading]="submitting" [disabled]="!detail" (onClick)="save()" />
+    </div>
+</div>

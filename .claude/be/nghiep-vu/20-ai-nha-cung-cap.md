@@ -11,7 +11,7 @@ code chỉ biết vài giao thức gọi; dữ liệu cơ quan không gửi ra A
 | Bảng | Vai trò | Trạng thái Task 19 |
 |---|---|---|
 | `AiProvider` | Một điểm gọi: endpoint + key + giao thức + phạm vi; một nhà cung cấp chạy nhiều model | Đủ hành vi + 8 API |
-| `AiModel` | Model thuộc một nhà cung cấp (`ProviderId`), `Code` duy nhất toàn hệ thống | Chỉ `Create`, `Delete` |
+| `AiModel` | Model thuộc một nhà cung cấp (`ProviderId`), `Code` duy nhất toàn hệ thống | Task 117: đủ hành vi + 5 API ([Model AI](#model-ai)) |
 | `PromptTemplate` | Prompt có phiên bản theo loại văn bản; `Create` luôn `DRAFT` | Task 21 thêm nháp / xuất bản / lưu trữ + 7 API ([27](27-ai-prompt.md)) |
 | `PromptFieldConfig` | Cấu hình từng trường trong prompt (`OutputKey`, `NormalizeRule`) | Task 21 thêm `Update`; `OutputKey` nới lên `nvarchar(450)` ([27](27-ai-prompt.md)) |
 | `ProjectAiConfig` | AI của dự án + loại văn bản: model chính / dự phòng, prompt | Chỉ `Create`, `Delete` |
@@ -86,18 +86,47 @@ rồi mới dựng audit) — Lưu ý: `AddAuditLog` serialize `newData` ngay l�
 | `906` | `AiErrorProviderApiKeyMissing` | Tải key khi chưa có key (`AiProvider.GetApiKeyEncrypted`) |
 | `907` | `AiErrorProviderApiKeyUnreadable` | Giải mã lỗi (khoá DataProtection đã đổi, dữ liệu rác) |
 
-Prompt (Task 21) dùng `908`–`913` ([27](27-ai-prompt.md)); Task 20, 22 thêm tiếp từ `914`.
+Prompt (Task 21) dùng `908`–`914` ([27](27-ai-prompt.md)); model dùng `915`–`917` ([Model AI](#model-ai)); Task 20, 22 thêm tiếp từ `918`.
+
+## Model AI
+
+Task 117 (2026-12-05): CRUD model của một nhà cung cấp, **chưa gọi AI** (không adapter, không thử kết nối — Task 20). Route `api/v1/ai/model`,
+**dùng lại** 5 key `Function.Ai.Provider.*` (không thêm key): đọc → `View`; tạo, sửa, bật / tắt, xoá → `Update`. Luật dữ liệu nằm ở `AiModel.Create` / `Update`
+(nhận giao thức của nhà cung cấp làm tham số), luật cần tra DB ở `AiModelDomainService`.
+
+| # | Luật | Sai → |
+|---|---|---|
+| M1 | Nhà cung cấp phải chưa xoá; đang tắt vẫn tạo được model | `901` |
+| M2 | `Code` như R1 (trim + chữ thường, `CODE_PATTERN`), **duy nhất toàn hệ thống** trong model chưa xoá, không sửa sau khi tạo (xoá rồi dùng lại được) | `400` / `916` |
+| M3 | `DisplayName` 1–200; `RemoteModelName` (tên gửi nhà cung cấp) 1–200, không khoảng trắng | `400` |
+| M4 | `Capabilities` thuộc `VISION`, `PDF`, `JSON_MODE`, bỏ trùng, lưu chuỗi phẩy theo thứ tự cố định, được rỗng; API trả mảng | `400` |
+| M5 | `MaxOutputTokens` 1–200000, không gửi khi tạo = 4096 | `400` |
+| M6 | `DefaultParamsJson` rỗng → `{}`; có thì JSON object ≤ 4000 ký tự | `400` |
+| M7 | `RequestTemplateJson` + `ResponseMappingJson` **chỉ** cho `CUSTOM_HTTP` và bắt buộc cả hai: mẫu là JSON object, `{{...}}` chỉ `model`, `prompt`, `system_prompt`, `image_base64`, `mime_type`, `max_tokens`; mapping là JSON object ≤ 2000 ký tự, khoá `text` bắt buộc + `inputTokens` / `outputTokens` tuỳ chọn, giá trị là JSONPath đường dẫn đơn (`$.a.b[0].c`). Giao thức khác gửi một trong hai → lỗi | `400` |
+| M8 | Tắt hoặc xoá model đang là model chính / dự phòng của `ProjectAiConfig` chưa xoá → chặn (sửa khi vẫn bật thì được) | `917` |
+| M9 | Model không có / đã xoá | `915` |
+
+| Method | Route | Quyền | Vào / ra |
+|---|---|---|---|
+| GET | `paging` | `View` | `providerId`, `keyword` (Code / DisplayName / RemoteModelName), `isActive`, `capability`, `pageSize` 1–200 → `GetListAiModelDto` (+ `providerName`, `providerProtocol`), sắp `CreatedDate`, `Id` giảm dần |
+| GET | `{id:int}` | `View` | `FindAiModelByIdDto`: thêm `defaultParamsJson`, `requestTemplateJson`, `responseMappingJson`, người tạo / sửa |
+| POST | (gốc) | `Update` | `CreateAiModelDto` (`providerId`, …) → `id` |
+| PUT | `{id:int}` | `Update` | `UpdateAiModelDto` (không có `providerId`, `code`); bật / tắt qua `isActive` |
+| DELETE | `{id:int}` | `Update` | Xoá mềm |
+
+Audit `ACTION_AI_MODEL_CREATE / UPDATE / DELETE`. Lưu ý: kiểm trùng mã đọc trước rồi mới lưu như nhà cung cấp; hai request tạo cùng mã cùng lúc thì unique index lọc `[Deleted] = 0` vẫn chặn, request thua có thể nhận `500` thay vì `916` (lần kiểm thật ra `916`).
+Đã kiểm 2026-12-05 trên LocalDB riêng `ZZTEST117` (đã xoá), API thật, `ProjectAiConfig` chèn tay bằng SQL: **32/32** — M1–M9, lọc paging, xoá rồi tạo lại cùng mã, luật nhà cung cấp `903` / `904` / `905` chạy với model thật, không token `401`, đủ 3 audit; 24 unit test `AiModelTests`. Chưa kiểm `403` bằng user Leader / Data (cùng key với nhà cung cấp, đã kiểm ở Task 19).
 
 ## Code
 
 | Tầng | File |
 |---|---|
 | Shared | `Constants/Ai/AiProviderConst`, `AiModelConst`, `PromptTemplateConst`, `ProjectAiConfigConst`; `DbSchemas.Ai`, `SwaggerConstants.AI` |
-| Domain | `Module/Ai/{Providers,Models,Prompts,ProjectConfigs}/Entities/*`; `Providers/Services/AiProviderDomainService`; `Providers/Repositories/IAiProviderRepository` |
-| Applications | `Module/Ai/Dtos/AiProvider/*`, `IAiProviderQuery`, `IAiProviderService` / `AiProviderService`; cổng ra `Base/Interfaces/External/Ai/ISecretProtectorExternal` |
-| Data | `Module/Ai/Repositories/AiProviderRepository`, `Queries/AiProviderQuery`; `Migrations/Ai/Add_AiModule` |
+| Domain | `Module/Ai/{Providers,Models,Prompts,ProjectConfigs}/Entities/*`; `Providers/Services/AiProviderDomainService`; `Providers/Repositories/IAiProviderRepository`; `Models/Services/AiModelDomainService`, `Models/Repositories/IAiModelRepository` |
+| Applications | `Module/Ai/Dtos/AiProvider/*`, `IAiProviderQuery`, `IAiProviderService` / `AiProviderService`; `Dtos/AiModel/*`, `IAiModelQuery`, `IAiModelService` / `AiModelService`; cổng ra `Base/Interfaces/External/Ai/ISecretProtectorExternal` |
+| Data | `Module/Ai/Repositories/AiProviderRepository`, `AiModelRepository`, `Queries/AiProviderQuery`, `AiModelQuery`; `Migrations/Ai/Add_AiModule` |
 | External | `Ai/Implements/DataProtectionSecretProtectorExternal` (singleton) |
-| Api | `Controllers/Module/Ai/AiProviderController`; Swagger nhóm `ai` |
+| Api | `Controllers/Module/Ai/AiProviderController`, `AiModelController`; Swagger nhóm `ai` |
 
 ## Đã kiểm thực tế (2026-10-27)
 

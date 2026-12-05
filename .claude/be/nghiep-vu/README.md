@@ -28,7 +28,7 @@
 | [17-thong-ke-qa.md](17-thong-ke-qa.md) | Thống kê QA: 1 văn bản = 1 lượt, người nhập theo lịch sử kiểm tra, tỉ lệ đúng theo ô tính tiền, theo trường / người nhập, dòng thời gian, tiến độ kiểm / QA đạt theo ngày (Task 46A) |
 | [18-qa-cham-mau.md](18-qa-cham-mau.md) | Chấm mẫu QA: chế độ `FULL` / `SAMPLE` theo QA và dự án, cấu hình mẫu (mặc định 20 văn bản, ngưỡng 50%), công thức cỡ mẫu, điểm móc thuật toán, bảng `SubmissionUser` |
 | [19-nhom-nhan-vien.md](19-nhom-nhan-vien.md) | Nhóm nhân viên (Operation): nhóm thuần `Data` hoặc `QA` suy từ role thành viên, Leader chỉ thấy nhóm mình (`801`), 8 API |
-| [20-ai-nha-cung-cap.md](20-ai-nha-cung-cap.md) | Module Ai: 5 bảng nền móng, nhà cung cấp AI (`AiProvider`) với 12 luật R1–R12, key mã hoá + SHA-256, tải key file JSON, 8 API, lỗi `901`–`907` |
+| [20-ai-nha-cung-cap.md](20-ai-nha-cung-cap.md) | Module Ai: 5 bảng nền móng, nhà cung cấp AI (`AiProvider`) với 12 luật R1–R12, key mã hoá + SHA-256, tải key file JSON, 8 API, lỗi `901`–`907`; model AI (Task 117): 5 API, luật M1–M9, lỗi `915`–`917` |
 | [21-thanh-vien-du-an.md](21-thanh-vien-du-an.md) | Thành viên dự án (Operation): ai quản lý ai, không có Leader thì Admin quản lý, thêm hàng loạt có bỏ qua, gỡ = tự thu hồi văn bản chưa làm, 6 API |
 | [22-nghiem-thu-du-an.md](22-nghiem-thu-du-an.md) | Nghiệm thu dự án: `DOING` → `ACCEPTING` → `DONE`, tự chuyển khi văn bản cuối QA đạt (không QA: được kiểm), Admin cho phép khi chưa đủ (lý do tuỳ chọn, reopen bắt buộc), khoá import, tổng hợp + audit, lỗi `340`–`342` |
 | [23-chia-phieu.md](23-chia-phieu.md) | Chia phiếu (Operation): cây Hộp → Hồ sơ 2 chế độ Data / QA, giao phiếu nhập liệu, QA phụ trách nút + đợt QA, khoá chống đua, phiếu của tôi, 6 API (thu hồi / chuyển ở 26) |
@@ -49,6 +49,7 @@
 | [37-thong-bao.md](37-thong-bao.md) | Core (Task 91): thông báo theo vai trò `core.UserNotification` — `NotifyAsync` ghi scope riêng (lỗi chỉ log), câu Leader / Admin khác Data / QA, gom tin 10 phút, báo kết thúc tác vụ nền, tổng hợp QA trả lại 17:30 cho Leader, các điểm nghiệp vụ (QA trả lại, nghiệm thu, hạn, import bắt đầu, phiếu, thành viên), dọn 30 ngày, 5 API "của tôi" (`214`), SignalR `NotificationCreated` / `NotificationRead` |
 | [38-kiem-tron-luong-demo.md](38-kiem-tron-luong-demo.md) | Task 108: kết quả chạy trọn nghiệp vụ 4 vai trò trên DB demo (dự án có / không QA, menu, nghiệm thu, tiền công, xuất, đóng gói) và các ghi nhận |
 | [39-trang-chu-theo-vai.md](39-trang-chu-theo-vai.md) | Vận hành (Task 85): 4 API trang chủ Admin / Leader / Data / QA, key `Function.Operation.Dashboard.View`, 5 nhóm trạng thái văn bản cộng bằng tổng, tiến độ + ETA, kỳ trước, QA đạt lần đầu, trường sai nhiều, tiền theo luật tiền công, cảnh báo |
+| [40-thu-hoi-token.md](40-thu-hoi-token.md) | Auth (Task 115 / 116): thu hồi access token bằng Redis — khoá theo `jti` và theo người dùng (luật `iat`), bản sao RAM + pub/sub + đồng bộ 5 phút, Redis sập vẫn chạy, điểm phát sự kiện (đăng xuất, xoá, đổi mật khẩu, đổi vai trò), biên bản kiểm 2 instance và số đo độ trễ |
 
 ## Thuật ngữ
 
@@ -67,7 +68,7 @@
 ## Ba quy tắc xuyên suốt
 
 - Mọi thao tác ghi đều tạo `AuditLog` **trong cùng transaction** với thay đổi dữ liệu (xem [04-nhat-ky-he-thong.md](04-nhat-ky-he-thong.md)).
-- Lỗi nghiệp vụ trả về HTTP 200 với `ApiResponse.Status = 0` và mã trong dải `101`–`109` (Auth), `201`–`215` (Core), `301`–`354` (Construction), `601`–`652` (DigitalSignature, bỏ `639`), `701`–`713` (Packaging), `801`–`827` (Operation, bỏ `810`, `814`, `822`) hoặc `901`–`914` (Ai).
+- Lỗi nghiệp vụ trả về HTTP 200 với `ApiResponse.Status = 0` và mã trong dải `101`–`109` (Auth), `201`–`215` (Core), `301`–`354` (Construction), `601`–`652` (DigitalSignature, bỏ `639`), `701`–`713` (Packaging), `801`–`827` (Operation, bỏ `810`, `814`, `822`) hoặc `901`–`917` (Ai).
 - Thời gian thao tác lấy theo giờ Việt Nam, người thao tác lấy từ token đăng nhập.
 
 Route trong các file nghiệp vụ viết rút gọn `api/<module>/...`; route thật có version: `api/v1/<module>/...` (từ 2026-10-20,

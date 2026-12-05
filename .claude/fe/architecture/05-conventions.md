@@ -4,7 +4,7 @@
 
 Áp dụng cho mọi thay đổi trong `sh.fe`. Luật chung (chỉ sửa chỗ cần thiết, không commit khi chưa yêu cầu) giống BE — xem
 [../../be/architecture/07-conventions.md](../../be/architecture/07-conventions.md). Comment (cả `<!-- -->`, SCSS), hằng, tách hàm và sửa
-base code (`core/`, `shared/`, `DataTable`, `sh-*`, token `--app-*`) theo [../../quy-uoc-code-chung.md](../../quy-uoc-code-chung.md).
+base code (`core/`, `shared/`, `DataTable`, `sh-*`, token `--app-*`) theo [../../chung/quy-uoc-code-chung.md](../../chung/quy-uoc-code-chung.md).
 
 ## Standalone
 

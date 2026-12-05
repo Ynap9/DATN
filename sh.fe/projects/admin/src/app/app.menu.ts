@@ -57,7 +57,7 @@ export const APP_MENU_ITEMS: MenuItem[] = [
     },
     {
         label: 'AI',
-        items: [{ label: 'Nhà cung cấp AI', icon: 'pi pi-microchip-ai', routerLink: ['/admin/ai/provider'], permission: PermissionConstants.MENU_AI_PROVIDER }],
+        items: [{ label: 'Nhà cung cấp AI', icon: 'pi pi-microchip-ai', routerLink: ['/admin/ai/provider'], permission: [PermissionConstants.MENU_AI_PROVIDER, PermissionConstants.FUNCTION_AI_PROVIDER_VIEW] }],
     },
     {
         label: 'Quản trị',

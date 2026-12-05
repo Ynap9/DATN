@@ -1,6 +1,6 @@
 # Trang chủ Admin (`/admin`)
 
-> **Phần 20/20** · trước: [19-man-tien-do-xu-ly.md](19-man-tien-do-xu-ly.md) · mục lục: [README.md](README.md)
+> **Phần 21/21** · trước: [20-man-ai-nha-cung-cap.md](20-man-ai-nha-cung-cap.md) · mục lục: [README.md](README.md)
 
 Trang chủ `features/home/`, hiện làm cho Admin / SuperAdmin; vai khác chỉ có lời chào. Nghiệp vụ và luật đếm của API ở
 [BE 39](../../be/nghiep-vu/39-trang-chu-theo-vai.md), tài liệu này chỉ ghi phía FE.

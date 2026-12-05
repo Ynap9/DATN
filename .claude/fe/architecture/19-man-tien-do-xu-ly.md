@@ -88,4 +88,4 @@ Hub bình thường: 70 s trên Nhập liệu + Nhập / Xuất không có lư�
 
 Lưu ý: một lượt ghi đè ~22 s không đủ cho vừa rời / vào lại màn vừa đổi tab, kịch bản kiểm phải tách hai lượt import.
 
-> **Tiếp:** [20-man-trang-chu.md](20-man-trang-chu.md) — Trang chủ Admin.
+> **Tiếp:** [20-man-ai-nha-cung-cap.md](20-man-ai-nha-cung-cap.md) — màn Nhà cung cấp AI và tab Model.

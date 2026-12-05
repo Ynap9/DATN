@@ -14,7 +14,7 @@
 | `core/layout/` | `app-layout`, `app-topbar`, `app-notification-bell`, `app-sidebar`, `app-menu`, `app-menuitem`, `app-footer`, `layout.service.ts`, `layout.models.ts` |
 | `core/realtime/`, `core/notification/` | Kết nối SignalR, `NotificationStore`, `NotificationActionService` — xem [18-realtime-thong-bao.md](18-realtime-thong-bao.md); `PairImportStore` (cặp đang import) — xem [19-man-tien-do-xu-ly.md](19-man-tien-do-xu-ly.md) |
 | `shared/base/` | `BaseComponent` — lớp nền cho component trang |
-| `features/home/` | Trang chủ `/admin` (xem [20](20-man-trang-chu.md)) |
+| `features/home/` | Trang chủ `/admin` (xem [21](21-man-trang-chu.md)) |
 | `features/<module>/` | `auth`, `core`, `construction`, `digital-signature`, `packaging`, `operation`, `ai` — mỗi module một `<module>.routes.ts` |
 
 Lưu ý: `core/` (hạ tầng FE) khác `features/core/` (màn hình của module BE `Core`: nhật ký, job nền). Đừng đặt màn hình

@@ -7,7 +7,9 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using NLog;
 using NLog.Web;
@@ -26,6 +28,8 @@ using sh.be.applications.Base.Interfaces.External.Mail;
 using sh.be.applications.Base.Interfaces.External.SignalR;
 using sh.be.applications.Base.Interfaces.External.Storage;
 using sh.be.applications.Base.Interfaces.External.Ai;
+using sh.be.applications.Base.Interfaces.External.Cache;
+using sh.be.applications.Base.Interfaces.External.Health;
 using sh.be.applications.Module.Auth.Implements;
 using sh.be.applications.Module.Auth.Interfaces.Services;
 using sh.be.applications.Module.Auth.Interfaces.Queries;
@@ -74,6 +78,8 @@ using sh.be.domain.Module.Operation.ProjectMembers.Repositories;
 using sh.be.domain.Module.Operation.ProjectMembers.Services;
 using sh.be.domain.Module.Operation.StaffGroups.Repositories;
 using sh.be.domain.Module.Operation.StaffGroups.Services;
+using sh.be.domain.Module.Ai.Models.Repositories;
+using sh.be.domain.Module.Ai.Models.Services;
 using sh.be.domain.Module.Ai.Prompts.Repositories;
 using sh.be.domain.Module.Ai.Prompts.Services;
 using sh.be.domain.Module.Ai.Providers.Repositories;
@@ -97,15 +103,20 @@ using sh.be.infrastructure.data.Persistence.Db;
 using sh.be.infrastructure.data.Persistence.Seeder;
 using sh.be.infrastructure.external.BackgroundJob.Base;
 using sh.be.infrastructure.external.BackgroundJob.Implements;
+using sh.be.infrastructure.external.Cache.Base;
+using sh.be.infrastructure.external.Cache.Implements;
+using sh.be.infrastructure.external.Health.Implements;
 using sh.be.infrastructure.external.DataReader.Implements;
 using sh.be.infrastructure.external.DigitalSignature.Implements;
 using sh.be.infrastructure.external.Mail.Implements;
 using sh.be.infrastructure.external.SignalR.Base;
 using sh.be.infrastructure.external.SignalR.Implements;
+using sh.be.infrastructure.external.Storage.Base;
 using sh.be.infrastructure.external.Storage.Implements;
 using sh.be.infrastructure.external.Ai.Implements;
 using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.BackgroundJob;
+using sh.be.shared.Constants.Cache;
 using sh.be.shared.Constants.Core;
 using sh.be.shared.Constants.Http;
 using sh.be.shared.Constants.DigitalSignature;
@@ -155,6 +166,13 @@ builder.Services.AddHangfireBackgroundJob(connectionString, backgroundJobSetting
 
 #region signalr
 builder.Services.AddSignalRNotification();
+#endregion
+
+#region redis
+builder.Services.AddRedisCache(builder.Configuration.GetConnectionString(RedisConst.CONNECTION_STRING_NAME));
+builder.Services.AddSingleton<RedisTokenRevocationExternal>();
+builder.Services.AddSingleton<ITokenRevocationExternal>(serviceProvider => serviceProvider.GetRequiredService<RedisTokenRevocationExternal>());
+builder.Services.AddHostedService(serviceProvider => serviceProvider.GetRequiredService<RedisTokenRevocationExternal>());
 #endregion
 
 #region cors
@@ -309,6 +327,17 @@ builder.Services.AddAuthentication(options =>
                         context.Token = context.Request.Cookies[WebSessionConstants.ACCESS_TOKEN_COOKIE];
                     }
                     return Task.CompletedTask;
+                },
+                // Chữ ký và hạn đúng chưa đủ: token của phiên đã đăng xuất, hoặc cấp trước khi người dùng bị xoá / đổi mật khẩu / đổi vai trò,
+                // bị từ chối như 401; chỉ đọc bản sao RAM nên không thêm độ trễ cho request
+                OnTokenValidated = context =>
+                {
+                    var tokenRevocation = context.HttpContext.RequestServices.GetRequiredService<ITokenRevocationExternal>();
+                    if (context.SecurityToken is JsonWebToken token && tokenRevocation.IsRevoked(token.Id, token.Subject, token.IssuedAt))
+                    {
+                        context.Fail(TokenRevocationConst.REVOKED_TOKEN_MESSAGE);
+                    }
+                    return Task.CompletedTask;
                 }
             };
         }
@@ -355,6 +384,7 @@ builder.Services.AddScoped<IStaffGroupRepository, StaffGroupRepository>();
 builder.Services.AddScoped<IProjectMemberRepository, ProjectMemberRepository>();
 builder.Services.AddScoped<IAssignmentRepository, AssignmentRepository>();
 builder.Services.AddScoped<IAiProviderRepository, AiProviderRepository>();
+builder.Services.AddScoped<IAiModelRepository, AiModelRepository>();
 builder.Services.AddScoped<IPromptTemplateRepository, PromptTemplateRepository>();
 builder.Services.AddScoped<IPromptFieldConfigRepository, PromptFieldConfigRepository>();
 
@@ -384,6 +414,7 @@ builder.Services.AddScoped<IDashboardQuery, DashboardQuery>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IAssignmentQuery, AssignmentQuery>();
 builder.Services.AddScoped<IAiProviderQuery, AiProviderQuery>();
+builder.Services.AddScoped<IAiModelQuery, AiModelQuery>();
 builder.Services.AddScoped<IPromptTemplateQuery, PromptTemplateQuery>();
 
 // domain services
@@ -399,6 +430,7 @@ builder.Services.AddScoped<StaffGroupDomainService>();
 builder.Services.AddScoped<ProjectMemberDomainService>();
 builder.Services.AddScoped<AssignmentDomainService>();
 builder.Services.AddScoped<AiProviderDomainService>();
+builder.Services.AddScoped<AiModelDomainService>();
 builder.Services.AddScoped<PromptTemplateDomainService>();
 
 // application services
@@ -411,6 +443,7 @@ builder.Services.AddScoped<IBackgroundTaskService, BackgroundTaskService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<NotificationWriter>();
 builder.Services.AddScoped<ISignalRService, SignalRService>();
+builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
 builder.Services.AddScoped<IDocumentTypeService, DocumentTypeService>();
 builder.Services.AddScoped<IDocumentFieldService, DocumentFieldService>();
 builder.Services.AddScoped<IDocumentEnumService, DocumentEnumService>();
@@ -437,6 +470,7 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<IAssignmentService, AssignmentService>();
 builder.Services.AddScoped<ISubmissionAssignmentService, SubmissionAssignmentService>();
 builder.Services.AddScoped<IAiProviderService, AiProviderService>();
+builder.Services.AddScoped<IAiModelService, AiModelService>();
 builder.Services.AddScoped<IPromptTemplateService, PromptTemplateService>();
 builder.Services.AddSingleton<ISigningRunner, SigningRunner>();
 
@@ -504,7 +538,12 @@ builder.Services.AddControllers(o =>
     o.Conventions.Add(new ModuleGroupConvention());
     o.Conventions.Add(new DevelopmentOnlyConvention(builder.Environment.IsDevelopment()));
 });
-builder.Services.AddHealthChecks();
+// DB bắt buộc nên lỗi là Unhealthy (/health trả 503); kho file và tác vụ nền chỉ làm hỏng một phần chức năng nên Degraded
+builder.Services.AddHealthChecks()
+    .AddCheck<SqlServerHealthCheck>(SystemHealthConst.DATABASE_CHECK_NAME, HealthStatus.Unhealthy, timeout: TimeSpan.FromSeconds(SystemHealthConst.CHECK_TIMEOUT_SECONDS))
+    .AddCheck<S3HealthCheck>(SystemHealthConst.STORAGE_CHECK_NAME, HealthStatus.Degraded, timeout: TimeSpan.FromSeconds(SystemHealthConst.CHECK_TIMEOUT_SECONDS))
+    .AddCheck<HangfireHealthCheck>(SystemHealthConst.BACKGROUND_JOB_CHECK_NAME, HealthStatus.Degraded, timeout: TimeSpan.FromSeconds(SystemHealthConst.CHECK_TIMEOUT_SECONDS));
+builder.Services.AddSingleton<ISystemHealthExternal, SystemHealthExternal>();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 
