@@ -61,8 +61,8 @@ kỳ không kiểm được văn bản nào hoặc đã kiểm hết thì `null`
 
 ## Leader
 
-- Phạm vi = các cặp người gọi đang là Leader (dòng Leader chưa gỡ, đang bật). `projectId` ngoài phạm vi → `303`. `projects[]` luôn là mọi dự án
-  trong phạm vi để đổ dropdown, không phụ thuộc `projectId`.
+- Phạm vi = các cặp người gọi đang là Leader (dòng Leader chưa gỡ, đang bật). `projectId` ngoài phạm vi → `303`. `projects[] {id, name, isQaEnabled}` luôn là mọi dự án
+  trong phạm vi để đổ dropdown, không phụ thuộc `projectId`; FE dùng `isQaEnabled` để ẩn phần QA ([FE 22](../../fe/architecture/22-man-trang-chu-vai.md)).
 - `documents`, `progress`, `days` (không luỹ kế), `firstPass`, `topWrongFields` như Admin nhưng trên phạm vi.
 - `money {actualAmount, memberCount}`: thực nhận của các dòng Data / QA **mình quản lý** trong phạm vi, mọi trạng thái dự án; không có giá công ty.
 - `members[]`: nhân viên Data mình quản lý (dòng chưa gỡ) trong phạm vi, `checkedCount` theo luật [31](31-nang-suat-theo-nguoi.md) trong kỳ,

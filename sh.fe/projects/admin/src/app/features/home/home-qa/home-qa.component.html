@@ -1,0 +1,79 @@
+<app-home-header [range]="range()" (rangeChange)="changeRange($event)" (refresh)="load()" />
+<app-home-state [canView]="canView" [loading]="loading" [error]="error" [hasData]="!!dashboard()" (retry)="load()">
+    @if (dashboard(); as data) {
+        @if (data.latest; as latest) {
+            <app-home-latest
+                label="Văn bản chấm gần nhất"
+                [time]="latestTime()"
+                [fileName]="latest.fileName"
+                [box]="latest.box"
+                [profileRange]="latest.profileRange"
+                buttonLabel="Chấm tiếp"
+                [link]="submissionLink(latest, 'qa')"
+            />
+        }
+
+        <div class="role-stats">
+            <app-home-stat-card label="Chờ chấm" icon="pi pi-inbox" [value]="formatNumber(data.waiting.total)" unit="văn bản">
+                Gồm <b>{{ formatNumber(data.waiting.rechecked) }}</b> văn bản đã sửa, chờ chấm lại
+            </app-home-stat-card>
+            <app-home-stat-card
+                label="Đã chấm trong kỳ"
+                icon="pi pi-verified"
+                [value]="formatNumber(data.reviews.total)"
+                unit="lượt"
+                [delta]="data.reviews.deltaPercent"
+                deltaUnit="percent"
+            >
+                Tỷ lệ đạt <b>{{ data.reviews.passRate === null ? '—' : formatPercent(data.reviews.passRate) }}</b>
+            </app-home-stat-card>
+            @if (canViewWage) {
+                <app-home-stat-card label="Tiền công" icon="pi pi-wallet" [value]="formatMillions(data.money.actualAmount, 2)" unit="triệu">
+                    <b>{{ formatNumber(data.money.quantity) }}</b> lượt chấm được tính
+                </app-home-stat-card>
+            } @else {
+                <app-home-stat-card label="Tiền công" icon="pi pi-wallet" value="—">{{ noPermissionText }}</app-home-stat-card>
+            }
+        </div>
+
+        <div class="role-row role-row--wide">
+            <section class="role-card">
+                <div class="role-card-head">
+                    <h3>Lượt chấm</h3>
+                    <div class="role-legend">
+                        <span><i></i>Đạt</span>
+                        <span><i class="is-red"></i>Không đạt</span>
+                    </div>
+                </div>
+                <app-home-daily-chart
+                    ariaLabel="Biểu đồ lượt chấm Đạt và Không đạt theo ngày"
+                    [dates]="dates()"
+                    [series]="reviewSeries()"
+                    [groupWeekly]="isWeekly()"
+                    [stacked]="true"
+                />
+            </section>
+            <section class="role-card">
+                <h3>Kết quả chấm</h3>
+                <app-home-donut
+                    [parts]="resultParts()"
+                    [centerValue]="data.reviews.passRate === null ? '—' : formatPercent(data.reviews.passRate)"
+                    centerLabel="đạt"
+                />
+            </section>
+        </div>
+
+        <div class="role-row role-row--three">
+            <app-home-tickets title="Đợt QA" [items]="batchItems()" emptyText="Chưa có đợt QA đang mở" />
+            <section class="role-card">
+                <h3>Trường đánh sai nhiều</h3>
+                @if (canViewQaStats) {
+                    <app-home-bar-list [items]="wrongFields()" color="--app-red" emptyText="Chưa có trường nào bị đánh sai trong kỳ" />
+                } @else {
+                    <p class="role-denied">{{ noPermissionText }}</p>
+                }
+            </section>
+            <app-home-attention [items]="attentionItems()" />
+        </div>
+    }
+</app-home-state>

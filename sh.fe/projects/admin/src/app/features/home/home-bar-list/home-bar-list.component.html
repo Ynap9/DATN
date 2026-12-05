@@ -1,7 +1,7 @@
 @for (row of rows(); track $index) {
     <div class="bar-row">
         <span [title]="row.label">{{ row.label }}</span>
-        <div class="bar-track"><i [style.width.%]="row.width"></i></div>
+        <div class="bar-track"><i [style.width.%]="row.width" [style.background]="'var(' + color() + ')'"></i></div>
         <b>{{ formatNumber(row.value) }}</b>
     </div>
 } @empty {
