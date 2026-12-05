@@ -103,6 +103,7 @@ namespace sh.be.shared.Constants.Auth
         public const string MODULE_OPERATION = "Operation";
 
         public const string MENU_OPERATION = "Menu.Operation";
+        public const string FUNCTION_DASHBOARD_VIEW = "Function.Operation.Dashboard.View";
 
         public const string MENU_OPERATION_STAFF_GROUP = "Menu.Operation.StaffGroup";
         public const string FUNCTION_STAFF_GROUP_MANAGE = "Function.Operation.StaffGroup.Manage";

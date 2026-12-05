@@ -10,7 +10,7 @@ namespace sh.be.applications.Module.Construction.Interfaces.Queries
         Task<int?> FindNextId(int id, ISubmissionFilter filter, string? restrictedUserId = null);
         Task<int?> FindPreviousId(int id, ISubmissionFilter filter, string? restrictedUserId = null);
         Task<ViewCountSubmissionDto> Count(ISubmissionFilter filter, string? restrictedUserId = null);
-        Task<ViewLatestWorkingSubmissionDto?> FindLatestWorking(int projectId, int documentTypeId, string type, string userId, string? restrictedUserId);
+        Task<ViewLatestWorkingSubmissionDto?> FindLatestWorking(List<SubmissionPairDto>? pairs, string type, string userId, string? restrictedUserId);
         Task<BaseResponsePagingDto<GetListSubmissionLogDto>> FindLogPaging(int submissionId, FindPagingSubmissionLogDto dto);
         Task<BaseResponsePagingDto<GetListQaSubmissionDto>> FindQaPaging(FindPagingQaSubmissionDto dto, string? restrictedUserId = null);
         Task<ViewQaSubmissionDetailDto?> FindQaById(int id, ISubmissionFilter filter, bool includePosition, string? restrictedUserId = null);
@@ -19,8 +19,14 @@ namespace sh.be.applications.Module.Construction.Interfaces.Queries
         Task<ViewSubmissionTreeDto> FindTree(ISubmissionFilter filter, string? restrictedUserId = null);
         Task<BaseResponsePagingDto<GetListProjectSubmissionLogDto>> FindProjectLogPaging(FindPagingProjectSubmissionLogDto dto, string? restrictedUserId = null);
         Task<ViewSubmissionSummaryDto> FindSummary(int projectId, int documentTypeId, string? restrictedUserId = null);
-        Task<ViewProgressDailyStatsDto> FindProgressDailyStats(int projectId, int documentTypeId, DateTime fromDate, DateTime toDate, string? restrictedUserId);
+        Task<ViewProgressDailyStatsDto> FindProgressDailyStats(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDate, string? restrictedUserId);
         Task<ViewProgressUserStatsDto> FindProgressUserStats(int projectId, int documentTypeId, DateTime fromDate, DateTime toDate, string? restrictedUserId);
+        Task<List<GetListEntryUserCountDto>> FindEntryUserCounts(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDate, List<string>? userIds);
+        Task<Dictionary<DateTime, int>> FindEntryDailyCounts(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDate, string userId);
+        Task<List<GetListReviewerDailyDto>> FindReviewerDailyCounts(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDate, string userId);
+        Task<List<GetListFirstReviewDailyDto>> FindFirstReviewDailyCounts(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDate);
+        Task<List<GetListWrongFieldCountDto>> FindTopWrongFields(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDate, string? entryUserId,
+            string? reviewerUserId, int limit);
         Task<ViewQaStatsSummaryDto> FindQaStatsSummary(FindQaStatsDto dto, DateTime fromDate, DateTime toDateExclusive, string? restrictedUserId = null);
         Task<List<GetListQaFieldStatsDto>> FindQaFieldStats(FindQaStatsDto dto, DateTime fromDate, DateTime toDateExclusive, string? restrictedUserId = null);
         Task<BaseResponsePagingDto<GetListQaEntryUserStatsDto>> FindQaEntryUserStatsPaging(FindPagingQaEntryUserStatsDto dto, DateTime fromDate,

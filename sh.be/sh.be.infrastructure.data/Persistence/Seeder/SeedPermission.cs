@@ -100,6 +100,7 @@ namespace sh.be.infrastructure.data.Persistence.Seeder
             Permission.Create(PermissionConstants.FUNCTION_PACKAGE_BUILD, "Tải thư mục lên, kiểm tra và dựng gói", PermissionConstants.MENU_PACKAGE_BUILD, PermissionConstants.MODULE_PACKAGING, null),
 
             Permission.Create(PermissionConstants.MENU_OPERATION, "Menu vận hành", null, PermissionConstants.MODULE_OPERATION, null),
+            Permission.Create(PermissionConstants.FUNCTION_DASHBOARD_VIEW, "Xem trang chủ tổng quan của Admin", PermissionConstants.MENU_OPERATION, PermissionConstants.MODULE_OPERATION, null),
 
             Permission.Create(PermissionConstants.MENU_OPERATION_STAFF_GROUP, "Menu nhóm nhân viên", PermissionConstants.MENU_OPERATION, PermissionConstants.MODULE_OPERATION, null),
             Permission.Create(PermissionConstants.FUNCTION_STAFF_GROUP_MANAGE, "Quản lý nhóm nhân viên và thành viên nhóm", PermissionConstants.MENU_OPERATION_STAFF_GROUP, PermissionConstants.MODULE_OPERATION, null),
