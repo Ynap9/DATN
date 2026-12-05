@@ -117,6 +117,9 @@ namespace sh.be.shared.Constants.Core
         public const string ACTION_AI_PROVIDER_DELETE = "Xóa nhà cung cấp AI";
         public const string ACTION_AI_PROVIDER_API_KEY = "Cập nhật API key nhà cung cấp AI";
         public const string ACTION_AI_PROVIDER_API_KEY_DOWNLOAD = "Tải API key nhà cung cấp AI";
+        public const string ACTION_AI_MODEL_CREATE = "Tạo model AI";
+        public const string ACTION_AI_MODEL_UPDATE = "Cập nhật model AI";
+        public const string ACTION_AI_MODEL_DELETE = "Xóa model AI";
 
         public const string ACTION_PROMPT_TEMPLATE_SAVE_DRAFT = "Lưu nháp prompt OCR";
         public const string ACTION_PROMPT_TEMPLATE_PUBLISH = "Xuất bản prompt OCR";

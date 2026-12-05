@@ -15,7 +15,7 @@ Tri thức dự án nằm trong `.claude/` (tiếng Việt), **không** suy ra l
 1. Phần backend `sh.be` ⇒ [`.claude/be/architecture/`](../../be/architecture/README.md): đọc `README.md` trước,
    rồi đúng file của tầng định sửa. Sửa code bất kỳ ⇒ đọc thêm
    [`07-conventions.md`](../../be/architecture/07-conventions.md). Viết comment, khai hằng, tách hàm hoặc đụng base code (BE / FE) ⇒ đọc
-   [`quy-uoc-code-chung.md`](../../quy-uoc-code-chung.md).
+   [`quy-uoc-code-chung.md`](../../chung/quy-uoc-code-chung.md).
 2. Thêm chức năng hoặc module ⇒ [`08-them-chuc-nang.md`](../../be/architecture/08-them-chuc-nang.md).
 3. Phần frontend `sh.fe` ⇒ [`.claude/fe/architecture/`](../../fe/architecture/README.md), quy ước ở
    [`05-conventions.md`](../../fe/architecture/05-conventions.md).

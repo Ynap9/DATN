@@ -1,6 +1,6 @@
 # Bí mật cấu hình (user-secrets)
 
-Năm giá trị bí mật của `sh.be.api` chuyển từ `appsettings.json` (đang commit, repo công khai) sang **dotnet user-secrets** trên từng máy.
+Sáu giá trị bí mật của `sh.be.api` chuyển từ `appsettings.json` (đang commit, repo công khai) sang **dotnet user-secrets** trên từng máy.
 `sh.be.api.csproj` đã có `UserSecretsId`; `WebApplication.CreateBuilder` tự nạp user-secrets khi `ASPNETCORE_ENVIRONMENT=Development`
 (cả hai profile trong `launchSettings.json`), và user-secrets **đè** `appsettings.json`.
 
@@ -11,6 +11,7 @@ Năm giá trị bí mật của `sh.be.api` chuyển từ `appsettings.json` (đ
 | `Email:Smtp:Password` | Mật khẩu SMTP gửi mail |
 | `S3:S3_ACCESS_KEY` | Khoá truy cập MinIO |
 | `S3:S3_SECRET_KEY` | Khoá bí mật MinIO |
+| `ConnectionStrings:Redis` | Chuỗi kết nối Redis (có mật khẩu), dạng `127.0.0.1:<cổng>,password=<mật khẩu>`; để trống thì chạy không Redis ([05](05-infrastructure-external.md#cache--redis)). Thêm sau 5 khoá đầu: `appsettings.json` để rỗng ngay từ đầu, mỗi máy tự đặt khi chạy Redis |
 
 ## Tiến độ
 
@@ -54,7 +55,7 @@ Bẫy: `appsettings.Development.json` cũng là file commit, **không** chép b�
 
 1. Thay giá trị của 5 khoá trong `appsettings.json` bằng chuỗi rỗng, giữ nguyên tên khoá.
 2. Server Docker chạy `Production` nên **không** nạp user-secrets: đặt biến môi trường trước khi deploy bản đã xoá giá trị —
-   `ConnectionStrings__SO_HOA_DB`, `AuthServer__SecretKey`, `Email__Smtp__Password`, `S3__S3_ACCESS_KEY`, `S3__S3_SECRET_KEY`
+   `ConnectionStrings__SO_HOA_DB`, `AuthServer__SecretKey`, `Email__Smtp__Password`, `S3__S3_ACCESS_KEY`, `S3__S3_SECRET_KEY`, `ConnectionStrings__Redis`
    (dấu `:` thành `__`).
 3. Lịch sử git vẫn còn giá trị cũ; khi đưa lên dùng thật thì đổi mật khẩu `sa`, khoá MinIO, SMTP, `SecretKey`
    (người dùng chốt 03/12: đồ án chưa cần đổi).

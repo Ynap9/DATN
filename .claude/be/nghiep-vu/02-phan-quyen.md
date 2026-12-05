@@ -84,7 +84,7 @@ Menu.Operation                     Menu vận hành (Task 9; API ở Task 10–1
 └── Menu.Operation.Assignment      → Function.Operation.Assignment.Manage (giao / thu hồi / chuyển), .Assignment.ViewOwn (phiếu của
                                      mình), .Assignment.ViewAllSubmission (mọi văn bản, Task 15), .BonusPool.View (quỹ KPI), .Wage.View (thống kê tiền công, Task 12)
 Menu.Ai                            Menu AI (Task 19)
-├── Menu.Ai.Provider               → Function.Ai.Provider.View, .Create, .Update, .Delete, .DownloadApiKey (Task 19)
+├── Menu.Ai.Provider               → Function.Ai.Provider.View, .Create, .Update, .Delete, .DownloadApiKey (Task 19; model AI dùng lại View / Update)
 └── Menu.Ai.PromptTemplate         → Function.Ai.PromptTemplate.View, .Update (lưu / khôi phục / bỏ nháp), .Publish (Task 21)
 ```
 

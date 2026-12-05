@@ -74,6 +74,8 @@ using sh.be.domain.Module.Operation.ProjectMembers.Repositories;
 using sh.be.domain.Module.Operation.ProjectMembers.Services;
 using sh.be.domain.Module.Operation.StaffGroups.Repositories;
 using sh.be.domain.Module.Operation.StaffGroups.Services;
+using sh.be.domain.Module.Ai.Models.Repositories;
+using sh.be.domain.Module.Ai.Models.Services;
 using sh.be.domain.Module.Ai.Prompts.Repositories;
 using sh.be.domain.Module.Ai.Prompts.Services;
 using sh.be.domain.Module.Ai.Providers.Repositories;
@@ -97,6 +99,7 @@ using sh.be.infrastructure.data.Persistence.Db;
 using sh.be.infrastructure.data.Persistence.Seeder;
 using sh.be.infrastructure.external.BackgroundJob.Base;
 using sh.be.infrastructure.external.BackgroundJob.Implements;
+using sh.be.infrastructure.external.Cache.Base;
 using sh.be.infrastructure.external.DataReader.Implements;
 using sh.be.infrastructure.external.DigitalSignature.Implements;
 using sh.be.infrastructure.external.Mail.Implements;
@@ -106,6 +109,7 @@ using sh.be.infrastructure.external.Storage.Implements;
 using sh.be.infrastructure.external.Ai.Implements;
 using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.BackgroundJob;
+using sh.be.shared.Constants.Cache;
 using sh.be.shared.Constants.Core;
 using sh.be.shared.Constants.Http;
 using sh.be.shared.Constants.DigitalSignature;
@@ -155,6 +159,10 @@ builder.Services.AddHangfireBackgroundJob(connectionString, backgroundJobSetting
 
 #region signalr
 builder.Services.AddSignalRNotification();
+#endregion
+
+#region redis
+builder.Services.AddRedisCache(builder.Configuration.GetConnectionString(RedisConst.CONNECTION_STRING_NAME));
 #endregion
 
 #region cors
@@ -355,6 +363,7 @@ builder.Services.AddScoped<IStaffGroupRepository, StaffGroupRepository>();
 builder.Services.AddScoped<IProjectMemberRepository, ProjectMemberRepository>();
 builder.Services.AddScoped<IAssignmentRepository, AssignmentRepository>();
 builder.Services.AddScoped<IAiProviderRepository, AiProviderRepository>();
+builder.Services.AddScoped<IAiModelRepository, AiModelRepository>();
 builder.Services.AddScoped<IPromptTemplateRepository, PromptTemplateRepository>();
 builder.Services.AddScoped<IPromptFieldConfigRepository, PromptFieldConfigRepository>();
 
@@ -383,6 +392,7 @@ builder.Services.AddScoped<IWageQuery, WageQuery>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IAssignmentQuery, AssignmentQuery>();
 builder.Services.AddScoped<IAiProviderQuery, AiProviderQuery>();
+builder.Services.AddScoped<IAiModelQuery, AiModelQuery>();
 builder.Services.AddScoped<IPromptTemplateQuery, PromptTemplateQuery>();
 
 // domain services
@@ -398,6 +408,7 @@ builder.Services.AddScoped<StaffGroupDomainService>();
 builder.Services.AddScoped<ProjectMemberDomainService>();
 builder.Services.AddScoped<AssignmentDomainService>();
 builder.Services.AddScoped<AiProviderDomainService>();
+builder.Services.AddScoped<AiModelDomainService>();
 builder.Services.AddScoped<PromptTemplateDomainService>();
 
 // application services
@@ -435,6 +446,7 @@ builder.Services.AddScoped<IWageService, WageService>();
 builder.Services.AddScoped<IAssignmentService, AssignmentService>();
 builder.Services.AddScoped<ISubmissionAssignmentService, SubmissionAssignmentService>();
 builder.Services.AddScoped<IAiProviderService, AiProviderService>();
+builder.Services.AddScoped<IAiModelService, AiModelService>();
 builder.Services.AddScoped<IPromptTemplateService, PromptTemplateService>();
 builder.Services.AddSingleton<ISigningRunner, SigningRunner>();
 

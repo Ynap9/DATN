@@ -202,6 +202,9 @@ namespace sh.be.shared.HttpRequest.Error
             { ErrorCodes.AiErrorPromptOutputKeyInvalid, "Trường chưa có tên trường OCR, tên quá dài hoặc trùng tên trường OCR với trường khác" },
             { ErrorCodes.AiErrorPromptNoActiveField, "Bản prompt cần ít nhất một trường đang dùng" },
             { ErrorCodes.AiErrorPromptDraftChanged, "Bản nháp đã bị người khác sửa, hãy tải lại để xem bản mới nhất" },
+            { ErrorCodes.AiErrorModelNotFound, "Model AI không tồn tại" },
+            { ErrorCodes.AiErrorModelCodeExists, "Mã model AI đã tồn tại" },
+            { ErrorCodes.AiErrorModelInUse, "Model AI đang được dự án dùng làm model chính hoặc dự phòng, không tắt hoặc xoá được" },
         };
         public static string GetMessage(int code)
         {

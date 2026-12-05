@@ -1,0 +1,59 @@
+@if (provider) {
+    <app-page-header [title]="provider.name" [breadcrumbs]="breadcrumbs">
+        <div class="flex flex-wrap items-center gap-2">
+            <p-button icon="pi pi-arrow-left" label="Danh sách" severity="secondary" [outlined]="true" (onClick)="back()" />
+            @if (canDownloadApiKey && provider.hasApiKey) {
+                <p-button icon="pi pi-download" label="Tải file API key" severity="secondary" [outlined]="true" (onClick)="downloadApiKey()" />
+            }
+            @if (canUpdate) {
+                <p-button icon="pi pi-key" label="API key" severity="secondary" [outlined]="true" (onClick)="openApiKey()" />
+                <p-button icon="pi pi-pencil" label="Sửa" (onClick)="openForm()" />
+            }
+        </div>
+    </app-page-header>
+
+    <div class="flex flex-col gap-4">
+        <div class="grid grid-cols-1 overflow-hidden rounded-xl border border-[#eaecf0] bg-white md:grid-cols-4">
+            <div class="flex flex-col gap-1 px-4 py-3">
+                <small class="text-muted-color">Giao thức · Phạm vi</small>
+                <span class="font-semibold">{{ protocolLabel }} · <span [class]="isLocal ? 'text-[var(--app-green)]' : 'text-[var(--app-amber)]'">{{ scopeLabel }}</span></span>
+            </div>
+            <div class="flex min-w-0 flex-col gap-1 border-[#eaecf0] px-4 py-3 md:border-l">
+                <small class="text-muted-color">Địa chỉ gọi</small>
+                <span class="truncate font-mono text-[13px]" [title]="provider.baseUrl">{{ provider.baseUrl }}</span>
+            </div>
+            <div class="flex flex-col gap-1 border-[#eaecf0] px-4 py-3 md:border-l">
+                <small class="text-muted-color">API key</small>
+                <span class="font-mono text-[13px]">{{ provider.hasApiKey ? provider.apiKeyFingerprint + '…' : 'Chưa có key' }}</span>
+            </div>
+            <div class="flex flex-col gap-1 border-[#eaecf0] px-4 py-3 md:border-l">
+                <small class="text-muted-color">Giới hạn{{ provider.isActive ? '' : ' · đang tắt' }}</small>
+                <span class="font-semibold">{{ limitText }}</span>
+            </div>
+        </div>
+
+        <p-tabs [value]="activeTab" (valueChange)="onTabChange($event)">
+            <p-tablist>
+                <p-tab [value]="tabs.MODELS">Model <span class="ml-1 font-normal text-muted-color">{{ provider.modelCount }}</span></p-tab>
+                <p-tab [value]="tabs.HEADERS">Header thêm <span class="ml-1 font-normal text-muted-color">{{ headerEntries.length }}</span></p-tab>
+            </p-tablist>
+            <p-tabpanels class="!px-0 !pb-0">
+                <p-tabpanel [value]="tabs.MODELS">
+                    <app-ai-model-tab [provider]="provider" (changed)="onModelsChanged()" />
+                </p-tabpanel>
+                <p-tabpanel [value]="tabs.HEADERS">
+                    <div class="overflow-hidden rounded-xl border border-[#eaecf0] bg-white">
+                        @for (header of headerEntries; track header[0]) {
+                            <div class="grid grid-cols-[240px_1fr] gap-4 border-b border-[var(--app-line)] px-4 py-3 text-[13px] last:border-b-0">
+                                <span class="font-mono">{{ header[0] }}</span>
+                                <span class="font-mono text-muted-color">{{ header[1] }}</span>
+                            </div>
+                        } @empty {
+                            <div class="px-4 py-6 text-center text-[13px] text-muted-color">Chưa có header thêm. Khai ở nút Sửa.</div>
+                        }
+                    </div>
+                </p-tabpanel>
+            </p-tabpanels>
+        </p-tabs>
+    </div>
+}
