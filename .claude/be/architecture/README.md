@@ -14,7 +14,7 @@ sh.be.api                      Controller, PermissionAttribute, HttpRequestConte
 sh.be.applications             Use case: Interfaces/{Services,Queries}, Implements, Dtos, BaseService
 sh.be.domain                   Lõi nghiệp vụ: Entities, Services (chỉ <Aggregate>DomainService), Repositories (interface)
 sh.be.infrastructure.data      EF Core: ShDbContext, Repositories, Queries, UnitOfWork, Migrations, Seeder
-sh.be.infrastructure.external  Dịch vụ ngoài theo mục: Ai (mã hoá khoá), BackgroundJob (Hangfire), DataReader, DigitalSignature, Mail, SignalR, Storage
+sh.be.infrastructure.external  Dịch vụ ngoài theo mục: Ai (mã hoá khoá), BackgroundJob (Hangfire), Cache (Redis), DataReader, DigitalSignature, Mail, SignalR, Storage
 sh.be.shared                   Shared kernel: ApiResponse, ErrorCodes, exception, hằng số, settings, utils
 ```
 
@@ -39,7 +39,7 @@ Mọi mũi tên hướng **vào trong**. Tầng ngoài implement interface do t�
 | `domain/.../Repositories/IRoleRepository`… | `infrastructure.data/.../Repositories/RoleRepository`… |
 | `domain/Base/IUnitOfWork` | `infrastructure.data/Base/UnitOfWork` |
 | `applications/.../Interfaces/Queries/IRoleQuery`… | `infrastructure.data/.../Queries/RoleQuery`… |
-| `applications/Base/Interfaces/External/<Muc>/I<Ten>External` | `infrastructure.external/<Muc>/Implements/<NhaCungCap><Ten>External` — 7 mục `Ai`, `BackgroundJob`, `DataReader`, `DigitalSignature`, `Mail`, `SignalR`, `Storage` (bảng đủ ở [05](05-infrastructure-external.md)) |
+| `applications/Base/Interfaces/External/<Muc>/I<Ten>External` | `infrastructure.external/<Muc>/Implements/<NhaCungCap><Ten>External` — 8 mục `Ai`, `BackgroundJob`, `Cache`, `DataReader`, `DigitalSignature`, `Mail`, `SignalR`, `Storage` (bảng đủ ở [05](05-infrastructure-external.md)) |
 | `applications/Base/Interfaces/Api/IRequestContext`, `IAuthorizationStateProtector` | `api/Services/HttpRequestContext`, `AuthorizationStateProtector` |
 | `applications/.../DigitalSignature/Interfaces/Services/ISigningRunner` | `applications/.../DigitalSignature/Implements/SigningRunner` (singleton, chạy nền) |
 | `applications/.../Interfaces/Services/IRoleService`… | `applications/.../Implements/RoleService`… |
@@ -60,6 +60,7 @@ Chiều này do `.csproj` cưỡng chế: domain gọi `ShDbContext` là build l
 | [08-them-chuc-nang.md](08-them-chuc-nang.md) | Các bước thêm một use case hoặc một module mới |
 | [09-chu-ky-so.md](09-chu-ky-so.md) | Pipeline lô ký, phiên plugin, PDF revision, CMS, TSA |
 | [10-bi-mat-cau-hinh.md](10-bi-mat-cau-hinh.md) | 5 bí mật qua dotnet user-secrets; **việc agent của Quân / Ánh phải làm sau khi pull** |
+| [11-health-check.md](11-health-check.md) | Health check: `/health` và `GET api/v1/core/system/health` (công khai), 4 thành phần DB / Redis / MinIO / Hangfire, mức lỗi, đệm 10 giây |
 | [../db/README.md](../db/README.md) | Lệnh migration và cập nhật database |
 | [../nghiep-vu/README.md](../nghiep-vu/README.md) | **Nghiệp vụ**: người dùng, phân quyền, vai trò mặc định, nhật ký hệ thống |
 

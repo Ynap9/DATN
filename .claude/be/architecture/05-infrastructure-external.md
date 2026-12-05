@@ -11,6 +11,7 @@ Service và external chỉ nối qua interface: đổi nhà cung cấp không ch
 |---|---|
 | `Ai` | `ISecretProtectorExternal` → `DataProtectionSecretProtectorExternal` (singleton): `Protect` / `TryUnprotect` theo `purpose` bằng ASP.NET DataProtection; giải mã lỗi (`CryptographicException`, `FormatException` khi chuỗi rác) → `null`. Giữ API key nhà cung cấp AI ([../nghiep-vu/20-ai-nha-cung-cap.md](../nghiep-vu/20-ai-nha-cung-cap.md)) |
 | `BackgroundJob` | `IBackgroundJobExternal` → `HangfireBackgroundJobExternal`; cấu hình Hangfire ở `Base/HangfireExtensions` |
+| `Cache` | Redis dùng chung giữa các instance API ([mục dưới](#cache--redis)); `Base/` (kết nối, health check) + `ITokenRevocationExternal` → `RedisTokenRevocationExternal` (thu hồi token, singleton + `BackgroundService`) |
 | `DataReader` | `IDataReaderExternal` → `GoogleSheetReaderExternal`, `IExcelReaderExternal` → `ExcelReaderExternal` (cùng qua `Base/DataReaderExternalBase`); `IPackageFileInspectExternal` → `PackageFileInspectExternal` (SHA-256, số trang, chữ ký, PDF/A từ XMP); `IExcelExternal` → `ExcelExternal`; `IGoogleSheetExternal` → `GoogleSheetExternal`; `IPdfExternal` → `PdfExternal` (PDFsharp: `PdfReportDto` = tiêu đề + dòng thông tin + bảng, A4 dọc, tự xuống dòng, sang trang lặp hàng tiêu đề, không biết nghiệp vụ; chữ đậm do PDFsharp giả lập nên mảnh; font dùng chung với ký số — Lưu ý: ở [09](09-chu-ky-so.md)) |
 | `DigitalSignature` | `IPdfSignerExternal`, `ISigningQueueExternal`, `ITimestampExternal`, `IRevocationExternal`, `ICertificateValidatorExternal` → `...External` cùng tên (singleton). Xem [09-chu-ky-so.md](09-chu-ky-so.md) |
 | `Mail` | `IMailExternal` → `MailExternal`; HTML ở `Mail/Templates/` (embedded resource: `AccountCreated`, `ProjectDeadline`), đọc qua `Base/MailTemplateLoader` |
@@ -82,20 +83,21 @@ Lưu ý: Ghi bằng service account thì Google trả `403 storageQuotaExceeded`
 ## Storage, Mail
 
 - `IFileStorageExternal`: `UploadAsync` `PublicRead` trả URL công khai (ảnh mẫu chữ ký), `UploadPrivateAsync` cho file nguồn / bản ký; lỗi
-  `209`. `DownloadAsync` (nạp RAM) / `DownloadToAsync` (chép thẳng vào stream đích, cho file lớn) lỗi `210`. `GetTemporaryUrl` = link ký sẵn kèm tên gốc, mặc định tải về (`attachment`), `isInline: true` thì mở xem trong trình duyệt (link xem bản ký của văn bản); `ExistsAsync` (thêm Task 93) HEAD object, 404 → `false`, lỗi khác `210`. Lỗi `209` / `210` giữ `AmazonS3Exception` ở `InnerException` để khung tác vụ nền thử lại khi 5xx. `Delete*` chỉ log khi lỗi. Section `S3`; thiếu URL / bucket →
-  `208`; `ForcePathStyle = true`. Lưu ý: Bucket phải tạo sẵn, thiếu thì upload `209`.
-- Lưu ý: MinIO **bỏ qua ACL `public-read` của từng object**: ảnh dấu / chữ ký tay trả `403` dù đã đẩy bằng `PublicRead`. Mỗi môi trường phải thêm bucket policy cho `s3:GetObject` trên
-  `arn:aws:s3:::<bucket>/digital-signature/template/*` (thêm vào các statement đang có, không ghi đè). Ai có link đều xem được ảnh; bản ký và file nguồn vẫn riêng tư.
+  `209`. `DownloadAsync` (nạp RAM) / `DownloadToAsync` (chép thẳng vào stream đích, cho file lớn) lỗi `210`. `GetTemporaryUrl` = link ký sẵn kèm tên gốc, mặc định tải về (`attachment`), `isInline: true` thì mở xem trong trình duyệt (link xem bản ký của văn bản); `ExistsAsync` (thêm Task 93) HEAD object, 404 → `false`, lỗi khác `210`. Lỗi `209` / `210` giữ `AmazonS3Exception` ở `InnerException` để khung tác vụ nền thử lại khi 5xx. `Delete*` chỉ log khi lỗi. Section `S3`; thiếu URL / bucket → `208`; `ForcePathStyle = true`. Lưu ý: Bucket phải tạo sẵn, thiếu thì upload `209`.
+- Lưu ý: MinIO **bỏ qua ACL `public-read` của từng object**: ảnh dấu / chữ ký tay trả `403` dù đã đẩy bằng `PublicRead`. Mỗi môi trường phải thêm bucket policy cho `s3:GetObject` trên `arn:aws:s3:::<bucket>/digital-signature/template/*` (thêm vào các statement đang có, không ghi đè). Ai có link đều xem được ảnh; bản ký và file nguồn vẫn riêng tư.
 - `IFileDownloadExternal.OpenPdfAsync`: trả **stream** (không nạp RAM); không phải http(s), lỗi mạng / HTTP, `Content-Type` lạ → `315`.
   Dùng client tên `FileDownload` (`HttpConst.FILE_DOWNLOAD_HTTP_CLIENT_NAME`) với `HttpFileDownloadExternal.CreateHandler`: lúc mở kết nối
   phân giải tên miền, có IP nội bộ (loopback, 0/8, 10/8, 100.64/10, 169.254/16, 172.16/12, 192.0.0/24, 192.168/16, 198.18/15, từ 224 trở lên, IPv6 link-local / ULA / multicast, và IPv4 nhúng trong NAT64 / 6to4 / IPv4-compatible) → `354`, chặn
-  SSRF qua link văn bản, cả khi redirect hay tên miền đổi IP. Host tin cậy: host của `S3:S3_URL` (luôn có) + `FileDownload:AllowedPrivateHosts`.
-  Tắt proxy (`UseProxy = false`).
-  Lưu ý: màn xem PDF (`proxy-file`) tải cả link kho của hệ thống qua HTTP → nếu bỏ host `S3_URL` khỏi danh sách tin cậy mà máy chủ phân giải
-  nó ra IP nội bộ thì mọi văn bản không xem được.
+  SSRF qua link văn bản, cả khi redirect hay tên miền đổi IP. Host tin cậy: host của `S3:S3_URL` (luôn có) + `FileDownload:AllowedPrivateHosts`. Tắt proxy (`UseProxy = false`).
+  Lưu ý: màn xem PDF (`proxy-file`) tải cả link kho của hệ thống qua HTTP → nếu bỏ host `S3_URL` khỏi danh sách tin cậy mà máy chủ phân giải nó ra IP nội bộ thì mọi văn bản không xem được.
 - `IPluginSetupExternal`: whitelist `PluginSettings.SupportedVersions` (`IOptionsMonitor`, sửa appsettings không cần build) + bộ cài
   `sh.be.api/Plugins/` đúng tên `PluginConst.SETUP_FILE_NAME`. Lưu ý: Exe ~160 MB trong `.gitignore`: máy chủ phải chép tay, thiếu thì `613`.
 - `IMailExternal`: `SendAsync`, `SendAccountCreatedAsync`, `SendProjectDeadlineAsync`; tiêu đề + HTML ở tầng ngoài; section `Email`. Lưu ý: Đổi chỗ embedded resource (`Mail/Templates`, `Storage/Files`) phải sửa cả csproj và `FilesNamespace` của `SampleFileExternal` / `PackageArchiveExternal` — build qua nhưng đọc ra `null`. Bẫy: Git Windows (`autocrlf`) checkout `.xsd` thành CRLF nên file nhúng lệch byte gói mẫu (LF); `PackageArchiveExternal.ReadResource` bỏ `\r` khi đọc, đừng xoá bước đó hay "sửa" bằng cách lưu file CRLF.
+
+## Cache — Redis
+
+`AddRedisCache(chuỗi ConnectionStrings:Redis)` (`#region redis`) đăng ký `RedisConnection` singleton: `StackExchange.Redis` chỉ nằm trong project này, `AbortOnConnectFail = false`, thời gian chờ ở `RedisConst`, khoá có tiền tố `sh:`. Chuỗi rỗng → không kết nối, không health check, app chạy như chưa có Redis. Có chuỗi → health check `redis` báo **Degraded** (không Unhealthy) khi mất kết nối, tự nối lại; cảnh báo log tối đa 1 dòng / phút. `TryGetDatabase()` trả `null` khi chưa cấu hình hoặc mất kết nối: nơi dùng phải tự chạy chế độ dự phòng; `TryGetMultiplexer()` cho nơi cần pub/sub và `SCAN`. Thu hồi token: Redis giữ bền, mỗi instance giữ bản sao RAM (nạp lúc khởi động + mỗi 5 phút, pub/sub báo ngay), Redis sập vẫn chạy ([40-thu-hoi-token.md](../nghiep-vu/40-thu-hoi-token.md)).
+Chạy cùng máy BE: `sh.be/docker-compose.yml` (redis:7-alpine, mật khẩu `REDIS_PASSWORD`, AOF, cổng 127.0.0.1). Mặc định `appsettings.json` trỏ Redis Windows 6379 không mật khẩu; dùng Docker thì đặt `REDIS_PORT` (vd. 6380, vì 6379 đã có service) và user-secrets có mật khẩu đè lên. Đã kiểm 05/12: chuỗi rỗng, Redis bật / tắt giữa chừng / tắt lúc khởi động đều không làm API lỗi.
 
 ## Thêm một dịch vụ ngoài
 

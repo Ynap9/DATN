@@ -206,6 +206,9 @@ namespace sh.be.shared.HttpRequest.Error
         public const int AiErrorPromptOutputKeyInvalid = 912;
         public const int AiErrorPromptNoActiveField = 913;
         public const int AiErrorPromptDraftChanged = 914;
+        public const int AiErrorModelNotFound = 915;
+        public const int AiErrorModelCodeExists = 916;
+        public const int AiErrorModelInUse = 917;
 
     }
 }

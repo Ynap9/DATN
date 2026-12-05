@@ -184,6 +184,12 @@ namespace sh.be.infrastructure.external.Storage.Implements
             }
         }
 
+        // Liệt kê tối đa một object thay vì HEAD bucket vì MinIO sau Cloudflare có thể trả 403 cho lượt HEAD đầu tiên
+        public async Task CheckBucketAsync(CancellationToken cancellationToken = default)
+        {
+            await _client.Value.ListObjectsV2Async(new ListObjectsV2Request { BucketName = _s3Settings.Bucket, MaxKeys = 1 }, cancellationToken);
+        }
+
         private AmazonS3Client CreateClient()
         {
             if (string.IsNullOrWhiteSpace(_s3Settings.Url) || string.IsNullOrWhiteSpace(_s3Settings.Bucket))

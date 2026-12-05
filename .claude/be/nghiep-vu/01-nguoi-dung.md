@@ -37,7 +37,7 @@ DB qua `UserRepository` (dùng `UserManager<AppUser>`).
 1. Mật khẩu mới phải hợp lệ và khớp xác nhận.
 2. Mật khẩu hiện tại phải đúng → lỗi `101` nếu sai.
 3. Mật khẩu mới phải khác mật khẩu hiện tại → lỗi `400`.
-4. Đổi qua `UserManager`, nên `SecurityStamp` đổi theo và token cũ không còn đáng tin.
+4. Đổi qua `UserManager`, nên `SecurityStamp` đổi theo (refresh token cũ bị chặn); sau đó `RevokeUserTokensAsync` thu hồi mọi access token cấp trước, kể cả phiên đang đổi ([40](40-thu-hoi-token.md)).
 
 ## Gán vai trò
 
@@ -45,6 +45,7 @@ DB qua `UserRepository` (dùng `UserManager<AppUser>`).
 - Cùng hai kiểm tra như lúc tạo: vai trò phải tồn tại (`105`), không vừa `Data` vừa `QA` (`109`). Nhóm nhân viên dựa vào luật này
   để suy vai trò nhóm ([19-nhom-nhan-vien.md](19-nhom-nhan-vien.md)).
 - Audit ghi `RoleIds` trước và sau khi đổi.
+- Sau commit, `RevokeUserTokensAsync` thu hồi access token cấp trước. Không đổi security stamp nên refresh vẫn được và lấy token mang vai trò mới ([40](40-thu-hoi-token.md)).
 - Cùng transaction, gỡ dòng thành viên có `Role` không còn trong danh sách mới ở dự án còn mở (`ProjectConst.MEMBER_OPEN_STATUSES` = Đang triển khai /
   Đang nghiệm thu); dự án Đã xong / Hết hạn giữ dòng. Gỡ như nút Gỡ, sau commit báo `MEMBER_REMOVED` từng cặp ([21](21-thanh-vien-du-an.md#tự-gỡ-khi-xoá-người-dùng--đổi-vai-trò)).
 - Quy trình này không làm gì với quyền trực tiếp; quyền của user luôn suy ra từ vai trò (xem [02-phan-quyen.md](02-phan-quyen.md)).
@@ -55,7 +56,7 @@ DB qua `UserRepository` (dùng `UserManager<AppUser>`).
 biên bản, thông báo, tác vụ nền, mẫu ký vẫn tra ra tên người đã xoá. `Delete` trong một transaction: `AppUser.Delete` + đổi security stamp
 (`UserRepository.UpdateSecurityStampAsync`, `UserManager` lưu luôn cờ) → xoá mềm `UserRole` → gỡ mọi dòng thành viên chưa gỡ, **kể cả dự án
 Đã xong / Hết hạn** ([21](21-thanh-vien-du-an.md#tự-gỡ-khi-xoá-người-dùng--đổi-vai-trò)) → rút khỏi mọi nhóm nhân viên (xoá cứng) → audit → commit.
-Không gửi thông báo. Tài khoản đã xoá: Sửa / Xoá / Đổi vai trò / Đổi mật khẩu → `103` (`UserDomainService.EnsureUserExistsAsync`), không thêm được
+Sau commit, `RevokeUserTokensAsync` thu hồi mọi access token đang còn hạn của user ([40](40-thu-hoi-token.md)). Không gửi thông báo. Tài khoản đã xoá: Sửa / Xoá / Đổi vai trò / Đổi mật khẩu → `103` (`UserDomainService.EnsureUserExistsAsync`), không thêm được
 vào dự án (`GetUserRoleNamesAsync` coi như không tồn tại). Ứng viên, mail theo vai trò, Admin nhận thông báo, nhóm nhân viên đi qua `UserRole`
 (đã xoá mềm) nên tự loại.
 
@@ -88,8 +89,6 @@ cho phép đoán tên hợp lệ. Đổi mã lỗi là đổi contract FE; hỏi
 
 Lưu ý: **Chưa thấy cơ chế khoá tài khoản khi sai mật khẩu nhiều lần.** `Exchange` không đếm lần sai, và `Program.cs` không
 có cấu hình lockout (đã tìm, không thấy). Đây là ghi nhận từ đọc code, chưa kiểm thử tấn công thực tế.
-
-Lưu ý: **Access token đã cấp của tài khoản đã xoá còn dùng được tới khi hết hạn**; chỉ refresh bị chặn. Thu hồi bằng Redis làm ở việc riêng.
 
 Lưu ý: **Đừng đặt query filter cho `AppUser`.** Chỗ chọn người (danh sách, kiểm trùng, thêm vào dự án) phải tự loại `Deleted` hoặc đi qua `UserRole`;
 filter chung sẽ làm mất tên người đã xoá ở tiền công, lịch sử, nhật ký. Tài khoản bị xoá hẳn trước Task 110 không khôi phục được

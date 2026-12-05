@@ -3,7 +3,7 @@
 > Angular 21 standalone, zone.js, PrimeNG 21 (theme Aura), Tailwind 4. Phân tầng gọn theo tinh thần clean,
 > chia tính năng theo module BE. Đối chiếu code 2026-12-04.
 
-Các màn đã có (theo `features/<module>/<module>.routes.ts`), cùng layout (gốc Sakai), đăng nhập gọi API, guard / interceptor, UI kit `@sh/ui`; module `ai` chưa có route riêng (Prompt OCR là tab của màn Metadata):
+Các màn đã có (theo `features/<module>/<module>.routes.ts`), cùng layout (gốc Sakai), đăng nhập gọi API, guard / interceptor, UI kit `@sh/ui` (Prompt OCR là tab của màn Metadata):
 
 | Module | Màn |
 |---|---|
@@ -13,6 +13,7 @@ Các màn đã có (theo `features/<module>/<module>.routes.ts`), cùng layout (
 | `operation` | Chia phiếu, Thành viên dự án, Nhóm nhân viên, Tiền công |
 | `digital-signature` | Lô ký, Lịch sử lô ký, Kiểm tra chữ ký, Mẫu chữ ký |
 | `packaging` | Cấu hình đóng gói, Kiểm tra & đóng gói |
+| `ai` | Nhà cung cấp AI (danh sách, chi tiết có tab Model và Header thêm) |
 
 ## Các tầng
 
@@ -86,6 +87,7 @@ URL FE `/admin/<module>/...` trùng tên module BE `api/v1/<module>/...` để t
 | [18-man-ky-so.md](18-man-ky-so.md) | Màn Ký số: mẫu chữ ký (pdf.js kéo thả khối), cài plugin, lô ký (vòng ký với plugin ở máy người dùng, mã phiên, mất phiên) |
 | [18-realtime-thong-bao.md](18-realtime-thong-bao.md) | Realtime + Thông báo: `RealtimeService` (hub, nối lại), `NotificationStore`, chuông + popover, bấm tin đi đâu, dialog QA trả lại / chi tiết tác vụ, trang `/admin/core/notification` |
 | [19-man-tien-do-xu-ly.md](19-man-tien-do-xu-ly.md) | Màn Tiến độ xử lý (tác vụ nền theo SignalR, dialog chi tiết), `PairImportStore` + banner, bảng khoá nút từng màn khi cặp đang import |
+| [20-man-ai-nha-cung-cap.md](20-man-ai-nha-cung-cap.md) | Màn Nhà cung cấp AI: danh sách, chi tiết, dialog API key, tab Model + form model, quyền theo nút, bẫy mẫu request JSON |
 
 ## Nguyên tắc không đổi
 
