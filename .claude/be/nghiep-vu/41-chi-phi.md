@@ -15,7 +15,7 @@ Gốc `api/v1/operation/dashboard/costs`. Cả 5 dùng `Function.Operation.Dashb
 | Route | Query | Trả |
 |---|---|---|
 | `GET summary` | — | `actualAmount`, `companyAmount`, `difference`, `totalDocuments`, `checkedDocuments` |
-| `GET projects` | `keyword?` (tên dự án), `statuses?` (lặp, 2–5), `pageNumber`, `pageSize` (1–200) | Dòng dự án + `summary` tiền của **toàn bộ** kết quả lọc |
+| `GET projects` | `keyword?` (tên dự án), `statuses?` (lặp, 2–5), `pageNumber`, `pageSize` (1–200) | Dòng dự án + `summary` của **toàn bộ** kết quả lọc: tiền, `totalDocuments`, `qaPassedDocuments` |
 | `GET projects/{projectId}` | — | Dòng tiền công của dự án + dòng "Không gắn người" + `summary` |
 | `GET users` | `role?` (Data / QA), `projectId?`, `keyword?` (tài khoản / họ tên), `pageNumber`, `pageSize` | Một dòng mỗi (người, vai) + `summary` |
 | `GET users/{userId}` | `role` (bắt buộc) | Một dòng mỗi (dự án, loại văn bản) của người đó ở vai đó + `summary` |
@@ -44,6 +44,7 @@ Lưu ý: bốn tổng `summary`, `projects.summary` (không lọc), `users.summa
 | `totalDocuments` / `checkedDocuments` | Văn bản chưa xoá / Đã kiểm của dự án |
 | `checkedPercent` | `checkedDocuments / totalDocuments × 100`, làm tròn 2 số; 0 khi chưa có văn bản |
 | `qaPassedDocuments` | Đã kiểm + QA đạt; `null` khi dự án không bật QA |
+| `summary.totalDocuments` / `summary.qaPassedDocuments` | Cộng mọi dự án khớp lọc (không theo trang); QA đạt chỉ cộng dự án bật QA, `null` khi không dự án nào bật |
 
 Sắp: `endedAt` tăng dần, dự án không có ngày kết thúc xuống cuối, trùng thì theo tên. Phân trang sau khi sắp, tổng không đổi theo trang.
 
@@ -57,7 +58,7 @@ các dòng **Không gắn người** (`userId = null`), mỗi loại văn bản 
 |---|---|
 | `projectCount` | Số dự án người đó còn dòng thành viên **chưa gỡ** ở vai đó (người đã gỡ khỏi mọi dự án → 0 nhưng vẫn có tiền) |
 | `heldDocuments` | Văn bản người đó đang giữ ở vai đó (dòng `SubmissionUser`). QA tính cả văn bản đã chấm |
-| `doneCount` | Data: số văn bản đã kiểm được tính tiền; QA: số lượt chấm |
+| `doneCount` | Data: số văn bản đã kiểm được tính tiền; QA: số **văn bản** đã chấm (`reviewDocumentCount`, như `documentCount` QA ở chi tiết dự án). Số lượt chấm nằm ở `quantity` của chi tiết người |
 | `notDoneDocuments` | Data: đang giữ mà chưa Đã kiểm; QA: đang giữ, Đã kiểm, chưa chấm |
 
 - Chỉ Data / QA, không có Leader (Leader không có dòng tiền công). Lọc `projectId` thì mọi số chỉ trong dự án đó.

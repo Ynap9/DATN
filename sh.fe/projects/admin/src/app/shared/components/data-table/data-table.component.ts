@@ -63,6 +63,8 @@ export class DataTable implements OnInit, AfterViewInit {
     rowClass = input<(row: any) => string>();
     // Lý do khoá ô chọn của dòng (null: chọn được). Dòng khoá bị bỏ qua khi tick cả trang; không khai thì mọi dòng chọn được
     rowDisabledReason = input<((row: any) => string | null) | null>(null);
+    // Dòng tổng ở chân bảng: khoá cột (key / field / header) → chữ đã định dạng; cột không có khoá để trống. null = không có dòng tổng
+    footerCells = input<Record<string, string> | null>(null);
 
     pageChange = output<PaginatorState>();
     action = output<ITableEvent>();

@@ -1,5 +1,6 @@
 import { MenuItem } from 'primeng/api';
 import { BACKGROUND_TASK_URL } from '@/shared/constants/background-task.constants';
+import { COST_URL } from '@/shared/constants/cost.constants';
 import { METADATA_URL } from '@/shared/constants/document-type.constants';
 import { PACKAGE_CONFIG_URL, PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
@@ -53,6 +54,7 @@ export const APP_MENU_ITEMS: MenuItem[] = [
             { label: 'Thành viên dự án', icon: 'pi pi-id-card', routerLink: ['/admin/operation/project-member'], permission: [PermissionConstants.MENU_OPERATION_PROJECT_MEMBER, PermissionConstants.FUNCTION_PROJECT_MEMBER_MANAGE] },
             { label: 'Chia phiếu', icon: 'pi pi-send', routerLink: ['/admin/operation/assignment'], permission: [PermissionConstants.MENU_OPERATION_ASSIGNMENT, PermissionConstants.FUNCTION_ASSIGNMENT_MANAGE] },
             { label: 'Tiền công', icon: 'pi pi-wallet', routerLink: ['/admin/operation/wage'], permission: PermissionConstants.FUNCTION_WAGE_VIEW },
+            { label: 'Chi phí', icon: 'pi pi-chart-bar', routerLink: [COST_URL], permission: PermissionConstants.FUNCTION_DASHBOARD_VIEW },
         ],
     },
     {

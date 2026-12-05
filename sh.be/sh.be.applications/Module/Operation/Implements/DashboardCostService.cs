@@ -92,12 +92,20 @@ namespace sh.be.applications.Module.Operation.Implements
                 })
                 .ToList();
             var summary = DashboardDomainService.SumCost(projectRows.SelectMany(pr => pr.Rows.Select(r => ToCostLine(pr.Project.Status, r))).ToList());
+            var qaProjects = projectRows.Where(pr => pr.Project.IsQaEnabled).ToList();
 
             return new ViewCostProjectPagingDto
             {
                 Items = items.Skip(dto.GetSkip()).Take(dto.PageSize).ToList(),
                 TotalItems = items.Count,
-                Summary = new ViewCostMoneyDto { ActualAmount = summary.ActualAmount, CompanyAmount = summary.CompanyAmount, Difference = summary.Difference },
+                Summary = new ViewCostProjectSummaryDto
+                {
+                    ActualAmount = summary.ActualAmount,
+                    CompanyAmount = summary.CompanyAmount,
+                    Difference = summary.Difference,
+                    TotalDocuments = projectRows.Sum(pr => pr.Project.TotalDocuments),
+                    QaPassedDocuments = qaProjects.Count > 0 ? qaProjects.Sum(pr => pr.Project.QaPassedDocuments) : null,
+                },
             };
         }
 
@@ -188,7 +196,7 @@ namespace sh.be.applications.Module.Operation.Implements
                         Role = first.Role,
                         ProjectCount = g.Where(x => !x.Row.IsRemoved).Select(x => x.Project.Id).Distinct().Count(),
                         HeldDocuments = held.Held,
-                        DoneCount = g.Sum(x => x.Row.Role == RoleConstants.ROLE_QA ? x.Row.ReviewCount : x.Row.DocumentCount),
+                        DoneCount = g.Sum(x => x.Row.Role == RoleConstants.ROLE_QA ? x.Row.ReviewDocumentCount : x.Row.DocumentCount),
                         NotDoneDocuments = held.NotDone,
                         ActualAmount = total.ActualAmount,
                         CompanyAmount = total.CompanyAmount,
@@ -242,7 +250,7 @@ namespace sh.be.applications.Module.Operation.Implements
                         DocumentTypeId = x.Row.DocumentTypeId,
                         DocumentTypeName = x.Row.DocumentTypeName,
                         HeldDocuments = heldByPair.GetValueOrDefault((x.Project.Id, x.Row.DocumentTypeId)),
-                        DoneCount = x.Row.Role == RoleConstants.ROLE_QA ? x.Row.ReviewCount : x.Row.DocumentCount,
+                        DoneCount = x.Row.Role == RoleConstants.ROLE_QA ? x.Row.ReviewDocumentCount : x.Row.DocumentCount,
                         Quantity = x.Row.Quantity,
                         ActualAmount = isCounted ? x.Row.ActualAmount : null,
                         CompanyAmount = isCounted ? x.Row.CompanyAmount : null,
