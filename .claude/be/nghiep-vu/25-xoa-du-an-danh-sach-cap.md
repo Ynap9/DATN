@@ -8,7 +8,7 @@ Task 29 (2026-11-13). Phần CRUD dự án gốc ở [07-du-an.md](07-du-an.md).
 
 Quyền `Function.Construction.Project.Delete` **và** phải là Admin / SuperAdmin (`ProjectDomainService.EnsureCanDeleteWithDependents`)
 → người khác `400` "Chỉ Admin được xoá dự án kèm dữ liệu" (kiểm trước khi tìm dự án). Không tồn tại / đã xoá → `303`. Xoá được ở **mọi** trạng thái
-(kể cả `ACCEPTING`, `DONE`, `EXPIRED`). API cũ `DELETE {id}` giữ nguyên (chỉ xoá dự án + hai bảng loại văn bản).
+(kể cả `ACCEPTING`, `DONE`, `EXPIRED`). API cũ `DELETE {id}` (chỉ xoá dự án + hai bảng loại văn bản) đã bỏ, đây là đường xoá dự án duy nhất.
 
 `ProjectService.DeleteCascade`, một transaction: khoá dòng dự án (`LockAsync`) **rồi mới** đọc dự án — hai lần xoá cùng lúc thì lần sau
 nhận `303`, không ghi đè mốc xoá, không sinh audit thứ hai.
@@ -65,14 +65,14 @@ Item `GetListProjectPairDto`:
 | `totalSubmission`, `checkedCount`, `progressPercent` | Admin / Leader: cả cặp; Data: văn bản mình giữ / đã kiểm; QA: văn bản mình phụ trách / đã chấm (`StatusQa` khác chưa chấm). `%` làm tròn 2 số |
 | `qaPassedCount` | Chỉ Admin / Leader và dự án có QA; còn lại `null` |
 | `signableCount`, `signedCount` | Chỉ Admin / Leader: số văn bản có link PDF và số đã có bản ký (`SignedObjectKey`) của cặp; còn lại `null` |
-| `filledFieldCount` | Chỉ Data: số ô có dữ liệu (trim khác rỗng) của **trường tính tiền** (`IsChargeable`, trường chưa xoá) trong văn bản mình đã kiểm; còn lại `null` |
+| `filledFieldCount` | Chỉ Data: số ô có dữ liệu (trim khác rỗng) của **trường tính tiền** (cờ của dòng cấu hình dự án, [24](24-don-gia-tien-cong.md) K1) trong văn bản mình đã kiểm; còn lại `null` |
 
 `ProjectQuery.FindPaging`: 1 câu đếm + 1 câu lấy trang, rồi 5 câu gom theo các cặp trong trang (tên loại văn bản, số thành viên,
 số liệu cả cặp, số "của tôi", số ô đã nhập). Hai câu "của tôi" nằm trong `CountMyHeldSubmissionsAsync`, dùng chung với `myProgresses` ở
 chi tiết dự án (Task 30). Không cache. Phạm vi "được phân" ở đây cũng áp cho danh sách, dropdown, chi tiết, nghiệm thu ([07](07-du-an.md#phạm-vi-xem--task-30)).
 
-`filledFieldCount` từ Task 30 (case 30.11, như 5sdb, cùng luật tiền công [24](24-don-gia-tien-cong.md)) đọc cờ `IsChargeable` **hiện tại**:
-đổi cờ một trường thì số đổi theo cho mọi văn bản đã kiểm.
+`filledFieldCount` từ Task 30 (case 30.11, như 5sdb, cùng luật tiền công [24](24-don-gia-tien-cong.md)) đọc cờ `IsChargeable` **hiện tại** của dòng cấu hình:
+dự án đang mở đổi cờ một trường thì số đổi theo cho mọi văn bản đã kiểm; dự án đang nghiệm thu / Xong giữ cờ lúc chốt.
 
 Bẫy: `IgnoreQueryFilters()` gỡ filter của **cả câu truy vấn**, không riêng bảng join. Muốn lấy tên loại văn bản đã xoá mềm mà vẫn
 giữ filter dự án / thành viên thì tách câu riêng (như `documentTypeNames`), đừng gắn `IgnoreQueryFilters()` vào câu chính.

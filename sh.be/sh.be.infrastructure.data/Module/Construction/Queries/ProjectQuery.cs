@@ -334,14 +334,15 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
             };
         }
 
-        // Số ô có dữ liệu theo loại văn bản: ô trim khác rỗng của trường tính tiền chưa xoá, trên văn bản đã kiểm chưa xoá của dự án
+        // Số ô có dữ liệu theo loại văn bản: ô trim khác rỗng của trường tính tiền theo cấu hình dự án, trên văn bản đã kiểm chưa xoá của dự án
         public Task<Dictionary<int, int>> FindAcceptanceFilledFieldCounts(int projectId)
         {
             return (from v in _shDbContext.SubmissionDatas.AsNoTracking()
                     join s in _shDbContext.Submissions on v.SubmissionId equals s.Id
                     where s.ProjectId == projectId && s.StatusCheck == SubmissionConst.CHECKED
                         && v.Data.Trim() != String.Empty
-                        && _shDbContext.DocumentFields.Any(f => f.Id == v.DocumentFieldId && f.IsChargeable)
+                        && _shDbContext.ProjectDocumentTypeDocumentFields.Any(pf => pf.ProjectId == s.ProjectId && pf.DocumentTypeId == s.DocumentTypeId
+                            && pf.DocumentFieldId == v.DocumentFieldId && pf.IsChargeable)
                     group v by s.DocumentTypeId into g
                     select new { DocumentTypeId = g.Key, Count = g.Count() })
                     .ToDictionaryAsync(c => c.DocumentTypeId, c => c.Count);
@@ -433,13 +434,14 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                                           g.Sum(s => s.PageCount ?? 0)),
                                   })
                                   .ToDictionaryAsync(c => (c.ProjectId, c.DocumentTypeId, c.Role), c => c.Counts);
-            // Ô có dữ liệu chỉ tính trường tính tiền (IsChargeable) theo cờ hiện tại; query filter bỏ trường đã xoá
+            // Ô có dữ liệu chỉ tính trường tính tiền theo cấu hình dự án; dòng cấu hình đã xoá mềm bị query filter loại
             var myFilledFieldCounts = await (from v in _shDbContext.SubmissionDatas.AsNoTracking()
                                              join u in _shDbContext.SubmissionUsers on v.SubmissionId equals u.SubmissionId
                                              join s in _shDbContext.Submissions on v.SubmissionId equals s.Id
                                              where u.UserId == userId && u.Role == RoleConstants.ROLE_DATA && s.StatusCheck == SubmissionConst.CHECKED
                                                  && v.Data.Trim() != String.Empty
-                                                 && _shDbContext.DocumentFields.Any(f => f.Id == v.DocumentFieldId && f.IsChargeable)
+                                                 && _shDbContext.ProjectDocumentTypeDocumentFields.Any(pf => pf.ProjectId == v.ProjectId && pf.DocumentTypeId == v.DocumentTypeId
+                                                     && pf.DocumentFieldId == v.DocumentFieldId && pf.IsChargeable)
                                                  && projectIds.Contains(v.ProjectId) && documentTypeIds.Contains(v.DocumentTypeId)
                                              group v by new { v.ProjectId, v.DocumentTypeId } into g
                                              select new { g.Key.ProjectId, g.Key.DocumentTypeId, Count = g.Count() })

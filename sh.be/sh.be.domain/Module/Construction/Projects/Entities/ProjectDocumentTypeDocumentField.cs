@@ -14,6 +14,7 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
         public int DocumentFieldId { get; private set; }
         public string FieldImport { get; private set; } = String.Empty;
         public int OrderFieldImport { get; private set; }
+        public bool IsChargeable { get; private set; }
         public string? CreatedBy { get; private set; }
         public DateTime? CreatedDate { get; private set; }
         public string? ModifiedBy { get; private set; }
@@ -27,7 +28,7 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
         }
 
         public static ProjectDocumentTypeDocumentField Create(int projectId, int documentTypeId, int documentFieldId, string fieldImport,
-            int orderFieldImport, string? createdBy, DateTime? createdDate)
+            int orderFieldImport, bool isChargeable, string? createdBy, DateTime? createdDate)
         {
             return new ProjectDocumentTypeDocumentField
             {
@@ -36,6 +37,7 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
                 DocumentFieldId = documentFieldId,
                 FieldImport = fieldImport,
                 OrderFieldImport = orderFieldImport,
+                IsChargeable = isChargeable,
                 CreatedBy = createdBy,
                 CreatedDate = createdDate,
             };
@@ -56,6 +58,20 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
             return true;
         }
 
+        // Đổi cờ Tính tiền của trường trong dự án; trả false khi cờ không đổi
+        public bool ChangeChargeable(bool isChargeable, string? modifiedBy, DateTime modifiedDate)
+        {
+            if (IsChargeable == isChargeable)
+            {
+                return false;
+            }
+
+            IsChargeable = isChargeable;
+            ModifiedBy = modifiedBy;
+            ModifiedDate = modifiedDate;
+            return true;
+        }
+
         public void Delete(string? deletedBy, DateTime deletedDate)
         {
             Deleted = true;
@@ -63,11 +79,13 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
             DeletedBy = deletedBy;
         }
 
-        public void Restore(string? restoredBy, DateTime restoredDate)
+        // Khôi phục cấu hình khi gắn lại loại văn bản, cờ Tính tiền lấy theo trường hiện tại
+        public void Restore(bool isChargeable, string? restoredBy, DateTime restoredDate)
         {
             Deleted = false;
             DeletedDate = null;
             DeletedBy = null;
+            IsChargeable = isChargeable;
             ModifiedBy = restoredBy;
             ModifiedDate = restoredDate;
         }

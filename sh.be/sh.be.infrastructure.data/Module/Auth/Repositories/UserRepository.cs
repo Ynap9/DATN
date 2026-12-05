@@ -52,12 +52,13 @@ namespace sh.be.infrastructure.data.Module.Auth.Repositories
             }
         }
 
-        public async Task DeleteAsync(AppUser user)
+        // Đổi security stamp để refresh token đã cấp không đổi được nữa; UserManager lưu luôn các thay đổi khác của tài khoản
+        public async Task UpdateSecurityStampAsync(AppUser user)
         {
-            var result = await _userManager.DeleteAsync(user);
+            var result = await _userManager.UpdateSecurityStampAsync(user);
             if (!result.Succeeded)
             {
-                throw new UserFriendlyException(ErrorCodes.AuthErrorDeleteUser, string.Join(", ", result.Errors.Select(e => e.Description)));
+                throw new UserFriendlyException(ErrorCodes.AuthErrorUpdateUser, string.Join(", ", result.Errors.Select(e => e.Description)));
             }
         }
 

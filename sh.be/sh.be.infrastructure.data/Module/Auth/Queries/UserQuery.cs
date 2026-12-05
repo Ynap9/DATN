@@ -61,7 +61,7 @@ namespace sh.be.infrastructure.data.Module.Auth.Queries
 
         public async Task<BaseResponsePagingDto<ViewUserDto>> FindPaging(FindPagingUserDto dto)
         {
-            var query = _shDbContext.Users.AsNoTracking();
+            var query = _shDbContext.Users.AsNoTracking().Where(u => !u.Deleted);
             if (!string.IsNullOrEmpty(dto.Keyword))
             {
                 query = query.Where(u => u.UserName!.Contains(dto.Keyword)

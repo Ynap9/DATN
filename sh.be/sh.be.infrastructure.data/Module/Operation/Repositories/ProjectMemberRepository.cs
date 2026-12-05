@@ -107,6 +107,16 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
                 .ToListAsync();
         }
 
+        // Dòng thành viên chưa gỡ của người dùng ở các dự án chưa xoá có trạng thái thuộc danh sách, theo (dự án, loại văn bản) tăng dần để gỡ theo cùng một thứ tự
+        public Task<List<ProjectMember>> GetMembersOfUserAsync(string userId, IReadOnlyCollection<int> projectStatuses)
+        {
+            return _shDbContext.ProjectMembers
+                .Where(m => m.UserId == userId && _shDbContext.Projects.Any(p => p.Id == m.ProjectId && projectStatuses.Contains(p.Status)))
+                .OrderBy(m => m.ProjectId)
+                .ThenBy(m => m.DocumentTypeId)
+                .ToListAsync();
+        }
+
         public Task<List<AssignmentTicket>> GetActiveAssignmentTicketsAsync(int projectId, int documentTypeId, string userId, string role)
         {
             return _shDbContext.AssignmentTickets
@@ -140,11 +150,12 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
             return _shDbContext.SubmissionUsers.CountAsync(u => u.Role == role && ticketIds.Contains(u.TicketId));
         }
 
+        // Vai trò của từng người dùng còn tồn tại (tài khoản đã xoá mềm không có trong kết quả, coi như không tồn tại)
         public async Task<Dictionary<string, List<string>>> GetUserRoleNamesAsync(IEnumerable<string> userIds)
         {
             var distinctUserIds = userIds.Distinct().ToList();
             var existingUserIds = await _shDbContext.Users
-                .Where(u => distinctUserIds.Contains(u.Id))
+                .Where(u => distinctUserIds.Contains(u.Id) && !u.Deleted)
                 .Select(u => u.Id)
                 .ToListAsync();
             var userRoles = await (from ur in _shDbContext.UserRoles

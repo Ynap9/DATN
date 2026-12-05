@@ -131,13 +131,27 @@ namespace sh.be.infrastructure.data.Module.Core.Queries
                 .ToListAsync();
 
             var logIds = rows.Select(r => r.LogId).ToList();
-            var fieldNamesByLogId = (await (
+            var wrongFields = await (
                 from logField in _shDbContext.SubmissionQaLogFields
-                join field in _shDbContext.DocumentFields on logField.DocumentFieldId equals field.Id
+                join log in _shDbContext.SubmissionQaLogs on logField.SubmissionQaLogId equals log.Id
                 where logIds.Contains(logField.SubmissionQaLogId)
-                select new { logField.SubmissionQaLogId, field.Name })
-                .ToListAsync())
-                .ToLookup(f => f.SubmissionQaLogId, f => f.Name);
+                select new
+                {
+                    logField.SubmissionQaLogId,
+                    logField.DocumentFieldId,
+                    IsConfigured = _shDbContext.ProjectDocumentTypeDocumentFields.Any(pf => pf.ProjectId == log.ProjectId
+                        && pf.DocumentTypeId == log.DocumentTypeId && pf.DocumentFieldId == logField.DocumentFieldId),
+                })
+                .ToListAsync();
+            // Đọc trường ở truy vấn riêng vì IgnoreQueryFilters áp cho cả truy vấn; trường đã xoá chỉ hiện khi dự án đã chốt còn giữ cấu hình của nó
+            var wrongFieldIds = wrongFields.Select(f => f.DocumentFieldId).Distinct().ToList();
+            var fieldById = await _shDbContext.DocumentFields
+                .IgnoreQueryFilters()
+                .Where(field => wrongFieldIds.Contains(field.Id))
+                .ToDictionaryAsync(field => field.Id, field => new { field.Name, field.Deleted });
+            var fieldNamesByLogId = wrongFields
+                .Where(f => fieldById.TryGetValue(f.DocumentFieldId, out var field) && (!field.Deleted || f.IsConfigured))
+                .ToLookup(f => f.SubmissionQaLogId, f => fieldById[f.DocumentFieldId].Name);
 
             return rows
                 .Select(r => new ViewReturnedSubmissionDto

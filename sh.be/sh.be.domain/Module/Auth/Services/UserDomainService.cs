@@ -23,29 +23,52 @@ namespace sh.be.domain.Module.Auth.Services
                 : ValidationUtils.ValidatePassword(password, passwordConfirm);
         }
 
+        // Tài khoản đã xoá mềm coi như không tồn tại
+        public async Task<AppUser> EnsureUserExistsAsync(string userId)
+        {
+            var user = await _userRepository.FindByIdAsync(userId);
+            if (user == null || user.Deleted)
+            {
+                throw new UserFriendlyException(ErrorCodes.AuthErrorUserNotFound);
+            }
+            return user;
+        }
+
         public async Task EnsureUniqueAsync(string userName, string email)
         {
-            if (await _userRepository.FindByNameAsync(userName) != null)
-            {
-                throw new UserFriendlyException(ErrorCodes.Found, "Tên đăng nhập đã tồn tại");
-            }
-            if (await _userRepository.FindByEmailAsync(email) != null)
-            {
-                throw new UserFriendlyException(ErrorCodes.Found, "Email đã tồn tại");
-            }
+            await EnsureUserNameAvailableAsync(userName);
+            await EnsureEmailAvailableAsync(email);
         }
 
         public async Task EnsureProfileChangeAllowedAsync(AppUser user, string? userName, string? email)
         {
-            if (!string.IsNullOrWhiteSpace(userName) && userName != user.UserName
-                && await _userRepository.FindByNameAsync(userName) != null)
+            if (!string.IsNullOrWhiteSpace(userName) && userName != user.UserName)
             {
-                throw new UserFriendlyException(ErrorCodes.Found, "Tên đăng nhập đã tồn tại");
+                await EnsureUserNameAvailableAsync(userName);
             }
-            if (!string.IsNullOrWhiteSpace(email) && email != user.Email
-                && await _userRepository.FindByEmailAsync(email) != null)
+            if (!string.IsNullOrWhiteSpace(email) && email != user.Email)
             {
-                throw new UserFriendlyException(ErrorCodes.Found, "Email đã tồn tại");
+                await EnsureEmailAvailableAsync(email);
+            }
+        }
+
+        // Tên đăng nhập của tài khoản đã xoá mềm không dùng lại được
+        private async Task EnsureUserNameAvailableAsync(string userName)
+        {
+            var existingUser = await _userRepository.FindByNameAsync(userName);
+            if (existingUser != null)
+            {
+                throw new UserFriendlyException(ErrorCodes.Found, existingUser.Deleted ? "Tên đăng nhập thuộc tài khoản đã xoá" : "Tên đăng nhập đã tồn tại");
+            }
+        }
+
+        // Email của tài khoản đã xoá mềm không dùng lại được
+        private async Task EnsureEmailAvailableAsync(string email)
+        {
+            var existingUser = await _userRepository.FindByEmailAsync(email);
+            if (existingUser != null)
+            {
+                throw new UserFriendlyException(ErrorCodes.Found, existingUser.Deleted ? "Email thuộc tài khoản đã xoá" : "Email đã tồn tại");
             }
         }
 
