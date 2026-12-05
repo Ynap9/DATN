@@ -104,7 +104,12 @@ Chạy BE thật trên LocalDB riêng + `s3rver` giả MinIO (MinIO dev đầy �
   3 API; xoá tay PDF trên kho → gói đó lỗi, gói kia vẫn có ZIP, `BuildDone` đủ; cả 2 gói lỗi → `failed`, dựng lại không nhân đôi lỗi;
   huỷ đúng lúc job kiểm đang đọc Excel → giữ `cancelled`; 2 đợt tải song song 191 file → 191 khoá khác nhau; không sót thư mục tạm.
 
-Lưu ý: Link tải chỉ kiểm tham số `X-Amz-Expires` ≈ 3600, chưa chờ hết hạn thật. Chưa kiểm trên MinIO thật.
+- MinIO thật (Task 98, 2026-12-05, LocalDB `ZZTEST98`, màn thật + Chrome, bản build hạ link gói còn 3 phút): ZIP SIP_hoso 250 văn bản và DIP 3 văn bản
+  tải qua link ký sẵn, giải nén đúng cây (DIP có PREMIS + `documentation/YC98001.pdf`), mọi `CHECKSUM` trong METS gốc + rep1 khớp file, data trùng
+  `Sha256` lúc kiểm; link chưa ai mở quá hạn → `403 Request has expired`, mở lại tab "Gói đã đóng" → link mới tải được; Đóng gói lại → MinIO chỉ còn
+  ZIP mới; không sót `%TEMP%/sh-package-*`.
+
+Lưu ý: Link **đã tải một lần** vẫn tải được sau hạn vì Cloudflare trước MinIO lưu đệm theo nguyên URL (bẫy ở [14](14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền)).
 
 ## Giới hạn đã biết
 

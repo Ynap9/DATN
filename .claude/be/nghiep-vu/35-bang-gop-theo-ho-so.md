@@ -61,6 +61,6 @@ Checkbox "Kèm bảng gộp theo hồ sơ" dưới phần chọn cột, chi ti�
 - Google thật (2026-11-28, kiểm bù Task 72.3, đích là Sheet của dự án tạm đã xoá mềm nên không bị luật 202 chặn; file Sheet đã xoá khỏi Drive): xuất 2 lần với cờ bật → lần 1 tạo tab "Gom hồ sơ"
   (B1/H1 5 văn bản 9 trang, B2/H2 3 văn bản, B3/H3 5 văn bản 15 trang), ghi tay "GHI TAY" vào ô H12 giữa hai lần, lần 2 tab vẫn 4 dòng và ô tay biến mất (ghi đè, không cộng dồn); chọn tab chính "Gom hồ sơ" khi bật cờ → 400.
 
-Lưu ý: Chưa bấm hộp xác nhận xuất Sheet (câu "Tab Gom hồ sơ cũng bị xoá") trên trình duyệt; luồng Sheet kiểm bằng API.
+- Kiểm bù Task 98 (2026-12-04, MinIO thật): Excel trên LocalDB `ZZTEST98` có 2 sheet, "Gom hồ sơ" đủ 6 cột cố định + "Mã hồ sơ", 6 nhóm (Hộp, Hồ sơ) số văn bản + số trang khớp DB; Sheet trên DB dev chung qua trình duyệt: hộp xác nhận có câu tab "Gom hồ sơ" bị xoá rồi ghi lại, dòng cũ hai tab bị xoá, 3 nhóm đúng.
 
 > **Tiếp:** [README.md](README.md) — mục lục nghiệp vụ.

@@ -62,7 +62,10 @@ Task 43, giao diện làm lại ở Task 53 (cập nhật 2026-11-23). Màn làm
 - Lưu ý: Phím tắt (Ctrl+Enter, Ctrl+↑/↓) phải nghe ở `document:keydown`, đừng nghe ở host component. Lý do: đóng hộp hỏi xong focus
   rơi về `body`, sự kiện không đi qua host nên phím tắt chết đến khi người dùng bấm vào ô nhập. Phím đến từ trong `.p-dialog` thì
   bỏ qua, kẻo Ctrl+Enter lưu ngầm sau dialog. Focus nằm trong iframe PDF thì không bắt được, giới hạn của trình duyệt.
-- Lưu ý: Ô danh mục (`p-autocomplete`) vẫn để Ctrl + Enter / Ctrl + ↑ / ↓ lọt tới `document:keydown` khi đang mở gợi ý (kiểm Karma + trình duyệt 2026-11-28). Ctrl + ↑ / ↓ đồng thời di chuyển mục sáng của gợi ý; nếu đang có mục được sáng bằng phím mũi tên thì Ctrl + Enter có thể chọn mục đó rồi mới lưu (chưa kiểm riêng ca này). Đừng chặn phím trong ô để "sửa" — mất phím tắt Lưu khi con trỏ ở ô danh mục.
+- Lưu ý: Ô danh mục (`p-autocomplete`, PrimeNG 21) đang mở gợi ý thì tự `stopPropagation` phím ↑ / ↓, nên Ctrl + ↑ / ↓ không tới `document:keydown`
+  (Enter chỉ `preventDefault`, vẫn lọt). Màn bắt thêm ở `(onInputKeydown)` (PrimeNG phát trước khi xử lý phím) qua `onEnumKeydown`, rồi tự `stopPropagation`
+  để gợi ý đóng thì `document` không chạy lần hai (đi 2 văn bản). Mục đang sáng (bằng ↓) + Ctrl + Enter: chọn mục đó rồi mới lưu. Đừng chặn phím trong ô
+  để "sửa" — mất phím tắt Lưu khi con trỏ ở ô danh mục.
 - Lưu ý: `SubmissionPdfViewerComponent` inject `SubmissionPdfCacheService` (không `providedIn`), nên màn nào dùng `app-submission-pdf-viewer` phải khai `providers: [SubmissionPdfCacheService]`, thiếu thì lỗi NullInjector. Viewer bị huỷ không thu hồi objectUrl vì cache giữ; đừng thêm `revokeObjectURL` vào viewer.
 - Lưu ý: Kéo thanh chia mà iframe nuốt sự kiện chuột thì thanh "dính". Lúc kéo phải gắn `pointer-events-none` lên khung PDF.
 - Lưu ý: Nút ← cạnh khối tên bị co còn 21–29px khi tên file dài. Nguyên nhân: nút trong flex mặc định `shrink: 1`. Cách tránh: thêm
@@ -90,5 +93,8 @@ MinIO đầy (import Excel báo `209`) và không có Google Sheet.
 - Đã dọn: dự án, metadata, văn bản, log và audit của ZZTEST72 / 72B.
 - Task 74 (2026-11-28, `ZZTEST74*` đã dọn): dự án `ACCEPTING` + văn bản QA đạt, Admin sửa một trường rồi Lưu → không hộp hỏi, toast thường, `StatusQa` vẫn đạt, log "… giữ kết quả QA đạt.",
   không có dòng giữ QA / đợt; dòng tóm tắt hiện câu nghiệm thu. Dự án `DOING` cùng thao tác vẫn hiện hộp "Văn bản đã QA đạt" và không có câu nghiệm thu.
+- Task 98 (2026-12-04, LocalDB `ZZTEST98`, Chrome thật, phím thật qua CDP, 14/14): gợi ý mở + Ctrl + Enter lưu chữ đang gõ rồi sang văn bản kế; gợi ý mở
+  bằng nút dropdown + Ctrl + ↓ / ↑ đi đúng 1 văn bản (trước khi sửa thì không đi); đã gõ + Ctrl + ↓ hỏi "Rời đi", Ở lại giữ giá trị; mục sáng + Ctrl + Enter
+  lưu mục đó. Màn QA: Ctrl + Enter = Đạt rồi sang văn bản kế, Ctrl + ↑ quay lại.
 
 > **Tiếp:** [09-man-qa.md](09-man-qa.md) — màn QA chấm Đạt / Trả lại.

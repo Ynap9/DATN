@@ -149,10 +149,10 @@ QA 300; số đọc `wage/paging` của Admin, mỗi bước đợi hết cache 
 **KHỚP chốt 12/11, không đổi luật** (12.8, 12.9, K2): trả lại chưa về pool không trừ, về pool trừ người cũ, người mới chỉ được khi kiểm
 xong; văn bản đã kiểm ở lại người bị thu hồi. A không giảm khi thu hồi W2b vì W2b chưa kiểm, chưa từng được tính.
 
-Lưu ý: Thu hồi để lại văn bản chưa kiểm về pool cùng nút với văn bản đã kiểm người cũ còn giữ → giao **cả nút** cho người khác bị `812`
-("người khác đang giữ" chặn cả phiếu, [23](23-chia-phieu.md)). Tái hiện: A giữ hộp W2 (W2a đã kiểm, W2b chưa), thu hồi phiếu, giao hộp W2
-cho B → `812`. Đi được bằng giao lại nút cho A (phần A đang giữ bỏ qua) rồi chuyển phiếu, hoặc chuyển thẳng thay vì thu hồi. Đúng luật hiện
-tại, chưa báo PM có cần đổi hay không.
+Lưu ý: Thu hồi để lại văn bản chưa kiểm về pool cùng nút với văn bản đã kiểm người cũ còn giữ. Giao **cả nút** cho người khác theo luật giao
+phần còn trống ([23](23-chia-phieu.md), Task 103): người nhận lấy phần trống, văn bản đã kiểm ở lại người cũ nên khối lượng của người cũ
+không đổi. Ví dụ: A giữ hộp W2 (W2a đã kiểm, W2b chưa), thu hồi phiếu, giao hộp W2 cho B → B nhận W2b, W2a vẫn tính cho A. Chỉ khi A còn
+văn bản **chưa kiểm** trong nút mới vẫn `812`; nút chỉ còn phần của A thì `824`.
 
 ## Chưa làm (task sau)
 

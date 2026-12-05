@@ -71,7 +71,7 @@ namespace sh.be.applications.Module.Packaging.Implements
             };
         }
 
-        // Nhận một đợt file của phiên đang chờ: soi từng file, đẩy MinIO với khoá Guid (2 đợt song song không trùng khoá), lưu danh sách file
+        // Nhận một đợt file của phiên đang chờ: bỏ qua file đã tải, soi từng file, đẩy MinIO với khoá Guid (2 đợt song song không trùng khoá), lưu danh sách file
         public async Task<ViewAddFilesPackageSessionDto> AddFiles(int id, AddFilesPackageSessionDto dto)
         {
             _logger.LogInformation($"{nameof(AddFiles)}, id={id}, fileCount={dto.Files.Count}");
@@ -82,9 +82,11 @@ namespace sh.be.applications.Module.Packaging.Implements
             var relativePaths = PackageSessionDomainService.NormalizeUploadPaths(dto.Files.Count, dto.RelativePaths);
             session.AcceptUpload(relativePaths[0].Split('/')[0], currentUserId, now);
             var metadataTypes = session.GetMetadataTypes();
-            var checks = dto.Files
-                .Select((file, index) => (File: file, Check: PackageSessionDomainService.CheckUploadFile(session.PackageType, metadataTypes, relativePaths[index], file.Length)))
-                .ToList();
+            var uploadedPaths = await _packageSessionRepository.GetDocumentPathsAsync(id);
+            var uploadChecks = PackageSessionDomainService.SkipUploadedPaths(
+                dto.Files.Select((file, index) => PackageSessionDomainService.CheckUploadFile(session.PackageType, metadataTypes, relativePaths[index], file.Length)).ToList(),
+                uploadedPaths);
+            var checks = dto.Files.Select((file, index) => (File: file, Check: uploadChecks[index])).ToList();
 
             var uploads = checks
                 .Where(c => c.Check.IsAccepted)

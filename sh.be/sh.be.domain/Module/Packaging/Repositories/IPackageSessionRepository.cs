@@ -10,6 +10,7 @@ namespace sh.be.domain.Module.Packaging.Repositories
         void Update(PackageSession session);
         Task<int> CountDocumentsByRoleAsync(int sessionId, string fileRole);
         Task<List<PackageDocument>> GetDocumentsAsync(int sessionId);
+        Task<List<string>> GetDocumentPathsAsync(int sessionId);
         void AddDocuments(List<PackageDocument> documents);
         Task<List<PackageDossier>> GetDossiersAsync(int sessionId);
         void AddDossiers(List<PackageDossier> dossiers);
