@@ -84,6 +84,10 @@ Số hai nơi có thể lệch nhau (ví dụ văn bản về pool sau khi kiể
 
 Lưu ý: dòng "Không gắn người" có `userId = null`, nên tra số ô theo người bằng `ToLookup` (cho phép khoá `null`), **không** dùng `Dictionary`.
 
+Bẫy: `IgnoreQueryFilters()` ở **bất kỳ đâu** trong câu (kể cả subquery `ProjectMembers`) tắt lọc xoá mềm cho **cả câu**, nên log / văn bản /
+người giữ đã xoá (dự án hoặc hồ sơ đã xoá) từng bị đếm. Hai nguồn lượt tự lọc `!Deleted`; thêm bảng vào câu thì nhớ lọc theo, đừng bỏ
+`IgnoreQueryFilters` (mất thành viên đã gỡ). Phát hiện 2026-12-05 khi trang chủ Admin hiện người nhập của dự án ZZ đã xoá.
+
 ## Đã kiểm thực tế
 
 Ngày 2026-11-27, API thật trên DB dev chung, dự án tạm `ZZTEST70` (có QA) + `ZZTEST70B` (không QA), 1 metadata 4 trường (3 trường tính tiền), thành viên Data d1 / d2 / d3,
