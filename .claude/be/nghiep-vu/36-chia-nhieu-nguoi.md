@@ -8,7 +8,7 @@
 
 | Vai trò | Lấy | Bỏ |
 |---|---|---|
-| Data | Văn bản chưa có người giữ Data (gồm văn bản về pool, như `BuildDataPlan`) | Văn bản đã có người giữ |
+| Data | Văn bản chưa có người giữ Data (gồm văn bản về pool, như `BuildDataPlan`) | Văn bản đã có người giữ; văn bản đã xong (có QA: QA đạt, không QA: đã kiểm, Task 111) — preview cảnh báo "{n} văn bản đã xong, không giao" |
 | QA | `CHECKED` + `QA_NOT_REVIEWED` + chưa có người giữ QA | Văn bản nằm trong nút đã có phụ trách QA `ACTIVE` (để người phụ trách nhận) |
 
 - Thứ tự: Hộp → Hồ sơ (`CompareNatural`) → Id. Không đụng phiếu / phụ trách / người giữ sẵn có.

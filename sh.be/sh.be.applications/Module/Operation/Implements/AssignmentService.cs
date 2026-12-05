@@ -91,6 +91,10 @@ namespace sh.be.applications.Module.Operation.Implements
             {
                 warnings.Add($"{plan.KeptByHolderDocuments} văn bản đã kiểm hoặc đang bị trả vẫn ở người đang giữ");
             }
+            if (plan.DoneDocuments > 0)
+            {
+                warnings.Add(string.Format(AssignmentConst.DONE_DOCUMENTS_WARNING_FORMAT, plan.DoneDocuments));
+            }
             var holderNames = await _assignmentQuery.FindFullNames(plan.Conflicts.Select(conflict => conflict.HolderUserId).Distinct().ToList());
             return new AssignmentPreviewDto
             {
@@ -256,6 +260,15 @@ namespace sh.be.applications.Module.Operation.Implements
             }
 
             var blockErrors = AssignmentDomainService.ResolveBulkBlockErrors(plan);
+            List<string> warnings = [];
+            if (plan.SkippedSameAsEntry > 0)
+            {
+                warnings.Add(string.Format(AssignmentConst.BULK_SAME_AS_ENTRY_WARNING_FORMAT, plan.SkippedSameAsEntry));
+            }
+            if (plan.Pool.DoneDocuments > 0)
+            {
+                warnings.Add(string.Format(AssignmentConst.DONE_DOCUMENTS_WARNING_FORMAT, plan.Pool.DoneDocuments));
+            }
             return new BulkAssignmentPreviewDto
             {
                 Role = plan.Pool.Role,
@@ -285,9 +298,7 @@ namespace sh.be.applications.Module.Operation.Implements
                 SkippedSameAsEntry = plan.SkippedSameAsEntry,
                 CanSave = blockErrors.Count == 0,
                 BlockReasons = blockErrors.Select(error => error.Message).ToList(),
-                Warnings = plan.SkippedSameAsEntry > 0
-                    ? [string.Format(AssignmentConst.BULK_SAME_AS_ENTRY_WARNING_FORMAT, plan.SkippedSameAsEntry)]
-                    : [],
+                Warnings = warnings,
                 PreviewToken = plan.PreviewToken,
             };
         }
