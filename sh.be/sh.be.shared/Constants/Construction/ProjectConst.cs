@@ -13,6 +13,8 @@ namespace sh.be.shared.Constants.Construction
         public static readonly IReadOnlyList<int> NEW_FIELD_STATUSES = [DOING, EXPIRED];
         public static readonly IReadOnlyList<int> ACCEPTANCE_START_STATUSES = [DOING];
         public static readonly IReadOnlyList<int> SIGNABLE_STATUSES = [ACCEPTING, DONE];
+        // Dự án còn sửa thành viên được (thêm / gỡ, đổi vai trò người dùng thì gỡ dòng ở đây); Đã xong / Hết hạn giữ nguyên
+        public static readonly IReadOnlyList<int> MEMBER_OPEN_STATUSES = [DOING, ACCEPTING];
 
         public const int DEFAULT_DEADLINE_WARNING_DAYS = 3;
 

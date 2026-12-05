@@ -1,10 +1,10 @@
-using AutoMapper;
-using AutoMapper.QueryableExtensions;
+﻿using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using sh.be.applications.Module.Construction.Dtos.DocumentField;
 using sh.be.applications.Module.Construction.Dtos.Submission;
 using sh.be.applications.Module.Construction.Interfaces.Queries;
+using sh.be.domain.Module.Construction.DocumentFields.Entities;
 using sh.be.domain.Module.Construction.DocumentFields.Services;
 using sh.be.domain.Module.Construction.Submissions.Entities;
 using sh.be.domain.Module.Construction.Submissions.Services;
@@ -27,7 +27,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
         }
 
         private record QaReview(int SubmissionId, int NewStatusQa, string? EntryUserId, List<int> WrongDocumentFieldIds, bool IsFirstReview,
-            bool IsFirstPassed, string? FirstEntryUserId);
+            bool IsFirstPassed, string? FirstEntryUserId, DateTime? FirstReviewDate);
 
         private class QaLogEntryUser
         {
@@ -40,6 +40,23 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
             public DateTime Day { get; init; }
             public int SubmissionId { get; init; }
         }
+
+        private class UserDaySubmission
+        {
+            public DateTime Day { get; init; }
+            public int SubmissionId { get; init; }
+            public string? UserId { get; init; }
+        }
+
+        private class ReviewerDaySubmission
+        {
+            public DateTime Day { get; init; }
+            public int SubmissionId { get; init; }
+            public int NewStatusQa { get; init; }
+            public string? UserId { get; init; }
+        }
+
+        private record PairField(DocumentField DocumentField, bool IsChargeable);
 
         public async Task<BaseResponsePagingDto<GetListSubmissionDto>> FindPaging(FindPagingSubmissionDto dto, string? restrictedUserId = null)
         {
@@ -77,17 +94,17 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                 })
                 .ToListAsync();
 
-            var documentFields = await _shDbContext.ProjectDocumentTypeDocumentFields
-                .AsNoTracking()
-                .Where(pf => pf.ProjectId == dto.ProjectId && pf.DocumentTypeId == dto.DocumentTypeId)
-                .Join(_shDbContext.DocumentFields.AsNoTracking().Where(d => d.IsShowTableView),
-                    pf => pf.DocumentFieldId,
-                    d => d.Id,
-                    (pf, d) => d)
-                .OrderBy(d => d.OrderTableView)
-                .ThenBy(d => d.Id)
-                .ProjectTo<GetListDocumentFieldDto>(_mapper.ConfigurationProvider)
-                .ToListAsync();
+            var documentFields = (await FindPairFieldsAsync(dto.ProjectId, dto.DocumentTypeId))
+                .Where(f => f.DocumentField.IsShowTableView)
+                .OrderBy(f => f.DocumentField.OrderTableView)
+                .ThenBy(f => f.DocumentField.Id)
+                .Select(f =>
+                {
+                    var documentField = _mapper.Map<GetListDocumentFieldDto>(f.DocumentField);
+                    documentField.IsChargeable = f.IsChargeable;
+                    return documentField;
+                })
+                .ToList();
             var documentFieldIds = documentFields.Select(d => d.Id).ToList();
             var submissionIds = submissions.Select(s => s.Id).ToList();
 
@@ -205,20 +222,19 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
             return counts;
         }
 
-        public Task<ViewLatestWorkingSubmissionDto?> FindLatestWorking(int projectId, int documentTypeId, string type, string userId, string? restrictedUserId)
+        // Văn bản người gọi lưu kiểm / chấm QA gần nhất trong các cặp mà còn mở được
+        public Task<ViewLatestWorkingSubmissionDto?> FindLatestWorking(List<SubmissionPairDto>? pairs, string type, string userId, string? restrictedUserId)
         {
             var logs = type == SubmissionConst.LATEST_WORKING_TYPE_CHECK
                 ? _shDbContext.SubmissionLogs.AsNoTracking()
-                    .Where(l => l.ProjectId == projectId && l.DocumentTypeId == documentTypeId && l.UserId == userId)
+                    .Where(l => l.UserId == userId)
                     .Select(l => new { l.Id, l.SubmissionId, l.CreatedDate })
                 : _shDbContext.SubmissionQaLogs.AsNoTracking()
-                    .Where(l => l.ProjectId == projectId && l.DocumentTypeId == documentTypeId && l.UserId == userId)
+                    .Where(l => l.UserId == userId)
                     .Select(l => new { l.Id, l.SubmissionId, l.CreatedDate });
 
             // Lọc văn bản còn mở được trước khi sắp xếp: văn bản gần nhất đã xoá / không còn giữ đúng vai tự bị bỏ qua, lấy văn bản kế tiếp
-            var submissions = _shDbContext.Submissions
-                .AsNoTracking()
-                .Where(s => s.ProjectId == projectId && s.DocumentTypeId == documentTypeId);
+            var submissions = _shDbContext.Submissions.AsNoTracking().ScopePairs(pairs);
             if (restrictedUserId != null)
             {
                 var holderRole = type == SubmissionConst.LATEST_WORKING_TYPE_CHECK ? RoleConstants.ROLE_DATA : RoleConstants.ROLE_QA;
@@ -232,6 +248,8 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                     select new ViewLatestWorkingSubmissionDto
                     {
                         SubmissionId = s.Id,
+                        ProjectId = s.ProjectId,
+                        DocumentTypeId = s.DocumentTypeId,
                         Name = s.Name,
                         FileName = s.FileName,
                         ProfileRange = s.ProfileRange,
@@ -571,11 +589,11 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                 })
                 .SingleOrDefaultAsync() ?? new ViewSubmissionSummaryDto();
 
-            var isChargeableByFieldId = await (from pf in _shDbContext.ProjectDocumentTypeDocumentFields.AsNoTracking()
-                                               join d in _shDbContext.DocumentFields.AsNoTracking() on pf.DocumentFieldId equals d.Id
-                                               where pf.ProjectId == projectId && pf.DocumentTypeId == documentTypeId
-                                               select new { d.Id, d.IsChargeable })
-                .ToDictionaryAsync(d => d.Id, d => d.IsChargeable);
+            // Trường và cờ Tính tiền theo dòng cấu hình của dự án, gồm trường đã xoá mà dự án đã chốt còn giữ cấu hình
+            var isChargeableByFieldId = await _shDbContext.ProjectDocumentTypeDocumentFields
+                .AsNoTracking()
+                .Where(pf => pf.ProjectId == projectId && pf.DocumentTypeId == documentTypeId)
+                .ToDictionaryAsync(pf => pf.DocumentFieldId, pf => pf.IsChargeable);
 
             var filledCellCounts = await (from sd in _shDbContext.SubmissionDatas.AsNoTracking()
                                           join s in submissions on sd.SubmissionId equals s.Id
@@ -596,12 +614,12 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
         }
 
         // Số văn bản khác nhau được kiểm / QA đạt theo từng ngày và cả khoảng; ngày không có số vẫn trả 0
-        public async Task<ViewProgressDailyStatsDto> FindProgressDailyStats(int projectId, int documentTypeId, DateTime fromDate, DateTime toDate,
+        public async Task<ViewProgressDailyStatsDto> FindProgressDailyStats(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDate,
             string? restrictedUserId)
         {
             var toDateExclusive = toDate.AddDays(1);
-            var checkedDays = QueryCheckedDays(projectId, documentTypeId, fromDate, toDateExclusive, restrictedUserId);
-            var qaPassedDays = QueryQaPassedDays(projectId, documentTypeId, fromDate, toDateExclusive, restrictedUserId);
+            var checkedDays = QueryCheckedDays(pairs, fromDate, toDateExclusive, restrictedUserId);
+            var qaPassedDays = QueryQaPassedDays(pairs, fromDate, toDateExclusive, restrictedUserId);
 
             var checkedCountByDay = await CountByDayAsync(checkedDays);
             var qaPassedCountByDay = await CountByDayAsync(qaPassedDays);
@@ -640,21 +658,8 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                 IsQaEnabled = await _shDbContext.Projects.AsNoTracking().Where(p => p.Id == projectId).Select(p => p.IsQaEnabled).FirstAsync(),
             };
 
-            var dataLogs = from l in _shDbContext.SubmissionLogs.AsNoTracking()
-                           join s in _shDbContext.Submissions.AsNoTracking() on l.SubmissionId equals s.Id
-                           where l.ProjectId == projectId && l.DocumentTypeId == documentTypeId
-                               && l.NewStatus == SubmissionConst.CHECKED && l.OldStatus != SubmissionConst.CHECKED
-                               && l.CreatedDate >= fromDate && l.CreatedDate < toDateExclusive
-                           select new
-                           {
-                               l.SubmissionId,
-                               Day = l.CreatedDate!.Value.Date,
-                               UserId = _shDbContext.ProjectMembers.IgnoreQueryFilters().Any(m => m.ProjectId == projectId && m.DocumentTypeId == documentTypeId
-                                       && m.UserId == l.UserId && m.Role == RoleConstants.ROLE_DATA)
-                                   ? l.UserId
-                                   : _shDbContext.SubmissionUsers.Where(u => u.SubmissionId == l.SubmissionId && u.Role == RoleConstants.ROLE_DATA)
-                                       .Select(u => u.UserId).FirstOrDefault(),
-                           };
+            var pairs = ToPairs(projectId, documentTypeId);
+            var dataLogs = QueryEntryLogs(pairs, fromDate, toDateExclusive);
             if (restrictedUserId != null)
             {
                 dataLogs = dataLogs.Where(x => x.UserId == restrictedUserId);
@@ -671,7 +676,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                     WorkingDays = g.Select(x => x.Day).Distinct().Count(),
                 })
                 .ToListAsync();
-            // Ô có dữ liệu của trường tính tiền đọc giá trị hiện tại, mỗi văn bản của một người cộng một lần (như K1 tiền công)
+            // Ô có dữ liệu của trường tính tiền theo cấu hình dự án đọc giá trị hiện tại, mỗi văn bản của một người cộng một lần như tiền công
             var fieldCountByUserId = (await dataLogs
                     .Select(x => new { x.UserId, x.SubmissionId })
                     .Distinct()
@@ -679,7 +684,8 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                     {
                         x.UserId,
                         FieldCount = _shDbContext.SubmissionDatas.Count(d => d.SubmissionId == x.SubmissionId && d.Data.Trim() != ""
-                            && _shDbContext.DocumentFields.Any(f => f.Id == d.DocumentFieldId && f.IsChargeable)),
+                            && _shDbContext.ProjectDocumentTypeDocumentFields.Any(pf => pf.ProjectId == projectId && pf.DocumentTypeId == documentTypeId
+                                && pf.DocumentFieldId == d.DocumentFieldId && pf.IsChargeable)),
                     })
                     .GroupBy(x => x.UserId)
                     .Select(g => new { UserId = g.Key, FieldCount = g.Sum(x => x.FieldCount) })
@@ -701,23 +707,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                 return stats;
             }
 
-            // Lượt Đạt → Đạt (Admin chấm lại văn bản đang Đạt) không tính, cùng luật tiền QA
-            var qaLogs = from q in _shDbContext.SubmissionQaLogs.AsNoTracking()
-                         join s in _shDbContext.Submissions.AsNoTracking() on q.SubmissionId equals s.Id
-                         where q.ProjectId == projectId && q.DocumentTypeId == documentTypeId
-                             && q.CreatedDate >= fromDate && q.CreatedDate < toDateExclusive
-                             && (q.OldStatusQa != SubmissionConst.QA_PASSED || q.NewStatusQa != SubmissionConst.QA_PASSED)
-                         select new
-                         {
-                             q.SubmissionId,
-                             q.NewStatusQa,
-                             Day = q.CreatedDate!.Value.Date,
-                             UserId = _shDbContext.ProjectMembers.IgnoreQueryFilters().Any(m => m.ProjectId == projectId && m.DocumentTypeId == documentTypeId
-                                     && m.UserId == q.UserId && m.Role == RoleConstants.ROLE_QA)
-                                 ? q.UserId
-                                 : _shDbContext.SubmissionUsers.Where(u => u.SubmissionId == q.SubmissionId && u.Role == RoleConstants.ROLE_QA)
-                                     .Select(u => u.UserId).FirstOrDefault(),
-                         };
+            var qaLogs = QueryReviewerLogs(pairs, fromDate, toDateExclusive);
             if (restrictedUserId != null)
             {
                 qaLogs = qaLogs.Where(x => x.UserId == restrictedUserId);
@@ -743,6 +733,125 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                 .ThenBy(row => row.UserName)
                 .ToList();
             return stats;
+        }
+
+        // Số văn bản khác nhau và số ngày làm theo người nhập trong khoảng, cùng luật "ai được tính" của năng suất theo người; userIds null = mọi người
+        public async Task<List<GetListEntryUserCountDto>> FindEntryUserCounts(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDate,
+            List<string>? userIds)
+        {
+            var entryLogs = QueryEntryLogs(pairs, fromDate, toDate.AddDays(1));
+            if (userIds != null)
+            {
+                entryLogs = entryLogs.Where(x => x.UserId != null && userIds.Contains(x.UserId));
+            }
+
+            return await entryLogs
+                .GroupBy(x => x.UserId)
+                .Select(g => new GetListEntryUserCountDto
+                {
+                    UserId = g.Key,
+                    UserName = _shDbContext.Users.Where(u => u.Id == g.Key).Select(u => u.UserName).FirstOrDefault(),
+                    FullName = _shDbContext.Users.Where(u => u.Id == g.Key).Select(u => u.FullName).FirstOrDefault(),
+                    DocumentCount = g.Select(x => x.SubmissionId).Distinct().Count(),
+                    WorkingDays = g.Select(x => x.Day).Distinct().Count(),
+                })
+                .ToListAsync();
+        }
+
+        // Số văn bản khác nhau được tính cho một người nhập theo từng ngày (ngày không có số không có trong kết quả)
+        public Task<Dictionary<DateTime, int>> FindEntryDailyCounts(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDate, string userId)
+        {
+            return CountByDayAsync(QueryEntryLogs(pairs, fromDate, toDate.AddDays(1))
+                .Where(x => x.UserId == userId)
+                .Select(x => new DaySubmission { Day = x.Day, SubmissionId = x.SubmissionId }));
+        }
+
+        // Lượt Đạt / Không đạt được tính cho một người chấm theo từng ngày
+        public Task<List<GetListReviewerDailyDto>> FindReviewerDailyCounts(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDate, string userId)
+        {
+            return QueryReviewerLogs(pairs, fromDate, toDate.AddDays(1))
+                .Where(x => x.UserId == userId)
+                .GroupBy(x => x.Day)
+                .Select(g => new GetListReviewerDailyDto
+                {
+                    Date = g.Key,
+                    PassedCount = g.Count(x => x.NewStatusQa == SubmissionConst.QA_PASSED),
+                    FailedCount = g.Count(x => x.NewStatusQa == SubmissionConst.QA_FAILED),
+                })
+                .ToListAsync();
+        }
+
+        // Văn bản có lượt chấm đầu tiên trong khoảng (như thống kê QA), gộp theo ngày của lượt đầu: số lượt đầu và số lượt đầu Đạt
+        public async Task<List<GetListFirstReviewDailyDto>> FindFirstReviewDailyCounts(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDate)
+        {
+            var reviews = await FindQaReviewsAsync(pairs, fromDate, toDate.AddDays(1), null);
+            return reviews
+                .Where(r => r.IsFirstReview)
+                .GroupBy(r => r.FirstReviewDate!.Value.Date)
+                .Select(g => new GetListFirstReviewDailyDto
+                {
+                    Date = g.Key,
+                    FirstReviewCount = g.Count(),
+                    FirstPassCount = g.Count(r => r.IsFirstPassed),
+                })
+                .ToList();
+        }
+
+        // Trường bị đánh sai nhiều nhất: mỗi lượt Không đạt, mỗi trường bị đánh dấu trong lượt tính 1; lọc theo người nhập (xác định như thống kê QA)
+        // hoặc người chấm. Tên trường trùng giữa hai loại văn bản thì kèm tên loại
+        public async Task<List<GetListWrongFieldCountDto>> FindTopWrongFields(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDate,
+            string? entryUserId, string? reviewerUserId, int limit)
+        {
+            var toDateExclusive = toDate.AddDays(1);
+            var failedLogs = from q in _shDbContext.SubmissionQaLogs.AsNoTracking()
+                             join s in _shDbContext.Submissions.AsNoTracking().ScopePairs(pairs) on q.SubmissionId equals s.Id
+                             where q.NewStatusQa == SubmissionConst.QA_FAILED && q.CreatedDate >= fromDate && q.CreatedDate < toDateExclusive
+                                 && (reviewerUserId == null || q.UserId == reviewerUserId)
+                             select q;
+            if (entryUserId != null)
+            {
+                failedLogs = from q in failedLogs
+                             join e in QueryQaLogEntryUsers(failedLogs) on q.Id equals e.QaLogId
+                             where e.EntryUserId == entryUserId
+                             select q;
+            }
+
+            var wrongCounts = await (from f in _shDbContext.SubmissionQaLogFields.AsNoTracking()
+                                     join q in failedLogs on f.SubmissionQaLogId equals q.Id
+                                     select new { f.SubmissionQaLogId, f.DocumentFieldId })
+                .Distinct()
+                .GroupBy(x => x.DocumentFieldId)
+                .Select(g => new { DocumentFieldId = g.Key, WrongCount = g.Count() })
+                .OrderByDescending(x => x.WrongCount)
+                .ThenBy(x => x.DocumentFieldId)
+                .Take(limit)
+                .ToListAsync();
+            var fieldIds = wrongCounts.Select(x => x.DocumentFieldId).ToList();
+            var fields = await (from d in _shDbContext.DocumentFields.IgnoreQueryFilters().AsNoTracking()
+                                join t in _shDbContext.DocumentTypes.IgnoreQueryFilters().AsNoTracking() on d.DocumentTypeId equals t.Id
+                                where fieldIds.Contains(d.Id)
+                                select new { d.Id, d.Name, d.Deleted, d.DocumentTypeId, DocumentTypeName = t.Name })
+                .ToDictionaryAsync(x => x.Id);
+            var duplicatedNames = fields.Values
+                .GroupBy(x => x.Name)
+                .Where(g => g.Select(x => x.DocumentTypeId).Distinct().Count() > 1)
+                .Select(g => g.Key)
+                .ToHashSet();
+
+            return wrongCounts
+                .Where(x => fields.ContainsKey(x.DocumentFieldId))
+                .Select(x =>
+                {
+                    var field = fields[x.DocumentFieldId];
+                    var name = field.Deleted ? field.Name + SubmissionConst.DELETED_FIELD_NAME_SUFFIX : field.Name;
+                    return new GetListWrongFieldCountDto
+                    {
+                        DocumentFieldId = x.DocumentFieldId,
+                        Name = duplicatedNames.Contains(field.Name) ? string.Format(SubmissionConst.FIELD_NAME_WITH_DOCUMENT_TYPE_FORMAT, name, field.DocumentTypeName) : name,
+                        WrongCount = x.WrongCount,
+                    };
+                })
+                .ToList();
         }
 
         // Mọi người từng là thành viên vai trò này của cặp (kể cả dòng đã gỡ): IsRemoved = không còn dòng nào chưa gỡ
@@ -782,7 +891,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
 
         public async Task<ViewQaStatsSummaryDto> FindQaStatsSummary(FindQaStatsDto dto, DateTime fromDate, DateTime toDateExclusive, string? restrictedUserId = null)
         {
-            var reviews = await FindQaReviewsAsync(dto.ProjectId, dto.DocumentTypeId, fromDate, toDateExclusive, restrictedUserId);
+            var reviews = await FindQaReviewsAsync(ToPairs(dto.ProjectId, dto.DocumentTypeId), fromDate, toDateExclusive, restrictedUserId);
             var chargeableFieldIds = await FindConfiguredFieldIdsAsync(dto.ProjectId, dto.DocumentTypeId, true);
 
             var entryUserId = dto.EntryUserId?.Trim();
@@ -798,10 +907,11 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
         public async Task<List<GetListQaFieldStatsDto>> FindQaFieldStats(FindQaStatsDto dto, DateTime fromDate, DateTime toDateExclusive, string? restrictedUserId = null)
         {
             var entryUserId = dto.EntryUserId?.Trim();
-            var reviews = (await FindQaReviewsAsync(dto.ProjectId, dto.DocumentTypeId, fromDate, toDateExclusive, restrictedUserId))
+            var reviews = (await FindQaReviewsAsync(ToPairs(dto.ProjectId, dto.DocumentTypeId), fromDate, toDateExclusive, restrictedUserId))
                 .Where(r => string.IsNullOrEmpty(entryUserId) || r.EntryUserId == entryUserId)
                 .ToList();
             var configuredFieldIds = await FindConfiguredFieldIdsAsync(dto.ProjectId, dto.DocumentTypeId, false);
+            var chargeableFieldIds = await FindConfiguredFieldIdsAsync(dto.ProjectId, dto.DocumentTypeId, true);
             var wrongCountByFieldId = reviews
                 .SelectMany(r => r.WrongDocumentFieldIds)
                 .GroupBy(documentFieldId => documentFieldId)
@@ -828,7 +938,8 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                         Name = d.Deleted ? d.Name + SubmissionConst.DELETED_FIELD_NAME_SUFFIX : d.Name,
                         Field = d.Field,
                         IsConfigured = configuredFieldIds.Contains(d.Id),
-                        IsChargeable = d.IsChargeable,
+                        // Trường có cấu hình theo cờ của dự án; trường chỉ còn trong lượt chấm cũ không có cấu hình thì theo cờ của trường
+                        IsChargeable = configuredFieldIds.Contains(d.Id) ? chargeableFieldIds.Contains(d.Id) : d.IsChargeable,
                         ReviewCount = reviews.Count,
                         WrongCount = wrongCount,
                         WrongRate = ToPercent(wrongCount, reviews.Count),
@@ -841,7 +952,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
         public async Task<BaseResponsePagingDto<GetListQaEntryUserStatsDto>> FindQaEntryUserStatsPaging(FindPagingQaEntryUserStatsDto dto, DateTime fromDate,
             DateTime toDateExclusive, string? restrictedUserId = null)
         {
-            var reviews = await FindQaReviewsAsync(dto.ProjectId, dto.DocumentTypeId, fromDate, toDateExclusive, restrictedUserId);
+            var reviews = await FindQaReviewsAsync(ToPairs(dto.ProjectId, dto.DocumentTypeId), fromDate, toDateExclusive, restrictedUserId);
             var chargeableFieldIds = await FindConfiguredFieldIdsAsync(dto.ProjectId, dto.DocumentTypeId, true);
 
             var entryUserIds = reviews.Select(r => r.EntryUserId)
@@ -1059,12 +1170,12 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                     .ToDictionaryAsync(l => l.SubmissionId, l => ((string?)l.UserId, l.CreatedDate));
             }
 
-            var documentFields = await (from pf in _shDbContext.ProjectDocumentTypeDocumentFields.AsNoTracking()
-                                        join d in _shDbContext.DocumentFields.AsNoTracking() on pf.DocumentFieldId equals d.Id
-                                        where pf.ProjectId == filter.ProjectId && pf.DocumentTypeId == filter.DocumentTypeId && d.IsShowTableView
-                                        orderby d.OrderTableView, d.Id
-                                        select new { d.Id, d.Name })
-                .ToListAsync();
+            var documentFields = (await FindPairFieldsAsync(filter.ProjectId, filter.DocumentTypeId))
+                .Select(f => f.DocumentField)
+                .Where(d => d.IsShowTableView)
+                .OrderBy(d => d.OrderTableView)
+                .ThenBy(d => d.Id)
+                .ToList();
             var documentFieldIds = documentFields.Select(d => d.Id).ToList();
 
             // Không lọc SubmissionId IN (truy vấn lọc) ở SQL: plan dựng cho dự án nhỏ dùng lại cho dự án lớn chạy quá CommandTimeout.
@@ -1148,12 +1259,11 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                 .Select(s => new { s.Id, s.Box, s.ProfileRange, s.PageCount })
                 .ToListAsync();
 
-            var documentFields = await (from pf in _shDbContext.ProjectDocumentTypeDocumentFields.AsNoTracking()
-                                        join d in _shDbContext.DocumentFields.AsNoTracking() on pf.DocumentFieldId equals d.Id
-                                        where pf.ProjectId == filter.ProjectId && pf.DocumentTypeId == filter.DocumentTypeId
-                                        orderby d.OrderTableView, d.Id
-                                        select new { d.Id, d.Name })
-                .ToListAsync();
+            var documentFields = (await FindPairFieldsAsync(filter.ProjectId, filter.DocumentTypeId))
+                .Select(f => f.DocumentField)
+                .OrderBy(d => d.OrderTableView)
+                .ThenBy(d => d.Id)
+                .ToList();
             var documentFieldIds = documentFields.Select(d => d.Id).ToList();
             var fieldNameById = documentFields.ToDictionary(d => d.Id, d => d.Name);
 
@@ -1190,12 +1300,12 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
         }
 
         // restrictedUserId khác null thì chỉ lấy lượt chấm trên văn bản người đó đang giữ (như ApplyFilter)
-        private async Task<List<QaReview>> FindQaReviewsAsync(int projectId, int documentTypeId, DateTime fromDate, DateTime toDateExclusive,
+        private async Task<List<QaReview>> FindQaReviewsAsync(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDateExclusive,
             string? restrictedUserId)
         {
             var qaLogs = from q in _shDbContext.SubmissionQaLogs.AsNoTracking()
-                         join s in _shDbContext.Submissions.AsNoTracking() on q.SubmissionId equals s.Id
-                         where q.ProjectId == projectId && q.DocumentTypeId == documentTypeId && q.CreatedDate >= fromDate && q.CreatedDate < toDateExclusive
+                         join s in _shDbContext.Submissions.AsNoTracking().ScopePairs(pairs) on q.SubmissionId equals s.Id
+                         where q.CreatedDate >= fromDate && q.CreatedDate < toDateExclusive
                              && (restrictedUserId == null || _shDbContext.SubmissionUsers.Any(u => u.SubmissionId == s.Id && u.UserId == restrictedUserId))
                          select q;
 
@@ -1206,6 +1316,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                                         q.Id,
                                         q.SubmissionId,
                                         q.NewStatusQa,
+                                        q.CreatedDate,
                                         e.EntryUserId,
                                         IsFirstReview = !_shDbContext.SubmissionQaLogs.Any(o => o.SubmissionId == q.SubmissionId && o.Id < q.Id),
                                     })
@@ -1224,35 +1335,81 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                     var lastLog = g.MaxBy(l => l.Id)!;
                     var firstLog = g.FirstOrDefault(l => l.IsFirstReview);
                     return new QaReview(g.Key, lastLog.NewStatusQa, lastLog.EntryUserId, wrongFieldIdsByQaLogId[lastLog.Id].ToList(),
-                        firstLog != null, firstLog?.NewStatusQa == SubmissionConst.QA_PASSED, firstLog?.EntryUserId);
+                        firstLog != null, firstLog?.NewStatusQa == SubmissionConst.QA_PASSED, firstLog?.EntryUserId, firstLog?.CreatedDate);
                 })
                 .ToList();
         }
 
+        private static List<SubmissionPairDto> ToPairs(int projectId, int documentTypeId)
+        {
+            return [new SubmissionPairDto { ProjectId = projectId, DocumentTypeId = documentTypeId }];
+        }
+
         // Lượt kiểm đưa văn bản vào Đã kiểm (bỏ tái kiểm văn bản đang Đã kiểm); restrictedUserId khác null thì chỉ văn bản người đó đang giữ
-        private IQueryable<DaySubmission> QueryCheckedDays(int projectId, int documentTypeId, DateTime fromDate, DateTime toDateExclusive,
+        private IQueryable<DaySubmission> QueryCheckedDays(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDateExclusive,
             string? restrictedUserId)
         {
             return from l in _shDbContext.SubmissionLogs.AsNoTracking()
-                   join s in _shDbContext.Submissions.AsNoTracking() on l.SubmissionId equals s.Id
-                   where l.ProjectId == projectId && l.DocumentTypeId == documentTypeId
-                       && l.NewStatus == SubmissionConst.CHECKED && l.OldStatus != SubmissionConst.CHECKED
+                   join s in _shDbContext.Submissions.AsNoTracking().ScopePairs(pairs) on l.SubmissionId equals s.Id
+                   where l.NewStatus == SubmissionConst.CHECKED && l.OldStatus != SubmissionConst.CHECKED
                        && l.CreatedDate >= fromDate && l.CreatedDate < toDateExclusive
                        && (restrictedUserId == null || _shDbContext.SubmissionUsers.Any(u => u.SubmissionId == s.Id && u.UserId == restrictedUserId))
                    select new DaySubmission { Day = l.CreatedDate!.Value.Date, SubmissionId = l.SubmissionId };
         }
 
         // Lượt chuyển văn bản sang QA Đạt (chấm Đạt lại văn bản đang Đạt không tính); restrictedUserId khác null thì chỉ văn bản người đó đang giữ
-        private IQueryable<DaySubmission> QueryQaPassedDays(int projectId, int documentTypeId, DateTime fromDate, DateTime toDateExclusive,
+        private IQueryable<DaySubmission> QueryQaPassedDays(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDateExclusive,
             string? restrictedUserId)
         {
             return from q in _shDbContext.SubmissionQaLogs.AsNoTracking()
-                   join s in _shDbContext.Submissions.AsNoTracking() on q.SubmissionId equals s.Id
-                   where q.ProjectId == projectId && q.DocumentTypeId == documentTypeId
-                       && q.NewStatusQa == SubmissionConst.QA_PASSED && q.OldStatusQa != SubmissionConst.QA_PASSED
+                   join s in _shDbContext.Submissions.AsNoTracking().ScopePairs(pairs) on q.SubmissionId equals s.Id
+                   where q.NewStatusQa == SubmissionConst.QA_PASSED && q.OldStatusQa != SubmissionConst.QA_PASSED
                        && q.CreatedDate >= fromDate && q.CreatedDate < toDateExclusive
                        && (restrictedUserId == null || _shDbContext.SubmissionUsers.Any(u => u.SubmissionId == s.Id && u.UserId == restrictedUserId))
                    select new DaySubmission { Day = q.CreatedDate!.Value.Date, SubmissionId = q.SubmissionId };
+        }
+
+        // Lượt kiểm đưa văn bản vào Đã kiểm, tính cho người bấm nếu họ là thành viên Data của cặp (kể cả đã gỡ), không thì cho người
+        // đang giữ Data HIỆN TẠI; không ai giữ → UserId = null
+        private IQueryable<UserDaySubmission> QueryEntryLogs(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDateExclusive)
+        {
+            return from l in _shDbContext.SubmissionLogs.AsNoTracking()
+                   join s in _shDbContext.Submissions.AsNoTracking().ScopePairs(pairs) on l.SubmissionId equals s.Id
+                   where l.NewStatus == SubmissionConst.CHECKED && l.OldStatus != SubmissionConst.CHECKED
+                       && l.CreatedDate >= fromDate && l.CreatedDate < toDateExclusive
+                   select new UserDaySubmission
+                   {
+                       SubmissionId = l.SubmissionId,
+                       Day = l.CreatedDate!.Value.Date,
+                       UserId = _shDbContext.ProjectMembers.IgnoreQueryFilters().Any(m => m.ProjectId == s.ProjectId && m.DocumentTypeId == s.DocumentTypeId
+                               && m.UserId == l.UserId && m.Role == RoleConstants.ROLE_DATA)
+                           ? l.UserId
+                           : _shDbContext.SubmissionUsers.Where(u => u.SubmissionId == l.SubmissionId && u.Role == RoleConstants.ROLE_DATA)
+                               .Select(u => u.UserId).FirstOrDefault(),
+                   };
+        }
+
+        // Lượt chấm QA tính cho người bấm nếu họ là thành viên QA của cặp (kể cả đã gỡ), không thì cho người đang giữ QA; lượt Đạt → Đạt
+        // (Admin chấm lại văn bản đang Đạt) không tính, cùng luật tiền QA
+        private IQueryable<ReviewerDaySubmission> QueryReviewerLogs(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDateExclusive)
+        {
+            // Dự án không QA thì lượt chấm không được tính, như khối lượng tiền QA
+            return from q in _shDbContext.SubmissionQaLogs.AsNoTracking()
+                   join s in _shDbContext.Submissions.AsNoTracking().ScopePairs(pairs) on q.SubmissionId equals s.Id
+                   where q.CreatedDate >= fromDate && q.CreatedDate < toDateExclusive
+                       && (q.OldStatusQa != SubmissionConst.QA_PASSED || q.NewStatusQa != SubmissionConst.QA_PASSED)
+                       && _shDbContext.Projects.Any(p => p.Id == s.ProjectId && p.IsQaEnabled)
+                   select new ReviewerDaySubmission
+                   {
+                       SubmissionId = q.SubmissionId,
+                       NewStatusQa = q.NewStatusQa,
+                       Day = q.CreatedDate!.Value.Date,
+                       UserId = _shDbContext.ProjectMembers.IgnoreQueryFilters().Any(m => m.ProjectId == s.ProjectId && m.DocumentTypeId == s.DocumentTypeId
+                               && m.UserId == q.UserId && m.Role == RoleConstants.ROLE_QA)
+                           ? q.UserId
+                           : _shDbContext.SubmissionUsers.Where(u => u.SubmissionId == q.SubmissionId && u.Role == RoleConstants.ROLE_QA)
+                               .Select(u => u.UserId).FirstOrDefault(),
+                   };
         }
 
         // Số văn bản khác nhau theo ngày (một văn bản nhiều lượt trong ngày tính 1), đếm ở SQL
@@ -1279,14 +1436,32 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
             });
         }
 
+        // Id trường có dòng cấu hình của cặp (kể cả trường đã xoá mà dự án đã chốt còn giữ cấu hình); isChargeableOnly lọc theo cờ Tính tiền của dự án
         private async Task<HashSet<int>> FindConfiguredFieldIdsAsync(int projectId, int documentTypeId, bool isChargeableOnly)
         {
-            return (await (from pf in _shDbContext.ProjectDocumentTypeDocumentFields.AsNoTracking()
-                           join d in _shDbContext.DocumentFields.AsNoTracking() on pf.DocumentFieldId equals d.Id
-                           where pf.ProjectId == projectId && pf.DocumentTypeId == documentTypeId && (!isChargeableOnly || d.IsChargeable)
-                           select d.Id)
+            return (await _shDbContext.ProjectDocumentTypeDocumentFields
+                .AsNoTracking()
+                .Where(pf => pf.ProjectId == projectId && pf.DocumentTypeId == documentTypeId && (!isChargeableOnly || pf.IsChargeable))
+                .Select(pf => pf.DocumentFieldId)
                 .ToListAsync())
                 .ToHashSet();
+        }
+
+        // Trường của cặp theo dòng cấu hình kèm cờ Tính tiền của dự án, gồm trường đã xoá mà dự án đã chốt còn giữ cấu hình.
+        // Đọc trường ở truy vấn riêng vì IgnoreQueryFilters áp cho cả truy vấn, gộp chung sẽ lấy cả dòng cấu hình đã xoá mềm
+        private async Task<List<PairField>> FindPairFieldsAsync(int projectId, int documentTypeId)
+        {
+            var isChargeableByFieldId = await _shDbContext.ProjectDocumentTypeDocumentFields
+                .AsNoTracking()
+                .Where(pf => pf.ProjectId == projectId && pf.DocumentTypeId == documentTypeId)
+                .ToDictionaryAsync(pf => pf.DocumentFieldId, pf => pf.IsChargeable);
+            var documentFieldIds = isChargeableByFieldId.Keys.ToList();
+            var documentFields = await _shDbContext.DocumentFields
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Where(d => documentFieldIds.Contains(d.Id))
+                .ToListAsync();
+            return documentFields.Select(d => new PairField(d, isChargeableByFieldId[d.Id])).ToList();
         }
 
         private static TStats BuildQaStats<TStats>(IReadOnlyCollection<QaReview> reviews, IReadOnlyCollection<QaReview> firstReviews,
@@ -1335,40 +1510,42 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
 
         private async Task FillFieldsAndPositionAsync(ViewSubmissionDetailDto detail, ISubmissionFilter filter, bool includePosition, string? restrictedUserId)
         {
-            var fieldRows = await (from pf in _shDbContext.ProjectDocumentTypeDocumentFields.AsNoTracking()
-                                   join d in _shDbContext.DocumentFields.AsNoTracking() on pf.DocumentFieldId equals d.Id
-                                   join sd in _shDbContext.SubmissionDatas.AsNoTracking().Where(x => x.SubmissionId == detail.Id)
-                                       on d.Id equals sd.DocumentFieldId into datas
-                                   from sd in datas.DefaultIfEmpty()
-                                   join e in _shDbContext.DocumentEnums.AsNoTracking() on d.EnumId equals (int?)e.Id into enums
-                                   from e in enums.DefaultIfEmpty()
-                                   where pf.ProjectId == detail.ProjectId && pf.DocumentTypeId == detail.DocumentTypeId
-                                   orderby d.OrderListView, d.Id
-                                   select new
-                                   {
-                                       Field = new SubmissionFieldDto
-                                       {
-                                           DocumentFieldId = d.Id,
-                                           Name = d.Name,
-                                           Field = d.Field,
-                                           FieldType = d.FieldType,
-                                           IsShow = d.IsShow,
-                                           IsChargeable = d.IsChargeable,
-                                           OrderListView = d.OrderListView,
-                                           IsShowListView = d.IsShowListView,
-                                           Width = d.Width,
-                                           SubmissionDataId = sd != null ? sd.Id : null,
-                                           Data = sd != null ? sd.Data : String.Empty,
-                                           IndexGoogleSheet = sd != null ? sd.IndexGoogleSheet : null,
-                                       },
-                                       EnumValuesJson = e != null ? e.ValuesJson : null,
-                                   })
-                .ToListAsync();
-            foreach (var fieldRow in fieldRows.Where(row => row.EnumValuesJson != null))
-            {
-                fieldRow.Field.EnumValues = DocumentFieldDomainService.ParseEnumValues(fieldRow.EnumValuesJson!);
-            }
-            detail.Fields = fieldRows.Select(row => row.Field).ToList();
+            var pairFields = await FindPairFieldsAsync(detail.ProjectId, detail.DocumentTypeId);
+            var dataByFieldId = await _shDbContext.SubmissionDatas
+                .AsNoTracking()
+                .Where(sd => sd.SubmissionId == detail.Id)
+                .ToDictionaryAsync(sd => sd.DocumentFieldId);
+            var enumIds = pairFields.Where(f => f.DocumentField.EnumId != null).Select(f => f.DocumentField.EnumId!.Value).Distinct().ToList();
+            var enumValuesJsonById = await _shDbContext.DocumentEnums
+                .AsNoTracking()
+                .Where(e => enumIds.Contains(e.Id))
+                .ToDictionaryAsync(e => e.Id, e => e.ValuesJson);
+            detail.Fields = pairFields
+                .OrderBy(f => f.DocumentField.OrderListView)
+                .ThenBy(f => f.DocumentField.Id)
+                .Select(f =>
+                {
+                    var d = f.DocumentField;
+                    var sd = dataByFieldId.GetValueOrDefault(d.Id);
+                    var enumValuesJson = d.EnumId != null ? enumValuesJsonById.GetValueOrDefault(d.EnumId.Value) : null;
+                    return new SubmissionFieldDto
+                    {
+                        DocumentFieldId = d.Id,
+                        Name = d.Name,
+                        Field = d.Field,
+                        FieldType = d.FieldType,
+                        IsShow = d.IsShow,
+                        IsChargeable = f.IsChargeable,
+                        OrderListView = d.OrderListView,
+                        IsShowListView = d.IsShowListView,
+                        Width = d.Width,
+                        SubmissionDataId = sd?.Id,
+                        Data = sd?.Data ?? String.Empty,
+                        IndexGoogleSheet = sd?.IndexGoogleSheet,
+                        EnumValues = enumValuesJson != null ? DocumentFieldDomainService.ParseEnumValues(enumValuesJson) : null,
+                    };
+                })
+                .ToList();
 
             if (detail.StatusQa == SubmissionConst.QA_FAILED)
             {

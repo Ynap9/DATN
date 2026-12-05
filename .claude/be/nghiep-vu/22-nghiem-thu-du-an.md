@@ -29,8 +29,8 @@ cuối cùng QA đạt — dự án không QA (Task 28, `Project.IsQaEnabled`, [
 | Tự chuyển (trong `DELETE submission`, Task 32) — mọi dự án | `DOING` | `ACCEPTING` | Xoá đúng văn bản cuối còn chặn; xoá hết văn bản thì không |
 | `POST {id:int}/acceptance/start` | `DOING` | `ACCEPTING` | Đủ, hoặc Admin `isForced` (lý do tuỳ chọn) |
 | `POST {id:int}/acceptance/finish` | `ACCEPTING` | `DONE` | Đủ, hoặc Admin `isForced` (lý do tuỳ chọn) |
-| `POST {id:int}/acceptance/reopen` | `ACCEPTING` | `DOING` | Chỉ Admin, bắt buộc lý do; bổ sung cấu hình trường dự án còn thiếu (Task 74.8) |
-| `POST {id:int}/acceptance/expire` | `ACCEPTING` | `EXPIRED` | Chỉ Admin, `EndedAt` trước hôm nay giờ VN, bắt buộc lý do (Task 74.3) |
+| `POST {id:int}/acceptance/reopen` | `ACCEPTING` | `DOING` | Chỉ Admin, bắt buộc lý do; đồng bộ cấu hình trường dự án (Task 109, xem dưới) |
+| `POST {id:int}/acceptance/expire` | `ACCEPTING` | `EXPIRED` | Chỉ Admin, `EndedAt` trước hôm nay giờ VN, bắt buộc lý do (Task 74.3); đồng bộ như reopen |
 
 Không bao giờ tự sang `DONE`, không tự hạ `ACCEPTING` về `DOING`, job hạn dự án không chuyển `ACCEPTING` sang `EXPIRED` ([15](15-han-du-an.md)). Chỉ tự chuyển ở `ReviewQa` (có QA) hoặc `Check` (không QA), mỗi
 loại dự án một chỗ: xoá văn bản cuối cùng chưa xong không tự chuyển — bấm "Bắt đầu" (lúc đó đã đủ, không cần lý do).
@@ -113,10 +113,11 @@ Lưu ý: `AuditLog` không có cột `ProjectId`: lần chuyển gần nhất l�
 Job hạn dự án không còn đổi `ACCEPTING` sang `EXPIRED` ([15](15-han-du-an.md)). `POST {id}/acceptance/expire` (`ExpireAcceptance`) kiểm: dự án `303` → không phải Admin / SuperAdmin
 `400` "Chỉ Admin được chuyển dự án sang Hết hạn" (Leader mặc định không có key `Accept` nên `403`) → `Project.ExpireAccepting`: không `ACCEPTING` `342` "Chỉ chuyển Hết hạn khi dự án
 đang nghiệm thu", `EndedAt` chưa trước hôm nay giờ VN `342` "Dự án chưa quá ngày kết thúc" → lý do 10–1000 ký tự `400`. `PUT project` vẫn không chọn tay `EXPIRED`. Audit
-`Chuyển hết hạn khi nghiệm thu`: `newData { ProjectId, Status, IsForced = false, IsAutomatic = false, Reason }` (không `Summary`), có trong `AcceptanceActions` của `ProjectQuery` nên hiện ở
+`Chuyển hết hạn khi nghiệm thu`: `newData { ProjectId, Status, IsForced = false, IsAutomatic = false, Reason, RemovedFieldCount, ChangedFieldCount, AddedFieldCount }` (không `Summary`), có trong `AcceptanceActions` của `ProjectQuery` nên hiện ở
 `lastTransition` và biên bản PDF (Cách chuyển "Admin chuyển Hết hạn"). Sau đó như `EXPIRED` do job: gia hạn (Task 68) → `DOING`, bắt đầu nghiệm thu lại; phiếu, văn bản không đổi.
 
-Lưu ý: Mở lại nghiệm thu bổ sung cấu hình trường dự án còn thiếu ([06](06-truong-van-ban.md)), cùng `SaveChanges`; audit mở lại có `AddedFieldCount`.
+Lưu ý: Reopen và Chuyển Hết hạn đồng bộ cấu hình trường dự án trong cùng transaction (`ProjectDomainService.SyncDocumentFields` rồi `AddMissingDocumentFieldsAsync`): dòng của
+trường đã xoá bị xoá mềm, cờ Tính tiền dòng còn lại theo trường, bù trường thiếu; audit có `RemovedFieldCount`, `ChangedFieldCount`, `AddedFieldCount`. `DONE` không đồng bộ ([06](06-truong-van-ban.md)).
 
 ## Biên bản nghiệm thu (PDF) — Task 34
 
@@ -142,8 +143,7 @@ Lưu ý: Mở lại nghiệm thu bổ sung cấu hình trường dự án còn t
 Ngày 2026-11-11 trên DB dev (`ZZTEST23`, đã xoá): bấm tay **48/48** — `GET` đúng số từng loại và tổng, `canForce` theo Admin / Leader;
 `340` (kèm số), `341`, `342`, `303`, `400`, `401`; force có lý do → audit `IsForced`; `ACCEPTING` vẫn kiểm / QA được; loại đã gỡ vẫn chặn.
 Tự chuyển **15/15**: văn bản cuối → `ACCEPTING` + 1 audit, `EXPIRED` không chuyển; 6/6 vòng QA song song hai văn bản cuối → đúng 1 audit.
-Sau khi siết quyền **55/55** + **15/15**: Leader chưa là Leader / tắt → `337`; Leader reopen → `400`; dự án rỗng force → `340`.
-Ngày 2026-11-12 lý do tuỳ chọn **10/10**: force không lý do → `Reason: null`; `ok` → `ok`; 1001 ký tự → `400`.
+Sau khi siết quyền **55/55** + **15/15**: Leader chưa là Leader / tắt → `337`; Leader reopen → `400`; dự án rỗng force → `340`. Ngày 2026-11-12 lý do tuỳ chọn **10/10**: force không lý do → `Reason: null`; 1001 ký tự → `400`.
 Ngày 2026-11-13 (Task 28, dự án tạm `ZZTEST28B` / `C`, xoá sạch) — điều kiện + lý do **18/18**: không QA kiểm 2/3 → `340` "Còn 1 văn
 bản chưa kiểm", kiểm hết (kể cả QA chưa chấm / không đạt) → đủ; có QA giữ vế QA; hoàn tất force không lý do → `DONE`, audit `Reason`
 `null`; `ok` → `ok`; 1001 ký tự → `400`; reopen không lý do vẫn `400`. Tự chuyển ở `Check` **12/12** + rollback **2/2**: văn bản cuối →
@@ -160,17 +160,17 @@ Task 74 (2026-11-28, API thật + SMTP giả, `ZZTEST74*` đã dọn): job với
 Task 104 (2026-12-04, LocalDB riêng bật RCSI, đã xoá; giữ khoá `core.AuditLog` 8 giây để hai lượt chen nhau): trước khi sửa, chấm Không đạt + Hoàn tất
 không ép đều `200`, dự án `DONE` còn văn bản `2 / 2`. Sau khi sửa **9/9**: chấm trước → Hoàn tất `340`; Hoàn tất trước → Admin thường `316`, SuperAdmin
 vẫn chấm được; 120 lượt Đạt / Không đạt song song 2 loại văn bản: không `500`, không deadlock (`320` là văn bản vừa bị trả chưa kiểm lại).
+Task 109 (2026-12-05, DB dev chung `ZZTEST109` đã dọn): tắt cờ / xoá / thêm trường rồi reopen và expire → bỏ 1, đổi 1, bù 1, audit đúng, `DONE` giữ nguyên; `PUT project`
+chen giữa lúc phiên SQL giữ khoá đổi sang `ACCEPTING` / `DONE`: chờ 5,2 s rồi `342`, trạng thái mới giữ ([24](24-don-gia-tien-cong.md)).
 
 ## Giới hạn
 
 Lưu ý: Hai Admin bấm "Bắt đầu" cùng lúc: bấm tay không khoá như tự chuyển, có thể ra 2 audit (trạng thái vẫn đúng). Chấp nhận vì hiếm.
-
 Lưu ý: QA chế độ `SAMPLE` không QA hết văn bản nên dự án không tự vào nghiệm thu, phải Admin force — Task 18D quyết định lại "đủ điều kiện".
-
 Lưu ý: Khoá dòng dự án làm các lần QA đạt trên cùng dự án `DOING` xếp hàng ở bước cuối (khoá giữ tới commit, ngắn).
 Từ Task 28 khoá này **cũng chạy ở mỗi lần Check** của dự án không QA đang `DOING`. Thứ tự khoá chung cặp dự án + loại văn bản → văn bản → dự án: `Check` / `ReviewQa` khoá cặp ở mọi dự án (Task 77.11), `Delete`
 và import (Task 77.5) cặp rồi dự án. `ReviewQa` **Không đạt** (Task 104) khoá thêm dự án ngay sau văn bản, nạp lại rồi kiểm lại `EnsureEditable` trước khi ghi:
-không khoá thì Hoàn tất đếm theo bản đã commit (RCSI), chốt `DONE` trong lúc lượt chấm chưa commit. Đạt không khoá thêm (tự chuyển đã khoá dự án). `Bắt đầu` / `Hoàn tất` / `Mở lại` / `Hết hạn` nghiệm thu và `ProjectDeadlineJob` chỉ khoá dự án, mở
+không khoá thì Hoàn tất đếm theo bản đã commit (RCSI), chốt `DONE` trong lúc lượt chấm chưa commit. Đạt không khoá thêm (tự chuyển đã khoá dự án). `Bắt đầu` / `Hoàn tất` / `Mở lại` / `Hết hạn` nghiệm thu, `PUT project` (Task 109) và `ProjectDeadlineJob` chỉ khoá dự án, mở
 transaction rồi mới đọc trạng thái (Task 77.6): import đang chạy thì nút chờ import commit rồi mới đếm, không ngược chiều.
 
 `Check` văn bản đang **QA đạt** (Task 106) cũng khoá dự án sau văn bản, nạp lại rồi kiểm lại `EnsureEditable`: sửa ô khi đọc thấy `DOING` đưa văn bản về Chờ QA (`keepsQaPassed`), không khoá thì dự án vừa tự vào nghiệm thu **và** được Hoàn tất trước khi Check commit sẽ `DONE` còn văn bản Chờ QA (tái hiện trên LocalDB 2026-12-04). Văn bản không ở QA đạt không khoá dự án, để các lượt kiểm cùng dự án không xếp hàng.

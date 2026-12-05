@@ -15,6 +15,11 @@ namespace sh.be.domain.Module.Auth.Entities
         [MaxLength(450)]
         public string? CreatedBy { get; private set; }
         public DateTime? CreatedDate { get; private set; }
+        // Xoá mềm không đặt query filter: mọi chỗ tra tên (tiền công, lịch sử, nhật ký...) vẫn ra tên người đã xoá
+        public bool Deleted { get; private set; }
+        public DateTime? DeletedDate { get; private set; }
+        [MaxLength(450)]
+        public string? DeletedBy { get; private set; }
 
         public static AppUser Create(string userName, string fullName, string email, string? phoneNumber, string? createdBy = null, DateTime? createdDate = null)
         {
@@ -48,6 +53,13 @@ namespace sh.be.domain.Module.Auth.Entities
             {
                 PhoneNumber = phoneNumber;
             }
+        }
+
+        public void Delete(string? deletedBy, DateTime deletedDate)
+        {
+            Deleted = true;
+            DeletedDate = deletedDate;
+            DeletedBy = deletedBy;
         }
 
         public List<UserRole> AssignRoles(IEnumerable<int> roleIds, string? assignedBy, DateTime? assignedDate)

@@ -209,14 +209,14 @@ namespace sh.be.applications.Module.Construction.Implements
             return await FindAcceptance(id);
         }
 
-        // Admin trả dự án đang nghiệm thu / đã xong về đang triển khai, bù trường còn thiếu vào cấu hình dự án
+        // Admin trả dự án đang nghiệm thu về đang triển khai; cấu hình trường theo trường hiện tại và bù trường còn thiếu
         public async Task<ViewProjectAcceptanceDto> ReopenAcceptance(int id, ReopenAcceptanceProjectDto dto)
         {
             _logger.LogInformation($"{nameof(ReopenAcceptance)}, id={id}, dto={JsonSerializer.Serialize(dto)}");
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
-                // Khoá dòng Project rồi mới đọc trạng thái: import đang ghi văn bản thì chờ import commit (Task 77.6)
+                // Khoá dòng Project rồi mới đọc trạng thái: import đang ghi văn bản thì chờ import commit
                 await _projectRepository.LockAsync(id);
                 var project = await _projectRepository.FindByIdAsync(id)
                     ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
@@ -228,12 +228,14 @@ namespace sh.be.applications.Module.Construction.Implements
                 project.ReopenFromAcceptance(currentUserId, now);
                 var reason = ProjectDomainService.NormalizeAcceptanceReason(dto.Reason);
                 var summary = await _projectQuery.FindAcceptanceSummary(id);
+                var fieldSync = await SyncDocumentFieldsAsync(id, currentUserId, now);
                 var addedFieldCount = await AddMissingDocumentFieldsAsync(id, [], currentUserId, now);
 
                 _projectRepository.Update(project);
                 AddAuditLog(AuditLogConstants.ACTION_PROJECT_ACCEPTANCE_REOPEN, AuditLogConstants.ACTION_TYPE_UPDATE, $"Trả dự án {project.Name} về đang triển khai",
                     new { ProjectId = id, Status = oldStatus },
-                    new { ProjectId = id, project.Status, IsForced = false, IsAutomatic = false, Reason = reason, Summary = summary.Total, AddedFieldCount = addedFieldCount });
+                    new { ProjectId = id, project.Status, IsForced = false, IsAutomatic = false, Reason = reason, Summary = summary.Total,
+                        RemovedFieldCount = fieldSync.RemovedCount, ChangedFieldCount = fieldSync.ChangedCount, AddedFieldCount = addedFieldCount });
                 await _unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
                 await NotifyAcceptanceChangedAsync(NotificationConst.TYPE_ACCEPTANCE_REOPENED, id, currentUserId);
@@ -248,7 +250,15 @@ namespace sh.be.applications.Module.Construction.Implements
             return await FindAcceptance(id);
         }
 
-        // Trường tạo khi dự án đang nghiệm thu không vào cấu hình dự án (Task 74.7); mở lại nghiệm thu hoặc gia hạn (78.1) thì bổ sung các trường đang có mà dự án còn thiếu, nối cuối thứ tự import, bỏ qua loại sắp gỡ
+        // Dự án mở lại từ nghiệm thu (trả về đang triển khai / chuyển Hết hạn): cấu hình trường theo trường hiện tại, trả số dòng bỏ và số dòng đổi cờ
+        private async Task<ProjectDocumentFieldSync> SyncDocumentFieldsAsync(int projectId, string userId, DateTime now)
+        {
+            var projectDocumentFields = await _projectRepository.GetDocumentFieldsAsync(projectId);
+            var documentFields = await _documentFieldRepository.GetByDocumentTypeIdsAsync(await _projectRepository.GetDocumentTypeIdsAsync(projectId));
+            return ProjectDomainService.SyncDocumentFields(projectDocumentFields, documentFields.ToDictionary(f => f.Id, f => f.IsChargeable), userId, now);
+        }
+
+        // Trường tạo khi dự án đang nghiệm thu không vào cấu hình dự án; mở lại nghiệm thu hoặc gia hạn thì bổ sung các trường đang có mà dự án còn thiếu, nối cuối thứ tự import, bỏ qua loại sắp gỡ
         private async Task<int> AddMissingDocumentFieldsAsync(int projectId, IReadOnlyCollection<int> skippedDocumentTypeIds, string userId, DateTime now)
         {
             var configuredFields = (await _projectRepository.GetDocumentFieldsAsync(projectId)).Select(pf => (pf.DocumentTypeId, pf.DocumentFieldId)).ToHashSet();
@@ -271,14 +281,14 @@ namespace sh.be.applications.Module.Construction.Implements
             return addedFields.Count;
         }
 
-        // Admin chuyển dự án đang nghiệm thu đã quá ngày kết thúc sang Hết hạn; lý do bắt buộc, như trả về đang triển khai
+        // Admin chuyển dự án đang nghiệm thu đã quá ngày kết thúc sang Hết hạn; lý do bắt buộc, như trả về đang triển khai; cấu hình trường theo trường hiện tại và bù trường thiếu
         public async Task<ViewProjectAcceptanceDto> ExpireAcceptance(int id, ExpireAcceptanceProjectDto dto)
         {
             _logger.LogInformation($"{nameof(ExpireAcceptance)}, id={id}, dto={JsonSerializer.Serialize(dto)}");
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
-                // Khoá dòng Project rồi mới đọc trạng thái: import đang ghi văn bản thì chờ import commit (Task 77.6)
+                // Khoá dòng Project rồi mới đọc trạng thái: import đang ghi văn bản thì chờ import commit
                 await _projectRepository.LockAsync(id);
                 var project = await _projectRepository.FindByIdAsync(id)
                     ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
@@ -289,11 +299,14 @@ namespace sh.be.applications.Module.Construction.Implements
 
                 project.ExpireAccepting(now, currentUserId, now);
                 var reason = ProjectDomainService.NormalizeAcceptanceReason(dto.Reason);
+                var fieldSync = await SyncDocumentFieldsAsync(id, currentUserId, now);
+                var addedFieldCount = await AddMissingDocumentFieldsAsync(id, [], currentUserId, now);
 
                 _projectRepository.Update(project);
                 AddAuditLog(AuditLogConstants.ACTION_PROJECT_ACCEPTANCE_EXPIRE, AuditLogConstants.ACTION_TYPE_UPDATE, $"Chuyển dự án {project.Name} đang nghiệm thu sang hết hạn (ngày kết thúc {project.EndedAt:dd/MM/yyyy})",
                     new { ProjectId = id, Status = oldStatus },
-                    new { ProjectId = id, project.Status, IsForced = false, IsAutomatic = false, Reason = reason });
+                    new { ProjectId = id, project.Status, IsForced = false, IsAutomatic = false, Reason = reason,
+                        RemovedFieldCount = fieldSync.RemovedCount, ChangedFieldCount = fieldSync.ChangedCount, AddedFieldCount = addedFieldCount });
                 await _unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
             }
@@ -450,32 +463,37 @@ namespace sh.be.applications.Module.Construction.Implements
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
             var currentUserId = getCurrentUserId();
             var now = GetVietnamTime();
-            var oldDocumentTypeIds = await _projectRepository.GetDocumentTypeIdsAsync(id);
-            var oldData = ToAuditData(project, oldDocumentTypeIds);
             var oldName = project.Name;
-            var oldStatus = project.Status;
 
             await _projectDomainService.EnsureUniqueNameAsync(dto.Name, id);
             var documentTypeIds = dto.DocumentTypeIds.Distinct().ToList();
             ProjectDomainService.EnsureHasDocumentTypes(documentTypeIds);
             await _documentTypeDomainService.EnsureAllExistAsync(documentTypeIds);
-            var removedDocumentTypeIds = oldDocumentTypeIds.Except(documentTypeIds).ToList();
-            var addedDocumentTypeIds = documentTypeIds.Except(oldDocumentTypeIds).ToList();
-            project.EnsureDocumentTypesChangeable(removedDocumentTypeIds, addedDocumentTypeIds);
-            project.Update(dto.Name, dto.StartedAt, dto.EndedAt, dto.Status, currentUserId, now);
 
+            // Đổi tên Google Sheet trước transaction để không giữ khoá dự án qua lượt gọi Google; lỗi về sau thì đổi lại tên cũ
             SpreadsheetAccountDto? renamedAccount = null;
-            if (project.Name != oldName && project.HasGoogleSheet())
+            if (dto.Name != oldName && project.HasGoogleSheet())
             {
                 renamedAccount = await _projectConfigService.GetSpreadsheetAccount();
-                await _googleSheetExternal.RenameSpreadsheetAsync(renamedAccount, project.UrlGoogleSheetSync, project.Name);
+                await _googleSheetExternal.RenameSpreadsheetAsync(renamedAccount, project.UrlGoogleSheetSync, dto.Name);
             }
 
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
+                // Khoá dòng Project rồi nạp lại bản đã đọc ở trên: dự án vừa vào nghiệm thu / đổi trạng thái thì luật chuyển trạng thái xét trên bản mới và từ chối form cũ
+                await _projectRepository.LockAsync(id);
+                await _projectRepository.ReloadAsync(project);
+                var oldDocumentTypeIds = await _projectRepository.GetDocumentTypeIdsAsync(id);
+                var oldData = ToAuditData(project, oldDocumentTypeIds);
+                var oldStatus = project.Status;
+                var removedDocumentTypeIds = oldDocumentTypeIds.Except(documentTypeIds).ToList();
+                var addedDocumentTypeIds = documentTypeIds.Except(oldDocumentTypeIds).ToList();
+                project.EnsureDocumentTypesChangeable(removedDocumentTypeIds, addedDocumentTypeIds);
+                project.Update(dto.Name, dto.StartedAt, dto.EndedAt, dto.Status, currentUserId, now);
+
                 _projectRepository.Update(project);
-                // Gia hạn bù trường tạo lúc dự án đang nghiệm thu (Task 78.1); chạy trước khi gỡ / gắn loại nên chỉ bù cho loại dự án vẫn giữ
+                // Gia hạn bù trường tạo lúc dự án đang nghiệm thu; chạy trước khi gỡ / gắn loại nên chỉ bù cho loại dự án vẫn giữ
                 var addedFieldCount = project.IsExtendedFrom(oldStatus) ? await AddMissingDocumentFieldsAsync(id, removedDocumentTypeIds, currentUserId, now) : 0;
                 await _projectDomainService.EnsureDocumentTypesRemovableAsync(id, removedDocumentTypeIds);
                 await _projectRepository.DeleteDocumentFieldsAsync(id, removedDocumentTypeIds, currentUserId, now);
@@ -509,33 +527,6 @@ namespace sh.be.applications.Module.Construction.Implements
                 }
                 throw;
             }
-        }
-
-        public async Task Delete(int id)
-        {
-            _logger.LogInformation($"{nameof(Delete)}, id={id}");
-            var project = await _projectRepository.FindByIdAsync(id)
-                ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
-
-            var currentUserId = getCurrentUserId();
-            var now = GetVietnamTime();
-            var projectDocumentTypes = await _projectRepository.GetDocumentTypesAsync(id);
-            var projectDocumentFields = await _projectRepository.GetDocumentFieldsAsync(id);
-
-            project.Delete(currentUserId, now);
-            foreach (var projectDocumentType in projectDocumentTypes)
-            {
-                projectDocumentType.Delete(currentUserId, now);
-            }
-            foreach (var projectDocumentField in projectDocumentFields)
-            {
-                projectDocumentField.Delete(currentUserId, now);
-            }
-
-            _projectRepository.Update(project);
-            AddAuditLog(AuditLogConstants.ACTION_PROJECT_DELETE, AuditLogConstants.ACTION_TYPE_DELETE, $"Xóa dự án {project.Name}",
-                ToAuditData(project, projectDocumentTypes.Select(pd => pd.DocumentTypeId)), null);
-            await _unitOfWork.SaveChangesAsync();
         }
 
         // Admin xoá mềm dự án ở mọi trạng thái kèm mọi dữ liệu phụ thuộc, cùng một mốc xoá; có Google Sheet thì đổi tên sau commit, lỗi chỉ ghi log

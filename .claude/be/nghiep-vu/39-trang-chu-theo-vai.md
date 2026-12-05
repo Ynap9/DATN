@@ -1,0 +1,131 @@
+# Vận hành — trang chủ theo vai trò (dashboard)
+
+> **Phần 39/39** · trước: [38-kiem-tron-luong-demo.md](38-kiem-tron-luong-demo.md) · mục lục: [README.md](README.md)
+
+Task 85 (2026-12-05). Bốn API chỉ đọc cấp số cho trang chủ của Admin, Leader, Data, QA (thiết kế FE Task 86). Không transaction, không audit,
+không đổi DB (không migration), không mã lỗi mới. Thêm **một** key quyền `Function.Operation.Dashboard.View`. Mọi số dùng lại luật đếm đã có
+(tiến độ theo ngày [17](17-thong-ke-qa.md), người được tính [31](31-nang-suat-theo-nguoi.md), tiền công [24](24-don-gia-tien-cong.md), hạn dự án
+[15](15-han-du-an.md)), không viết luật đếm thứ hai.
+
+## API
+
+| Endpoint (`api/v1/operation/dashboard/...`) | Quyền | Vai trò người gọi |
+|---|---|---|
+| `GET admin?fromDate&toDate` | `Function.Operation.Dashboard.View` (mới, con của `Menu.Operation`, seeder cấp Admin) | Admin / SuperAdmin |
+| `GET leader?projectId&fromDate&toDate` | `Function.Operation.Assignment.Manage` | Leader |
+| `GET data?fromDate&toDate` | `Function.Operation.Assignment.ViewOwn` | Data |
+| `GET qa?fromDate&toDate` | `Function.Operation.Assignment.ViewOwn` | QA |
+
+- Gọi trang không đúng vai (Admin gọi `data`, Data gọi `qa`, ...) → `400` "Trang chủ này không dành cho vai trò của bạn". Admin có mọi key
+  nên key thôi chưa đủ chặn, vai trò kiểm ở `DashboardDomainService.EnsureRole`.
+- Khoảng ngày: chuẩn hoá như thống kê QA (`SubmissionDomainService.NormalizeStatsDateRange`): thiếu thì 30 ngày tới hôm nay, tối đa 366 ngày,
+  cùng câu lỗi `400`. Response trả lại `fromDate` / `toDate` đã chuẩn hoá.
+- **Kỳ trước** = khoảng cùng độ dài nằm ngay trước `fromDate`. Chênh lệch là `null` khi kỳ trước có mẫu số `0` (FE ẩn mũi tên, không ghi 0%).
+- Người dùng chưa có việc gì: mọi số `0`, mảng rỗng, `latest` / tỷ lệ / chênh lệch `null`, không lỗi.
+
+## Nhóm trạng thái văn bản (`documents`)
+
+Năm nhóm **không chồng nhau**, cộng lại bằng `total` (`DashboardDomainService.SummarizeDocuments`):
+
+| Trường | Văn bản |
+|---|---|
+| `notChecked` | Chưa kiểm |
+| `returned` = `returnedHeld` + `returnedPool` | Bị trả: còn người giữ Data / không còn ai giữ (bị trả lần 3 về pool, [36](36-chia-nhieu-nguoi.md)) |
+| `qaPassed` | Đã kiểm + QA đạt (kể cả dự án không QA mà có dữ liệu Đạt cũ) |
+| `waitingQa` | Đã kiểm, chưa QA đạt, dự án **có** QA |
+| `checkedNoQa` | Đã kiểm, chưa QA đạt, dự án **không** QA |
+
+`progress.percent` = (`qaPassed` + `waitingQa` + `checkedNoQa`) / `total`; `deltaPoints` = số văn bản đang Đã kiểm mà lượt **vào** Đã kiểm gần nhất
+rơi trong kỳ, chia `total` (phần tiến độ kỳ này góp vào). `etaDays` = làm tròn lên (`total` − đã kiểm) × số ngày của kỳ / số đã kiểm trong kỳ;
+kỳ không kiểm được văn bản nào hoặc đã kiểm hết thì `null`.
+
+## Theo ngày, QA đạt lần đầu, trường sai nhiều
+
+- `days[]` đủ mọi ngày của kỳ. `checkedCount` / `qaPassedCount` đúng luật `progress-stats/daily` ([17](17-thong-ke-qa.md)), cộng trên nhiều cặp.
+- `cumulativeChecked` / `cumulativeQaPassed` (chỉ Admin): số văn bản **đang** Đã kiểm / QA đạt mà lượt đưa vào trạng thái đó gần nhất ≤ ngày
+  đó. Văn bản không có log (dữ liệu cũ) tính từ đầu kỳ. Kỳ kết thúc hôm nay thì ngày cuối = tổng hiện tại (K2).
+- `firstPass`: văn bản có lượt chấm QA **đầu tiên** rơi trong kỳ (`firstReviewCount`) và lượt đó Đạt (`firstPassCount`), tỷ lệ, `deltaPoints`
+  với kỳ trước. Chỉ cặp của dự án có QA.
+- `topWrongFields` (5 dòng): mỗi lượt Không đạt trong kỳ, mỗi trường bị đánh dấu sai trong lượt đó cộng 1. Hai dòng trong 5 dòng trả về trùng tên mà khác metadata thì
+  thêm `(tên metadata)`; trường đã xoá giữ hậu tố đã có. Khác `qa-stats/fields` ([17](17-thong-ke-qa.md)) chỉ xét lần chấm cuối trong kỳ của mỗi văn
+  bản: ở đây văn bản bị Không đạt hai lần cùng trường thì trường đó cộng 2.
+
+## Admin
+
+| Trường | Nội dung |
+|---|---|
+| `documents`, `progress`, `days` (kèm luỹ kế), `firstPass` | Trên mọi cặp; `firstPass` chỉ cặp dự án có QA |
+| `money` | `actualAmount`, `companyAmount` cộng các dòng Data / QA của dự án Đang triển khai / Đang nghiệm thu / Đã xong (không tính Hết hạn); `companyAmount = null` khi không dòng nào có giá công ty |
+| `topEntryUsers` | 5 người có nhiều văn bản được tính lượt kiểm nhất trong kỳ (luật [31](31-nang-suat-theo-nguoi.md)), bỏ dòng "Không gắn người" |
+| `alerts` | `overdueProjects {count, maxOverdueDays}` (hết hạn hoặc quá hạn khi nghiệm thu), `warningProjects {count, minDaysLeft}` (trong số ngày báo trước đang cấu hình), `failedTasksToday` (tác vụ nền Thất bại kết thúc hôm nay), `poolDocuments` (= `returnedPool`) |
+
+## Leader
+
+- Phạm vi = các cặp người gọi đang là Leader (dòng Leader chưa gỡ, đang bật). `projectId` ngoài phạm vi → `303`. `projects[]` luôn là mọi dự án
+  trong phạm vi để đổ dropdown, không phụ thuộc `projectId`.
+- `documents`, `progress`, `days` (không luỹ kế), `firstPass`, `topWrongFields` như Admin nhưng trên phạm vi.
+- `money {actualAmount, memberCount}`: thực nhận của các dòng Data / QA **mình quản lý** trong phạm vi, mọi trạng thái dự án; không có giá công ty.
+- `members[]`: nhân viên Data mình quản lý (dòng chưa gỡ) trong phạm vi, `checkedCount` theo luật [31](31-nang-suat-theo-nguoi.md) trong kỳ,
+  `holdingNotChecked` = văn bản chưa Đã kiểm đang giữ; sắp `checkedCount` giảm dần.
+- `alerts`: `poolDocuments`, `unassignedDocuments` (chưa kiểm, chưa ai giữ Data), `warningProjects`, `returnedHeld`.
+
+## Data
+
+| Trường | Nội dung |
+|---|---|
+| `latest` | Văn bản lưu gần nhất còn mở được (như `latest-working` kiểu kiểm tra, [28](28-van-ban-dang-lam.md)) trên mọi cặp, kèm `projectId`, `documentTypeId` |
+| `toCheck {total, returned}` | Văn bản đang giữ chưa kiểm + bị trả |
+| `checked {total, deltaPercent, workingDays, days}` | Số văn bản được tính lượt kiểm cho mình trong kỳ, so kỳ trước |
+| `money {actualAmount, quantity}` | Tiền thực nhận của mình, gồm dòng đã gỡ và dự án Hết hạn |
+| `documents` | Nhóm trạng thái của văn bản mình đang giữ Data |
+| `topWrongFields` | Như trên, chỉ văn bản mình là người nhập được tính |
+| `alerts` | `returnedTwice {count, first}`: văn bản đang giữ đã bị trả ≥ 2 lần (`AssignmentConst.ENTRY_RETURNS_BEFORE_POOL`), trả thêm lần nữa là về pool; `returned {count, projectId, documentTypeId}` của cặp có nhiều văn bản bị trả nhất; `warningProjects` của dự án mình là thành viên |
+
+## QA
+
+| Trường | Nội dung |
+|---|---|
+| `latest` | Như Data, kiểu chấm QA |
+| `waiting {total, rechecked}` | Văn bản đang giữ QA, Đã kiểm, chưa chấm; `rechecked` = từng có lượt Không đạt (chấm lại) |
+| `reviews {total, passed, failed, passRate, deltaPercent, days}` | Lượt chấm được tính cho mình (luật [31](31-nang-suat-theo-nguoi.md), bỏ Đạt → Đạt) |
+| `money`, `topWrongFields` | Như Data; trường sai tính trên lượt mình chấm |
+| `alerts` | `rechecked`, `waiting {count, oldestBatchDate, projectId, documentTypeId}` (đợt QA còn mở cũ nhất, cặp chờ nhiều nhất), `warningProjects` |
+
+## Code
+
+- Controller `DashboardController`, service `DashboardService` (chỉ điều phối), luật thuần ở `DashboardDomainService` (static, có unit test
+  `DashboardDomainServiceTests`), đếm mới ở `DashboardQuery`.
+- Luật đếm của `SubmissionQuery` mở cho **nhiều cặp** (`List<SubmissionPairDto>?`, `null` = mọi cặp) thay vì viết lại: `QueryCheckedDays`,
+  `QueryQaPassedDays`, `FindQaReviewsAsync`, `QueryEntryLogs`, `QueryReviewerLogs`; thêm `FindEntryUserCounts`, `FindEntryDailyCounts`,
+  `FindReviewerDailyCounts`, `FindFirstReviewDailyCounts`, `FindTopWrongFields`. Lọc cặp dùng chung `SubmissionScopeExtension.ScopePairs`.
+  Màn cũ gọi với đúng một cặp nên kết quả không đổi.
+- Tiền: thành tiền một dòng chuyển xuống `WageDomainService.CalculateLine` để `wage/paging`, Excel tiền công và trang chủ dùng chung (K3);
+  khối lượng đọc `WageQuery.FindQuantities` (cache 60 giây theo dự án, [24](24-don-gia-tien-cong.md)).
+- `ViewLatestWorkingSubmissionDto` thêm `projectId`, `documentTypeId` (thêm trường, không đổi trường cũ của `latest-working`).
+
+Lưu ý: nhiều cặp lọc bằng `Contains` trên chuỗi `"projectId:documentTypeId"` sau khi lọc `ProjectId`; Admin truyền mọi cặp dự án có QA cho
+`firstPass`. Số cặp vượt ~2000 sẽ chạm trần 2100 tham số của SQL Server, lúc đó phải đổi sang join bảng cặp.
+
+Lưu ý: số trang chủ và tiền công có thể lệch số năng suất theo kỳ (cố ý, như [31](31-nang-suat-theo-nguoi.md#khác-tiền-công-cố-ý)).
+
+## Đã kiểm thực tế
+
+2026-12-05 bằng API thật, BE Debug trỏ `SO_HOA_DEMO` ([../db/demo.md](../db/demo.md)), 4 tài khoản tạm `zztest85.*` (đã xoá qua API;
+còn audit, dòng thành viên đã gỡ và 8 thông báo mồ côi chờ job dọn 30 ngày). Mọi số đối chiếu bằng SQL độc lập hoặc API cũ:
+
+| Kiểm | Kết quả |
+|---|---|
+| K1 nhóm trạng thái | 97 = 27 + 3 + 33 + 8 + 26, từng nhóm khớp SQL; `days` hôm nay 70 đã kiểm = SQL; QA đạt lần đầu 36 / 31 = SQL |
+| K2 luỹ kế | Ngày cuối 67 / 33 = số đang Đã kiểm / QA đạt. Đã kiểm trong ngày (70) lớn hơn luỹ kế vì 3 văn bản kiểm rồi bị trả trong ngày |
+| K3 tiền | 98.150 / 118.900 = tổng `summary` của `wage/paging` 5 dự án (bỏ dự án Hết hạn 13.750); dự án 1 khớp SQL khối lượng × giá |
+| K4 Leader | Leader tạm ở 3 cặp: `total` 55 = 20 + 20 + 15, `days` = tổng `progress-stats/daily` 3 cặp (31 / 17), lọc dự án 7 đúng, dự án 5 → `303` |
+| K5 về pool | Unit test (DB demo không có văn bản đang ở pool) |
+| K6 sai vai, chưa có việc | Admin gọi `data` / `qa` / `leader`, Data gọi `qa`, QA gọi `data` → `400`; Leader gọi `admin`, Data gọi `leader` → `403`; tài khoản mới → toàn `0` / `null`, không lỗi |
+| Top người nhập | an 29, cường 25, bình 17 = tổng `progress-stats/users` mọi cặp |
+
+Thời gian (366 ngày, lần 2–3, qua tunnel): Admin ~4,2 s (34 câu SQL), Leader ~4,1 s, Data ~2,6 s, QA ~2,4 s. Câu chậm nhất ~0,3 s; phần lớn là
+độ trễ mỗi câu qua tunnel. Chưa kiểm số khác 0 của Data / QA với văn bản đang giữ (tài khoản tạm không giữ được văn bản demo mà không
+chuyển phiếu của người thật).
+
+Lưu ý: `wage/paging` tính cả văn bản **bị trả** người giữ đã kiểm sau khi nhận (K2 của [24](24-don-gia-tien-cong.md)), nên số ô tiền công có thể
+lớn hơn số ô của văn bản đang Đã kiểm (data.binh 35 so với 30). Không phải lỗi trang chủ.

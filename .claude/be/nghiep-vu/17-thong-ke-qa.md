@@ -49,7 +49,7 @@ lượt chấm cũ không còn trong số của người đó.
 | `ReviewedDocumentCount` | Số văn bản khác nhau có QA trong kỳ (bằng `ReviewCount`) |
 | `FirstReviewCount` / `FirstPassCount` | Số văn bản có lần chấm đầu tiên trong kỳ / trong số đó, lần đầu là Đạt |
 | `FirstPassRate` | `FirstPassCount / FirstReviewCount` — "đạt ngay lần đầu" |
-| `ChargeableFieldCount` | Số trường **tính tiền** (`IsChargeable`) đang cấu hình cho dự án + loại văn bản (chỉ có ở `summary`) |
+| `ChargeableFieldCount` | Số trường **tính tiền** (cờ `IsChargeable` của dòng cấu hình dự án) đang cấu hình cho dự án + loại văn bản (chỉ có ở `summary`) |
 | `WrongFieldCount` | Số trường sai **có tính tiền** của các lượt |
 | `ReviewedCellCount` | `ReviewCount × ChargeableFieldCount` |
 | `FieldAccuracyRate` | `(ReviewedCellCount − WrongFieldCount) / ReviewedCellCount` — "tỉ lệ đúng theo ô" |
@@ -166,7 +166,7 @@ Lưu ý: Nếu môi trường thật vẫn chậm, hướng sửa là gộp theo
 
 ## Giới hạn
 
-Lưu ý: Mẫu số dùng cấu hình và cờ `IsChargeable` **hiện tại**. Đổi cấu hình hoặc cờ tính tiền giữa kỳ thì số của cả quá khứ đổi theo
+Lưu ý: Mẫu số dùng cấu hình và cờ `IsChargeable` **hiện tại** của dòng cấu hình dự án (đang nghiệm thu / Xong giữ cờ lúc chốt, [24](24-don-gia-tien-cong.md) K1). Đổi giữa kỳ thì số của cả quá khứ đổi theo
 (`ChargeableFieldCount` không ghi lại theo thời điểm chấm).
 
 Lưu ý: Thống kê theo lượt là lần chấm cuối **trong kỳ**: đổi khoảng ngày có thể đổi kết quả của cùng một văn bản (ví dụ kỳ chỉ chứa lần

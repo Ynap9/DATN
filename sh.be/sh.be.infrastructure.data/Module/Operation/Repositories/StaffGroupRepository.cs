@@ -59,6 +59,15 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
             _shDbContext.StaffGroupMembers.RemoveRange(staffGroupMembers);
         }
 
+        // Rút người dùng khỏi mọi nhóm nhân viên (bảng nhóm xoá cứng)
+        public async Task RemoveUserFromAllGroupsAsync(string userId)
+        {
+            var staffGroupMembers = await _shDbContext.StaffGroupMembers
+                .Where(m => m.UserId == userId)
+                .ToListAsync();
+            _shDbContext.StaffGroupMembers.RemoveRange(staffGroupMembers);
+        }
+
         public async Task<Dictionary<string, List<string>>> GetStaffRoleNamesAsync(IEnumerable<string> userIds)
         {
             var distinctUserIds = userIds.Distinct().ToList();

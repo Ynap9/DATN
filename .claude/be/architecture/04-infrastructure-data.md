@@ -25,7 +25,7 @@ repository, `IUnitOfWork`).
 | Được join nhiều bảng | Chỉ khi phục vụ aggregate | Thoải mái, kể cả bảng `Users` |
 | Lưu | Không tự `SaveChanges`; để `IUnitOfWork` | Không ghi gì |
 
-`UserRepository` bọc `UserManager<AppUser>`, dịch `IdentityResult` lỗi sang mã `102` (tạo), `106` (sửa), `107` (xoá), `108` (đổi mật
+`UserRepository` bọc `UserManager<AppUser>`, dịch `IdentityResult` lỗi sang mã `102` (tạo), `106` (sửa, cả đổi security stamp khi xoá mềm), `108` (đổi mật
 khẩu). Lưu ý: `UserManager` **tự `SaveChanges`**, nên audit thêm trước `UpdateAsync`/`ChangePasswordAsync` được lưu cùng lúc — đừng
 gọi thêm `SaveChanges` trong các luồng đó.
 

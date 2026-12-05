@@ -18,7 +18,6 @@ namespace sh.be.applications.Module.Construction.Interfaces.Services
         Task<ExportFileDto> ExportAcceptanceReport(int id);
         Task<FindProjectByIdDto> Create(CreateProjectDto dto);
         Task Update(int id, UpdateProjectDto dto);
-        Task Delete(int id);
         Task DeleteCascade(int id);
     }
 }

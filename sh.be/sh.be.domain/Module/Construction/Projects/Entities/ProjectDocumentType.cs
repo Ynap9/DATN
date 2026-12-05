@@ -35,19 +35,12 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
             };
         }
 
-        public void Delete(string? deletedBy, DateTime deletedDate)
-        {
-            Deleted = true;
-            DeletedDate = deletedDate;
-            DeletedBy = deletedBy;
-        }
-
         public List<ProjectDocumentTypeDocumentField> AssignDocumentFields(IEnumerable<DocumentField> documentFields, string? assignedBy, DateTime? assignedDate)
         {
             return AppendDocumentFields(documentFields, 0, assignedBy, assignedDate);
         }
 
-        // Cấu hình trường nối sau thứ tự import cuối của cặp: gắn mới (từ 0) hoặc trường vừa thêm vào loại văn bản đã gắn dự án
+        // Cấu hình trường nối sau thứ tự import cuối của cặp: gắn mới (từ 0) hoặc trường vừa thêm vào loại văn bản đã gắn dự án; cờ Tính tiền lấy theo trường
         public List<ProjectDocumentTypeDocumentField> AppendDocumentFields(IEnumerable<DocumentField> documentFields, int lastOrderFieldImport,
             string? assignedBy, DateTime? assignedDate)
         {
@@ -56,7 +49,7 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
                 .OrderBy(f => f.OrderTableView)
                 .ThenBy(f => f.Id)
                 .Select((f, index) => ProjectDocumentTypeDocumentField.Create(ProjectId, DocumentTypeId, f.Id, f.FieldImport ?? String.Empty,
-                    lastOrderFieldImport + index + 1, assignedBy, assignedDate))
+                    lastOrderFieldImport + index + 1, f.IsChargeable, assignedBy, assignedDate))
                 .ToList();
         }
 
@@ -69,16 +62,16 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
             ModifiedDate = restoredDate;
         }
 
-        // Khôi phục cấu hình cũ của các trường chưa xoá (giữ FieldImport, thứ tự); trường chưa có cấu hình thì trả dòng mới nối cuối thứ tự import
+        // Khôi phục cấu hình cũ của các trường chưa xoá (giữ FieldImport, thứ tự; cờ Tính tiền theo trường hiện tại); trường chưa có cấu hình thì trả dòng mới nối cuối thứ tự import
         public List<ProjectDocumentTypeDocumentField> RestoreDocumentFields(IEnumerable<ProjectDocumentTypeDocumentField> oldDocumentFields,
             IEnumerable<DocumentField> documentFields, string? restoredBy, DateTime restoredDate)
         {
             var activeDocumentFields = documentFields.Where(f => f.DocumentTypeId == DocumentTypeId).ToList();
-            var activeDocumentFieldIds = activeDocumentFields.Select(f => f.Id).ToHashSet();
+            var activeDocumentFieldById = activeDocumentFields.ToDictionary(f => f.Id);
             var ownOldDocumentFields = oldDocumentFields.Where(pf => pf.ProjectId == ProjectId && pf.DocumentTypeId == DocumentTypeId).ToList();
-            foreach (var oldDocumentField in ownOldDocumentFields.Where(pf => activeDocumentFieldIds.Contains(pf.DocumentFieldId)))
+            foreach (var oldDocumentField in ownOldDocumentFields.Where(pf => activeDocumentFieldById.ContainsKey(pf.DocumentFieldId)))
             {
-                oldDocumentField.Restore(restoredBy, restoredDate);
+                oldDocumentField.Restore(activeDocumentFieldById[oldDocumentField.DocumentFieldId].IsChargeable, restoredBy, restoredDate);
             }
 
             var oldDocumentFieldIds = ownOldDocumentFields.Select(pf => pf.DocumentFieldId).ToHashSet();
@@ -88,7 +81,7 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
                 .OrderBy(f => f.OrderTableView)
                 .ThenBy(f => f.Id)
                 .Select((f, index) => ProjectDocumentTypeDocumentField.Create(ProjectId, DocumentTypeId, f.Id, f.FieldImport ?? String.Empty,
-                    nextOrder + index, restoredBy, restoredDate))
+                    nextOrder + index, f.IsChargeable, restoredBy, restoredDate))
                 .ToList();
         }
     }

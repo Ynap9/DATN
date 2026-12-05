@@ -38,7 +38,7 @@ Người được tính **không phải lúc nào cũng là người bấm** (Ad
 | Mảng | Trường | Cách đếm |
 |---|---|---|
 | `dataUsers` | `documentCount` | Số văn bản **khác nhau** của các lượt kiểm được tính cho người đó |
-| | `fieldCount` | Tổng ô có dữ liệu (`Data.Trim() <> ""`) của trường `IsChargeable` trên các văn bản đó, đọc **giá trị hiện tại** (như K1 tiền công), mỗi văn bản cộng một lần |
+| | `fieldCount` | Tổng ô có dữ liệu (`Data.Trim() <> ""`) của trường tính tiền theo dòng cấu hình dự án trên các văn bản đó, đọc **giá trị hiện tại** (như K1 tiền công [24](24-don-gia-tien-cong.md)), mỗi văn bản cộng một lần |
 | `qaUsers` | `reviewCount`, `reviewDocumentCount` | Số lượt chấm; số văn bản khác nhau |
 | | `passedCount`, `failedCount` | Theo `NewStatusQa` |
 | cả hai | `workingDays` | Số ngày khác nhau có lượt được tính |
@@ -73,6 +73,8 @@ Số hai nơi có thể lệch nhau (ví dụ văn bản về pool sau khi kiể
 
 ## Code
 
+- Hai nguồn lượt `QueryEntryLogs` / `QueryReviewerLogs` (kèm người được tính) nhận nhiều cặp, trang chủ ([39](39-trang-chu-theo-vai.md))
+  đếm trên cùng nguồn; thành viên xét theo cặp của **văn bản**.
 - `SubmissionQuery.FindProgressUserStats` (cùng khuôn `FindProgressDailyStats`); DTO ở `Dtos/Submission`: `ViewProgressUserStatsDto`,
   `GetListProgressDataUserDto`, `GetListProgressQaUserDto`, lớp nền `ProgressUserDto` (`UserId`, `UserName`, `FullName`, `IsRemoved`, `WorkingDays`).
 - Đếm ở SQL (`GroupBy`, `Distinct().Count()`, ô có dữ liệu là subquery trên từng cặp người – văn bản), không nạp từng log về bộ nhớ, không `Contains` danh sách id lớn
