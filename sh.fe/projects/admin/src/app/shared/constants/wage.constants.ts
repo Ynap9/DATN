@@ -1,5 +1,7 @@
 import { MEMBER_ROLE } from './project-member.constants';
 
+export const WAGE_URL = '/admin/operation/wage';
+
 export const WAGE_VIEW_MODE = {
     ADMIN: 'admin',
     LEADER: 'leader',

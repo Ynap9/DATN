@@ -49,6 +49,8 @@ quá 6–7 file mới chia thư mục con (`components/`).
 - Service `@Injectable({ providedIn: 'root' })`, base URL `environment.api` (import `@env/environment`), route
   **copy đúng** từ controller BE, có version (`api/v1/auth/role/paging`; `/connect/token` không có version).
 - Service trả `Observable`; component subscribe kèm `takeUntilDestroyed(this.destroyRef)`.
+- Lưu ý: query có trường tuỳ chọn thì truyền `params: toQueryParams(query)` (`@/shared/utils/query-params`), đừng `{ ...query }`: `HttpClient` ghi
+  `undefined` thành chuỗi "undefined" (BE trả 400 vì `keyword=undefined`, `statuses=undefined`). Tiền công và Chi phí dùng hàm này.
 - Service khai `api = apiUrl('auth/role')` (`@/shared/utils/api-url`) và `http = inject(HttpClient)`; `baseUrlInterceptor` ghép base URL. Không ghi cứng `v1`.
 - Hằng số đặt ở `shared/constants/`. `ApiVersionConstants` (`@/shared/constants/api-version.constants`) khớp `ApiVersionConstants` của BE. BE thêm `V2` thì thêm ở FE; endpoint riêng dùng `apiUrl('auth/role', ApiVersionConstants.V2)`; BE đổi `DEFAULT_VERSION` thì đổi một chỗ ở FE. `/connect/*` không có version.
 - App chạy **zone.js**, field thường vẫn cập nhật giao diện; nút ghi khoá bằng `submitting` + `finalize()` vì không có interceptor chống trùng.
@@ -71,6 +73,7 @@ quá 6–7 file mới chia thư mục con (`components/`).
 - Cột liền nhau cùng `group: '<nhãn>'` gộp một ô tiêu đề nhóm ở hàng trên, cột đầu nhóm có vạch trái; `[rowClass]="(row) => 'cls'"`
   gắn class lên `<tr>` (style ở scss màn bằng `:host ::ng-deep`). Không khai thì bảng y như cũ. Task 59 (Tiền công).
 - `[rowDisabledReason]="(row) => string | null"` (đi với `selectable`): trả chữ thì ô tick của dòng bị khoá mờ, di chuột hiện chữ đó, tick cả trang bỏ qua dòng khoá (`rowSelectable` của `p-table`) và tự khoá khi không còn dòng nào chọn được; trả `null` là chọn được. Không khai thì mọi dòng như cũ (màn Metadata). Task 58.
+- `[footerCells]="Record<string, string> | null"`: dòng tổng ở chân bảng, khoá cột (`key` → `field` → `header`) → chữ đã định dạng; cột không có khoá để trống, `null` = không có dòng tổng. Dùng ở màn Chi phí ([22](22-man-chi-phi.md)).
 - Lưu ý: Căn lề ô dùng `cellStyle: 'text-align: right'` (cùng chuỗi với `headerContainerStyle`), **không** `cellClass: 'text-right'`: CSS `td` của bảng đè mất class.
 - Lọc theo cột: cột khai `filter: { type: 'text' | 'select' | 'dateRange', options? }` thì tiêu đề có phễu + popover
   (`DataTableColumnFilter`). Màn giữ state, truyền `[filterValues]` (key cột → giá trị; khoảng ngày `{ from?, to? }` dạng

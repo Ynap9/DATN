@@ -1,6 +1,6 @@
 # Trang chủ Admin (`/admin`)
 
-> **Phần 21/21** · trước: [20-man-ai-nha-cung-cap.md](20-man-ai-nha-cung-cap.md) · mục lục: [README.md](README.md)
+> **Phần 21/22** · trước: [20-man-ai-nha-cung-cap.md](20-man-ai-nha-cung-cap.md) · mục lục: [README.md](README.md)
 
 Trang chủ `features/home/`, hiện làm cho Admin / SuperAdmin; vai khác chỉ có lời chào. Nghiệp vụ và luật đếm của API ở
 [BE 39](../../be/nghiep-vu/39-trang-chu-theo-vai.md), tài liệu này chỉ ghi phía FE.
@@ -64,4 +64,4 @@ Chrome headless qua CDP, DB demo `SO_HOA_DEMO`: 1366 / 1920 / 1100 px; 7 / 30 / 
 `?range` sai tự về 30; Làm mới; chặn API ra lỗi 500 → "Chưa tải được trang chủ" + Thử lại; vai khác chỉ có lời chào; DB trống (LocalDB). Đạt.
 Chưa kiểm trình duyệt: nhãn chênh lệch bằng 0 của thẻ (demo không có delta 0).
 
-> **Tiếp:** hết bộ tài liệu — quay lại [README.md](README.md).
+> **Tiếp:** [22-man-chi-phi.md](22-man-chi-phi.md) — màn Chi phí (Admin): dải số, hai tab theo dự án / theo người, dialog chi tiết.

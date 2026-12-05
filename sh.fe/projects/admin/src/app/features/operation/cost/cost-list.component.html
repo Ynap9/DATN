@@ -1,0 +1,158 @@
+<app-page-header title="Chi phí" [breadcrumbs]="breadcrumbs">
+    <p-button
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        pTooltip="Làm mới"
+        tooltipPosition="bottom"
+        ariaLabel="Làm mới"
+        (onClick)="refresh()"
+    />
+</app-page-header>
+
+<div class="flex flex-col gap-4">
+    <div class="cost-summary">
+        @if (summary; as data) {
+            <div class="cost-summary-item">
+                <span class="cost-summary-label">Thực nhận</span>
+                <span class="cost-summary-value">{{ formatMillions(data.actualAmount) }}<small>triệu</small></span>
+            </div>
+            <div class="cost-summary-item">
+                <span class="cost-summary-label">Giá công ty</span>
+                <span class="cost-summary-value">
+                    @if (data.companyAmount !== null) {
+                        {{ formatMillions(data.companyAmount) }}<small>triệu</small>
+                    } @else {
+                        —
+                    }
+                </span>
+            </div>
+            <div class="cost-summary-item">
+                <span class="cost-summary-label">Chênh lệch</span>
+                <span class="cost-summary-value is-accent">
+                    @if (data.difference !== null) {
+                        {{ formatMillions(data.difference) }}<small>triệu</small>
+                    } @else {
+                        —
+                    }
+                </span>
+            </div>
+            <div class="cost-summary-item">
+                <span class="cost-summary-label">Văn bản đã kiểm</span>
+                <span class="cost-summary-value"
+                    >{{ formatNumber(data.checkedDocuments) }}<small>/ {{ formatNumber(data.totalDocuments) }}</small></span
+                >
+            </div>
+        } @else {
+            @for (item of [1, 2, 3, 4]; track item) {
+                <div class="cost-summary-item">
+                    @if (summaryLoading) {
+                        <p-skeleton width="60%" height="14px" />
+                        <p-skeleton width="45%" height="26px" />
+                    } @else {
+                        <span class="cost-summary-value">—</span>
+                    }
+                </div>
+            }
+        }
+    </div>
+
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <div class="flex gap-1 border-b border-[var(--app-line)]" role="tablist">
+            @for (item of tabs; track item) {
+                <button
+                    type="button"
+                    role="tab"
+                    [attr.aria-selected]="tab === item"
+                    class="-mb-px cursor-pointer border-0 bg-transparent px-3 py-2 text-[13px] font-semibold"
+                    [style.border-bottom]="'2px solid ' + (tab === item ? 'var(--app-accent)' : 'transparent')"
+                    [style.color]="tab === item ? 'var(--app-accent)' : 'var(--app-muted)'"
+                    (click)="selectTab(item)"
+                >
+                    {{ tabLabels[item] }}
+                    @if (counts[item] !== null) {
+                        <span class="ml-1 rounded-full bg-[var(--app-bg)] px-1.5 text-xs text-[var(--app-muted)]">{{
+                            formatNumber(counts[item]!)
+                        }}</span>
+                    }
+                </button>
+            }
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <p-iconfield class="w-full sm:w-72">
+                <p-inputicon class="pi pi-search" />
+                <input
+                    pInputText
+                    class="w-full"
+                    [placeholder]="tab === costTab.PROJECT ? 'Tìm tên dự án' : 'Tìm tài khoản / họ tên'"
+                    [formControl]="keyword"
+                />
+            </p-iconfield>
+            @if (tab === costTab.PROJECT) {
+                <sh-multi-select
+                    class="w-full sm:w-56"
+                    placeholder="Tất cả giai đoạn"
+                    [options]="statusOptions"
+                    optionLabel="label"
+                    optionValue="value"
+                    [ngModel]="statuses"
+                    (ngModelChange)="onStatusesChange($event)"
+                />
+            } @else {
+                <sh-select
+                    class="w-full sm:w-44"
+                    placeholder="Tất cả vai trò"
+                    [options]="roleOptions"
+                    optionLabel="label"
+                    optionValue="value"
+                    [showClear]="true"
+                    [ngModel]="role"
+                    (ngModelChange)="onRoleChange($event)"
+                />
+                <sh-select
+                    class="w-full sm:w-64"
+                    placeholder="Tất cả dự án"
+                    [options]="projectOptions"
+                    optionLabel="name"
+                    optionValue="id"
+                    [filter]="true"
+                    [showClear]="true"
+                    [ngModel]="projectId"
+                    (ngModelChange)="onProjectChange($event)"
+                />
+            }
+        </div>
+    </div>
+
+    <app-data-table
+        [tableKey]="'operation-cost-' + tab"
+        [columns]="columns"
+        [data]="rows"
+        [dataKey]="tab === costTab.PROJECT ? 'projectId' : 'userId'"
+        [loading]="loading"
+        [pageNumber]="pageNumber"
+        [pageSize]="pageSize"
+        [rowsPerPageOptions]="pageSizeOptions"
+        [total]="totalRecords"
+        [footerCells]="footerCells"
+        (pageChange)="onPageChange($event)"
+        (action)="onTableAction($event)"
+    >
+        <div tableEmpty class="flex flex-col items-center gap-2 py-6">
+            <span class="grid h-11 w-11 place-items-center rounded-full bg-[var(--app-bg)] text-[var(--app-muted)]">
+                <i class="pi" [class]="hasFilter ? 'pi-search' : 'pi-inbox'"></i>
+            </span>
+            @if (hasFilter) {
+                <span class="font-semibold text-[var(--app-ink)]">{{
+                    tab === costTab.PROJECT ? 'Không có dự án nào khớp bộ lọc' : 'Không có ai khớp bộ lọc'
+                }}</span>
+                <p-button label="Xoá bộ lọc" [link]="true" size="small" (onClick)="clearFilters()" />
+            } @else if (tab === costTab.PROJECT) {
+                <span class="font-semibold text-[var(--app-ink)]">Chưa có dự án nào</span>
+            } @else {
+                <span class="font-semibold text-[var(--app-ink)]">Chưa có ai có tiền công</span>
+                <span class="text-[13px]">Thêm người Data / QA ở Thành viên dự án.</span>
+            }
+        </div>
+    </app-data-table>
+</div>

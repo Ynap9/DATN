@@ -1,8 +1,19 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { IFindDashboard, IViewAdminDashboard } from '@/models/dashboard.model';
+import {
+    IFindCostProjects,
+    IFindCostUsers,
+    IFindDashboard,
+    IViewAdminDashboard,
+    IViewCostProject,
+    IViewCostProjectPaging,
+    IViewCostSummary,
+    IViewCostUser,
+    IViewCostUserPaging,
+} from '@/models/dashboard.model';
 import { IBaseResponseWithData } from '@/shared/models/request-paging.base.models';
 import { apiUrl } from '@/shared/utils/api-url';
+import { toQueryParams } from '@/shared/utils/query-params';
 
 @Injectable({
     providedIn: 'root',
@@ -13,5 +24,25 @@ export class DashboardService {
 
     findAdmin(query: IFindDashboard) {
         return this.http.get<IBaseResponseWithData<IViewAdminDashboard>>(`${this.api}/admin`, { params: { ...query } });
+    }
+
+    findCostSummary() {
+        return this.http.get<IBaseResponseWithData<IViewCostSummary>>(`${this.api}/costs/summary`);
+    }
+
+    findCostProjects(query: IFindCostProjects) {
+        return this.http.get<IBaseResponseWithData<IViewCostProjectPaging>>(`${this.api}/costs/projects`, { params: toQueryParams(query) });
+    }
+
+    findCostProject(projectId: number) {
+        return this.http.get<IBaseResponseWithData<IViewCostProject>>(`${this.api}/costs/projects/${projectId}`);
+    }
+
+    findCostUsers(query: IFindCostUsers) {
+        return this.http.get<IBaseResponseWithData<IViewCostUserPaging>>(`${this.api}/costs/users`, { params: toQueryParams(query) });
+    }
+
+    findCostUser(userId: string, role: string) {
+        return this.http.get<IBaseResponseWithData<IViewCostUser>>(`${this.api}/costs/users/${userId}`, { params: { role } });
     }
 }
