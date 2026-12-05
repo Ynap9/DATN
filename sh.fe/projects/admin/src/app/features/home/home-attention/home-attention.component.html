@@ -4,17 +4,27 @@
 </div>
 <div class="attention-list">
     @for (item of visibleItems(); track item.title) {
-        <a class="attention-item" [class]="'is-' + item.severity" [routerLink]="item.link">
-            <span class="attention-number">{{ formatNumber(item.count) }}</span>
-            <span class="attention-text">
-                <b>{{ item.title }}</b>
-                <small
-                    ><em>{{ severityLabel[item.severity] }}</em> · {{ item.note }}</small
-                >
-            </span>
-            <i class="pi pi-angle-right"></i>
-        </a>
+        @if (item.link) {
+            <a class="attention-item" [class]="'is-' + item.severity" [routerLink]="item.link">
+                <ng-container *ngTemplateOutlet="itemBody; context: { $implicit: item }" />
+                <i class="pi pi-angle-right"></i>
+            </a>
+        } @else {
+            <div class="attention-item is-static" [class]="'is-' + item.severity">
+                <ng-container *ngTemplateOutlet="itemBody; context: { $implicit: item }" />
+            </div>
+        }
     } @empty {
         <p class="attention-empty">Không có việc cần chú ý</p>
     }
 </div>
+
+<ng-template #itemBody let-item>
+    <span class="attention-number">{{ formatNumber(item.count) }}</span>
+    <span class="attention-text">
+        <b>{{ item.title }}</b>
+        <small
+            ><em>{{ severityLabel[item.severity] }}</em> · {{ item.note }}</small
+        >
+    </span>
+</ng-template>

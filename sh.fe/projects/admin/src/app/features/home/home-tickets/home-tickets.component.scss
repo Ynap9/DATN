@@ -1,0 +1,72 @@
+@use '../home-card' as card;
+
+:host {
+    @include card.home-card;
+}
+
+h3 {
+    @include card.home-card-title;
+    padding: 14px 18px 4px;
+}
+
+.ticket-list {
+    padding: 2px 18px 10px;
+}
+
+// Dòng 1: tên cặp + Mở; dòng 2: thanh + số
+.ticket-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 5px 10px;
+    padding: 9px 0;
+    border-top: 1px solid var(--app-line);
+    font-size: 13px;
+
+    &:first-child {
+        border-top: 0;
+    }
+
+    b {
+        overflow: hidden;
+        font-weight: 600;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        color: var(--app-ink);
+    }
+
+    a {
+        font-size: 12.5px;
+        font-weight: 600;
+        text-align: right;
+        color: var(--app-accent);
+    }
+
+    span {
+        font-size: 12px;
+        line-height: 8px;
+        text-align: right;
+        color: var(--app-muted);
+    }
+}
+
+.ticket-track {
+    height: 8px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--app-bg);
+
+    i {
+        display: block;
+        height: 100%;
+        background: var(--app-accent);
+    }
+}
+
+.ticket-empty {
+    margin: 0;
+    padding: 24px 0;
+    font-size: 13px;
+    text-align: center;
+    color: var(--app-muted);
+}

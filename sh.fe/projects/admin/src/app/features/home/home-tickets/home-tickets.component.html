@@ -1,0 +1,13 @@
+<h3>{{ title() }}</h3>
+<div class="ticket-list">
+    @for (row of rows(); track $index) {
+        <div class="ticket-row">
+            <b [title]="row.title">{{ row.title }}</b>
+            <a [routerLink]="row.link">Mở</a>
+            <div class="ticket-track"><i [style.width.%]="row.width"></i></div>
+            <span>{{ formatNumber(row.done) }} / {{ formatNumber(row.total) }}</span>
+        </div>
+    } @empty {
+        <p class="ticket-empty">{{ emptyText() }}</p>
+    }
+</div>

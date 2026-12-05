@@ -52,6 +52,7 @@ export const PermissionConstants = {
     FUNCTION_PRICE_MANAGE_COMPANY: 'Function.Operation.Price.ManageCompany',
     FUNCTION_PRICE_MANAGE_ACTUAL: 'Function.Operation.Price.ManageActual',
     FUNCTION_ASSIGNMENT_MANAGE: 'Function.Operation.Assignment.Manage',
+    FUNCTION_ASSIGNMENT_VIEW_OWN: 'Function.Operation.Assignment.ViewOwn',
     MENU_OPERATION_ASSIGNMENT: 'Menu.Operation.Assignment',
     FUNCTION_WAGE_VIEW: 'Function.Operation.Wage.View',
     FUNCTION_DASHBOARD_VIEW: 'Function.Operation.Dashboard.View',

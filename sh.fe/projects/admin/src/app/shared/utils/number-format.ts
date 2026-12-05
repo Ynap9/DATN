@@ -21,9 +21,9 @@ export function formatPoints(value: number) {
     return `${ONE_DECIMAL_FORMAT.format(value)} điểm`;
 }
 
-// Số tiền đổi ra triệu, 1 số lẻ: 186,4
-export function formatMillions(value: number) {
-    return ONE_DECIMAL_FORMAT.format(value / 1_000_000);
+// Số tiền đổi ra triệu, mặc định 1 số lẻ (186,4); fractionDigits 2 cho số nhỏ (4,26)
+export function formatMillions(value: number, fractionDigits: 1 | 2 = 1) {
+    return (fractionDigits === 2 ? NUMBER_FORMAT : ONE_DECIMAL_FORMAT).format(value / 1_000_000);
 }
 
 // Tỷ lệ phần trăm part / total; total = 0 thì 0

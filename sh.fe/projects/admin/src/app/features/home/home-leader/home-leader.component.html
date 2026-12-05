@@ -1,0 +1,113 @@
+<app-home-header [range]="range()" (rangeChange)="changeRange($event)" (refresh)="load()">
+    @if (canView) {
+        <sh-select
+            class="leader-project"
+            placeholder="Tất cả dự án"
+            [ngModel]="projectId()"
+            (ngModelChange)="changeProject($event ?? null)"
+            [options]="dashboard()?.projects ?? []"
+            optionLabel="name"
+            optionValue="id"
+            [showClear]="true"
+        />
+    }
+</app-home-header>
+<app-home-state [canView]="canView" [loading]="loading" [error]="error" [hasData]="!!dashboard()" (retry)="load()">
+    @if (dashboard(); as data) {
+        <div class="role-stats" [class.role-stats--two]="!hasQa()">
+            <app-home-stat-card
+                label="Tiến độ kiểm"
+                icon="pi pi-check-circle"
+                [value]="formatDecimal(data.progress.percent)"
+                unit="%"
+                [delta]="data.progress.deltaPoints"
+            >
+                <div statVisual class="role-meter"><i [style.width.%]="data.progress.percent"></i></div>
+                Còn <b>{{ formatNumber(remainingDocuments()) }}</b> văn bản chưa kiểm hoặc bị trả
+            </app-home-stat-card>
+            @if (hasQa()) {
+                @if (canViewQaStats) {
+                    <app-home-stat-card
+                        label="QA đạt ngay lần đầu"
+                        icon="pi pi-verified"
+                        [value]="data.firstPass.rate === null ? '—' : formatDecimal(data.firstPass.rate)"
+                        [unit]="data.firstPass.rate === null ? '' : '%'"
+                        [delta]="data.firstPass.deltaPoints"
+                    >
+                        <b>{{ formatNumber(data.documents.returned) }}</b> văn bản đang bị trả
+                    </app-home-stat-card>
+                } @else {
+                    <app-home-stat-card label="QA đạt ngay lần đầu" icon="pi pi-verified" value="—">{{ noPermissionText }}</app-home-stat-card>
+                }
+            }
+            @if (canViewWage) {
+                <app-home-stat-card label="Tiền công" icon="pi pi-wallet" [value]="formatMillions(data.money.actualAmount)" unit="triệu">
+                    <b>{{ formatNumber(data.money.memberCount) }}</b> nhân viên
+                </app-home-stat-card>
+            } @else {
+                <app-home-stat-card label="Tiền công" icon="pi pi-wallet" value="—">{{ noPermissionText }}</app-home-stat-card>
+            }
+        </div>
+
+        <div class="role-row role-row--wide">
+            <section class="role-card">
+                <div class="role-card-head">
+                    <h3>Sản lượng nhóm</h3>
+                    <div class="role-legend">
+                        <span><i></i>Đã kiểm</span>
+                        @if (hasQa()) {
+                            <span><i class="is-blue"></i>QA đạt</span>
+                        }
+                    </div>
+                </div>
+                <app-home-daily-chart
+                    ariaLabel="Biểu đồ sản lượng nhóm theo ngày"
+                    [dates]="dates()"
+                    [series]="outputSeries()"
+                    [groupWeekly]="isWeekly()"
+                />
+            </section>
+            <section class="role-card">
+                <h3>Trạng thái văn bản</h3>
+                <app-home-donut [parts]="statusParts()" [centerValue]="formatNumber(data.documents.total)" centerLabel="văn bản" />
+            </section>
+        </div>
+
+        <div class="role-row" [class.role-row--three]="hasQa()" [class.role-row--pair]="!hasQa()">
+            <section class="role-card">
+                <div class="role-card-head">
+                    <h3>Khối lượng từng người</h3>
+                    <div class="role-legend">
+                        <span><i></i>Đã kiểm</span>
+                        <span><i class="is-grey"></i>Tồn</span>
+                    </div>
+                </div>
+                <div class="leader-members">
+                    @for (row of memberRows(); track $index) {
+                        <div class="leader-member">
+                            <span [title]="row.label">{{ row.label }}</span>
+                            <div class="leader-member-track">
+                                <i class="is-checked" [style.width.%]="row.checkedWidth"></i>
+                                <i class="is-holding" [style.width.%]="row.holdingWidth"></i>
+                            </div>
+                            <b>{{ formatNumber(row.checked) }} / {{ formatNumber(row.total) }}</b>
+                        </div>
+                    } @empty {
+                        <p class="role-denied">Chưa có nhân viên nào giữ hoặc kiểm văn bản</p>
+                    }
+                </div>
+            </section>
+            @if (hasQa()) {
+                <section class="role-card">
+                    <h3>Trường hay bị QA trả</h3>
+                    @if (canViewQaStats) {
+                        <app-home-bar-list [items]="wrongFields()" color="--app-red" emptyText="Chưa có trường nào bị QA trả trong kỳ" />
+                    } @else {
+                        <p class="role-denied">{{ noPermissionText }}</p>
+                    }
+                </section>
+            }
+            <app-home-attention [items]="attentionItems()" />
+        </div>
+    }
+</app-home-state>
