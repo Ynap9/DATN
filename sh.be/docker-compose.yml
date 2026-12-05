@@ -1,0 +1,16 @@
+# Redis cho sh.be chạy cùng máy với API (thu hồi token). Mật khẩu lấy từ biến môi trường REDIS_PASSWORD, không ghi vào file.
+# Chạy: đặt REDIS_PASSWORD (và REDIS_PORT nếu máy đã có Redis khác ở 6379) rồi `docker compose up -d redis` ở thư mục sh.be.
+# Cổng chỉ mở trên 127.0.0.1.
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: sh-redis
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Chưa đặt biến môi trường REDIS_PASSWORD}", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - sh-redis-data:/data
+    restart: unless-stopped
+
+volumes:
+  sh-redis-data:
