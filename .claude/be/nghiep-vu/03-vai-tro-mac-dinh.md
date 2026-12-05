@@ -66,7 +66,7 @@ Metadata hiện cho ba vai trò này nhưng chỉ đọc; DB mới do seeder c�
 |---|:-:|:-:|:-:|:-:|
 | `Menu.Operation.StaffGroup` + `StaffGroup.Manage` | x | x | | |
 | `ProjectMember.Manage`, `Price.ManageActual` | x | x | | |
-| `Price.ManageCompany`, `BonusPool.View`, các menu `Menu.Operation`, `.ProjectMember`, `.Assignment` | x | | | |
+| `Price.ManageCompany`, `BonusPool.View`, `Dashboard.View` ([39](39-trang-chu-theo-vai.md)), các menu `Menu.Operation`, `.ProjectMember`, `.Assignment` | x | | | |
 | `Assignment.Manage`, `Assignment.ViewAllSubmission` | x | x | | |
 | `Assignment.ViewOwn` | x | | x | x |
 | `Wage.View` (thống kê tiền công, Task 12) | x | x | x | x |

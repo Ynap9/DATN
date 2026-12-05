@@ -268,6 +268,22 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
             }
         }
 
+        // Khoảng ngày thống kê: thiếu đến ngày thì lấy hôm nay, thiếu từ ngày thì lùi số ngày mặc định; từ ngày sau đến ngày hoặc quá dài thì báo lỗi
+        public static (DateTime FromDate, DateTime ToDate) NormalizeStatsDateRange(DateTime? fromDate, DateTime? toDate, DateTime today)
+        {
+            var normalizedToDate = (toDate ?? today).Date;
+            var normalizedFromDate = (fromDate ?? normalizedToDate.AddDays(-(SubmissionConst.QA_STATS_DEFAULT_DAYS - 1))).Date;
+            if (normalizedFromDate > normalizedToDate)
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, "Từ ngày không được sau đến ngày");
+            }
+            if ((normalizedToDate - normalizedFromDate).Days + 1 > SubmissionConst.QA_STATS_MAX_DAYS)
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, $"Khoảng thời gian tối đa {SubmissionConst.QA_STATS_MAX_DAYS} ngày");
+            }
+            return (normalizedFromDate, normalizedToDate);
+        }
+
         public static void EnsureExportStartRowValid(int startRow)
         {
             if (startRow < 1)

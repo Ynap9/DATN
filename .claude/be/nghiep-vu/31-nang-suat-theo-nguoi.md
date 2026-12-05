@@ -73,6 +73,8 @@ Số hai nơi có thể lệch nhau (ví dụ văn bản về pool sau khi kiể
 
 ## Code
 
+- Hai nguồn lượt `QueryEntryLogs` / `QueryReviewerLogs` (kèm người được tính) nhận nhiều cặp, trang chủ ([39](39-trang-chu-theo-vai.md))
+  đếm trên cùng nguồn; thành viên xét theo cặp của **văn bản**.
 - `SubmissionQuery.FindProgressUserStats` (cùng khuôn `FindProgressDailyStats`); DTO ở `Dtos/Submission`: `ViewProgressUserStatsDto`,
   `GetListProgressDataUserDto`, `GetListProgressQaUserDto`, lớp nền `ProgressUserDto` (`UserId`, `UserName`, `FullName`, `IsRemoved`, `WorkingDays`).
 - Đếm ở SQL (`GroupBy`, `Distinct().Count()`, ô có dữ liệu là subquery trên từng cặp người – văn bản), không nạp từng log về bộ nhớ, không `Contains` danh sách id lớn

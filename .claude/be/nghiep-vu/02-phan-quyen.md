@@ -78,7 +78,7 @@ Menu.Packaging                     Menu đóng gói
 └── Menu.Packaging.Config          Menu cấu hình metadata đóng gói
     └── Function.Packaging.Config.View   (xem cấu hình metadata và tải Excel mẫu)
 
-Menu.Operation                     Menu vận hành (Task 9; API ở Task 10–15)
+Menu.Operation                     Menu vận hành (Task 9; API ở Task 10–15) → Function.Operation.Dashboard.View (trang chủ Admin, Task 85)
 ├── Menu.Operation.StaffGroup      → Function.Operation.StaffGroup.Manage
 ├── Menu.Operation.ProjectMember   → Function.Operation.ProjectMember.Manage, .Price.ManageCompany (chỉ Admin), .Price.ManageActual
 └── Menu.Operation.Assignment      → Function.Operation.Assignment.Manage (giao / thu hồi / chuyển), .Assignment.ViewOwn (phiếu của
@@ -164,17 +164,15 @@ Quy ước đặt key: `Menu.<Module>.<Tên>` cho mục menu, `Function.<Module>
 | `api/operation/project/{projectId}/document-type/{documentTypeId}`: `GET assignment-tree`, `GET assignment-tree/profiles`, `POST assignment/preview`, `POST assignment`, `GET assignment/{ticketId}`, `POST assignment/revoke`, `POST assignment/transfer`, `POST assignment/qa/revoke`, `POST assignment/qa/transfer`, `GET assignment/ticket/paging`; `GET api/operation/my-assignment` | `Function.Operation.Assignment.Manage` (Leader chỉ cặp mình là Leader, chỉ giao / thu / chuyển / xem phiếu người mình quản lý); `my-assignment` cần `.Assignment.ViewOwn` ([23](23-chia-phieu.md), [26](26-thu-hoi-chuyen-phieu.md)) |
 | `api/operation/project/{projectId}`: `PUT member/price` | `Function.Operation.Price.ManageActual` (Admin đặt cả hai giá; Leader chỉ `ActualPrice` người mình quản lý, [24](24-don-gia-tien-cong.md)) |
 | `api/operation/project/{projectId}`: `GET wage/paging` | `Function.Operation.Wage.View` (phạm vi xem theo vai trò, [24](24-don-gia-tien-cong.md)) |
+| `api/operation/dashboard`: `GET admin` / `GET leader` / `GET data`, `GET qa` | `Function.Operation.Dashboard.View` / `.Assignment.Manage` / `.Assignment.ViewOwn`, kèm đúng vai trò kiểm ở service ([39](39-trang-chu-theo-vai.md)) |
 | `api/ai/prompt-template`: `GET document-type/{id}`, `.../versions`, `GET {id}/preview` / `PUT document-type/{id}/draft`, `POST {id}/restore`, `DELETE {id}` / `POST {id}/publish` | `Function.Ai.PromptTemplate.View` / `.Update` / `.Publish` ([27](27-ai-prompt.md)) |
 
 ## Quyền người dùng: đang lệch so với cây
-
 Lưu ý: **Bốn key `Function.Auth.User.*` đã được seed nhưng không controller nào dùng.** Mọi thao tác user (tạo, sửa, xoá, gán vai trò,
 danh sách) kiểm bằng `Menu.Auth`: ai có `Menu.Auth` (ví dụ `Admin`) làm được hết, kể cả xoá, không tách được quyền xem / tạo / xoá.
-
 Cách sửa là đổi key trong `[Permission]` sang `Function.Auth.User.*` — **đổi hành vi phân quyền**, phải hỏi trước, kèm gán key mới cho vai trò đang có: `SeedRolePermission` chỉ cấp quyền đầy đủ cho `SuperAdmin` và `Admin`, các vai trò khác phải gán tay.
 
 ## Đừng đổi tên key đã seed
-
 Lưu ý: `SeedPermission` chạy mỗi lần khởi động: key nào **không có** trong `DefaultPermissions` bị xoá cứng **kèm mọi `RolePermission`
 gắn key đó** — đổi tên một hằng trong `PermissionConstants` làm mất quyền đã gán cho vai trò, không báo lỗi. Muốn đổi tên: thêm key mới,
 gán lại cho vai trò, rồi mới bỏ key cũ khỏi `DefaultPermissions` — nên hỏi trước vì đây là thay đổi dữ liệu đang chạy.
