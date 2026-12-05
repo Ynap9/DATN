@@ -79,5 +79,7 @@ scratchpad tạo dự án tạm `ZZTEST56A` có Sheet, 5 văn bản, user Data +
   không bị chặn (API trả `303` vì dự án không còn nên không tới được bước kiểm).
 - Không làm được: file chỉ chia sẻ quyền Xem → `206` (không có file như vậy); tắt server queue `export` → `211` (máy đồng đội vẫn nghe
   queue `export` trên DB chung).
+- Task 98 (2026-12-04, DB dev chung, Chrome thật, BE máy dev nhận job theo `ServerId`, `ZZTEST98` + Sheet tạm đã dọn, 9/9): xuất Sheet bật "Kèm gom
+  hồ sơ" → hộp xác nhận có câu tab "Gom hồ sơ" bị xoá rồi ghi lại, dòng "Đã ghi"; tab dữ liệu và tab "Gom hồ sơ" có sẵn dòng cũ đều bị xoá rồi ghi đúng.
 
 > **Tiếp:** [30-import-ghep-truong.md](30-import-ghep-truong.md) — import đọc link gửi lên, ghép trường, đếm chạy thử.

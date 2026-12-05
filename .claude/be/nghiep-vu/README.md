@@ -47,6 +47,7 @@
 | [36-chia-nhieu-nguoi.md](36-chia-nhieu-nguoi.md) | Chia nhiều người (Task 84A): chia văn bản chưa giao của cặp cho tối đa 50 người theo văn bản / hộp / hồ sơ, chia đều / tuần tự / xoay vòng / nhập tay, trần 1000, tránh 331 theo từng văn bản, đợt QA, mã xem trước, lỗi `827` |
 | [36-tac-vu-nen.md](36-tac-vu-nen.md) | Core (Task 90): khung tác vụ nền `core.BackgroundTask` — job chung chọn handler theo `Kind`, chống trùng `requestId` / `ExclusiveKey` (`212`), thử lại lỗi tạm thời 30 giây / 2 phút / 5 phút, tiến độ + SignalR `BackgroundTaskUpdated`, watchdog, dọn 30 ngày, API `core/background-task` (Admin + Leader dự án, `213`), Kind kiểm thử `DEV_DELAY`; Task 92: chốt Thành công cùng transaction của handler (`215`), Kind `SUBMISSION_IMPORT`; Task 93: Kind `SUBMISSION_EXPORT_EXCEL` / `SUBMISSION_EXPORT_SHEET` |
 | [37-thong-bao.md](37-thong-bao.md) | Core (Task 91): thông báo theo vai trò `core.UserNotification` — `NotifyAsync` ghi scope riêng (lỗi chỉ log), câu Leader / Admin khác Data / QA, gom tin 10 phút, báo kết thúc tác vụ nền, tổng hợp QA trả lại 17:30 cho Leader, các điểm nghiệp vụ (QA trả lại, nghiệm thu, hạn, import bắt đầu, phiếu, thành viên), dọn 30 ngày, 5 API "của tôi" (`214`), SignalR `NotificationCreated` / `NotificationRead` |
+| [38-kiem-tron-luong-demo.md](38-kiem-tron-luong-demo.md) | Task 108: kết quả chạy trọn nghiệp vụ 4 vai trò trên DB demo (dự án có / không QA, menu, nghiệm thu, tiền công, xuất, đóng gói) và các ghi nhận |
 
 ## Thuật ngữ
 

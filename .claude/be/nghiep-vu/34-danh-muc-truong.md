@@ -69,6 +69,7 @@ DB riêng LocalDB `ZZTEST75` (migration áp từ đầu, đã xoá sau khi kiể
 - `submission/{id}`: `enumValues` đúng, `null` ở trường chữ; `PUT submission/check` với giá trị ngoài danh mục vẫn lưu được.
 - Hàm thuần (console tạm): `outOfEnum` gộp " 30 NĂM " và "30 năm" thành 1 mẫu, ô trống không tính, "vĩnh viễn" không tính; quá 100 giá trị thì thêm "…".
 
-Lưu ý: Chưa gọi thật 6 API chạy thử có `outOfEnum`: Google cần tài khoản kết nối, Excel cần MinIO còn chỗ (MinIO dev đang đầy). Số liệu chỉ kiểm bằng hàm thuần.
+Kiểm bù Task 98 (2026-12-04): 6 API chạy thử có `outOfEnum` gọi thật. Excel trên LocalDB `ZZTEST98` + MinIO thật qua wizard (3 kiểu, số ngoài danh mục
+1 / 1 / 2, banner trùng API, chạy thử không ghi DB, nút Import vẫn bấm được); Google trên DB dev chung (Sheet tạm chia sẻ cho tài khoản dịch vụ, đã xoá).
 
 > **Tiếp:** [README.md](README.md) — mục lục nghiệp vụ.

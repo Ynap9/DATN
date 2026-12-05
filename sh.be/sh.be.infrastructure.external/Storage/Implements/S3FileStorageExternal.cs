@@ -79,21 +79,30 @@ namespace sh.be.infrastructure.external.Storage.Implements
             return objectKey.Length == 0 ? null : objectKey;
         }
 
+        // HEAD object: 404 là không còn; 403 thì hỏi lại vì MinIO sau Cloudflare trả 403 cho HEAD đầu tiên trên object mới (.xlsx, .zip, .pdf…),
+        // lượt sau mới 200. Hết lượt vẫn lỗi thì 210
         public async Task<bool> ExistsAsync(string objectKey, CancellationToken cancellationToken = default)
         {
-            try
+            for (var attempt = 1; ; attempt++)
             {
-                await _client.Value.GetObjectMetadataAsync(_s3Settings.Bucket, objectKey, cancellationToken);
-                return true;
-            }
-            catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
-            {
-                return false;
-            }
-            catch (AmazonS3Exception ex)
-            {
-                _logger.LogError(ex, $"{nameof(ExistsAsync)}, objectKey={objectKey}");
-                throw new UserFriendlyException(ErrorCodes.CoreErrorDownloadFileFailed, ex);
+                try
+                {
+                    await _client.Value.GetObjectMetadataAsync(_s3Settings.Bucket, objectKey, cancellationToken);
+                    return true;
+                }
+                catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+                {
+                    return false;
+                }
+                catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.Forbidden && attempt < StorageConst.EXISTS_HEAD_ATTEMPTS)
+                {
+                    _logger.LogWarning($"{nameof(ExistsAsync)}, objectKey={objectKey}, attempt={attempt}: 403, hỏi lại");
+                }
+                catch (AmazonS3Exception ex)
+                {
+                    _logger.LogError(ex, $"{nameof(ExistsAsync)}, objectKey={objectKey}");
+                    throw new UserFriendlyException(ErrorCodes.CoreErrorDownloadFileFailed, ex);
+                }
             }
         }
 

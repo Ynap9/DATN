@@ -155,4 +155,4 @@ lúc bắt đầu test. Kích tay `deadline-check/run` cũng quét mọi dự á
 Lưu ý: queue `import` trên DB dev chung có cả server Hangfire của máy đồng đội; job bị máy khác nhận thì chạy bằng code của họ (Task 99 gặp
 lỗi "sự cố hệ thống" như vậy). Đọc `ServerId` ở trạng thái `Processing` trong `hangfire.State` trước khi kết luận, lệch máy thì chạy lại.
 
-> **Tiếp:** [README.md](README.md) — mục lục nghiệp vụ.
+> **Tiếp:** [38-kiem-tron-luong-demo.md](38-kiem-tron-luong-demo.md) — kết quả kiểm trọn luồng 4 vai trò trên DB demo.

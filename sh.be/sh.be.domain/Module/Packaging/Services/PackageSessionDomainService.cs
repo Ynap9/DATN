@@ -74,6 +74,18 @@ namespace sh.be.domain.Module.Packaging.Services
                 : new PackageUploadCheck(relativePath, fileName, extension, PackageSessionConst.FILE_ROLE_DATA, null, false);
         }
 
+        // File nhận được mà đường dẫn đã có trong phiên (đợt trước) hoặc lặp lại trong cùng đợt thì bỏ qua: thử lại lô mất phản hồi
+        // hay chọn lại cả thư mục sau F5 không sinh bản trùng (bản trùng làm cả gói lỗi trùng mã). Muốn thay file thì huỷ phiên tạo phiên mới
+        public static List<PackageUploadCheck> SkipUploadedPaths(List<PackageUploadCheck> checks, IEnumerable<string> uploadedPaths)
+        {
+            var seenPaths = new HashSet<string>(uploadedPaths, StringComparer.OrdinalIgnoreCase);
+            return checks
+                .Select(check => check.IsAccepted && !seenPaths.Add(check.RelativePath)
+                    ? check with { FileRole = null, Reason = PackageSessionConst.ALREADY_UPLOADED_REASON, IsSkipped = true }
+                    : check)
+                .ToList();
+        }
+
         public static string BuildSourceObjectKey(int sessionId, string extension)
         {
             return $"{BuildSessionObjectKeyPrefix(sessionId)}source/{Guid.NewGuid():N}{extension}";

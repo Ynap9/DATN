@@ -22,7 +22,7 @@ Trạng thái (`PackageSessionConst`): phiên `pending` → `running` → `passe
 | API | Việc |
 |---|---|
 | `POST` | `{packageType, metadataTypes[]}`: loại sai `701`; `metadataTypes` phải có `1` + ≥ 1 loại tài liệu, không trùng, nếu sai `702`. Trả `id` + sheet / cột cần có |
-| `POST {id}/files` | multipart `Files` + `RelativePaths` (webkitRelativePath, cùng số lượng, có thư mục gốc, nếu thiếu `709`); 1–200 file / đợt (`708`); phiên phải `pending` (`707`). Trả `acceptedCount`, `skipped`, `rejected` |
+| `POST {id}/files` | multipart `Files` + `RelativePaths` (webkitRelativePath, cùng số lượng, có thư mục gốc, nếu thiếu `709`); 1–200 file / đợt (`708`); phiên phải `pending` (`707`); file trùng đường dẫn đã nhận → `skipped` "Đã tải ở đợt trước". Trả `acceptedCount`, `skipped`, `rejected` |
 | `POST {id}/start` | Phải `pending` + ≥ 1 Excel + ≥ 1 file data (`704`); không có server Hangfire queue `default` → `210`; đặt `running` rồi Enqueue `PackageVerifyJob` |
 | `GET {id}/progress` | `status`, tổng / xong / lỗi / cảnh báo, giờ bắt đầu / kết thúc (FE hỏi 2 giây / lần). Không có phiên → `706` |
 | `GET {id}/result` | Danh sách gói + danh sách Excel (lỗi Excel, cột ghép kèm điểm, thiếu, thiếu bắt buộc, không dùng — đọc lại `MatchReport`) |
@@ -38,6 +38,9 @@ Lỗi nghiệp vụ của gói / file **không** ném exception, ghi vào `Error
   đã chọn: văn bản `.pdf`; ảnh `.jpg .jpeg .png .gif .tif .tiff .pdf`; ghi âm / ghi hình `.mp4 .mpg .mpeg .avi .wmv .mov .qt .mp3 .wma .aac .wav`.
   Phiên DIP luôn nhận `.pdf` (file xác thực). Đuôi khác → `skipped`, không lỗi cả đợt.
 - Cỡ: PDF / ảnh ≤ 100 MB, ghi âm / ghi hình ≤ 1 GB → vượt thì `rejected` đúng file đó. Cả request ≤ 2 GB (`[RequestSizeLimit]` riêng action).
+- Bỏ trùng (`SkipUploadedPaths`): file có `RelativePath` phiên đã nhận ở đợt trước, hoặc lặp lại trong cùng đợt (so không phân biệt hoa thường),
+  vào `skipped` "Đã tải ở đợt trước", không soi, không đẩy MinIO. Vì: thử lại lô mất phản hồi (BE đã lưu) và chọn lại cả thư mục sau F5 (FE gửi
+  lại từ lô đầu) từng nhân đôi file → trùng mã, cả gói lỗi; Excel trùng làm mọi file dưới nó lỗi. Muốn thay file đã tải thì huỷ phiên, tạo phiên mới.
 - MimeType theo [03 §8](../dong-goi/03-sip-metadata.md); `.wav` → `audio/wav` (bảng 03 §8 không có, PM chốt kỹ thuật).
 - Soi lúc nhận (`IPackageFileInspectExternal`): SHA-256 viết HOA mọi file; PDF thêm số trang (PDFsharp), có chữ ký (dùng chung
   `PdfSignatureReader.HasSignature`), PDF/A từ XMP `pdfaid:part` + `pdfaid:conformance`. Rồi `UploadPrivateAsync`
@@ -89,8 +92,11 @@ phiên `ExpiredDate < now` → `DeleteByPrefixAsync("packaging/{id}/")` (ZIP Tas
   (ca 19); job dọn trigger tay xoá mềm phiên hết hạn + file, `DeletedBy = system` (ca 20); job kiểm qua Hangfire gặp Excel không đọc được →
   lỗi Excel, file dưới lỗi theo, phiên `failed`, không treo.
 
-Lưu ý: Chưa chạy được tải file lên MinIO: MinIO dev báo "minimum free drive threshold" (đầy ổ) khi `PutObject`, và bản MinIO cộng đồng
-đã ngừng phát hành (`dl.min.io` trả 410) nên không dựng được MinIO trên máy. Luồng tải → job kiểm với file thật chỉ kiểm qua harness.
+- MinIO thật (Task 98, 2026-12-05, LocalDB `ZZTEST98`, màn thật + Chrome, thư mục SIP_hoso 252 file = lô 200 + 52, Excel lấy từ `excel-template`):
+  lô 2 mất mạng trước khi tới BE → DB + MinIO đúng 200, thử lại → 252 không trùng; lô 2 mất phản hồi sau khi BE đã lưu, thử lại → vẫn 252 (trước
+  khi bỏ trùng: 304 dòng, phiên 104 lỗi trùng); lô lỗi + F5 + chọn lại thư mục → chỉ nhận 52 file thiếu (trước: 452 dòng, cả 450 tài liệu lỗi); F5
+  khi đang kiểm → hỏi tiếp. Job kiểm: PDF mẫu có chữ ký + PDF/A `2B` + 2 trang, 249 PDF tự sinh đúng số trang + cảnh báo, file ngoài gói lỗi đúng
+  lý do, dòng thiếu file cảnh báo gói, phiên `failed` vì file lỗi ngoài gói. Huỷ `pending` / `running` và job dọn hết hạn xoá sạch `packaging/{id}/`.
 Lưu ý: `SO_HOA_DB` trong `appsettings.json` (`127.0.0.1,14330`) là tunnel tới **DB chung của nhóm**. Chạy BE là ghi vào đó (seed quyền,
 đăng ký recurring job, làm server Hangfire): server Hangfire của máy đồng đội chưa có code mới sẽ nhận `PackageSessionCleanupJob` rồi
 Failed (`TypeLoadException`). Chỉ `database update` / chạy BE có job mới khi cả nhóm đã có code, hoặc dùng DB riêng.
