@@ -18,7 +18,7 @@ ngữ, cùng bố cục, cùng cách cập nhật.
 - Sửa file đã có thì **theo ngôn ngữ của file đó**, không đổi giữa dòng.
 - **Không dùng icon / emoji** trong file `.md` (chốt 2026-11-27): trạng thái, cảnh báo, bẫy, đánh dấu đều viết bằng
   chữ (`Lưu ý:`, `Bẫy:`, `(xong)`, `Chưa thi công`). Mũi tên chữ `→ ⇒ ↔` là ký hiệu, được dùng.
-- Lưu ý: **Comment trong code repo theo** `quy-uoc-code-chung.md` (chỉ luật nghiệp vụ hoặc lý do kỹ thuật của đúng
+- Lưu ý: **Comment trong code repo theo** `.claude/chung/quy-uoc-code-chung.md` (chỉ luật nghiệp vụ hoặc lý do kỹ thuật của đúng
   khối code, không số task, ngày chốt, lịch sử sửa). Chú thích `//` bên trong khối code của tài liệu là lời giảng cho người đọc nên
   được phép và viết tiếng Việt.
 

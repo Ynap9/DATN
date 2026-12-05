@@ -35,7 +35,7 @@ Viết tiếng Việt có dấu, câu khẳng định, không kể lể.
 | Comment sai với code | comment nói "trả 400" mà code trả 818 | Sửa comment cùng lúc với code |
 
 - Comment **đã có sẵn** trong code cũ: không đi dọn hàng loạt. Đang sửa method nào thì sửa luôn comment linh tinh **trong method
-  đó** cho đúng luật (cùng ngoại lệ với luật gộp hàm ở [be/architecture/07-conventions.md](be/architecture/07-conventions.md)).
+  đó** cho đúng luật (cùng ngoại lệ với luật gộp hàm ở [be/architecture/07-conventions.md](../be/architecture/07-conventions.md)).
 - Lưu ý: comment `//` trong khối code **của tài liệu `.md`** là lời giảng cho người đọc, không thuộc luật này.
 
 ## Hằng (BE)
@@ -43,7 +43,7 @@ Viết tiếng Việt có dấu, câu khẳng định, không kể lể.
 - **Hằng đặt ở `sh.be.shared/Constants/`**, không khai `private const` / `private static readonly` giá trị cố định trong service,
   query, repository, external, controller, job — kể cả chữ hiển thị (tên trạng thái, tiêu đề cột Excel, khuôn ngày) và SQL viết tay.
 - Đặt vào Const của module (`SubmissionConst`, `PackageBuildConst`…) hoặc Const chung (`SqlServerConst`, `HttpConst`,
-  `SpreadsheetConst`, `StorageConst`); bảng thư mục ở [be/architecture/06-shared.md](be/architecture/06-shared.md). Trùng giá trị
+  `SpreadsheetConst`, `StorageConst`); bảng thư mục ở [be/architecture/06-shared.md](../be/architecture/06-shared.md). Trùng giá trị
   ở 2 nơi thì dùng chung một hằng, không khai lại.
 - Mã / câu lỗi **của bên thứ 3** (SQL Server, Google, HTTP) vào `ExternalErrorCodes` / `ExternalErrorMessages`, không vào
   `ErrorCodes` hay `Constants/`. Mã lỗi nghiệp vụ vẫn ở `ErrorCodes` + `ErrorMessages`, đúng dải module.
@@ -55,7 +55,7 @@ Viết tiếng Việt có dấu, câu khẳng định, không kể lể.
 ## Hàm và thứ tự trong class
 
 - **Xét trước khi viết hàm mới**: đã có hàm làm việc này chưa, và theo bảng Đặt đúng tầng của
-  [be/architecture/07-conventions.md](be/architecture/07-conventions.md) nó thuộc đâu.
+  [be/architecture/07-conventions.md](../be/architecture/07-conventions.md) nó thuộc đâu.
 - **Không xé nhỏ hàm**: một use case viết liền mạch trong một method để dev đọc một mạch; không tách bước thành hàm private chỉ
   cho "gọn". Chỉ tách khi được gọi từ **≥ 2 nơi**, hoặc đó là luật nghiệp vụ thì đưa về entity / `<Aggregate>DomainService`.
   Không đặt tên chung chung (`Handle`, `Process`, `Helper`, `Step1`). Áp cho **toàn bộ code BE và FE**: sửa method nào thì gộp

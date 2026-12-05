@@ -2,6 +2,7 @@ using AutoMapper;
 using Microsoft.Extensions.Logging;
 using sh.be.applications.Base;
 using sh.be.applications.Base.Interfaces.Api;
+using sh.be.applications.Base.Interfaces.External.Cache;
 using sh.be.applications.Base.Interfaces.External.Mail;
 using sh.be.applications.Module.Auth.Dtos.User;
 using sh.be.applications.Module.Auth.Interfaces.Services;
@@ -43,11 +44,13 @@ namespace sh.be.applications.Module.Auth.Implements
         private readonly IStaffGroupRepository _staffGroupRepository;
         private readonly ProjectMemberDomainService _projectMemberDomainService;
         private readonly INotificationService _notificationService;
+        private readonly ITokenRevocationExternal _tokenRevocation;
 
         public UserService(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<UserService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IUserRepository userRepository, IRoleRepository roleRepository, IUserQuery userQuery, IMailExternal mailExternal,
             UserDomainService userDomainService, RoleDomainService roleDomainService, IProjectMemberRepository projectMemberRepository,
-            IStaffGroupRepository staffGroupRepository, ProjectMemberDomainService projectMemberDomainService, INotificationService notificationService
+            IStaffGroupRepository staffGroupRepository, ProjectMemberDomainService projectMemberDomainService, INotificationService notificationService,
+            ITokenRevocationExternal tokenRevocation
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider)
         {
             _userRepository = userRepository;
@@ -60,6 +63,7 @@ namespace sh.be.applications.Module.Auth.Implements
             _staffGroupRepository = staffGroupRepository;
             _projectMemberDomainService = projectMemberDomainService;
             _notificationService = notificationService;
+            _tokenRevocation = tokenRevocation;
         }
 
         public ViewMeDto GetMe()
@@ -137,7 +141,7 @@ namespace sh.be.applications.Module.Auth.Implements
 
 
         // Xoá mềm tài khoản: giữ dòng tài khoản để mọi nơi còn tra được tên, xoá mềm vai trò, đổi security stamp để chặn refresh;
-        // gỡ khỏi mọi dự án (kể cả đã chốt) và mọi nhóm nhân viên, không gửi thông báo
+        // gỡ khỏi mọi dự án (kể cả đã chốt) và mọi nhóm nhân viên, không gửi thông báo; access token đang còn hạn bị thu hồi sau khi commit
         public async Task Delete(string userId)
         {
             _logger.LogInformation($"{nameof(Delete)}");
@@ -162,6 +166,7 @@ namespace sh.be.applications.Module.Auth.Implements
                     new { user.Id, user.UserName, user.FullName, user.Email, user.PhoneNumber, RoleIds = userRoles.Select(ur => ur.RoleId) }, null);
                 await _unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
+                await _tokenRevocation.RevokeUserTokensAsync(userId);
             }
             catch(Exception ex)
             {
@@ -172,7 +177,7 @@ namespace sh.be.applications.Module.Auth.Implements
         }
 
 
-        // Người dùng đổi mật khẩu của chính mình; tài khoản đã xoá báo không tìm thấy
+        // Người dùng đổi mật khẩu của chính mình; tài khoản đã xoá báo không tìm thấy. Mọi token cấp trước đó bị thu hồi, kể cả phiên đang đổi
         public async Task ChangePassword(ChangePasswordDto dto)
         {
             var userId = getCurrentUserId();
@@ -184,9 +189,11 @@ namespace sh.be.applications.Module.Auth.Implements
 
             AddAuditLog(AuditLogConstants.ACTION_USER_CHANGE_PASSWORD, AuditLogConstants.ACTION_TYPE_UPDATE, $"Người dùng {user.UserName} đổi mật khẩu");
             await _userRepository.ChangePasswordAsync(user, dto.CurrentPassword, newPassword);
+            await _tokenRevocation.RevokeUserTokensAsync(userId);
         }
 
-        // Thay toàn bộ vai trò của người dùng; tài khoản đã xoá báo không tìm thấy. Dòng thành viên ở dự án còn mở có vai trò bị bỏ thì gỡ, báo người bị gỡ từng cặp
+        // Thay toàn bộ vai trò của người dùng; tài khoản đã xoá báo không tìm thấy. Dòng thành viên ở dự án còn mở có vai trò bị bỏ thì gỡ, báo người bị gỡ từng cặp.
+        // Token mang vai trò cũ bị thu hồi để người dùng refresh lấy token mang vai trò mới
         public async Task UpdateRoleUser(UpdateRoleUserDto dto)
         {
             _logger.LogInformation($"{nameof(UpdateRoleUser)}, dto = {JsonSerializer.Serialize(dto)}");
@@ -212,6 +219,7 @@ namespace sh.be.applications.Module.Auth.Implements
                 await _unitOfWork.SaveChangesAsync();
 
                 await transaction.CommitAsync();
+                await _tokenRevocation.RevokeUserTokensAsync(dto.UserId);
                 foreach (var member in removedMembers)
                 {
                     await _notificationService.NotifyAsync(new NotifyRequestDto
