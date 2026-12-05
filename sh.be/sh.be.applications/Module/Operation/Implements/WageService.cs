@@ -118,6 +118,22 @@ namespace sh.be.applications.Module.Operation.Implements
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorDocumentTypeNotInProject);
             }
 
+            var rows = await FindRows(projectId, project.IsQaEnabled, currentUserId, isAdmin);
+            var filtered = rows
+                .Where(r => documentTypeId == null || r.DocumentTypeId == documentTypeId)
+                .Where(r => role == null || r.Role == role)
+                .Where(r => string.IsNullOrEmpty(keyword) || r.UserName.Contains(keyword, StringComparison.OrdinalIgnoreCase)
+                    || (r.FullName ?? "").Contains(keyword, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(r => r.DocumentTypeId)
+                .ThenBy(r => r.Role)
+                .ThenBy(r => r.FullName)
+                .ToList();
+            return (project, filtered);
+        }
+
+        // Dòng tiền công Data / QA của một dự án trong phạm vi người gọi, chưa lọc chưa sắp; thành viên đã gỡ không còn khối lượng thì bỏ
+        public async Task<List<GetListWageDto>> FindRows(int projectId, bool isQaEnabled, string currentUserId, bool isAdmin)
+        {
             var members = await _wageQuery.FindMembers(projectId);
             var quantities = await _wageQuery.FindQuantities(projectId);
             var scopeMembers = members.Select(m => new WageMember(m.DocumentTypeId, m.UserId, m.Role, m.ManagedByUserId, m.IsActive, m.IsRemoved)).ToList();
@@ -130,11 +146,11 @@ namespace sh.be.applications.Module.Operation.Implements
                 {
                     continue;
                 }
-                var quantity = member.Role == RoleConstants.ROLE_QA && !project.IsQaEnabled
+                var quantity = member.Role == RoleConstants.ROLE_QA && !isQaEnabled
                     ? new WageQuantityDto()
                     : quantities.GetValueOrDefault((member.DocumentTypeId, member.UserId)) ?? new WageQuantityDto();
                 var canViewCompanyPrice = WageDomainService.CanViewCompanyPrice(scopeMember, currentUserId, isAdmin, leadingDocumentTypeIds);
-                var line = WageDomainService.CalculateLine(member.Role, project.IsQaEnabled, quantity.FieldCount, quantity.ReviewCount, member.ActualPrice,
+                var line = WageDomainService.CalculateLine(member.Role, isQaEnabled, quantity.FieldCount, quantity.ReviewCount, member.ActualPrice,
                     member.CompanyPrice, canViewCompanyPrice);
                 if (member.IsRemoved && line.Quantity == 0)
                 {
@@ -164,17 +180,7 @@ namespace sh.be.applications.Module.Operation.Implements
                     CompanyAmount = line.CompanyAmount,
                 });
             }
-
-            var filtered = rows
-                .Where(r => documentTypeId == null || r.DocumentTypeId == documentTypeId)
-                .Where(r => role == null || r.Role == role)
-                .Where(r => string.IsNullOrEmpty(keyword) || r.UserName.Contains(keyword, StringComparison.OrdinalIgnoreCase)
-                    || (r.FullName ?? "").Contains(keyword, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(r => r.DocumentTypeId)
-                .ThenBy(r => r.Role)
-                .ThenBy(r => r.FullName)
-                .ToList();
-            return (project, filtered);
+            return rows;
         }
 
         private static ViewWageSummaryDto SummarizeRows(List<GetListWageDto> rows)
