@@ -200,6 +200,17 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
                 .ToListAsync();
         }
 
+        // Id các dự án (chưa xoá) đang gắn loại văn bản ở mọi trạng thái, tăng dần để khoá dòng Project theo cùng một thứ tự
+        public Task<List<int>> GetProjectIdsByDocumentTypeIdAsync(int documentTypeId)
+        {
+            return _shDbContext.ProjectDocumentTypes
+                .Where(pd => pd.DocumentTypeId == documentTypeId && _shDbContext.Projects.Any(p => p.Id == pd.ProjectId))
+                .Select(pd => pd.ProjectId)
+                .Distinct()
+                .OrderBy(projectId => projectId)
+                .ToListAsync();
+        }
+
         // Thứ tự import lớn nhất theo dự án của loại văn bản, tính cả cấu hình đã xoá mềm để trường thêm sau không trùng thứ tự với dòng sẽ khôi phục
         public Task<Dictionary<int, int>> GetLastOrderFieldImportsAsync(int documentTypeId)
         {
@@ -286,10 +297,12 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
                 .ToListAsync();
         }
 
-        public Task<List<ProjectDocumentTypeDocumentField>> GetDocumentFieldsByDocumentFieldIdsAsync(IReadOnlyCollection<int> documentFieldIds)
+        // Cấu hình (có theo dõi) của các trường ở dự án đang mở (Đang triển khai / Hết hạn); dự án đang nghiệm thu / đã xong giữ nguyên cấu hình
+        public Task<List<ProjectDocumentTypeDocumentField>> GetOpenProjectDocumentFieldsAsync(IReadOnlyCollection<int> documentFieldIds)
         {
             return _shDbContext.ProjectDocumentTypeDocumentFields
-                .Where(pf => documentFieldIds.Contains(pf.DocumentFieldId))
+                .Where(pf => documentFieldIds.Contains(pf.DocumentFieldId)
+                    && _shDbContext.Projects.Any(p => p.Id == pf.ProjectId && ProjectConst.NEW_FIELD_STATUSES.Contains(p.Status)))
                 .ToListAsync();
         }
 

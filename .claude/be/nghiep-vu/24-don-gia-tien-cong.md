@@ -33,12 +33,17 @@ tiền QA.
 
 ## Quyết định kỹ thuật
 
-- **K1.** "Trường có dữ liệu" = dòng `SubmissionData` chưa xoá, `Data` sau trim khác rỗng, thuộc trường chưa xoá có `IsChargeable = true`
-  (Task 12B, như 5sdb). Cờ đọc theo hiện tại: đổi cờ thì tiền mọi khối lượng đã làm đổi theo. Văn bản đã xoá không tính.
+- **K1.** "Trường có dữ liệu" = dòng `SubmissionData` chưa xoá, `Data` sau trim khác rỗng, có dòng cấu hình của cặp (`ProjectDocumentTypeDocumentField`)
+  chưa xoá với `IsChargeable = true` (Task 12B; cờ theo dự án từ Task 109). Dự án đang mở (`DOING` / `EXPIRED`) đổi cờ / xoá trường theo trường nên tiền khối lượng
+  đã làm đổi theo; dự án `ACCEPTING` / `DONE` giữ dòng và cờ lúc chốt (trường đã xoá vẫn tính) tới khi mở lại nghiệm thu ([22](22-nghiem-thu-du-an.md)). Văn bản đã xoá không tính.
+  Cùng luật: `WageQuery.FindQuantities`, `ProjectQuery` (số ô biên bản, số ô của tôi), `SubmissionQuery` (summary, năng suất, thống kê trường QA, chi tiết); màn Loại văn bản
+  đọc cờ của `DocumentField`. Trường đã xoá còn dòng thì vẫn đủ tên + giá trị ở danh sách, chi tiết, xuất Excel / Sheet, tin văn bản bị trả.
+  Bẫy: `IgnoreQueryFilters()` áp cho **cả** truy vấn; đọc trường đã xoá phải lấy `Id` từ dòng cấu hình rồi đọc `DocumentField` ở truy vấn riêng
+  (`SubmissionQuery.FindPairFieldsAsync`), đừng gộp vào truy vấn có dòng cấu hình (sẽ lấy cả dòng đã xoá mềm).
 - **K2.** Văn bản "kiểm xong bởi lượt giữ hiện tại" = có dòng `SubmissionUser` Data của người đó **và** ít nhất một `SubmissionLog`
   (bất kỳ ai kiểm) có `CreatedDate` ≥ `CreatedDate` của dòng giữ. Về pool (dòng bị xoá) → tự trừ. Nhận lại từ pool mà người mới chưa
   kiểm → chưa tính.
-- **K3.** Đơn vị: Data = 1 trường tính tiền (`IsChargeable`, chưa xoá) có dữ liệu; QA = 1 lượt chấm (1 dòng `SubmissionQaLog` chưa xoá, trừ dòng có `OldStatusQa` và `NewStatusQa` đều là Đạt).
+- **K3.** Đơn vị: Data = 1 trường tính tiền theo dòng cấu hình (K1) có dữ liệu; QA = 1 lượt chấm (1 dòng `SubmissionQaLog` chưa xoá, trừ dòng có `OldStatusQa` và `NewStatusQa` đều là Đạt).
 - **K4.** Dự án `DONE` / `EXPIRED`: không sửa giá nữa, kể cả Admin (`818`). Số tiền đứng yên. Chốt kỳ là việc riêng, không thuộc task này.
 - **K5.** Cache `IMemoryCache` chỉ cho khối lượng, theo dự án, 60 giây. Tiền = khối lượng × giá đọc mới mỗi lần.
 - **K6.** Leader đặt `ActualPrice` khi chưa có `CompanyPrice` → `808`. Admin được đặt `CompanyPrice` trước, `ActualPrice` để trống.
@@ -78,8 +83,8 @@ Phạm vi xét theo từng cặp (dự án, loại văn bản): một người c
 ## Công thức
 
 - **Data** (theo loại văn bản, người): `documentCount` = số văn bản đã kiểm xong đang giữ (K2); `quantity` = `fieldCount` = tổng trường
-  tính tiền có dữ liệu của các văn bản đó (K1). Task 30 (2026-11-13) thêm điều kiện `IsChargeable` (trước đó đếm mọi trường), đọc cờ
-  **hiện tại** nên đổi cờ thì khối lượng văn bản đã kiểm đổi theo (sau tối đa 60 giây cache) — cùng luật `filledFieldCount` ở [25](25-xoa-du-an-danh-sach-cap.md).
+  tính tiền có dữ liệu của các văn bản đó (K1); đổi cờ ở dự án đang mở thì khối lượng đổi theo sau tối đa 60 giây cache — cùng luật `filledFieldCount`
+  ở [25](25-xoa-du-an-danh-sach-cap.md).
 - **QA** (theo loại văn bản, người): `reviewCount` = số lượt chấm (bỏ lượt Đạt → Đạt); `reviewDocumentCount` = số văn bản khác nhau đã chấm; `passedCount`, `failedCount`; `quantity` = `reviewCount` (K3).
 - `actualAmount` = `quantity` × `ActualPrice` (null coi là 0); `companyAmount` = `quantity` × `CompanyPrice`, `null` với người không thấy
   giá công ty.
@@ -124,8 +129,7 @@ dự án đó. Đợi quá 60 giây rồi chạy lại.
 
 ## Đã kiểm thực tế
 
-Dự án tạm `115`: một Leader, ba thành viên (hai Data, một QA), hồ sơ test chèn bằng SQL, cấp tạm quyền `Wage.View` cho Leader / Data / QA.
-Xoá sạch sau test.
+Dự án tạm `115`: một Leader, ba thành viên (hai Data, một QA), hồ sơ test chèn bằng SQL, cấp tạm quyền `Wage.View` cho Leader / Data / QA. Xoá sạch sau test.
 
 Ngày 2026-11-13 (Task 30, `ZZTEST30` đã dọn): loại văn bản 4 trường, 3 trường tính tiền, Data kiểm 4 văn bản → `quantity` 16 → **12**;
 tắt `IsChargeable` thêm 1 trường, đợi hết cache 60 giây → 8.
@@ -154,9 +158,23 @@ phần còn trống ([23](23-chia-phieu.md), Task 103): người nhận lấy ph
 không đổi. Ví dụ: A giữ hộp W2 (W2a đã kiểm, W2b chưa), thu hồi phiếu, giao hộp W2 cho B → B nhận W2b, W2a vẫn tính cho A. Chỉ khi A còn
 văn bản **chưa kiểm** trong nút mới vẫn `812`; nút chỉ còn phần của A thì `824`.
 
+Task 109 (2026-12-05, API thật, DB dev chung `ZZTEST109` đã dọn; K9 trên DB demo `SO_HOA_DEMO`), mỗi bước đợi hết cache 60 giây. Metadata 3 trường tính tiền,
+Data kiểm 3 văn bản, giá thực nhận 250; dự án không QA kiểm hết tự vào nghiệm thu nên dự án mở để lại 1 văn bản chưa kiểm.
+
+| # | Kiểm | Kết quả |
+|---|---|---|
+| K1 | Tắt cờ 1 trường | Dự án Xong giữ 9 ô · 2.250, số ô của tôi 9, biên bản 9; dự án mở 6 → 4 ô · 1.000 |
+| K2 | Xoá trường có dữ liệu | Dự án Xong còn cột + giá trị ở danh sách, chi tiết, xuất Excel, tiền công 9; dự án mở mất cột, 4 → 2 ô |
+| K3 | Reopen sau tắt cờ / xoá / thêm trường | Đang nghiệm thu giữ 3 dòng tính tiền; reopen → cờ mới, bỏ trường đã xoá, bù trường mới, audit bỏ 1 · đổi 1 · bù 1 |
+| K4 | Như K3 qua Chuyển Hết hạn | Như K3 |
+| K5 | Gỡ loại, tắt cờ trường của loại, gắn lại | Dòng khôi phục `Deleted = 0`, `IsChargeable = 0` |
+| K6 | `PUT project` khi phiên SQL giữ khoá đổi sang `ACCEPTING` / `DONE` | Chờ 5,2 s rồi `342`, trạng thái mới và tên giữ nguyên |
+| K7 | 6 `PUT project` + 6 `Check` song song import Excel 40 văn bản | Không `500`, không deadlock, import đủ 40 |
+| K8 | `DELETE construction/project/{id}` | `405`; `admin/delete/{id}` vẫn xoá |
+| K9 | 6 dự án demo trước / sau migration | Tiền công từng người, summary, số ô biên bản giống hệt (vd. Đã xong 48 ô · 14.400, Đang nghiệm thu 64 ô · 16.000) |
+
 ## Chưa làm (task sau)
 
-- Doanh thu, quỹ KPI (`bonus-pool`), lịch sử giá: không thuộc task này.
-- Chốt kỳ thanh toán (TC-09), dashboard (TC-08), FE. Lọc theo khoảng ngày: đã chốt không làm (2026-11-14).
+- Doanh thu, quỹ KPI (`bonus-pool`), lịch sử giá: không thuộc task này. Chốt kỳ thanh toán (TC-09), dashboard (TC-08), FE. Lọc theo khoảng ngày: đã chốt không làm (2026-11-14).
 
 > **Tiếp:** [25-xoa-du-an-danh-sach-cap.md](25-xoa-du-an-danh-sach-cap.md) — xoá dự án kèm dữ liệu và danh sách cặp dự án – loại văn bản.
