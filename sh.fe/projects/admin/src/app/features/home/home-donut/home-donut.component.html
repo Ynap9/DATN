@@ -1,0 +1,17 @@
+<div class="donut-ring">
+    <p-chart type="doughnut" width="150px" height="150px" [ariaLabel]="centerLabel()" [data]="chartData()" [options]="chartOptions()" />
+    <div class="donut-center">
+        <b>{{ centerValue() }}</b>
+        <span>{{ centerLabel() }}</span>
+    </div>
+</div>
+<div class="donut-legend">
+    @for (part of legend(); track part.label) {
+        <div class="donut-row">
+            <i [style.background]="'var(' + part.color + ')'"></i>
+            <span>{{ part.label }}</span>
+            <b>{{ formatNumber(part.value) }}</b>
+            <em>{{ part.percent }}</em>
+        </div>
+    }
+</div>

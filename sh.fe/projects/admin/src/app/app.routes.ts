@@ -2,7 +2,6 @@ import { Routes } from '@angular/router';
 import { ShNotFoundComponent } from '@sh/ui';
 import { authGuard } from '@/core/auth/guard/auth.guard';
 import { AppLayout } from '@/core/layout/app-layout/app-layout';
-import { HomeComponent } from './features/home/home.component';
 
 export const routes: Routes = [
     { path: '', redirectTo: 'admin', pathMatch: 'full' },
@@ -15,7 +14,7 @@ export const routes: Routes = [
         component: AppLayout,
         canActivate: [authGuard],
         children: [
-            { path: '', component: HomeComponent },
+            { path: '', loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent) },
             { path: 'auth', loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES) },
             { path: 'core', loadChildren: () => import('./features/core/core.routes').then((m) => m.CORE_ROUTES) },
             { path: 'construction', loadChildren: () => import('./features/construction/construction.routes').then((m) => m.CONSTRUCTION_ROUTES) },

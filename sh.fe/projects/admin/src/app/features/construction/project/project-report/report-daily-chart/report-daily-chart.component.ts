@@ -5,7 +5,9 @@ import { ChartModule } from 'primeng/chart';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
 import { IProgressDailyStats } from '@/models/submission.model';
-import { formatNumber, readCssVar, REPORT_COLORS } from '../project-report.constants';
+import { readCssVar } from '@/shared/utils/css-var';
+import { formatNumber } from '@/shared/utils/number-format';
+import { REPORT_COLORS } from '../project-report.constants';
 
 const MAX_X_TICKS = 6;
 // Nền mờ dưới đường Đã kiểm (hex alpha ~8%); đường QA không tô

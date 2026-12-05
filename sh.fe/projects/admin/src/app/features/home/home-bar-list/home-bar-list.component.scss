@@ -1,0 +1,49 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 8px 18px 14px;
+}
+
+.bar-row {
+    display: grid;
+    grid-template-columns: 112px 1fr 62px;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+
+    span {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        color: var(--app-muted);
+    }
+
+    b {
+        font-weight: 600;
+        text-align: right;
+        color: var(--app-ink);
+    }
+}
+
+.bar-track {
+    height: 10px;
+    overflow: hidden;
+    border-radius: 5px;
+    background: var(--app-bg);
+
+    i {
+        display: block;
+        height: 100%;
+        border-radius: 0 4px 4px 0;
+        background: var(--app-accent);
+    }
+}
+
+.bar-empty {
+    margin: 0;
+    padding: 24px 0;
+    font-size: 13px;
+    text-align: center;
+    color: var(--app-muted);
+}
