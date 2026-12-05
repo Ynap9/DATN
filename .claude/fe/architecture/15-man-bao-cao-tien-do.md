@@ -34,9 +34,10 @@ Tách khỏi [07-man-construction.md](07-man-construction.md) từ Task 71.
   `340`); chuyển xong khối phát `changed`, trang tải lại dự án + acceptance. Câu "Tự vào nghiệm thu khi …" chỉ hiện ở bước Đang triển khai.
 - Nút "Chuyển Hết hạn" (Task 74.9, danger outlined): chỉ khi `canExpire` = ACCEPTING + `canForce` (Admin / SuperAdmin) + ngày kết thúc trước hôm nay (`daysLeft` < 0, dùng chung với
   `deadlineBadge`). Dialog lý do bắt buộc 10–1000 ký tự (`AcceptanceReasonComponent`, `confirmLabel` riêng), xong toast "Đã chuyển dự án sang Hết hạn" và tải lại báo cáo.
-- Màu dữ liệu khai một lần ở `REPORT_COLORS`; số định dạng `Intl` vi-VN (`formatNumber`, `formatPercent`), không đăng ký locale `vi`.
-- Lưu ý: chart.js vẽ canvas nên đọc token bằng `readCssVar(element, name)` trên phần tử của khối; đừng đọc `document.documentElement`
-  — token `--app-*` không ở `:root`, ra chuỗi rỗng và chart tô đen.
+- Màu dữ liệu khai một lần ở `REPORT_COLORS`; số định dạng `Intl` vi-VN (`formatNumber`, `formatPercent`, `toPercent` ở
+  `shared/utils/number-format.ts`, dùng chung với trang chủ), không đăng ký locale `vi`.
+- Lưu ý: chart.js vẽ canvas nên không dùng được `var(--app-*)`; đọc token bằng `readCssVar(element, name)` (`shared/utils/css-var.ts`)
+  rồi truyền mã màu vào dataset.
 
 ## Khối Năng suất (Task 71)
 

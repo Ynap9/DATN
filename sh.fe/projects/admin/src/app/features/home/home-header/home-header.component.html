@@ -1,0 +1,18 @@
+<h1 class="home-title">Tổng quan</h1>
+<p-selectbutton
+    [ngModel]="range()"
+    (ngModelChange)="rangeChange.emit($event)"
+    [options]="rangeOptions"
+    optionLabel="label"
+    optionValue="value"
+    [allowEmpty]="false"
+/>
+<p-button
+    icon="pi pi-refresh"
+    severity="secondary"
+    [outlined]="true"
+    pTooltip="Làm mới"
+    tooltipPosition="bottom"
+    ariaLabel="Làm mới"
+    (onClick)="refresh.emit()"
+/>

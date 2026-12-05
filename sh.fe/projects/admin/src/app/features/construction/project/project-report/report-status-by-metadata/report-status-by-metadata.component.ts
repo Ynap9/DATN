@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { IProjectAcceptanceSummary, IViewProjectAcceptance } from '@/models/project.model';
-import { formatNumber, formatPercent, REPORT_COLORS, toPercent } from '../project-report.constants';
+import { formatNumber, formatPercent, toPercent } from '@/shared/utils/number-format';
+import { REPORT_COLORS } from '../project-report.constants';
 
 // label: chú thích; text: chữ trong aria-label của thanh
 interface ISegmentDef {

@@ -1,0 +1,44 @@
+<div class="flow-head">
+    <div class="flow-title">
+        <h3>Tiến độ và sản lượng</h3>
+        @if (mode() === flowMode.CUMULATIVE && etaDate(); as date) {
+            <p>Dự kiến kiểm xong khoảng {{ date | date: 'dd/MM' }}</p>
+        }
+    </div>
+    <div class="flow-legend">
+        <span><i [style.background]="'var(' + checkedColor + ')'"></i>Đã kiểm</span>
+        <span><i [style.background]="'var(' + qaPassedColor + ')'"></i>QA đạt</span>
+        @if (mode() === flowMode.CUMULATIVE) {
+            <span
+                ><i class="is-dashed" [style.border-color]="'var(' + totalColor + ')'"></i>Tổng khối lượng {{ formatNumber(total()) }}</span
+            >
+        }
+    </div>
+    <p-selectbutton
+        [ngModel]="mode()"
+        (ngModelChange)="mode.set($event)"
+        [options]="modeOptions"
+        optionLabel="label"
+        optionValue="value"
+        [allowEmpty]="false"
+        size="small"
+    />
+</div>
+@if (mode() === flowMode.CUMULATIVE) {
+    <div class="flow-chart">
+        <p-chart
+            type="line"
+            height="236px"
+            ariaLabel="Biểu đồ luỹ kế văn bản đã kiểm và QA đạt"
+            [data]="cumulativeData()"
+            [options]="cumulativeOptions()"
+        />
+    </div>
+} @else {
+    <app-home-daily-chart
+        ariaLabel="Biểu đồ sản lượng đã kiểm và QA đạt"
+        [dates]="dates()"
+        [series]="outputSeries()"
+        [groupWeekly]="groupWeekly()"
+    />
+}

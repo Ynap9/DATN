@@ -1,0 +1,72 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 18px 14px;
+}
+
+.donut-ring {
+    position: relative;
+    width: 150px;
+    height: 150px;
+}
+
+.donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+
+    b {
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: var(--app-ink);
+    }
+
+    span {
+        font-size: 11px;
+        color: var(--app-faint);
+    }
+}
+
+.donut-legend {
+    width: 100%;
+}
+
+.donut-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    border-top: 1px solid var(--app-line);
+    font-size: 12.5px;
+
+    i {
+        flex: none;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+    }
+
+    span {
+        flex: 1;
+        color: var(--app-muted);
+    }
+
+    b {
+        font-weight: 600;
+        color: var(--app-ink);
+    }
+
+    em {
+        width: 44px;
+        font-style: normal;
+        text-align: right;
+        color: var(--app-faint);
+    }
+}

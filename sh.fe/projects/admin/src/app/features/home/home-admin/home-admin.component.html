@@ -1,0 +1,72 @@
+<app-home-header [range]="range()" (rangeChange)="changeRange($event)" (refresh)="load()" />
+<app-home-state [canView]="canView" [loading]="loading" [error]="error" [hasData]="!!dashboard()" (retry)="load()">
+    @if (dashboard(); as data) {
+        <div class="admin-stats">
+            <app-home-stat-card
+                label="Tiến độ số hoá"
+                icon="pi pi-check-circle"
+                [value]="formatDecimal(data.progress.percent)"
+                unit="%"
+                [delta]="data.progress.deltaPoints"
+            >
+                <div statVisual class="admin-meter"><i [style.width.%]="data.progress.percent"></i></div>
+                Còn <b>{{ formatNumber(remainingDocuments()) }}</b> văn bản
+                @if (data.progress.etaDays !== null) {
+                    · khoảng <b>{{ formatNumber(data.progress.etaDays) }}</b> ngày
+                }
+            </app-home-stat-card>
+            <app-home-stat-card
+                label="QA đạt ngay lần đầu"
+                icon="pi pi-verified"
+                [value]="data.firstPass.rate === null ? '—' : formatDecimal(data.firstPass.rate)"
+                [unit]="data.firstPass.rate === null ? '' : '%'"
+                [delta]="data.firstPass.deltaPoints"
+            >
+                @if (firstPassSparkPath(); as path) {
+                    <svg statVisual class="admin-spark" width="96" height="30" aria-hidden="true"><path [attr.d]="path" /></svg>
+                }
+                <b>{{ formatNumber(data.documents.returned) }}</b> văn bản đang bị trả ·
+                <b>{{ formatNumber(data.documents.returnedPool) }}</b> đã về pool
+            </app-home-stat-card>
+            <app-home-stat-card label="Tiền công" icon="pi pi-wallet" [value]="formatMillions(data.money.actualAmount)" unit="triệu">
+                @if (data.money.companyAmount !== null) {
+                    Giá công ty <b>{{ formatMillions(data.money.companyAmount) }}</b> · chênh lệch
+                    <b>{{ formatMillions(data.money.companyAmount - data.money.actualAmount) }} triệu</b>
+                }
+            </app-home-stat-card>
+            <app-home-stat-card label="Token AI trong kỳ" icon="pi pi-sparkles" value="—">
+                <span class="admin-later">Đợt sau · làm cùng luồng OCR</span>
+            </app-home-stat-card>
+        </div>
+
+        <div class="admin-section">
+            <h2>Sản lượng và chất lượng</h2>
+            <span></span>
+        </div>
+        <div class="admin-row admin-row--wide">
+            <app-home-admin-flow
+                [days]="data.days"
+                [total]="data.documents.total"
+                [etaDays]="data.progress.etaDays"
+                [groupWeekly]="isWeekly()"
+            />
+            <section class="admin-card">
+                <h3>Trạng thái văn bản</h3>
+                <app-home-donut [parts]="statusParts()" [centerValue]="formatNumber(data.documents.total)" centerLabel="văn bản" />
+            </section>
+        </div>
+
+        <div class="admin-row admin-row--wide">
+            <section class="admin-card">
+                <h3>Năng suất nhập liệu</h3>
+                <app-home-bar-list [items]="entryUsers()" emptyText="Chưa có văn bản nào được kiểm trong kỳ" />
+            </section>
+            <app-home-attention [items]="attentionItems()" />
+        </div>
+
+        <div class="admin-section">
+            <h2>OCR và AI</h2>
+            <span class="admin-later">Đợt sau · làm cùng luồng OCR</span><span></span>
+        </div>
+    }
+</app-home-state>

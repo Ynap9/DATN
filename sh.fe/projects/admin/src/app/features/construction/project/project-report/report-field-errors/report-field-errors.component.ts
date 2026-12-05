@@ -6,7 +6,8 @@ import { merge, Subject } from 'rxjs';
 import { IFindStats, IQaFieldStats } from '@/models/submission.model';
 import { SubmissionService } from '@/services/submission.service';
 import { BaseComponent } from '@/shared/base/base.component';
-import { bindReportBlock, createReportBlock, formatNumber, IReportBlock, REPORT_COLORS, TOP_WRONG_FIELDS, toPercent } from '../project-report.constants';
+import { formatNumber, toPercent } from '@/shared/utils/number-format';
+import { bindReportBlock, createReportBlock, IReportBlock, REPORT_COLORS, TOP_WRONG_FIELDS } from '../project-report.constants';
 
 // Nằm trong @defer của trang: tự tải khi cuộn tới, tải lại mỗi khi trang đổi lọc / Làm mới (filter là object mới)
 @Component({

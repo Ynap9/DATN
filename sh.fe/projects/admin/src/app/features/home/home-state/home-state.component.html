@@ -1,0 +1,23 @@
+@if (!canView()) {
+    <div class="home-message">Bạn chưa được cấp quyền xem mục này</div>
+} @else if (error() && !loading()) {
+    <div class="home-message">
+        <span>Chưa tải được trang chủ</span>
+        <p-button label="Thử lại" icon="pi pi-refresh" severity="secondary" [outlined]="true" (onClick)="retry.emit()" />
+    </div>
+} @else if (hasData()) {
+    <div class="home-content" [class.is-stale]="loading()"><ng-content /></div>
+} @else {
+    <div class="home-skeleton">
+        <div class="home-skeleton-row">
+            <p-skeleton height="112px" borderRadius="14px" />
+            <p-skeleton height="112px" borderRadius="14px" />
+            <p-skeleton height="112px" borderRadius="14px" />
+            <p-skeleton height="112px" borderRadius="14px" />
+        </div>
+        <div class="home-skeleton-row home-skeleton-row--wide">
+            <p-skeleton height="300px" borderRadius="14px" />
+            <p-skeleton height="300px" borderRadius="14px" />
+        </div>
+    </div>
+}

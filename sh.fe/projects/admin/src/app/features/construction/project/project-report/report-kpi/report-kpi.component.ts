@@ -1,7 +1,8 @@
 import { Component, computed, input } from '@angular/core';
 import { IProjectAcceptanceSummary } from '@/models/project.model';
 import { IProgressDaily, IQaStatsSummary } from '@/models/submission.model';
-import { formatNumber, formatPercent, REPORT_COLORS, toPercent } from '../project-report.constants';
+import { formatNumber, formatPercent, toPercent } from '@/shared/utils/number-format';
+import { REPORT_COLORS } from '../project-report.constants';
 
 const RECENT_DAYS = 7;
 
