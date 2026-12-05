@@ -61,7 +61,7 @@ namespace sh.be.applications.Module.Operation.Implements
 
             var overview = await BuildOverviewAsync(null, await _dashboardQuery.FindQaEnabledPairs(), fromDate, toDate, true);
             // Tiền chốt theo dự án Đang triển khai / Đang nghiệm thu / Đã xong, không tính dự án Hết hạn
-            var moneyProjects = await _dashboardQuery.FindProjects([ProjectConst.DOING, ProjectConst.ACCEPTING, ProjectConst.DONE], null);
+            var moneyProjects = await _dashboardQuery.FindProjects(DashboardConst.COST_PROJECT_STATUSES.ToList(), null);
             var money = await SumWageAsync(moneyProjects, (_, _) => true);
             var topEntryUsers = (await _submissionQuery.FindEntryUserCounts(null, fromDate, toDate, null))
                 .Where(u => u.UserId != null)

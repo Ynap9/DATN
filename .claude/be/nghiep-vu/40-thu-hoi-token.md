@@ -97,4 +97,4 @@ Lưu ý: Đo độ trễ phải so hai bản dựng cùng nơi, cùng cách ch�
 từ worktree **kể cả ở request không token** (không đi qua `OnTokenValidated`), nên chênh đó không do thu hồi token; chưa rõ nguyên nhân.
 Đừng so bản chạy cây chính với worktree rồi kết luận thu hồi token chậm 2 ms.
 
-> **Tiếp:** [README.md](README.md) — mục lục nghiệp vụ.
+> **Tiếp:** [41-chi-phi.md](41-chi-phi.md) — màn Chi phí của Admin: tổng, theo dự án, theo người.

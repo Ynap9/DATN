@@ -1,3 +1,5 @@
+export const ASSIGNMENT_URL = '/admin/operation/assignment';
+
 // Vai trò giao việc = đúng tên role hệ thống BE (RoleConstants)
 export const ASSIGNMENT_ROLE = {
     DATA: 'Data',

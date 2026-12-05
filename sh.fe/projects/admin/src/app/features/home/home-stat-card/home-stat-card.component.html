@@ -1,0 +1,17 @@
+<div class="stat-label">
+    <i [class]="icon()"></i>
+    <span class="stat-title">{{ label() }}</span>
+    @if (delta() !== null) {
+        <span class="stat-delta" [class.is-down]="delta()! < 0" [class.is-flat]="delta() === 0">{{ deltaText() }}</span>
+    }
+</div>
+<div class="stat-body">
+    <div class="stat-value">
+        {{ value() }}
+        @if (unit()) {
+            <small>{{ unit() }}</small>
+        }
+    </div>
+    <ng-content select="[statVisual]" />
+</div>
+<div class="stat-note"><ng-content /></div>

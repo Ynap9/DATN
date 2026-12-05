@@ -19,9 +19,11 @@ namespace sh.be.api.Controllers.Module.Operation
     public class DashboardController : BaseController
     {
         private readonly IDashboardService _dashboardService;
-        public DashboardController(ILogger<DashboardController> logger, IDashboardService dashboardService) : base(logger)
+        private readonly IDashboardCostService _dashboardCostService;
+        public DashboardController(ILogger<DashboardController> logger, IDashboardService dashboardService, IDashboardCostService dashboardCostService) : base(logger)
         {
             _dashboardService = dashboardService;
+            _dashboardCostService = dashboardCostService;
         }
 
         [HttpGet("admin")]
@@ -76,6 +78,81 @@ namespace sh.be.api.Controllers.Module.Operation
             try
             {
                 var data = await _dashboardService.FindQa(dto);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("costs/summary")]
+        [Permission(PermissionConstants.FUNCTION_DASHBOARD_VIEW)]
+        public async Task<ApiResponse> FindCostSummary()
+        {
+            try
+            {
+                var data = await _dashboardCostService.FindSummary();
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("costs/projects")]
+        [Permission(PermissionConstants.FUNCTION_DASHBOARD_VIEW)]
+        public async Task<ApiResponse> FindCostProjects([FromQuery] FindCostProjectsDto dto)
+        {
+            try
+            {
+                var data = await _dashboardCostService.FindProjects(dto);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("costs/projects/{projectId:int}")]
+        [Permission(PermissionConstants.FUNCTION_DASHBOARD_VIEW)]
+        public async Task<ApiResponse> FindCostProject(int projectId)
+        {
+            try
+            {
+                var data = await _dashboardCostService.FindProject(projectId);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("costs/users")]
+        [Permission(PermissionConstants.FUNCTION_DASHBOARD_VIEW)]
+        public async Task<ApiResponse> FindCostUsers([FromQuery] FindCostUsersDto dto)
+        {
+            try
+            {
+                var data = await _dashboardCostService.FindUsers(dto);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("costs/users/{userId}")]
+        [Permission(PermissionConstants.FUNCTION_DASHBOARD_VIEW)]
+        public async Task<ApiResponse> FindCostUser(string userId, [FromQuery] FindCostUserDto dto)
+        {
+            try
+            {
+                var data = await _dashboardCostService.FindUser(userId, dto);
                 return new(data);
             }
             catch (Exception ex)

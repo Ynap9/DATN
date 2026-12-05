@@ -1,6 +1,6 @@
 # Màn Nhà cung cấp AI và tab Model
 
-> **Phần 20/20** · trước: [19-man-tien-do-xu-ly.md](19-man-tien-do-xu-ly.md) · mục lục: [README.md](README.md)
+> **Phần 20/21** · trước: [19-man-tien-do-xu-ly.md](19-man-tien-do-xu-ly.md) · mục lục: [README.md](README.md)
 
 Màn quản trị nhà cung cấp AI (danh sách, trang chi tiết có tab Model và Header thêm), dialog API key và form model. Nghiệp vụ, luật
 M1–M9 và mã lỗi ở [BE 20](../../be/nghiep-vu/20-ai-nha-cung-cap.md); đối chiếu code 2026-12-05.
@@ -51,4 +51,4 @@ Kiểm trình duyệt 21 ca (tạo qua giao diện, API key, tải file, lọc, 
 trên LocalDB riêng. Lưu ý khi tự động hoá: mục menu "⋯" của PrimeNG chỉ nhận click trên liên kết bên trong `li`, bấm vào `li` thì
 không chạy.
 
-> **Tiếp:** hết bộ tài liệu — quay lại [README.md](README.md).
+> **Tiếp:** [21-man-trang-chu.md](21-man-trang-chu.md) — Trang chủ Admin.

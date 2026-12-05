@@ -175,6 +175,6 @@ Data kiểm 3 văn bản, giá thực nhận 250; dự án không QA kiểm hế
 
 ## Chưa làm (task sau)
 
-- Doanh thu, quỹ KPI (`bonus-pool`), lịch sử giá: không thuộc task này. Chốt kỳ thanh toán (TC-09), dashboard (TC-08), FE. Lọc theo khoảng ngày: đã chốt không làm (2026-11-14).
+- Doanh thu, quỹ KPI (`bonus-pool`), lịch sử giá: không thuộc task này. Chốt kỳ thanh toán (TC-09). Dashboard (TC-08) đã làm ở [39](39-trang-chu-theo-vai.md) và màn Chi phí [41](41-chi-phi.md). Lọc theo khoảng ngày: đã chốt không làm (2026-11-14).
 
 > **Tiếp:** [25-xoa-du-an-danh-sach-cap.md](25-xoa-du-an-danh-sach-cap.md) — xoá dự án kèm dữ liệu và danh sách cặp dự án – loại văn bản.

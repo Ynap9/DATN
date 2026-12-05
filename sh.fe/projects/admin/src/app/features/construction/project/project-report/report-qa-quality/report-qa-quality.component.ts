@@ -4,7 +4,9 @@ import { ButtonModule } from 'primeng/button';
 import { ChartModule } from 'primeng/chart';
 import { SkeletonModule } from 'primeng/skeleton';
 import { IQaStatsSummary } from '@/models/submission.model';
-import { formatNumber, formatPercent, readCssVar, REPORT_COLORS } from '../project-report.constants';
+import { readCssVar } from '@/shared/utils/css-var';
+import { formatNumber, formatPercent } from '@/shared/utils/number-format';
+import { REPORT_COLORS } from '../project-report.constants';
 
 const MAX_PERCENT = 100;
 

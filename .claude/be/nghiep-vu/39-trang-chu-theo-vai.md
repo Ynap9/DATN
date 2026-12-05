@@ -55,7 +55,7 @@ kỳ không kiểm được văn bản nào hoặc đã kiểm hết thì `null`
 | Trường | Nội dung |
 |---|---|
 | `documents`, `progress`, `days` (kèm luỹ kế), `firstPass` | Trên mọi cặp; `firstPass` chỉ cặp dự án có QA |
-| `money` | `actualAmount`, `companyAmount` cộng các dòng Data / QA của dự án Đang triển khai / Đang nghiệm thu / Đã xong (không tính Hết hạn); `companyAmount = null` khi không dòng nào có giá công ty |
+| `money` | `actualAmount`, `companyAmount` cộng các dòng Data / QA của dự án Đang triển khai / Đang nghiệm thu / Đã xong (không tính Hết hạn); `companyAmount = null` khi không dòng nào có giá công ty; luôn bằng tổng màn Chi phí ([41](41-chi-phi.md)) |
 | `topEntryUsers` | 5 người có nhiều văn bản được tính lượt kiểm nhất trong kỳ (luật [31](31-nang-suat-theo-nguoi.md)), bỏ dòng "Không gắn người" |
 | `alerts` | `overdueProjects {count, maxOverdueDays}` (hết hạn hoặc quá hạn khi nghiệm thu), `warningProjects {count, minDaysLeft}` (trong số ngày báo trước đang cấu hình), `failedTasksToday` (tác vụ nền Thất bại kết thúc hôm nay), `poolDocuments` (= `returnedPool`) |
 

@@ -7,5 +7,6 @@ namespace sh.be.applications.Module.Operation.Interfaces.Services
     {
         Task<ViewWagePagingDto> FindPaging(int projectId, FindPagingWageDto dto);
         Task<ExportFileDto> ExportExcel(int projectId, ExportWageDto dto);
+        Task<List<GetListWageDto>> FindRows(int projectId, bool isQaEnabled, string currentUserId, bool isAdmin);
     }
 }
