@@ -123,6 +123,10 @@ còn audit, dòng thành viên đã gỡ và 8 thông báo mồ côi chờ job d
 | K6 sai vai, chưa có việc | Admin gọi `data` / `qa` / `leader`, Data gọi `qa`, QA gọi `data` → `400`; Leader gọi `admin`, Data gọi `leader` → `403`; tài khoản mới → toàn `0` / `null`, không lỗi |
 | Top người nhập | an 29, cường 25, bình 17 = tổng `progress-stats/users` mọi cặp |
 
+Chạy lại K1, K2 ngày 2026-12-05 sau merge Task 109 / 110 (DB demo được áp thêm `Add_User_Deleted`): số giống hệt bảng trên và SQL. Top người
+nhập lúc đó có thêm 2 dòng `userName = null` (người nhập của dự án ZZ Task 111 đã xoá) — lỗi lọc xoá mềm ở nguồn lượt, đã sửa (bẫy ở
+[31](31-nang-suat-theo-nguoi.md#code)); sau sửa top về đúng 3 người, `progress-stats/users` 6 cặp cộng lại khớp.
+
 Thời gian (366 ngày, lần 2–3, qua tunnel): Admin ~4,2 s (34 câu SQL), Leader ~4,1 s, Data ~2,6 s, QA ~2,4 s. Câu chậm nhất ~0,3 s; phần lớn là
 độ trễ mỗi câu qua tunnel. Chưa kiểm số khác 0 của Data / QA với văn bản đang giữ (tài khoản tạm không giữ được văn bản demo mà không
 chuyển phiếu của người thật).

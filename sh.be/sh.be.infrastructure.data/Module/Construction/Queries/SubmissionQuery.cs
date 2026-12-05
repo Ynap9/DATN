@@ -1373,9 +1373,11 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
         // đang giữ Data HIỆN TẠI; không ai giữ → UserId = null
         private IQueryable<UserDaySubmission> QueryEntryLogs(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDateExclusive)
         {
+            // IgnoreQueryFilters tắt lọc xoá mềm cho cả câu, nên log / văn bản / người giữ phải tự lọc Deleted
             return from l in _shDbContext.SubmissionLogs.AsNoTracking()
                    join s in _shDbContext.Submissions.AsNoTracking().ScopePairs(pairs) on l.SubmissionId equals s.Id
-                   where l.NewStatus == SubmissionConst.CHECKED && l.OldStatus != SubmissionConst.CHECKED
+                   where !l.Deleted && !s.Deleted
+                       && l.NewStatus == SubmissionConst.CHECKED && l.OldStatus != SubmissionConst.CHECKED
                        && l.CreatedDate >= fromDate && l.CreatedDate < toDateExclusive
                    select new UserDaySubmission
                    {
@@ -1384,7 +1386,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                        UserId = _shDbContext.ProjectMembers.IgnoreQueryFilters().Any(m => m.ProjectId == s.ProjectId && m.DocumentTypeId == s.DocumentTypeId
                                && m.UserId == l.UserId && m.Role == RoleConstants.ROLE_DATA)
                            ? l.UserId
-                           : _shDbContext.SubmissionUsers.Where(u => u.SubmissionId == l.SubmissionId && u.Role == RoleConstants.ROLE_DATA)
+                           : _shDbContext.SubmissionUsers.Where(u => u.SubmissionId == l.SubmissionId && u.Role == RoleConstants.ROLE_DATA && !u.Deleted)
                                .Select(u => u.UserId).FirstOrDefault(),
                    };
         }
@@ -1393,12 +1395,13 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
         // (Admin chấm lại văn bản đang Đạt) không tính, cùng luật tiền QA
         private IQueryable<ReviewerDaySubmission> QueryReviewerLogs(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDateExclusive)
         {
-            // Dự án không QA thì lượt chấm không được tính, như khối lượng tiền QA
+            // Dự án không QA thì lượt chấm không được tính, như khối lượng tiền QA; IgnoreQueryFilters tắt lọc xoá mềm cho cả câu nên tự lọc Deleted
             return from q in _shDbContext.SubmissionQaLogs.AsNoTracking()
                    join s in _shDbContext.Submissions.AsNoTracking().ScopePairs(pairs) on q.SubmissionId equals s.Id
-                   where q.CreatedDate >= fromDate && q.CreatedDate < toDateExclusive
+                   where !q.Deleted && !s.Deleted
+                       && q.CreatedDate >= fromDate && q.CreatedDate < toDateExclusive
                        && (q.OldStatusQa != SubmissionConst.QA_PASSED || q.NewStatusQa != SubmissionConst.QA_PASSED)
-                       && _shDbContext.Projects.Any(p => p.Id == s.ProjectId && p.IsQaEnabled)
+                       && _shDbContext.Projects.Any(p => p.Id == s.ProjectId && p.IsQaEnabled && !p.Deleted)
                    select new ReviewerDaySubmission
                    {
                        SubmissionId = q.SubmissionId,
@@ -1407,7 +1410,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                        UserId = _shDbContext.ProjectMembers.IgnoreQueryFilters().Any(m => m.ProjectId == s.ProjectId && m.DocumentTypeId == s.DocumentTypeId
                                && m.UserId == q.UserId && m.Role == RoleConstants.ROLE_QA)
                            ? q.UserId
-                           : _shDbContext.SubmissionUsers.Where(u => u.SubmissionId == q.SubmissionId && u.Role == RoleConstants.ROLE_QA)
+                           : _shDbContext.SubmissionUsers.Where(u => u.SubmissionId == q.SubmissionId && u.Role == RoleConstants.ROLE_QA && !u.Deleted)
                                .Select(u => u.UserId).FirstOrDefault(),
                    };
         }
