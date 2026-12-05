@@ -1,6 +1,6 @@
 # Trang chủ Admin (`/admin`)
 
-> **Phần 21/22** · trước: [20-man-ai-nha-cung-cap.md](20-man-ai-nha-cung-cap.md) · mục lục: [README.md](README.md)
+> **Phần 21/23** · trước: [20-man-ai-nha-cung-cap.md](20-man-ai-nha-cung-cap.md) · mục lục: [README.md](README.md)
 
 Trang chủ `features/home/`: tài liệu này ghi khối chung và trang Admin, trang Leader / Nhập liệu / QA ở [22](22-man-trang-chu-vai.md). Nghiệp vụ và luật đếm của API ở
 [BE 39](../../be/nghiep-vu/39-trang-chu-theo-vai.md), tài liệu này chỉ ghi phía FE.

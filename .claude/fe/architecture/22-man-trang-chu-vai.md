@@ -1,6 +1,6 @@
 # Trang chủ Leader / Nhập liệu / QA (`/admin`)
 
-> **Phần 22/22** · trước: [21-man-trang-chu.md](21-man-trang-chu.md) · mục lục: [README.md](README.md)
+> **Phần 22/23** · trước: [21-man-trang-chu.md](21-man-trang-chu.md) · mục lục: [README.md](README.md)
 
 Ba trang `home-leader/`, `home-data/`, `home-qa/` dùng lại khối chung và luồng tải của trang Admin ([21](21-man-trang-chu.md)): `?range=`,
 `switchMap` huỷ request cũ, `app-home-state`. Luật đếm của API ở [BE 39](../../be/nghiep-vu/39-trang-chu-theo-vai.md). Bố cục chung ở
@@ -64,4 +64,4 @@ Chrome headless, BE trỏ `SO_HOA_DEMO` với dữ liệu `ZZTEST87` tạm (đã
 không QA, Nhập liệu, QA, tài khoản Nhập liệu và QA chưa có việc, Admin vẫn ra trang Admin; bấm mọi nút điều hướng ra đúng màn; không lỗi JS.
 40 / 40 đạt. Chưa kiểm trình duyệt: tài khoản thiếu `Submission.QaStats` / `Wage.View` (role mặc định đều có hai quyền này).
 
-> **Tiếp:** hết bộ tài liệu — quay lại [README.md](README.md).
+> **Tiếp:** [23-man-chi-phi.md](23-man-chi-phi.md) — màn Chi phí (Admin): dải số, hai tab theo dự án / theo người, dialog chi tiết.

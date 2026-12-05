@@ -122,6 +122,21 @@
             }
         </tr>
     </ng-template>
+    <ng-template #footer>
+        @if (footerCells(); as cells) {
+            <tr class="data-table-total-row">
+                @if (selectable()) {
+                    <td></td>
+                }
+                @if (reorderable()) {
+                    <td></td>
+                }
+                @for (col of visibleColumns(); track getColumnKey(col)) {
+                    <td [style]="col.cellStyle" [class.data-table-group-start]="groupStartKeys().has(getColumnKey(col))">{{ cells[getColumnKey(col)] ?? '' }}</td>
+                }
+            </tr>
+        }
+    </ng-template>
     <ng-template #emptymessage>
         <tr>
             <td [attr.colspan]="visibleColumns().length + (selectable() ? 1 : 0) + (reorderable() ? 1 : 0)" class="data-table-empty">
