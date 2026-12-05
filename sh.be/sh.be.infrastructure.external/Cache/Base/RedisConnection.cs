@@ -32,6 +32,12 @@ namespace sh.be.infrastructure.external.Cache.Base
             return _multiplexer.Value!.GetDatabase();
         }
 
+        // Pub/sub và quét khoá cần tới multiplexer; trả null trong cùng điều kiện với TryGetDatabase
+        public IConnectionMultiplexer? TryGetMultiplexer()
+        {
+            return IsConnected ? _multiplexer.Value : null;
+        }
+
         // Ghi cảnh báo Redis lỗi tối đa một lần mỗi khoảng thời gian để không ngập log khi Redis sập lâu
         public void LogUnavailable(Exception? exception, string message)
         {

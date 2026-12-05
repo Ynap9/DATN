@@ -49,6 +49,7 @@
 | [37-thong-bao.md](37-thong-bao.md) | Core (Task 91): thông báo theo vai trò `core.UserNotification` — `NotifyAsync` ghi scope riêng (lỗi chỉ log), câu Leader / Admin khác Data / QA, gom tin 10 phút, báo kết thúc tác vụ nền, tổng hợp QA trả lại 17:30 cho Leader, các điểm nghiệp vụ (QA trả lại, nghiệm thu, hạn, import bắt đầu, phiếu, thành viên), dọn 30 ngày, 5 API "của tôi" (`214`), SignalR `NotificationCreated` / `NotificationRead` |
 | [38-kiem-tron-luong-demo.md](38-kiem-tron-luong-demo.md) | Task 108: kết quả chạy trọn nghiệp vụ 4 vai trò trên DB demo (dự án có / không QA, menu, nghiệm thu, tiền công, xuất, đóng gói) và các ghi nhận |
 | [39-trang-chu-theo-vai.md](39-trang-chu-theo-vai.md) | Vận hành (Task 85): 4 API trang chủ Admin / Leader / Data / QA, key `Function.Operation.Dashboard.View`, 5 nhóm trạng thái văn bản cộng bằng tổng, tiến độ + ETA, kỳ trước, QA đạt lần đầu, trường sai nhiều, tiền theo luật tiền công, cảnh báo |
+| [40-thu-hoi-token.md](40-thu-hoi-token.md) | Auth (Task 115 / 116): thu hồi access token bằng Redis — khoá theo `jti` và theo người dùng (luật `iat`), bản sao RAM + pub/sub + đồng bộ 5 phút, Redis sập vẫn chạy, điểm phát sự kiện (đăng xuất, xoá, đổi mật khẩu, đổi vai trò), biên bản kiểm 2 instance và số đo độ trễ |
 
 ## Thuật ngữ
 

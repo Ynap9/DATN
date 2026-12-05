@@ -2,13 +2,17 @@
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using OpenIddict.Abstractions;
+using OpenIddict.Server;
 using OpenIddict.Server.AspNetCore;
 using sh.be.api.Services;
+using sh.be.applications.Base.Interfaces.External.Cache;
 using sh.be.applications.Module.Auth.Interfaces.Services;
 using sh.be.applications.Module.Core.Dtos.AuditLog;
 using sh.be.applications.Module.Core.Interfaces.Services;
@@ -342,9 +346,66 @@ namespace sh.be.api.Controllers.Module.Auth
                );
         }
 
+        // Đăng xuất chỉ phiên đang bấm: thu hồi access token còn hạn và mọi token của authorization phiên đó (gồm refresh token),
+        // thiết bị khác giữ đăng nhập; token thiếu, sai hay hết hạn vẫn xoá cookie và trả Ok
         [HttpPost("~/connect/logout")]
-        public IActionResult Logout()
+        public async Task<IActionResult> Logout(
+            [FromServices] ITokenRevocationExternal tokenRevocation,
+            [FromServices] IOpenIddictTokenManager tokenManager,
+            [FromServices] IOpenIddictAuthorizationManager authorizationManager,
+            [FromServices] IOptionsMonitor<OpenIddictServerOptions> serverOptions)
         {
+            try
+            {
+                string? authorizationId = null;
+                var accessResult = await HttpContext.AuthenticateAsync(JwtBearerDefaults.AuthenticationScheme);
+                if (accessResult.Succeeded)
+                {
+                    var tokenId = accessResult.Principal.GetClaim(Claims.JwtId);
+                    if (!String.IsNullOrEmpty(tokenId) && long.TryParse(accessResult.Principal.GetClaim(Claims.ExpiresAt), out var expiresAt))
+                    {
+                        await tokenRevocation.RevokeTokenAsync(tokenId, DateTimeOffset.FromUnixTimeSeconds(expiresAt));
+                    }
+                    authorizationId = accessResult.Principal.GetClaim(Claims.Private.AuthorizationId);
+                }
+
+                // Cookie access token tự hết sau một giờ nhưng cookie refresh còn: giải mã refresh token bằng chính khoá của máy chủ
+                // OpenIddict rồi tra bản ghi token trong DB để lấy authorization của phiên
+                var refreshToken = Request.Cookies[WebSessionConstants.REFRESH_TOKEN_COOKIE];
+                if (authorizationId == null && !String.IsNullOrEmpty(refreshToken))
+                {
+                    var options = serverOptions.CurrentValue;
+                    var refreshResult = await new JsonWebTokenHandler().ValidateTokenAsync(refreshToken, new TokenValidationParameters
+                    {
+                        IssuerSigningKeys = options.SigningCredentials.Select(credential => credential.Key),
+                        TokenDecryptionKeys = options.EncryptionCredentials.Select(credential => credential.Key),
+                        ValidateIssuer = false,
+                        ValidateAudience = false,
+                        ValidateLifetime = true,
+                        ClockSkew = TimeSpan.Zero,
+                    });
+                    if (refreshResult.IsValid
+                        && refreshResult.Claims.TryGetValue(Claims.Private.TokenId, out var refreshTokenId)
+                        && await tokenManager.FindByIdAsync(refreshTokenId.ToString()!) is { } refreshTokenEntry)
+                    {
+                        authorizationId = await tokenManager.GetAuthorizationIdAsync(refreshTokenEntry);
+                    }
+                }
+
+                if (!String.IsNullOrEmpty(authorizationId))
+                {
+                    await tokenManager.RevokeByAuthorizationIdAsync(authorizationId);
+                    if (await authorizationManager.FindByIdAsync(authorizationId) is { } authorization)
+                    {
+                        await authorizationManager.TryRevokeAsync(authorization);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Logout: không thu hồi được token của phiên");
+            }
+
             WebSessionCookies.Clear(HttpContext);
             return Ok();
         }

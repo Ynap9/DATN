@@ -81,7 +81,7 @@ Lưu ý: `IApiVersionDescriptionProvider` trả một mô tả cho **mỗi cặp
 | Grant type | password, refresh_token, client_credentials, authorization_code (+PKCE) |
 | Ký token | Khoá đối xứng `AuthServer:SecretKey` (dotnet user-secrets, xem [10](10-bi-mat-cau-hinh.md)) |
 | Claim vai trò | Lấy qua `IUserService.GetRoleNames` — đã loại vai trò xoá mềm |
-| Phiên web | `client-web2`: token trả qua cookie `HttpOnly`, không nằm trong body (`Services/WebSessionCookies.cs`); `POST /connect/logout` xoá cookie |
+| Phiên web | `client-web2`: token trả qua cookie `HttpOnly`, không nằm trong body (`Services/WebSessionCookies.cs`); `POST /connect/logout` thu hồi token của phiên rồi xoá cookie; mọi request còn bị `OnTokenValidated` chặn nếu token đã thu hồi ([Thu hồi token](../nghiep-vu/40-thu-hoi-token.md)) |
 
 Lưu ý: `AuthorizationController` còn nhận trực tiếp `UserManager<AppUser>` (`[FromServices]`) để kiểm mật khẩu
 khi cấp token. Đây là chỗ còn dính Identity ở tầng api, đã biết; đừng nhân bản kiểu này sang controller khác.

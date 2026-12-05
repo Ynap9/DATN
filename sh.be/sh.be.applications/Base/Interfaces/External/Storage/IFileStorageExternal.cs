@@ -12,5 +12,7 @@ namespace sh.be.applications.Base.Interfaces.External.Storage
         Task<bool> ExistsAsync(string objectKey, CancellationToken cancellationToken = default);
         Task DeleteAsync(string objectKey);
         Task DeleteByPrefixAsync(string objectKeyPrefix);
+        // Kho file và bucket còn truy cập được không; lỗi của kho thì ném
+        Task CheckBucketAsync(CancellationToken cancellationToken = default);
     }
 }

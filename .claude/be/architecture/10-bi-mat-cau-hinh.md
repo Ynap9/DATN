@@ -11,7 +11,7 @@ Sáu giá trị bí mật của `sh.be.api` chuyển từ `appsettings.json` (đ
 | `Email:Smtp:Password` | Mật khẩu SMTP gửi mail |
 | `S3:S3_ACCESS_KEY` | Khoá truy cập MinIO |
 | `S3:S3_SECRET_KEY` | Khoá bí mật MinIO |
-| `ConnectionStrings:Redis` | Chuỗi kết nối Redis (có mật khẩu), dạng `127.0.0.1:<cổng>,password=<mật khẩu>`; để trống thì chạy không Redis ([05](05-infrastructure-external.md#cache--redis)). Thêm sau 5 khoá đầu: `appsettings.json` để rỗng ngay từ đầu, mỗi máy tự đặt khi chạy Redis |
+| `ConnectionStrings:Redis` | Chuỗi kết nối Redis (có mật khẩu), dạng `127.0.0.1:<cổng>,password=<mật khẩu>`; để trống thì chạy không Redis ([05](05-infrastructure-external.md#cache--redis)). Thêm sau 5 khoá đầu: `appsettings.json` mặc định `127.0.0.1:6379` (Redis bản Windows 5.0.14.1 của tporadowski trên GitHub, cài thành service, không mật khẩu, chỉ nghe máy cục bộ); máy chạy Redis Docker có mật khẩu thì đặt user-secrets đè lên |
 
 ## Tiến độ
 

@@ -60,6 +60,7 @@ Chiều này do `.csproj` cưỡng chế: domain gọi `ShDbContext` là build l
 | [08-them-chuc-nang.md](08-them-chuc-nang.md) | Các bước thêm một use case hoặc một module mới |
 | [09-chu-ky-so.md](09-chu-ky-so.md) | Pipeline lô ký, phiên plugin, PDF revision, CMS, TSA |
 | [10-bi-mat-cau-hinh.md](10-bi-mat-cau-hinh.md) | 5 bí mật qua dotnet user-secrets; **việc agent của Quân / Ánh phải làm sau khi pull** |
+| [11-health-check.md](11-health-check.md) | Health check: `/health` và `GET api/v1/core/system/health` (công khai), 4 thành phần DB / Redis / MinIO / Hangfire, mức lỗi, đệm 10 giây |
 | [../db/README.md](../db/README.md) | Lệnh migration và cập nhật database |
 | [../nghiep-vu/README.md](../nghiep-vu/README.md) | **Nghiệp vụ**: người dùng, phân quyền, vai trò mặc định, nhật ký hệ thống |
 
