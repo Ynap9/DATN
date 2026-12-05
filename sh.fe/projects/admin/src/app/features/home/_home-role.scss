@@ -1,0 +1,136 @@
+// Bố cục chung của trang chủ Leader / Nhập liệu / QA: 3 thẻ, hàng biểu đồ 2 : 1, hàng 3 khối
+@use 'home-card' as card;
+
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.role-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+
+    &--two {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.role-row {
+    display: grid;
+    gap: 14px;
+
+    &--wide {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
+
+    &--three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: stretch;
+    }
+
+    &--pair {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.role-card {
+    @include card.home-card;
+
+    h3 {
+        @include card.home-card-title;
+    }
+
+    > h3 {
+        padding: 14px 18px 4px;
+    }
+}
+
+.role-card-head {
+    @include card.home-card-head;
+    flex-wrap: wrap;
+
+    h3 {
+        flex: 1;
+    }
+}
+
+.role-legend {
+    display: flex;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--app-muted);
+
+    span {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        background: var(--app-accent);
+
+        &.is-blue {
+            background: var(--app-blue);
+        }
+
+        &.is-red {
+            background: var(--app-red);
+        }
+
+        &.is-grey {
+            background: var(--app-line-strong);
+        }
+    }
+}
+
+.role-meter {
+    width: 96px;
+    height: 6px;
+    margin-bottom: 4px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--app-accent-soft);
+
+    i {
+        display: block;
+        height: 100%;
+        border-radius: 3px;
+        background: var(--app-accent);
+    }
+}
+
+.role-spark path {
+    fill: none;
+    stroke: var(--app-accent);
+    stroke-width: 2;
+    stroke-linejoin: round;
+}
+
+// Khối không có quyền xem
+.role-denied {
+    margin: 0;
+    padding: 24px 18px;
+    font-size: 13px;
+    text-align: center;
+    color: var(--app-muted);
+}
+
+@media (max-width: 1200px) {
+    .role-row--wide,
+    .role-row--three,
+    .role-row--pair {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .role-stats {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

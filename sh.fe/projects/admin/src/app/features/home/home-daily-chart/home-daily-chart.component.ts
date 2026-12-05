@@ -25,6 +25,8 @@ export class HomeDailyChartComponent {
     dates = input.required<string[]>();
     series = input.required<IHomeChartSeries[]>();
     groupWeekly = input(false);
+    // Các dãy cột chồng lên nhau trong cùng một cột
+    stacked = input(false);
     ariaLabel = input.required<string>();
 
     // Gộp tuần tính lùi từ ngày cuối: mỗi nhóm 7 ngày (nhóm đầu có thể ít hơn), nhãn là ngày cuối nhóm
@@ -92,8 +94,8 @@ export class HomeDailyChartComponent {
                 },
             },
             scales: {
-                x: { grid: { display: false }, ticks: { color: muted, maxTicksLimit: MAX_X_TICKS, maxRotation: 0 } },
-                y: { beginAtZero: true, grid: { color: line }, border: { display: false }, ticks: { color: muted, precision: 0 } },
+                x: { stacked: this.stacked(), grid: { display: false }, ticks: { color: muted, maxTicksLimit: MAX_X_TICKS, maxRotation: 0 } },
+                y: { stacked: this.stacked(), beginAtZero: true, grid: { color: line }, border: { display: false }, ticks: { color: muted, precision: 0 } },
             },
         };
     });

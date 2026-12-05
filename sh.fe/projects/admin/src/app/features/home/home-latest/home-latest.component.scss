@@ -1,0 +1,43 @@
+@use '../home-card' as card;
+
+:host {
+    @include card.home-card;
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    background: linear-gradient(90deg, var(--app-accent-soft), var(--app-surface) 70%);
+}
+
+.latest-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    font-size: 17px;
+    background: var(--app-accent);
+    color: var(--app-surface);
+}
+
+.latest-text {
+    flex: 1;
+    min-width: 0;
+
+    small {
+        display: block;
+        font-size: 12px;
+        color: var(--app-muted);
+    }
+
+    b {
+        display: block;
+        overflow: hidden;
+        font-size: 15px;
+        font-weight: 600;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        color: var(--app-ink);
+    }
+}

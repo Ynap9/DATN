@@ -143,7 +143,7 @@ namespace sh.be.applications.Module.Operation.Implements
                 ToDate = toDate,
                 Projects = leaderPairs
                     .GroupBy(p => p.ProjectId)
-                    .Select(g => new GetListDashboardProjectDto { Id = g.Key, Name = g.First().ProjectName })
+                    .Select(g => new GetListDashboardProjectDto { Id = g.Key, Name = g.First().ProjectName, IsQaEnabled = g.First().IsQaEnabled })
                     .ToList(),
                 Documents = ToDocumentsDto(overview.Groups),
                 Progress = overview.Progress,

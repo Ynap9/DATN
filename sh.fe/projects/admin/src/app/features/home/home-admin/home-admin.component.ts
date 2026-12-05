@@ -12,7 +12,10 @@ import { PROJECT_DEADLINE_URL } from '@/shared/constants/project-deadline.consta
 import { formatDecimal, formatMillions, formatNumber } from '@/shared/utils/number-format';
 import {
     buildHomeRange,
+    buildSparkPath,
+    buildStatusParts,
     DEFAULT_HOME_RANGE,
+    DELETED_USER_LABEL,
     HOME_RANGE,
     HOME_SEVERITY,
     HomeRange,
@@ -20,6 +23,7 @@ import {
     IHomeBarItem,
     IHomeDonutPart,
     parseHomeRange,
+    SPARK_GROUP_DAYS,
 } from '../home.constants';
 import { HomeAttentionComponent } from '../home-attention/home-attention.component';
 import { HomeBarListComponent } from '../home-bar-list/home-bar-list.component';
@@ -28,17 +32,6 @@ import { HomeHeaderComponent } from '../home-header/home-header.component';
 import { HomeStatCardComponent } from '../home-stat-card/home-stat-card.component';
 import { HomeStateComponent } from '../home-state/home-state.component';
 import { HomeAdminFlowComponent } from './home-admin-flow/home-admin-flow.component';
-
-// Đường nhỏ QA đạt lần đầu: khung 96 x 30, mỗi điểm gộp 1 / 3 / 7 ngày theo khoảng 7 / 30 / 90 ngày
-const SPARK_WIDTH = 96;
-const SPARK_HEIGHT = 30;
-const SPARK_GROUP_DAYS: Record<HomeRange, number> = {
-    [HOME_RANGE.DAYS_7]: 1,
-    [HOME_RANGE.DAYS_30]: 3,
-    [HOME_RANGE.DAYS_90]: 7,
-};
-
-const DELETED_USER_LABEL = 'Tài khoản đã xoá';
 
 @Component({
     selector: 'app-home-admin',
@@ -89,32 +82,11 @@ export class HomeAdminComponent extends BaseComponent {
                 rates.push(group.reduce((sum, day) => sum + day.firstPassCount, 0) / reviews);
             }
         }
-        if (rates.length < 2) {
-            return null;
-        }
-        const min = Math.min(...rates);
-        const spread = Math.max(...rates) - min || 1;
-        return rates
-            .map((rate, index) => {
-                const x = 2 + ((SPARK_WIDTH - 4) * index) / (rates.length - 1);
-                const y = SPARK_HEIGHT - 3 - ((SPARK_HEIGHT - 6) * (rate - min)) / spread;
-                return `${index ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
-            })
-            .join(' ');
+        return buildSparkPath(rates);
     });
 
-    readonly statusParts = computed<IHomeDonutPart[]>(() => {
-        const documents = this.dashboard()!.documents;
-        return [
-            { label: 'QA đạt', value: documents.qaPassed, color: '--app-accent' },
-            { label: 'Chờ QA', value: documents.waitingQa, color: '--app-amber' },
-            { label: 'Chưa kiểm', value: documents.notChecked, color: '--app-line-strong' },
-            { label: 'Bị trả', value: documents.returned, color: '--app-red' },
-            ...(documents.checkedNoQa > 0 ? [{ label: 'Đã kiểm (không QA)', value: documents.checkedNoQa, color: '--app-blue' }] : []),
-        ];
-    });
+    readonly statusParts = computed<IHomeDonutPart[]>(() => buildStatusParts(this.dashboard()!.documents));
 
-    // Không còn tên lẫn tên đăng nhập = tài khoản đã bị xoá khỏi hệ thống (xoá mềm vẫn giữ tên)
     readonly entryUsers = computed<IHomeBarItem[]>(() =>
         this.dashboard()!.topEntryUsers.map((user) => ({
             label: user.fullName || user.userName || DELETED_USER_LABEL,

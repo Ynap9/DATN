@@ -203,3 +203,27 @@ export interface IBulkAssignmentResult {
     qaTicketIds: number[];
     persons: IBulkAssignedPerson[];
 }
+
+// Phiếu của tôi: kind Data = phiếu nhập liệu, QA = đợt QA; includeFinished thêm phiếu đã xong
+export interface IFindMyAssignment extends IBaseRequestPaging {
+    kind?: string;
+    projectId?: number;
+    documentTypeId?: number;
+    includeFinished?: boolean;
+}
+
+export interface IGetListMyAssignment {
+    kind: string;
+    ticketId: number;
+    projectId: number;
+    projectName: string | null;
+    documentTypeId: number;
+    documentTypeName: string | null;
+    status: string;
+    documentCount: number;
+    total: number;
+    checked: number;
+    returned: number;
+    qaPassed: number;
+    createdDate: string | null;
+}

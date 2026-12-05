@@ -1,14 +1,14 @@
 # Trang chủ Admin (`/admin`)
 
-> **Phần 21/21** · trước: [20-man-ai-nha-cung-cap.md](20-man-ai-nha-cung-cap.md) · mục lục: [README.md](README.md)
+> **Phần 21/22** · trước: [20-man-ai-nha-cung-cap.md](20-man-ai-nha-cung-cap.md) · mục lục: [README.md](README.md)
 
-Trang chủ `features/home/`, hiện làm cho Admin / SuperAdmin; vai khác chỉ có lời chào. Nghiệp vụ và luật đếm của API ở
+Trang chủ `features/home/`: tài liệu này ghi khối chung và trang Admin, trang Leader / Nhập liệu / QA ở [22](22-man-trang-chu-vai.md). Nghiệp vụ và luật đếm của API ở
 [BE 39](../../be/nghiep-vu/39-trang-chu-theo-vai.md), tài liệu này chỉ ghi phía FE.
 
 ## Route, API, quyền
 
-- `/admin` (con `''` của `AppLayout`) nạp lười `HomeComponent` bằng `loadComponent` để chart.js không vào bundle đầu. `HomeComponent` chọn theo vai:
-  Admin / SuperAdmin → `app-home-admin`, vai khác → thẻ "Xin chào". Trang cho Leader / Data / QA sẽ dùng lại các khối chung bên dưới.
+- `/admin` (con `''` của `AppLayout`) nạp lười `HomeComponent` bằng `loadComponent` để chart.js không vào bundle đầu. `HomeComponent` chọn một trang theo vai,
+  ưu tiên Admin / SuperAdmin → Leader → Data → QA; không vai nào → thẻ "Xin chào".
 - API `GET operation/dashboard/admin?fromDate&toDate` (`DashboardService.findAdmin`, model `models/dashboard.model.ts`). Quyền
   `Function.Operation.Dashboard.View` (`FUNCTION_DASHBOARD_VIEW`); thiếu quyền thì không gọi API.
 - Khoảng 7 / 30 (mặc định) / 90 ngày ở `?range=`. Thiếu / sai thì ghi `?range=30` (`replaceUrl`) rồi mới tải, nên chỉ một request.
@@ -19,16 +19,17 @@ Trang chủ `features/home/`, hiện làm cho Admin / SuperAdmin; vai khác ch�
 
 | Khối | Việc |
 |---|---|
-| `home-header` | Tiêu đề, chọn 7 / 30 / 90 ngày, nút Làm mới |
+| `home-header` | Tiêu đề, chọn 7 / 30 / 90 ngày, nút Làm mới; `<ng-content>` sau tiêu đề cho bộ lọc riêng của trang (dropdown dự án của Leader) |
 | `home-state` | Không quyền: "Bạn chưa được cấp quyền xem mục này"; lỗi: "Chưa tải được trang chủ" + Thử lại; chưa có số: skeleton; tải lại: mờ |
 | `home-stat-card` | Nhãn + giá trị + đơn vị; delta ▲ xanh / ▼ đỏ, `null` ẩn, 0 → "0 điểm" xám không mũi tên; slot `[statVisual]` + dòng ghi chú (rỗng tự ẩn) |
 | `home-donut` | Vòng + chú giải số và %, tổng 0 vẽ vòng xám |
-| `home-bar-list` | Thanh theo giá trị lớn nhất, có câu khi trống |
-| `home-attention` | Ẩn dòng số 0, số ở tiêu đề = số dòng đang hiện, không còn dòng nào thì "Không có việc cần chú ý"; mức Khẩn đỏ / Cần xử lý vàng / Theo dõi xanh; bấm mở màn đích |
-| `home-daily-chart` | Cột + đường theo ngày; `groupWeekly` gộp 7 ngày tính lùi từ ngày cuối, tooltip "Tuần đến dd/MM" |
+| `home-bar-list` | Thanh theo giá trị lớn nhất, có câu khi trống; `color` token thanh, mặc định `--app-accent` |
+| `home-attention` | Ẩn dòng số 0, số ở tiêu đề = số dòng đang hiện, không còn dòng nào thì "Không có việc cần chú ý"; mức Khẩn đỏ / Cần xử lý vàng / Theo dõi xanh; bấm mở màn đích, dòng không có `link` chỉ báo số (không bấm) |
+| `home-daily-chart` | Cột + đường theo ngày; `groupWeekly` gộp 7 ngày tính lùi từ ngày cuối, tooltip "Tuần đến dd/MM"; `stacked` chồng các dãy cột |
+| `home-latest`, `home-tickets` | Dải văn bản gần nhất và danh sách phiếu / đợt QA của trang Nhập liệu / QA, xem [22](22-man-trang-chu-vai.md) |
 
-Khung thẻ ở `_home-card.scss`, kiểu và hằng chung (`HOME_RANGE`, `HOME_SEVERITY`, `IHomeDonutPart`, `IHomeChartSeries`, `HOME_FLOW_MODE`) ở
-`home.constants.ts`. Số định dạng bằng `formatNumber`, `formatPercent`, `formatPoints`, `formatDecimal`, `formatMillions`, `toPercent` ở
+Khung thẻ ở `_home-card.scss`, kiểu, hằng và hàm chung (`HOME_RANGE`, `HOME_SEVERITY`, `IHomeDonutPart`, `IHomeChartSeries`, `HOME_FLOW_MODE`,
+`buildSparkPath`, `buildStatusParts`, `pairListLink`, `submissionLink`, `DELETED_USER_LABEL`) ở `home.constants.ts`. Số định dạng bằng `formatNumber`, `formatPercent`, `formatPoints`, `formatDecimal`, `formatMillions`, `toPercent` ở
 `shared/utils/number-format.ts` (dùng chung với [15](15-man-bao-cao-tien-do.md)).
 
 ## Trang Admin (`home-admin/`)
@@ -37,7 +38,7 @@ Thứ tự từ trên xuống, mọi số lấy từ một response:
 
 1. **Bốn thẻ**
    - Tiến độ số hoá: `progress.percent` + thanh; "Còn {n} văn bản" với n = `total − qaPassed − checkedNoQa`; `etaDays` null thì bỏ vế "khoảng … ngày".
-   - QA đạt ngay lần đầu: `firstPass.rate`, null → "—". Đường nhỏ gộp 1 / 3 / 7 ngày theo 7 / 30 / 90, bỏ nhóm không có lượt chấm đầu, dưới 2 điểm không vẽ.
+   - QA đạt ngay lần đầu: `firstPass.rate`, null → "—". Đường nhỏ (`buildSparkPath`) gộp 1 / 3 / 7 ngày theo 7 / 30 / 90, bỏ nhóm không có lượt chấm đầu, dưới 2 điểm không vẽ.
      Ghi chú "n văn bản đang bị trả · m đã về pool" lấy `documents.returned` và `documents.returnedPool`.
    - Tiền công: đơn vị triệu; không có giá công ty thì ẩn dòng "Giá công ty · chênh lệch".
    - Token AI trong kỳ: "—" + "Đợt sau · làm cùng luồng OCR".
@@ -64,4 +65,4 @@ Chrome headless qua CDP, DB demo `SO_HOA_DEMO`: 1366 / 1920 / 1100 px; 7 / 30 / 
 `?range` sai tự về 30; Làm mới; chặn API ra lỗi 500 → "Chưa tải được trang chủ" + Thử lại; vai khác chỉ có lời chào; DB trống (LocalDB). Đạt.
 Chưa kiểm trình duyệt: nhãn chênh lệch bằng 0 của thẻ (demo không có delta 0).
 
-> **Tiếp:** hết bộ tài liệu — quay lại [README.md](README.md).
+> **Tiếp:** [22-man-trang-chu-vai.md](22-man-trang-chu-vai.md) — trang chủ Leader / Nhập liệu / QA.
