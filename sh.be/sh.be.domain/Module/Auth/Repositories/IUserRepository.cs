@@ -9,7 +9,7 @@ namespace sh.be.domain.Module.Auth.Repositories
         Task<AppUser?> FindByEmailAsync(string email);
         Task CreateAsync(AppUser user, string password);
         Task UpdateAsync(AppUser user);
-        Task DeleteAsync(AppUser user);
+        Task UpdateSecurityStampAsync(AppUser user);
         Task<bool> CheckPasswordAsync(AppUser user, string password);
         Task ChangePasswordAsync(AppUser user, string currentPassword, string newPassword);
         Task<List<UserRole>> GetUserRolesAsync(string userId);

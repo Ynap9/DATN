@@ -11,6 +11,7 @@ namespace sh.be.domain.Module.Operation.StaffGroups.Repositories
         Task AddMembersAsync(IEnumerable<StaffGroupMember> staffGroupMembers);
         Task RemoveMembersAsync(int staffGroupId, IEnumerable<string> userIds);
         Task RemoveAllMembersAsync(int staffGroupId);
+        Task RemoveUserFromAllGroupsAsync(string userId);
         Task<Dictionary<string, List<string>>> GetStaffRoleNamesAsync(IEnumerable<string> userIds);
     }
 }
