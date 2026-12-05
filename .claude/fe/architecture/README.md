@@ -90,6 +90,7 @@ URL FE `/admin/<module>/...` trùng tên module BE `api/v1/<module>/...` để t
 | [19-man-tien-do-xu-ly.md](19-man-tien-do-xu-ly.md) | Màn Tiến độ xử lý (tác vụ nền theo SignalR, dialog chi tiết), `PairImportStore` + banner, bảng khoá nút từng màn khi cặp đang import |
 | [20-man-ai-nha-cung-cap.md](20-man-ai-nha-cung-cap.md) | Màn Nhà cung cấp AI: danh sách, chi tiết, dialog API key, tab Model + form model, quyền theo nút, bẫy mẫu request JSON |
 | [21-man-trang-chu.md](21-man-trang-chu.md) | Trang chủ Admin: `?range=` 7 / 30 / 90, các khối dùng chung `features/home`, 4 thẻ, biểu đồ luỹ kế / sản lượng, trạng thái, năng suất, Cần chú ý |
+| [22-man-trang-chu-vai.md](22-man-trang-chu-vai.md) | Trang chủ Leader / Nhập liệu / QA: chọn trang theo vai, quyền từng khối, dropdown dự án và ẩn phần QA, dải văn bản gần nhất, phiếu / đợt QA |
 
 ## Nguyên tắc không đổi
 

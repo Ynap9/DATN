@@ -41,7 +41,7 @@
     background: var(--tone-soft);
     transition: transform 0.12s;
 
-    &:hover {
+    &:hover:not(.is-static) {
         transform: translateX(2px);
         box-shadow: 0 0 0 1px var(--tone) inset;
     }

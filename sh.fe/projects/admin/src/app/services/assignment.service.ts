@@ -14,6 +14,8 @@ import {
     IFindAssignmentProfiles,
     IFindAssignmentTicket,
     IFindAssignmentTree,
+    IFindMyAssignment,
+    IGetListMyAssignment,
     IRevokeAssignment,
     IRevokeQaOwnership,
     ITransferAssignment,
@@ -30,6 +32,7 @@ const CHANGE_CONTEXT = () => new HttpContext().set(SKIP_ERROR_TOAST, true);
 })
 export class AssignmentService {
     api = apiUrl('operation/project');
+    myApi = apiUrl('operation/my-assignment');
     http = inject(HttpClient);
 
     findTree(projectId: number, documentTypeId: number, query: IFindAssignmentTree) {
@@ -87,6 +90,11 @@ export class AssignmentService {
 
     transferQa(projectId: number, documentTypeId: number, body: ITransferQaOwnership) {
         return this.http.post<IBaseResponseWithData<IAssignmentChangeResult>>(`${this.pairApi(projectId, documentTypeId)}/assignment/qa/transfer`, body, { context: CHANGE_CONTEXT() });
+    }
+
+    // Phiếu nhập liệu / đợt QA của người gọi, mới nhất trước
+    findMyAssignments(query: IFindMyAssignment) {
+        return this.http.get<IBaseResponsePaging<IGetListMyAssignment>>(this.myApi, { params: this.toParams(query) });
     }
 
     private pairApi(projectId: number, documentTypeId: number) {
