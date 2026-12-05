@@ -39,5 +39,6 @@ namespace sh.be.shared.Constants.Operation
         public const string BULK_QA_BATCH_OPEN_FORMAT = "Đợt #{0} đang mở";
         public const string BULK_QA_BATCH_NEW_LABEL = "Đợt mới";
         public const string BULK_SAME_AS_ENTRY_WARNING_FORMAT = "{0} văn bản do chính những người này từng nhập nên chưa giao được.";
+        public const string DONE_DOCUMENTS_WARNING_FORMAT = "{0} văn bản đã xong, không giao";
     }
 }

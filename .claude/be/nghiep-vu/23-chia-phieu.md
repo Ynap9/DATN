@@ -22,7 +22,7 @@ chỉ dùng khi Admin xoá dự án ([25](25-xoa-du-an-danh-sach-cap.md)); về 
 |---|---|---|
 | `Total` | Số văn bản | Số văn bản `CHECKED` |
 | `Assigned` | Có người giữ Data | `CHECKED` có người giữ QA |
-| `Unassigned` | `Total − Assigned` (gồm văn bản về pool) | `CHECKED`, `QA_NOT_REVIEWED`, chưa ai giữ QA |
+| `Unassigned` | `Total − Assigned −` văn bản đã xong chưa ai giữ (gồm văn bản về pool; `Assigned + Unassigned` có thể < `Total`) | `CHECKED`, `QA_NOT_REVIEWED`, chưa ai giữ QA |
 | `InPool` | Văn bản về pool (`RETURNED`, chưa ai giữ Data), nằm trong `Unassigned` | Luôn `0` |
 | `NotChecked` | `StatusCheck = NOT_CHECKED` | Văn bản chưa `CHECKED` của nút (còn đang nhập) |
 | `OwnerUserId` | — | QA phụ trách nút; cấp Hộp chỉ có khi **mọi** hồ sơ của hộp cùng một người |
@@ -46,7 +46,8 @@ thứ tự: nút không có văn bản `813` → xung đột `812` → QA trùng
 
 | Văn bản | Xếp vào | Ảnh hưởng |
 |---|---|---|
-| Chưa ai giữ Data | New | Được giao (gồm văn bản về pool, mọi trạng thái kiểm) |
+| Chưa ai giữ Data, chưa xong | New | Được giao (gồm văn bản về pool, văn bản đã kiểm chờ QA) |
+| Chưa ai giữ Data, **đã xong** (dự án có QA: `QA_PASSED`; không QA: `CHECKED`) | Done | Không giao, **cảnh báo** "{n} văn bản đã xong, không giao"; nút chỉ còn Done / người khác giữ → `824` |
 | Chính người nhận đang giữ | AlreadyHeld | Bỏ qua |
 | Người khác đang giữ, `NOT_CHECKED` | Conflict | **Chặn cả phiếu** `812` |
 | Người khác đang giữ, đã kiểm hoặc đang bị QA trả (`CHECKED` / `RETURNED`) | KeptByHolder | Không giao, không chặn: ở lại người giữ, **cảnh báo** "{n} văn bản đã kiểm hoặc đang bị trả vẫn ở người đang giữ" |
@@ -54,6 +55,9 @@ thứ tự: nút không có văn bản `813` → xung đột `812` → QA trùng
 
 Vì sao KeptByHolder: thu hồi ([26](26-thu-hoi-chuyen-phieu.md)) để lại phần đã kiểm / đang bị trả ở người cũ, nên chọn lại cả hộp phải giao
 được phần còn trống. `KeptByHolderDocuments` chỉ nằm trong `AssignmentPlan`, DTO xem trước không thêm trường (đếm qua `Warnings`).
+Vì sao bỏ Done (Task 111): người nhận không sửa được văn bản đã QA đạt (`826`) và phiếu chỉ được xét `DONE` khi có lượt kiểm / chấm, nên phiếu
+toàn văn bản đã xong sẽ đứng Đang làm mãi. Luật "đã xong" ở `AssignmentDomainService.IsDataDone`, cùng luật `CountDataNotDoneAsync`; câu SQL
+của cây (`AssignmentQuery`) và của `CountDataNotDoneAsync` viết lại luật này vì phải đếm trong SQL — đổi luật thì sửa cả 3 chỗ.
 
 Lưu: `AssignmentTicket.CreateManual(Data)` → các nút → `SubmissionUser.CreateEntry` từng văn bản New (bulk) → audit `Giao phiếu`.
 Phiếu mới vẫn ghi đủ nút đã chọn kể cả nút còn văn bản KeptByHolder; người giữ cũ vẫn sửa văn bản bị trả của mình.
@@ -122,13 +126,17 @@ nhập liệu quá 1000 văn bản.
 | B2 | Văn bản về pool từ D1, giao lại D1 | Cho, chỉ cảnh báo |
 | B3 | Nút / văn bản đã có QA khác | Chặn cả lần giao |
 | B4 | QA trùng người nhập | Chặn mọi người từng kiểm (`SubmissionLog`) + người đang giữ Data |
-| B5–B8 | Trần phiếu Data / sắp xếp / phân trang / `DEPLOYING` (trước Task 38) | 1000 / tự nhiên / 200 / cho giao |
-| B9 | Phiếu của tôi | Mặc định đang làm, ẩn huỷ |
-| 2026-11-11 | Hộp / hồ sơ rỗng; "cả hộp" | Hiện và giao được; bung theo hồ sơ rồi văn bản, không lưu null |
-| 2026-11-11 | QA phụ trách lại / nút mới | Một phiếu phụ trách / QA / cặp, dồn vào phiếu cũ |
-| 2026-11-11 | QA Đạt luồng cũ, không ai giữ | Coi như xong |
-| 2026-11-11 | Hồ sơ phụ trách cả hộp | Hộp là cha: phụ trách mọi hồ sơ trong hộp |
+| B5–B9 | Trần phiếu Data / sắp xếp / phân trang / `DEPLOYING` (trước Task 38) / phiếu của tôi | 1000 / tự nhiên / 200 / cho giao / mặc định đang làm, ẩn huỷ |
+| 2026-11-11 | Hộp / hồ sơ rỗng; "cả hộp"; QA phụ trách lại / nút mới | Hiện và giao được, bung theo hồ sơ rồi văn bản, không lưu null; một phiếu phụ trách / QA / cặp, dồn vào phiếu cũ |
+| 2026-11-11 | QA Đạt luồng cũ không ai giữ; hồ sơ phụ trách cả hộp | Coi như xong; hộp là cha: phụ trách mọi hồ sơ trong hộp |
 | 2026-12-04 | Giao lại cả hộp sau thu hồi (A kiểm 4 / 10) | Người nhận lấy 6 văn bản trống, 4 ở lại A; A còn văn bản chưa kiểm thì vẫn `812`, chỉ còn phần của A → `824` |
+| 111 (05/12) | Văn bản đã xong chưa ai giữ (Admin kiểm hộ rồi QA đạt) | Không giao, không đổi `TotalDocuments`, cảnh báo; cây bớt `Unassigned`. Phiếu đã treo trong dữ liệu cũ không tự sửa |
+
+Kiểm Task 111 (2026-12-05, BE trỏ `SO_HOA_DEMO`, 2 dự án + 4 tài khoản ZZ tạm, đã xoá qua API): BE cũ giao cả 2 văn bản QA đạt của một hộp, người nhận
+`826`, phiếu đứng Đang làm. BE mới 25/25: K1 hộp 1 đạt + 2 chưa kiểm → giao 2, cảnh báo 1; K2 không QA bỏ văn bản đã kiểm, hộp toàn đã kiểm `824`;
+K3 hộp toàn đã đạt `824`, cây `Unassigned` 0, lọc "chỉ nút còn chưa giao" ẩn hộp; K4 chia nhiều người 4 cách chỉ chia văn bản chưa xong, kiểm hết →
+`DONE`; K5 về pool + đã kiểm chờ QA vẫn giao; K6 QA trước / sau đều `DONE`. Màn Chia phiếu (Chrome headless) đúng số + cảnh báo ở 2 dialog. B4 chỉ
+đọc `SO_HOA_DB` + `SO_HOA_DEMO`: 0 phiếu Data Đang làm toàn văn bản đã xong, 0 văn bản đã xong chưa ai giữ.
 
 ## Nối vào luồng kiểm tra / QA
 
@@ -166,10 +174,7 @@ giới hạn như chốt đợt QA FULL 18C). Đừng thêm khoá ở nhánh Đ�
 | Chuyển QA cả phiếu 1200 văn bản (`qa/transfer`) | 309 / 417 / 502 ms (3 lần, min / TB / max) | 3 s |
 | Thu hồi QA cả phiếu 1200 văn bản (`qa/revoke`) | 200 / 213 / 228 ms (3 lần) | 3 s |
 
-Đo 2026-12-02 trên LocalDB riêng ZZTEST80P (đã xoá), tổng một request phía client, không tính bước giao lại. Đạt ngưỡng nên chưa tối ưu.
-Số ~11 s / ~6 s đo trước đó qua tunnel tới DB chung, không dùng để kết luận code chậm.
-
-Lưu ý: DB local này trễ ~130 ms **mỗi** lượt gọi DB (API có sẵn `auth/role/dropdown`, 2 câu SQL, mất 260–330 ms), nên số trên chủ yếu là
-độ trễ môi trường; cần đo lại trên DB thật trước khi kết luận chậm.
+Hai dòng chuyển / thu hồi đo 2026-12-02 trên LocalDB ZZTEST80P (đã xoá), tổng một request phía client; đạt ngưỡng nên chưa tối ưu (số ~11 s / ~6 s
+trước đó đo qua tunnel, bỏ). Lưu ý: DB local trễ ~130 ms **mỗi** lượt gọi DB (`auth/role/dropdown` 2 câu SQL mất 260–330 ms) — đo lại trên DB thật trước khi kết luận chậm.
 
 > **Tiếp:** [24-don-gia-tien-cong.md](24-don-gia-tien-cong.md) — đơn giá và thống kê tiền công (Task 12). Kiến trúc và quy ước code ở [../architecture/README.md](../architecture/README.md).
