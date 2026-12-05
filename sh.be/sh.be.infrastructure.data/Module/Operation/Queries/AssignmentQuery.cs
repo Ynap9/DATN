@@ -306,6 +306,7 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
 
             var rows = from s in _shDbContext.Submissions.AsNoTracking()
                        where s.ProjectId == projectId && s.DocumentTypeId == documentTypeId
+                       join p in _shDbContext.Projects.AsNoTracking() on s.ProjectId equals p.Id
                        join dataHolder in _shDbContext.SubmissionUsers.Where(u => u.Role == RoleConstants.ROLE_DATA) on s.Id equals dataHolder.SubmissionId into dataHolders
                        from dataHolder in dataHolders.DefaultIfEmpty()
                        join qaHolder in _shDbContext.SubmissionUsers.Where(u => u.Role == RoleConstants.ROLE_QA) on s.Id equals qaHolder.SubmissionId into qaHolders
@@ -316,6 +317,7 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
                            s.ProfileRange,
                            s.StatusCheck,
                            s.StatusQa,
+                           p.IsQaEnabled,
                            DataUserId = dataHolder == null ? null : dataHolder.UserId,
                            QaUserId = qaHolder == null ? null : qaHolder.UserId,
                        };
@@ -336,6 +338,9 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
                     Count = g.Count(),
                     DataAssigned = g.Sum(r => r.DataUserId != null ? 1 : 0),
                     DataInPool = g.Sum(r => r.StatusCheck == SubmissionConst.RETURNED && r.DataUserId == null ? 1 : 0),
+                    // Đã xong chưa ai giữ không còn để giao; cùng luật AssignmentDomainService.IsDataDone, viết lại vì phải đếm trong SQL
+                    DataDoneFree = g.Sum(r => r.DataUserId == null
+                        && (r.IsQaEnabled ? r.StatusQa == SubmissionConst.QA_PASSED : r.StatusCheck == SubmissionConst.CHECKED) ? 1 : 0),
                     CheckedCount = g.Sum(r => r.StatusCheck == SubmissionConst.CHECKED ? 1 : 0),
                     ReturnedCount = g.Sum(r => r.StatusCheck == SubmissionConst.RETURNED ? 1 : 0),
                     NotCheckedCount = g.Sum(r => r.StatusCheck == SubmissionConst.NOT_CHECKED ? 1 : 0),
@@ -356,7 +361,7 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
                     ProfileRange = box == null ? null : g.Key,
                     Total = isQa ? g.CheckedCount : g.Count,
                     Assigned = isQa ? g.QaAssigned : g.DataAssigned,
-                    Unassigned = isQa ? g.QaUnassigned : g.Count - g.DataAssigned,
+                    Unassigned = isQa ? g.QaUnassigned : g.Count - g.DataAssigned - g.DataDoneFree,
                     InPool = isQa ? 0 : g.DataInPool,
                     Checked = g.CheckedCount,
                     Returned = g.ReturnedCount,

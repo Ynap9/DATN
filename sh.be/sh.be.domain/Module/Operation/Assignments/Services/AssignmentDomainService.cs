@@ -114,10 +114,18 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             return normalizedItems;
         }
 
-        public static AssignmentPlan BuildDataPlan(string assigneeUserId, List<AssignmentNode> nodes, List<AssignmentItem> emptyItems,
-            List<AssignmentSubmissionRow> rows, HashSet<int> returnedToSameIds)
+        // Văn bản đã xong phần nhập liệu: dự án có QA là QA đạt, dự án không QA là đã kiểm
+        public static bool IsDataDone(int statusCheck, int statusQa, bool isQaEnabled)
         {
-            var newRows = rows.Where(row => row.DataHolderUserId == null).ToList();
+            return isQaEnabled ? statusQa == SubmissionConst.QA_PASSED : statusCheck == SubmissionConst.CHECKED;
+        }
+
+        public static AssignmentPlan BuildDataPlan(string assigneeUserId, List<AssignmentNode> nodes, List<AssignmentItem> emptyItems,
+            List<AssignmentSubmissionRow> rows, HashSet<int> returnedToSameIds, bool isQaEnabled)
+        {
+            var freeRows = rows.Where(row => row.DataHolderUserId == null).ToList();
+            // Văn bản đã xong chưa ai giữ không giao: người nhận không sửa được (826) và phiếu không còn lượt kiểm / chấm nào để chốt Xong
+            var newRows = freeRows.Where(row => !IsDataDone(row.StatusCheck, row.StatusQa, isQaEnabled)).ToList();
             var otherHeldRows = rows.Where(row => row.DataHolderUserId != null && row.DataHolderUserId != assigneeUserId).ToList();
             // Người khác giữ mà đã kiểm / đang bị trả là phần Thu hồi để lại: ở lại người giữ, không chặn; chỉ văn bản chưa kiểm mới là xung đột
             var conflictRows = otherHeldRows.Where(row => row.StatusCheck == SubmissionConst.NOT_CHECKED).ToList();
@@ -129,6 +137,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                 EmptyItems = emptyItems,
                 TotalDocuments = rows.Count,
                 NewSubmissionIds = newRows.Select(row => row.SubmissionId).ToList(),
+                DoneDocuments = freeRows.Count - newRows.Count,
                 AlreadyHeldDocuments = rows.Count(row => row.DataHolderUserId == assigneeUserId),
                 ConflictDocuments = conflictRows.Count,
                 KeptByHolderDocuments = otherHeldRows.Count - conflictRows.Count,
@@ -280,7 +289,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                     .Select(row => row.SubmissionId)
                     .ToList();
                 var returnedToSameIds = await _assignmentRepository.GetSubmissionIdsCheckedByAsync(returnedFreeIds, assigneeUserId);
-                return BuildDataPlan(assigneeUserId, nodes, emptyItems, rows, returnedToSameIds);
+                return BuildDataPlan(assigneeUserId, nodes, emptyItems, rows, returnedToSameIds, access.Project.IsQaEnabled);
             }
 
             var sameAsEntryIds = await _assignmentRepository.GetSubmissionIdsCheckedByAsync(rows.Select(row => row.SubmissionId).ToList(), assigneeUserId);
@@ -290,7 +299,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             return BuildQaPlan(assigneeUserId, nodes, emptyItems, rows, ownerships, sameAsEntryIds, reviewerMode == QaAssignmentConst.MODE_SAMPLE);
         }
 
-        // Văn bản chưa giao của cặp theo thứ tự Hộp, Hồ sơ, Id; Data lấy văn bản chưa có người giữ (gồm văn bản về pool),
+        // Văn bản chưa giao của cặp theo thứ tự Hộp, Hồ sơ, Id; Data lấy văn bản chưa có người giữ (gồm văn bản về pool) trừ văn bản đã xong,
         // QA lấy văn bản Đã kiểm + Chưa QA chưa có người giữ và không nằm trong nút đã có người phụ trách QA
         public async Task<BulkAssignmentPool> FindBulkPoolAsync(OperationAccess access, string role)
         {
@@ -299,9 +308,12 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             var pairRows = await _assignmentRepository.GetSubmissionRowsAsync(access.Project.Id, access.DocumentType.Id, null);
 
             List<AssignmentSubmissionRow> candidateRows;
+            var doneDocuments = 0;
             if (role == RoleConstants.ROLE_DATA)
             {
-                candidateRows = pairRows.Where(row => row.DataHolderUserId == null).ToList();
+                var freeRows = pairRows.Where(row => row.DataHolderUserId == null).ToList();
+                candidateRows = freeRows.Where(row => !IsDataDone(row.StatusCheck, row.StatusQa, access.Project.IsQaEnabled)).ToList();
+                doneDocuments = freeRows.Count - candidateRows.Count;
             }
             else
             {
@@ -332,6 +344,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                 AvailableBoxes = candidateRows.Where(row => row.Box.Trim().Length > 0).Select(row => row.Box.Trim().ToUpperInvariant()).Distinct().Count(),
                 AvailableProfiles = candidateRows.Where(row => row.ProfileRange.Trim().Length > 0).Select(row => ToNodeKey(row.Box, row.ProfileRange)).Distinct().Count(),
                 InPoolDocuments = role == RoleConstants.ROLE_DATA ? candidateRows.Count(row => row.StatusCheck == SubmissionConst.RETURNED) : 0,
+                DoneDocuments = doneDocuments,
             };
         }
 
@@ -1009,6 +1022,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
         public List<AssignmentItem> EmptyItems { get; init; } = [];
         public int TotalDocuments { get; init; }
         public List<int> NewSubmissionIds { get; init; } = [];
+        public int DoneDocuments { get; init; }
         public int AlreadyHeldDocuments { get; init; }
         public int ConflictDocuments { get; init; }
         public int LaterDocuments { get; init; }
@@ -1032,6 +1046,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
         public int AvailableBoxes { get; init; }
         public int AvailableProfiles { get; init; }
         public int InPoolDocuments { get; init; }
+        public int DoneDocuments { get; init; }
     }
 
     public record BulkAssignmentPerson
