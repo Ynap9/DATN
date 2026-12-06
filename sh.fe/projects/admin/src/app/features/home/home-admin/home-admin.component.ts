@@ -30,6 +30,7 @@ import { HomeDonutComponent } from '../home-donut/home-donut.component';
 import { HomeHeaderComponent } from '../home-header/home-header.component';
 import { HomeStatCardComponent } from '../home-stat-card/home-stat-card.component';
 import { HomeStateComponent } from '../home-state/home-state.component';
+import { HomeTokenCardComponent } from '../home-token-card/home-token-card.component';
 import { HomeAdminFlowComponent } from './home-admin-flow/home-admin-flow.component';
 
 @Component({
@@ -42,6 +43,7 @@ import { HomeAdminFlowComponent } from './home-admin-flow/home-admin-flow.compon
         HomeDonutComponent,
         HomeBarListComponent,
         HomeAttentionComponent,
+        HomeTokenCardComponent,
     ],
     templateUrl: './home-admin.component.html',
     styleUrl: './home-admin.component.scss',
