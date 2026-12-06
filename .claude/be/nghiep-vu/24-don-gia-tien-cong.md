@@ -46,12 +46,12 @@ tiền QA.
 - **K3.** Đơn vị: Data = 1 trường tính tiền theo dòng cấu hình (K1) có dữ liệu; QA = 1 lượt chấm (1 dòng `SubmissionQaLog` chưa xoá, trừ dòng có `OldStatusQa` và `NewStatusQa` đều là Đạt).
 - **K4.** Dự án `DONE` / `EXPIRED`: không sửa giá nữa, kể cả Admin (`818`). Số tiền đứng yên. Chốt kỳ là việc riêng, không thuộc task này.
 - **K5.** Cache `IMemoryCache` chỉ cho khối lượng, theo dự án, 60 giây. Tiền = khối lượng × giá đọc mới mỗi lần.
-- **K6.** Leader đặt `ActualPrice` khi chưa có `CompanyPrice` → `808`. Admin được đặt `CompanyPrice` trước, `ActualPrice` để trống.
+- **K6.** Hai giá đặt theo thứ tự nào cũng được (Task 133); `CompanyPrice` đặt sau phải ≥ `ActualPrice` đang có (`808`). Chưa có giá công ty thì chênh lệch tạm âm (null coi là 0).
 - **K7.** Sửa giá nhận danh sách 1–500 thành viên; lỗi một dòng → cả request lỗi, không dòng nào lưu.
 - **K8.** Thành viên đã gỡ (kể cả tự gỡ khi xoá tài khoản, tên vẫn ra vì tài khoản xoá mềm, [21](21-thanh-vien-du-an.md#tự-gỡ-khi-xoá-người-dùng--đổi-vai-trò)) nhưng còn văn bản đã kiểm đang giữ vẫn có dòng (`isRemoved = true`) và được tính tiền theo giá trên dòng
   đó. Người chấm QA không phải thành viên Role QA của cặp (Admin) → không có dòng, không tiền. Mỗi (loại văn bản, người, vai trò) chỉ
   một dòng (Task 12B): có dòng chưa gỡ thì lấy dòng đó, gỡ hẳn thì lấy dòng đã gỡ `Id` lớn nhất — gỡ rồi thêm lại không nhân đôi tiền.
-  Thêm lại cùng vai trò thì dòng mới chép `CompanyPrice` / `ActualPrice` từ dòng đã gỡ mới nhất ([21](21-thanh-vien-du-an.md)).
+  Thêm lại cùng vai trò thì dòng mới chép `CompanyPrice` / `ActualPrice` từ dòng đã gỡ mới nhất; giá gửi kèm khi thêm đè giá chép ([21](21-thanh-vien-du-an.md)).
 
 ## Luật sửa giá — `PUT member/price`
 
@@ -65,7 +65,7 @@ Kiểm theo thứ tự, mỗi dòng:
 | 4 | Thành viên không phải Role Leader | `400` "Leader không có đơn giá" |
 | 5 | Leader: thành viên do mình quản lý | `821` |
 | 6 | Leader không gửi `companyPrice` | `809` |
-| 7 | Giá sau khi áp: `ActualPrice` có mà `CompanyPrice` chưa có (K6); có `CompanyPrice` là luôn kiểm `0 ≤ company ≤ 100.000.000`; `0 ≤ actual ≤ company` khi có cả hai (Task 12B) | `808` |
+| 7 | Giá sau khi áp: có `CompanyPrice` thì `0 ≤ company ≤ 100.000.000` và `0 ≤ actual ≤ company`; chỉ có `ActualPrice` thì `0 ≤ actual ≤ 100.000.000` (K6) | `808` |
 
 Dòng không đổi gì → bỏ qua, không tính vào `updatedCount`. Lưu một lần (một transaction), một audit `ACTION_MEMBER_PRICE_UPDATE` cho cả
 request, `oldData` / `newData` là danh sách `{ MemberId, UserId, CompanyPrice, ActualPrice }` của các dòng đổi.

@@ -34,6 +34,9 @@ Lỗi nghiệp vụ của gói / file **không** ném exception, ghi vào `Error
 
 ## Nhận file (65.4–65.5)
 
+- File hệ thống / file tạm xét trước đuôi (Task 133): `Thumbs.db`, `.DS_Store`, `desktop.ini` (không phân biệt hoa thường) và tên bắt đầu `~$`
+  (file khoá khi đang mở tài liệu Office) → `skipped` "File hệ thống hoặc file tạm, bỏ qua" (`PackageSessionConst.SYSTEM_FILE_NAMES`,
+  `OFFICE_LOCK_FILE_PREFIX`). Vì: `~$mau.xlsx` có đuôi `.xlsx` nên trước đó bị đọc như Excel metadata và làm hỏng kiểm.
 - Đuôi: `.xlsx` là Excel; `.xls` bị từ chối "Excel định dạng cũ, lưu lại thành .xlsx". File data chỉ nhận đuôi của loại tài liệu phiên
   đã chọn: văn bản `.pdf`; ảnh `.jpg .jpeg .png .gif .tif .tiff .pdf`; ghi âm / ghi hình `.mp4 .mpg .mpeg .avi .wmv .mov .qt .mp3 .wma .aac .wav`.
   Phiên DIP luôn nhận `.pdf` (file xác thực). Đuôi khác → `skipped`, không lỗi cả đợt.

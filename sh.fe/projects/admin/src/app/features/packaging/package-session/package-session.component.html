@@ -25,7 +25,8 @@
             </p>
         </section>
 
-        <section class="flex flex-col gap-3 rounded-lg border border-[var(--app-line)] bg-[var(--app-surface)] p-4">
+        <section class="flex flex-col gap-3 rounded-lg border border-[var(--app-line)] bg-[var(--app-surface)] p-4" (dragover)="onFolderDragOver($event)"
+            (dragleave)="onFolderDragLeave($event)" (drop)="onFolderDrop($event)">
             <span class="text-sm font-semibold">Thư mục hồ sơ</span>
             <input #folderInput type="file" class="hidden" webkitdirectory multiple (change)="onFolderSelected($event)" />
             @if (folderName) {
@@ -64,14 +65,34 @@
                         @if (scan.oversized.length > shownFileNames) { và {{ scan.oversized.length - shownFileNames }} file khác}.
                     </p>
                 }
+                @if (canPickFolder) {
+                    <div class="flex items-center gap-2.5 rounded-[10px] border-[1.5px] border-dashed px-3.5 py-3 text-[13px]"
+                        [ngClass]="isDragOver ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)] text-[var(--app-accent)]' : 'border-[var(--app-line-strong)] bg-[var(--app-bg)] text-[var(--app-muted)]'">
+                        <i class="pi pi-folder-open text-base"></i>
+                        {{ isDragOver ? 'Thả để đổi sang thư mục này' : 'Kéo thả thư mục khác vào đây để đổi' }}
+                    </div>
+                }
             } @else if (result?.rootFolderName) {
                 <div class="flex items-center gap-2">
                     <i class="pi pi-folder text-[var(--app-accent)]"></i>
                     <span class="font-semibold">{{ result?.rootFolderName }}</span>
                 </div>
             } @else {
-                <p class="m-0 text-[13px] text-[var(--app-muted)]">Chọn thư mục hồ sơ có file Excel metadata và các file tài liệu.</p>
-                <p-button class="self-start" label="Chọn thư mục" icon="pi pi-folder-open" [outlined]="true" [disabled]="!canPickFolder" (onClick)="folderInput.click()" />
+                <div class="flex min-h-[150px] flex-1 flex-col items-center justify-center gap-1.5 rounded-[10px] border-dashed p-4 text-center"
+                    [ngClass]="isDragOver ? 'border-2 border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border-[1.5px] border-[var(--app-line-strong)] bg-[var(--app-bg)]'">
+                    <span class="mb-0.5 grid size-11 place-items-center rounded-full text-xl"
+                        [ngClass]="isDragOver ? 'bg-[var(--app-accent)] text-[var(--app-surface)]' : 'bg-[var(--app-accent-soft)] text-[var(--app-accent)]'">
+                        <i [class]="isDragOver ? 'pi pi-download' : 'pi pi-folder-open'"></i>
+                    </span>
+                    <b class="text-sm font-semibold" [ngClass]="{ 'text-[var(--app-accent)]': isDragOver }">
+                        {{ isDragOver ? 'Thả thư mục vào đây' : 'Kéo thả thư mục hồ sơ vào đây' }}
+                    </b>
+                    <span class="text-[13px] text-[var(--app-muted)]">hoặc</span>
+                    <p-button label="Chọn thư mục" icon="pi pi-folder-open" [outlined]="true" [disabled]="!canPickFolder" (onClick)="folderInput.click()" />
+                    <small class="text-xs" [ngClass]="isDragOver ? 'text-[var(--app-accent)]' : 'text-[var(--app-faint)]'">
+                        {{ isDragOver ? 'Chỉ đọc danh sách file, chưa tải lên' : 'Thư mục có file Excel metadata và các file tài liệu' }}
+                    </small>
+                </div>
             }
         </section>
     </div>

@@ -21,11 +21,11 @@ Trang chủ `features/home/`: tài liệu này ghi khối chung và trang Admin,
 |---|---|
 | `home-header` | Tiêu đề, chọn 7 / 30 / 90 ngày, nút Làm mới; `<ng-content>` sau tiêu đề cho bộ lọc riêng của trang (dropdown dự án của Leader) |
 | `home-state` | Không quyền: "Bạn chưa được cấp quyền xem mục này"; lỗi: "Chưa tải được trang chủ" + Thử lại; chưa có số: skeleton; tải lại: mờ |
-| `home-stat-card` | Nhãn + giá trị + đơn vị; delta ▲ xanh / ▼ đỏ, `null` ẩn, 0 → "0 điểm" xám không mũi tên; slot `[statVisual]` + dòng ghi chú (rỗng tự ẩn) |
-| `home-donut` | Vòng + chú giải số và %, tổng 0 vẽ vòng xám |
-| `home-bar-list` | Thanh theo giá trị lớn nhất, có câu khi trống; `color` token thanh, mặc định `--app-accent` |
+| `home-stat-card` | Nhãn + giá trị + đơn vị; delta ▲ xanh / ▼ đỏ, `null` ẩn, 0 → "0 điểm" xám không mũi tên; slot `[statVisual]` + dòng ghi chú (rỗng tự ẩn). Tuỳ chọn: `iconTone` (`HOME_ICON_TONE`), `placeholder` (khung đứt nét giữ chỗ), `deltaBesideValue`; cỡ qua biến `--stat-*` |
+| `home-donut` | Vòng + chú giải số và %, tổng 0 vẽ vòng xám; `horizontal` đặt chú giải bên phải, cỡ `--donut-size` |
+| `home-bar-list` | Thanh theo giá trị lớn nhất, có câu khi trống; `color` token thanh, mặc định `--app-accent`; `ranked` thêm số thứ tự, tô đậm `HOME_HIGHLIGHT_RANKS` hạng đầu |
 | `home-attention` | Ẩn dòng số 0, số ở tiêu đề = số dòng đang hiện, không còn dòng nào thì "Không có việc cần chú ý"; mức Khẩn đỏ / Cần xử lý vàng / Theo dõi xanh; bấm mở màn đích, dòng không có `link` chỉ báo số (không bấm) |
-| `home-daily-chart` | Cột + đường theo ngày; `groupWeekly` gộp 7 ngày tính lùi từ ngày cuối, tooltip "Tuần đến dd/MM"; `stacked` chồng các dãy cột |
+| `home-daily-chart` | Cột + đường theo ngày; `groupWeekly` gộp 7 ngày tính lùi từ ngày cuối, tooltip "Tuần đến dd/MM"; `stacked` chồng các dãy cột; `height` đặt cao canvas |
 | `home-latest`, `home-tickets` | Dải văn bản gần nhất và danh sách phiếu / đợt QA của trang Nhập liệu / QA, xem [22](22-man-trang-chu-vai.md) |
 
 Khung thẻ ở `_home-card.scss`, kiểu, hằng và hàm chung (`HOME_RANGE`, `HOME_SEVERITY`, `IHomeDonutPart`, `IHomeChartSeries`, `HOME_FLOW_MODE`,
@@ -36,22 +36,26 @@ Khung thẻ ở `_home-card.scss`, kiểu, hằng và hàm chung (`HOME_RANGE`, 
 
 Thứ tự từ trên xuống, mọi số lấy từ một response:
 
-1. **Bốn thẻ**
-   - Tiến độ số hoá: `progress.percent` + thanh; "Còn {n} văn bản" với n = `total − qaPassed − checkedNoQa`; `etaDays` null thì bỏ vế "khoảng … ngày".
-   - QA đạt ngay lần đầu: `firstPass.rate`, null → "—". Đường nhỏ (`buildSparkPath`) gộp 1 / 3 / 7 ngày theo 7 / 30 / 90, bỏ nhóm không có lượt chấm đầu, dưới 2 điểm không vẽ.
-     Ghi chú "n văn bản đang bị trả · m đã về pool" lấy `documents.returned` và `documents.returnedPool`.
-   - Tiền công: đơn vị triệu; không có giá công ty thì ẩn dòng "Giá công ty · chênh lệch".
-   - Token AI trong kỳ: "—" + "Đợt sau · làm cùng luồng OCR".
+1. **Sáu thẻ** (6 cột):
+   - Tổng văn bản: `documents.total`, "Đã kiểm n" = `documents.checked`.
+   - Đã kiểm trong kỳ: `progress.checkedInPeriod`, "Trung bình x mỗi ngày" = `progress.averagePerDay`.
+   - Tiến độ số hoá: `progress.percent` + delta cạnh số + thanh; "Còn {n} văn bản" với n = `total − checked` (gồm cả bị trả, Task 133 thay luật Task 86).
+   - QA đạt ngay lần đầu: `firstPass.rate`, null → "—", delta cạnh số; ghi chú "n văn bản đang bị trả" (`documents.returned`).
+   - Tiền công: đơn vị triệu; có giá công ty thì thêm "Giá công ty n triệu".
+   - Token AI trong kỳ: thẻ `placeholder` "—" + "Chưa có dữ liệu" (chưa có luồng gọi AI ghi số token).
 2. **Tiến độ và sản lượng** (`home-admin-flow`), chọn 1 trong 2 chế độ:
    - Luỹ kế (mặc định): hai đường luỹ kế Đã kiểm / QA đạt, đường đứt Tổng khối lượng, nét dự báo tuyến tính từ ngày cuối tới tổng sau `etaDays`,
      chỉ vẽ tối đa 60% độ dài kỳ; tiêu đề "Dự kiến kiểm xong khoảng dd/MM" khi có `etaDays`.
    - Sản lượng: cột Đã kiểm + đường QA đạt; khoảng 90 ngày gộp tuần. Gộp tuần chỉ ở chế độ này, Luỹ kế vẽ từng ngày.
-3. **Trạng thái văn bản**: QA đạt, Chờ QA, Chưa kiểm, Bị trả (= `documents.returned`); thêm "Đã kiểm (không QA)" khi > 0.
-4. **Năng suất nhập liệu** (`topEntryUsers`): người không còn tên lẫn tên đăng nhập hiện "Tài khoản đã xoá".
-5. **Cần chú ý** 4 dòng: Dự án quá hạn → Hạn dự án; Tác vụ nền bị lỗi → Tiến độ xử lý; Dự án sắp hết hạn → Hạn dự án; Văn bản về pool → Chia phiếu (`ASSIGNMENT_URL`).
-6. Cuối trang chỉ có tiêu đề "OCR và AI" + nhãn "Đợt sau"; không có bảng dự án.
+3. **Trạng thái văn bản** (cùng hàng với khối 2, donut `horizontal`): QA đạt, Chờ QA, Chưa kiểm, Bị trả (= `documents.returned`); thêm "Đã kiểm (không QA)" khi > 0.
+4. Hàng dưới, 3 khối: **Token gọi API AI** (khung trống "Chưa có dữ liệu"), **Năng suất nhập liệu** (`topEntryUsers`, `ranked`; người không còn tên
+   lẫn tên đăng nhập hiện "Tài khoản đã xoá"), **Cần chú ý** 4 dòng: Dự án quá hạn → Hạn dự án; Tác vụ nền bị lỗi → Tiến độ xử lý; Dự án sắp hết hạn
+   → Hạn dự án; Văn bản về pool → Chia phiếu (`ASSIGNMENT_URL`). Danh sách tự cuộn trong khung.
 
-Dưới 1200 px thẻ chia 2 cột, các hàng xếp dọc. Màu dùng token `--app-*`: Đã kiểm `--app-accent`, QA đạt `--app-blue` (theme không có tím).
+Trang không cuộn từ 1201 px trở lên: `:host` cao `calc(100dvh − --app-topbar-h − 3.25rem)` (tối thiểu 560 px), thẻ một hàng, hai hàng khối chia
+`minmax(0, …fr)`, `home-state` / `.home-content` giãn lấp chiều cao. Chart.js cần chiều cao đo được nên canvas đặt `absolute` trong `.flow-chart`.
+Mixin `home-compact` (`_home-card.scss`, rộng ≤ 1366 px hoặc cao ≤ 820 px) co chữ, khoảng cách và ẩn icon thẻ qua biến CSS; biến có giá trị mặc
+định nên trang Leader / Nhập liệu / QA không đổi. Dưới 1200 px bỏ khoá chiều cao, thẻ 3 cột, các khối xếp dọc, trang cuộn như thường. Màu dùng token `--app-*`: Đã kiểm `--app-accent`, QA đạt `--app-blue` (theme không có tím).
 
 Lưu ý: chart.js vẽ canvas nên đọc màu bằng `readCssVar(document.documentElement, …)` (`shared/utils/css-var.ts`). Đọc trên phần tử của khối thì ra chuỗi
 rỗng khi khối chưa gắn DOM (view nằm trong `@if`, lần tải đầu): vòng tròn tô đen, đường ra màu mặc định, và `computed` không tính lại tới khi dữ liệu đổi.
@@ -64,5 +68,7 @@ Lưu ý: nội dung chiếu vào `app-home-state` vẫn được tạo ở phía
 Chrome headless qua CDP, DB demo `SO_HOA_DEMO`: 1366 / 1920 / 1100 px; 7 / 30 / 90 ngày; hai chế độ biểu đồ; dòng Cần chú ý bấm đúng màn;
 `?range` sai tự về 30; Làm mới; chặn API ra lỗi 500 → "Chưa tải được trang chủ" + Thử lại; vai khác chỉ có lời chào; DB trống (LocalDB). Đạt.
 Chưa kiểm trình duyệt: nhãn chênh lệch bằng 0 của thẻ (demo không có delta 0).
+Task 133 (2026-12-06, DB dev chung, BE bản mới): 1440×900 và 1280×720 đủ 6 thẻ, trang không cuộn, không khối tràn đáy, chữ trong thẻ không bị cắt,
+"Còn n" và TB/ngày khớp API.
 
 > **Tiếp:** [22-man-trang-chu-vai.md](22-man-trang-chu-vai.md) — trang chủ Leader / Nhập liệu / QA.

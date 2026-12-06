@@ -52,6 +52,17 @@ export const HOME_SEVERITY_LABEL: Record<HomeSeverity, string> = {
     [HOME_SEVERITY.WATCH]: 'Theo dõi',
 };
 
+// Màu ô icon của thẻ chỉ số theo token --app-<tone> / --app-<tone>-soft; neutral cho thẻ chưa có dữ liệu
+export const HOME_ICON_TONE = {
+    ACCENT: 'accent',
+    BLUE: 'blue',
+    GREEN: 'green',
+    AMBER: 'amber',
+    NEUTRAL: 'neutral',
+} as const;
+
+export type HomeIconTone = (typeof HOME_ICON_TONE)[keyof typeof HOME_ICON_TONE];
+
 export interface IHomeAttentionItem {
     count: number;
     title: string;
@@ -72,6 +83,9 @@ export interface IHomeBarItem {
     label: string;
     value: number;
 }
+
+// Danh sách có thứ hạng: số hạng đầu được tô màu
+export const HOME_HIGHLIGHT_RANKS = 3;
 
 // Một dãy của biểu đồ theo ngày, data cùng thứ tự với dates; color là tên token --app-*
 export interface IHomeChartSeries {

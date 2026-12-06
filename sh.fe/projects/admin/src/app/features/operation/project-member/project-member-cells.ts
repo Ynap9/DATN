@@ -161,7 +161,7 @@ export class MemberCompanyPriceCellComponent {
     priceText = computed(() => formatMemberPrice(this.row().companyPrice));
 }
 
-// Giá thực nhận khi Leader xem: chưa đặt mà đã có giá công ty = Leader cần đặt; chưa có giá công ty = chờ Admin
+// Giá thực nhận chưa đặt thì nhắc đặt; đặt được trước giá công ty nên không chờ Admin
 @Component({
     selector: 'app-member-actual-price-cell',
     template: `
@@ -171,7 +171,7 @@ export class MemberCompanyPriceCellComponent {
             <span class="font-semibold tabular-nums">{{ priceText() }} đ</span>
         } @else {
             <span class="rounded-full bg-[var(--app-amber-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--app-amber)]">
-                {{ row().companyPrice === null ? 'Chờ Admin đặt giá công ty' : 'Chưa đặt giá' }}
+                Chưa đặt giá
             </span>
         }
     `,

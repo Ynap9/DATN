@@ -41,6 +41,26 @@
     } @else if (!isLeaderRole) {
         <sh-select label="Leader quản lý" [formControl]="managedByUserId" [options]="managers" optionLabel="label" optionValue="userId" />
     }
+
+    @if (!isLeaderRole) {
+        <section class="flex flex-col gap-3 rounded-md bg-gray-50 p-4">
+            <span class="text-xs font-semibold uppercase tracking-wide text-muted-color">Đơn giá</span>
+            <div [class]="isLeaderView ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 gap-3 sm:grid-cols-2'">
+                @if (!isLeaderView) {
+                    <sh-input-number label="Giá công ty" placeholder="Chưa đặt" [formControl]="companyPrice" [suffix]="priceUnit.suffix" [min]="0"
+                        [max]="priceMax" [isShowMessageInvalid]="false" />
+                }
+                <div class="flex flex-col gap-1">
+                    <sh-input-number label="Giá thực nhận" placeholder="Chưa đặt" [formControl]="actualPrice" [suffix]="priceUnit.suffix" [min]="0"
+                        [max]="priceMax" [isShowMessageInvalid]="false" />
+                    @if (actualPriceError) {
+                        <small class="text-red-600">{{ actualPriceError }}</small>
+                    }
+                </div>
+            </div>
+            <small class="text-muted-color">{{ priceHint }}</small>
+        </section>
+    }
 </div>
 
 <div class="mt-6 flex justify-end gap-2">

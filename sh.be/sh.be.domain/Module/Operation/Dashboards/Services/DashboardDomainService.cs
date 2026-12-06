@@ -93,6 +93,12 @@ namespace sh.be.domain.Module.Operation.Dashboards.Services
             return (int)Math.Ceiling((decimal)(total - checkedCount) * periodDays / checkedInPeriod);
         }
 
+        // Trung bình văn bản kiểm xong mỗi ngày lịch của kỳ (cả ngày không làm), 1 số lẻ; cùng tốc độ dùng để dự báo ngày kiểm xong
+        public static decimal CalculateAveragePerDay(int checkedInPeriod, int periodDays)
+        {
+            return periodDays <= 0 ? 0 : Math.Round((decimal)checkedInPeriod / periodDays, 1);
+        }
+
         // Kỳ trước = khoảng cùng độ dài nằm ngay trước từ ngày
         public static (DateTime FromDate, DateTime ToDate) ResolvePreviousRange(DateTime fromDate, DateTime toDate)
         {

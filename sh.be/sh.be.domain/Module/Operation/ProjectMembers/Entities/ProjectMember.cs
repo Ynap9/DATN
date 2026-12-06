@@ -93,13 +93,14 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Entities
             {
                 return false;
             }
-            if (newActualPrice != null && newCompanyPrice == null)
-            {
-                throw new UserFriendlyException(ErrorCodes.OperationErrorPriceInvalid);
-            }
+            // Giá thực nhận được đặt trước giá công ty (Leader thêm người khi chưa có giá công ty); có giá công ty thì thực nhận không vượt
             if (newCompanyPrice != null)
             {
                 ProjectMemberDomainService.EnsureValidPrice(newCompanyPrice.Value, newActualPrice ?? 0);
+            }
+            else if (newActualPrice != null)
+            {
+                ProjectMemberDomainService.EnsureValidActualPrice(newActualPrice.Value);
             }
             CompanyPrice = newCompanyPrice;
             ActualPrice = newActualPrice;

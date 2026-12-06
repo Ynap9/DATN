@@ -88,6 +88,10 @@ export const PACKAGE_DATA_EXTENSIONS: Record<number, string[]> = {
     [PACKAGE_METADATA_TYPE.MEDIA]: ['.mp4', '.mpg', '.mpeg', '.avi', '.wmv', '.mov', '.qt', '.mp3', '.wma', '.aac', '.wav'],
 };
 
+// File do hệ điều hành / Office tự sinh trong thư mục, bỏ qua như BE; so tên chữ thường. "~$" là file khoá khi đang mở tài liệu Office
+export const PACKAGE_SYSTEM_FILE_NAMES = ['thumbs.db', '.ds_store', 'desktop.ini'];
+export const PACKAGE_OFFICE_LOCK_FILE_PREFIX = '~$';
+
 const MB = 1024 * 1024;
 export const PACKAGE_MAX_DOCUMENT_BYTES = 100 * MB;
 export const PACKAGE_MAX_MEDIA_BYTES = 1024 * MB;
