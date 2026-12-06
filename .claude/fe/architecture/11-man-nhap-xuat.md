@@ -29,8 +29,8 @@ hoặc ghi vào một Google Sheet (Task 56, job chạy nền). Nhập Google đ
 - Hai tab ẩn bằng `[class.hidden]` chứ không `@if`, để đổi tab không mất tiến độ wizard / danh sách file đã xuất.
 - Dự án `ACCEPTING` / `DONE` / `EXPIRED` → khung xám thay wizard; tab Xuất vẫn dùng được.
 - Upload: FE chặn đuôi khác `.xlsx` và > 20 MB trước khi gửi; `observe: 'events'` để hiện %.
-- Bước 1 (63.2, 63.3): thẻ Google không bao giờ khoá, mặc định chọn Google, ô link điền sẵn `urlGoogleSheetSync` của dự án (rỗng nếu chưa gắn). Link của dự án thì tự gọi
-  `getImportSheetHeaders` một lần (chờ có tên sheet của dự án để chọn sẵn); lỗi hiện chữ đỏ dưới ô link, không toast; sửa link xoá danh sách + sheet và huỷ lượt gọi dở.
+- Bước 1 (63.2, 63.3): thẻ Google không bao giờ khoá, mặc định chọn Google, ô link điền sẵn `urlGoogleSheetSync` của dự án (rỗng nếu chưa gắn). Mở bước 1 / đổi cặp / dán link **không tự gọi API**:
+  chỉ bấm "Lấy danh sách sheet" mới gọi `getImportSheetHeaders` (xong chọn sẵn sheet của dự án nếu link là link dự án); lỗi báo toast, không có dòng đỏ dưới ô; sửa link xoá danh sách + sheet và huỷ lượt gọi dở.
   "Bắt đầu đọc từ cột" (Google và Excel, 1 … số cột của sheet) co lại khi đổi sheet; "Tải file mẫu" ẩn khi thiếu `DocumentType.View`.
 - Bước 2 (63.4, 63.5): `matchImportFieldMapping` → bảng trường ↔ cột (giá trị đầu = `matchedColumnIndex`, lựa chọn là vị trí cột nên header trùng tên hiện "Ghi chú (cột thứ 6)"). Thiếu cột: không khoá nút, bấm Tiếp tục mới viền đỏ + cuộn tới dòng;
   một cột cho hai trường / tên cột lặp k lần mà ghép < k trường (BE `309`) thì khoá. "Tiếp tục" luôn `saveImportFieldMapping` đủ mọi trường. Ghép giữ trong wizard; đổi link / sheet / file / cột bắt đầu ở bước 1 → tải lại và xoá ô cột cố định không còn trong header (63.10).
@@ -51,7 +51,7 @@ Bẫy: `toHeaderKey` (hoa thường + gộp khoảng trắng) phải khớp `IsF
 
 - Xuất Google Sheet (Task 56, tab đổi tên "Xuất dữ liệu"): người dùng chốt **không điền sẵn** link Sheet của dự án (lệch 56.3 / 56.6) vì đó là nguồn import mà job xoá từ dòng bắt đầu trở xuống; BE cũng chặn Sheet chính của dự án (202), nên người dùng dán link Sheet khác.
   Link, tên sheet, dòng bắt đầu **giữ khi đổi đích** Excel ↔ Sheet; **đổi cặp dự án / loại** (khoá `projectId-documentTypeId`, tải lại cùng cặp thì không đổi) → link rỗng, xoá danh sách sheet, dòng bắt đầu về 1.
-- "Lấy danh sách sheet": lỗi hiện đỏ dưới ô link (không toast, `isResponseSucceed(res, false)`), sửa link thì danh sách + tên sheet + lỗi bị xoá và lượt gọi dở bị huỷ; thành công tự chọn sheet đầu.
+- "Lấy danh sách sheet" (tab Nhập và Xuất đều `severity="info"` xanh dương, khác nút chính xanh lá): khoá khi ô link rỗng, lỗi báo toast (không dòng đỏ dưới ô), sửa link thì danh sách + tên sheet bị xoá và lượt gọi dở bị huỷ; thành công tự chọn sheet đầu.
 - Checkbox "Kèm bảng gộp theo hồ sơ" (Task 76, dưới nhóm cột thêm): mặc định tắt, áp cho cả hai đích, giữ khi đổi đích (`selectTarget` không đụng), không ghi URL; chỉ gửi `includeProfileSummary=true` khi bật (tắt thì không có tham số). Dòng "Đã xuất" lưu cờ lúc tạo job (`IExportJobRow.includeProfileSummary`) và hiện chip "Kèm gom hồ sơ" (BE không trả cờ). Hộp xác nhận Sheet thêm câu "Tab "Gom hồ sơ" của file cũng bị xoá hết rồi ghi lại." khi bật; chọn đúng tab "Gom hồ sơ" làm tab chính khi bật thì BE trả 400, toast câu BE. Luật gộp: [../../be/nghiep-vu/35-bang-gop-theo-ho-so.md](../../be/nghiep-vu/35-bang-gop-theo-ho-so.md). Đã kiểm trình duyệt Excel 2026-11-28; tab "Gom hồ sơ" trên Google đã kiểm bằng API + Google thật (Task 72.3), chưa bấm hộp xác nhận Sheet trên trình duyệt.
 - Nút "Xuất Google Sheet" khoá khi: chưa có văn bản, đang tạo job, thiếu link / tên sheet / dòng bắt đầu, hoặc (người dùng chốt, thêm vào 56.8) **còn dòng "Đang ghi…" cùng link + tên sheet** trong danh sách. Bấm → hộp xác nhận xoá-rồi-ghi (không hoàn tác) → tạo job; dòng Sheet lên đầu "Đã xuất" kèm số văn bản lúc bấm. Nút Excel và Sheet dùng chung cờ `isCreating`.
 

@@ -20,6 +20,7 @@ Nghiệp vụ và API BE: [../../be/nghiep-vu/32-dong-goi-phien-kiem.md](../../b
 
 - Pha màn: `idle` → `uploading` → `checking` → `loading-result` → `result`; `pending` = phiên đã tạo mà chưa start (tải dở, start bị từ
   chối). Thẻ cấu hình khoá từ lúc có phiên; `pending` vẫn chọn lại thư mục được để tải tiếp vào phiên đó.
+- Cỡ chữ theo chuẩn [05](05-conventions.md): thanh tóm tắt chuẩn ở Cấu hình đóng gói 13px (mã chuẩn 14px đậm 600), dải tab sheet ở đáy cao 36px chữ 13px (tab đang chọn đậm 600, vạch accent trên đầu), tiêu đề cột 13px đậm 600, tiêu đề kết quả 14px đậm 600, icon trạng thái trống 28px.
 - Chọn thư mục bằng nút (`webkitdirectory`) hoặc kéo thả vào cả thẻ "Thư mục hồ sơ" (Task 133). Kéo thả đọc qua `readDroppedFolder`
   (`shared/utils/dropped-folder.ts`): gọi `readEntries` tới khi trả đợt rỗng (Chrome trả tối đa 100 mục / đợt), đi cả thư mục con; file lấy kiểu này có
   `webkitRelativePath` rỗng nên đường dẫn lấy từ `fullPath` (bỏ `/` đầu), cùng dạng với nút chọn. Hai đường cùng đi `applyFolder`.

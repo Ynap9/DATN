@@ -1,3 +1,4 @@
+import { IsActiveMatchOptions } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { BACKGROUND_TASK_URL } from '@/shared/constants/background-task.constants';
 import { COST_URL } from '@/shared/constants/cost.constants';
@@ -5,6 +6,14 @@ import { METADATA_URL } from '@/shared/constants/document-type.constants';
 import { PACKAGE_CONFIG_URL, PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { PROJECT_DEADLINE_URL } from '@/shared/constants/project-deadline.constants';
+
+// Mục có màn con (chi tiết, báo cáo, nhập liệu…) vẫn sáng khi đang ở màn con; mặc định của menu là khớp đúng đường dẫn
+const ACTIVE_WITH_CHILD_ROUTES: IsActiveMatchOptions = {
+    paths: 'subset',
+    queryParams: 'ignored',
+    matrixParams: 'ignored',
+    fragment: 'ignored',
+};
 
 export const APP_MENU_ITEMS: MenuItem[] = [
     {
@@ -14,13 +23,19 @@ export const APP_MENU_ITEMS: MenuItem[] = [
     {
         label: 'Hồ sơ thi công',
         items: [
-            { label: 'Dự án', icon: 'pi pi-building', routerLink: ['/admin/construction/project'], permission: PermissionConstants.FUNCTION_PROJECT_VIEW },
+            {
+                label: 'Dự án',
+                icon: 'pi pi-building',
+                routerLink: ['/admin/construction/project'],
+                routerLinkActiveOptions: ACTIVE_WITH_CHILD_ROUTES,
+                permission: PermissionConstants.FUNCTION_PROJECT_VIEW,
+            },
             { label: 'Hạn dự án', icon: 'pi pi-calendar-clock', routerLink: [PROJECT_DEADLINE_URL], permission: PermissionConstants.FUNCTION_PROJECT_DEADLINE },
             {
                 label: 'Metadata',
                 icon: 'pi pi-table',
                 routerLink: [METADATA_URL],
-                routerLinkActiveOptions: { paths: 'subset', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' },
+                routerLinkActiveOptions: ACTIVE_WITH_CHILD_ROUTES,
                 permission: PermissionConstants.FUNCTION_DOCUMENT_TYPE_VIEW,
             },
             {
@@ -34,9 +49,15 @@ export const APP_MENU_ITEMS: MenuItem[] = [
     {
         label: 'Ký số',
         items: [
-            { label: 'Mẫu chữ ký', icon: 'pi pi-pen-to-square', routerLink: ['/admin/digital-signature/template'], permission: [PermissionConstants.MENU_TEMPLATE, PermissionConstants.FUNCTION_TEMPLATE_VIEW] },
-            { label: 'Lô ký', icon: 'pi pi-verified', routerLink: ['/admin/digital-signature/signing-batch'], permission: PermissionConstants.MENU_SIGNING_BATCH },
-            { label: 'Lịch sử lô ký', icon: 'pi pi-history', routerLink: ['/admin/digital-signature/signing-batch-list'], permission: PermissionConstants.MENU_SIGNING_BATCH },
+            {
+                label: 'Mẫu chữ ký',
+                icon: 'pi pi-pen-to-square',
+                routerLink: ['/admin/digital-signature/template'],
+                routerLinkActiveOptions: ACTIVE_WITH_CHILD_ROUTES,
+                permission: [PermissionConstants.MENU_TEMPLATE, PermissionConstants.FUNCTION_TEMPLATE_VIEW],
+            },
+            { label: 'Ký số', icon: 'pi pi-signature', routerLink: ['/admin/digital-signature/signing-batch'], permission: PermissionConstants.MENU_SIGNING_BATCH },
+            { label: 'Lịch sử ký số', icon: 'pi pi-history', routerLink: ['/admin/digital-signature/signing-batch-list'], permission: PermissionConstants.MENU_SIGNING_BATCH },
             { label: 'Kiểm tra chữ ký', icon: 'pi pi-shield', routerLink: ['/admin/digital-signature/signature-check'], permission: PermissionConstants.FUNCTION_DIGITAL_SIGNATURE_VERIFY },
         ],
     },
@@ -59,7 +80,15 @@ export const APP_MENU_ITEMS: MenuItem[] = [
     },
     {
         label: 'AI',
-        items: [{ label: 'Nhà cung cấp AI', icon: 'pi pi-microchip-ai', routerLink: ['/admin/ai/provider'], permission: [PermissionConstants.MENU_AI_PROVIDER, PermissionConstants.FUNCTION_AI_PROVIDER_VIEW] }],
+        items: [
+            {
+                label: 'Nhà cung cấp AI',
+                icon: 'pi pi-microchip-ai',
+                routerLink: ['/admin/ai/provider'],
+                routerLinkActiveOptions: ACTIVE_WITH_CHILD_ROUTES,
+                permission: [PermissionConstants.MENU_AI_PROVIDER, PermissionConstants.FUNCTION_AI_PROVIDER_VIEW],
+            },
+        ],
     },
     {
         label: 'Quản trị',

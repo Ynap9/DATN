@@ -1,6 +1,6 @@
 @if (documentType) {
     <app-page-header class="metadata-header metadata-header-tabbed" [title]="documentType.name" [breadcrumbs]="breadcrumbs">
-        <!-- Nút phụ bên trái, vạch ngăn, nút thêm bên phải; Thêm trường là thao tác chính. Chỉ thuộc tab Trường -->
+        <!-- Nút phụ bên trái, vạch ngăn, nút thêm bên phải; Thêm trường / Thêm danh mục là thao tác chính của tab đang mở -->
         @if (activeTab === tabs.FIELDS) {
             <div class="metadata-actions">
                 @if (canCreateField) {
@@ -13,6 +13,10 @@
                     <p-button label="Thêm nhanh" icon="pi pi-bolt" [outlined]="true" styleClass="metadata-btn-quick" (onClick)="openQuickCreate()" />
                     <p-button label="Thêm trường" icon="pi pi-plus" styleClass="metadata-btn-primary" (onClick)="openFieldForm()" />
                 }
+            </div>
+        } @else if (activeTab === tabs.ENUMS && canUpdateDocumentType) {
+            <div class="metadata-actions">
+                <p-button label="Thêm danh mục" icon="pi pi-plus" styleClass="metadata-btn-primary" (onClick)="openEnumForm()" />
             </div>
         }
     </app-page-header>

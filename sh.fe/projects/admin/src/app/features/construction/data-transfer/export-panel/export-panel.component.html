@@ -26,13 +26,11 @@
                     <div class="col-span-full flex flex-col gap-1">
                         <label for="exportSheetUrl" class="text-xs font-semibold text-[var(--app-muted)]">Link Google Sheet *</label>
                         <div class="flex items-center gap-2">
-                            <input pInputText id="exportSheetUrl" class="min-w-0 flex-1" [class]="sheetNamesError ? 'border-[var(--app-red)]!' : ''" [ngModel]="sheetUrl"
+                            <input pInputText id="exportSheetUrl" class="min-w-0 flex-1" [ngModel]="sheetUrl"
                                 (ngModelChange)="onSheetUrlChange($event)" />
-                            <p-button label="Lấy danh sách sheet" severity="secondary" [outlined]="true" [loading]="isLoadingSheetNames" (onClick)="loadSheetNames()" />
+                            <p-button label="Lấy danh sách sheet" severity="info" [outlined]="true" [disabled]="!sheetUrl.trim()"
+                                [loading]="isLoadingSheetNames" (onClick)="loadSheetNames()" />
                         </div>
-                        @if (sheetNamesError) {
-                            <span class="text-xs text-[var(--app-red)]">{{ sheetNamesError }}</span>
-                        }
                     </div>
                     <sh-select label="Tên sheet" [required]="true" [options]="sheetNames" placeholder="Bấm &quot;Lấy danh sách sheet&quot; trước" [disabled]="!sheetNames.length"
                         [(ngModel)]="sheetName" />

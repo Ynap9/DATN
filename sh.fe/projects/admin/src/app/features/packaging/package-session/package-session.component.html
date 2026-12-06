@@ -197,7 +197,7 @@
 
     @if (phase === phases.IDLE && !folderName) {
         <div class="flex flex-col items-center gap-2 rounded-lg border border-dashed border-[var(--app-line-strong)] bg-[var(--app-surface)] px-4 py-10 text-center">
-            <i class="pi pi-inbox text-[40px]! text-[var(--app-line-strong)]"></i>
+            <i class="pi pi-inbox text-[28px]! text-[var(--app-line-strong)]"></i>
             <span class="font-semibold">Chưa chọn thư mục hồ sơ</span>
             <span class="text-[13px] text-[var(--app-muted)]">Thư mục gồm file Excel metadata (theo mẫu) và các file tài liệu. Excel áp dụng cho thư mục chứa nó và mọi thư mục con.</span>
             <span class="text-[13px] text-[var(--app-muted)]">Tên file tài liệu phải trùng Mã định danh tài liệu ghi trong Excel.</span>
@@ -221,7 +221,7 @@
                 'border-l-[var(--app-red)]': result.status === sessionStatuses.FAILED,
                 'border-l-[var(--app-line-strong)]': result.status === sessionStatuses.CANCELLED,
             }">
-            <span class="text-[17px] font-bold"
+            <span class="text-sm font-semibold"
                 [ngClass]="{
                     'text-[var(--app-accent)]': result.status === sessionStatuses.PASSED,
                     'text-[var(--app-amber)]': result.status === sessionStatuses.WARNING,

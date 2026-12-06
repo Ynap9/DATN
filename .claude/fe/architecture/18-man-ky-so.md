@@ -1,8 +1,8 @@
-# Màn Ký số: mẫu chữ ký, lô ký (kèm popup cài plugin)
+# Màn Ký số: mẫu chữ ký, ký số theo lô (kèm popup cài plugin)
 
 > **Phần 18/18** · trước: [17-man-kiem-tra-dong-goi.md](17-man-kiem-tra-dong-goi.md) · mục lục: [README.md](README.md)
 
-Không có màn riêng cho plugin: `PluginSetupDialogComponent` là **popup** mở từ màn Lô ký (bấm chip "Chưa kết nối plugin ký số", nút Cài plugin ở bước Chứng thư, hoặc tự bật một lần mỗi phiên khi plugin chưa sẵn sàng, cờ `PluginStateService.hasPrompted`). Popup nói rõ lý do (chưa cài, bị Chrome chặn mạng cục bộ, phiên bản cũ), có Tải bộ cài và Kiểm tra lại; đóng với `true` khi plugin đã sẵn sàng thì màn đọc lại chứng thư.
+Không có màn riêng cho plugin: `PluginSetupDialogComponent` là **popup** mở từ màn Ký số (bấm chip "Chưa kết nối plugin ký số", nút Cài plugin ở bước Chứng thư, hoặc tự bật một lần mỗi phiên khi plugin chưa sẵn sàng, cờ `PluginStateService.hasPrompted`). Popup nói rõ lý do (chưa cài, bị Chrome chặn mạng cục bộ, phiên bản cũ), có Tải bộ cài và Kiểm tra lại; đóng với `true` khi plugin đã sẵn sàng thì màn đọc lại chứng thư.
 
 Module FE `features/digital-signature/` ứng với module BE `digital-signature` (route BE `api/v1/digital-signature/...`). Nghiệp vụ và hợp đồng
 plugin: [../../be/nghiep-vu/09-mau-chu-ky.md](../../be/nghiep-vu/09-mau-chu-ky.md), [10-lo-ky.md](../../be/nghiep-vu/10-lo-ky.md); plan
@@ -51,7 +51,9 @@ Lưu ý: `maPhien` chỉ sống trong bộ nhớ tab. F5 giữa lô thì mất m
 `app-template-page-canvas` có ba input tuỳ chọn, không truyền thì như màn cấu hình mẫu: `readonly` (không kéo / thả / xoá khối), `renderWidth` (mặc định 640 px), `maxPages` (0 = mọi trang).
 Lưu ý: pdf.js chạy worker `projects/shared/assets/pdf.worker.min.js` (chép từ `node_modules` bởi `scripts/copy-pdf-worker.mjs` trong hook `pre*` của `package.json`, file bị gitignore). Đừng trỏ thẳng `.mjs`: nhiều máy chủ tĩnh trả sai MIME. API pdf.js bản 6: `PDFDocumentProxy` không có `destroy`, huỷ qua `PDFDocumentLoadingTask`; `page.render` nhận `canvas`.
 
-## Lô ký
+## Ký số (màn Lô ký)
+
+Nhãn menu / tiêu đề / breadcrumb là "Ký số" (icon `pi-signature`; route `signing-batch`, tên file / class và quyền giữ nguyên); thuật ngữ miền "lô" giữ ("Lô #12", "Lô mới", "Huỷ lô", "Xóa lô", hộp xác nhận / toast chỉ nói "lô", không "lô ký").
 
 Bước đầu theo màn Lô ký của soHoaSaoMai, hai thẻ cân nhau. Thẻ **Nguồn file cần ký**: nút chọn *Tải từ máy* / *Từ dự án*. *Từ máy* là vùng kéo thả PDF kèm hai nút Chọn file / Chọn thư mục (chỉ giữ `.pdf`, bỏ trùng tên, báo số file bị bỏ); file chọn ở đây giữ trong trình duyệt và **được tải lên ngay sau khi tạo lô** (cùng hàm `upload` của bước 2, tuần tự từng lượt 200 file). *Từ dự án* là dropdown tìm được các dự án đang nghiệm thu / đã xong mà người dùng được ký (`GET signing-batch/project`), dòng "n file cần ký · m văn bản có PDF, đã ký k" và hộp vàng "Còn n văn bản chưa kiểm hoặc chưa QA đạt". Thẻ **Cấu hình chữ ký**: dropdown **Template chữ ký** (nguồn *Từ dự án* thì chọn sẵn mẫu TT05, đổi được) kèm nhãn TT05 / Văn bản thường, rồi ô **Tên đợt ký** (bắt buộc với nguồn *Từ máy*, mặc định "Đợt ký {ngày}"; *Từ dự án* hiện tên dự án và khoá ô, máy chủ lấy tên dự án; trước đây FE gửi `null` khi để trống và máy chủ trả `605`). Chứng thư chọn ở bước 3. Tạo lô theo dự án gọi `POST signing-batch/project`; bước *File cần ký* của lô dự án chỉ hiện thẻ "Lô của dự án …" và bảng file, không có vùng tải lên. Vào bằng `?projectId=` (menu dòng "Ký số" ở danh sách dự án) thì chọn sẵn nguồn và dự án.
 
@@ -62,18 +64,18 @@ Chứng thư chỉ chọn được khi `canUseCertificate`: `allowsSigning` và 
 
 Màn mẫu chữ ký ẩn nút theo quyền: Thêm mẫu (`Template.Create`), Đổi tên (`Template.Update`), Xóa (`Template.Delete`), Lưu cấu hình và hai nút ảnh (`Template.Update`, thiếu thì ghi "Bạn chỉ có quyền xem mẫu"). Menu "Mẫu chữ ký" hiện khi có `Menu.DigitalSignature.Template` hoặc `Template.View`.
 
-Lưu ý: phần đầu màn Lô ký đọc `current = run.batch ?? batch`; cập nhật lô ngoài vòng ký (huỷ, đọc lại tiến độ) phải cập nhật cả `run.batch`, không thì còn hiện trạng thái cũ.
+Lưu ý: phần đầu màn Ký số đọc `current = run.batch ?? batch`; cập nhật lô ngoài vòng ký (huỷ, đọc lại tiến độ) phải cập nhật cả `run.batch`, không thì còn hiện trạng thái cũ.
 
 Chữ ký xem trước in tên chủ chứng thư (`commonName`) ở cả hai kiểu mẫu. Bước Ký có các trạng thái chờ đồng ý ở plugin, đang ký (tốc độ và thời gian còn lại **đo từ lần chạy hiện tại**, chỉ hiện sau 3 file đã ký; `SigningRunService.filesPerMinute` chốt theo nhịp đọc tiến độ, đừng tính theo đồng hồ trong getter của component vì Angular ném `NG0100`), tạm dừng (nút Ký tiếp quay lại bước Chứng thư), hoàn tất (4 ô số liệu B-LT / B-T / lỗi). Bảng file lọc theo Tất cả / Đã ký / Chờ ký / Lỗi, phân trang 20 dòng ở FE, có cột mức PAdES (file `B-T` có nhãn "Chưa đủ dữ liệu kiểm lâu dài"); cột ⋯ (chỉ file đã ký) có Bằng chứng (ngăn kéo) và Tải bản ký.
 
-## Lịch sử lô ký
+## Lịch sử ký số
 
-Route `signing-batch-list` (menu "Lịch sử lô ký", cùng quyền `Menu.DigitalSignature.SigningBatch`). `DataTable` phân trang phía máy chủ, lọc từ khoá (tên thư mục ký), trạng thái, từ / đến ngày, cùng một hàng dùng placeholder thay nhãn như màn Tiến độ xử lý, không có dòng đếm "n lô" (bộ lọc theo `valueChanges` của form control, vì `sh-calendar` không có sự kiện chọn). Admin thấy lô của mọi người, người khác chỉ lô mình tạo (BE quyết). Admin (`isSuperAdmin` hoặc role Admin, như màn Nhóm nhân viên) có thêm ô **Người tạo** (`sh-select` có tìm, nạp `auth/user/paging` với `pageSize: -1`) gửi `createdBy`; người khác không có ô vì BE bỏ qua tham số này. Hành động "Xóa" chỉ hiện với lô `NEW` / `DONE` / `CANCELLED` / `FAILED`; người không phải chủ lô bấm xoá sẽ nhận lỗi `...NotOwned` từ BE.
-"Xem chi tiết" mở `SigningBatchDetailComponent` (DynamicDialog 62rem): tóm tắt lô, bảng file phân trang 20 dòng ở FE, ngăn kéo Bằng chứng dùng chung với màn Lô ký, tải từng bản ký và nút **Tải ZIP file đã ký** (`POST zip` rồi hỏi `GET zip/{jobId}` mỗi 2 giây tới khi xong, mở `downloadUrl`).
+Route `signing-batch-list` (menu "Lịch sử ký số", cùng quyền `Menu.DigitalSignature.SigningBatch`). `DataTable` phân trang phía máy chủ, lọc từ khoá (tên thư mục ký), trạng thái, từ / đến ngày, cùng một hàng dùng placeholder thay nhãn như màn Tiến độ xử lý, không có dòng đếm "n lô" (bộ lọc theo `valueChanges` của form control, vì `sh-calendar` không có sự kiện chọn). Admin thấy lô của mọi người, người khác chỉ lô mình tạo (BE quyết). Admin (`isSuperAdmin` hoặc role Admin, như màn Nhóm nhân viên) có thêm ô **Người tạo** (`sh-select` có tìm, nạp `auth/user/paging` với `pageSize: -1`) gửi `createdBy`; người khác không có ô vì BE bỏ qua tham số này. Hành động "Xóa" chỉ hiện với lô `NEW` / `DONE` / `CANCELLED` / `FAILED`; người không phải chủ lô bấm xoá sẽ nhận lỗi `...NotOwned` từ BE.
+"Xem chi tiết" mở `SigningBatchDetailComponent` (DynamicDialog 62rem): tóm tắt lô, bảng file phân trang 20 dòng ở FE, ngăn kéo Bằng chứng dùng chung với màn Ký số, tải từng bản ký và nút **Tải ZIP file đã ký** (`POST zip` rồi hỏi `GET zip/{jobId}` mỗi 2 giây tới khi xong, mở `downloadUrl`).
 
 ## Kiểm tra chữ ký
 
-Route `signature-check`, chỉ quyền `Function.DigitalSignature.Verify` (menu "Kiểm tra chữ ký", Admin). Hai tab: **Kiểm tra file** (kéo thả hoặc chọn một PDF, bảng 5 điều kiện mỗi chữ ký, kết luận, cảnh báo, nút tải báo cáo JSON dựng ở FE từ kết quả) và **Chẩn đoán dịch vụ ký** (chạy khi mở tab lần đầu và khi bấm "Chạy lại").
+Route `signature-check`, chỉ quyền `Function.DigitalSignature.Verify` (menu "Kiểm tra chữ ký", Admin). Trang là **Kiểm tra file** (kéo thả hoặc chọn một PDF, bảng 5 điều kiện mỗi chữ ký, kết luận, cảnh báo, nút tải báo cáo JSON dựng ở FE từ kết quả); nút "Chẩn đoán dịch vụ ký" mở **một popup** (`p-dialog` 560px) chứa danh sách kết quả, "Chạy lại" và "Đóng", trang không còn khối chẩn đoán. Popup tự chạy ở lần mở đầu, mở lại giữ kết quả cũ; chưa có kết quả hiện "Đang kiểm…" / "Không chẩn đoán được"; lỗi HTTP do interceptor toast.
 
 ## Đã kiểm và chưa kiểm
 

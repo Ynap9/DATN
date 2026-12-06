@@ -107,7 +107,7 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     previewError: string | null = null;
     previewTemplate: IViewTemplateDetail | null = null;
     private _previewKey: string | null = null;
-    readonly breadcrumbs: MenuItem[] = [{ label: 'Ký số' }, { label: 'Lô ký' }];
+    readonly breadcrumbs: MenuItem[] = [{ label: 'Ký số' }, { label: 'Ký số' }];
     readonly sources: { value: BatchSource; label: string }[] = [
         { value: 'file', label: 'Tải từ máy' },
         { value: 'project', label: 'Từ dự án' },
@@ -566,13 +566,13 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
 
     cancel() {
         if (!this.batch) return;
-        this.confirmDelete({ header: 'Huỷ lô ký', message: 'Huỷ lô này? File đã ký được giữ, file chưa ký sẽ không ký nữa.', acceptLabel: 'Huỷ lô' }, () => {
+        this.confirmDelete({ header: 'Huỷ lô', message: 'Huỷ lô này? File đã ký được giữ, file chưa ký sẽ không ký nữa.', acceptLabel: 'Huỷ lô' }, () => {
             this.run.stop();
             this._batchService
                 .cancel(this.batch!.id)
                 .pipe(takeUntilDestroyed(this._destroyRef))
                 .subscribe((res) => {
-                    if (this.isResponseSucceed(res, true, 'Đã huỷ lô ký')) {
+                    if (this.isResponseSucceed(res, true, 'Đã huỷ lô')) {
                         this.run.attach(res.data);
                         this.batch = res.data;
                         this.afterRun();

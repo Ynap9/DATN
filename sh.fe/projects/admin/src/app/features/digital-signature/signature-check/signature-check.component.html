@@ -1,26 +1,33 @@
 <app-page-header title="Kiểm tra chữ ký" [breadcrumbs]="breadcrumbs" />
 
 <div class="mb-4 flex items-center justify-end">
-    <p-button icon="pi pi-heart" label="Chẩn đoán dịch vụ ký" severity="secondary" [outlined]="true" size="small" (onClick)="toggleDiagnostic()" />
+    <p-button icon="pi pi-heart" label="Chẩn đoán dịch vụ ký" severity="secondary" [outlined]="true" size="small"
+        (onClick)="openDiagnostic()" />
 </div>
 
-@if (showDiagnostic) {
-    <div class="mb-5 rounded-lg border border-[var(--app-line)]">
-        <div class="flex items-center gap-3 border-b border-[var(--app-line)] px-4 py-2.5">
-            <b class="text-sm">Chẩn đoán dịch vụ ký</b>
-            <p-button class="ml-auto" icon="pi pi-refresh" label="Chạy lại" size="small" severity="secondary" [text]="true" [loading]="loading" (onClick)="diagnose()" />
-        </div>
+<p-dialog header="Chẩn đoán dịch vụ ký" [(visible)]="showDiagnostic" [modal]="true" [draggable]="false" [style]="{ width: '560px' }"
+    [breakpoints]="{ '640px': '95vw' }">
+    <div class="rounded-lg border border-[var(--app-line)]">
         @if (diagnostic) {
             @for (item of diagnostic.items; track item.key) {
-                <div class="flex items-center gap-3 border-b border-[var(--app-line)] px-4 py-2.5 text-[13px] last:border-b-0">
+                <div class="flex items-center gap-3 border-b border-[var(--app-line)] px-4 py-2.5 text-[13px] last:border-b-0"
+                    [class.opacity-50]="loading">
                     <i class="pi" [ngClass]="[diagnosticTone(item.status).icon, diagnosticTone(item.status).cls]"></i>
-                    <b class="w-60 flex-none">{{ item.name }}</b>
+                    <b class="w-44 flex-none">{{ item.name }}</b>
                     <span class="text-[var(--app-muted)]">{{ item.message }}</span>
                 </div>
             }
+        } @else {
+            <div class="px-4 py-6 text-center text-[13px] text-[var(--app-muted)]">
+                {{ loading ? 'Đang kiểm…' : 'Không chẩn đoán được' }}
+            </div>
         }
     </div>
-}
+    <ng-template #footer>
+        <p-button label="Đóng" severity="secondary" [outlined]="true" (onClick)="showDiagnostic = false" />
+        <p-button icon="pi pi-refresh" label="Chạy lại" [loading]="loading" (onClick)="diagnose()" />
+    </ng-template>
+</p-dialog>
 
 <label class="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors"
     [ngClass]="dragging ? 'border-[var(--p-primary-color)] bg-[var(--app-bg)]' : 'border-[var(--app-line)] hover:bg-[var(--app-bg)]'"
