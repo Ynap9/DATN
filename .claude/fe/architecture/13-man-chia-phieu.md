@@ -19,6 +19,7 @@ Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md)
 
 - Picker giữ cặp **Admin hoặc Leader**. Leader: BE chỉ trả người mình quản lý, chân bảng thêm "· Bạn chỉ thấy người mình quản lý".
   Thiếu `FUNCTION_PROJECT_MEMBER_MANAGE` → không gọi bảng người, chỉ hiện câu xin quyền.
+  Lưu ý: từ Task 134 BE trả mọi Data / QA của cặp cho Leader và Leader giao / thu / chuyển cho mọi người của cặp; Task 136 sẽ sửa câu chân bảng.
 - Lọc nằm trên URL; mặc định Nhập liệu + Đang hoạt động (không ghi lên URL). Tab QA ẩn khi cặp không QA. Màn nhớ khoá "cặp + lọc" lần
   tải trước để picker và URL cùng báo đổi chỉ tải một lần; đổi lọc → trang 1.
 - Nút Chia phiếu khoá khi người đã tắt hoặc dự án `DONE` / `EXPIRED` (BE `818`).

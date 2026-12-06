@@ -216,7 +216,12 @@ namespace sh.be.applications.Module.Operation.Implements
             {
                 Items = items.Skip(dto.GetSkip()).Take(dto.PageSize).ToList(),
                 TotalItems = items.Count,
-                Summary = new ViewCostMoneyDto { ActualAmount = actualAmount, CompanyAmount = companyAmount, Difference = companyAmount - actualAmount },
+                Summary = new ViewCostMoneyDto
+                {
+                    ActualAmount = actualAmount,
+                    CompanyAmount = companyAmount,
+                    Difference = companyAmount.HasValue ? companyItems.Sum(u => u.Difference!.Value) : null,
+                },
             };
         }
 

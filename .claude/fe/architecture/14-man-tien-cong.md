@@ -20,6 +20,8 @@ Task 59, 2026-11-26. Chỉ đọc: khối lượng, đơn giá, thành tiền th
 | `leader` | Metadata đang chọn (hoặc một cặp bất kỳ khi "Tất cả") có `viewerRole` Leader | Chip "Người bạn quản lý", nhãn "Chưa đặt giá" là link ở dòng thuộc cặp mình là Leader |
 | `staff` | Còn lại | Tiêu đề "Tiền công của bạn", 3 ô tổng, không tab / tìm kiếm, cột Cách tính thay cột Người |
 
+- Lưu ý: từ Task 134 Leader thấy mọi Data / QA của cặp (kèm giá công ty) và dòng thiếu giá công ty có thành tiền công ty `null`; Task 136
+  sẽ sửa chữ "Người bạn quản lý" nếu cần.
 - Chế độ theo `viewerRole` của cặp (`project/paging`), **không** theo dữ liệu trả về. Nhân viên lấy vai trò Data / QA theo cặp; CASE
   chốt không có người vừa Data vừa QA trong một dự án nên "Tất cả" dùng QA chỉ khi mọi cặp là QA.
 - Dự án = dự án có ít nhất một cặp mình có vai trò, sắp theo tên `vi`. Không có → "Bạn chưa tham gia dự án nào", ẩn bộ lọc.

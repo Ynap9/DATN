@@ -27,9 +27,10 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Services
             _qaAssignmentDomainService = qaAssignmentDomainService;
         }
 
-        public static void EnsureValidPrice(decimal companyPrice, decimal actualPrice)
+        // Mỗi giá có mặt nằm trong 0..PRICE_MAX; thực nhận không cần giá công ty, chỉ không vượt giá công ty khi có cả hai
+        public static void EnsureValidPrice(decimal? companyPrice, decimal? actualPrice)
         {
-            if (companyPrice < 0 || companyPrice > PriceConst.PRICE_MAX || actualPrice < 0 || actualPrice > companyPrice)
+            if (companyPrice is < 0 or > PriceConst.PRICE_MAX || actualPrice is < 0 or > PriceConst.PRICE_MAX || actualPrice > companyPrice)
             {
                 throw new UserFriendlyException(ErrorCodes.OperationErrorPriceInvalid);
             }
@@ -59,19 +60,12 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Services
             return new OperationAccess(project, documentType, false, currentUserId);
         }
 
+        // Leader của cặp thao tác trên mọi Data / QA của cặp, không đụng dòng Leader
         public void EnsureCanTouchMember(OperationAccess access, ProjectMember member)
         {
-            if (!access.IsAdmin && (member.Role == RoleConstants.ROLE_LEADER || !member.IsManagedBy(access.LeaderUserId!)))
+            if (!access.IsAdmin && member.Role == RoleConstants.ROLE_LEADER)
             {
                 throw new UserFriendlyException(ErrorCodes.OperationErrorLeaderForbiddenTarget);
-            }
-        }
-
-        public async Task EnsureManagerAsync(int projectId, int documentTypeId, string? managedByUserId)
-        {
-            if (managedByUserId != null && await _projectMemberRepository.FindActiveLeaderAsync(projectId, documentTypeId, managedByUserId) == null)
-            {
-                throw new UserFriendlyException(ErrorCodes.OperationErrorLeaderNotMember);
             }
         }
 
@@ -117,21 +111,12 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Services
             return members.Where(member => !roleNames.Contains(member.Role)).ToList();
         }
 
-        // Gỡ thành viên khỏi cặp: thu hồi văn bản đang giữ, Leader bị gỡ thì thành viên mình quản lý mất người quản lý, rồi gỡ dòng
-        public async Task<MemberRemoval> RemoveMemberAsync(ProjectMember member, string? removedBy, DateTime now)
+        // Gỡ thành viên khỏi cặp: thu hồi văn bản đang giữ rồi gỡ dòng
+        public async Task<RevokeOnRemoveResult> RemoveMemberAsync(ProjectMember member, string? removedBy, DateTime now)
         {
             var revoke = await RevokeHeldDocumentsAsync(member, removedBy, now);
-            List<int> unmanagedMemberIds = [];
-            if (member.Role == RoleConstants.ROLE_LEADER)
-            {
-                foreach (var managedMember in await _projectMemberRepository.GetManagedMembersAsync(member.ProjectId, member.DocumentTypeId, member.UserId))
-                {
-                    managedMember.ChangeManager(null, removedBy, now);
-                    unmanagedMemberIds.Add(managedMember.Id);
-                }
-            }
             member.Remove(removedBy, now);
-            return new MemberRemoval(revoke, unmanagedMemberIds);
+            return revoke;
         }
 
         private async Task<RevokeOnRemoveResult> RevokeHeldDocumentsAsync(ProjectMember member, string? modifiedBy, DateTime now)
@@ -181,8 +166,6 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Services
     }
 
     public record OperationAccess(Project Project, DocumentType DocumentType, bool IsAdmin, string? LeaderUserId);
-
-    public record MemberRemoval(RevokeOnRemoveResult Revoke, List<int> UnmanagedMemberIds);
 
     public record RevokeOnRemoveResult(int RevokedDocumentCount, int KeptDocumentCount, List<int> CancelledAssignmentTicketIds, List<int> CancelledQaTicketIds,
         List<int> CancelledQaOwnershipTicketIds);

@@ -11,7 +11,7 @@ hợp tiền (Task 12, [24](24-don-gia-tien-cong.md)).
 Theo thứ tự: `EnsureCanManageAsync(..., requireOpenProject: true)` (`303` / `301` / `312` / `805` / `818` khi `DONE` / `EXPIRED`) → mở
 transaction, `LockPairAsync` (cùng khoá với giao phiếu / import, quá 5 giây → `812`) → lập kế hoạch trong `AssignmentDomainService`
 → ghi → audit → commit. API QA kiểm `Project.EnsureQaEnabled()` (`345`) ở đầu kế hoạch. Người bị lấy việc đang **tắt** vẫn thu hồi /
-chuyển được. Leader chỉ đụng người mình quản lý đúng vai trò (`821`), tính cả người đang tắt.
+chuyển được. Leader của cặp thu hồi / chuyển phiếu của mọi người giữ, tính cả người đang tắt (phiếu đã chắc thuộc cặp qua `815`, không kiểm thêm người giữ).
 
 Chọn phạm vi **chỉ theo phiếu hoặc theo hộp / hồ sơ**, không chọn từng văn bản (chốt 2026-11-13: hộp + hồ sơ ổn định, chọn văn bản lâu).
 
@@ -22,7 +22,7 @@ Chọn phạm vi **chỉ theo phiếu hoặc theo hộp / hồ sơ**, không ch�
 | Đầu vào | `ticketId`, **hoặc** `assigneeUserId` + `items`; gửi cả hai / không gửi gì → `400` | `fromUserId`, `toUserId`, `ticketId` hoặc `items`; A = B → `400` |
 | Phiếu | Không có / sai cặp / Role QA → `815`; không `ACTIVE` → `816`. Theo nút: mọi phiếu Data `ACTIVE` của người đó, không có → `816` | Như thu hồi; phiếu không phải của A → `815` |
 | Văn bản lấy | **Chỉ** `NOT_CHECKED` của người đó trong phạm vi; không có → `817` | Như thu hồi; > 1000 → `825` |
-| Người nhận | — | Thành viên Data đang hoạt động (`811`), Leader: do mình quản lý (`821`) |
+| Người nhận | — | Thành viên Data đang hoạt động của cặp (`811`) |
 | Lưu | Xoá dòng `SubmissionUser` Data có điều kiện → mỗi phiếu `DecreaseDocuments(số xoá thật)` (về 0 → `CANCELLED`) → còn `ACTIVE` thì `TryMarkDoneAsync` | Phiếu mới của B (`SourceTicketId` = phiếu gốc khi chuyển theo phiếu, theo nút thì `null`) + nút → xoá dòng A → số xoá ≠ số chọn → `812` rollback → dòng B (`ReturnCount` 0) → phiếu cũ như thu hồi |
 | Audit | `Thu hồi phiếu`: "Thu hồi {n} văn bản nhập liệu chưa kiểm của {tên}, phiếu #{id}" | `Chuyển phiếu`: "Chuyển {n} văn bản chưa kiểm từ {A} sang {B}, phiếu #{cũ} → #{mới}" |
 
@@ -35,7 +35,7 @@ tính xung đột ([23](23-chia-phieu.md) bảng Data).
 | | Thu hồi `assignment/qa/revoke` | Chuyển Q1 → Q2 `assignment/qa/transfer` |
 |---|---|---|
 | Đầu vào | `ticketId` phụ trách, `items?` (bỏ trống = cả phụ trách) | `ticketId`, `toUserId`, `items?` |
-| Kiểm | `345` → không có / sai cặp / không phải Role QA `815` → không `ACTIVE` `816` → `821` → nút không thuộc phụ trách `400` (gửi cả hộp = mọi hồ sơ phụ trách của hộp) | Như thu hồi, rồi Q2: trùng Q1 `400` → thành viên QA đang hoạt động `811` → `821` → `SAMPLE` `400` → từng kiểm / đang giữ Data văn bản bị chuyển `331` → nút đang chuyển thuộc phụ trách khác `812` → > 5000 `329` |
+| Kiểm | `345` → không có / sai cặp / không phải Role QA `815` → không `ACTIVE` `816` → nút không thuộc phụ trách `400` (gửi cả hộp = mọi hồ sơ phụ trách của hộp) | Như thu hồi, rồi Q2: trùng Q1 `400` → thành viên QA đang hoạt động `811` → `SAMPLE` `400` → từng kiểm / đang giữ Data văn bản bị chuyển `331` → nút đang chuyển thuộc phụ trách khác `812` → > 5000 `329` |
 | Văn bản lấy | `StatusQa ≠ QA_PASSED` của Q1 trong nút bị lấy (chưa chấm + đang bị trả). Đã đạt giữ nguyên Q1 | Như thu hồi; số xoá ≠ số chọn → `812` rollback |
 | Lưu | `ReleaseQaOwnershipAsync` (dưới) | `ReleaseQaOwnershipAsync` → Q2 đã có phụ trách ở cặp thì **gộp** nút + `AddDocuments`, chưa có thì tạo mới `SourceTicketId` = phụ trách gốc → dòng QA của Q2 vào đợt mở (`FindOpenQaBatchAsync`, không có thì `CreateFull`) |
 | Audit | `Thu hồi phiếu`: "Thu hồi phụ trách QA {k} nút, {n} văn bản chưa đạt của {tên}" | `Chuyển phiếu`: "Chuyển phụ trách QA {k} nút, {n} văn bản chưa đạt từ {Q1} sang {Q2}" |
@@ -78,7 +78,7 @@ Lưu ý: chuyển QA gộp vào phụ trách có sẵn của Q2, nên thu hồi 
 ## Danh sách phiếu — `GET assignment/ticket/paging`
 
 Lọc `role` (`Data` / `QA`, sai → `400`), `assigneeUserId`, `status`; `pageSize` 1–200. `EnsureCanManageAsync(..., false)`: dự án đã
-đóng vẫn xem. Leader chỉ thấy phiếu của người có `ManagedByUserId` = mình, đúng Role phiếu. Mỗi dòng là `ViewAssignmentTicketDto`
+đóng vẫn xem. Leader của cặp thấy mọi phiếu của cặp. Mỗi dòng là `ViewAssignmentTicketDto`
 **không** kèm `items` (xem nút bằng API 24), số liệu đếm như API 24 bằng một câu gộp cho cả trang. Sắp `CreatedDate` giảm dần. Văn
 bản của một phiếu: `GET construction/submission/paging?assignmentTicketId=` có sẵn (Task 25), không thêm API (K5).
 

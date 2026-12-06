@@ -43,6 +43,9 @@ Mục menu xét key trong `app.menu.ts`; có **bất kỳ** key trong mảng là
 - Dialog của Leader (`isLeaderView` trong `IProjectMemberDialogData`): Thêm chỉ Nhập liệu / QA, không gửi `managedByUserId` (BE ép
   là mình), nhóm chỉ nhóm mình là trưởng (BE lọc). Sửa chỉ gửi `actualPrice` (gửi `companyPrice` là `809`), không đổi Leader quản lý;
   chưa có giá công ty thì khoá ô giá thực nhận + hộp vàng (BE `808`).
+
+Lưu ý: từ Task 134 BE đã đổi luật, Task 136 sẽ sửa màn theo: Leader quản lý **cả cặp** (BE trả mọi Data / QA, bỏ qua `managedByUserId` /
+`clearManager`), thực nhận đặt được khi chưa có giá công ty (hết `808` đó). Các mục "người mình quản lý" / khoá ô giá ở trên là hành vi cũ.
 - Cột và tab gán lại khi đổi cặp, không dùng getter: getter trả mảng mới mỗi lần render làm `DataTable` dựng lại cột.
 - Dự án `DONE` / `EXPIRED` → banner xám chỉ xem, ẩn Thêm và Sửa / Gỡ (BE chặn `818` cả SuperAdmin).
 - Số trên 4 tab = `totalItems` của 4 lần paging `pageSize 1` cùng từ khoá; tải lại khi đổi cặp / từ khoá / sau Thêm, Gỡ.

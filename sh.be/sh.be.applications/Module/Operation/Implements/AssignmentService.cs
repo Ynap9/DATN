@@ -447,7 +447,7 @@ namespace sh.be.applications.Module.Operation.Implements
             return ticket;
         }
 
-        // Danh sách phiếu của cặp lọc theo vai trò / người nhận / trạng thái; Leader chỉ thấy phiếu người mình quản lý (14.10)
+        // Danh sách phiếu của cặp lọc theo vai trò / người nhận / trạng thái; Leader của cặp thấy mọi phiếu của cặp
         public async Task<BaseResponsePagingDto<ViewAssignmentTicketDto>> FindTicketPaging(int projectId, int documentTypeId, FindPagingAssignmentTicketDto dto)
         {
             _logger.LogInformation($"{nameof(FindTicketPaging)}, projectId={projectId}, documentTypeId={documentTypeId}, dto={JsonSerializer.Serialize(dto)}");
@@ -459,8 +459,8 @@ namespace sh.be.applications.Module.Operation.Implements
             {
                 AssignmentDomainService.EnsureAssignableRole(dto.Role);
             }
-            var access = await _projectMemberDomainService.EnsureCanManageAsync(projectId, documentTypeId, getCurrentUserId(), false);
-            return await _assignmentQuery.FindTicketPaging(projectId, documentTypeId, dto, access.IsAdmin ? null : access.LeaderUserId);
+            await _projectMemberDomainService.EnsureCanManageAsync(projectId, documentTypeId, getCurrentUserId(), false);
+            return await _assignmentQuery.FindTicketPaging(projectId, documentTypeId, dto);
         }
 
         // Thu hồi văn bản nhập liệu chưa kiểm của một người (theo phiếu hoặc theo hộp / hồ sơ), văn bản về "chưa giao"

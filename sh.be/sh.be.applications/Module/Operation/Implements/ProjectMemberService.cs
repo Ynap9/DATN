@@ -119,7 +119,7 @@ namespace sh.be.applications.Module.Operation.Implements
                     skipped.Add(new SkippedMemberDto { UserId = userId, Reason = skipReason });
                     continue;
                 }
-                addedMembers.Add(ProjectMember.Create(projectId, dto.DocumentTypeId, userId, RoleConstants.ROLE_LEADER, null, null, currentUserId, now));
+                addedMembers.Add(ProjectMember.Create(projectId, dto.DocumentTypeId, userId, RoleConstants.ROLE_LEADER, null, currentUserId, now));
             }
             return await SaveAddedAsync(access, addedMembers, skipped);
         }
@@ -142,12 +142,6 @@ namespace sh.be.applications.Module.Operation.Implements
             {
                 ProjectMemberDomainService.EnsureRoleEnabled(access.Project, role);
             }
-            var managedByUserId = access.IsAdmin ? dto.ManagedByUserId : access.LeaderUserId;
-            if (access.IsAdmin)
-            {
-                await _projectMemberDomainService.EnsureManagerAsync(projectId, dto.DocumentTypeId, managedByUserId);
-            }
-
             HashSet<string> seenUserIds = [];
             List<(string UserId, string? Role, int? SourceStaffGroupId)> entries = [];
             foreach (var user in dto.Users.Where(user => seenUserIds.Add(user.UserId)))
@@ -184,7 +178,7 @@ namespace sh.be.applications.Module.Operation.Implements
                     skipped.Add(new SkippedMemberDto { UserId = entry.UserId, Reason = skipReason });
                     continue;
                 }
-                var addedMember = ProjectMember.Create(projectId, dto.DocumentTypeId, entry.UserId, role!, managedByUserId, entry.SourceStaffGroupId, currentUserId, now);
+                var addedMember = ProjectMember.Create(projectId, dto.DocumentTypeId, entry.UserId, role!, entry.SourceStaffGroupId, currentUserId, now);
                 var removedMember = removedMembers.Where(m => m.UserId == entry.UserId && m.Role == role).MaxBy(m => m.Id);
                 if (removedMember != null)
                 {
@@ -203,22 +197,7 @@ namespace sh.be.applications.Module.Operation.Implements
             var access = await _projectMemberDomainService.EnsureCanManageAsync(member.ProjectId, member.DocumentTypeId, currentUserId, true);
             _projectMemberDomainService.EnsureCanTouchMember(access, member);
 
-            var changesManager = dto.ClearManager || dto.ManagedByUserId != null;
-            var managedByUserId = dto.ClearManager ? null : dto.ManagedByUserId;
-            if (changesManager)
-            {
-                if (!access.IsAdmin)
-                {
-                    throw new UserFriendlyException(ErrorCodes.OperationErrorLeaderForbiddenTarget);
-                }
-                if (member.Role == RoleConstants.ROLE_LEADER)
-                {
-                    throw new UserFriendlyException(ErrorCodes.BadRequest, "Leader không có Leader quản lý");
-                }
-                await _projectMemberDomainService.EnsureManagerAsync(member.ProjectId, member.DocumentTypeId, managedByUserId);
-            }
-
-            var oldData = new { member.Id, member.UserId, member.ManagedByUserId, member.IsActive };
+            var oldData = new { member.Id, member.UserId, member.IsActive };
             var now = GetVietnamTime();
             // QA bật lại thì văn bản Data kiểm lúc QA đang tắt (không ai giữ QA) phải vào đợt QA của người đó
             var isQaReactivated = member.Role == RoleConstants.ROLE_QA && dto.IsActive == true && !member.IsActive;
@@ -230,11 +209,6 @@ namespace sh.be.applications.Module.Operation.Implements
                     await _submissionAssignmentService.LockPairBeforeSubmissionAsync(access.Project, member.DocumentTypeId);
                 }
                 var isChanged = false;
-                if (changesManager && managedByUserId != member.ManagedByUserId)
-                {
-                    member.ChangeManager(managedByUserId, currentUserId, now);
-                    isChanged = true;
-                }
                 if (dto.IsActive.HasValue && dto.IsActive.Value != member.IsActive)
                 {
                     if (dto.IsActive.Value)
@@ -259,7 +233,7 @@ namespace sh.be.applications.Module.Operation.Implements
                     AddAuditLog(AuditLogConstants.ACTION_PROJECT_MEMBER_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
                         $"Cập nhật thành viên {user?.UserName ?? member.UserId} của dự án {access.Project.Name} / {access.DocumentType.Name}"
                             + (assignedQaDocuments > 0 ? $", gắn {assignedQaDocuments} văn bản đang chờ QA" : ""),
-                        oldData, new { member.Id, member.UserId, member.ManagedByUserId, member.IsActive });
+                        oldData, new { member.Id, member.UserId, member.IsActive });
                     await _unitOfWork.SaveChangesAsync();
                 }
                 await transaction.CommitAsync();
@@ -341,7 +315,7 @@ namespace sh.be.applications.Module.Operation.Implements
             };
         }
 
-        // Gỡ thành viên khỏi cặp: thu hồi văn bản đang giữ, bỏ quản lý của Leader bị gỡ, báo người bị gỡ
+        // Gỡ thành viên khỏi cặp: thu hồi văn bản đang giữ, báo người bị gỡ
         public async Task<RemoveProjectMemberResultDto> Remove(int projectId, int memberId)
         {
             _logger.LogInformation($"{nameof(Remove)}, projectId={projectId}, memberId={memberId}");
@@ -350,19 +324,18 @@ namespace sh.be.applications.Module.Operation.Implements
             var access = await _projectMemberDomainService.EnsureCanManageAsync(member.ProjectId, member.DocumentTypeId, currentUserId, true);
             _projectMemberDomainService.EnsureCanTouchMember(access, member);
             var user = await _userRepository.FindByIdAsync(member.UserId);
-            var oldData = new { member.Id, member.UserId, member.Role, member.ManagedByUserId };
+            var oldData = new { member.Id, member.UserId, member.Role };
             var now = GetVietnamTime();
 
-            MemberRemoval removal;
+            RevokeOnRemoveResult revoke;
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
-                removal = await _projectMemberDomainService.RemoveMemberAsync(member, currentUserId, now);
-                var revoke = removal.Revoke;
+                revoke = await _projectMemberDomainService.RemoveMemberAsync(member, currentUserId, now);
 
                 AddAuditLog(AuditLogConstants.ACTION_PROJECT_MEMBER_REMOVE, AuditLogConstants.ACTION_TYPE_DELETE,
                     $"Gỡ {user?.UserName ?? member.UserId} khỏi dự án {access.Project.Name} / {access.DocumentType.Name}, thu hồi {revoke.RevokedDocumentCount} văn bản",
-                    oldData, new { revoke.RevokedDocumentCount, revoke.CancelledAssignmentTicketIds, revoke.CancelledQaTicketIds, revoke.CancelledQaOwnershipTicketIds, removal.UnmanagedMemberIds });
+                    oldData, new { revoke.RevokedDocumentCount, revoke.CancelledAssignmentTicketIds, revoke.CancelledQaTicketIds, revoke.CancelledQaOwnershipTicketIds });
                 await _unitOfWork.SaveChangesAsync();
 
                 await transaction.CommitAsync();
@@ -377,11 +350,10 @@ namespace sh.be.applications.Module.Operation.Implements
 
             return new RemoveProjectMemberResultDto
             {
-                RevokedDocumentCount = removal.Revoke.RevokedDocumentCount,
-                KeptDocumentCount = removal.Revoke.KeptDocumentCount,
-                CancelledAssignmentTicketIds = removal.Revoke.CancelledAssignmentTicketIds,
-                CancelledQaTicketIds = removal.Revoke.CancelledQaTicketIds,
-                UnmanagedMemberCount = removal.UnmanagedMemberIds.Count,
+                RevokedDocumentCount = revoke.RevokedDocumentCount,
+                KeptDocumentCount = revoke.KeptDocumentCount,
+                CancelledAssignmentTicketIds = revoke.CancelledAssignmentTicketIds,
+                CancelledQaTicketIds = revoke.CancelledQaTicketIds,
             };
         }
 
@@ -414,7 +386,7 @@ namespace sh.be.applications.Module.Operation.Implements
                 await _projectMemberRepository.AddRangeAsync(addedMembers);
                 AddAuditLog(AuditLogConstants.ACTION_PROJECT_MEMBER_ADD, AuditLogConstants.ACTION_TYPE_CREATE,
                     $"Thêm {addedMembers.Count} thành viên vào dự án {access.Project.Name} / {access.DocumentType.Name}, bỏ qua {skipped.Count}",
-                    null, addedMembers.Select(member => new { member.UserId, member.Role, member.ManagedByUserId, member.SourceStaffGroupId }));
+                    null, addedMembers.Select(member => new { member.UserId, member.Role, member.SourceStaffGroupId }));
                 await _unitOfWork.SaveChangesAsync();
 
                 await transaction.CommitAsync();

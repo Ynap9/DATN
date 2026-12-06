@@ -16,7 +16,7 @@ tiền QA.
 |---|---|---|
 | 12.1 | Giá lưu ở đâu | 2 cột trên `ProjectMember`: `CompanyPrice`, `ActualPrice`. Sửa đè, không lịch sử |
 | 12.2 | Giá áp cho ngày nào | Giá mới nhất áp cho mọi khối lượng, kể cả phần đã làm trước khi đổi giá |
-| 12.3 | Ai đặt giá | Admin đặt cả hai. Leader chỉ sửa `ActualPrice` của nhân viên mình quản lý |
+| 12.3 | Ai đặt giá | Admin đặt cả hai. Leader của cặp sửa `ActualPrice` của mọi Data / QA của cặp |
 | 12.4 | Giá mặc định theo vai trò | Không có. Xoá `ProjectPriceDefault`, `ProjectMemberPrice` |
 | 12.5 | Chưa đặt giá | Vẫn giao việc, vẫn làm. Tiền = 0, cờ `isPriceMissing`. Đặt giá sau thì tính cho phần đã làm |
 | 12.6 | Leader | Không có giá, không có tiền trong hệ thống |
@@ -46,7 +46,8 @@ tiền QA.
 - **K3.** Đơn vị: Data = 1 trường tính tiền theo dòng cấu hình (K1) có dữ liệu; QA = 1 lượt chấm (1 dòng `SubmissionQaLog` chưa xoá, trừ dòng có `OldStatusQa` và `NewStatusQa` đều là Đạt).
 - **K4.** Dự án `DONE` / `EXPIRED`: không sửa giá nữa, kể cả Admin (`818`). Số tiền đứng yên. Chốt kỳ là việc riêng, không thuộc task này.
 - **K5.** Cache `IMemoryCache` chỉ cho khối lượng, theo dự án, 60 giây. Tiền = khối lượng × giá đọc mới mỗi lần.
-- **K6.** Leader đặt `ActualPrice` khi chưa có `CompanyPrice` → `808`. Admin được đặt `CompanyPrice` trước, `ActualPrice` để trống.
+- **K6.** Hai giá đặt độc lập, không giá nào phải có trước (chốt 06/12: Leader nhập được thực nhận, Admin điền được cả hai). Thiếu giá công
+  ty thì thành tiền công ty của dòng là `null` (không phải 0); `isPriceMissing` chỉ xét thiếu thực nhận.
 - **K7.** Sửa giá nhận danh sách 1–500 thành viên; lỗi một dòng → cả request lỗi, không dòng nào lưu.
 - **K8.** Thành viên đã gỡ (kể cả tự gỡ khi xoá tài khoản, tên vẫn ra vì tài khoản xoá mềm, [21](21-thanh-vien-du-an.md#tự-gỡ-khi-xoá-người-dùng--đổi-vai-trò)) nhưng còn văn bản đã kiểm đang giữ vẫn có dòng (`isRemoved = true`) và được tính tiền theo giá trên dòng
   đó. Người chấm QA không phải thành viên Role QA của cặp (Admin) → không có dòng, không tiền. Mỗi (loại văn bản, người, vai trò) chỉ
@@ -63,9 +64,9 @@ Kiểm theo thứ tự, mỗi dòng:
 | 2 | Thành viên thuộc dự án, chưa gỡ | `806` |
 | 3 | Người gọi quản lý được cặp (`EnsureCanManageAsync`, `requireOpenProject = true`) | `805` / `818` |
 | 4 | Thành viên không phải Role Leader | `400` "Leader không có đơn giá" |
-| 5 | Leader: thành viên do mình quản lý | `821` |
+| 5 | Leader: thành viên là Data / QA của cặp (luật 4 đã chặn Leader) | `821` |
 | 6 | Leader không gửi `companyPrice` | `809` |
-| 7 | Giá sau khi áp: `ActualPrice` có mà `CompanyPrice` chưa có (K6); có `CompanyPrice` là luôn kiểm `0 ≤ company ≤ 100.000.000`; `0 ≤ actual ≤ company` khi có cả hai (Task 12B) | `808` |
+| 7 | Giá sau khi áp: giá nào có thì `0 ≤ giá ≤ 100.000.000`; `actual ≤ company` chỉ khi có cả hai (K6). Ví dụ company 300 thì Leader đặt actual 500 → lỗi; actual 300 thì Admin đặt company 200 → lỗi | `808` |
 
 Dòng không đổi gì → bỏ qua, không tính vào `updatedCount`. Lưu một lần (một transaction), một audit `ACTION_MEMBER_PRICE_UPDATE` cho cả
 request, `oldData` / `newData` là danh sách `{ MemberId, UserId, CompanyPrice, ActualPrice }` của các dòng đổi.
@@ -75,7 +76,7 @@ request, `oldData` / `newData` là danh sách `{ MemberId, UserId, CompanyPrice,
 | Người gọi | Dòng thấy | Giá công ty, tiền công ty |
 |---|---|---|
 | Admin / SuperAdmin | Mọi thành viên Data / QA | Có |
-| Leader đang hoạt động của cặp | Thành viên Data / QA có `ManagedByUserId` = mình | Có |
+| Leader đang hoạt động của cặp | Mọi thành viên Data / QA của cặp | Có |
 | Còn lại (kể cả Leader ở cặp mình là Data / QA) | Chỉ dòng của chính mình | `null` |
 
 Phạm vi xét theo từng cặp (dự án, loại văn bản): một người có thể là Leader ở cặp này và nhân viên ở cặp khác.
@@ -87,7 +88,7 @@ Phạm vi xét theo từng cặp (dự án, loại văn bản): một người c
   ở [25](25-xoa-du-an-danh-sach-cap.md).
 - **QA** (theo loại văn bản, người): `reviewCount` = số lượt chấm (bỏ lượt Đạt → Đạt); `reviewDocumentCount` = số văn bản khác nhau đã chấm; `passedCount`, `failedCount`; `quantity` = `reviewCount` (K3).
 - `actualAmount` = `quantity` × `ActualPrice` (null coi là 0); `companyAmount` = `quantity` × `CompanyPrice`, `null` với người không thấy
-  giá công ty. Khối lượng + thành tiền một dòng ở `WageDomainService.CalculateLine`, trang chủ ([39](39-trang-chu-theo-vai.md)) dùng chung.
+  giá công ty hoặc khi chưa có `CompanyPrice`. Khối lượng + thành tiền một dòng ở `WageDomainService.CalculateLine`, trang chủ ([39](39-trang-chu-theo-vai.md)) dùng chung.
 - Thành viên chưa làm gì vẫn có dòng với `quantity` 0. Thành viên đã gỡ mà `quantity` 0 thì bỏ.
 - Tổng (`summary`): tổng `quantity` theo vai trò, tổng `actualAmount`, tổng `companyAmount` (`null` nếu người gọi không thấy giá công ty).
   Tổng tính trên **toàn bộ dòng trong phạm vi**, không theo trang.
@@ -116,8 +117,7 @@ Quyền `Price.ManageCompany` là key trong cây quyền để gán menu; API `m
 `Wage.View` mặc định có ở Admin, Leader, Data, QA, đều do seeder cấp (Admin mọi key; ba vai trò kia từ Task 57A, [03](03-vai-tro-mac-dinh.md#quyền-do-seeder-cấp-task-57a)).
 
 ## Mã lỗi
-
-Không thêm mã mới. Dùng `808`, `809`, `806`, `805`, `818`, `821`, `303`, `312`, và `400` cho lỗi đầu vào. Đã bỏ `810`, `822`.
+Không thêm mã mới. Dùng `808`, `809`, `806`, `805`, `818`, `821` (chỉ khi chạm dòng Leader), `303`, `312`, `400` cho lỗi đầu vào. Đã bỏ `810`, `822`.
 
 ## Lưu ý: Cache 60 giây
 

@@ -7,6 +7,7 @@ namespace sh.be.applications.Module.Operation.Dtos.ProjectMember
     {
         [Required]
         public int DocumentTypeId { get; set; }
+        // Giữ cho FE cũ, bị bỏ qua: dòng mới không gắn người quản lý
         public string? ManagedByUserId { get; set; }
         [MaxLength(ProjectMemberConst.USERS_PER_REQUEST_MAX)]
         public List<AddMemberItemDto> Users { get; set; } = new();
