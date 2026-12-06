@@ -29,7 +29,7 @@ Mục menu xét key trong `app.menu.ts`; có **bất kỳ** key trong mảng là
 |---|---|
 | Route | `/admin/operation/project-member?projectId=&documentTypeId=`, `permissionGuard` và mục menu cùng [`MENU_OPERATION_PROJECT_MEMBER`, `FUNCTION_PROJECT_MEMBER_MANAGE`] |
 | Màn | `features/operation/project-member/project-member-list.component.*` |
-| Ô bảng | `project-member-cells.ts`: vòng chữ cái, chip vai trò, Leader quản lý, giá (Admin / 2 ô riêng của Leader), trạng thái; thao tác ⋯ Sửa / Gỡ khỏi dự án khai trong màn (`visible: row.canEdit`, dòng của chính Leader không có nút) |
+| Ô bảng | `project-member-cells.ts`: vòng chữ cái, chip vai trò, giá (Admin / 2 ô riêng của Leader), trạng thái; thao tác ⋯ Sửa / Gỡ khỏi dự án khai trong màn (`visible: row.canEdit`, dòng của chính Leader không có nút) |
 | Dialog | `project-member-add/` (Thêm), `project-member-edit/` (Sửa); Gỡ dùng `ConfirmationService` ngay trong màn |
 | Service / model | `services/project-member.service.ts`, `services/staff-group.service.ts` (dùng paging); `models/project-member.model.ts`, `models/staff-group.model.ts` |
 | Hằng | `shared/constants/project-member.constants.ts`; 4 key `Function.Operation.*` trong `permission.constants.ts` |
@@ -37,33 +37,36 @@ Mục menu xét key trong `app.menu.ts`; có **bất kỳ** key trong mảng là
 - Cặp qua picker dùng chung (`viewerRoles = ['Admin', 'Leader']`); thiếu / sai cặp trên URL → cặp đầu tiên (dự án sắp theo tên).
   Không có cặp nào → "Bạn chưa là Leader của dự án nào", ẩn bảng và nút Thêm.
 - **Chế độ Leader** = `pair.viewerRole === 'Leader'` (theo cặp, không theo vai trò hệ thống). Admin giữ nguyên giao diện Task 47.
-  Leader: chip "Người bạn quản lý" + banner xanh, tab Tất cả / Nhập liệu / QA, bỏ cột Leader quản lý; BE chỉ trả chính mình + người
-  mình quản lý. Dòng của mình lên đầu trang, nền accent (`rowClass`), nhãn "Bạn", không thao tác. Giá công ty chỉ xem (khoá);
+  Leader quản lý **cả cặp** (BE trả chính mình + mọi Nhập liệu / QA): banner xanh "Bạn quản lý mọi nhân viên của cặp này…", tab Tất cả /
+  Nhập liệu / QA. Dòng của mình lên đầu trang, nền accent (`rowClass`), nhãn "Bạn", không thao tác. Giá công ty chỉ xem (khoá);
   giá thực nhận trống → "Chưa đặt giá" (đặt được trước giá công ty).
-- Dialog của Leader (`isLeaderView` trong `IProjectMemberDialogData`): Thêm chỉ Nhập liệu / QA, không gửi `managedByUserId` (BE ép
-  là mình), nhóm chỉ nhóm mình là trưởng (BE lọc). Sửa chỉ gửi `actualPrice` (gửi `companyPrice` là `809`), không đổi Leader quản lý;
-  chưa có giá công ty vẫn sửa được giá thực nhận.
+- Không còn ô / cột / chip "Leader quản lý" (Task 136): POST không gửi `managedByUserId`, PUT `member/{id}` chỉ gửi `isActive` kèm
+  `clearManager: false` (trường bắt buộc của DTO, BE bỏ qua); `managedByUserId` / `managedByFullName` / `unmanagedMemberCount` còn trong model
+  response nhưng không hiển thị. Gỡ Leader: xác nhận "nhân viên của cặp không đổi", toast "Đã gỡ {tên}".
+- Dialog của Leader (`isLeaderView` trong `IProjectMemberDialogData`): Thêm chỉ Nhập liệu / QA, nhóm chỉ nhóm mình là trưởng (BE lọc).
+  Sửa chỉ gửi `actualPrice` (gửi `companyPrice` là `809`); chưa có giá công ty vẫn sửa được giá thực nhận.
 - Thêm có khối "Đơn giá" (Task 133, ẩn khi vai Leader): Admin 2 ô, Leader chỉ ô thực nhận; đơn vị theo vai `MEMBER_PRICE_UNIT` ("đ / trường",
   "đ / lượt chấm"), câu "Áp chung cho n người (thêm theo nhóm: mọi người) được thêm"; thực nhận > giá công ty → lỗi tại ô, khoá nút; đổi vai xoá giá;
   bỏ trống thì không gửi. Bẫy khi kiểm tự động: `sh-input-number` có `max` chỉ nhận số khi phím vừa gõ là phím số, `insertText` bị trả về giá trị cũ.
-
-Lưu ý: từ Task 134 BE đã đổi luật, Task 136 sẽ sửa màn theo: Leader quản lý **cả cặp** (BE trả mọi Data / QA, bỏ qua `managedByUserId` /
-`clearManager`). Các mục "người mình quản lý" / ô Leader quản lý ở trên là hành vi cũ.
+  Giá gửi kèm ngay trong `POST member` (một lời gọi); giá sai → BE `808` cả request, chưa ai được thêm, giữ popup. Lệch spec 136.5 (POST rồi
+  PUT `member/price`) đã chốt giữ cách này.
 - Cột và tab gán lại khi đổi cặp, không dùng getter: getter trả mảng mới mỗi lần render làm `DataTable` dựng lại cột.
 - Dự án `DONE` / `EXPIRED` → banner xám chỉ xem, ẩn Thêm và Sửa / Gỡ (BE chặn `818` cả SuperAdmin).
 - Số trên 4 tab = `totalItems` của 4 lần paging `pageSize 1` cùng từ khoá; tải lại khi đổi cặp / từ khoá / sau Thêm, Gỡ.
-- Sửa chỉ gửi phần đã đổi: giá qua `member/price`, rồi Leader quản lý / Đang làm qua `member/{id}`. Giá lưu được mà bước sau lỗi →
+- Sửa chỉ gửi phần đã đổi: giá qua `member/price`, rồi Đang làm qua `member/{id}`. Giá lưu được mà bước sau lỗi →
   giữ dialog, lần bấm sau chỉ gửi phần còn lại; đóng bằng Huỷ vẫn tải lại bảng.
 - Giá đã có không xoá được (BE: `null` = giữ nguyên) → lỗi tại ô, khoá Lưu. Thực nhận không vượt giá công ty (khi đã có).
 - Lỗi trong dialog giữ dialog; `onMemberError` báo màn tải lại cặp (`805`, `818`) hoặc bảng (`806`). `821` / `808` / `809` toast câu BE.
 - Đã kiểm 2026-11-27 trên dự án test `ZZTEST60` (đã xoá): 24/24 lần kiểm phủ 12 ca bảng 60.2 — Admin, 2 Leader cùng cặp,
   Leader không có cặp, dự án Đã xong, dự án không QA (nút QA khoá), lỗi `821` giả lập (toast câu BE, dialog giữ).
+- Đã kiểm 2026-12-06 (Task 136, Chrome headless, BE trỏ `SO_HOA_DEMO`, `ZZTEST136` đã xoá): 22 ca K1–K6 đạt — thêm kèm giá Admin / Leader
+  (một POST), cả nhóm kèm giá, lỗi vượt giá, vai Leader không khối giá, PUT chỉ `isActive`, gỡ Leader, nhãn hộp ở cây / chi tiết phiếu / Trang chủ.
 - Đã kiểm ghi thật 2026-12-02 (Task 88, LocalDB riêng `ZZTEST88` đã xoá, BE bản main): 34 lần kiểm Thành viên + Đơn giá bằng tài khoản
   thật Admin, Leader A, Leader B, Leader không cặp. Admin thêm lẻ / cả nhóm / sửa giá + Leader quản lý / gỡ có xác nhận, dự án Đã xong và
   Hết hạn chỉ xem; đủ 12 ca 60.2; lỗi thật `821` `809` `808` (DB không đổi sau lỗi); giá trên màn khớp `wage/paging`. Mỗi thao tác ghi đối
   chiếu DB + `core.AuditLog`. Đạt hết.
-- Lưu ý: Ô "Admin quản lý" / "Không chọn" dùng giá trị giả `'admin'` / `0` vì `p-select` coi option có value `null` là chưa chọn. Id thật
-  là GUID / số dương nên không trùng; lúc gửi BE phải đổi lại thành không gửi (`clearManager` khi sửa).
+- Lưu ý: Ô nhóm "Không chọn" dùng giá trị giả `0` vì `p-select` coi option có value `null` là chưa chọn. Id nhóm thật là số dương nên
+  không trùng; lúc gửi BE đổi lại thành `staffGroupIds: []`.
 - Lưu ý: Ô chọn người tìm qua server (`onFilter` của `sh-multi-select`): mỗi lần tìm thay `options`, nên phải ghép lại người đã chọn kèm nhãn
   đã nhớ, nếu không chip hiện GUID.
 

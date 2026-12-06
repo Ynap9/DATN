@@ -1,10 +1,5 @@
 <app-page-header title="Thành viên dự án" [breadcrumbs]="breadcrumbs">
     <div class="flex items-center gap-2">
-        @if (pair && isLeaderView) {
-            <span class="inline-flex h-7 items-center gap-1.5 rounded-full border border-[var(--app-line)] bg-[var(--app-surface)] pl-2 pr-2.5 text-xs font-semibold text-[var(--app-muted)]">
-                <span class="h-2 w-2 rounded-full bg-[var(--app-accent)]"></span>Người bạn quản lý
-            </span>
-        }
         @if (pair && !isClosed) {
             <p-button icon="pi pi-plus" label="Thêm thành viên" (onClick)="openAddForm()" />
         }
@@ -34,7 +29,7 @@
         @if (isLeaderView) {
             <div class="flex items-start gap-2.5 rounded-md bg-[var(--app-blue-soft)] px-3.5 py-2.5 text-[13px] text-[var(--app-blue)]">
                 <i class="pi pi-info-circle mt-0.5"></i>
-                <span>Bạn thấy chính mình và những người bạn quản lý. Thêm Leader, đổi Leader quản lý và đặt giá công ty do Admin làm.</span>
+                <span>Bạn quản lý mọi nhân viên của cặp này. Thêm Leader và đặt giá công ty do Admin làm.</span>
             </div>
         }
 
@@ -74,7 +69,7 @@
 
         @if (isLeaderView) {
             <p class="m-0 text-xs text-[var(--app-muted)]">
-                <i class="pi pi-lock text-[11px]"></i> Giá công ty do Admin đặt, Leader chỉ xem. “Chưa đặt giá” (vàng) = Leader cần đặt giá thực nhận; “Chờ Admin đặt giá công ty” = Leader chưa đặt được.
+                <i class="pi pi-lock text-[11px]"></i> Giá công ty do Admin đặt, Leader chỉ xem. “Chưa đặt giá” (vàng) = Leader cần đặt giá thực nhận.
             </p>
         }
     </div>

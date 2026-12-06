@@ -34,14 +34,6 @@
         </div>
     }
 
-    @if (isLeaderView) {
-        <div class="rounded-r-md border-l-[3px] border-[var(--app-accent)] bg-white px-3.5 py-2.5 text-[13px] shadow-[inset_0_0_0_1px_var(--app-line)]">
-            Người được thêm sẽ do <b>bạn</b> quản lý.
-        </div>
-    } @else if (!isLeaderRole) {
-        <sh-select label="Leader quản lý" [formControl]="managedByUserId" [options]="managers" optionLabel="label" optionValue="userId" />
-    }
-
     @if (!isLeaderRole) {
         <section class="flex flex-col gap-3 rounded-md bg-gray-50 p-4">
             <span class="text-xs font-semibold uppercase tracking-wide text-muted-color">Đơn giá</span>
