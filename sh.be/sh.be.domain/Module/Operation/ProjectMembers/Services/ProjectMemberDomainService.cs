@@ -35,6 +35,28 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Services
             }
         }
 
+        // Giá thực nhận khi chưa có giá công ty: chỉ kiểm khoảng 0 tới trần chung
+        public static void EnsureValidActualPrice(decimal actualPrice)
+        {
+            if (actualPrice < 0 || actualPrice > PriceConst.PRICE_MAX)
+            {
+                throw new UserFriendlyException(ErrorCodes.OperationErrorPriceInvalid);
+            }
+        }
+
+        // Giá gửi kèm khi thêm thành viên, kiểm trước khi xét từng người; cả hai trống thì bỏ qua
+        public static void EnsureValidNewMemberPrice(decimal? companyPrice, decimal? actualPrice)
+        {
+            if (companyPrice.HasValue)
+            {
+                EnsureValidPrice(companyPrice.Value, actualPrice ?? 0);
+            }
+            else if (actualPrice.HasValue)
+            {
+                EnsureValidActualPrice(actualPrice.Value);
+            }
+        }
+
         public async Task<OperationAccess> EnsureCanManageAsync(int projectId, int documentTypeId, string currentUserId, bool requireOpenProject)
         {
             var project = await _projectMemberRepository.FindProjectAsync(projectId)

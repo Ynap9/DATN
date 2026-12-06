@@ -20,7 +20,15 @@ Nghiệp vụ và API BE: [../../be/nghiep-vu/32-dong-goi-phien-kiem.md](../../b
 
 - Pha màn: `idle` → `uploading` → `checking` → `loading-result` → `result`; `pending` = phiên đã tạo mà chưa start (tải dở, start bị từ
   chối). Thẻ cấu hình khoá từ lúc có phiên; `pending` vẫn chọn lại thư mục được để tải tiếp vào phiên đó.
-- Đếm thư mục theo đúng luật `CheckUploadFile` của BE: `.xlsx` là Excel (không giới hạn cỡ), `.xls` bỏ qua kèm câu "Excel cũ", đuôi ngoài
+- Cỡ chữ theo chuẩn [05](05-conventions.md): thanh tóm tắt chuẩn ở Cấu hình đóng gói 13px (mã chuẩn 14px đậm 600), dải tab sheet ở đáy cao 36px chữ 13px (tab đang chọn đậm 600, vạch accent trên đầu), tiêu đề cột 13px đậm 600, tiêu đề kết quả 14px đậm 600, icon trạng thái trống 28px.
+- Chọn thư mục bằng nút (`webkitdirectory`) hoặc kéo thả vào cả thẻ "Thư mục hồ sơ" (Task 133). Kéo thả đọc qua `readDroppedFolder`
+  (`shared/utils/dropped-folder.ts`): gọi `readEntries` tới khi trả đợt rỗng (Chrome trả tối đa 100 mục / đợt), đi cả thư mục con; file lấy kiểu này có
+  `webkitRelativePath` rỗng nên đường dẫn lấy từ `fullPath` (bỏ `/` đầu), cùng dạng với nút chọn. Hai đường cùng đi `applyFolder`.
+- Chỉ nhận đúng một thư mục; file lẻ / nhiều mục → "Kéo thả đúng một thư mục hồ sơ", thư mục không file → "Thư mục không có file nào".
+  `dragover` luôn `preventDefault` (khi đang tải / kiểm thì `dropEffect = 'none'`) để thả nhầm không làm trình duyệt mở file rời trang.
+  `dragleave` sang phần tử con giữ trạng thái kéo. Lúc đang kéo không hiện tên thư mục: trình duyệt chỉ cho đọc tên khi thả.
+- Đếm thư mục theo đúng luật `CheckUploadFile` của BE: file hệ thống / `~$` bỏ qua trước tiên (`PACKAGE_SYSTEM_FILE_NAMES`,
+  `PACKAGE_OFFICE_LOCK_FILE_PREFIX`), `.xlsx` là Excel (không giới hạn cỡ), `.xls` bỏ qua kèm câu "Excel cũ", đuôi ngoài
   loại đã tick bỏ qua, phiên DIP luôn nhận `.pdf`; PDF / ảnh > 100 MB, ghi âm / ghi hình > 1 GB là quá cỡ, không gửi.
 - Tải lên: lô ≤ 200 file và ≤ 1,5 GB (BE nhận 2 GB, chừa phần đầu multipart), Excel xếp đầu, gửi tuần tự; tiến độ theo byte quy về cỡ
   file (`event.total` gồm cả phần đầu multipart). Lỗi mạng dừng ở lô k + nút "Thử lại lô này" gửi lại đúng lô k. `addFiles` dùng
@@ -61,5 +69,9 @@ MinIO thật (Task 98, 2026-12-05, LocalDB `ZZTEST98`, Chrome thật qua CDP, BE
 mất mạng → thử lại đủ 252; mất phản hồi sau khi BE lưu → thử lại vẫn 252; lô lỗi + F5 + chọn lại → chỉ thêm 52 (trước khi BE bỏ trùng: 304 / 452
 dòng, cả gói lỗi); dựng ZIP SIP 250 văn bản + DIP, tải, checksum khớp; link quá hạn chưa mở → `403`, mở lại tab có link mới; Đóng gói lại, Huỷ, job dọn
 xoá sạch MinIO. Lưu ý: link đã tải một lần vẫn tải được sau hạn vì Cloudflare lưu đệm (BE [14](../../be/nghiep-vu/14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền)).
+
+Task 133 (2026-12-06, Chrome headless qua CDP, FE 4200, BE bản mới trên DB dev chung): 13/13 ca kéo thả bằng sự kiện `drop` giả với entry đúng
+kiểu `FileSystemEntry` — 3 trạng thái vùng thả, rời sang phần tử con, file lẻ / 2 thư mục / thư mục rỗng, thư mục 160 mục có thư mục con ra
+"1 Excel · 151 tài liệu · 7 bỏ qua" (rác + `~$` vào Bỏ qua), thả thư mục khác thay toàn bộ. Chưa kéo thả thư mục thật từ Explorer (headless không làm được).
 
 > **Tiếp:** [18-man-ky-so.md](18-man-ky-so.md) — màn Ký số: mẫu chữ ký, cài plugin, lô ký.

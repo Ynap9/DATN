@@ -2,8 +2,8 @@
     <sh-select class="w-full sm:w-40" label="Loại" [options]="typeOptions" optionLabel="label" optionValue="value" [ngModel]="type" (ngModelChange)="onTypeChange($event)" />
     <sh-select class="w-full sm:w-40" label="Kết quả" [options]="resultOptions" optionLabel="label" optionValue="value" [ngModel]="result"
         (ngModelChange)="onResultChange($event)" />
-    <sh-calendar class="w-full sm:w-44" label="Từ ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [ngModel]="fromDate" (ngModelChange)="onFromDateChange($event)" />
-    <sh-calendar class="w-full sm:w-44" label="Đến ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [ngModel]="toDate" (ngModelChange)="onToDateChange($event)" />
+    <sh-calendar class="flex w-full flex-col sm:w-44 [&>label]:mb-1" label="Từ ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [ngModel]="fromDate" (ngModelChange)="onFromDateChange($event)" />
+    <sh-calendar class="flex w-full flex-col sm:w-44 [&>label]:mb-1" label="Đến ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [ngModel]="toDate" (ngModelChange)="onToDateChange($event)" />
     <p-iconfield class="w-full sm:ml-auto sm:w-72">
         <p-inputicon class="pi pi-search" />
         <input pInputText class="w-full" placeholder="Tìm tên dự án hoặc email" [formControl]="keyword" />

@@ -25,13 +25,13 @@
                 [readonly]="protocolLocked" />
             <small class="text-muted-color">{{ protocolLocked ? 'Đã có model nên không đổi được giao thức' : 'Khoá khi đã có model' }}</small>
         </div>
-        <div class="flex flex-col gap-2">
-            <label>Phạm vi <span class="text-red-600">*</span></label>
-            <p-selectbutton formControlName="scope" [options]="scopeOptions" optionLabel="label" optionValue="value" [allowEmpty]="false" />
-            <small class="text-muted-color">Dữ liệu cơ quan chỉ gửi tới nhà cung cấp nội bộ</small>
+        <div class="flex flex-col gap-1">
+            <label class="text-sm leading-[normal] font-semibold">Phạm vi <span class="text-red-600">*</span></label>
+            <p-selectbutton class="self-start [&_.p-togglebutton]:h-9" formControlName="scope" [options]="scopeOptions" optionLabel="label" optionValue="value" [allowEmpty]="false" />
+            <small class="text-xs text-muted-color">Dữ liệu cơ quan chỉ gửi tới nhà cung cấp nội bộ</small>
         </div>
-        <div class="flex flex-col gap-2">
-            <label>Trạng thái</label>
+        <div class="flex flex-col gap-1">
+            <label class="text-sm leading-[normal] font-semibold">Trạng thái</label>
             <label class="flex h-9 items-center gap-2"><p-toggleswitch formControlName="isActive" /> {{ form.controls.isActive.value ? 'Đang bật' : 'Đã tắt' }}</label>
         </div>
 

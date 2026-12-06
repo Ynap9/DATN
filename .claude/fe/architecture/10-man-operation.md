@@ -29,7 +29,7 @@ Mục menu xét key trong `app.menu.ts`; có **bất kỳ** key trong mảng là
 |---|---|
 | Route | `/admin/operation/project-member?projectId=&documentTypeId=`, `permissionGuard` và mục menu cùng [`MENU_OPERATION_PROJECT_MEMBER`, `FUNCTION_PROJECT_MEMBER_MANAGE`] |
 | Màn | `features/operation/project-member/project-member-list.component.*` |
-| Ô bảng | `project-member-cells.ts`: vòng chữ cái, chip vai trò, Leader quản lý, giá (Admin / 2 ô riêng của Leader), trạng thái, nút Sửa / Gỡ (phát qua `TBL_CUSTOM_COMP_EMIT`) |
+| Ô bảng | `project-member-cells.ts`: vòng chữ cái, chip vai trò, Leader quản lý, giá (Admin / 2 ô riêng của Leader), trạng thái; thao tác ⋯ Sửa / Gỡ khỏi dự án khai trong màn (`visible: row.canEdit`, dòng của chính Leader không có nút) |
 | Dialog | `project-member-add/` (Thêm), `project-member-edit/` (Sửa); Gỡ dùng `ConfirmationService` ngay trong màn |
 | Service / model | `services/project-member.service.ts`, `services/staff-group.service.ts` (dùng paging); `models/project-member.model.ts`, `models/staff-group.model.ts` |
 | Hằng | `shared/constants/project-member.constants.ts`; 4 key `Function.Operation.*` trong `permission.constants.ts` |
@@ -39,16 +39,19 @@ Mục menu xét key trong `app.menu.ts`; có **bất kỳ** key trong mảng là
 - **Chế độ Leader** = `pair.viewerRole === 'Leader'` (theo cặp, không theo vai trò hệ thống). Admin giữ nguyên giao diện Task 47.
   Leader: chip "Người bạn quản lý" + banner xanh, tab Tất cả / Nhập liệu / QA, bỏ cột Leader quản lý; BE chỉ trả chính mình + người
   mình quản lý. Dòng của mình lên đầu trang, nền accent (`rowClass`), nhãn "Bạn", không thao tác. Giá công ty chỉ xem (khoá);
-  giá thực nhận trống → "Chưa đặt giá" hoặc "Chờ Admin đặt giá công ty" khi chưa có giá công ty.
+  giá thực nhận trống → "Chưa đặt giá" (đặt được trước giá công ty).
 - Dialog của Leader (`isLeaderView` trong `IProjectMemberDialogData`): Thêm chỉ Nhập liệu / QA, không gửi `managedByUserId` (BE ép
   là mình), nhóm chỉ nhóm mình là trưởng (BE lọc). Sửa chỉ gửi `actualPrice` (gửi `companyPrice` là `809`), không đổi Leader quản lý;
-  chưa có giá công ty thì khoá ô giá thực nhận + hộp vàng (BE `808`).
+  chưa có giá công ty vẫn sửa được giá thực nhận.
+- Thêm có khối "Đơn giá" (Task 133, ẩn khi vai Leader): Admin 2 ô, Leader chỉ ô thực nhận; đơn vị theo vai `MEMBER_PRICE_UNIT` ("đ / trường",
+  "đ / lượt chấm"), câu "Áp chung cho n người (thêm theo nhóm: mọi người) được thêm"; thực nhận > giá công ty → lỗi tại ô, khoá nút; đổi vai xoá giá;
+  bỏ trống thì không gửi. Bẫy khi kiểm tự động: `sh-input-number` có `max` chỉ nhận số khi phím vừa gõ là phím số, `insertText` bị trả về giá trị cũ.
 - Cột và tab gán lại khi đổi cặp, không dùng getter: getter trả mảng mới mỗi lần render làm `DataTable` dựng lại cột.
 - Dự án `DONE` / `EXPIRED` → banner xám chỉ xem, ẩn Thêm và Sửa / Gỡ (BE chặn `818` cả SuperAdmin).
 - Số trên 4 tab = `totalItems` của 4 lần paging `pageSize 1` cùng từ khoá; tải lại khi đổi cặp / từ khoá / sau Thêm, Gỡ.
 - Sửa chỉ gửi phần đã đổi: giá qua `member/price`, rồi Leader quản lý / Đang làm qua `member/{id}`. Giá lưu được mà bước sau lỗi →
   giữ dialog, lần bấm sau chỉ gửi phần còn lại; đóng bằng Huỷ vẫn tải lại bảng.
-- Giá đã có không xoá được (BE: `null` = giữ nguyên) → lỗi tại ô, khoá Lưu. Thực nhận cần giá công ty và không vượt giá công ty.
+- Giá đã có không xoá được (BE: `null` = giữ nguyên) → lỗi tại ô, khoá Lưu. Thực nhận không vượt giá công ty (khi đã có).
 - Lỗi trong dialog giữ dialog; `onMemberError` báo màn tải lại cặp (`805`, `818`) hoặc bảng (`806`). `821` / `808` / `809` toast câu BE.
 - Đã kiểm 2026-11-27 trên dự án test `ZZTEST60` (đã xoá): 24/24 lần kiểm phủ 12 ca bảng 60.2 — Admin, 2 Leader cùng cặp,
   Leader không có cặp, dự án Đã xong, dự án không QA (nút QA khoá), lỗi `821` giả lập (toast câu BE, dialog giữ).
@@ -67,14 +70,14 @@ Mục menu xét key trong `app.menu.ts`; có **bất kỳ** key trong mảng là
 |---|---|
 | Route | `/admin/operation/staff-group?role=&ownerUserId=&keyword=`, `permissionGuard` [`MENU_OPERATION_STAFF_GROUP`, `FUNCTION_STAFF_GROUP_MANAGE`] |
 | Màn | `features/operation/staff-group/staff-group-list.component.*` |
-| Ô bảng | `staff-group-cells.ts`: tên + mô tả, chip vai trò (`getStaffGroupRoleChip`), nút Sửa / Xoá |
+| Ô bảng | `staff-group-cells.ts`: tên + mô tả, chip vai trò (`getStaffGroupRoleChip`); thao tác ⋯ Sửa / Xoá nhóm khai trong màn |
 | Dialog | `staff-group-form/` dùng chung Tạo / Sửa (có `group` = Sửa); Xoá dùng `ConfirmationService` ngay trong màn |
 | Service / model | `services/staff-group.service.ts` (đủ 9 API), `models/staff-group.model.ts` |
 | Hằng | `shared/constants/staff-group.constants.ts`; nhãn vai trò dùng `MEMBER_ROLE_LABELS` |
 
 - Admin và Leader đều vào. Admin = `isSuperAdmin()` hoặc role `Admin`: thấy cột và ô lọc **Trưởng nhóm** (API `owners`). Leader
   không có hai thứ đó, chân bảng thêm "· Bạn chỉ thấy nhóm mình tạo". Không có `FUNCTION_STAFF_GROUP_MANAGE` → không gọi API, bảng
-  trống "Bạn không có quyền quản lý nhóm", ẩn nút.
+  trống "Bạn không có quyền quản lý nhóm", ẩn nút; có quyền mà không có nhóm → "Không có dữ liệu" (luôn chiếu `tableEmpty`).
 - Giao diện ghi **"Trưởng nhóm"** thay "Chủ nhóm" của bảng CASE / BE (người dùng đổi 2026-11-23); field BE vẫn là `ownerUserId`.
 - Lọc ghi lên URL, `queryParamMap` đổi thì đọc lại và về trang 1. Chip `role`: `null` "Chưa có người", có dấu phẩy "Lệch vai trò".
 - Dialog Sửa: nhóm đã có người thì khoá vai trò, bỏ hết người vẫn khoá (quyết định 2026-11-23). Nhóm lệch: vai trò = bên đông

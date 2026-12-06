@@ -33,6 +33,9 @@ Model dùng lại key của nhà cung cấp, không có key riêng.
 ## Hành vi cần nhớ
 
 - Lưu nhà cung cấp mới xong tự mở dialog API key; key chỉ hiện dạng che, lấy lại bằng "Tải file API key" (BE ghi nhật ký).
+- Nút "Thêm nhà cung cấp" nằm cuối hàng bộ lọc (riêng màn này), không ở thanh tiêu đề. Popup: Phạm vi chỉ "Nội bộ / Công khai" (mã
+  LOCAL / PUBLIC xem ở chip danh sách), selectbutton cao 36px rộng vừa chữ; nhãn Phạm vi / Trạng thái tự dựng nên đặt `leading-[normal]`
+  để cao bằng nhãn `sh-select`, ô thẳng hàng với Giao thức.
 - Form nhà cung cấp: giao thức HTTP tuỳ chỉnh mới hiện ô Tên header API key, Tiền tố và danh sách header thêm. Nhà cung cấp đã có
   model thì khoá đổi giao thức.
 - Form model chỉ báo lỗi sau lần Lưu đầu (cờ `submitted`), lỗi hiện tại từng ô. Giao thức khác HTTP tuỳ chỉnh không có ô Mẫu request

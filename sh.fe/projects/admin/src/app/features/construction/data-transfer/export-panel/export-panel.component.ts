@@ -64,7 +64,6 @@ export class ExportPanelComponent extends BaseComponent {
     sheetNames: string[] = [];
     sheetName: string | null = null;
     startRow: number | null = 1;
-    sheetNamesError: string | null = null;
     isLoadingSheetNames = false;
     statusCheck: number | null = null;
     statusQa: number | null = null;
@@ -147,13 +146,13 @@ export class ExportPanelComponent extends BaseComponent {
         this._requestId = null;
     }
 
-    // Sửa link thì danh sách sheet, tên sheet và câu lỗi cũ không còn đúng, phải bấm lấy lại (56.5)
+    // Sửa link thì danh sách sheet và tên sheet không còn đúng, phải bấm lấy lại (56.5)
     onSheetUrlChange(url: string) {
         this.sheetUrl = url;
         this.clearSheetNames();
     }
 
-    // Lỗi hiện dưới ô link thay vì toast (56.4); thành công thì chọn sẵn sheet đầu
+    // Lỗi báo toast; thành công thì chọn sẵn sheet đầu
     loadSheetNames() {
         this._sheetNamesSubscription?.unsubscribe();
         this.isLoadingSheetNames = true;
@@ -164,10 +163,8 @@ export class ExportPanelComponent extends BaseComponent {
                 takeUntilDestroyed(this._destroyRef),
             )
             .subscribe((res) => {
-                const isSucceed = this.isSucceed(res, false);
-                this.sheetNames = isSucceed ? res.data : [];
+                this.sheetNames = this.isSucceed(res) ? res.data : [];
                 this.sheetName = this.sheetNames[0] ?? null;
-                this.sheetNamesError = isSucceed ? null : res.message;
             });
     }
 
@@ -353,7 +350,6 @@ export class ExportPanelComponent extends BaseComponent {
         this._sheetNamesSubscription?.unsubscribe();
         this.sheetNames = [];
         this.sheetName = null;
-        this.sheetNamesError = null;
     }
 
     // Link để trống cho người dùng dán (không điền sẵn Sheet của dự án, vì đó là nguồn import), dòng bắt đầu về 1

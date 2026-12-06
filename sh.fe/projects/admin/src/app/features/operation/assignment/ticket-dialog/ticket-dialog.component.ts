@@ -8,6 +8,7 @@ import { IAssignmentItem, IAssignmentTicket } from '@/models/assignment.model';
 import { PairImportStore } from '@/core/realtime/pair-import.store';
 import { AssignmentService } from '@/services/assignment.service';
 import { BaseComponent } from '@/shared/base/base.component';
+import { TblAction } from '@/shared/components/tbl-action/tbl-action.component';
 import {
     ASSIGNMENT_ERROR_CODE,
     ASSIGNMENT_ROLE,
@@ -15,10 +16,22 @@ import {
     ASSIGNMENT_STATUS_LABELS,
     ASSIGNMENT_TICKET_PAGE_SIZE,
 } from '@/shared/constants/assignment.constants';
+import { ITableAction } from '@/shared/models/data-table.models';
 import { SharedImports } from '@/shared/import.shared';
 import { getBoxLabel, getProfileLabel } from '../assign-dialog/assign-dialog.component';
-import { IMoveDialogData, ITicketDialogData, MOVE_DIALOG_RESULT, MOVE_MODE, MoveMode, TICKET_DIALOG_RESULT, watchPairImporting } from '../assignment-cells';
+import {
+    IMoveDialogData,
+    ITicketDialogData,
+    MOVE_DIALOG_RESULT,
+    MOVE_MODE,
+    MoveMode,
+    PAIR_IMPORTING_REASON,
+    TICKET_DIALOG_RESULT,
+    watchPairImporting,
+} from '../assignment-cells';
 import { MoveDialogComponent } from '../move-dialog/move-dialog.component';
+
+const TICKET_DETAIL_ACTION = 'detail';
 
 // Lọc trạng thái phiếu: mặc định Đang làm; "Mọi trạng thái" = không gửi status
 const ALL_STATUS = 'all';
@@ -31,7 +44,7 @@ const STATUS_OPTIONS = [
 
 @Component({
     selector: 'app-ticket-dialog',
-    imports: [SharedImports, PaginatorModule, ShSelectComponent],
+    imports: [SharedImports, PaginatorModule, ShSelectComponent, TblAction],
     templateUrl: './ticket-dialog.component.html',
 })
 export class TicketDialogComponent extends BaseComponent {
@@ -49,7 +62,6 @@ export class TicketDialogComponent extends BaseComponent {
     // "Mọi trạng thái": thêm nhãn trạng thái cạnh số phiếu để phân biệt
     readonly allStatus = ALL_STATUS;
     readonly pageSize = ASSIGNMENT_TICKET_PAGE_SIZE;
-    readonly moveMode = MOVE_MODE;
     readonly memberName = this.member.fullName || this.member.userName;
     readonly subtitle = this.isQa
         ? 'QA phụ trách · Chuyển / thu hồi chỉ lấy văn bản chưa QA đạt'
@@ -68,11 +80,35 @@ export class TicketDialogComponent extends BaseComponent {
     // Cặp đang import: khoá Chuyển / Thu hồi, danh sách phiếu vẫn xem được
     isPairImporting = false;
 
+    // Chi tiết phiếu mở / thu gọn dòng nên nhãn cố định; Chuyển / Thu hồi chỉ phiếu canMove
+    ticketActions: ITableAction[] = [
+        { type: TICKET_DETAIL_ACTION, label: 'Chi tiết phiếu', icon: 'pi pi-list' },
+        {
+            type: MOVE_MODE.TRANSFER,
+            label: 'Chuyển',
+            icon: 'pi pi-arrow-right-arrow-left',
+            visible: (ticket: IAssignmentTicket) => this.canMove(ticket),
+            disabledReason: () => (this.isPairImporting ? PAIR_IMPORTING_REASON : null),
+        },
+        {
+            type: MOVE_MODE.REVOKE,
+            label: 'Thu hồi',
+            icon: 'pi pi-undo',
+            severity: 'danger',
+            visible: (ticket: IAssignmentTicket) => this.canMove(ticket),
+            disabledReason: () => (this.isPairImporting ? PAIR_IMPORTING_REASON : null),
+        },
+    ];
+
     constructor() {
         super();
         watchPairImporting(inject(PairImportStore), this.pair)
             .pipe(takeUntilDestroyed())
-            .subscribe((isImporting) => (this.isPairImporting = isImporting));
+            .subscribe((isImporting) => {
+                this.isPairImporting = isImporting;
+                // Mảng mới để TblAction tính lại mục khoá (lý do đọc isPairImporting, không phải input)
+                this.ticketActions = [...this.ticketActions];
+            });
     }
 
     override ngOnInit(): void {
@@ -112,6 +148,14 @@ export class TicketDialogComponent extends BaseComponent {
 
     getItems(ticket: IAssignmentTicket) {
         return this.itemsByTicket.get(ticket.id) ?? [];
+    }
+
+    onTicketAction(type: string, ticket: IAssignmentTicket) {
+        if (type === TICKET_DETAIL_ACTION) {
+            this.toggleDetail(ticket);
+        } else {
+            this.openMove(ticket, type as MoveMode);
+        }
     }
 
     toggleDetail(ticket: IAssignmentTicket) {

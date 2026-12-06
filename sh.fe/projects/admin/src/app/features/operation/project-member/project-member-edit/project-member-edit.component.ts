@@ -50,8 +50,7 @@ export class ProjectMemberEditComponent extends BaseComponent {
 
     override form = new FormGroup({
         companyPrice: new FormControl<number | null>({ value: this.member.companyPrice, disabled: this.isLeaderView }),
-        // Leader chưa có giá công ty thì chưa đặt được giá thực nhận (BE 808)
-        actualPrice: new FormControl<number | null>({ value: this.member.actualPrice, disabled: this.isLeaderView && this.member.companyPrice === null }),
+        actualPrice: new FormControl<number | null>(this.member.actualPrice),
         managedByUserId: new FormControl<string>(this._savedManager, { nonNullable: true }),
         isActive: new FormControl<boolean>(this.member.isActive, { nonNullable: true }),
     });
@@ -68,7 +67,6 @@ export class ProjectMemberEditComponent extends BaseComponent {
     get actualPriceError() {
         const { companyPrice, actualPrice } = this.form.controls;
         if (this._savedActualPrice !== null && actualPrice.value === null) return PRICE_NOT_CLEARABLE;
-        if (actualPrice.value !== null && companyPrice.value === null) return 'Cần giá công ty trước';
         if (actualPrice.value !== null && companyPrice.value !== null && actualPrice.value > companyPrice.value) return 'Không vượt giá công ty';
         return null;
     }

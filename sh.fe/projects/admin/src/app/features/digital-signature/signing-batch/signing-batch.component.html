@@ -1,4 +1,4 @@
-<app-page-header title="Lô ký" description="Ký số hàng loạt file PDF bằng USB token" [breadcrumbs]="breadcrumbs">
+<app-page-header title="Ký số" [breadcrumbs]="breadcrumbs">
     @if (pluginState.state === pluginReady) {
         <span class="inline-flex h-8 items-center gap-2 rounded-full border border-[var(--app-line-strong)] bg-white px-3 text-[12.5px] font-medium text-[var(--app-muted)]">
             <i class="size-2 rounded-full bg-[var(--app-green)] shadow-[0_0_0_3px_var(--app-green-soft)]"></i>Plugin ký số <b class="font-semibold text-[var(--app-ink)]">{{ pluginState.status?.phienBan }}</b> · Sẵn sàng
@@ -436,7 +436,7 @@
                     <table class="w-full border-collapse text-sm">
                         <thead>
                             <tr class="bg-[#f9fafb] text-left text-[12.5px] uppercase tracking-wide text-[#667085]">
-                                <th class="w-14 px-4 py-2.5">#</th><th class="px-4 py-2.5">Tên file</th><th class="px-4 py-2.5">Trạng thái</th><th class="px-4 py-2.5">Mức PAdES</th><th class="px-4 py-2.5">Giờ ký</th><th class="px-4 py-2.5 text-right">Thao tác</th>
+                                <th class="w-14 px-4 py-2.5">#</th><th class="px-4 py-2.5">Tên file</th><th class="px-4 py-2.5">Trạng thái</th><th class="px-4 py-2.5">Mức PAdES</th><th class="px-4 py-2.5">Giờ ký</th><th class="w-[100px] px-4 py-2.5 text-center">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -464,11 +464,8 @@
                                         }
                                     </td>
                                     <td class="px-4 py-2.5 text-[var(--app-muted)]">{{ file.signedAt ? (file.signedAt | date: 'HH:mm:ss') : '' }}</td>
-                                    <td class="whitespace-nowrap px-4 py-2.5 text-right">
-                                        @if (file.status === fileStatus.DONE) {
-                                            <button pButton type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-shield" pTooltip="Bằng chứng" (click)="openEvidence(file)"></button>
-                                            <button pButton type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-download" pTooltip="Tải bản ký" class="ml-1" (click)="downloadSigned(file)"></button>
-                                        }
+                                    <td class="px-4 py-2.5">
+                                        <app-tbl-action [actions]="fileActions" [row]="file" (action)="onFileAction($event, file)" />
                                     </td>
                                 </tr>
                             } @empty {

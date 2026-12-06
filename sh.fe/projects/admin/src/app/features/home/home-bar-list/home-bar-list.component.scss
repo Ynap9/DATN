@@ -3,6 +3,19 @@
     flex-direction: column;
     gap: 11px;
     padding: 8px 18px 14px;
+
+    &.is-ranked {
+        flex: 1;
+        justify-content: space-around;
+        gap: 0;
+        min-height: 0;
+        padding: var(--bar-padding, 6px 16px 12px);
+
+        .bar-row {
+            grid-template-columns: 22px 104px 1fr 48px;
+            gap: 8px;
+        }
+    }
 }
 
 .bar-row {
@@ -23,6 +36,24 @@
         font-weight: 600;
         text-align: right;
         color: var(--app-ink);
+    }
+}
+
+.bar-rank {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 600;
+    background: var(--app-bg);
+    color: var(--app-muted);
+
+    &.is-top {
+        background: var(--app-accent-soft);
+        color: var(--app-accent);
     }
 }
 

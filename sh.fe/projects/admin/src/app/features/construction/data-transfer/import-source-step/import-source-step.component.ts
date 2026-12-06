@@ -1,5 +1,5 @@
 import { HttpEventType } from '@angular/common/http';
-import { Component, DestroyRef, effect, inject, input, model, untracked } from '@angular/core';
+import { Component, DestroyRef, inject, input, model } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, Subscription } from 'rxjs';
 import { ShInputNumberComponent, ShSelectComponent, Utils } from '@sh/ui';
@@ -33,7 +33,7 @@ export class ImportSourceStepComponent extends BaseComponent {
 
     projectId = input.required<number>();
     documentTypeId = input.required<number>();
-    // Link và tên sheet đang gắn với dự án: điền sẵn + chọn sẵn sheet; googleSheetName null = chưa tải xong
+    // Link và tên sheet đang gắn với dự án: điền sẵn link, chọn sẵn sheet khi người dùng bấm lấy danh sách
     urlGoogleSheetSync = input<string | null>(null);
     googleSheetName = input<string | null>(null);
     source = model.required<ImportSource>();
@@ -48,8 +48,6 @@ export class ImportSourceStepComponent extends BaseComponent {
     readonly sourceOptions = IMPORT_SOURCE_OPTIONS;
 
     fileError: string | null = null;
-    // Lỗi đọc link hiện dưới ô link, không toast (63.3)
-    sheetsError: string | null = null;
     isLoadingSheets = false;
     // null = không tải; 0–100 = % đang tải lên
     uploadPercent: number | null = null;
@@ -84,32 +82,22 @@ export class ImportSourceStepComponent extends BaseComponent {
         return this._sharedService.isGranted(PermissionConstants.FUNCTION_DOCUMENT_TYPE_VIEW);
     }
 
-    constructor() {
-        super();
-        // Link của dự án điền sẵn thì tự lấy danh sách sheet một lần; chờ có tên sheet của dự án để chọn sẵn đúng sheet
-        effect(() => {
-            const isProjectUrl = this.url().trim() !== '' && this.url().trim() === this.urlGoogleSheetSync();
-            const shouldAutoLoad = this.source() === IMPORT_SOURCE.SHEET && isProjectUrl && !this.googleSheets().length && this.googleSheetName() !== null;
-            if (shouldAutoLoad) untracked(() => this.loadSheets());
-        });
-    }
-
     selectSource(source: ImportSource) {
         this.source.set(source);
     }
 
-    // Sửa link thì danh sách sheet, sheet đã chọn và lỗi cũ không còn đúng; huỷ lượt gọi dở (63.3)
+    // Sửa link thì danh sách sheet và sheet đã chọn không còn đúng; huỷ lượt gọi dở (63.3)
     onUrlChange(url: string) {
         this._sheetsSubscription?.unsubscribe();
         this.isLoadingSheets = false;
         this.url.set(url);
         this.googleSheets.set([]);
         this.googleSheet.set(null);
-        this.sheetsError = null;
         this.startColumn.set(IMPORT_DEFAULT_START_COLUMN);
     }
 
-    // Lỗi hiện dưới ô link; thành công chọn sẵn sheet của dự án (khi link là link dự án và có sheet đó), không thì sheet đầu
+    // Chỉ gọi khi bấm nút (không tự đọc lúc mở màn / dán link); lỗi báo toast.
+    // Thành công chọn sẵn sheet của dự án (khi link là link dự án và có sheet đó), không thì sheet đầu
     loadSheets() {
         this._sheetsSubscription?.unsubscribe();
         this.isLoadingSheets = true;
@@ -121,11 +109,9 @@ export class ImportSourceStepComponent extends BaseComponent {
                 takeUntilDestroyed(this._destroyRef),
             )
             .subscribe((res) => {
-                const isSucceed = this.isResponseSucceed(res, false);
-                const sheets = isSucceed ? res.data : [];
+                const sheets = this.isResponseSucceed(res) ? res.data : [];
                 const projectSheet = url === this.urlGoogleSheetSync() ? sheets.find((sheet) => sheet.sheetName === this.googleSheetName()) : undefined;
                 this.googleSheets.set(sheets);
-                this.sheetsError = isSucceed ? null : res.message;
                 this.onSheetChange((projectSheet ?? sheets[0])?.sheetName ?? null);
             });
     }

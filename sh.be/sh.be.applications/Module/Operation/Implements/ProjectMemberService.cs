@@ -142,6 +142,11 @@ namespace sh.be.applications.Module.Operation.Implements
             {
                 ProjectMemberDomainService.EnsureRoleEnabled(access.Project, role);
             }
+            if (!access.IsAdmin && dto.CompanyPrice.HasValue)
+            {
+                throw new UserFriendlyException(ErrorCodes.OperationErrorCompanyPriceForbidden);
+            }
+            ProjectMemberDomainService.EnsureValidNewMemberPrice(dto.CompanyPrice, dto.ActualPrice);
             var managedByUserId = access.IsAdmin ? dto.ManagedByUserId : access.LeaderUserId;
             if (access.IsAdmin)
             {
@@ -190,6 +195,8 @@ namespace sh.be.applications.Module.Operation.Implements
                 {
                     addedMember.ChangePrice(removedMember.CompanyPrice, removedMember.ActualPrice, currentUserId, now);
                 }
+                // Giá gửi kèm đè lên giá chép từ dòng đã gỡ; phần bỏ trống giữ giá chép
+                addedMember.ChangePrice(dto.CompanyPrice, dto.ActualPrice, currentUserId, now);
                 addedMembers.Add(addedMember);
             }
             return await SaveAddedAsync(access, addedMembers, skipped);
@@ -414,7 +421,7 @@ namespace sh.be.applications.Module.Operation.Implements
                 await _projectMemberRepository.AddRangeAsync(addedMembers);
                 AddAuditLog(AuditLogConstants.ACTION_PROJECT_MEMBER_ADD, AuditLogConstants.ACTION_TYPE_CREATE,
                     $"Thêm {addedMembers.Count} thành viên vào dự án {access.Project.Name} / {access.DocumentType.Name}, bỏ qua {skipped.Count}",
-                    null, addedMembers.Select(member => new { member.UserId, member.Role, member.ManagedByUserId, member.SourceStaffGroupId }));
+                    null, addedMembers.Select(member => new { member.UserId, member.Role, member.ManagedByUserId, member.SourceStaffGroupId, member.CompanyPrice, member.ActualPrice }));
                 await _unitOfWork.SaveChangesAsync();
 
                 await transaction.CommitAsync();

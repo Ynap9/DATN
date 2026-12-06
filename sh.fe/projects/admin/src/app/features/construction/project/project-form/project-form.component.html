@@ -7,9 +7,9 @@
             }
         </div>
 
-        <sh-calendar label="Ngày bắt đầu" formControlName="startedAt" [showClear]="true" />
+        <sh-calendar class="flex flex-col" label="Ngày bắt đầu" formControlName="startedAt" [showClear]="true" />
         <div class="flex flex-col gap-1">
-            <sh-calendar label="Ngày kết thúc" formControlName="endedAt" [showClear]="true" />
+            <sh-calendar class="flex flex-col" label="Ngày kết thúc" formControlName="endedAt" [showClear]="true" />
             @if (form.hasError('dateRange')) {
                 <small class="text-red-600">Ngày bắt đầu phải trước hoặc bằng ngày kết thúc</small>
             }

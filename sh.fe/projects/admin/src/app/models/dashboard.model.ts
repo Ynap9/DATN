@@ -7,6 +7,7 @@ export interface IFindDashboard {
 
 export interface IViewDashboardDocuments {
     total: number;
+    checked: number;
     notChecked: number;
     returned: number;
     returnedHeld: number;
@@ -20,6 +21,9 @@ export interface IViewDashboardDocuments {
 export interface IViewDashboardProgress {
     percent: number;
     deltaPoints: number;
+    // Số văn bản có lần kiểm xong cuối rơi vào kỳ; trung bình chia cho số ngày lịch của kỳ
+    checkedInPeriod: number;
+    averagePerDay: number;
     etaDays: number | null;
 }
 
