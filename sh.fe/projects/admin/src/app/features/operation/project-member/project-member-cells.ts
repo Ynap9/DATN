@@ -1,8 +1,6 @@
-import { Component, computed, inject, input } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
+import { Component, computed, input } from '@angular/core';
 import { IViewProjectPair } from '@/models/project.model';
 import { IViewProjectMember } from '@/models/project-member.model';
-import { TBL_CUSTOM_COMP_EMIT } from '@/shared/components/data-table/data-table.component';
 import { MEMBER_ROLE, MEMBER_ROLE_LABELS } from '@/shared/constants/project-member.constants';
 
 // Dòng bảng thành viên: canEdit = hiện nút Sửa / Gỡ; isSelf = dòng của người đang xem; isLeaderView = người xem là Leader của cặp
@@ -198,34 +196,4 @@ export class MemberStatusCellComponent {
     row = input.required<ProjectMemberRow>();
     rowIndex = input<number>();
     data = input<unknown>();
-}
-
-// Nút Sửa + thùng rác phát sự kiện lên DataTable qua TBL_CUSTOM_COMP_EMIT
-@Component({
-    selector: 'app-member-actions-cell',
-    imports: [ButtonModule],
-    template: `
-        @if (row().canEdit) {
-            <span class="flex items-center justify-center gap-1">
-                <p-button label="Sửa" size="small" severity="secondary" [outlined]="true" (onClick)="emit(actions.EDIT)" />
-                <p-button icon="pi pi-trash" size="small" severity="danger" [text]="true" [ariaLabel]="'Gỡ ' + (row().fullName || row().userName)"
-                    (onClick)="emit(actions.REMOVE)" />
-            </span>
-        } @else if (row().isSelf && row().isLeaderView) {
-            <span class="block text-center text-[var(--app-faint)]" title="Không thao tác với chính mình">—</span>
-        }
-    `,
-})
-export class MemberActionsCellComponent {
-    private readonly _emit = inject(TBL_CUSTOM_COMP_EMIT);
-
-    row = input.required<ProjectMemberRow>();
-    rowIndex = input<number>();
-    data = input<unknown>();
-
-    readonly actions = MEMBER_ACTIONS;
-
-    emit(type: string) {
-        this._emit.emit({ type, row: this.row() });
-    }
 }

@@ -36,6 +36,8 @@ export interface ITableAction {
     icon: string;
     severity?: 'secondary' | 'danger';
     visible?: (row: any) => boolean;
+    // Trả câu lý do thì mục hiện mờ, không bấm được, câu nằm dưới tên mục; null = bấm được
+    disabledReason?: (row: any) => string | null;
 }
 
 export interface ITableEvent<T = any> {

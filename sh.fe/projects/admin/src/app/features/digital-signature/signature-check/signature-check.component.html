@@ -1,4 +1,4 @@
-<app-page-header title="Kiểm tra chữ ký" description="Kiểm chữ ký số của một file PDF theo 5 điều kiện" [breadcrumbs]="breadcrumbs" />
+<app-page-header title="Kiểm tra chữ ký" [breadcrumbs]="breadcrumbs" />
 
 <div class="mb-4 flex items-center justify-end">
     <p-button icon="pi pi-heart" label="Chẩn đoán dịch vụ ký" severity="secondary" [outlined]="true" size="small" (onClick)="toggleDiagnostic()" />
@@ -8,7 +8,6 @@
     <div class="mb-5 rounded-lg border border-[var(--app-line)]">
         <div class="flex items-center gap-3 border-b border-[var(--app-line)] px-4 py-2.5">
             <b class="text-sm">Chẩn đoán dịch vụ ký</b>
-            <span class="text-[12.5px] text-[var(--app-muted)]">Hỏi thật OCSP và TSA nên mất vài giây</span>
             <p-button class="ml-auto" icon="pi pi-refresh" label="Chạy lại" size="small" severity="secondary" [text]="true" [loading]="loading" (onClick)="diagnose()" />
         </div>
         @if (diagnostic) {

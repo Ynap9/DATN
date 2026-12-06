@@ -1,8 +1,4 @@
-<app-page-header title="Nhà cung cấp AI" [breadcrumbs]="breadcrumbs">
-    @if (canCreate) {
-        <p-button icon="pi pi-plus" label="Thêm nhà cung cấp" (onClick)="openForm()" />
-    }
-</app-page-header>
+<app-page-header title="Nhà cung cấp AI" [breadcrumbs]="breadcrumbs" />
 
 <div class="flex flex-col gap-4">
     <div class="flex flex-wrap items-center gap-3">
@@ -16,6 +12,9 @@
             (ngModelChange)="onFilterChange('scope', $event)" />
         <sh-select class="w-full sm:w-48" [options]="activeOptions" optionLabel="label" optionValue="value" [ngModel]="isActive"
             (ngModelChange)="onFilterChange('isActive', $event)" />
+        @if (canCreate) {
+            <p-button class="ml-auto" icon="pi pi-plus" label="Thêm nhà cung cấp" (onClick)="openForm()" />
+        }
     </div>
 
     <app-data-table tableKey="ai-provider" [columns]="columns" [data]="rows" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize"

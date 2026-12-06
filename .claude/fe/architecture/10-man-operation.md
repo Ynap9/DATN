@@ -29,7 +29,7 @@ Mục menu xét key trong `app.menu.ts`; có **bất kỳ** key trong mảng là
 |---|---|
 | Route | `/admin/operation/project-member?projectId=&documentTypeId=`, `permissionGuard` và mục menu cùng [`MENU_OPERATION_PROJECT_MEMBER`, `FUNCTION_PROJECT_MEMBER_MANAGE`] |
 | Màn | `features/operation/project-member/project-member-list.component.*` |
-| Ô bảng | `project-member-cells.ts`: vòng chữ cái, chip vai trò, Leader quản lý, giá (Admin / 2 ô riêng của Leader), trạng thái, nút Sửa / Gỡ (phát qua `TBL_CUSTOM_COMP_EMIT`) |
+| Ô bảng | `project-member-cells.ts`: vòng chữ cái, chip vai trò, Leader quản lý, giá (Admin / 2 ô riêng của Leader), trạng thái; thao tác ⋯ Sửa / Gỡ khỏi dự án khai trong màn (`visible: row.canEdit`, dòng của chính Leader không có nút) |
 | Dialog | `project-member-add/` (Thêm), `project-member-edit/` (Sửa); Gỡ dùng `ConfirmationService` ngay trong màn |
 | Service / model | `services/project-member.service.ts`, `services/staff-group.service.ts` (dùng paging); `models/project-member.model.ts`, `models/staff-group.model.ts` |
 | Hằng | `shared/constants/project-member.constants.ts`; 4 key `Function.Operation.*` trong `permission.constants.ts` |
@@ -70,14 +70,14 @@ Mục menu xét key trong `app.menu.ts`; có **bất kỳ** key trong mảng là
 |---|---|
 | Route | `/admin/operation/staff-group?role=&ownerUserId=&keyword=`, `permissionGuard` [`MENU_OPERATION_STAFF_GROUP`, `FUNCTION_STAFF_GROUP_MANAGE`] |
 | Màn | `features/operation/staff-group/staff-group-list.component.*` |
-| Ô bảng | `staff-group-cells.ts`: tên + mô tả, chip vai trò (`getStaffGroupRoleChip`), nút Sửa / Xoá |
+| Ô bảng | `staff-group-cells.ts`: tên + mô tả, chip vai trò (`getStaffGroupRoleChip`); thao tác ⋯ Sửa / Xoá nhóm khai trong màn |
 | Dialog | `staff-group-form/` dùng chung Tạo / Sửa (có `group` = Sửa); Xoá dùng `ConfirmationService` ngay trong màn |
 | Service / model | `services/staff-group.service.ts` (đủ 9 API), `models/staff-group.model.ts` |
 | Hằng | `shared/constants/staff-group.constants.ts`; nhãn vai trò dùng `MEMBER_ROLE_LABELS` |
 
 - Admin và Leader đều vào. Admin = `isSuperAdmin()` hoặc role `Admin`: thấy cột và ô lọc **Trưởng nhóm** (API `owners`). Leader
   không có hai thứ đó, chân bảng thêm "· Bạn chỉ thấy nhóm mình tạo". Không có `FUNCTION_STAFF_GROUP_MANAGE` → không gọi API, bảng
-  trống "Bạn không có quyền quản lý nhóm", ẩn nút.
+  trống "Bạn không có quyền quản lý nhóm", ẩn nút; có quyền mà không có nhóm → "Không có dữ liệu" (luôn chiếu `tableEmpty`).
 - Giao diện ghi **"Trưởng nhóm"** thay "Chủ nhóm" của bảng CASE / BE (người dùng đổi 2026-11-23); field BE vẫn là `ownerUserId`.
 - Lọc ghi lên URL, `queryParamMap` đổi thì đọc lại và về trang 1. Chip `role`: `null` "Chưa có người", có dấu phẩy "Lệch vai trò".
 - Dialog Sửa: nhóm đã có người thì khoá vai trò, bỏ hết người vẫn khoá (quyết định 2026-11-23). Nhóm lệch: vai trò = bên đông

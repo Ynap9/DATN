@@ -32,7 +32,7 @@ export class AiProviderFormComponent extends BaseComponent {
     readonly isEdit = !!this._providerId;
     readonly limits = AI_PROVIDER_LIMITS;
     readonly protocolOptions = AI_PROTOCOL_OPTIONS;
-    readonly scopeOptions = AI_SCOPE_OPTIONS.map((option) => ({ value: option.value, label: `${option.label} (${option.value})` }));
+    readonly scopeOptions = AI_SCOPE_OPTIONS;
 
     loadingDetail = this.isEdit;
     submitting = false;

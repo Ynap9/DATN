@@ -1,4 +1,4 @@
-<app-page-header [title]="template?.name || 'Cấu hình mẫu chữ ký'" description="Cấu hình chữ ký dùng lại cho mọi lần ký của mẫu này." [breadcrumbs]="breadcrumbs">
+<app-page-header [title]="template?.name || 'Cấu hình mẫu chữ ký'" [breadcrumbs]="breadcrumbs">
     @if (template) {
         @if (canUpdate) {
             <span class="mr-1 inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--app-amber)]" [class.invisible]="!isDirty">

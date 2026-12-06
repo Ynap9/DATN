@@ -11,7 +11,8 @@ interface ISummaryTile {
     // null = chưa đủ dòng để cộng (hiện "—" + tooltip)
     value: number | null;
     unit: string;
-    note: string;
+    // Chỉ cảnh báo (thiếu đơn giá) hoặc phần tách Đạt / Không đạt; không có thì ô không có dòng phụ
+    note?: string;
 }
 
 const PARTIAL_TOOLTIP = 'Xem đủ các trang để có tổng';
@@ -37,26 +38,24 @@ export class WageSummaryComponent {
 
     readonly tiles = computed<ISummaryTile[]>(() => {
         const summary = this.summary();
-        const isAdmin = this.viewMode() === WAGE_VIEW_MODE.ADMIN;
         if (!this.isStaff()) {
             return [
-                { label: 'Tiền thực nhận', value: summary?.actualAmount ?? 0, unit: 'đ', note: isAdmin ? 'Phải trả nhân viên' : 'Bạn trả nhân viên' },
-                { label: 'Theo giá công ty', value: summary?.companyAmount ?? null, unit: 'đ', note: isAdmin ? 'Admin trả Leader' : 'Công ty trả bạn' },
-                { label: 'Nhập liệu', value: summary?.dataQuantity ?? 0, unit: 'trường', note: 'có dữ liệu, tính tiền' },
-                { label: 'QA', value: summary?.qaQuantity ?? 0, unit: 'lượt', note: 'lượt chấm' },
+                { label: 'Tiền thực nhận', value: summary?.actualAmount ?? 0, unit: 'đ' },
+                { label: 'Theo giá công ty', value: summary?.companyAmount ?? null, unit: 'đ' },
+                { label: 'Nhập liệu', value: summary?.dataQuantity ?? 0, unit: 'trường' },
+                { label: 'QA', value: summary?.qaQuantity ?? 0, unit: 'lượt' },
             ];
         }
         const rows = this.rows();
         const isComplete = this.isAllRowsLoaded();
         const sum = (pick: (row: WageRow) => number) => (isComplete ? rows.reduce((total, row) => total + pick(row), 0) : null);
-        const metadataNote = `${this.total()} metadata`;
         if (this.staffRole() === MEMBER_ROLE.QA) {
             const missingCount = isComplete ? rows.filter((row) => row.isPriceMissing).length : 0;
             const passed = sum((row) => row.passedCount);
             const failed = sum((row) => row.failedCount);
             return [
-                { label: 'Tiền tạm tính', value: summary?.actualAmount ?? 0, unit: 'đ', note: missingCount ? `${missingCount} metadata chưa có đơn giá` : metadataNote },
-                { label: 'Văn bản đã chấm', value: sum((row) => row.reviewDocumentCount), unit: 'văn bản', note: 'khác nhau' },
+                { label: 'Tiền tạm tính', value: summary?.actualAmount ?? 0, unit: 'đ', note: missingCount ? `${missingCount} metadata chưa có đơn giá` : '' },
+                { label: 'Văn bản đã chấm', value: sum((row) => row.reviewDocumentCount), unit: 'văn bản' },
                 {
                     label: 'Khối lượng',
                     value: summary?.qaQuantity ?? 0,
@@ -66,9 +65,9 @@ export class WageSummaryComponent {
             ];
         }
         return [
-            { label: 'Tiền tạm tính', value: summary?.actualAmount ?? 0, unit: 'đ', note: metadataNote },
-            { label: 'Văn bản đã kiểm xong', value: sum((row) => row.documentCount), unit: 'văn bản', note: 'đang do bạn giữ' },
-            { label: 'Khối lượng', value: summary?.dataQuantity ?? 0, unit: 'trường', note: 'có dữ liệu, tính tiền' },
+            { label: 'Tiền tạm tính', value: summary?.actualAmount ?? 0, unit: 'đ' },
+            { label: 'Văn bản đã kiểm xong', value: sum((row) => row.documentCount), unit: 'văn bản' },
+            { label: 'Khối lượng', value: summary?.dataQuantity ?? 0, unit: 'trường' },
         ];
     });
 }
