@@ -2,71 +2,91 @@
 <app-home-state [canView]="canView" [loading]="loading" [error]="error" [hasData]="!!dashboard()" (retry)="load()">
     @if (dashboard(); as data) {
         <div class="admin-stats">
+            <app-home-stat-card label="Tổng văn bản" icon="pi pi-file" [iconTone]="iconTone.BLUE" [value]="formatNumber(data.documents.total)">
+                Đã kiểm <b>{{ formatNumber(data.documents.checked) }}</b> văn bản
+            </app-home-stat-card>
+            <app-home-stat-card
+                label="Đã kiểm trong kỳ"
+                icon="pi pi-check-square"
+                [iconTone]="iconTone.GREEN"
+                [value]="formatNumber(data.progress.checkedInPeriod)"
+            >
+                Trung bình <b>{{ formatDecimal(data.progress.averagePerDay) }}</b> mỗi ngày
+            </app-home-stat-card>
             <app-home-stat-card
                 label="Tiến độ số hoá"
                 icon="pi pi-check-circle"
+                [iconTone]="iconTone.ACCENT"
                 [value]="formatDecimal(data.progress.percent)"
                 unit="%"
                 [delta]="data.progress.deltaPoints"
+                [deltaBesideValue]="true"
             >
                 <div statVisual class="admin-meter"><i [style.width.%]="data.progress.percent"></i></div>
-                Còn <b>{{ formatNumber(remainingDocuments()) }}</b> văn bản
-                @if (data.progress.etaDays !== null) {
-                    · khoảng <b>{{ formatNumber(data.progress.etaDays) }}</b> ngày
-                }
+                Còn <b>{{ formatNumber(data.documents.total - data.documents.checked) }}</b> văn bản
             </app-home-stat-card>
             <app-home-stat-card
                 label="QA đạt ngay lần đầu"
                 icon="pi pi-verified"
+                [iconTone]="iconTone.ACCENT"
                 [value]="data.firstPass.rate === null ? '—' : formatDecimal(data.firstPass.rate)"
                 [unit]="data.firstPass.rate === null ? '' : '%'"
                 [delta]="data.firstPass.deltaPoints"
+                [deltaBesideValue]="true"
             >
-                @if (firstPassSparkPath(); as path) {
-                    <svg statVisual class="admin-spark" width="96" height="30" aria-hidden="true"><path [attr.d]="path" /></svg>
-                }
-                <b>{{ formatNumber(data.documents.returned) }}</b> văn bản đang bị trả ·
-                <b>{{ formatNumber(data.documents.returnedPool) }}</b> đã về pool
+                <b>{{ formatNumber(data.documents.returned) }}</b> văn bản đang bị trả
             </app-home-stat-card>
-            <app-home-stat-card label="Tiền công" icon="pi pi-wallet" [value]="formatMillions(data.money.actualAmount)" unit="triệu">
+            <app-home-stat-card
+                label="Tiền công"
+                icon="pi pi-wallet"
+                [iconTone]="iconTone.AMBER"
+                [value]="formatMillions(data.money.actualAmount)"
+                unit="triệu"
+            >
                 @if (data.money.companyAmount !== null) {
-                    Giá công ty <b>{{ formatMillions(data.money.companyAmount) }}</b> · chênh lệch
-                    <b>{{ formatMillions(data.money.companyAmount - data.money.actualAmount) }} triệu</b>
+                    Giá công ty <b>{{ formatMillions(data.money.companyAmount) }}</b> triệu
                 }
             </app-home-stat-card>
-            <app-home-stat-card label="Token AI trong kỳ" icon="pi pi-sparkles" value="—">
-                <span class="admin-later">Đợt sau · làm cùng luồng OCR</span>
+            <app-home-stat-card label="Token AI trong kỳ" icon="pi pi-microchip-ai" [iconTone]="iconTone.NEUTRAL" value="—" [placeholder]="true">
+                Chưa có dữ liệu
             </app-home-stat-card>
         </div>
 
-        <div class="admin-section">
-            <h2>Sản lượng và chất lượng</h2>
-            <span></span>
-        </div>
-        <div class="admin-row admin-row--wide">
-            <app-home-admin-flow
-                [days]="data.days"
-                [total]="data.documents.total"
-                [etaDays]="data.progress.etaDays"
-                [groupWeekly]="isWeekly()"
-            />
-            <section class="admin-card">
-                <h3>Trạng thái văn bản</h3>
-                <app-home-donut [parts]="statusParts()" [centerValue]="formatNumber(data.documents.total)" centerLabel="văn bản" />
-            </section>
-        </div>
+        <div class="admin-grid">
+            <div class="admin-row admin-row--top">
+                <app-home-admin-flow
+                    [days]="data.days"
+                    [total]="data.documents.total"
+                    [etaDays]="data.progress.etaDays"
+                    [groupWeekly]="isWeekly()"
+                />
+                <section class="admin-card">
+                    <h3>Trạng thái văn bản</h3>
+                    <app-home-donut
+                        [parts]="statusParts()"
+                        [centerValue]="formatNumber(data.documents.total)"
+                        centerLabel="văn bản"
+                        [horizontal]="true"
+                    />
+                </section>
+            </div>
 
-        <div class="admin-row admin-row--wide">
-            <section class="admin-card">
-                <h3>Năng suất nhập liệu</h3>
-                <app-home-bar-list [items]="entryUsers()" emptyText="Chưa có văn bản nào được kiểm trong kỳ" />
-            </section>
-            <app-home-attention [items]="attentionItems()" />
-        </div>
-
-        <div class="admin-section">
-            <h2>OCR và AI</h2>
-            <span class="admin-later">Đợt sau · làm cùng luồng OCR</span><span></span>
+            <div class="admin-row admin-row--bottom">
+                <!-- Chưa có luồng gọi AI ghi số token nên khối chỉ giữ chỗ -->
+                <section class="admin-card">
+                    <h3>Token gọi API AI <small>Token vào / ra, theo mô hình</small></h3>
+                    <div class="admin-empty">
+                        <span><i class="pi pi-chart-bar"></i></span>
+                        <b>Chưa có dữ liệu</b>
+                        <small>Chưa ghi nhận lượt gọi API AI nào trong kỳ</small>
+                    </div>
+                </section>
+                <section class="admin-card">
+                    <h3>Năng suất nhập liệu</h3>
+                    <app-home-bar-list [items]="entryUsers()" emptyText="Chưa có văn bản nào được kiểm trong kỳ" [ranked]="true" />
+                </section>
+                <app-home-attention [items]="attentionItems()" />
+            </div>
         </div>
     }
 </app-home-state>

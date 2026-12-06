@@ -24,18 +24,18 @@ import { CellViewTypes } from '@/shared/constants/data-table.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { PROJECT_STATUS } from '@/shared/constants/project.constants';
 import { MEMBER_ROLE, MEMBER_ROLE_LABELS, MEMBER_VIEWER_ADMIN } from '@/shared/constants/project-member.constants';
-import { IColumn, ITableEvent } from '@/shared/models/data-table.models';
+import { IColumn, ITableAction, ITableEvent } from '@/shared/models/data-table.models';
 import { SharedImports } from '@/shared/import.shared';
 import {
     ASSIGN_DIALOG_RESULT,
     ASSIGNMENT_ACTIONS,
-    AssignmentActionsCellComponent,
     AssignmentMemberRow,
     AssignmentNameCellComponent,
     AssignmentStatusCellComponent,
     IAssignDialogData,
     IBulkAssignDialogData,
     ITicketDialogData,
+    PAIR_IMPORTING_REASON,
     TICKET_DIALOG_RESULT,
     watchPairImporting,
 } from './assignment-cells';
@@ -98,6 +98,17 @@ export class AssignmentMemberListComponent extends BaseComponent {
     readonly pairImportNote = 'Tạm thời chưa chia, chuyển hoặc thu hồi phiếu được.';
     private _pairImportSubscription: Subscription | null = null;
 
+    // Xem phiếu luôn bấm được (người tắt / dự án đóng vẫn xem); Chia phiếu khoá kèm lý do
+    private readonly _rowActions: ITableAction[] = [
+        { type: ASSIGNMENT_ACTIONS.TICKETS, label: 'Xem phiếu', icon: 'pi pi-ticket' },
+        {
+            type: ASSIGNMENT_ACTIONS.ASSIGN,
+            label: 'Chia phiếu',
+            icon: 'pi pi-send',
+            disabledReason: (row: AssignmentMemberRow) => row.assignDisabledReason || null,
+        },
+    ];
+
     readonly columns: IColumn<AssignmentMemberRow>[] = [
         { header: 'Tài khoản', field: 'userName' },
         { header: 'Họ tên', key: 'fullName', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: AssignmentNameCellComponent },
@@ -107,9 +118,9 @@ export class AssignmentMemberListComponent extends BaseComponent {
         {
             header: 'Thao tác',
             key: 'actions',
-            cellViewType: CellViewTypes.CUSTOM_COMP,
-            customComponent: AssignmentActionsCellComponent,
-            headerContainerStyle: 'width: 200px; text-align: center',
+            cellViewType: CellViewTypes.ACTIONS,
+            actions: this._rowActions,
+            headerContainerStyle: 'width: 100px; text-align: center',
         },
     ];
 
@@ -312,7 +323,7 @@ export class AssignmentMemberListComponent extends BaseComponent {
 
     private getAssignDisabledReason(member: IViewProjectMember) {
         if (this.isClosed) return 'Dự án đã xong / hết hạn';
-        if (this.isPairImporting) return 'Cặp đang import';
+        if (this.isPairImporting) return PAIR_IMPORTING_REASON;
         return member.isActive ? '' : 'Thành viên đã tắt';
     }
 

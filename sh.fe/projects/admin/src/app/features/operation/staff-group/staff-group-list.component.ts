@@ -18,15 +18,9 @@ import { CellViewTypes } from '@/shared/constants/data-table.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { MEMBER_ROLE, MEMBER_ROLE_LABELS } from '@/shared/constants/project-member.constants';
 import { STAFF_GROUP_PAGE_SIZE } from '@/shared/constants/staff-group.constants';
-import { IColumn, ITableEvent } from '@/shared/models/data-table.models';
+import { IColumn, ITableAction, ITableEvent } from '@/shared/models/data-table.models';
 import { SharedImports } from '@/shared/import.shared';
-import {
-    IStaffGroupDialogData,
-    STAFF_GROUP_ACTIONS,
-    StaffGroupActionsCellComponent,
-    StaffGroupNameCellComponent,
-    StaffGroupRoleCellComponent,
-} from './staff-group-cells';
+import { IStaffGroupDialogData, STAFF_GROUP_ACTIONS, StaffGroupNameCellComponent, StaffGroupRoleCellComponent } from './staff-group-cells';
 import { StaffGroupFormComponent } from './staff-group-form/staff-group-form.component';
 
 const SEARCH_DEBOUNCE_MS = 400;
@@ -66,6 +60,11 @@ export class StaffGroupListComponent extends BaseComponent {
     rows: IViewStaffGroup[] = [];
     override totalRecords = 0;
 
+    private readonly _rowActions: ITableAction[] = [
+        { type: STAFF_GROUP_ACTIONS.EDIT, label: 'Sửa', icon: 'pi pi-pencil' },
+        { type: STAFF_GROUP_ACTIONS.REMOVE, label: 'Xoá nhóm', icon: 'pi pi-trash', severity: 'danger' },
+    ];
+
     readonly columns: IColumn<IViewStaffGroup>[] = [
         { header: 'Nhóm', key: 'name', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: StaffGroupNameCellComponent },
         { header: 'Vai trò', key: 'role', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: StaffGroupRoleCellComponent },
@@ -75,9 +74,9 @@ export class StaffGroupListComponent extends BaseComponent {
         {
             header: 'Thao tác',
             key: 'actions',
-            cellViewType: CellViewTypes.CUSTOM_COMP,
-            customComponent: StaffGroupActionsCellComponent,
-            headerContainerStyle: 'width: 140px; text-align: center',
+            cellViewType: CellViewTypes.ACTIONS,
+            actions: this._rowActions,
+            headerContainerStyle: 'width: 100px; text-align: center',
         },
     ];
 

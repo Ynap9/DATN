@@ -57,6 +57,8 @@ export class DocumentTypeDetailComponent extends BaseComponent {
     private readonly _documentTypeId = Number(this._activatedRoute.snapshot.paramMap.get('id'));
     private readonly _tabs = viewChild(Tabs);
     private readonly _prompt = viewChild(DocumentTypePromptComponent);
+    // Tab Danh mục chỉ dựng khi đang mở nên nút trên tiêu đề luôn có component để gọi
+    private readonly _enum = viewChild(DocumentTypeEnumComponent);
 
     readonly canUpdateDocumentType = this._sharedService.isGranted(PermissionConstants.FUNCTION_DOCUMENT_TYPE_UPDATE);
     readonly canCreateField = this._sharedService.isGranted(PermissionConstants.FUNCTION_DOCUMENT_FIELD_CREATE);
@@ -245,6 +247,11 @@ export class DocumentTypeDetailComponent extends BaseComponent {
         this._dialogService
             .open(DocumentTypeFormComponent, { header: 'Sửa metadata', width: '32rem', modal: true, closable: true, data: { documentType: this.documentType } })
             ?.onClose.subscribe((changed) => changed && this.loadDocumentType());
+    }
+
+    // Nút Thêm danh mục nằm trên tiêu đề trang (cùng chỗ Thêm trường) nên mở form của tab con
+    openEnumForm() {
+        this._enum()?.openForm();
     }
 
     openFieldForm(documentField?: IViewDocumentField) {

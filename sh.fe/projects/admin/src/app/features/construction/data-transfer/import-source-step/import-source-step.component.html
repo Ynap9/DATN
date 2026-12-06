@@ -20,14 +20,10 @@
         <div class="flex flex-col gap-1">
             <label for="importSheetUrl" class="text-xs font-semibold text-[var(--app-muted)]">Link Google Sheet *</label>
             <div class="flex items-center gap-2">
-                <input pInputText id="importSheetUrl" class="min-w-0 flex-1" [class]="sheetsError ? 'border-[var(--app-red)]!' : ''" [ngModel]="url()"
-                    (ngModelChange)="onUrlChange($event)" />
-                <p-button [label]="isLoadingSheets ? 'Đang đọc…' : 'Lấy danh sách sheet'" severity="secondary" [outlined]="true" [disabled]="!url().trim()"
-                    [loading]="isLoadingSheets" (onClick)="loadSheets()" />
+                <input pInputText id="importSheetUrl" class="min-w-0 flex-1" [ngModel]="url()" (ngModelChange)="onUrlChange($event)" />
+                <p-button [label]="isLoadingSheets ? 'Đang đọc…' : 'Lấy danh sách sheet'" severity="info" [outlined]="true"
+                    [disabled]="!url().trim()" [loading]="isLoadingSheets" (onClick)="loadSheets()" />
             </div>
-            @if (sheetsError) {
-                <span class="text-xs text-[var(--app-red)]">{{ sheetsError }}</span>
-            }
         </div>
         <sh-select class="w-full sm:w-80" label="Sheet" [required]="true" [options]="googleSheetOptions" optionLabel="label" optionValue="value"
             placeholder="Bấm &quot;Lấy danh sách sheet&quot; trước" [disabled]="!googleSheets().length" [ngModel]="googleSheet()" (ngModelChange)="onSheetChange($event)" />

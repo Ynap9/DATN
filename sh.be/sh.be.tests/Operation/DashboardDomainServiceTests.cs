@@ -197,5 +197,13 @@ namespace sh.be.tests.Operation
             Assert.Throws<UserFriendlyException>(() => DashboardDomainService.EnsureCostRole(null, true));
             Assert.Throws<UserFriendlyException>(() => DashboardDomainService.EnsureCostRole(RoleConstants.ROLE_LEADER, false));
         }
+
+        [Fact]
+        public void CalculateAveragePerDay_DividesByCalendarDaysOfPeriod()
+        {
+            Assert.Equal(261.4m, DashboardDomainService.CalculateAveragePerDay(7842, 30));
+            Assert.Equal(0m, DashboardDomainService.CalculateAveragePerDay(0, 7));
+            Assert.Equal(0m, DashboardDomainService.CalculateAveragePerDay(10, 0));
+        }
     }
 }

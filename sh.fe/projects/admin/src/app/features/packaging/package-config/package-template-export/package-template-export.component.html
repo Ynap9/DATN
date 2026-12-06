@@ -1,6 +1,6 @@
 <div class="flex flex-col gap-5">
     <div class="flex flex-col gap-2.5">
-        <span class="text-sm font-bold">Chuẩn đóng gói</span>
+        <span class="text-sm font-semibold">Chuẩn đóng gói</span>
         <div class="flex flex-wrap gap-2">
             @for (item of packageTypes; track item.packageType) {
                 <p-button size="small" [label]="item.code" [outlined]="item.packageType !== packageType" [pTooltip]="item.name" tooltipPosition="top"
@@ -10,7 +10,7 @@
     </div>
 
     <div class="flex flex-col gap-2.5">
-        <span class="flex items-baseline gap-2 text-sm font-bold">
+        <span class="flex items-baseline gap-2 text-sm font-semibold">
             Loại đối tượng <span class="text-xs font-normal text-[var(--app-muted)]">mỗi loại xuất thành một sheet riêng</span>
         </span>
         <div class="grid grid-cols-2 gap-2">

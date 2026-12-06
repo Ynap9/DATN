@@ -10,7 +10,7 @@ Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md)
 |---|---|
 | Route | `/admin/operation/assignment?projectId=&documentTypeId=&role=&isActive=&keyword=`, `permissionGuard` [`MENU_OPERATION_ASSIGNMENT`, `FUNCTION_ASSIGNMENT_MANAGE`]; menu đổi chữ "Chia phiếu" |
 | Màn | `features/operation/assignment/assignment-member-list.component.*` (bảng người = `member/paging` của Thành viên dự án) |
-| Ô bảng | `assignment-cells.ts`: tên, trạng thái, nút Phiếu + Chia phiếu (tooltip lý do khoá); kiểu data / kết quả của 3 dialog |
+| Ô bảng | `assignment-cells.ts`: tên, trạng thái, `PAIR_IMPORTING_REASON`; kiểu data / kết quả của 3 dialog. Thao tác ⋯ Xem phiếu / Chia phiếu khai trong màn |
 | Dialog | `assign-dialog/` (860px, cây 2 cấp), `ticket-dialog/` (860px, phiếu của một người), `move-dialog/` (520px, chuyển / thu hồi), `bulk-assign-dialog/` (1120px, chia nhiều người) |
 | Service / model | `services/assignment.service.ts` (cây, xem trước, giao, phiếu, 4 API chuyển / thu hồi, 3 API `bulk`), `models/assignment.model.ts` |
 | Hằng | `shared/constants/assignment.constants.ts` (vai trò, trần 1000 nút, trạng thái phiếu, mã lỗi, `BULK_*`) |
@@ -22,7 +22,7 @@ Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md)
   Lưu ý: từ Task 134 BE trả mọi Data / QA của cặp cho Leader và Leader giao / thu / chuyển cho mọi người của cặp; Task 136 sẽ sửa câu chân bảng.
 - Lọc nằm trên URL; mặc định Nhập liệu + Đang hoạt động (không ghi lên URL). Tab QA ẩn khi cặp không QA. Màn nhớ khoá "cặp + lọc" lần
   tải trước để picker và URL cùng báo đổi chỉ tải một lần; đổi lọc → trang 1.
-- Nút Chia phiếu khoá khi người đã tắt hoặc dự án `DONE` / `EXPIRED` (BE `818`).
+- Mục Chia phiếu khoá kèm lý do (`disabledReason`) khi người đã tắt hoặc dự án `DONE` / `EXPIRED` (BE `818`).
 - **Tick lưu trong `Map`**, khoá = hộp thường hoá chữ thường + `*` (cả hộp, `profileRange: null`) hoặc `=` + hồ sơ: tick giữ qua đổi
   trang / lọc. Tick hộp xoá tick hồ sơ con; bỏ một hồ sơ của hộp đang tick → tick các hồ sơ **đã tải** còn lại. Hộp "–" khi có hồ sơ
   con được tick. "Chưa giao trong nút đã chọn" cộng `unassigned` lúc tick. Vượt 1000 → toast cảnh báo, không tick.
@@ -39,9 +39,9 @@ Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md)
 
 ## Phiếu, chuyển, thu hồi (Task 52)
 
-- Nút **Phiếu** luôn bấm được (người tắt, dự án đóng vẫn xem). Dialog phiếu: `assignment/ticket/paging` theo tab đang đứng +
+- Mục **Xem phiếu** luôn bấm được (người tắt, dự án đóng vẫn xem). Dialog phiếu: `assignment/ticket/paging` theo tab đang đứng +
   `assigneeUserId`, lọc trạng thái mặc định Đang làm (`1`), "Mọi trạng thái" không gửi `status` và thêm nhãn trạng thái cạnh số phiếu.
-  `pageSize 10`. Bảng HTML tự dựng vì `DataTable` không có dòng con; "Chi tiết" gọi `assignment/{id}` một lần / phiếu, hiện chip.
+  `pageSize 10`. Bảng HTML tự dựng vì `DataTable` không có dòng con, cột ⋯ đặt `<app-tbl-action>`; "Chi tiết phiếu" (nhãn cố định, bấm lại thu gọn) gọi `assignment/{id}` một lần / phiếu, hiện chip.
 - Chuyển / Thu hồi chỉ ở phiếu `ACTIVE` và dự án chưa đóng. Dialog chuyển / thu hồi mở chồng lên dialog phiếu; phạm vi "Cả phiếu" hoặc
   tick nút của phiếu (lấy nguyên `{ box, profileRange }` từ API 24, dùng lại nút dialog phiếu đã tải). Người nhận = `member/paging`
   cùng vai trò, đang hoạt động, `pageSize 200`, bỏ chính người đó, lọc trong ô chọn.

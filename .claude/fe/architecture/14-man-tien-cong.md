@@ -35,6 +35,7 @@ Task 59, 2026-11-26. Chỉ đọc: khối lượng, đơn giá, thành tiền th
 - Ô đơn giá: `undefined` → "—" (người xem không thấy giá công ty, FE gán khi `companyAmount` null), `null` → nhãn vàng "Chưa đặt giá".
 - Ô tổng Admin / Leader lấy `summary` (cả bộ lọc). Nhân viên: tiền / khối lượng lấy `summary`; văn bản, Đạt / Không đạt, số metadata
   chưa giá cộng từ dòng, nên khi `totalItems` > số dòng của trang thì hiện "—" + tooltip "Xem đủ các trang để có tổng".
+  Ô tổng không có chữ phụ mô tả; chỉ còn cảnh báo "n metadata chưa có đơn giá" (QA, khi thiếu giá) và dòng tách Đạt · Không đạt.
 - Xuất Excel: `DownloadService.get(exportExcelUrl(lọc hiện tại))`, lỗi BE nằm trong blob → `readErrorResponse` → toast.
   Lưu ý: BE trả lỗi nghiệp vụ bằng `OkException` = **HTTP 200** + JSON; giả lập lỗi khi test phải dùng 200, không phải 400.
 - Người đã gỡ / đang tắt: nhãn viền nhỏ cạnh tên + cả dòng chữ màu phụ (`rowClass` thêm `wage-row-inactive`).

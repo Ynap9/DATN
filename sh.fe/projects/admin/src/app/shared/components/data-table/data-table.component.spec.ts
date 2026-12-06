@@ -1,4 +1,5 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { providePrimeNG } from 'primeng/config';
 import { DialogService } from 'primeng/dynamicdialog';
@@ -54,6 +55,35 @@ describe('DataTable', () => {
         action.menuItems()[0].command!({});
 
         expect(events).toEqual([{ type: 'delete', row }]);
+    });
+
+    it('thao tác có disabledReason thì mục khoá, mang câu lý do; null thì bấm được', () => {
+        const disabledReason = (row: { closed: boolean }) => (row.closed ? 'Dự án đã xong' : null);
+        const actions = [{ type: 'assign', label: 'Chia phiếu', icon: 'pi pi-send', disabledReason }];
+        fixture.componentRef.setInput('columns', [{ header: 'Thao tác', cellViewType: CellViewTypes.ACTIONS, actions }]);
+        fixture.componentRef.setInput('data', [{ id: 1, closed: true }, { id: 2, closed: false }]);
+        fixture.detectChanges();
+
+        const [closed, open] = fixture.debugElement
+            .queryAll(By.directive(TblAction))
+            .map((el) => (el.componentInstance as TblAction).menuItems()[0]);
+
+        expect(closed.disabled).toBeTrue();
+        expect(closed.state?.['reason']).toBe('Dự án đã xong');
+        expect(open.disabled).toBeFalse();
+        expect(open.state?.['reason']).toBeNull();
+    });
+
+    it('dòng không còn thao tác nào hiện thì không vẽ nút', () => {
+        const actions = [{ type: 'edit', label: 'Sửa', icon: 'pi pi-pencil', visible: (row: { canEdit: boolean }) => row.canEdit }];
+        fixture.componentRef.setInput('columns', [{ header: 'Thao tác', cellViewType: CellViewTypes.ACTIONS, actions }]);
+        fixture.componentRef.setInput('data', [{ id: 1, canEdit: true }, { id: 2, canEdit: false }]);
+        fixture.detectChanges();
+
+        const rows: HTMLElement[] = [...fixture.nativeElement.querySelectorAll('tbody tr')];
+        const buttons = rows.map((tr) => tr.querySelectorAll('app-tbl-action p-button').length);
+
+        expect(buttons).toEqual([1, 0]);
     });
 
     it('mặc định có chân phân trang, không có cột chọn và tay kéo', () => {

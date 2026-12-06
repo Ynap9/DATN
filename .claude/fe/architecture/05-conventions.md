@@ -81,9 +81,10 @@ quá 6–7 file mới chia thư mục con (`components/`).
 - Cấu hình cột: `[columnSettings]="true"` + `tableKey` → cột `ACTIONS` thay chữ bằng biểu tượng bánh răng mở dialog `DataTableColumnSettings`
   (ẩn / hiện, kéo thứ tự, đặt lại). Cột `locked` luôn hiện, giữ chỗ cũ; `hidden` = ẩn mặc định. Lưu `tbl_cols_<tableKey>` =
   `[{ key, visible }]` của các cột không khoá; tập key khác cột hiện tại thì về mặc định. Không bật thì `hidden` bị bỏ qua.
-- Cột thao tác: header `Thao tác`, `width: 100px; text-align: center`. `TblAction` là nút ⋯ mở dropdown; mỗi `ITableAction` bắt buộc
-  có `icon`, thao tác xoá đặt `severity: 'danger'` (chữ đỏ); ẩn theo từng dòng bằng `visible: (row) => boolean` (vd. "Mở Google Sheet").
-  Ngoài bảng (vd. thẻ) dùng lại `TblAction` với cùng mảng `ITableAction`, đổi nút qua input `icon` (mặc định `pi pi-ellipsis-h`).
+- Cột thao tác: header `Thao tác`, `width: 100px; text-align: center`, luôn là nút ⋯ (`TblAction`), không đặt nút chữ trong ô. Mỗi `ITableAction`
+  bắt buộc có `icon`, xoá đặt `severity: 'danger'`; ẩn theo dòng bằng `visible`; khoá kèm lý do bằng `disabledReason: (row) => string | null`
+  (mục mờ, câu 12px dưới tên). Dòng không còn mục nào thì không vẽ nút. Bảng HTML tự dựng / thẻ dùng `<app-tbl-action>` với cùng mảng
+  (`icon` mặc định `pi pi-ellipsis-h`); lý do đọc biến của màn (không phải input) thì gán mảng mới khi biến đổi để menu tính lại.
 - Cột `CUSTOM_COMP` luôn truyền `{ row, rowIndex, data }` — component ô phải khai đủ ba input, thiếu thì Angular báo lỗi console khi gán input không tồn tại.
 - Lưu ý: `ng test` (Karma) **không** kiểm strict template như `ng build` / `ng serve`: truyền `number` vào pipe khai `string` vẫn
   qua test nhưng build đỏ. Sửa template xong luôn chạy `npm run build:admin`, đừng chỉ chạy test.

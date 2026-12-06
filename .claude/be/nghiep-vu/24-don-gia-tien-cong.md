@@ -46,13 +46,13 @@ tiền QA.
 - **K3.** Đơn vị: Data = 1 trường tính tiền theo dòng cấu hình (K1) có dữ liệu; QA = 1 lượt chấm (1 dòng `SubmissionQaLog` chưa xoá, trừ dòng có `OldStatusQa` và `NewStatusQa` đều là Đạt).
 - **K4.** Dự án `DONE` / `EXPIRED`: không sửa giá nữa, kể cả Admin (`818`). Số tiền đứng yên. Chốt kỳ là việc riêng, không thuộc task này.
 - **K5.** Cache `IMemoryCache` chỉ cho khối lượng, theo dự án, 60 giây. Tiền = khối lượng × giá đọc mới mỗi lần.
-- **K6.** Hai giá đặt độc lập, không giá nào phải có trước (chốt 06/12: Leader nhập được thực nhận, Admin điền được cả hai). Thiếu giá công
-  ty thì thành tiền công ty của dòng là `null` (không phải 0); `isPriceMissing` chỉ xét thiếu thực nhận.
+- **K6.** Hai giá đặt độc lập, giá nào trước cũng được; `CompanyPrice` đặt sau phải ≥ `ActualPrice` đang có (`808`). Thiếu giá công ty thì
+  thành tiền công ty là `null` (không phải 0), chênh lệch chỉ tính dòng đủ hai giá; `isPriceMissing` chỉ xét thiếu thực nhận.
 - **K7.** Sửa giá nhận danh sách 1–500 thành viên; lỗi một dòng → cả request lỗi, không dòng nào lưu.
 - **K8.** Thành viên đã gỡ (kể cả tự gỡ khi xoá tài khoản, tên vẫn ra vì tài khoản xoá mềm, [21](21-thanh-vien-du-an.md#tự-gỡ-khi-xoá-người-dùng--đổi-vai-trò)) nhưng còn văn bản đã kiểm đang giữ vẫn có dòng (`isRemoved = true`) và được tính tiền theo giá trên dòng
   đó. Người chấm QA không phải thành viên Role QA của cặp (Admin) → không có dòng, không tiền. Mỗi (loại văn bản, người, vai trò) chỉ
   một dòng (Task 12B): có dòng chưa gỡ thì lấy dòng đó, gỡ hẳn thì lấy dòng đã gỡ `Id` lớn nhất — gỡ rồi thêm lại không nhân đôi tiền.
-  Thêm lại cùng vai trò thì dòng mới chép `CompanyPrice` / `ActualPrice` từ dòng đã gỡ mới nhất ([21](21-thanh-vien-du-an.md)).
+  Thêm lại cùng vai trò thì dòng mới chép `CompanyPrice` / `ActualPrice` từ dòng đã gỡ mới nhất; giá gửi kèm khi thêm đè giá chép ([21](21-thanh-vien-du-an.md)).
 
 ## Luật sửa giá — `PUT member/price`
 

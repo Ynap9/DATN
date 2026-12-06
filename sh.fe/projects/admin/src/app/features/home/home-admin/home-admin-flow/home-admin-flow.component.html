@@ -24,21 +24,22 @@
         size="small"
     />
 </div>
-@if (mode() === flowMode.CUMULATIVE) {
-    <div class="flow-chart">
+<div class="flow-chart">
+    @if (mode() === flowMode.CUMULATIVE) {
         <p-chart
             type="line"
-            height="236px"
+            height="100%"
             ariaLabel="Biểu đồ luỹ kế văn bản đã kiểm và QA đạt"
             [data]="cumulativeData()"
             [options]="cumulativeOptions()"
         />
-    </div>
-} @else {
-    <app-home-daily-chart
-        ariaLabel="Biểu đồ sản lượng đã kiểm và QA đạt"
-        [dates]="dates()"
-        [series]="outputSeries()"
-        [groupWeekly]="groupWeekly()"
-    />
-}
+    } @else {
+        <app-home-daily-chart
+            ariaLabel="Biểu đồ sản lượng đã kiểm và QA đạt"
+            height="100%"
+            [dates]="dates()"
+            [series]="outputSeries()"
+            [groupWeekly]="groupWeekly()"
+        />
+    }
+</div>

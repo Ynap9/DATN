@@ -28,6 +28,8 @@ export class HomeDailyChartComponent {
     // Các dãy cột chồng lên nhau trong cùng một cột
     stacked = input(false);
     ariaLabel = input.required<string>();
+    // Chiều cao vùng vẽ; '100%' thì lấp theo khối cha, cha phải có chiều cao xác định
+    height = input('236px');
 
     // Gộp tuần tính lùi từ ngày cuối: mỗi nhóm 7 ngày (nhóm đầu có thể ít hơn), nhãn là ngày cuối nhóm
     private readonly _points = computed(() => {

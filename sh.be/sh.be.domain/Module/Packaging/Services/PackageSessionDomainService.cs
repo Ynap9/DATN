@@ -45,6 +45,11 @@ namespace sh.be.domain.Module.Packaging.Services
         {
             var fileName = relativePath[(relativePath.LastIndexOf('/') + 1)..];
             var extension = Path.GetExtension(fileName).ToLowerInvariant();
+            // Kiểm trước đuôi: file khoá "~$x.xlsx" không được coi là Excel metadata
+            if (IsSystemFile(fileName))
+            {
+                return new PackageUploadCheck(relativePath, fileName, extension, null, PackageSessionConst.SYSTEM_FILE_REASON, true);
+            }
             if (extension == PackageSessionConst.EXCEL_EXTENSION)
             {
                 return new PackageUploadCheck(relativePath, fileName, extension, PackageSessionConst.FILE_ROLE_EXCEL, null, false);
@@ -72,6 +77,11 @@ namespace sh.be.domain.Module.Packaging.Services
             return sizeBytes > maxBytes
                 ? new PackageUploadCheck(relativePath, fileName, extension, null, $"File vượt {maxBytes / 1024 / 1024} MB", false)
                 : new PackageUploadCheck(relativePath, fileName, extension, PackageSessionConst.FILE_ROLE_DATA, null, false);
+        }
+
+        public static bool IsSystemFile(string fileName)
+        {
+            return PackageSessionConst.SYSTEM_FILE_NAMES.Contains(fileName) || fileName.StartsWith(PackageSessionConst.OFFICE_LOCK_FILE_PREFIX, StringComparison.Ordinal);
         }
 
         // File nhận được mà đường dẫn đã có trong phiên (đợt trước) hoặc lặp lại trong cùng đợt thì bỏ qua: thử lại lô mất phản hồi

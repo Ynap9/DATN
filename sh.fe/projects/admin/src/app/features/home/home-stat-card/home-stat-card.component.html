@@ -1,8 +1,17 @@
-<div class="stat-label">
-    <i [class]="icon()"></i>
-    <span class="stat-title">{{ label() }}</span>
+<ng-template #deltaBadge>
     @if (delta() !== null) {
         <span class="stat-delta" [class.is-down]="delta()! < 0" [class.is-flat]="delta() === 0">{{ deltaText() }}</span>
+    }
+</ng-template>
+<div class="stat-label">
+    @if (iconTone(); as tone) {
+        <span [class]="'stat-icon is-' + tone"><i [class]="icon()"></i></span>
+    } @else {
+        <i [class]="icon()"></i>
+    }
+    <span class="stat-title">{{ label() }}</span>
+    @if (!deltaBesideValue()) {
+        <ng-container *ngTemplateOutlet="deltaBadge" />
     }
 </div>
 <div class="stat-body">
@@ -10,6 +19,9 @@
         {{ value() }}
         @if (unit()) {
             <small>{{ unit() }}</small>
+        }
+        @if (deltaBesideValue()) {
+            <ng-container *ngTemplateOutlet="deltaBadge" />
         }
     </div>
     <ng-content select="[statVisual]" />

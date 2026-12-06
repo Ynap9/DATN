@@ -23,13 +23,12 @@ import {
     MEMBER_ROLE_LABELS,
     MEMBER_VIEWER_ADMIN,
 } from '@/shared/constants/project-member.constants';
-import { IColumn, ITableEvent } from '@/shared/models/data-table.models';
+import { IColumn, ITableAction, ITableEvent } from '@/shared/models/data-table.models';
 import { SharedImports } from '@/shared/import.shared';
 import { ProjectMemberAddComponent } from './project-member-add/project-member-add.component';
 import {
     IProjectMemberDialogData,
     MEMBER_ACTIONS,
-    MemberActionsCellComponent,
     MemberActualPriceCellComponent,
     MemberCompanyPriceCellComponent,
     MemberManagerCellComponent,
@@ -78,6 +77,18 @@ export class ProjectMemberListComponent extends BaseComponent {
     override totalRecords = 0;
     counts: Record<string, number> = {};
 
+    // Dòng không sửa được (dự án đóng, dòng của chính Leader) thì không có mục nào nên không có nút
+    private readonly _rowActions: ITableAction[] = [
+        { type: MEMBER_ACTIONS.EDIT, label: 'Sửa', icon: 'pi pi-pencil', visible: (row: ProjectMemberRow) => row.canEdit },
+        {
+            type: MEMBER_ACTIONS.REMOVE,
+            label: 'Gỡ khỏi dự án',
+            icon: 'pi pi-trash',
+            severity: 'danger',
+            visible: (row: ProjectMemberRow) => row.canEdit,
+        },
+    ];
+
     private readonly _adminColumns: IColumn<ProjectMemberRow>[] = [
         { header: 'Thành viên', key: 'member', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: MemberNameCellComponent },
         { header: 'Vai trò', key: 'role', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: MemberRoleCellComponent },
@@ -102,9 +113,9 @@ export class ProjectMemberListComponent extends BaseComponent {
         {
             header: 'Thao tác',
             key: 'actions',
-            cellViewType: CellViewTypes.CUSTOM_COMP,
-            customComponent: MemberActionsCellComponent,
-            headerContainerStyle: 'width: 140px; text-align: center',
+            cellViewType: CellViewTypes.ACTIONS,
+            actions: this._rowActions,
+            headerContainerStyle: 'width: 100px; text-align: center',
         },
     ];
 

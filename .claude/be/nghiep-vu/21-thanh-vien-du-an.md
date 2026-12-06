@@ -4,7 +4,7 @@
 
 Xác định **ai** làm việc trong một cặp (dự án, loại văn bản) và ai là Leader của cặp (`ProjectMember`). Đầu vào của giao phiếu nhập liệu
 (Task 13), giao phiếu QA ([18C](18-qa-cham-mau.md#18c--phiếu-qa)) và phạm vi Leader ở mọi màn Operation. Task 11, 2026-10-27.
-Thêm người **không** ghi giá. Giá (`CompanyPrice`, `ActualPrice`) nằm trên `ProjectMember`, đặt sau bằng `PUT member/price` ([24](24-don-gia-tien-cong.md)).
+Giá (`CompanyPrice`, `ActualPrice`) nằm trên `ProjectMember`, đặt / sửa bằng `PUT member/price` ([24](24-don-gia-tien-cong.md)); thêm Data / QA được gửi kèm giá (mục Thêm Data / QA).
 
 ## Ai quản lý ai
 
@@ -48,6 +48,9 @@ LeaderUserId)` để service khỏi đọc lại tên dự án / loại văn b�
   khác `Data` / `QA` → `400`. Hai request thêm trùng người cùng lúc: unique chặn, `ProjectMemberRepository.AddRangeAsync` bắt SQL
   `2601` / `2627` → `400` "Có người vừa được thêm bởi thao tác khác, hãy tải lại", rollback.
 - Tất cả bị bỏ qua → `addedCount = 0`, **không** audit. Nhóm đổi / xoá sau đó không kéo theo dự án.
+- Đơn giá gửi kèm (Task 133): `companyPrice?` / `actualPrice?` áp chung mọi người được thêm, kể cả người từ nhóm; bỏ trống = chưa đặt. Leader gửi
+  `companyPrice` → `809`; giá sai luật K6 / bảng sửa giá của [24](24-don-gia-tien-cong.md) → `808`, kiểm trước khi thêm ai. Giá gửi kèm đè giá chép từ
+  dòng đã gỡ, phần bỏ trống giữ giá chép; giá chép + giá gửi kèm lệch nhau (thực nhận gửi kèm > giá công ty chép) → `808` cả request.
 - Sau commit `SaveAddedAsync` (chung cho thêm Leader, thêm Data / QA, thêm theo nhóm) phát `MEMBER_ADDED` ([37](37-thong-bao.md)) cho từng
   người vừa thêm, câu theo vai trò, trừ người bấm; người bị bỏ qua không nhận. Sửa giá / bật tắt (API 13) không phát.
 
@@ -118,13 +121,13 @@ repository Construction chiếu ra record riêng, đừng trả entity Operation
 | 9 | GET | `member/paging` | `documentTypeId` bắt buộc, `role`, `keyword` (userName / fullName), `isActive`, `pageSize` 1–200 (`managedByUserId` bị bỏ qua) | `ViewProjectMemberDto` (`managedByUserId` / `managedByFullName` = giá trị cũ còn lưu, không còn nghĩa), `sourceStaffGroupName` (cả nhóm đã xoá), `heldTicketCount`; sắp Leader → Data → QA, rồi `fullName` |
 | 10 | GET | `member/candidates` | `documentTypeId`, `role` bắt buộc, `keyword`, `staffGroupId` (`801` nếu không thấy nhóm); Leader hỏi `role=Leader` → `805` | User có role đó, chưa là thành viên cặp |
 | 11 | POST | `leader` | `{ documentTypeId, userIds[1..500] }`, chỉ Admin | `AddProjectMemberResultDto` (`addedCount`, `added[]`, `skipped[]`) |
-| 12 | POST | `member` | `{ documentTypeId, users[{userId, role}], staffGroupIds[] }` (`managedByUserId` bị bỏ qua) | Như API 11 |
+| 12 | POST | `member` | `{ documentTypeId, users[{userId, role}], staffGroupIds[], companyPrice?, actualPrice? }` (`managedByUserId` bị bỏ qua) | Như API 11 |
 | 13 | PUT | `member/{memberId:int}` | `{ isActive? }` (`managedByUserId`, `clearManager` bị bỏ qua) | `ViewProjectMemberDto` |
 | 14 | DELETE | `member/{memberId:int}` | Gỡ + thu hồi | `RemoveProjectMemberResultDto` |
 
 `heldTicketCount`: Data = phiếu nhập liệu `ACTIVE`, QA = phiếu QA `ACTIVE` / `REJECTED`, Leader = 0. Audit `ACTION_PROJECT_MEMBER_ADD`
-(một dòng cho cả lượt, danh sách `{UserId, Role, SourceStaffGroupId}`), `_UPDATE` (cũ / mới `{Id, UserId, IsActive}`), `_REMOVE` (một dòng cho cả lần
-gỡ, mới = số thu hồi + Id phiếu).
+(một dòng cho cả lượt, danh sách `{UserId, Role, SourceStaffGroupId, CompanyPrice, ActualPrice}`), `_UPDATE` (cũ / mới `{Id, UserId, IsActive}`),
+`_REMOVE` (một dòng cho cả lần gỡ, mới = số thu hồi + Id phiếu).
 
 ## Code
 

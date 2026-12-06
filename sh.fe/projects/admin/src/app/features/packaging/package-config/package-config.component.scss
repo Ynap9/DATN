@@ -12,13 +12,13 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px 14px;
-    padding: 14px 18px;
+    gap: 6px 12px;
+    padding: 8px 12px;
     border: 1px solid var(--app-line);
     border-left: 4px solid var(--app-accent);
     border-radius: 8px;
     background: var(--app-surface);
-    font-size: 15px;
+    font-size: 13px;
 }
 
 // Bảng giãn hết chiều cao còn lại; hộp cuộn là .p-datatable-table-container (PrimeNG đặt sẵn overflow: auto inline),
@@ -49,7 +49,7 @@
         top: 0;
         z-index: 1;
         font-size: 13px;
-        font-weight: 700;
+        font-weight: 600;
     }
 }
 
@@ -59,9 +59,9 @@
     z-index: 2;
     display: flex;
     flex: none;
-    gap: 6px;
+    gap: 4px;
     margin-top: -14px;
-    padding: 10px 12px 0;
+    padding: 6px 8px 0;
     overflow-x: auto;
     border: 1px solid var(--app-line);
     border-top: 0;
@@ -74,15 +74,15 @@
     display: inline-flex;
     flex: none;
     align-items: center;
-    min-height: 52px;
-    padding: 0 28px;
+    min-height: 36px;
+    padding: 0 16px;
     border: 1px solid transparent;
     border-bottom: 0;
     border-radius: 10px 10px 0 0;
     background: transparent;
     color: var(--app-muted);
-    font-size: 15px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
 
@@ -94,7 +94,7 @@
         border-color: var(--app-line);
         background: var(--app-surface);
         color: var(--app-accent);
-        font-weight: 700;
+        font-weight: 600;
         box-shadow: inset 0 3px 0 0 var(--app-accent);
     }
 }

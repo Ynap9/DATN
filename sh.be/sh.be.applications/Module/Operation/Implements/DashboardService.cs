@@ -322,6 +322,8 @@ namespace sh.be.applications.Module.Operation.Implements
                 {
                     Percent = DashboardDomainService.ToPercent(groups.Checked, groups.Total),
                     DeltaPoints = DashboardDomainService.ToPercent(checkedInPeriod, groups.Total),
+                    CheckedInPeriod = checkedInPeriod,
+                    AveragePerDay = DashboardDomainService.CalculateAveragePerDay(checkedInPeriod, periodDays),
                     EtaDays = DashboardDomainService.CalculateEtaDays(groups.Total, groups.Checked, checkedInPeriod, periodDays),
                 },
                 EachDay(fromDate, toDate)
@@ -387,12 +389,13 @@ namespace sh.be.applications.Module.Operation.Implements
             return DashboardDomainService.SummarizeDeadlines(projects, today, settings.WarningDays);
         }
 
-        // Nhóm trạng thái ra response (bỏ hai số chỉ dùng nội bộ: đã kiểm, chưa giao)
+        // Nhóm trạng thái ra response (bỏ số chưa giao chỉ dùng nội bộ)
         private static ViewDashboardDocumentsDto ToDocumentsDto(DashboardDocumentGroups groups)
         {
             return new ViewDashboardDocumentsDto
             {
                 Total = groups.Total,
+                Checked = groups.Checked,
                 NotChecked = groups.NotChecked,
                 Returned = groups.Returned,
                 ReturnedHeld = groups.ReturnedHeld,

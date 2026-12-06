@@ -121,7 +121,7 @@ export class TemplateListComponent extends BaseComponent {
     }
 
     private confirmDeleteTemplate(template: IViewTemplate) {
-        this.confirmDelete({ header: 'Xóa mẫu chữ ký', message: `Xóa mẫu "${template.name}"? Lô ký đang dùng mẫu này sẽ báo lỗi khi bắt đầu ký.` }, () => {
+        this.confirmDelete({ header: 'Xóa mẫu chữ ký', message: `Xóa mẫu "${template.name}"? Các lần ký đang dùng mẫu này sẽ báo lỗi khi bắt đầu ký.` }, () => {
             this._templateService
                 .delete(template.id)
                 .pipe(takeUntilDestroyed(this._destroyRef))

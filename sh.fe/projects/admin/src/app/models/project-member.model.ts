@@ -49,11 +49,14 @@ export interface IAddMemberItem {
     role: string;
 }
 
+// Đơn giá áp chung cho mọi người được thêm; bỏ trống = chưa đặt. Leader chỉ gửi actualPrice (BE 809 nếu gửi companyPrice)
 export interface IAddProjectMember {
     documentTypeId: number;
     managedByUserId?: string;
     users: IAddMemberItem[];
     staffGroupIds: number[];
+    companyPrice?: number;
+    actualPrice?: number;
 }
 
 export interface ISkippedMember {

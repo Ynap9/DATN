@@ -1,61 +1,79 @@
 @use '../home-card' as card;
 
+// Trang vừa đúng một màn hình, không cuộn: trừ thanh trên cùng lề trên (1.25rem) của khung nội dung và lề dưới (2rem) của vùng trang.
+// Biến --stat-* / --donut-* / --bar-* / --attention-* chỉnh cỡ các khối con cho vừa 6 thẻ một hàng
 :host {
+    --home-content-gap: 12px;
+    --stat-padding: 12px 14px 11px;
+    --stat-gap: 7px;
+    --stat-value-size: 26px;
+    --stat-note-gap: 7px;
+    --donut-size: 132px;
+    --donut-value-size: 23px;
+
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
+    height: calc(100dvh - var(--app-topbar-h) - 3.25rem);
+    min-height: 560px;
+
+    app-home-state {
+        flex: 1;
+        min-height: 0;
+    }
 }
 
 .admin-stats {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    flex: none;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
 }
 
-.admin-section {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 6px 0 -4px;
-
-    h2 {
-        margin: 0;
-        font-size: 13px;
-        font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: var(--app-muted);
-    }
-
-    > span:last-child {
-        flex: 1;
-        height: 1px;
-        background: var(--app-line);
-    }
+.admin-grid {
+    display: grid;
+    flex: 1;
+    grid-template-rows: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: 12px;
+    min-height: 0;
 }
 
 .admin-row {
     display: grid;
-    gap: 14px;
+    gap: 12px;
+    min-height: 0;
 
-    &--wide {
+    &--top {
         grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
+
+    &--bottom {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
     }
 }
 
 .admin-card {
     @include card.home-card;
+    min-height: 0;
+    overflow: hidden;
 
     h3 {
         @include card.home-card-title;
-        padding: 14px 18px 4px;
+        padding: 12px 16px 2px;
+
+        small {
+            display: block;
+            margin-top: 2px;
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--app-faint);
+        }
     }
 }
 
 .admin-meter {
-    width: 96px;
-    height: 6px;
-    margin-bottom: 4px;
+    flex-basis: 100%;
+    height: 5px;
     overflow: hidden;
     border-radius: 3px;
     background: var(--app-accent-soft);
@@ -68,29 +86,96 @@
     }
 }
 
-.admin-spark path {
-    fill: none;
-    stroke: var(--app-accent);
-    stroke-width: 2;
-    stroke-linejoin: round;
-}
+.admin-empty {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 0;
+    margin: 2px 14px 12px;
+    border: 1px dashed var(--app-line-strong);
+    border-radius: 10px;
+    text-align: center;
+    background: var(--app-bg);
 
-.admin-later {
-    padding: 2px 9px;
-    border-radius: 12px;
-    font-size: 11px;
-    font-weight: 600;
-    background: var(--app-blue-soft);
-    color: var(--app-blue);
-}
-
-// Màn hẹp: thẻ 2 cột, các hàng khối xếp dọc
-@media (max-width: 1200px) {
-    .admin-stats {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    span {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        margin-bottom: 4px;
+        border-radius: 12px;
+        font-size: 18px;
+        background: var(--app-surface);
+        color: var(--app-faint);
     }
 
-    .admin-row--wide {
+    b {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--app-muted);
+    }
+
+    small {
+        font-size: 12px;
+        color: var(--app-faint);
+    }
+}
+
+@include card.home-compact {
+    :host {
+        --home-content-gap: 10px;
+        --stat-padding: 10px 11px 9px;
+        --stat-gap: 5px;
+        --stat-value-size: 22px;
+        --stat-label-size: 12px;
+        --stat-note-size: 11.5px;
+        --stat-note-gap: 5px;
+        --stat-icon-display: none;
+        --donut-size: 104px;
+        --donut-value-size: 18px;
+        --donut-padding: 0 14px 8px;
+        --bar-padding: 4px 14px 8px;
+        --attention-item-padding: 5px 8px 5px 5px;
+        --attention-number-height: 30px;
+
+        gap: 10px;
+    }
+
+    .admin-stats,
+    .admin-grid,
+    .admin-row {
+        gap: 10px;
+    }
+
+    .admin-grid {
+        grid-template-rows: minmax(0, 1.08fr) minmax(0, 1fr);
+    }
+
+    .admin-card h3 {
+        padding: 10px 14px 0;
+    }
+}
+
+// Màn hẹp: bỏ khoá chiều cao, thẻ 3 cột, các khối xếp dọc và trang cuộn như thường
+@media (max-width: 1200px) {
+    :host {
+        height: auto;
+        min-height: 0;
+    }
+
+    .admin-stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .admin-grid {
+        grid-template-rows: none;
+    }
+
+    .admin-row--top,
+    .admin-row--bottom {
         grid-template-columns: minmax(0, 1fr);
     }
 }

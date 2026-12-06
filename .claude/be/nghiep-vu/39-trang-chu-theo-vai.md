@@ -25,7 +25,8 @@ không đổi DB (không migration), không mã lỗi mới. Thêm **một** key
 
 ## Nhóm trạng thái văn bản (`documents`)
 
-Năm nhóm **không chồng nhau**, cộng lại bằng `total` (`DashboardDomainService.SummarizeDocuments`):
+Năm nhóm **không chồng nhau**, cộng lại bằng `total` (`DashboardDomainService.SummarizeDocuments`); `checked` = `qaPassed` + `waitingQa` + `checkedNoQa`
+(trang chủ Admin hiện "Đã kiểm n" và "Còn `total` − `checked`", phần còn gồm cả bị trả):
 
 | Trường | Văn bản |
 |---|---|
@@ -37,7 +38,8 @@ Năm nhóm **không chồng nhau**, cộng lại bằng `total` (`DashboardDomai
 
 `progress.percent` = (`qaPassed` + `waitingQa` + `checkedNoQa`) / `total`; `deltaPoints` = số văn bản đang Đã kiểm mà lượt **vào** Đã kiểm gần nhất
 rơi trong kỳ, chia `total` (phần tiến độ kỳ này góp vào). `etaDays` = làm tròn lên (`total` − đã kiểm) × số ngày của kỳ / số đã kiểm trong kỳ;
-kỳ không kiểm được văn bản nào hoặc đã kiểm hết thì `null`.
+kỳ không kiểm được văn bản nào hoặc đã kiểm hết thì `null`. `checkedInPeriod` = số đã kiểm trong kỳ (cùng số dùng cho `etaDays`, theo lượt vào Đã
+kiểm gần nhất); `averagePerDay` = `checkedInPeriod` / số ngày lịch của kỳ, làm tròn 1 chữ số (`CalculateAveragePerDay`, kỳ ≤ 0 ngày → 0).
 
 ## Theo ngày, QA đạt lần đầu, trường sai nhiều
 
@@ -122,6 +124,7 @@ còn audit, dòng thành viên đã gỡ và 8 thông báo mồ côi chờ job d
 | K5 về pool | Unit test (DB demo không có văn bản đang ở pool) |
 | K6 sai vai, chưa có việc | Admin gọi `data` / `qa` / `leader`, Data gọi `qa`, QA gọi `data` → `400`; Leader gọi `admin`, Data gọi `leader` → `403`; tài khoản mới → toàn `0` / `null`, không lỗi |
 | Top người nhập | an 29, cường 25, bình 17 = tổng `progress-stats/users` mọi cặp |
+| Task 133 (DB dev chung, 2026-12-06) | `averagePerDay` = `checkedInPeriod` / 7 với kỳ 7 ngày, kỳ 1 ngày bằng `checkedInPeriod`; `checked` + `notChecked` + `returned` = `total` (160 + 184 + 6 = 350) |
 
 Chạy lại K1, K2 ngày 2026-12-05 sau merge Task 109 / 110 (DB demo được áp thêm `Add_User_Deleted`): số giống hệt bảng trên và SQL. Top người
 nhập lúc đó có thêm 2 dòng `userName = null` (người nhập của dự án ZZ Task 111 đã xoá) — lỗi lọc xoá mềm ở nguồn lượt, đã sửa (bẫy ở

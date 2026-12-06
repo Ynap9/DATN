@@ -14,6 +14,7 @@ const DONUT_CUTOUT = '78%';
     imports: [ChartModule],
     templateUrl: './home-donut.component.html',
     styleUrl: './home-donut.component.scss',
+    host: { '[class.is-horizontal]': 'horizontal()' },
 })
 export class HomeDonutComponent {
     // Token --app-* khai ở :root; đọc trên phần tử của khối thì ra rỗng khi khối chưa gắn vào DOM (lần tải đầu)
@@ -22,6 +23,8 @@ export class HomeDonutComponent {
     parts = input.required<IHomeDonutPart[]>();
     centerValue = input.required<string>();
     centerLabel = input.required<string>();
+    // Vòng bên trái, chú thích bên phải; mặc định xếp dọc
+    horizontal = input(false);
 
     readonly formatNumber = formatNumber;
 

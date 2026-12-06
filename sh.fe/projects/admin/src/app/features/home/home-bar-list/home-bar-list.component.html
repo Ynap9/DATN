@@ -1,5 +1,8 @@
 @for (row of rows(); track $index) {
     <div class="bar-row">
+        @if (ranked()) {
+            <em class="bar-rank" [class.is-top]="$index < highlightRanks">{{ $index + 1 }}</em>
+        }
         <span [title]="row.label">{{ row.label }}</span>
         <div class="bar-track"><i [style.width.%]="row.width" [style.background]="'var(' + color() + ')'"></i></div>
         <b>{{ formatNumber(row.value) }}</b>
