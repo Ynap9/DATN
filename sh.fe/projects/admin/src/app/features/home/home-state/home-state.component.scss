@@ -1,5 +1,7 @@
+// Trang cha có chiều cao cố định thì phần nội dung giãn lấp chỗ còn lại; trang cao tự động thì như khối thường
 :host {
-    display: block;
+    display: flex;
+    flex-direction: column;
 }
 
 .home-message {
@@ -18,8 +20,10 @@
 
 .home-content {
     display: flex;
+    flex: 1;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--home-content-gap, 14px);
+    min-height: 0;
     transition: opacity 0.2s;
 
     &.is-stale {

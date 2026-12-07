@@ -18,6 +18,12 @@ export const MEMBER_VIEWER_ADMIN = 'Admin';
 
 export const MEMBER_PRICE_MAX = 100000000;
 
+// Đơn vị tính tiền theo vai: Nhập liệu mỗi trường có dữ liệu, QA mỗi lượt chấm; Leader không có đơn giá
+export const MEMBER_PRICE_UNIT: Record<string, { suffix: string; basis: string }> = {
+    [MEMBER_ROLE.DATA]: { suffix: ' đ / trường', basis: 'mỗi trường có dữ liệu' },
+    [MEMBER_ROLE.QA]: { suffix: ' đ / lượt chấm', basis: 'mỗi lượt chấm' },
+};
+
 export const MEMBER_PAGE_SIZE = 20;
 
 // Mã lỗi BE (ErrorCodes) màn thành viên cần xử lý riêng

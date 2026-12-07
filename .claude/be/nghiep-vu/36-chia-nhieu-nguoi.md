@@ -43,7 +43,7 @@ chuyển đi vào `quantity`.
 
 Kiểm theo thứ tự: quyền + dự án không `DONE` / `EXPIRED` (`805` / `818`, riêng `summary` không chặn dự án đóng) → `unit` / `mode` lạ,
 0 hoặc > 50 người, trùng người (`400`) → role, dự án không QA mà role QA (`345`) → đơn vị không dùng được (`400`) → từng người qua
-`EnsureAssigneeAsync` (`811` / `821`). QA chế độ `SAMPLE` → lý do chặn "Chưa hỗ trợ giao phiếu chế độ SAMPLE". Không ai nhận được
+`EnsureAssigneeAsync` (`811`). QA chế độ `SAMPLE` → lý do chặn "Chưa hỗ trợ giao phiếu chế độ SAMPLE". Không ai nhận được
 văn bản nào → `824`.
 
 ## Lưu
@@ -85,7 +85,7 @@ Lưu ý: Ngoài phạm vi: chia lại văn bản đã có người giữ, chế 
 - BE thật trên LocalDB riêng `ZZTEST84` (đã drop), 32/32: summary 1480 / 74 / 148; cặp không hộp `canUseBox` false, BOX `400`;
   MANUAL 110 / 30 hồ sơ = 1100 / 300 `overLimit`, bulk `825`; xem trước rồi giao chen một hồ sơ → `827`, không ghi; giao EVEN 1470 →
   3 phiếu 490, phiếu cũ của người có sẵn giữ 5 văn bản, items 49 hồ sơ, 3 audit; SEQUENTIAL ghi 2000, còn 300; trùng người / unit lạ
-  `400`, QA nhận phiếu Data `811`, Hết hạn `818`, Leader chọn người của Leader khác `821`; QA bỏ 10 văn bản trong nút có phụ trách,
+  `400`, QA nhận phiếu Data `811`, Hết hạn `818`, Leader chọn người của Leader khác `821` (luật cũ, nay được); QA bỏ 10 văn bản trong nút có phụ trách,
   4 văn bản cả 2 QA từng kiểm để chưa giao + cảnh báo, không tạo phụ trách nút, lượt sau vào đúng "Đợt #id đang mở".
 
 > **Tiếp:** [README.md](README.md) — mục lục nghiệp vụ.

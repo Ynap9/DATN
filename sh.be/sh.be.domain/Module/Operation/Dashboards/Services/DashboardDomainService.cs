@@ -93,6 +93,12 @@ namespace sh.be.domain.Module.Operation.Dashboards.Services
             return (int)Math.Ceiling((decimal)(total - checkedCount) * periodDays / checkedInPeriod);
         }
 
+        // Trung bình văn bản kiểm xong mỗi ngày lịch của kỳ (cả ngày không làm), 1 số lẻ; cùng tốc độ dùng để dự báo ngày kiểm xong
+        public static decimal CalculateAveragePerDay(int checkedInPeriod, int periodDays)
+        {
+            return periodDays <= 0 ? 0 : Math.Round((decimal)checkedInPeriod / periodDays, 1);
+        }
+
         // Kỳ trước = khoảng cùng độ dài nằm ngay trước từ ngày
         public static (DateTime FromDate, DateTime ToDate) ResolvePreviousRange(DateTime fromDate, DateTime toDate)
         {
@@ -140,14 +146,19 @@ namespace sh.be.domain.Module.Operation.Dashboards.Services
             return DashboardConst.COST_PROJECT_STATUSES.Contains(projectStatus);
         }
 
-        // Cộng tiền các dòng tiền công của dự án được tính tiền; giá công ty null khi không dòng nào có giá công ty, chênh lệch = giá công ty − thực nhận
+        // Cộng tiền các dòng tiền công của dự án được tính tiền; giá công ty null khi không dòng nào có giá công ty. Chênh lệch = giá công ty − thực
+        // nhận chỉ trên dòng có giá công ty, vì thực nhận được đặt khi chưa có giá công ty
         public static CostTotal SumCost(List<CostLine> lines)
         {
             var counted = lines.Where(l => IsCostCounted(l.ProjectStatus)).ToList();
             var companyLines = counted.Where(l => l.CompanyAmount.HasValue).ToList();
             var actualAmount = counted.Sum(l => l.ActualAmount);
-            decimal? companyAmount = companyLines.Count > 0 ? companyLines.Sum(l => l.CompanyAmount!.Value) : null;
-            return new CostTotal(actualAmount, companyAmount, companyAmount - actualAmount);
+            if (companyLines.Count == 0)
+            {
+                return new CostTotal(actualAmount, null, null);
+            }
+            var companyAmount = companyLines.Sum(l => l.CompanyAmount!.Value);
+            return new CostTotal(actualAmount, companyAmount, companyAmount - companyLines.Sum(l => l.ActualAmount));
         }
 
         public static void EnsureCostPageSize(int pageSize)

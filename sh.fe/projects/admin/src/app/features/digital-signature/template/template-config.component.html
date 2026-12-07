@@ -1,4 +1,4 @@
-<app-page-header [title]="template?.name || 'Cấu hình mẫu chữ ký'" description="Cấu hình chữ ký dùng lại cho mọi lần ký của mẫu này." [breadcrumbs]="breadcrumbs">
+<app-page-header [title]="template?.name || 'Cấu hình mẫu chữ ký'" [breadcrumbs]="breadcrumbs">
     @if (template) {
         @if (canUpdate) {
             <span class="mr-1 inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--app-amber)]" [class.invisible]="!isDirty">
@@ -96,7 +96,7 @@
                 <div class="mb-3 flex items-start gap-2.5">
                     <p-checkbox [(ngModel)]="allowSigningSignedPdf" [binary]="true" inputId="allow-signed" />
                     <label for="allow-signed" class="cursor-pointer text-[12.5px] leading-[1.45]">Cho phép ký đè lên file đã có chữ ký
-                        <small class="mt-0.5 block text-[11.5px] text-[var(--app-faint)]">Bỏ chọn thì lô ký đánh trượt mọi file đã ký; chữ ký cũ luôn được giữ nguyên.</small>
+                        <small class="mt-0.5 block text-[11.5px] text-[var(--app-faint)]">Bỏ chọn thì ký số đánh trượt mọi file đã ký; chữ ký cũ luôn được giữ nguyên.</small>
                     </label>
                 </div>
 

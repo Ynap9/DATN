@@ -1,6 +1,7 @@
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MenuItem } from 'primeng/api';
+import { DialogModule } from 'primeng/dialog';
 import { finalize } from 'rxjs';
 import { IDiagnostic, IVerifySignatureResult } from '@/models/signature-tool.model';
 import { SignatureToolService } from '@/services/signature-tool.service';
@@ -17,7 +18,7 @@ import { ITableBadge } from '@/shared/models/data-table.models';
 // Công cụ Admin: kiểm chữ ký của một file PDF bất kỳ (không lưu file) và chẩn đoán dịch vụ ký của máy chủ
 @Component({
     selector: 'app-signature-check',
-    imports: [SharedImports, PageHeader],
+    imports: [SharedImports, PageHeader, DialogModule],
     templateUrl: './signature-check.component.html',
 })
 export class SignatureCheckComponent extends BaseComponent {
@@ -84,9 +85,10 @@ export class SignatureCheckComponent extends BaseComponent {
             });
     }
 
-    toggleDiagnostic() {
-        this.showDiagnostic = !this.showDiagnostic;
-        if (this.showDiagnostic && !this.diagnostic) this.diagnose();
+    // Mở popup; chỉ tự chạy lần đầu vì hỏi thật OCSP và TSA mất vài giây, lần sau bấm Chạy lại
+    openDiagnostic() {
+        this.showDiagnostic = true;
+        if (!this.diagnostic) this.diagnose();
     }
 
     // Trạng thái điều kiện: 1 đạt, 2 không đạt, 3 chưa rõ

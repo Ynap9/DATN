@@ -52,6 +52,17 @@ export const HOME_SEVERITY_LABEL: Record<HomeSeverity, string> = {
     [HOME_SEVERITY.WATCH]: 'Theo dõi',
 };
 
+// Màu ô icon của thẻ chỉ số theo token --app-<tone> / --app-<tone>-soft; neutral cho thẻ chưa có dữ liệu
+export const HOME_ICON_TONE = {
+    ACCENT: 'accent',
+    BLUE: 'blue',
+    GREEN: 'green',
+    AMBER: 'amber',
+    NEUTRAL: 'neutral',
+} as const;
+
+export type HomeIconTone = (typeof HOME_ICON_TONE)[keyof typeof HOME_ICON_TONE];
+
 export interface IHomeAttentionItem {
     count: number;
     title: string;
@@ -73,6 +84,9 @@ export interface IHomeBarItem {
     value: number;
 }
 
+// Danh sách có thứ hạng: số hạng đầu được tô màu
+export const HOME_HIGHLIGHT_RANKS = 3;
+
 // Một dãy của biểu đồ theo ngày, data cùng thứ tự với dates; color là tên token --app-*
 export interface IHomeChartSeries {
     label: string;
@@ -92,6 +106,19 @@ export type HomeFlowMode = (typeof HOME_FLOW_MODE)[keyof typeof HOME_FLOW_MODE];
 export const HOME_FLOW_MODE_OPTIONS: { value: HomeFlowMode; label: string }[] = [
     { value: HOME_FLOW_MODE.CUMULATIVE, label: 'Luỹ kế' },
     { value: HOME_FLOW_MODE.OUTPUT, label: 'Sản lượng' },
+];
+
+// Tab của khối Token gọi API AI
+export const HOME_TOKEN_TAB = {
+    BY_DAY: 'byDay',
+    BY_MODEL: 'byModel',
+} as const;
+
+export type HomeTokenTab = (typeof HOME_TOKEN_TAB)[keyof typeof HOME_TOKEN_TAB];
+
+export const HOME_TOKEN_TAB_OPTIONS: { value: HomeTokenTab; label: string }[] = [
+    { value: HOME_TOKEN_TAB.BY_DAY, label: 'Theo ngày' },
+    { value: HOME_TOKEN_TAB.BY_MODEL, label: 'Theo mô hình' },
 ];
 
 // Đường nhỏ trong thẻ: khung 96 x 30, mỗi điểm gộp 1 / 3 / 7 ngày theo khoảng 7 / 30 / 90 ngày

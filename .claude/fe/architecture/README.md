@@ -12,7 +12,7 @@ Các màn đã có (theo `features/<module>/<module>.routes.ts`), cùng layout (
 | `core` | Thông báo, Nhật ký, Tiến độ xử lý (tác vụ nền) |
 | `construction` | Dự án, Báo cáo tiến độ (`project/:id`), Danh sách văn bản, Nhập liệu, QA, Metadata, Nhập / Xuất dữ liệu, Cấu hình, Hạn dự án |
 | `operation` | Chia phiếu, Thành viên dự án, Nhóm nhân viên, Tiền công, Chi phí |
-| `digital-signature` | Lô ký, Lịch sử lô ký, Kiểm tra chữ ký, Mẫu chữ ký |
+| `digital-signature` | Ký số, Lịch sử ký số, Kiểm tra chữ ký, Mẫu chữ ký |
 | `packaging` | Cấu hình đóng gói, Kiểm tra & đóng gói |
 | `ai` | Nhà cung cấp AI (danh sách, chi tiết có tab Model và Header thêm), Cấu hình OCR dự án |
 
@@ -85,11 +85,11 @@ URL FE `/admin/<module>/...` trùng tên module BE `api/v1/<module>/...` để t
 | [15-man-bao-cao-tien-do.md](15-man-bao-cao-tien-do.md) | Màn Báo cáo tiến độ: lọc theo URL, các khối (KPI, biểu đồ, nghiệm thu, chất lượng QA), khối Năng suất 2 tab không cần QA, ghi chép kiểm trình duyệt |
 | [16-man-han-du-an.md](16-man-han-du-an.md) | Màn Hạn dự án: thẻ job kiểm hạn, Kiểm hạn ngay, tab Dự án cần chú ý (Gia hạn), tab Lịch sử mail, bộ lọc ghi lên URL |
 | [17-man-kiem-tra-dong-goi.md](17-man-kiem-tra-dong-goi.md) | Màn Kiểm tra & đóng gói TT05: chọn thư mục, tải theo lô + thử lại, nhớ phiên qua F5, báo cáo sheet, bảng gói, dialog dựng ZIP, tab gói |
-| [18-man-ky-so.md](18-man-ky-so.md) | Màn Ký số: mẫu chữ ký (pdf.js kéo thả khối), cài plugin, lô ký (vòng ký với plugin ở máy người dùng, mã phiên, mất phiên) |
+| [18-man-ky-so.md](18-man-ky-so.md) | Màn Ký số: mẫu chữ ký (pdf.js kéo thả khối), cài plugin, ký số theo lô (vòng ký với plugin ở máy người dùng, mã phiên, mất phiên) |
 | [18-realtime-thong-bao.md](18-realtime-thong-bao.md) | Realtime + Thông báo: `RealtimeService` (hub, nối lại), `NotificationStore`, chuông + popover, bấm tin đi đâu, dialog QA trả lại / chi tiết tác vụ, trang `/admin/core/notification` |
 | [19-man-tien-do-xu-ly.md](19-man-tien-do-xu-ly.md) | Màn Tiến độ xử lý (tác vụ nền theo SignalR, dialog chi tiết), `PairImportStore` + banner, bảng khoá nút từng màn khi cặp đang import |
 | [20-man-ai-nha-cung-cap.md](20-man-ai-nha-cung-cap.md) | Màn Nhà cung cấp AI: danh sách, chi tiết, dialog API key, tab Model + form model, quyền theo nút, bẫy mẫu request JSON |
-| [21-man-trang-chu.md](21-man-trang-chu.md) | Trang chủ Admin: `?range=` 7 / 30 / 90, các khối dùng chung `features/home`, 4 thẻ, biểu đồ luỹ kế / sản lượng, trạng thái, năng suất, Cần chú ý |
+| [21-man-trang-chu.md](21-man-trang-chu.md) | Trang chủ Admin: `?range=` 7 / 30 / 90, các khối dùng chung `features/home`, 6 thẻ (không cuộn từ 1201 px), biểu đồ luỹ kế / sản lượng, trạng thái, năng suất, Cần chú ý |
 | [22-man-trang-chu-vai.md](22-man-trang-chu-vai.md) | Trang chủ Leader / Nhập liệu / QA: chọn trang theo vai, quyền từng khối, dropdown dự án và ẩn phần QA, dải văn bản gần nhất, phiếu / đợt QA |
 | [23-man-chi-phi.md](23-man-chi-phi.md) | Màn Chi phí (Admin): dải 4 số, hai tab theo dự án / theo người, dòng tổng `footerCells`, dialog chi tiết, mở Tiền công theo `?projectId=` |
 | [24-man-cau-hinh-ocr.md](24-man-cau-hinh-ocr.md) | Màn Cấu hình OCR dự án: chọn model / prompt / trang theo cặp, đọc thử một văn bản, OCR cả dự án |

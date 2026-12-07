@@ -74,7 +74,10 @@ lặp theo dòng bảng, vì mỗi instance tạo thêm một subscription.
 vùng `router-outlet`. Tên user ở sidebar lấy `fullName` (không có thì `userName`) của `SharedService.currentUser`.
 `AppMenu.model` là `MenuItem[]` PrimeNG, tiêm token `APP_MENU` do `app.config.ts` cấp từ `app.menu.ts`.
 
-`AppMenu` lọc mục theo `permission` (một key hoặc mảng key — có một là hiện) qua `SharedService.isGranted`;
+`AppMenu` lọc mục theo `permission` (một key hoặc mảng key — có một là hiện) qua `SharedService.isGranted`.
+Mục sáng khớp **đúng đường dẫn** (query bỏ qua); mục có màn con (Dự án, Metadata, Mẫu chữ ký, Nhà cung cấp AI) khai `routerLinkActiveOptions: ACTIVE_WITH_CHILD_ROUTES` (`paths: 'subset'`) trong `app.menu.ts`, riêng Trang chủ phải giữ khớp đúng, không thì sáng ở mọi màn.
+Mỗi lần `NavigationEnd`, `AppMenu` chờ `routerLinkActive` gắn class rồi tự chỉnh `scrollTop` của thẻ `app-menu` (vùng cuộn của sidebar) để mục sáng lọt vào tầm nhìn; sidebar thu gọn trên desktop thì không cuộn.
+Bẫy: dùng `scrollIntoView` ở đây có thể cuộn cả trang; chỉ tự chỉnh `scrollTop` của vùng menu.
 `auth.guard` gọi `setCurrentUser()` sau khi lấy thông tin người đăng nhập.
 
 > **Tiếp:** [03-lib-components.md](03-lib-components.md) — UI kit `@sh/ui`.

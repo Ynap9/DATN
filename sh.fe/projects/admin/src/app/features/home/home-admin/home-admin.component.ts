@@ -12,10 +12,10 @@ import { PROJECT_DEADLINE_URL } from '@/shared/constants/project-deadline.consta
 import { formatDecimal, formatMillions, formatNumber } from '@/shared/utils/number-format';
 import {
     buildHomeRange,
-    buildSparkPath,
     buildStatusParts,
     DEFAULT_HOME_RANGE,
     DELETED_USER_LABEL,
+    HOME_ICON_TONE,
     HOME_RANGE,
     HOME_SEVERITY,
     HomeRange,
@@ -23,7 +23,6 @@ import {
     IHomeBarItem,
     IHomeDonutPart,
     parseHomeRange,
-    SPARK_GROUP_DAYS,
 } from '../home.constants';
 import { HomeAttentionComponent } from '../home-attention/home-attention.component';
 import { HomeBarListComponent } from '../home-bar-list/home-bar-list.component';
@@ -31,6 +30,7 @@ import { HomeDonutComponent } from '../home-donut/home-donut.component';
 import { HomeHeaderComponent } from '../home-header/home-header.component';
 import { HomeStatCardComponent } from '../home-stat-card/home-stat-card.component';
 import { HomeStateComponent } from '../home-state/home-state.component';
+import { HomeTokenCardComponent } from '../home-token-card/home-token-card.component';
 import { HomeAdminFlowComponent } from './home-admin-flow/home-admin-flow.component';
 
 @Component({
@@ -43,6 +43,7 @@ import { HomeAdminFlowComponent } from './home-admin-flow/home-admin-flow.compon
         HomeDonutComponent,
         HomeBarListComponent,
         HomeAttentionComponent,
+        HomeTokenCardComponent,
     ],
     templateUrl: './home-admin.component.html',
     styleUrl: './home-admin.component.scss',
@@ -57,33 +58,13 @@ export class HomeAdminComponent extends BaseComponent {
     readonly formatNumber = formatNumber;
     readonly formatDecimal = formatDecimal;
     readonly formatMillions = formatMillions;
+    readonly iconTone = HOME_ICON_TONE;
 
     readonly range = signal<HomeRange>(DEFAULT_HOME_RANGE);
     readonly dashboard = signal<IViewAdminDashboard | null>(null);
     error = false;
 
     readonly isWeekly = computed(() => this.range() === HOME_RANGE.DAYS_90);
-
-    // Văn bản chưa xong: chưa kiểm, chờ QA, bị trả
-    readonly remainingDocuments = computed(() => {
-        const documents = this.dashboard()!.documents;
-        return documents.total - documents.qaPassed - documents.checkedNoQa;
-    });
-
-    // Tỷ lệ QA đạt lần đầu theo từng nhóm ngày, bỏ nhóm không có lượt chấm đầu; dưới 2 điểm thì không vẽ
-    readonly firstPassSparkPath = computed(() => {
-        const days = this.dashboard()!.days;
-        const groupDays = SPARK_GROUP_DAYS[this.range()];
-        const rates: number[] = [];
-        for (let start = 0; start < days.length; start += groupDays) {
-            const group = days.slice(start, start + groupDays);
-            const reviews = group.reduce((sum, day) => sum + day.firstReviewCount, 0);
-            if (reviews) {
-                rates.push(group.reduce((sum, day) => sum + day.firstPassCount, 0) / reviews);
-            }
-        }
-        return buildSparkPath(rates);
-    });
 
     readonly statusParts = computed<IHomeDonutPart[]>(() => buildStatusParts(this.dashboard()!.documents));
 

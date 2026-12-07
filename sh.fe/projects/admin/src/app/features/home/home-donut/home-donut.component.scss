@@ -4,12 +4,34 @@
     align-items: center;
     gap: 8px;
     padding: 6px 18px 14px;
+
+    &.is-horizontal {
+        flex: 1;
+        flex-direction: row;
+        gap: 14px;
+        min-height: 0;
+        padding: var(--donut-padding, 4px 18px 14px);
+
+        .donut-legend {
+            flex: 1;
+            width: auto;
+            min-width: 0;
+        }
+    }
 }
 
+// Cỡ vòng đổi qua --donut-size ở trang dùng khối
 .donut-ring {
     position: relative;
-    width: 150px;
-    height: 150px;
+    flex: none;
+    width: var(--donut-size, 150px);
+    height: var(--donut-size, 150px);
+
+    p-chart {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
 }
 
 .donut-center {
@@ -22,7 +44,7 @@
     pointer-events: none;
 
     b {
-        font-size: 24px;
+        font-size: var(--donut-value-size, 24px);
         font-weight: 700;
         line-height: 1.2;
         color: var(--app-ink);

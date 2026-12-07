@@ -371,7 +371,7 @@ export class BulkAssignDialogComponent extends BaseComponent {
             });
     }
 
-    // Người đúng vai trò, đang hoạt động; Leader chỉ nhận người mình quản lý (BE lọc). Quá 200 người thì tải thêm các trang sau
+    // Người đúng vai trò, đang hoạt động của cặp. Quá 200 người thì tải thêm các trang sau
     private loadMembers() {
         const { projectId, documentTypeId } = this.pair;
         const findPage = (pageNumber: number) =>

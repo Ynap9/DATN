@@ -18,7 +18,6 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Repositories
         Task<List<ProjectMember>> GetActiveMembersAsync(int projectId, int? documentTypeId);
         Task<List<ProjectMember>> GetRemovedMembersAsync(int projectId, int documentTypeId, List<string> userIds);
         Task AddRangeAsync(IEnumerable<ProjectMember> projectMembers);
-        Task<List<ProjectMember>> GetManagedMembersAsync(int projectId, int documentTypeId, string leaderUserId);
         Task<List<ProjectMember>> GetMembersOfUserAsync(string userId, IReadOnlyCollection<int> projectStatuses);
         Task<List<AssignmentTicket>> GetActiveAssignmentTicketsAsync(int projectId, int documentTypeId, string userId, string role);
         Task<int> ReleaseEntryNotCheckedAsync(int assignmentTicketId);

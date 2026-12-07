@@ -1,8 +1,6 @@
-import { Component, computed, inject, input } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
+import { Component, computed, input } from '@angular/core';
 import { IViewProjectPair } from '@/models/project.model';
 import { IViewProjectMember } from '@/models/project-member.model';
-import { TBL_CUSTOM_COMP_EMIT } from '@/shared/components/data-table/data-table.component';
 import { MEMBER_ROLE, MEMBER_ROLE_LABELS } from '@/shared/constants/project-member.constants';
 
 // Dòng bảng thành viên: canEdit = hiện nút Sửa / Gỡ; isSelf = dòng của người đang xem; isLeaderView = người xem là Leader của cặp
@@ -87,27 +85,6 @@ export class MemberRoleCellComponent {
     style = computed(() => MEMBER_ROLE_STYLES[this.row().role] ?? '');
 }
 
-// Dòng Leader không có người quản lý; null = Admin quản lý trực tiếp
-@Component({
-    selector: 'app-member-manager-cell',
-    template: `
-        @if (isLeader()) {
-            <span class="text-[var(--app-faint)]">—</span>
-        } @else if (row().managedByFullName) {
-            {{ row().managedByFullName }}
-        } @else {
-            <span class="text-[var(--app-faint)]">Admin</span>
-        }
-    `,
-})
-export class MemberManagerCellComponent {
-    row = input.required<ProjectMemberRow>();
-    rowIndex = input<number>();
-    data = input<unknown>();
-
-    isLeader = computed(() => this.row().role === MEMBER_ROLE.LEADER);
-}
-
 const PRICE_FORMAT = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 
 // null / undefined = chưa đặt giá
@@ -161,7 +138,7 @@ export class MemberCompanyPriceCellComponent {
     priceText = computed(() => formatMemberPrice(this.row().companyPrice));
 }
 
-// Giá thực nhận khi Leader xem: chưa đặt mà đã có giá công ty = Leader cần đặt; chưa có giá công ty = chờ Admin
+// Giá thực nhận chưa đặt thì nhắc đặt; đặt được trước giá công ty nên không chờ Admin
 @Component({
     selector: 'app-member-actual-price-cell',
     template: `
@@ -171,7 +148,7 @@ export class MemberCompanyPriceCellComponent {
             <span class="font-semibold tabular-nums">{{ priceText() }} đ</span>
         } @else {
             <span class="rounded-full bg-[var(--app-amber-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--app-amber)]">
-                {{ row().companyPrice === null ? 'Chờ Admin đặt giá công ty' : 'Chưa đặt giá' }}
+                Chưa đặt giá
             </span>
         }
     `,
@@ -198,34 +175,4 @@ export class MemberStatusCellComponent {
     row = input.required<ProjectMemberRow>();
     rowIndex = input<number>();
     data = input<unknown>();
-}
-
-// Nút Sửa + thùng rác phát sự kiện lên DataTable qua TBL_CUSTOM_COMP_EMIT
-@Component({
-    selector: 'app-member-actions-cell',
-    imports: [ButtonModule],
-    template: `
-        @if (row().canEdit) {
-            <span class="flex items-center justify-center gap-1">
-                <p-button label="Sửa" size="small" severity="secondary" [outlined]="true" (onClick)="emit(actions.EDIT)" />
-                <p-button icon="pi pi-trash" size="small" severity="danger" [text]="true" [ariaLabel]="'Gỡ ' + (row().fullName || row().userName)"
-                    (onClick)="emit(actions.REMOVE)" />
-            </span>
-        } @else if (row().isSelf && row().isLeaderView) {
-            <span class="block text-center text-[var(--app-faint)]" title="Không thao tác với chính mình">—</span>
-        }
-    `,
-})
-export class MemberActionsCellComponent {
-    private readonly _emit = inject(TBL_CUSTOM_COMP_EMIT);
-
-    row = input.required<ProjectMemberRow>();
-    rowIndex = input<number>();
-    data = input<unknown>();
-
-    readonly actions = MEMBER_ACTIONS;
-
-    emit(type: string) {
-        this._emit.emit({ type, row: this.row() });
-    }
 }

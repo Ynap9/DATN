@@ -114,8 +114,8 @@ Lưu ý: Operation Task 9 dùng `SubmissionUser` với role `Data` và không th
 | `335` | `ConstructionErrorQaTicketStatusInvalid` | Phiếu QA không ở trạng thái cho phép thao tác này |
 | `336` | `ConstructionErrorSubmissionInProgressNotDeletable` | Không được xoá văn bản đang sửa hoặc đang QA (18C) |
 | `337` | `ConstructionErrorProjectNotManaged` | Bạn không được phân quản lý dự án / loại văn bản này (18C) |
-| `338` | `ConstructionErrorQaReviewerNotMember` | Người QA không phải thành viên QA đang hoạt động của dự án / loại văn bản (Task 11) |
-| `339` | `ConstructionErrorQaReviewerNotManaged` | Leader chỉ giao phiếu QA cho QA mình quản lý (Task 11) |
+| `338` | `ConstructionErrorQaReviewerNotMember` | Người QA không phải thành viên QA đang hoạt động của dự án / loại văn bản (Task 11). Không còn ném: API `POST ticket` đã xoá, giao QA kiểm `811` |
+| `339` | `ConstructionErrorQaReviewerNotManaged` | Leader chỉ giao phiếu QA cho QA mình quản lý (Task 11). Không còn ném: Leader quản lý cả cặp |
 | `349` | `ConstructionErrorQaSampleNotSupported` | Chế độ chấm mẫu chưa được hỗ trợ, chỉ dùng chế độ chấm toàn bộ (Task 61) |
 
 Key quyền `Function.Construction.Submission.AssignQa` ("Giao QA cho văn bản") đã seed sẵn cho 18C. Admin tự có; Admin gán thêm cho Leader.
@@ -139,12 +139,12 @@ Chặng 1–3 (2026-10-26) xong phần **FULL**; phiếu `SAMPLE` chờ 18D. M�
 Giao QA qua `POST operation/.../assignment` ([23](23-chia-phieu.md)); API `POST ticket` đã xoá 2026-11-12 (Task 26).
 
 **Giao (R1).** Lưu ý: Luật của API `POST ticket` đã xoá, giữ lại vì code vẫn ở `QaAssignmentDomainService` (`SelectAssignableAsync`,
-`EnsureAssignableModeAsync`, `EnsureQaMemberAsync`) cho 18D dùng lại. Gửi **đúng một** trong `items` / `count`, sai → `400`. `items`: `box` bắt buộc, `profileRange` bỏ trống = cả hộp, có thì
+`EnsureAssignableModeAsync`) cho 18D dùng lại; `EnsureQaMemberAsync` (`338` / `339`) đã xoá vì không còn ai gọi. Gửi **đúng một** trong `items` / `count`, sai → `400`. `items`: `box` bắt buộc, `profileRange` bỏ trống = cả hộp, có thì
 chỉ hồ sơ đó trong hộp đó. `count` `1`–`5000`: lấy N văn bản đầu theo `Box`, `ProfileRange`, `Id`.
 - Văn bản phù hợp: chưa xoá, `StatusCheck = 1`, `StatusQa = 0`, chưa có dòng `SubmissionUser` Role `QA`. Không có → `328`, > 5000 → `329`.
 - QA phải có role `QA` (`400`, không tồn tại `103`). Có văn bản mà người nhập (log kiểm tra mới nhất, luật Task 18) là chính QA → `331`.
-- Task 11: QA phải là `ProjectMember` Role `QA`, `IsActive`, chưa gỡ của **đúng** cặp → `338`; Leader chỉ giao cho QA có `ManagedByUserId`
-  = mình → `339` (Admin giao cả QA không có Leader). Kiểm ngay sau role QA, trước chọn văn bản. Phiếu giao trước luật giữ nguyên, vẫn chấm
+- Task 11 (luật của API cũ): QA phải là `ProjectMember` Role `QA`, `IsActive`, chưa gỡ của **đúng** cặp → `338`. Đường giao hiện tại
+  ([23](23-chia-phieu.md)) kiểm cùng ý bằng `811`, Leader giao mọi QA đang hoạt động của cặp. Phiếu giao trước luật giữ nguyên, vẫn chấm
   được; QA bị tắt vẫn chấm phiếu đang giữ; QA bị gỡ thì phiếu mở đã bị huỷ lúc gỡ ([21](21-thanh-vien-du-an.md#gỡ--thu-hồi)).
 - Dự án `DONE` / `EXPIRED`: người thường `316` / `323`; Admin, SuperAdmin giao được (`EnsureEditableProjectAsync`).
 - Trước 18D: QA đang chế độ `SAMPLE` → `400` "Chưa hỗ trợ giao phiếu chế độ SAMPLE".

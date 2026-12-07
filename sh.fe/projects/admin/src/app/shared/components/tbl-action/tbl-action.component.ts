@@ -21,14 +21,19 @@ export class TblAction {
         item: { padding: '8px 12px', borderRadius: '6px', gap: '10px' },
     };
 
+    // Không còn mục nào hiện thì template bỏ cả nút
     menuItems = computed<MenuItem[]>(() =>
         this.actions()
             .filter((item) => item.visible?.(this.row()) ?? true)
-            .map((item) => ({
-                label: item.label,
-                icon: item.icon,
-                state: { danger: item.severity === 'danger' },
-                command: () => this.action.emit(item.type),
-            })),
+            .map((item) => {
+                const reason = item.disabledReason?.(this.row()) ?? null;
+                return {
+                    label: item.label,
+                    icon: item.icon,
+                    disabled: reason !== null,
+                    state: { danger: item.severity === 'danger', reason },
+                    command: () => this.action.emit(item.type),
+                };
+            }),
     );
 }

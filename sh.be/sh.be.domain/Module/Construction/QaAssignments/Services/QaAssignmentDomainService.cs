@@ -110,16 +110,6 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Services
             return user;
         }
 
-        public async Task EnsureQaMemberAsync(QaAccess access, string currentUserId, int projectId, int documentTypeId, string qaUserId)
-        {
-            var member = await _qaTicketRepository.FindActiveQaMemberAsync(projectId, documentTypeId, qaUserId)
-                ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaReviewerNotMember);
-            if (!access.IsAdmin && member.ManagedByUserId != currentUserId)
-            {
-                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaReviewerNotManaged);
-            }
-        }
-
         public async Task<QaAccess> GetAccessAsync(string userId)
         {
             var isAdmin = PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(userId));
@@ -251,8 +241,6 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Services
     public record QaAccess(bool IsAdmin, HashSet<(int ProjectId, int DocumentTypeId)> ManagedPairs);
 
     public record QaCandidate(int SubmissionId, string Box, string ProfileRange);
-
-    public record QaMember(string? ManagedByUserId);
 
     public record QaTicketNode(string Box, string? ProfileRange)
     {

@@ -2,15 +2,34 @@
 
 :host {
     @include card.home-card;
-    gap: 6px;
-    padding: 14px 16px 12px;
+    gap: var(--stat-gap, 6px);
+    padding: var(--stat-padding, 14px 16px 12px);
+
+    &.is-delta-beside .stat-value {
+        flex: 1;
+
+        .stat-delta {
+            margin-left: auto;
+            align-self: center;
+            letter-spacing: 0;
+        }
+    }
+
+    &.is-placeholder {
+        border-style: dashed;
+        background: var(--app-bg);
+
+        .stat-value {
+            color: var(--app-faint);
+        }
+    }
 }
 
 .stat-label {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 12.5px;
+    font-size: var(--stat-label-size, 12.5px);
     font-weight: 500;
     color: var(--app-muted);
 
@@ -20,8 +39,52 @@
     }
 }
 
+// Ô icon tô màu theo tone; trang dùng thẻ tự ẩn ô này qua --stat-icon-display khi thiếu chỗ
+.stat-icon {
+    display: var(--stat-icon-display, grid);
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--tone-soft);
+
+    i {
+        color: var(--tone);
+    }
+
+    &.is-accent {
+        --tone: var(--app-accent);
+        --tone-soft: var(--app-accent-soft);
+    }
+
+    &.is-blue {
+        --tone: var(--app-blue);
+        --tone-soft: var(--app-blue-soft);
+    }
+
+    &.is-green {
+        --tone: var(--app-green);
+        --tone-soft: var(--app-green-soft);
+    }
+
+    &.is-amber {
+        --tone: var(--app-amber);
+        --tone-soft: var(--app-amber-soft);
+    }
+
+    &.is-neutral {
+        --tone: var(--app-faint);
+        --tone-soft: var(--app-bg);
+    }
+}
+
 .stat-title {
     flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 .stat-delta {
@@ -43,8 +106,10 @@
     }
 }
 
+// Hình phụ (thanh, đường nhỏ) xuống dòng dưới số khi thẻ không đủ rộng
 .stat-body {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
     gap: 10px;
@@ -55,7 +120,7 @@
     display: flex;
     align-items: baseline;
     gap: 3px;
-    font-size: 28px;
+    font-size: var(--stat-value-size, 28px);
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.02em;
@@ -71,10 +136,12 @@
 }
 
 .stat-note {
-    padding-top: 8px;
+    overflow: hidden;
+    padding-top: var(--stat-note-gap, 8px);
     border-top: 1px solid var(--app-line);
-    font-size: 12px;
+    font-size: var(--stat-note-size, 12px);
     white-space: nowrap;
+    text-overflow: ellipsis;
     color: var(--app-muted);
 
     &:empty {

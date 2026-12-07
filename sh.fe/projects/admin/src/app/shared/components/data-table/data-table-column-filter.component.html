@@ -21,8 +21,8 @@
                     [showClear]="true" [ngModel]="value()" (onChange)="emit($event)" />
             }
             @case ('dateRange') {
-                <sh-calendar label="Từ ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [(ngModel)]="from" />
-                <sh-calendar label="Đến ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [(ngModel)]="to" />
+                <sh-calendar class="flex flex-col" label="Từ ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [(ngModel)]="from" />
+                <sh-calendar class="flex flex-col" label="Đến ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [(ngModel)]="to" />
                 @if (invalidRange) {
                     <small class="data-table-filter-error">Từ ngày phải trước hoặc bằng Đến ngày</small>
                 }

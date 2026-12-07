@@ -21,10 +21,10 @@ namespace sh.be.tests.Core
         private static readonly DateTime Now = new(2026, 12, 4, 9, 0, 0);
         private static readonly List<ProjectMember> Members =
         [
-            ProjectMember.Create(1, 1, LeaderA, RoleConstants.ROLE_LEADER, null, null, null, Now),
-            ProjectMember.Create(1, 1, LeaderB, RoleConstants.ROLE_LEADER, null, null, null, Now),
-            ProjectMember.Create(1, 1, Data, RoleConstants.ROLE_DATA, LeaderA, null, null, Now),
-            ProjectMember.Create(1, 1, Qa, RoleConstants.ROLE_QA, LeaderA, null, null, Now),
+            ProjectMember.Create(1, 1, LeaderA, RoleConstants.ROLE_LEADER, null, null, Now),
+            ProjectMember.Create(1, 1, LeaderB, RoleConstants.ROLE_LEADER, null, null, Now),
+            ProjectMember.Create(1, 1, Data, RoleConstants.ROLE_DATA, null, null, Now),
+            ProjectMember.Create(1, 1, Qa, RoleConstants.ROLE_QA, null, null, Now),
         ];
         private static readonly HashSet<string> Admins = [Admin];
         private static readonly IBackgroundTaskHandler ImportHandler = new SubmissionImportBackgroundTaskHandler(null!, null!, null!, null!, null!, null!);

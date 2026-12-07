@@ -1,0 +1,22 @@
+<div class="token-head">
+    <div class="token-title">
+        <h3>Token gọi API AI</h3>
+        <p>Token vào / ra, theo mô hình</p>
+    </div>
+    <p-selectbutton
+        [ngModel]="tab()"
+        (ngModelChange)="tab.set($event)"
+        [options]="tabOptions"
+        optionLabel="label"
+        optionValue="value"
+        [allowEmpty]="false"
+        size="small"
+    />
+</div>
+@if (isEmpty()) {
+    <div class="token-empty">
+        <span><i class="pi pi-chart-bar"></i></span>
+        <b>Chưa có dữ liệu</b>
+        <small>Chưa ghi nhận lượt gọi API AI nào trong kỳ</small>
+    </div>
+}

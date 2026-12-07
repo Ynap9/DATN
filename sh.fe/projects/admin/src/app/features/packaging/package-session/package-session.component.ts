@@ -30,18 +30,21 @@ import {
     PACKAGE_MAX_DOCUMENT_BYTES,
     PACKAGE_MAX_MEDIA_BYTES,
     PACKAGE_METADATA_TYPE,
+    PACKAGE_OFFICE_LOCK_FILE_PREFIX,
     PACKAGE_PDF_EXTENSION,
     PACKAGE_SESSION_BUILDABLE_STATUSES,
     PACKAGE_SESSION_CONCLUSIONS,
     PACKAGE_SESSION_ERROR_CODE,
     PACKAGE_SESSION_STATUS,
     PACKAGE_SESSION_STORAGE_KEY,
+    PACKAGE_SYSTEM_FILE_NAMES,
     PACKAGE_TYPE,
     PACKAGE_TYPE_OPTIONS,
     PACKAGE_UPLOAD_MAX_BYTES,
     PACKAGE_UPLOAD_MAX_FILES,
 } from '@/shared/constants/package-session.constants';
 import { JOB_POLL_MS } from '@/shared/constants/submission.constants';
+import { IFolderFile, readDroppedFolder } from '@/shared/utils/dropped-folder';
 import { SharedImports } from '@/shared/import.shared';
 import { IPackageBuildDialogData, PackageBuildDialogComponent } from './package-build-dialog/package-build-dialog.component';
 import { PackageDossierTableComponent } from './package-dossier-table/package-dossier-table.component';
@@ -60,9 +63,7 @@ const PHASE = {
 type Phase = (typeof PHASE)[keyof typeof PHASE];
 type ResultTab = 'result' | 'packages';
 
-interface IScannedFile {
-    file: File;
-    relativePath: string;
+interface IScannedFile extends IFolderFile {
     name: string;
 }
 
@@ -100,7 +101,9 @@ export class PackageSessionComponent extends BaseComponent {
     packageType: number = PACKAGE_TYPE.SIP_HOSO;
     documentTypes = new Set<number>([PACKAGE_METADATA_TYPE.TEXT]);
     folderName: string | null = null;
-    selectedFiles: File[] = [];
+    selectedFiles: IFolderFile[] = [];
+    // Đang kéo thư mục qua vùng Thư mục hồ sơ
+    isDragOver = false;
     scan: IFolderScan = { excels: [], documents: [], skipped: [], oversized: [] };
 
     phase: Phase = PHASE.IDLE;
@@ -200,13 +203,46 @@ export class PackageSessionComponent extends BaseComponent {
     // Chọn lại thư mục thì thay toàn bộ; xoá value để chọn lại đúng thư mục cũ vẫn nhận change
     onFolderSelected(event: Event) {
         const input = event.target as HTMLInputElement;
-        const files = Array.from(input.files ?? []);
+        const files = Array.from(input.files ?? []).map((file) => ({ file, relativePath: file.webkitRelativePath }));
         input.value = '';
         if (!files.length) return;
-        this.selectedFiles = files;
-        this.folderName = files[0].webkitRelativePath.split('/')[0] || null;
-        this.uploadDone = false;
-        this.scanFolder();
+        this.applyFolder(files);
+    }
+
+    // Luôn chặn mặc định để thả nhầm lúc đang tải lên không làm trình duyệt mở file rời trang
+    onFolderDragOver(event: DragEvent) {
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = this.canPickFolder ? 'copy' : 'none';
+        this.isDragOver = this.canPickFolder;
+    }
+
+    // Di chuột sang phần tử con vẫn trong vùng thả thì giữ trạng thái
+    onFolderDragLeave(event: DragEvent) {
+        if ((event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) return;
+        this.isDragOver = false;
+    }
+
+    // Chỉ nhận đúng một thư mục; lấy entry ngay trong sự kiện vì DataTransfer hết hiệu lực sau lần await đầu
+    async onFolderDrop(event: DragEvent) {
+        event.preventDefault();
+        this.isDragOver = false;
+        if (!this.canPickFolder) return;
+        const entries = Array.from(event.dataTransfer?.items ?? []).map((item) => item.webkitGetAsEntry());
+        const folder = entries.length === 1 && entries[0]?.isDirectory ? (entries[0] as FileSystemDirectoryEntry) : null;
+        if (!folder) {
+            this.messageWarning('Kéo thả đúng một thư mục hồ sơ');
+            return;
+        }
+        try {
+            const files = await readDroppedFolder(folder);
+            if (!files.length) {
+                this.messageWarning('Thư mục không có file nào');
+                return;
+            }
+            this.applyFolder(files);
+        } catch {
+            this.messageError('Không đọc được thư mục, hãy dùng nút Chọn thư mục');
+        }
     }
 
     clearFolder() {
@@ -378,19 +414,29 @@ export class PackageSessionComponent extends BaseComponent {
         this.outsidePageNumber = (event.page ?? 0) + 1;
     }
 
-    // Đếm theo đúng luật nhận file của BE: .xlsx là Excel, .xls và đuôi ngoài loại đã tick bị bỏ qua, quá cỡ không gửi
+    // Ô chọn thư mục và kéo thả cùng thay toàn bộ thư mục đang chọn
+    private applyFolder(files: IFolderFile[]) {
+        this.selectedFiles = files;
+        this.folderName = files[0].relativePath.split('/')[0] || null;
+        this.uploadDone = false;
+        this.scanFolder();
+    }
+
+    // Đếm theo đúng luật nhận file của BE: file hệ thống / file khoá Office bỏ qua trước tiên ("~$x.xlsx" không phải Excel metadata),
+    // .xlsx là Excel, .xls và đuôi ngoài loại đã tick bị bỏ qua, quá cỡ không gửi
     private scanFolder() {
         const accepted = new Set([...this.documentTypes].flatMap((metadataType) => PACKAGE_DATA_EXTENSIONS[metadataType] ?? []));
         if (this.packageType === PACKAGE_TYPE.DIP) accepted.add(PACKAGE_PDF_EXTENSION);
         const mediaExtensions = PACKAGE_DATA_EXTENSIONS[PACKAGE_METADATA_TYPE.MEDIA];
         const scan: IFolderScan = { excels: [], documents: [], skipped: [], oversized: [] };
-        for (const file of this.selectedFiles) {
-            const relativePath = file.webkitRelativePath;
+        for (const { file, relativePath } of this.selectedFiles) {
             const name = relativePath.slice(relativePath.lastIndexOf('/') + 1);
             const dotIndex = name.lastIndexOf('.');
             const extension = dotIndex >= 0 ? name.slice(dotIndex).toLowerCase() : '';
             const item: IScannedFile = { file, relativePath, name };
-            if (extension === PACKAGE_EXCEL_EXTENSION) {
+            if (PACKAGE_SYSTEM_FILE_NAMES.includes(name.toLowerCase()) || name.startsWith(PACKAGE_OFFICE_LOCK_FILE_PREFIX)) {
+                scan.skipped.push(item);
+            } else if (extension === PACKAGE_EXCEL_EXTENSION) {
                 scan.excels.push(item);
             } else if (extension === PACKAGE_LEGACY_EXCEL_EXTENSION) {
                 scan.skipped.push({ ...item, note: 'Excel cũ, lưu lại .xlsx' });

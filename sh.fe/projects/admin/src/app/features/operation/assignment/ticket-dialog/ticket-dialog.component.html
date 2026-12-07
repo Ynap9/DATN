@@ -23,7 +23,7 @@
                         <th class="w-16 px-3 py-2 text-right font-semibold">QA đạt</th>
                         <th class="w-16 px-3 py-2 text-right font-semibold">Bị trả</th>
                         <th class="px-3 py-2 text-left font-semibold">Giao bởi · ngày</th>
-                        <th class="px-3 py-2 text-right font-semibold">Thao tác</th>
+                        <th class="w-[100px] px-3 py-2 text-center font-semibold">Thao tác</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -47,17 +47,8 @@
                             <td class="px-3 py-2 text-right">{{ ticket.qaPassed }}</td>
                             <td class="px-3 py-2 text-right" [ngClass]="{ 'text-[var(--app-red)]': ticket.returned > 0 }">{{ ticket.returned }}</td>
                             <td class="px-3 py-2 text-[var(--app-muted)]">{{ ticket.createdByFullName || '—' }} · {{ ticket.createdDate | date: 'dd/MM/yyyy' }}</td>
-                            <td class="whitespace-nowrap px-3 py-2">
-                                <div class="flex justify-end gap-1">
-                                    <p-button size="small" [text]="true" [label]="expandedIds.has(ticket.id) ? 'Thu gọn' : 'Chi tiết'"
-                                        [ariaLabel]="'Chi tiết phiếu #' + ticket.id" (onClick)="toggleDetail(ticket)" />
-                                    @if (canMove(ticket)) {
-                                        <p-button size="small" label="Chuyển" [outlined]="true" [ariaLabel]="'Chuyển phiếu #' + ticket.id" [disabled]="isPairImporting"
-                                            (onClick)="openMove(ticket, moveMode.TRANSFER)" />
-                                        <p-button size="small" label="Thu hồi" severity="danger" [outlined]="true" [ariaLabel]="'Thu hồi phiếu #' + ticket.id" [disabled]="isPairImporting"
-                                            (onClick)="openMove(ticket, moveMode.REVOKE)" />
-                                    }
-                                </div>
+                            <td class="px-3 py-2">
+                                <app-tbl-action [actions]="ticketActions" [row]="ticket" (action)="onTicketAction($event, ticket)" />
                             </td>
                         </tr>
                         @if (expandedIds.has(ticket.id)) {

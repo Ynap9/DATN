@@ -1,6 +1,6 @@
 <div class="latest-icon"><i class="pi pi-play"></i></div>
 <div class="latest-text">
     <small>{{ label() }}@if (time()) { · {{ time() }}}</small>
-    <b [title]="fileName()">{{ fileName() }} · Hộp {{ box() || '—' }} · Hồ sơ {{ profileRange() || '—' }}</b>
+    <b [title]="fileName()">{{ fileName() }} · {{ boxLabel() }} · Hồ sơ {{ profileRange() || '—' }}</b>
 </div>
 <p-button [label]="buttonLabel()" (onClick)="open()" />

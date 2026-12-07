@@ -41,7 +41,7 @@ export class SigningBatchListComponent extends BaseComponent {
     private readonly _sharedService = inject(SharedService);
     private readonly _userService = inject(UserService);
 
-    readonly breadcrumbs: MenuItem[] = [{ label: 'Ký số' }, { label: 'Lịch sử lô ký' }];
+    readonly breadcrumbs: MenuItem[] = [{ label: 'Ký số' }, { label: 'Lịch sử ký số' }];
     readonly statusOptions = SIGNING_BATCH_STATUSES.map((status) => ({ label: status.label, value: status.value }));
     readonly keyword = new FormControl('', { nonNullable: true });
     readonly status = new FormControl<number | null>(null);
@@ -140,7 +140,7 @@ export class SigningBatchListComponent extends BaseComponent {
 
     private openDetail(batch: IListSigningBatch) {
         this._dialogService.open(SigningBatchDetailComponent, {
-            header: `Lô ký “${batch.signedFolderName || '#' + batch.id}”`,
+            header: `Lô “${batch.signedFolderName || '#' + batch.id}”`,
             width: '62rem',
             modal: true,
             closable: true,
@@ -149,12 +149,12 @@ export class SigningBatchListComponent extends BaseComponent {
     }
 
     private confirmDeleteBatch(batch: IListSigningBatch) {
-        this.confirmDelete({ header: 'Xóa lô ký', message: `Xóa lô “${batch.signedFolderName || '#' + batch.id}” cùng toàn bộ file nguồn và file đã ký? Không khôi phục được.` }, () => {
+        this.confirmDelete({ header: 'Xóa lô', message: `Xóa lô “${batch.signedFolderName || '#' + batch.id}” cùng toàn bộ file nguồn và file đã ký? Không khôi phục được.` }, () => {
             this._batchService
                 .delete(batch.id)
                 .pipe(takeUntilDestroyed(this._destroyRef))
                 .subscribe((res) => {
-                    if (this.isResponseSucceed(res, true, 'Đã xóa lô ký')) {
+                    if (this.isResponseSucceed(res, true, 'Đã xóa lô')) {
                         this.load();
                     }
                 });
