@@ -8,6 +8,7 @@ import {
     NOTIFICATION_GROUPS,
     NOTIFICATION_TYPE,
 } from '@/shared/constants/notification.constants';
+import { PROJECT_AI_CONFIG_URL } from '@/shared/constants/project-ai-config.constants';
 import { PROJECT_URL } from '@/shared/constants/project.constants';
 import { openBackgroundTaskDetail } from '@/shared/components/background-task-detail-dialog/background-task-detail-dialog.component';
 import { openReturnedSubmissions } from '@/shared/components/returned-submissions-dialog/returned-submissions-dialog.component';
@@ -74,6 +75,9 @@ export class NotificationActionService {
             case NOTIFICATION_GROUP.DEADLINE:
             case NOTIFICATION_GROUP.ACCEPTANCE:
                 return projectId ? { url: `${PROJECT_URL}/${projectId}` } : null;
+            // Tin OCR cả dự án không có loại tài liệu: mở Cấu hình OCR của dự án, ô chọn tự lấy loại đầu tiên
+            case NOTIFICATION_GROUP.AI_OCR:
+                return projectId ? { url: PROJECT_AI_CONFIG_URL, queryParams: { projectId } } : null;
             default:
                 return null;
         }

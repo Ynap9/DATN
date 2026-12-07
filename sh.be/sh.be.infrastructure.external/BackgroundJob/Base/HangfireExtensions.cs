@@ -42,6 +42,13 @@ namespace sh.be.infrastructure.external.BackgroundJob.Base
                     // Import khoá theo cặp dự án + loại văn bản nên chạy song song không nhanh hơn; 1 worker để các job xếp hàng tuần tự.
                     options.WorkerCount = BackgroundJobConst.IMPORT_WORKER_COUNT;
                 });
+                // OCR cả dự án chạy hàng giờ: Hangfire.SqlServer 1.8 giữ job bằng invisibility trượt (heartbeat) nên job dài không bị lấy lại lần hai
+                services.AddHangfireServer(options =>
+                {
+                    options.ServerName = $"{Environment.MachineName}:{BackgroundJobConst.QUEUE_AI_OCR}";
+                    options.Queues = [BackgroundJobConst.QUEUE_AI_OCR];
+                    options.WorkerCount = backgroundJobSettings.AiOcrWorkerCount;
+                });
             }
             return services;
         }

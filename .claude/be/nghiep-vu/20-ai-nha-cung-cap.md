@@ -14,7 +14,7 @@ code chỉ biết vài giao thức gọi; dữ liệu cơ quan không gửi ra A
 | `AiModel` | Model thuộc một nhà cung cấp (`ProviderId`), `Code` duy nhất toàn hệ thống | Task 117: đủ hành vi + 5 API ([Model AI](#model-ai)) |
 | `PromptTemplate` | Prompt có phiên bản theo loại văn bản; `Create` luôn `DRAFT` | Task 21 thêm nháp / xuất bản / lưu trữ + 7 API ([27](27-ai-prompt.md)) |
 | `PromptFieldConfig` | Cấu hình từng trường trong prompt (`OutputKey`, `NormalizeRule`) | Task 21 thêm `Update`; `OutputKey` nới lên `nvarchar(450)` ([27](27-ai-prompt.md)) |
-| `ProjectAiConfig` | AI của dự án + loại văn bản: model chính / dự phòng, prompt | Chỉ `Create`, `Delete` |
+| `ProjectAiConfig` | AI của dự án + loại văn bản: model chính / dự phòng, prompt | API lưu / đọc / xoá ở [43](43-ai-cau-hinh-du-an.md) |
 
 DB tự chặn: `(DocumentTypeId, Version)` của prompt **không** filter (số phiên bản không dùng lại, kể cả bản đã xoá); mỗi loại văn bản tối đa
 một prompt `PUBLISHED` (filter `[Status] = 'PUBLISHED' AND [Deleted] = 0`). FK sang `construction` là `Restrict`, nhưng `Project`, `DocumentType`,
@@ -86,7 +86,7 @@ rồi mới dựng audit) — Lưu ý: `AddAuditLog` serialize `newData` ngay l�
 | `906` | `AiErrorProviderApiKeyMissing` | Tải key khi chưa có key (`AiProvider.GetApiKeyEncrypted`) |
 | `907` | `AiErrorProviderApiKeyUnreadable` | Giải mã lỗi (khoá DataProtection đã đổi, dữ liệu rác) |
 
-Prompt (Task 21) dùng `908`–`914` ([27](27-ai-prompt.md)); model dùng `915`–`917` ([Model AI](#model-ai)); Task 20, 22 thêm tiếp từ `918`.
+Prompt (Task 21) dùng `908`–`914` ([27](27-ai-prompt.md)); model dùng `915`–`917` ([Model AI](#model-ai)); `918` là dịch vụ OCR `sh.ai` không khả dụng ([../architecture/05-infrastructure-external.md](../architecture/05-infrastructure-external.md)); `919`, `920` là đọc OCR ([27](27-ai-prompt.md#ghép-prompt-từng-trường-đọc-ocr)); Task 20, 22 thêm tiếp từ `921`.
 
 ## Model AI
 

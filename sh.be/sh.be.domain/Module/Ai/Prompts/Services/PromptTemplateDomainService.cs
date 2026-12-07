@@ -189,25 +189,7 @@ namespace sh.be.domain.Module.Ai.Prompts.Services
                 {
                     line += ", bắt buộc";
                 }
-                // Mô tả / ví dụ / định dạng tách bằng " | " để không dính vào nhau khi mô tả không kết thúc bằng dấu câu
-                var details = new List<string>();
-                if (config.Description.Length > 0)
-                {
-                    details.Add(config.Description);
-                }
-                if (!String.IsNullOrEmpty(config.Example))
-                {
-                    details.Add($"Ví dụ: {config.Example}");
-                }
-                if (enumFieldValues.TryGetValue(config.DocumentFieldId, out var enumField))
-                {
-                    var enumValueText = String.Join("; ", enumField.Values.Take(DocumentFieldConst.ENUM_PROMPT_MAX_VALUES));
-                    details.Add($"Chỉ chọn một trong: {enumValueText}{(enumField.Values.Count > DocumentFieldConst.ENUM_PROMPT_MAX_VALUES ? "…" : String.Empty)}");
-                }
-                if (PromptTemplateConst.NORMALIZE_RULE_DESCRIPTIONS.TryGetValue(config.NormalizeRule, out var ruleDescription))
-                {
-                    details.Add($"Định dạng: {ruleDescription}");
-                }
+                var details = BuildFieldDetails(config, enumFieldValues);
                 if (details.Count > 0)
                 {
                     line += $": {String.Join(" | ", details)}";
@@ -217,6 +199,58 @@ namespace sh.be.domain.Module.Ai.Prompts.Services
             lines.Add("Trường không tìm thấy trong văn bản thì để chuỗi rỗng \"\".");
 
             return new ComposedPrompt(template.SystemPrompt, String.Join("\n", lines));
+        }
+
+        // Mô tả / ví dụ / danh mục / định dạng của một trường, dùng chung cho prompt gộp và prompt từng trường
+        private static List<string> BuildFieldDetails(PromptFieldConfig config, Dictionary<int, EnumFieldValues> enumFieldValues)
+        {
+            // Mô tả / ví dụ / định dạng tách bằng " | " để không dính vào nhau khi mô tả không kết thúc bằng dấu câu
+            var details = new List<string>();
+            if (config.Description.Length > 0)
+            {
+                details.Add(config.Description);
+            }
+            if (!String.IsNullOrEmpty(config.Example))
+            {
+                details.Add($"Ví dụ: {config.Example}");
+            }
+            if (enumFieldValues.TryGetValue(config.DocumentFieldId, out var enumField))
+            {
+                var enumValueText = String.Join("; ", enumField.Values.Take(DocumentFieldConst.ENUM_PROMPT_MAX_VALUES));
+                details.Add($"Chỉ chọn một trong: {enumValueText}{(enumField.Values.Count > DocumentFieldConst.ENUM_PROMPT_MAX_VALUES ? "…" : String.Empty)}");
+            }
+            if (PromptTemplateConst.NORMALIZE_RULE_DESCRIPTIONS.TryGetValue(config.NormalizeRule, out var ruleDescription))
+            {
+                details.Add($"Định dạng: {ruleDescription}");
+            }
+            return details;
+        }
+
+        // Mỗi trường đang bật một prompt riêng (mỗi lần gọi model chỉ đọc một trường, chính xác hơn prompt gộp); hướng dẫn của dự án nối sau hướng dẫn của metadata
+        public static ComposedFieldPrompts ComposePerField(PromptTemplate template, List<PromptFieldConfig> configs, List<DocumentField> documentFields,
+            Dictionary<int, EnumFieldValues> enumFieldValues, string? extraInstruction)
+        {
+            var ocrFieldById = documentFields.Where(field => field.IsFieldOcr).ToDictionary(field => field.Id);
+            var instructionLines = new List<string>();
+            if (template.InstructionPrompt.Length > 0)
+            {
+                instructionLines.Add(template.InstructionPrompt);
+            }
+            if (!String.IsNullOrWhiteSpace(extraInstruction))
+            {
+                instructionLines.Add(extraInstruction.Trim());
+            }
+
+            var fields = new List<FieldPrompt>();
+            foreach (var config in configs.Where(config => config.IsActive && ocrFieldById.ContainsKey(config.DocumentFieldId)).OrderBy(config => config.Order))
+            {
+                var lines = new List<string>(instructionLines);
+                var details = BuildFieldDetails(config, enumFieldValues);
+                lines.Add($"Đây là ảnh một trang văn bản tiếng Việt. Hãy đọc và lấy trường \"{ocrFieldById[config.DocumentFieldId].Name}\"{(details.Count > 0 ? $": {String.Join(" | ", details)}" : String.Empty)}.");
+                lines.Add($"Trả về MỘT đối tượng JSON duy nhất dạng {{\"{config.OutputKey}\": \"giá trị\"}}. Không thấy thì để chuỗi rỗng.");
+                fields.Add(new FieldPrompt(config.OutputKey, config.IsRequired, String.Join("\n", lines)));
+            }
+            return new ComposedFieldPrompts(template.SystemPrompt, fields);
         }
 
         // Tạo nháp số phiên bản kế tiếp (kể cả bản đã xoá) và đưa vào repository; SaveChanges để có Id
@@ -253,4 +287,8 @@ namespace sh.be.domain.Module.Ai.Prompts.Services
     public record PromptFieldClassification(List<int> MissingFieldIds, List<int> InvalidFieldIds);
 
     public record ComposedPrompt(string SystemPrompt, string Prompt);
+
+    public record FieldPrompt(string OutputKey, bool IsRequired, string Prompt);
+
+    public record ComposedFieldPrompts(string SystemPrompt, List<FieldPrompt> Fields);
 }

@@ -10,6 +10,7 @@ namespace sh.be.shared.Constants.BackgroundJob
         public const string QUEUE_DEFAULT = "default";
         public const string QUEUE_EXPORT = "export";
         public const string QUEUE_IMPORT = "import";
+        public const string QUEUE_AI_OCR = "ai-ocr";
         public const int IMPORT_WORKER_COUNT = 1;
         public const int SERVER_ALIVE_SECONDS = 90;
 

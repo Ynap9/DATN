@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.Identity.Client;
 using sh.be.domain.Module.Ai.Models.Entities;
+using sh.be.domain.Module.Ai.Budgets.Entities;
 using sh.be.domain.Module.Ai.ProjectConfigs.Entities;
 using sh.be.domain.Module.Ai.Prompts.Entities;
 using sh.be.domain.Module.Ai.Providers.Entities;
@@ -77,6 +78,8 @@ namespace sh.be.infrastructure.data.Persistence.Db
         public DbSet<PromptTemplate> PromptTemplates { get; set; }
         public DbSet<PromptFieldConfig> PromptFieldConfigs { get; set; }
         public DbSet<ProjectAiConfig> ProjectAiConfigs { get; set; }
+        public DbSet<ProjectAiBudget> ProjectAiBudgets { get; set; }
+        public DbSet<AiUsageLog> AiUsageLogs { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.UseOpenIddict();
@@ -442,6 +445,22 @@ namespace sh.be.infrastructure.data.Persistence.Db
                     .HasForeignKey(e => e.DocumentFieldId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
+            modelBuilder.Entity<ProjectAiBudget>(entity =>
+            {
+                entity.HasOne<Project>()
+                    .WithMany()
+                    .HasForeignKey(e => e.ProjectId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<AiUsageLog>(entity =>
+            {
+                entity.HasOne<Project>()
+                    .WithMany()
+                    .HasForeignKey(e => e.ProjectId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
             modelBuilder.Entity<ProjectAiConfig>(entity =>
             {
                 entity.HasQueryFilter(e => !e.Deleted);

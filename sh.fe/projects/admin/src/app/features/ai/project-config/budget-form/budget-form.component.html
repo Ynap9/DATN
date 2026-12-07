@@ -1,0 +1,12 @@
+<form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="onSubmit()">
+    <div class="flex flex-col gap-1">
+        <label for="tokenLimit" class="text-[13px] font-semibold">Hạn mức token của cả dự án</label>
+        <p-inputnumber inputId="tokenLimit" formControlName="tokenLimit" locale="vi-VN" [min]="0" [maxFractionDigits]="0" class="w-full" inputStyleClass="w-full"
+            placeholder="Không giới hạn" />
+        <span class="text-xs text-[var(--app-muted)]">Tính cộng dồn token vào và ra, gồm cả đọc thử. Để trống là không giới hạn.</span>
+    </div>
+    <div class="flex justify-end gap-2">
+        <p-button label="Huỷ" severity="secondary" [outlined]="true" (onClick)="close()" />
+        <p-button label="Lưu" type="submit" [loading]="saving" [disabled]="saving" />
+    </div>
+</form>

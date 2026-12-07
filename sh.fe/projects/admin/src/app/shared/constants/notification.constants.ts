@@ -18,6 +18,8 @@ export const NOTIFICATION_TYPE = {
     ACCEPTANCE_DONE: 'ACCEPTANCE_DONE',
     MEMBER_ADDED: 'MEMBER_ADDED',
     MEMBER_REMOVED: 'MEMBER_REMOVED',
+    AI_OCR_DONE: 'AI_OCR_DONE',
+    AI_OCR_FAILED: 'AI_OCR_FAILED',
 } as const;
 
 // Nhóm Type: dùng cho điều hướng khi bấm tin và ô lọc Loại / tag ở trang Thông báo
@@ -29,6 +31,7 @@ export const NOTIFICATION_GROUP = {
     DEADLINE: 'deadline',
     ACCEPTANCE: 'acceptance',
     MEMBER: 'member',
+    AI_OCR: 'ai-ocr',
 } as const;
 
 export type NotificationGroup = (typeof NOTIFICATION_GROUP)[keyof typeof NOTIFICATION_GROUP];
@@ -57,10 +60,11 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroup; label: string; types
         types: [NOTIFICATION_TYPE.ACCEPTANCE_STARTED, NOTIFICATION_TYPE.ACCEPTANCE_REOPENED, NOTIFICATION_TYPE.ACCEPTANCE_DONE],
     },
     { key: NOTIFICATION_GROUP.MEMBER, label: 'Thành viên', types: [NOTIFICATION_TYPE.MEMBER_ADDED, NOTIFICATION_TYPE.MEMBER_REMOVED] },
+    { key: NOTIFICATION_GROUP.AI_OCR, label: 'OCR', types: [NOTIFICATION_TYPE.AI_OCR_DONE, NOTIFICATION_TYPE.AI_OCR_FAILED] },
 ];
 
-// Tin lỗi của Import / Xuất: không có chi tiết tác vụ thì link "Mở Nhập / Xuất"
-export const NOTIFICATION_FAILED_TYPES: string[] = [NOTIFICATION_TYPE.IMPORT_FAILED, NOTIFICATION_TYPE.EXPORT_FAILED];
+// Tin lỗi của tác vụ nền: Admin có link xem chi tiết tác vụ; Import / Xuất không có chi tiết thì link "Mở Nhập / Xuất"
+export const NOTIFICATION_FAILED_TYPES: string[] = [NOTIFICATION_TYPE.IMPORT_FAILED, NOTIFICATION_TYPE.EXPORT_FAILED, NOTIFICATION_TYPE.AI_OCR_FAILED];
 
 // Tin cần làm ngay: tới qua SignalR thì hiện toast, Type khác chỉ tăng badge
 export const NOTIFICATION_TOAST_TYPES: string[] = [
@@ -105,6 +109,8 @@ export const NOTIFICATION_ICONS: Record<string, INotificationIcon> = {
     [NOTIFICATION_TYPE.ACCEPTANCE_DONE]: { icon: 'pi pi-verified', ...TONE_GREEN },
     [NOTIFICATION_TYPE.MEMBER_ADDED]: { icon: 'pi pi-user-plus', ...TONE_GREEN },
     [NOTIFICATION_TYPE.MEMBER_REMOVED]: { icon: 'pi pi-user-minus', ...TONE_AMBER },
+    [NOTIFICATION_TYPE.AI_OCR_DONE]: { icon: 'pi pi-sparkles', ...TONE_GREEN },
+    [NOTIFICATION_TYPE.AI_OCR_FAILED]: { icon: 'pi pi-exclamation-triangle', ...TONE_RED },
 };
 
 export const NOTIFICATION_DEFAULT_ICON: INotificationIcon = { icon: 'pi pi-bell', ...TONE_BLUE };
