@@ -5,6 +5,7 @@ import { COST_URL } from '@/shared/constants/cost.constants';
 import { METADATA_URL } from '@/shared/constants/document-type.constants';
 import { PACKAGE_CONFIG_URL, PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
+import { PROJECT_AI_CONFIG_URL } from '@/shared/constants/project-ai-config.constants';
 import { PROJECT_DEADLINE_URL } from '@/shared/constants/project-deadline.constants';
 
 // Mục có màn con (chi tiết, báo cáo, nhập liệu…) vẫn sáng khi đang ở màn con; mặc định của menu là khớp đúng đường dẫn
@@ -87,6 +88,12 @@ export const APP_MENU_ITEMS: MenuItem[] = [
                 routerLink: ['/admin/ai/provider'],
                 routerLinkActiveOptions: ACTIVE_WITH_CHILD_ROUTES,
                 permission: [PermissionConstants.MENU_AI_PROVIDER, PermissionConstants.FUNCTION_AI_PROVIDER_VIEW],
+            },
+            {
+                label: 'Cấu hình OCR dự án',
+                icon: 'pi pi-sliders-h',
+                routerLink: [PROJECT_AI_CONFIG_URL],
+                permission: PermissionConstants.FUNCTION_AI_PROJECT_CONFIG_VIEW,
             },
         ],
     },

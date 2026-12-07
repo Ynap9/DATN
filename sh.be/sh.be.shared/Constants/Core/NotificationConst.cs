@@ -18,6 +18,8 @@ namespace sh.be.shared.Constants.Core
         public const string TYPE_ACCEPTANCE_DONE = "ACCEPTANCE_DONE";
         public const string TYPE_MEMBER_ADDED = "MEMBER_ADDED";
         public const string TYPE_MEMBER_REMOVED = "MEMBER_REMOVED";
+        public const string TYPE_AI_OCR_DONE = "AI_OCR_DONE";
+        public const string TYPE_AI_OCR_FAILED = "AI_OCR_FAILED";
 
         public const int TYPE_MAX_LENGTH = 50;
         public const int TITLE_MAX_LENGTH = 200;
@@ -50,6 +52,9 @@ namespace sh.be.shared.Constants.Core
         public const string BODY_ACTOR_FORMAT = "Người chạy: {0}";
         public const string BODY_IMPORT_FAILED_FORMAT = "{0}. Dữ liệu chưa thay đổi";
         public const string BODY_EXPORT_DONE = "Mở màn Nhập / Xuất để lấy kết quả";
+        public const string TITLE_AI_OCR_DONE = "OCR cả dự án xong";
+        public const string TITLE_AI_OCR_FAILED = "OCR cả dự án không thành công";
+        public const string BODY_AI_OCR_DONE = "Kết quả đã ghi vào dữ liệu văn bản";
 
         public const string TITLE_IMPORT_STARTED_STAFF = "Dự án đang cập nhật dữ liệu";
         public const string TITLE_IMPORT_STARTED_MANAGER = "Import đang chạy";

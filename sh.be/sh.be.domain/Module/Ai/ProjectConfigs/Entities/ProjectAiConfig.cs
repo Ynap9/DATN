@@ -1,9 +1,13 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
+using sh.be.domain.Module.Ai.ProjectConfigs.Services;
 using sh.be.shared.Constants.Ai;
 using sh.be.shared.Constants.Db;
+using sh.be.shared.HttpRequest.Error;
+using sh.be.shared.HttpRequest.Exception;
 using sh.be.shared.Interfaces;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json;
 
 namespace sh.be.domain.Module.Ai.ProjectConfigs.Entities
 {
@@ -47,21 +51,23 @@ namespace sh.be.domain.Module.Ai.ProjectConfigs.Entities
         public static ProjectAiConfig Create(int projectId, int documentTypeId, string aiMode, int primaryModelId, int? fallbackModelId, int? promptTemplateId,
             string? paramsOverrideJson, string? extraInstruction, string? pageRuleJson, int parallelLimit, string? createdBy, DateTime createdDate)
         {
-            return new ProjectAiConfig
+            var config = new ProjectAiConfig
             {
                 ProjectId = projectId,
                 DocumentTypeId = documentTypeId,
-                AiMode = aiMode,
-                PrimaryModelId = primaryModelId,
-                FallbackModelId = fallbackModelId,
-                PromptTemplateId = promptTemplateId,
-                ParamsOverrideJson = paramsOverrideJson,
-                ExtraInstruction = extraInstruction,
-                PageRuleJson = pageRuleJson,
-                ParallelLimit = parallelLimit,
                 CreatedBy = createdBy,
                 CreatedDate = createdDate,
             };
+            config.SetValues(aiMode, primaryModelId, fallbackModelId, promptTemplateId, paramsOverrideJson, extraInstruction, pageRuleJson, parallelLimit);
+            return config;
+        }
+
+        public void Update(string aiMode, int primaryModelId, int? fallbackModelId, int? promptTemplateId, string? paramsOverrideJson, string? extraInstruction,
+            string? pageRuleJson, int parallelLimit, string? modifiedBy, DateTime modifiedDate)
+        {
+            SetValues(aiMode, primaryModelId, fallbackModelId, promptTemplateId, paramsOverrideJson, extraInstruction, pageRuleJson, parallelLimit);
+            ModifiedBy = modifiedBy;
+            ModifiedDate = modifiedDate;
         }
 
         public void Delete(string? deletedBy, DateTime deletedDate)
@@ -69,6 +75,64 @@ namespace sh.be.domain.Module.Ai.ProjectConfigs.Entities
             Deleted = true;
             DeletedDate = deletedDate;
             DeletedBy = deletedBy;
+        }
+
+        private void SetValues(string aiMode, int primaryModelId, int? fallbackModelId, int? promptTemplateId, string? paramsOverrideJson, string? extraInstruction,
+            string? pageRuleJson, int parallelLimit)
+        {
+            if (!ProjectAiConfigConst.AI_MODES.Contains(aiMode))
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, $"Chế độ AI chỉ nhận {String.Join(", ", ProjectAiConfigConst.AI_MODES)}");
+            }
+            if (fallbackModelId == primaryModelId)
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, "Model dự phòng phải khác model chính");
+            }
+            if (parallelLimit < ProjectAiConfigConst.PARALLEL_LIMIT_MIN || parallelLimit > ProjectAiConfigConst.PARALLEL_LIMIT_MAX)
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest,
+                    $"Số văn bản đọc song song phải từ {ProjectAiConfigConst.PARALLEL_LIMIT_MIN} đến {ProjectAiConfigConst.PARALLEL_LIMIT_MAX}");
+            }
+
+            var paramsOverride = String.IsNullOrWhiteSpace(paramsOverrideJson) ? null : paramsOverrideJson.Trim();
+            if (paramsOverride != null && (paramsOverride.Length > ProjectAiConfigConst.PARAMS_OVERRIDE_JSON_MAX_LENGTH || !IsJsonObject(paramsOverride)))
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest,
+                    $"Tham số ghi đè phải là JSON object hợp lệ, tối đa {ProjectAiConfigConst.PARAMS_OVERRIDE_JSON_MAX_LENGTH} ký tự");
+            }
+            var instruction = String.IsNullOrWhiteSpace(extraInstruction) ? null : extraInstruction.Trim();
+            if (instruction?.Length > ProjectAiConfigConst.EXTRA_INSTRUCTION_MAX_LENGTH)
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, $"Chỉ dẫn thêm tối đa {ProjectAiConfigConst.EXTRA_INSTRUCTION_MAX_LENGTH} ký tự");
+            }
+            var pageRule = String.IsNullOrWhiteSpace(pageRuleJson) ? null : pageRuleJson.Trim();
+            if (pageRule?.Length > ProjectAiConfigConst.PAGE_RULE_JSON_MAX_LENGTH)
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, $"Cách chọn trang tối đa {ProjectAiConfigConst.PAGE_RULE_JSON_MAX_LENGTH} ký tự");
+            }
+            ProjectAiConfigDomainService.ParsePageRule(pageRule);
+
+            AiMode = aiMode;
+            PrimaryModelId = primaryModelId;
+            FallbackModelId = fallbackModelId;
+            PromptTemplateId = promptTemplateId;
+            ParamsOverrideJson = paramsOverride;
+            ExtraInstruction = instruction;
+            PageRuleJson = pageRule;
+            ParallelLimit = parallelLimit;
+        }
+
+        private static bool IsJsonObject(string json)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(json);
+                return document.RootElement.ValueKind == JsonValueKind.Object;
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
         }
     }
 }

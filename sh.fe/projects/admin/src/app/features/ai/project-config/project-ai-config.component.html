@@ -1,0 +1,206 @@
+<app-page-header title="Cấu hình OCR dự án" [breadcrumbs]="breadcrumbs">
+    @if (pair && canRunProject) {
+        <p-button icon="pi pi-sparkles" label="OCR cả dự án" [loading]="runningProject" [disabled]="runningProject || !isReady || !!runProjectBlockedReason" (onClick)="runProject()"
+            [pTooltip]="runProjectBlockedReason" />
+    }
+    @if (pair && canPreview) {
+        <p-button icon="pi pi-play" label="Đọc thử một văn bản" severity="secondary" [outlined]="true" [disabled]="!!previewBlockedReason" (onClick)="openPreview()"
+            [pTooltip]="previewBlockedReason" />
+    }
+</app-page-header>
+
+<div class="flex flex-wrap items-end gap-4 rounded-md border border-[var(--app-line)] bg-[var(--app-surface)] p-4" [class.hidden]="pairs && !pairs.length">
+    <app-project-pair-picker [viewerRoles]="viewerRoles" (pairsLoaded)="pairs = $event" (pairChange)="onPairChange($event)" />
+    @if (pair) {
+        <div class="flex flex-wrap items-center gap-2 pb-1.5">
+            <app-status-badge [badge]="statusBadge" />
+        </div>
+    }
+</div>
+
+@if (queuedTask && queuedTask.projectId === pair?.projectId) {
+    <div class="mt-4 flex flex-wrap items-center gap-2.5 rounded-md bg-[var(--app-blue-soft)] px-3.5 py-2.5 text-[13px] text-[var(--app-blue)]">
+        <i class="pi pi-info-circle"></i>
+        <span class="flex-1">OCR cả dự án đang chạy nền (tác vụ #{{ queuedTask.backgroundTaskId }}, {{ formatNumber(queuedTask.submissionCount) }} văn bản). Có thông báo khi xong.</span>
+        @if (canViewTasks) {
+            <a class="font-semibold underline" [routerLink]="taskListUrl">Xem tiến độ xử lý</a>
+        }
+    </div>
+}
+
+@if (pairs && !pairs.length) {
+    <div class="flex flex-col items-center gap-1.5 rounded-md border border-[var(--app-line)] bg-[var(--app-surface)] px-4 py-11 text-center">
+        <span class="font-semibold">Chưa có dự án nào</span>
+        <span class="max-w-[40ch] text-[13px] text-[var(--app-muted)]">Tạo dự án và gắn loại tài liệu rồi quay lại đây để cấu hình OCR.</span>
+    </div>
+} @else if (pair && isReady) {
+    <form class="mt-4 flex flex-col gap-4" [formGroup]="form" (ngSubmit)="save()">
+        @if (budget) {
+            @if (budget.isExhausted) {
+                <div class="flex items-start gap-2.5 rounded-md border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-3.5 py-2.5 text-[13px] text-[var(--app-red)]">
+                    <i class="pi pi-exclamation-triangle mt-0.5"></i>
+                    <span>Dự án đã dùng hết hạn mức token. Lượt đọc mới bị từ chối cho tới khi tăng hạn mức.</span>
+                </div>
+            }
+            <div class="grid grid-cols-1 overflow-hidden rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] md:grid-cols-4">
+                <div class="flex flex-col gap-1 px-4 py-3">
+                    <small class="text-muted-color">Token đã dùng · cả dự án</small>
+                    <span class="font-semibold">
+                        {{ formatNumber(budget.usedTokens) }} / {{ budget.tokenLimit === null ? 'không giới hạn' : formatNumber(budget.tokenLimit) }}
+                    </span>
+                    @if (budget.tokenLimit !== null) {
+                        <div class="mt-1 h-1.5 rounded-full bg-[var(--app-line)]">
+                            <div class="h-1.5 rounded-full" [class]="budget.isExhausted ? 'bg-[var(--app-red)]' : 'bg-[var(--app-accent)]'" [style.width.%]="budgetPercent"></div>
+                        </div>
+                    }
+                </div>
+                <div class="flex flex-col gap-1 border-[var(--app-line)] px-4 py-3 md:border-l">
+                    <small class="text-muted-color">Lượt đọc</small>
+                    <span class="font-semibold">{{ formatNumber(budget.readCount) }} <span class="font-normal text-muted-color">· {{ formatNumber(budget.failedCount) }} lỗi</span></span>
+                </div>
+                <div class="flex flex-col gap-1 border-[var(--app-line)] px-4 py-3 md:border-l">
+                    <small class="text-muted-color">Trung bình mỗi lượt đọc</small>
+                    <span class="font-semibold">{{ formatNumber(budget.averageTokens) }} token</span>
+                </div>
+                <div class="flex items-center justify-end border-[var(--app-line)] px-4 py-3 md:border-l">
+                    @if (canUpdate) {
+                        <p-button icon="pi pi-pencil" label="Sửa hạn mức" severity="secondary" [outlined]="true" (onClick)="openBudgetForm()" />
+                    }
+                </div>
+            </div>
+        }
+
+        @if (!config) {
+            <div class="flex items-start gap-2.5 rounded-md bg-[var(--app-blue-soft)] px-3.5 py-2.5 text-[13px] text-[var(--app-blue)]">
+                <i class="pi pi-info-circle mt-0.5"></i>
+                <span>Loại tài liệu này chưa được cấu hình OCR.</span>
+            </div>
+        }
+
+        <section class="overflow-hidden rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)]" aria-labelledby="modelTitle">
+            <div class="flex flex-col gap-0.5 border-b border-[var(--app-line)] px-5 py-4">
+                <h2 id="modelTitle" class="m-0! text-[15px]! font-semibold!">Model và prompt</h2>
+                <span class="text-[13px] text-[var(--app-muted)]">Áp dụng cho loại tài liệu đang chọn.</span>
+            </div>
+            <div class="grid grid-cols-1 items-start gap-x-4 gap-y-2 p-5 md:grid-cols-[180px_minmax(0,1fr)] md:gap-y-[18px]">
+                <span class="text-[13px] font-semibold md:pt-2">Chế độ <span class="text-[var(--app-red)]">*</span></span>
+                <div class="flex flex-col items-start gap-1">
+                    <p-selectbutton formControlName="aiMode" [options]="modeOptions" optionLabel="label" optionValue="value" [allowEmpty]="false" (onChange)="onModeChange()" />
+                    <span class="text-xs text-[var(--app-muted)]">Nội bộ chỉ chọn được model của nhà cung cấp nội bộ, văn bản không gửi ra ngoài.</span>
+                </div>
+
+                <label for="primaryModel" class="text-[13px] font-semibold md:pt-2">Model chính <span class="text-[var(--app-red)]">*</span></label>
+                <div class="flex flex-col gap-1">
+                    <p-select inputId="primaryModel" class="w-full" formControlName="primaryModelId" [options]="modelOptions" optionLabel="label" optionValue="id"
+                        placeholder="Chọn model" (onChange)="onPrimaryChange()" />
+                    @if (form.controls.primaryModelId.touched && form.controls.primaryModelId.invalid) {
+                        <small class="text-[var(--app-red)]">Chọn model chính</small>
+                    } @else if (!modelOptions.length) {
+                        <small class="text-[var(--app-red)]">Chưa có model OpenAI tương thích đang bật cho chế độ này</small>
+                    }
+                </div>
+
+                <label for="fallbackModel" class="text-[13px] font-semibold md:pt-2">Model dự phòng</label>
+                <p-select inputId="fallbackModel" class="w-full" formControlName="fallbackModelId" [options]="fallbackOptions" optionLabel="label" optionValue="id"
+                    placeholder="Không dùng" [showClear]="true" />
+
+                <label for="promptVersion" class="text-[13px] font-semibold md:pt-2">Prompt</label>
+                <div class="flex flex-col gap-1">
+                    <p-select inputId="promptVersion" class="w-full" formControlName="promptTemplateId" [options]="promptOptions" optionLabel="label" optionValue="id"
+                        [placeholder]="promptOptions[0]?.label" />
+                    @if (!hasPublishedPrompt) {
+                        <small class="text-[var(--app-red)]">Loại tài liệu chưa có prompt xuất bản, chưa đọc được</small>
+                    }
+                    <span class="text-xs text-[var(--app-muted)]">Sửa prompt ở <a [routerLink]="metadataUrl">Metadata</a> › {{ pair.documentTypeName }} › Prompt OCR.</span>
+                </div>
+
+                <label for="parallelLimit" class="text-[13px] font-semibold md:pt-2">Đọc song song</label>
+                <div class="flex flex-col items-start gap-1">
+                    <p-inputnumber inputId="parallelLimit" formControlName="parallelLimit" [min]="limits.PARALLEL_MIN" [max]="limits.PARALLEL_MAX" inputStyleClass="w-24" />
+                    <span class="text-xs text-[var(--app-muted)]">Số văn bản của loại này được đọc cùng lúc.</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="overflow-hidden rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)]" aria-labelledby="pageTitle">
+            <div class="flex flex-col gap-0.5 border-b border-[var(--app-line)] px-5 py-4">
+                <h2 id="pageTitle" class="m-0! text-[15px]! font-semibold!">Trang được đọc</h2>
+                <span class="text-[13px] text-[var(--app-muted)]">Gửi càng ít trang càng ít tốn token.</span>
+            </div>
+            <div class="grid grid-cols-1 items-start gap-x-4 gap-y-2 p-5 md:grid-cols-[180px_minmax(0,1fr)] md:gap-y-[18px]">
+                <span class="text-[13px] font-semibold md:pt-2">Phạm vi</span>
+                <p-selectbutton [options]="pageScopeOptions" optionLabel="label" optionValue="value" [allowEmpty]="false" [disabled]="!canUpdate"
+                    [(ngModel)]="pageRule.isSelecting" [ngModelOptions]="{ standalone: true }" />
+
+                @if (pageRule.isSelecting) {
+                    <span class="text-[13px] font-semibold md:pt-2">Lấy trang</span>
+                    <div class="flex min-h-9 flex-wrap items-center gap-5">
+                        <span class="flex items-center gap-2 text-[13px]">
+                            <p-checkbox inputId="hasFirst" [binary]="true" [disabled]="!canUpdate" [(ngModel)]="pageRule.hasFirst" [ngModelOptions]="{ standalone: true }" />
+                            <label for="hasFirst">Trang đầu</label>
+                            <p-inputnumber ariaLabel="Số trang đầu" [min]="1" inputStyleClass="w-16" [disabled]="!canUpdate || !pageRule.hasFirst"
+                                [(ngModel)]="pageRule.first" [ngModelOptions]="{ standalone: true }" />
+                        </span>
+                        <span class="flex items-center gap-2 text-[13px]">
+                            <p-checkbox inputId="hasLast" [binary]="true" [disabled]="!canUpdate" [(ngModel)]="pageRule.hasLast" [ngModelOptions]="{ standalone: true }" />
+                            <label for="hasLast">Trang cuối</label>
+                            <p-inputnumber ariaLabel="Số trang cuối" [min]="1" inputStyleClass="w-16" [disabled]="!canUpdate || !pageRule.hasLast"
+                                [(ngModel)]="pageRule.last" [ngModelOptions]="{ standalone: true }" />
+                        </span>
+                        <span class="flex items-center gap-2 text-[13px]">
+                            <p-checkbox inputId="hasRanges" [binary]="true" [disabled]="!canUpdate" [(ngModel)]="pageRule.hasRanges" [ngModelOptions]="{ standalone: true }" />
+                            <label for="hasRanges">Dải trang</label>
+                            <input pInputText aria-label="Dải trang cần lấy" class="w-32" placeholder="vd 5-7, 9" [disabled]="!canUpdate || !pageRule.hasRanges"
+                                [(ngModel)]="pageRule.ranges" [ngModelOptions]="{ standalone: true }" />
+                        </span>
+                    </div>
+                }
+
+                <span class="text-[13px] font-semibold md:pt-2">Bỏ qua văn bản dài</span>
+                <div class="flex flex-col gap-1">
+                    <span class="flex min-h-9 items-center gap-2 text-[13px]">
+                        <p-checkbox inputId="hasSkipOver" [binary]="true" [disabled]="!canUpdate" [(ngModel)]="pageRule.hasSkipOver" [ngModelOptions]="{ standalone: true }" />
+                        <label for="hasSkipOver">Khi số trang được chọn quá</label>
+                        <p-inputnumber ariaLabel="Số trang tối đa" [min]="1" inputStyleClass="w-16" [disabled]="!canUpdate || !pageRule.hasSkipOver"
+                            [(ngModel)]="pageRule.skipOver" [ngModelOptions]="{ standalone: true }" />
+                    </span>
+                    @if (pageRuleError) {
+                        <small class="text-[var(--app-red)]">{{ pageRuleError }}</small>
+                    }
+                </div>
+            </div>
+            <div class="px-5 pb-5">
+                <app-data-table [columns]="fieldColumns" [data]="fieldRows" [paginator]="false" />
+            </div>
+        </section>
+
+        <section class="overflow-hidden rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)]" aria-labelledby="advancedTitle">
+            <div class="flex flex-col gap-0.5 border-b border-[var(--app-line)] px-5 py-4">
+                <h2 id="advancedTitle" class="m-0! text-[15px]! font-semibold!">Nâng cao</h2>
+                <span class="text-[13px] text-[var(--app-muted)]">Chỉ dẫn thêm cho prompt và tham số ghi đè của model.</span>
+            </div>
+            <div class="grid grid-cols-1 items-start gap-x-4 gap-y-2 p-5 md:grid-cols-[180px_minmax(0,1fr)] md:gap-y-[18px]">
+                <label for="extraInstruction" class="text-[13px] font-semibold md:pt-2">Chỉ dẫn thêm</label>
+                <textarea pTextarea id="extraInstruction" class="w-full" rows="2" formControlName="extraInstruction" [maxlength]="limits.EXTRA_INSTRUCTION_MAX"
+                    placeholder="vd Số ký hiệu nằm góc trên bên trái"></textarea>
+
+                <label for="paramsOverride" class="text-[13px] font-semibold md:pt-2">Tham số ghi đè</label>
+                <div class="flex flex-col gap-1">
+                    <input pInputText id="paramsOverride" class="w-full font-mono" formControlName="paramsOverrideJson" [maxlength]="limits.PARAMS_JSON_MAX"
+                        placeholder='{"temperature": 0.1}' />
+                    <span class="text-xs text-[var(--app-muted)]">JSON, để trống là dùng tham số mặc định của model.</span>
+                </div>
+            </div>
+            @if (canUpdate) {
+                <div class="flex flex-wrap items-center gap-2 border-t border-[var(--app-line)] bg-[var(--app-bg)] px-5 py-3">
+                    @if (config) {
+                        <p-button icon="pi pi-trash" label="Xoá cấu hình" severity="danger" [outlined]="true" (onClick)="remove()" />
+                    }
+                    <span class="ml-auto"></span>
+                    <p-button label="Huỷ thay đổi" severity="secondary" [outlined]="true" (onClick)="load()" />
+                    <p-button label="Lưu" type="submit" [loading]="saving" [disabled]="saving" />
+                </div>
+            }
+        </section>
+    </form>
+}

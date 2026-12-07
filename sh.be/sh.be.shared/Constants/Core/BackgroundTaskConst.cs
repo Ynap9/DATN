@@ -13,6 +13,8 @@ namespace sh.be.shared.Constants.Core
         // Xuất hồ sơ ra file Excel tải về / ra tab Google Sheet
         public const string KIND_SUBMISSION_EXPORT_EXCEL = "SUBMISSION_EXPORT_EXCEL";
         public const string KIND_SUBMISSION_EXPORT_SHEET = "SUBMISSION_EXPORT_SHEET";
+        // OCR mọi văn bản của một dự án, ghi kết quả vào dữ liệu văn bản
+        public const string KIND_AI_OCR_PROJECT = "AI_OCR_PROJECT";
 
         // Kind kiểm thử, chỉ đăng ký khi chạy Development
         public const string KIND_DEV_DELAY = "DEV_DELAY";
@@ -48,6 +50,9 @@ namespace sh.be.shared.Constants.Core
         public const string TITLE_EXPORT_EXCEL = "Xuất Excel";
         public const string TITLE_EXPORT_SHEET = "Xuất Google Sheet";
         public const string TITLE_DEV_DELAY = "Tác vụ kiểm thử";
+        public const string TITLE_AI_OCR_PROJECT_FORMAT = "OCR cả dự án · {0}";
+        public const string TITLE_AI_OCR_MODE_OVERWRITE = "Ghi đè tất cả";
+        public const string TITLE_AI_OCR_MODE_SKIP = "Bỏ qua văn bản đã sửa";
 
         public const string FAILED_MESSAGE = "Tác vụ lỗi do sự cố hệ thống, vui lòng chạy lại";
         public const string INTERRUPTED_MESSAGE = "Tác vụ bị gián đoạn, vui lòng chạy lại";
