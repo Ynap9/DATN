@@ -6,8 +6,9 @@ import { readCssVar } from '@/shared/utils/css-var';
 import { formatNumber, formatPercent, toPercent } from '@/shared/utils/number-format';
 import { IHomeDonutPart } from '../home.constants';
 
-// Độ dày vòng theo thiết kế: vòng 150px, nét 16px
-const DONUT_CUTOUT = '78%';
+// Nét vòng khoảng 1/7 đường kính (150px → ~22px); khe giữa các phần vẽ bằng viền cùng màu nền thẻ
+const DONUT_CUTOUT = '70%';
+const DONUT_GAP_WIDTH = 2;
 
 @Component({
     selector: 'app-home-donut',
@@ -45,7 +46,9 @@ export class HomeDonutComponent {
                     backgroundColor: isEmpty
                         ? [readCssVar(this._root, '--app-line')]
                         : this.parts().map((part) => readCssVar(this._root, part.color)),
-                    borderWidth: 0,
+                    borderWidth: isEmpty ? 0 : DONUT_GAP_WIDTH,
+                    borderColor: readCssVar(this._root, '--app-surface'),
+                    hoverBorderColor: readCssVar(this._root, '--app-surface'),
                 },
             ],
         };

@@ -808,8 +808,6 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                 scopeItems = NormalizeItems(items!);
             }
 
-            await EnsureManagedHolderAsync(access, holderUserId!, RoleConstants.ROLE_DATA);
-
             var ticketIds = tickets.Select(ticket => ticket.Id).ToHashSet();
             var rows = (await _assignmentRepository.GetHolderRowsAsync(projectId, documentTypeId, RoleConstants.ROLE_DATA, holderUserId!, scopeItems))
                 .Where(row => row.StatusCheck == SubmissionConst.NOT_CHECKED && ticketIds.Contains(row.TicketId))
@@ -853,7 +851,6 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                 throw new UserFriendlyException(ErrorCodes.OperationErrorTicketNotFound);
             }
             ownership.EnsureActive();
-            await EnsureManagedHolderAsync(access, ownership.AssigneeUserId, RoleConstants.ROLE_QA);
 
             // Không gửi nút = lấy cả phụ trách; gửi nút thì mỗi hộp / hồ sơ phải nằm trong phụ trách (hộp = mọi hồ sơ phụ trách của hộp đó)
             var ownedItems = await _assignmentRepository.GetTicketItemsAsync(ownership.Id);
@@ -977,25 +974,11 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             return releasedCount;
         }
 
-        // Leader chỉ đụng người mình quản lý đúng vai trò của cặp; tính cả thành viên đang tắt (14.8)
-        private async Task EnsureManagedHolderAsync(OperationAccess access, string holderUserId, string role)
-        {
-            if (!access.IsAdmin && !(await _projectMemberRepository.GetManagedMembersAsync(access.Project.Id, access.DocumentType.Id, access.LeaderUserId!))
-                .Any(member => member.UserId == holderUserId && member.Role == role))
-            {
-                throw new UserFriendlyException(ErrorCodes.OperationErrorLeaderForbiddenTarget);
-            }
-        }
-
-        // Người nhận phải là thành viên đang hoạt động đúng vai trò của cặp (811); Leader chỉ giao cho người mình quản lý (821)
+        // Người nhận phải là thành viên đang hoạt động đúng vai trò của cặp (811)
         private async Task EnsureAssigneeAsync(OperationAccess access, string assigneeUserId, string role)
         {
-            var member = await _assignmentRepository.FindActiveMemberAsync(access.Project.Id, access.DocumentType.Id, assigneeUserId, role)
+            _ = await _assignmentRepository.FindActiveMemberAsync(access.Project.Id, access.DocumentType.Id, assigneeUserId, role)
                 ?? throw new UserFriendlyException(ErrorCodes.OperationErrorAssigneeNotMember);
-            if (!access.IsAdmin && !member.IsManagedBy(access.LeaderUserId!))
-            {
-                throw new UserFriendlyException(ErrorCodes.OperationErrorLeaderForbiddenTarget);
-            }
         }
     }
 

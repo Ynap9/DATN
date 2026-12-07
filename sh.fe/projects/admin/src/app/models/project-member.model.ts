@@ -15,6 +15,7 @@ export interface IViewProjectMember {
     userName: string;
     fullName: string | null;
     role: string;
+    // Giá trị cũ BE còn trả; Leader quản lý cả cặp nên FE không hiển thị
     managedByUserId: string | null;
     managedByFullName: string | null;
     sourceStaffGroupId: number | null;
@@ -52,7 +53,6 @@ export interface IAddMemberItem {
 // Đơn giá áp chung cho mọi người được thêm; bỏ trống = chưa đặt. Leader chỉ gửi actualPrice (BE 809 nếu gửi companyPrice)
 export interface IAddProjectMember {
     documentTypeId: number;
-    managedByUserId?: string;
     users: IAddMemberItem[];
     staffGroupIds: number[];
     companyPrice?: number;
@@ -86,6 +86,7 @@ export interface IUpdateMemberPricesResult {
     members: IViewProjectMember[];
 }
 
+// clearManager là trường bắt buộc của DTO BE nhưng bị bỏ qua: luôn gửi false
 export interface IUpdateProjectMember {
     managedByUserId?: string;
     clearManager: boolean;
@@ -97,5 +98,6 @@ export interface IRemoveProjectMemberResult {
     keptDocumentCount: number;
     cancelledAssignmentTicketIds: number[];
     cancelledQaTicketIds: number[];
+    // BE luôn trả 0, FE không dùng
     unmanagedMemberCount: number;
 }

@@ -9,7 +9,6 @@ namespace sh.be.applications.Module.Operation.Dtos.Wage
         public int DocumentTypeId { get; set; }
         public string DocumentTypeName { get; set; } = String.Empty;
         public string Role { get; set; } = String.Empty;
-        public string? ManagedByUserId { get; set; }
         public bool IsActive { get; set; }
         public bool IsRemoved { get; set; }
         public decimal? CompanyPrice { get; set; }

@@ -17,9 +17,10 @@ Task 59, 2026-11-26. Chỉ đọc: khối lượng, đơn giá, thành tiền th
 | Chế độ | Khi nào | Khác biệt |
 |---|---|---|
 | `admin` | Admin / SuperAdmin | Chip "Toàn bộ thành viên", nút Xuất Excel, nhãn "Chưa đặt giá" là link sang Thành viên dự án đúng cặp |
-| `leader` | Metadata đang chọn (hoặc một cặp bất kỳ khi "Tất cả") có `viewerRole` Leader | Chip "Người bạn quản lý", nhãn "Chưa đặt giá" là link ở dòng thuộc cặp mình là Leader |
+| `leader` | Metadata đang chọn (hoặc một cặp bất kỳ khi "Tất cả") có `viewerRole` Leader | Chip "Nhân viên của cặp" (mọi Nhập liệu / QA của cặp, kèm giá công ty), nhãn "Chưa đặt giá" là link ở dòng thuộc cặp mình là Leader |
 | `staff` | Còn lại | Tiêu đề "Tiền công của bạn", 3 ô tổng, không tab / tìm kiếm, cột Cách tính thay cột Người |
 
+- Lưu ý: dòng thiếu giá công ty có thành tiền công ty `null` (BE Task 134), ô hiện "—".
 - Chế độ theo `viewerRole` của cặp (`project/paging`), **không** theo dữ liệu trả về. Nhân viên lấy vai trò Data / QA theo cặp; CASE
   chốt không có người vừa Data vừa QA trong một dự án nên "Tất cả" dùng QA chỉ khi mọi cặp là QA.
 - Dự án = dự án có ít nhất một cặp mình có vai trò, sắp theo tên `vi`. Không có → "Bạn chưa tham gia dự án nào", ẩn bộ lọc.

@@ -2,26 +2,29 @@
 
 > **Phần 21/22** · trước: [20-ai-nha-cung-cap.md](20-ai-nha-cung-cap.md) · mục lục: [README.md](README.md)
 
-Xác định **ai** làm việc trong một cặp (dự án, loại văn bản) và **ai quản lý** họ (`ProjectMember`). Đầu vào của giao phiếu nhập liệu
+Xác định **ai** làm việc trong một cặp (dự án, loại văn bản) và ai là Leader của cặp (`ProjectMember`). Đầu vào của giao phiếu nhập liệu
 (Task 13), giao phiếu QA ([18C](18-qa-cham-mau.md#18c--phiếu-qa)) và phạm vi Leader ở mọi màn Operation. Task 11, 2026-10-27.
 Giá (`CompanyPrice`, `ActualPrice`) nằm trên `ProjectMember`, đặt / sửa bằng `PUT member/price` ([24](24-don-gia-tien-cong.md)); thêm Data / QA được gửi kèm giá (mục Thêm Data / QA).
 
 ## Ai quản lý ai
 
 - Admin / SuperAdmin (`PermissionDomainService.IsAdmin`) quản lý **mọi** thành viên của mọi cặp.
-- Leader = `ProjectMember` Role `Leader`, `IsActive`, chưa gỡ, của đúng cặp. Leader quản lý người có `ManagedByUserId` = mình.
-- `ManagedByUserId = null` → **Admin quản lý trực tiếp**; Leader không thấy, không thao tác. Không bắt buộc chọn Leader khi thêm.
-- Một cặp có nhiều Leader; mỗi nhân viên tối đa 1 Leader. Một người 1 vai trò / cặp (unique lọc `[Deleted] = 0`), khác cặp thì khác vai trò được.
+- Leader = `ProjectMember` Role `Leader`, `IsActive`, chưa gỡ, của đúng cặp. Leader quản lý **cả cặp**: mọi Data / QA chưa gỡ của cặp,
+  kể cả người đang tắt; không đụng Leader khác (Leader do Admin thêm / quản lý). Phạm vi xét **từng cặp**: Leader ở cặp A, Data ở cặp B thì
+  ở cặp B chỉ là nhân viên.
+- Cột `ManagedByUserId` (Leader quản lý từng nhân viên, luật cũ) còn trong bảng và chỉ mục nhưng không luật nào đọc; dòng mới luôn `null`.
+- Một cặp có nhiều Leader. Một người 1 vai trò / cặp (unique lọc `[Deleted] = 0`), khác cặp thì khác vai trò được.
 - Vai trò dự án = đúng tên role hệ thống (`RoleConstants`: `Leader` / `Data` / `QA`), một user không vừa `Data` vừa `QA` (`109`).
 
 | Thao tác | Admin / SuperAdmin | Leader của cặp |
 |---|---|---|
-| Xem danh sách | Mọi thành viên | Chính mình + người mình quản lý |
+| Xem danh sách | Mọi thành viên | Chính mình + mọi Data / QA của cặp (không thấy Leader khác) |
 | Thêm Leader | Có | `805` |
-| Thêm Data / QA từng người | Có, `managedByUserId` tuỳ chọn (phải là Leader đang hoạt động của cặp, sai `823`) | Có, `managedByUserId` **ép** = mình |
+| Thêm Data / QA từng người | Có | Có |
 | Thêm theo nhóm | Mọi nhóm | Chỉ nhóm mình là chủ (khác → `801`) |
-| Đổi / bỏ Leader quản lý | Có | `821` |
-| Bật / tắt, gỡ | Mọi người | Chỉ người mình quản lý; Leader khác, người Admin quản lý → `821` |
+| Bật / tắt, gỡ | Mọi người | Mọi Data / QA của cặp; dòng Leader → `821` |
+
+`managedByUserId` / `clearManager` trong body thêm / sửa vẫn nhận (FE cũ còn gửi) nhưng bị bỏ qua, không lỗi. `823` không còn ném.
 
 Người gọi không phải Admin, cũng không là Leader đang hoạt động của cặp (kể cả Leader đã tắt / đã gỡ) → `805`.
 
@@ -41,7 +44,7 @@ LeaderUserId)` để service khỏi đọc lại tên dự án / loại văn b�
   thành viên cặp (vai trò nào cũng vậy) `ALREADY_MEMBER` → không có role hệ thống đúng vai trò (gồm người từ nhóm nay không còn Data / QA)
   `INVALID_ROLE` → người QA vào dự án không QA (`IsQaEnabled = false`) `QA_DISABLED` "Dự án không có QA" (Task 14).
 - Dự án không QA: gửi thẳng user Role `QA` trong `users[]` → `345` cả request (`ProjectMemberDomainService.EnsureRoleEnabled`).
-- **Hỏng cả request**: quyền `805` / `801`, phạm vi, `823`, `users` + `staffGroupIds` cùng rỗng / > 500 người **sau khi bung** / role
+- **Hỏng cả request**: quyền `805` / `801`, phạm vi, `users` + `staffGroupIds` cùng rỗng / > 500 người **sau khi bung** / role
   khác `Data` / `QA` → `400`. Hai request thêm trùng người cùng lúc: unique chặn, `ProjectMemberRepository.AddRangeAsync` bắt SQL
   `2601` / `2627` → `400` "Có người vừa được thêm bởi thao tác khác, hãy tải lại", rollback.
 - Tất cả bị bỏ qua → `addedCount = 0`, **không** audit. Nhóm đổi / xoá sau đó không kéo theo dự án.
@@ -53,18 +56,17 @@ LeaderUserId)` để service khỏi đọc lại tên dự án / loại văn b�
 
 ## Sửa (API 13)
 
-- Đổi Leader quản lý chỉ Admin: `managedByUserId` phải là Leader đang hoạt động của cặp (`823`); `clearManager = true` → `null`.
-  Đổi manager của thành viên Leader → `400` "Leader không có Leader quản lý".
-- Bật / tắt: Admin hoặc Leader quản lý người đó. Không đổi gì (bật người đang bật, body rỗng) → trả bản hiện tại, không audit.
+- Chỉ `isActive` có tác dụng (`managedByUserId` / `clearManager` bị bỏ qua). Bật / tắt: Admin, hoặc Leader của cặp với Data / QA. Không
+  đổi gì (bật người đang bật, body rỗng hoặc chỉ có trường manager) → trả bản hiện tại, không audit.
 - **Không** đổi vai trò (gỡ rồi thêm lại).
-- Tắt nhân viên: không nhận phiếu **mới**, phiếu đang giữ vẫn làm. Tắt Leader: mất quyền quản lý ngay; nhân viên giữ `ManagedByUserId`,
-  trong lúc đó Admin quản lý họ; bật lại là như cũ. Tắt **không** thu hồi văn bản.
+- Tắt nhân viên: không nhận phiếu **mới**, phiếu đang giữ vẫn làm. Tắt Leader: mất quyền quản lý cặp ngay; bật lại là như cũ. Tắt **không**
+  thu hồi văn bản.
 - Bật lại **QA** (tắt → bật): cùng transaction, khoá cặp trước (`LockPairBeforeSubmissionAsync`), lưu bật, rồi
   `AssignWaitingToReactivatedQaAsync` gắn văn bản `CHECKED`, `QA_NOT_REVIEWED`, chưa ai giữ QA, thuộc nút người đó đang phụ trách vào
   đợt QA theo đúng luật kiểm xong ([23](23-chia-phieu.md) mục C: bỏ văn bản QA đó từng kiểm / đang giữ Data, bỏ khi `SAMPLE`). Mỗi lô
   ≤ 5000 (một đợt), lưu giữa các lô. Phiếu phụ trách cộng số gắn; audit thêm ", gắn {n} văn bản đang chờ QA". Không phát tin mới.
   Vì sao: lúc QA tắt, văn bản Data kiểm xong dừng ở bước C (QA phụ trách không còn hoạt động) và không ai giữ QA.
-  Bật lại Data / Leader hoặc chỉ đổi manager: không gắn gì. Lỗi khi gắn → rollback cả lượt sửa.
+  Bật lại Data / Leader: không gắn gì. Lỗi khi gắn → rollback cả lượt sửa.
 
 ## Gỡ / thu hồi
 
@@ -75,7 +77,7 @@ phát `MEMBER_REMOVED` cho người bị gỡ (một câu chung, không nêu s�
 |---|---|---|---|
 | `Data` | `AssignmentTicket` `ACTIVE` | `StatusCheck` `NOT_CHECKED` / `RETURNED` | `CHECKED` (đã nhập xong) |
 | `QA` | `QaTicket` `ACTIVE` / `REJECTED` | `StatusQa ≠ QA_PASSED` | Đã QA Đạt |
-| `Leader` | — | — | Người mình quản lý trong cặp → `ManagedByUserId = null` |
+| `Leader` | — | — | — (Data / QA của cặp không đổi gì) |
 
 - Data: xoá dòng `SubmissionUser` Role `Data`; dữ liệu đã nhập và `StatusCheck = RETURNED` giữ nguyên. Mỗi phiếu
   `DecreaseDocuments(số dòng xoá thật)` → về 0 thì `CANCELLED`, còn văn bản `CHECKED` thì phiếu vẫn `ACTIVE`. Từ Task 15 người đã gỡ
@@ -89,14 +91,14 @@ phát `MEMBER_REMOVED` cho người bị gỡ (một câu chung, không nêu s�
   (`ReleaseEntryNotCheckedAsync`) đọc `Submission` `WITH (UPDLOCK, ROWLOCK)` như thu hồi / chuyển ([26](26-thu-hoi-chuyen-phieu.md#chống-đua-với-kiểm-tra--qa)):
   Kiểm tra ghi trước → văn bản ở lại người đó; gỡ trước → Kiểm tra `820`, rollback (cả dự án không QA).
 - Trả `revokedDocumentCount`, `keptDocumentCount` (dòng còn lại của **các phiếu vừa xét**), `cancelledAssignmentTicketIds`,
-  `cancelledQaTicketIds`, `cancelledQaOwnershipTicketIds`, `unmanagedMemberCount`. FE hỏi xác nhận trước dựa vào `heldTicketCount` của API 9.
+  `cancelledQaTicketIds`, `cancelledQaOwnershipTicketIds`, `unmanagedMemberCount` (giữ cho FE cũ, luôn `0`). FE hỏi xác nhận trước dựa vào `heldTicketCount` của API 9.
 - Gỡ rồi thêm lại cùng người được; văn bản đã thu hồi **không** tự quay lại. Thêm lại cùng vai trò thì chép đơn giá từ dòng đã gỡ
   mới nhất (Task 12B, [24](24-don-gia-tien-cong.md)); khác vai trò thì giá trống.
 
 ## Tự gỡ khi xoá người dùng / đổi vai trò
 
-Phần gỡ một dòng dùng chung `ProjectMemberDomainService.RemoveMemberAsync` (thu hồi như bảng trên → Leader thì bỏ người quản lý → `Remove`,
-trả `MemberRemoval`) cho API 14 và `UserService` ([01](01-nguoi-dung.md)); mỗi dòng một audit `_REMOVE` cùng nội dung. Dòng lấy bằng
+Phần gỡ một dòng dùng chung `ProjectMemberDomainService.RemoveMemberAsync` (thu hồi như bảng trên → `Remove`, trả
+`RevokeOnRemoveResult`) cho API 14 và `UserService` ([01](01-nguoi-dung.md)); mỗi dòng một audit `_REMOVE` cùng nội dung. Dòng lấy bằng
 `GetMembersOfUserAsync(userId, trạng thái dự án)`, theo (dự án, loại văn bản) tăng dần, chung transaction với việc xoá / đổi vai trò:
 lỗi ở dự án nào thì không đổi gì.
 
@@ -110,28 +112,28 @@ người cũ, dòng "Đã gỡ" còn tên và tiền ([24](24-don-gia-tien-cong.
 
 Phụ thuộc giữa module chỉ một chiều Operation → Construction (2026-11-10): luật huỷ phiếu QA chỉ có một bản ở
 [18C](18-qa-cham-mau.md#18c--phiếu-qa). Lưu ý: Construction không được `using` gì của Operation — cần dữ liệu `ProjectMember` thì
-repository Construction chiếu ra record riêng (`QaMember`), đừng trả entity Operation.
+repository Construction chiếu ra record riêng, đừng trả entity Operation.
 
 ## API — `api/v1/operation/project/{projectId:int}`, quyền `Function.Operation.ProjectMember.Manage`
 
 | # | Method | Route | Việc | Trả về |
 |---|---|---|---|---|
-| 9 | GET | `member/paging` | `documentTypeId` bắt buộc, `role`, `keyword` (userName / fullName), `managedByUserId` (chỉ Admin), `isActive`, `pageSize` 1–200 | `ViewProjectMemberDto` + `managedByFullName` (`null` = Admin quản lý), `sourceStaffGroupName` (cả nhóm đã xoá), `heldTicketCount`; sắp Leader → Data → QA, rồi `fullName` |
+| 9 | GET | `member/paging` | `documentTypeId` bắt buộc, `role`, `keyword` (userName / fullName), `isActive`, `pageSize` 1–200 (`managedByUserId` bị bỏ qua) | `ViewProjectMemberDto` (`managedByUserId` / `managedByFullName` = giá trị cũ còn lưu, không còn nghĩa), `sourceStaffGroupName` (cả nhóm đã xoá), `heldTicketCount`; sắp Leader → Data → QA, rồi `fullName` |
 | 10 | GET | `member/candidates` | `documentTypeId`, `role` bắt buộc, `keyword`, `staffGroupId` (`801` nếu không thấy nhóm); Leader hỏi `role=Leader` → `805` | User có role đó, chưa là thành viên cặp |
 | 11 | POST | `leader` | `{ documentTypeId, userIds[1..500] }`, chỉ Admin | `AddProjectMemberResultDto` (`addedCount`, `added[]`, `skipped[]`) |
-| 12 | POST | `member` | `{ documentTypeId, managedByUserId?, users[{userId, role}], staffGroupIds[], companyPrice?, actualPrice? }` | Như API 11 |
-| 13 | PUT | `member/{memberId:int}` | `{ managedByUserId?, clearManager, isActive? }` | `ViewProjectMemberDto` |
+| 12 | POST | `member` | `{ documentTypeId, users[{userId, role}], staffGroupIds[], companyPrice?, actualPrice? }` (`managedByUserId` bị bỏ qua) | Như API 11 |
+| 13 | PUT | `member/{memberId:int}` | `{ isActive? }` (`managedByUserId`, `clearManager` bị bỏ qua) | `ViewProjectMemberDto` |
 | 14 | DELETE | `member/{memberId:int}` | Gỡ + thu hồi | `RemoveProjectMemberResultDto` |
 
 `heldTicketCount`: Data = phiếu nhập liệu `ACTIVE`, QA = phiếu QA `ACTIVE` / `REJECTED`, Leader = 0. Audit `ACTION_PROJECT_MEMBER_ADD`
-(một dòng cho cả lượt, danh sách `{UserId, Role, ManagedByUserId, SourceStaffGroupId, CompanyPrice, ActualPrice}`), `_UPDATE` (cũ / mới `{Id, UserId, ManagedByUserId,
-IsActive}`), `_REMOVE` (một dòng cho cả lần gỡ, mới = số thu hồi + Id phiếu + Id người bị bỏ Leader).
+(một dòng cho cả lượt, danh sách `{UserId, Role, SourceStaffGroupId, CompanyPrice, ActualPrice}`), `_UPDATE` (cũ / mới `{Id, UserId, IsActive}`),
+`_REMOVE` (một dòng cho cả lần gỡ, mới = số thu hồi + Id phiếu).
 
 ## Code
 
 | Tầng | File |
 |---|---|
-| Domain | `ProjectMembers/Repositories/IProjectMemberRepository`, `Services/ProjectMemberDomainService` (`EnsureCanManageAsync`, `EnsureCanTouchMember`, `EnsureManagerAsync`, `ResolveSkipReason`, `ResolveGroupMemberRole`, `SelectMembersLosingRole`, `RemoveMemberAsync` (gọi `RevokeHeldDocumentsAsync` private), `EnsureValidPrice`; record `OperationAccess`, `RevokeOnRemoveResult`, `MemberRemoval` cùng file) |
+| Domain | `ProjectMembers/Repositories/IProjectMemberRepository`, `Services/ProjectMemberDomainService` (`EnsureCanManageAsync`, `EnsureCanTouchMember`, `ResolveSkipReason`, `ResolveGroupMemberRole`, `SelectMembersLosingRole`, `RemoveMemberAsync` (gọi `RevokeHeldDocumentsAsync` private), `EnsureValidPrice`; record `OperationAccess`, `RevokeOnRemoveResult` cùng file) |
 | Applications | `Dtos/ProjectMember/*`, `IProjectMemberQuery`, `IProjectMemberService` / `ProjectMemberService` |
 | Data | `Module/Operation/Repositories/ProjectMemberRepository` (đọc thẳng bảng Construction cùng `ShDbContext`), `Queries/ProjectMemberQuery` |
 | Api | `Controllers/Module/Operation/ProjectMemberController` |

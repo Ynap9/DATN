@@ -72,15 +72,7 @@
             </div>
 
             <div class="admin-row admin-row--bottom">
-                <!-- Chưa có luồng gọi AI ghi số token nên khối chỉ giữ chỗ -->
-                <section class="admin-card">
-                    <h3>Token gọi API AI <small>Token vào / ra, theo mô hình</small></h3>
-                    <div class="admin-empty">
-                        <span><i class="pi pi-chart-bar"></i></span>
-                        <b>Chưa có dữ liệu</b>
-                        <small>Chưa ghi nhận lượt gọi API AI nào trong kỳ</small>
-                    </div>
-                </section>
+                <app-home-token-card />
                 <section class="admin-card">
                     <h3>Năng suất nhập liệu</h3>
                     <app-home-bar-list [items]="entryUsers()" emptyText="Chưa có văn bản nào được kiểm trong kỳ" [ranked]="true" />

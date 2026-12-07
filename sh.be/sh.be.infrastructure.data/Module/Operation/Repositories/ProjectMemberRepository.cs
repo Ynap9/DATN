@@ -100,13 +100,6 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
             }
         }
 
-        public Task<List<ProjectMember>> GetManagedMembersAsync(int projectId, int documentTypeId, string leaderUserId)
-        {
-            return _shDbContext.ProjectMembers
-                .Where(m => m.ProjectId == projectId && m.DocumentTypeId == documentTypeId && m.ManagedByUserId == leaderUserId)
-                .ToListAsync();
-        }
-
         // Dòng thành viên chưa gỡ của người dùng ở các dự án chưa xoá có trạng thái thuộc danh sách, theo (dự án, loại văn bản) tăng dần để gỡ theo cùng một thứ tự
         public Task<List<ProjectMember>> GetMembersOfUserAsync(string userId, IReadOnlyCollection<int> projectStatuses)
         {

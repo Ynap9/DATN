@@ -15,8 +15,7 @@ import { IBaseResponseWithData } from '@/shared/models/request-paging.base.model
 import { SharedImports } from '@/shared/import.shared';
 import { IProjectMemberDialogData } from '../project-member-cells';
 
-// Giá trị "Admin quản lý" / "Không chọn" của ô chọn (= không gửi lên BE); id thật luôn là GUID / số dương
-export const MANAGER_BY_ADMIN = 'admin';
+// Giá trị "Không chọn" của ô nhóm (= không gửi lên BE); id nhóm thật luôn là số dương
 const NO_STAFF_GROUP = 0;
 const CANDIDATE_PAGE_SIZE = 50;
 const LIST_PAGE_SIZE = 200;
@@ -39,7 +38,7 @@ export class ProjectMemberAddComponent extends BaseComponent {
     private readonly _destroyRef = inject(DestroyRef);
 
     readonly pair = this._data.pair;
-    // Leader chỉ thêm Nhập liệu / QA, người thêm vào BE tự gán do Leader đó quản lý
+    // Leader chỉ thêm Nhập liệu / QA; thêm Leader do Admin làm
     readonly isLeaderView = this._data.isLeaderView;
     readonly roleButtons = this.isLeaderView ? ROLE_BUTTONS.filter((button) => button.role !== MEMBER_ROLE.LEADER) : ROLE_BUTTONS;
     readonly qaRole = MEMBER_ROLE.QA;
@@ -49,13 +48,11 @@ export class ProjectMemberAddComponent extends BaseComponent {
     role: string = MEMBER_ROLE.DATA;
     readonly userIds = new FormControl<string[]>([], { nonNullable: true });
     readonly staffGroupId = new FormControl<number>(NO_STAFF_GROUP, { nonNullable: true });
-    readonly managedByUserId = new FormControl<string>(MANAGER_BY_ADMIN, { nonNullable: true });
     // Leader chỉ đặt giá thực nhận; giá thực nhận được đặt trước giá công ty
     readonly companyPrice = new FormControl<number | null>(null);
     readonly actualPrice = new FormControl<number | null>(null);
     candidates: CandidateOption[] = [];
     staffGroups: { id: number; label: string }[] = [];
-    managers: { userId: string; label: string }[] = [];
     submitting = false;
     // Nhãn của người đã chọn, giữ để chip vẫn hiện tên khi kết quả tìm mới không còn người đó
     private _selectedLabels = new Map<string, string>();
@@ -97,9 +94,6 @@ export class ProjectMemberAddComponent extends BaseComponent {
     override ngOnInit(): void {
         this.loadCandidates('');
         this.loadStaffGroups();
-        if (!this.isLeaderView) {
-            this.loadManagers();
-        }
     }
 
     // Đổi vai trò → xoá người / nhóm / đơn giá đã chọn (đơn vị tính đổi theo vai), tải lại gợi ý theo vai trò mới
@@ -135,7 +129,6 @@ export class ProjectMemberAddComponent extends BaseComponent {
             ? this._projectMemberService.addLeaders(projectId, { documentTypeId, userIds })
             : this._projectMemberService.addMembers(projectId, {
                   documentTypeId,
-                  managedByUserId: this.isLeaderView || this.managedByUserId.value === MANAGER_BY_ADMIN ? undefined : this.managedByUserId.value,
                   users: userIds.map((userId) => ({ userId, role: this.role })),
                   staffGroupIds: this.hasGroup ? [this.staffGroupId.value] : [],
                   companyPrice: this.isLeaderView ? undefined : (this.companyPrice.value ?? undefined),
@@ -199,22 +192,6 @@ export class ProjectMemberAddComponent extends BaseComponent {
                 this.staffGroups = [
                     { id: NO_STAFF_GROUP, label: 'Không chọn' },
                     ...res.data.items.map((group) => ({ id: group.id, label: `${group.name} (${group.memberCount} người)` })),
-                ];
-            });
-    }
-
-    // Leader đang hoạt động của cặp; "Admin quản lý" đứng đầu
-    private loadManagers() {
-        const { projectId, documentTypeId } = this.pair;
-        this.managers = [{ userId: MANAGER_BY_ADMIN, label: 'Admin quản lý' }];
-        this._projectMemberService
-            .findPaging(projectId, { documentTypeId, role: MEMBER_ROLE.LEADER, isActive: true, pageNumber: 1, pageSize: LIST_PAGE_SIZE })
-            .pipe(takeUntilDestroyed(this._destroyRef))
-            .subscribe((res) => {
-                if (!this.isResponseSucceed(res)) return this._data.onMemberError(res.code);
-                this.managers = [
-                    { userId: MANAGER_BY_ADMIN, label: 'Admin quản lý' },
-                    ...res.data.items.map((leader) => ({ userId: leader.userId, label: leader.fullName || leader.userName })),
                 ];
             });
     }

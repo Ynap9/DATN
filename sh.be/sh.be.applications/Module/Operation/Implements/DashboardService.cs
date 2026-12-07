@@ -92,7 +92,7 @@ namespace sh.be.applications.Module.Operation.Implements
             };
         }
 
-        // Trang chủ Leader trên các cặp mình đang là Leader (lọc được một dự án): như Admin nhưng tiền chỉ phần thực nhận của người mình quản lý
+        // Trang chủ Leader trên các cặp mình đang là Leader (lọc được một dự án): như Admin nhưng tiền chỉ phần thực nhận của Data / QA các cặp đó
         public async Task<ViewLeaderDashboardDto> FindLeader(FindLeaderDashboardDto dto)
         {
             _logger.LogInformation($"{nameof(FindLeader)}, dto={JsonSerializer.Serialize(dto)}");
@@ -110,20 +110,20 @@ namespace sh.be.applications.Module.Operation.Implements
             var scopeProjectIds = scopePairs.Select(p => p.ProjectId).Distinct().ToList();
 
             var overview = await BuildOverviewAsync(pairs, qaPairs, fromDate, toDate, false);
-            // Tiền tính mọi trạng thái dự án kể cả Hết hạn, chỉ dòng Data / QA mình quản lý trong các cặp đang xem, không có giá công ty
+            // Tiền tính mọi trạng thái dự án kể cả Hết hạn, mọi dòng Data / QA của các cặp đang xem, không có giá công ty
             var money = await SumWageAsync(await _dashboardQuery.FindProjects(null, scopeProjectIds),
-                (projectId, member) => member.ManagedByUserId == currentUserId && pairKeys.Contains((projectId, member.DocumentTypeId)));
+                (projectId, member) => pairKeys.Contains((projectId, member.DocumentTypeId)));
 
-            var managedMembers = (await _dashboardQuery.FindManagedDataMembers(currentUserId))
+            var pairMembers = (await _dashboardQuery.FindPairDataMembers(currentUserId))
                 .Where(m => pairKeys.Contains((m.ProjectId, m.DocumentTypeId)))
                 .GroupBy(m => m.UserId)
                 .Select(g => g.First())
                 .ToList();
-            var memberIds = managedMembers.Select(m => m.UserId).ToList();
+            var memberIds = pairMembers.Select(m => m.UserId).ToList();
             var checkedCountByUserId = (await _submissionQuery.FindEntryUserCounts(pairs, fromDate, toDate, memberIds))
                 .ToDictionary(u => u.UserId!, u => u.DocumentCount);
             var holdingByUserId = await _dashboardQuery.CountHoldingNotChecked(pairs, memberIds);
-            var members = managedMembers
+            var members = pairMembers
                 .Select(m => new GetListDashboardMemberDto
                 {
                     UserId = m.UserId,

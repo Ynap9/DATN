@@ -36,7 +36,8 @@ Ba trang `home-leader/`, `home-data/`, `home-qa/` dùng lại khối chung và l
 ## Nhập liệu
 
 - Dải "Văn bản lưu gần nhất · {giờ}" (`home-latest`): giờ dạng "HH:mm hôm nay" hoặc "dd/MM HH:mm" (`formatWorkedTime`); nút Tiếp tục mở màn
-  Nhập liệu của văn bản đó (`submissionLink(…, 'check')`). `latest` null thì không có dải.
+  Nhập liệu của văn bản đó (`submissionLink(…, 'check')`). `latest` null thì không có dải. Nhãn hộp qua `withLocationPrefix` ("Hộp 1" không
+  thành "Hộp Hộp 1"), không có hộp → "Hộp —".
 - Thẻ: Còn phải kiểm "Gồm {returned} văn bản QA trả lại"; Đã kiểm trong kỳ + đường nhỏ theo ngày, "Trung bình {total / workingDays} văn bản mỗi
   ngày làm" (ẩn khi `workingDays` 0); Tiền công 2 số lẻ (`formatMillions(…, 2)`) "{quantity} trường tính tiền đã kiểm".
 - Sản lượng (cột theo ngày) + vòng "Văn bản đang giữ". Khối Phiếu (`home-tickets`): "dự án · loại văn bản", thanh checked / total, Mở → danh

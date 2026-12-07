@@ -32,7 +32,7 @@ chỉ dùng khi Admin xoá dự án ([25](25-xoa-du-an-danh-sach-cap.md)); về 
 
 Nút gửi lên `{ box, profileRange? }`, `profileRange` null = cả hộp. Kiểm theo thứ tự: role `Data` / `QA` (`400`) → người giao là Admin
 hoặc Leader của cặp, dự án không `DONE` / `EXPIRED` (`805` / `818`, `DOING` được) → người nhận là `ProjectMember` đúng role, đang
-hoạt động (`811`) → Leader chỉ giao người mình quản lý (`821`) → chuẩn hoá: trim, bỏ trùng, có "cả hộp" thì bỏ hồ sơ cùng hộp,
+hoạt động (`811`; Leader giao được mọi thành viên đó của cặp) → chuẩn hoá: trim, bỏ trùng, có "cả hộp" thì bỏ hồ sơ cùng hộp,
 ≤ 1000 nút (`400`).
 
 Sau đó **bung** "cả hộp" thành mọi hồ sơ hiện có của hộp; phiếu lưu từng cặp (hộp, hồ sơ) đã bung (`""` cho rỗng, không lưu null),
@@ -95,7 +95,7 @@ không sinh dòng `SubmissionUser` nào để unique `(SubmissionId, Role)` ch�
 Lưu ý: Cùng khoá với import hồ sơ: đang import lớn thì giao phiếu chờ, quá 5 giây nhận `812` — thử lại sau, đừng nới timeout.
 
 Sau commit phát `TICKET_ASSIGNED` ([37](37-thong-bao.md)) cho người được giao, trừ người bấm: Data đếm văn bản của phiếu mới, QA đếm văn bản đã kiểm
-vào đợt (0 thì câu "Bạn được giao phụ trách QA"); chia hàng loạt mỗi người một tin với số của chính họ. Leader chỉ giao cho nhân viên mình quản lý (`821`).
+vào đợt (0 thì câu "Bạn được giao phụ trách QA"); chia hàng loạt mỗi người một tin với số của chính họ. Leader giao cho mọi QA đang hoạt động của cặp.
 
 ## Phiếu của tôi (API 28)
 

@@ -39,7 +39,6 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
                     DocumentTypeId = m.DocumentTypeId,
                     DocumentTypeName = _shDbContext.DocumentTypes.Where(d => d.Id == m.DocumentTypeId).Select(d => d.Name).FirstOrDefault() ?? "",
                     Role = m.Role,
-                    ManagedByUserId = m.ManagedByUserId,
                     IsActive = m.IsActive,
                     IsRemoved = m.Deleted,
                     CompanyPrice = m.CompanyPrice,

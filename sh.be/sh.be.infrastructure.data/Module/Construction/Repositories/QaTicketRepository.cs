@@ -141,15 +141,5 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
                 .ToListAsync();
             return pairs.Select(pair => (pair.ProjectId, pair.DocumentTypeId)).ToList();
         }
-
-        public Task<QaMember?> FindActiveQaMemberAsync(int projectId, int documentTypeId, string userId)
-        {
-            return _shDbContext.ProjectMembers
-                .AsNoTracking()
-                .Where(m => m.ProjectId == projectId && m.DocumentTypeId == documentTypeId && m.UserId == userId
-                    && m.Role == RoleConstants.ROLE_QA && m.IsActive)
-                .Select(m => new QaMember(m.ManagedByUserId))
-                .FirstOrDefaultAsync();
-        }
     }
 }

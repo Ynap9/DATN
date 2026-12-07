@@ -162,7 +162,8 @@ namespace sh.be.tests.Operation
 
             Assert.Equal(2000m, total.ActualAmount);
             Assert.Equal(2400m, total.CompanyAmount);
-            Assert.Equal(400m, total.Difference);
+            // Chênh lệch chỉ trên dòng có giá công ty: 2400 − (1000 + 600)
+            Assert.Equal(800m, total.Difference);
         }
 
         [Fact]

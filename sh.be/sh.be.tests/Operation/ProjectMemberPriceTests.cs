@@ -12,7 +12,7 @@ namespace sh.be.tests.Operation
         private static readonly DateTime CreatedDate = new(2026, 12, 6, 9, 0, 0);
 
         private static ProjectMember CreateData() =>
-            ProjectMember.Create(1, 1, "user-1", RoleConstants.ROLE_DATA, "leader-1", null, "leader-1", CreatedDate);
+            ProjectMember.Create(1, 1, "user-1", RoleConstants.ROLE_DATA, null, "leader-1", CreatedDate);
 
         [Fact]
         public void ChangePrice_AllowsActualPriceBeforeCompanyPrice()
@@ -47,16 +47,16 @@ namespace sh.be.tests.Operation
         }
 
         [Fact]
-        public void EnsureValidNewMemberPrice_ChecksActualNotAboveCompany()
+        public void EnsureValidPrice_ChecksActualNotAboveCompany()
         {
-            ProjectMemberDomainService.EnsureValidNewMemberPrice(null, null);
-            ProjectMemberDomainService.EnsureValidNewMemberPrice(800m, 650m);
-            ProjectMemberDomainService.EnsureValidNewMemberPrice(800m, null);
-            ProjectMemberDomainService.EnsureValidNewMemberPrice(null, 650m);
+            ProjectMemberDomainService.EnsureValidPrice(null, null);
+            ProjectMemberDomainService.EnsureValidPrice(800m, 650m);
+            ProjectMemberDomainService.EnsureValidPrice(800m, null);
+            ProjectMemberDomainService.EnsureValidPrice(null, 650m);
 
-            var error = Assert.Throws<UserFriendlyException>(() => ProjectMemberDomainService.EnsureValidNewMemberPrice(800m, 900m));
+            var error = Assert.Throws<UserFriendlyException>(() => ProjectMemberDomainService.EnsureValidPrice(800m, 900m));
             Assert.Equal(ErrorCodes.OperationErrorPriceInvalid, error.ErrorCode);
-            Assert.Throws<UserFriendlyException>(() => ProjectMemberDomainService.EnsureValidNewMemberPrice(null, -5m));
+            Assert.Throws<UserFriendlyException>(() => ProjectMemberDomainService.EnsureValidPrice(null, -5m));
         }
     }
 }
