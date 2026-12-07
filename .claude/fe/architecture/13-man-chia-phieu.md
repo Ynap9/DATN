@@ -17,8 +17,10 @@ Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md)
 
 ## Bảng người và giao phiếu (Task 51)
 
-- Picker giữ cặp **Admin hoặc Leader**. Leader: BE chỉ trả người mình quản lý, chân bảng thêm "· Bạn chỉ thấy người mình quản lý".
-  Thiếu `FUNCTION_PROJECT_MEMBER_MANAGE` → không gọi bảng người, chỉ hiện câu xin quyền.
+- Picker giữ cặp **Admin hoặc Leader**. Leader thấy và giao / thu / chuyển cho mọi Nhập liệu / QA của cặp như Admin; bảng không có cột
+  "Người quản lý", chân bảng chỉ "n thành viên" (Task 136). Thiếu `FUNCTION_PROJECT_MEMBER_MANAGE` → không gọi bảng người, chỉ hiện câu xin quyền.
+- Nhãn nút hộp ở cây, dialog Chuyển, chi tiết phiếu: `getBoxLabel` (`assign-dialog.component.ts`) gọi `withLocationPrefix` (`shared/utils/location-label.ts`,
+  chung với dòng vị trí Nhập liệu / QA và Trang chủ): tên "1" → "Hộp 1", tên đã bắt đầu "hộp" (không phân biệt hoa thường) giữ nguyên, rỗng → "(Không có hộp)".
 - Lọc nằm trên URL; mặc định Nhập liệu + Đang hoạt động (không ghi lên URL). Tab QA ẩn khi cặp không QA. Màn nhớ khoá "cặp + lọc" lần
   tải trước để picker và URL cùng báo đổi chỉ tải một lần; đổi lọc → trang 1.
 - Mục Chia phiếu khoá kèm lý do (`disabledReason`) khi người đã tắt hoặc dự án `DONE` / `EXPIRED` (BE `818`).

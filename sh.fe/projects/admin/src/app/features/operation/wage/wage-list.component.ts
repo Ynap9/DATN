@@ -55,7 +55,7 @@ const DESCRIPTIONS = {
 
 const SCOPE_LABELS: Record<WageViewMode, string> = {
     [WAGE_VIEW_MODE.ADMIN]: 'Toàn bộ thành viên',
-    [WAGE_VIEW_MODE.LEADER]: 'Người bạn quản lý',
+    [WAGE_VIEW_MODE.LEADER]: 'Nhân viên của cặp',
     [WAGE_VIEW_MODE.STAFF]: 'Chỉ của bạn',
 };
 

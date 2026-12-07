@@ -22,7 +22,8 @@ Trang chủ `features/home/`: tài liệu này ghi khối chung và trang Admin,
 | `home-header` | Tiêu đề, chọn 7 / 30 / 90 ngày, nút Làm mới; `<ng-content>` sau tiêu đề cho bộ lọc riêng của trang (dropdown dự án của Leader) |
 | `home-state` | Không quyền: "Bạn chưa được cấp quyền xem mục này"; lỗi: "Chưa tải được trang chủ" + Thử lại; chưa có số: skeleton; tải lại: mờ |
 | `home-stat-card` | Nhãn + giá trị + đơn vị; delta ▲ xanh / ▼ đỏ, `null` ẩn, 0 → "0 điểm" xám không mũi tên; slot `[statVisual]` + dòng ghi chú (rỗng tự ẩn). Tuỳ chọn: `iconTone` (`HOME_ICON_TONE`), `placeholder` (khung đứt nét giữ chỗ), `deltaBesideValue`; cỡ qua biến `--stat-*` |
-| `home-donut` | Vòng + chú giải số và %, tổng 0 vẽ vòng xám; `horizontal` đặt chú giải bên phải, cỡ `--donut-size` |
+| `home-donut` | Vòng (cutout 70%, khe 2px = viền màu `--app-surface`) + chú giải số và %, tổng 0 vẽ vòng xám không khe; `horizontal` đặt chú giải bên phải, cỡ `--donut-size`. Đổi kiểu áp cho cả 4 trang chủ |
+| `home-token-card` | Khối Token gọi API AI (chỉ Admin): 2 tab Theo ngày / Theo mô hình (`HOME_TOKEN_TAB`, signal cục bộ), `series` tuỳ chọn; null / rỗng → khung trống "Chưa có dữ liệu" ở cả hai tab. Chưa gọi API, chưa vẽ chart vì chưa có log gọi AI |
 | `home-bar-list` | Thanh theo giá trị lớn nhất, có câu khi trống; `color` token thanh, mặc định `--app-accent`; `ranked` thêm số thứ tự, tô đậm `HOME_HIGHLIGHT_RANKS` hạng đầu |
 | `home-attention` | Ẩn dòng số 0, số ở tiêu đề = số dòng đang hiện, không còn dòng nào thì "Không có việc cần chú ý"; mức Khẩn đỏ / Cần xử lý vàng / Theo dõi xanh; bấm mở màn đích, dòng không có `link` chỉ báo số (không bấm) |
 | `home-daily-chart` | Cột + đường theo ngày; `groupWeekly` gộp 7 ngày tính lùi từ ngày cuối, tooltip "Tuần đến dd/MM"; `stacked` chồng các dãy cột; `height` đặt cao canvas |
@@ -48,7 +49,7 @@ Thứ tự từ trên xuống, mọi số lấy từ một response:
      chỉ vẽ tối đa 60% độ dài kỳ; tiêu đề "Dự kiến kiểm xong khoảng dd/MM" khi có `etaDays`.
    - Sản lượng: cột Đã kiểm + đường QA đạt; khoảng 90 ngày gộp tuần. Gộp tuần chỉ ở chế độ này, Luỹ kế vẽ từng ngày.
 3. **Trạng thái văn bản** (cùng hàng với khối 2, donut `horizontal`): QA đạt, Chờ QA, Chưa kiểm, Bị trả (= `documents.returned`); thêm "Đã kiểm (không QA)" khi > 0.
-4. Hàng dưới, 3 khối: **Token gọi API AI** (khung trống "Chưa có dữ liệu"), **Năng suất nhập liệu** (`topEntryUsers`, `ranked`; người không còn tên
+4. Hàng dưới, 3 khối: **Token gọi API AI** (`home-token-card`), **Năng suất nhập liệu** (`topEntryUsers`, `ranked`; người không còn tên
    lẫn tên đăng nhập hiện "Tài khoản đã xoá"), **Cần chú ý** 4 dòng: Dự án quá hạn → Hạn dự án; Tác vụ nền bị lỗi → Tiến độ xử lý; Dự án sắp hết hạn
    → Hạn dự án; Văn bản về pool → Chia phiếu (`ASSIGNMENT_URL`). Danh sách tự cuộn trong khung.
 
@@ -70,5 +71,11 @@ Chrome headless qua CDP, DB demo `SO_HOA_DEMO`: 1366 / 1920 / 1100 px; 7 / 30 / 
 Chưa kiểm trình duyệt: nhãn chênh lệch bằng 0 của thẻ (demo không có delta 0).
 Task 133 (2026-12-06, DB dev chung, BE bản mới): 1440×900 và 1280×720 đủ 6 thẻ, trang không cuộn, không khối tràn đáy, chữ trong thẻ không bị cắt,
 "Còn n" và TB/ngày khớp API.
+Task 139 (2026-12-06, Chrome headless, BE trỏ `SO_HOA_DEMO` + `ZZTEST139` đã xoá): 29 ca K1–K7 đạt — 1440×900 / 1280×720 không cuộn, 6 thẻ khớp
+API ở 7 / 30 / 90 ngày, đổi tab Token không gọi API, 5 dòng Năng suất (dữ liệu chèn vào response) vừa khối ở 720, Cần chú ý 4 dòng cuộn trong
+khối, lỗi 500 + Thử lại, 1100 px thẻ 3 × 2, donut trang Leader / Nhập liệu / QA vẫn chú giải dưới vòng. Chưa kiểm: tài khoản thiếu quyền trang chủ.
+
+Lệch spec Task 139 (đã chốt): giữ cách của Task 133 — "Đã kiểm trong kỳ" lấy số BE `checkedInPeriod` / `averagePerDay` (không cộng `days[]`),
+"Còn n" = `total − checked`, input donut tên `horizontal` (không `legendPosition`).
 
 > **Tiếp:** [22-man-trang-chu-vai.md](22-man-trang-chu-vai.md) — trang chủ Leader / Nhập liệu / QA.

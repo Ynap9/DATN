@@ -9,7 +9,7 @@ namespace sh.be.tests.Operation
         private static readonly DateTime CreatedDate = new(2026, 12, 1, 9, 0, 0);
 
         private static ProjectMember Create(int projectId, string role) =>
-            ProjectMember.Create(projectId, 1, "user-1", role, null, null, "admin", CreatedDate);
+            ProjectMember.Create(projectId, 1, "user-1", role, null, "admin", CreatedDate);
 
         [Fact]
         public void SelectMembersLosingRole_ReturnsRowsWhoseRoleIsDropped()

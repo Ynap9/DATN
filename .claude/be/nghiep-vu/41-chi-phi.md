@@ -28,10 +28,12 @@ Lỗi đầu vào `400`: `pageSize` ngoài 1–200, `statuses` có giá trị l�
 - Dự án tính tiền: `DOING` / `ACCEPTING` / `DONE` (`DashboardConst.COST_PROJECT_STATUSES`, trang chủ Admin dùng chung hằng này).
   Dự án `EXPIRED` vẫn liệt kê, vẫn đếm văn bản, nhưng mọi ô tiền `null` và **không cộng** vào tổng nào.
 - Cộng: `DashboardDomainService.SumCost`. `actualAmount` = tổng thực nhận các dòng tính tiền; `companyAmount` = tổng các dòng **có giá công ty**,
-  `null` khi không dòng nào có; `difference = companyAmount − actualAmount` (null theo).
-- Dòng chưa đặt giá công ty: ở bảng chi tiết `companyAmount = 0` (giống `wage/paging` của Admin), nhưng khi cộng tổng thì dòng đó **không góp**
-  vào giá công ty. Bộ lọc chỉ Hết hạn → tổng `actualAmount = 0`, `companyAmount = null`.
-- Giá công ty chỉ đặt được trước giá thực nhận (`808`), nên "thiếu giá công ty" trên thực tế là dòng chưa có giá nào, thực nhận 0.
+  `null` khi không dòng nào có; `difference` = Σ(giá công ty − thực nhận) **chỉ trên dòng có giá công ty** (null theo). Tổng `users.summary`
+  cộng `difference` từng người nên cùng luật.
+- Dòng chưa đặt giá công ty: `companyAmount = null` ở bảng chi tiết (như `wage/paging`), không góp vào giá công ty lẫn chênh lệch. Bộ lọc
+  chỉ Hết hạn → tổng `actualAmount = 0`, `companyAmount = null`.
+- Vì sao chênh lệch không lấy tổng công ty − tổng thực nhận: thực nhận đặt được khi chưa có giá công ty ([24](24-don-gia-tien-cong.md) K6).
+  Ví dụ A (công ty 300, thực nhận 250) và B (chỉ thực nhận 200): đúng là +50, công thức cũ ra 300 − 450 = −150.
 - Thành viên đã gỡ còn khối lượng vẫn có dòng và có tiền ở cả hai góc nhìn (như `wage/paging`). Người đã xoá mềm (Task 110) vẫn hiện tên.
 
 Lưu ý: bốn tổng `summary`, `projects.summary` (không lọc), `users.summary` (không lọc) và `money` của trang chủ Admin luôn bằng nhau (K2).

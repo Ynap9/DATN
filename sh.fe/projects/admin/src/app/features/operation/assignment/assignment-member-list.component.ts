@@ -73,7 +73,7 @@ export class AssignmentMemberListComponent extends BaseComponent {
     private readonly _picker = viewChild(ProjectPairPicker);
 
     readonly breadcrumbs: MenuItem[] = [{ label: 'Vận hành' }, { label: 'Chia phiếu' }];
-    // Admin mọi cặp; Leader cặp mình làm Leader (BE chỉ trả người Leader đó quản lý)
+    // Admin mọi cặp; Leader cặp mình làm Leader (BE trả mọi Nhập liệu / QA của cặp)
     readonly viewerRoles = [MEMBER_VIEWER_ADMIN, MEMBER_ROLE.LEADER];
     readonly activeOptions = ACTIVE_OPTIONS;
     readonly pageSize = ASSIGNMENT_MEMBER_PAGE_SIZE;
@@ -112,7 +112,6 @@ export class AssignmentMemberListComponent extends BaseComponent {
     readonly columns: IColumn<AssignmentMemberRow>[] = [
         { header: 'Tài khoản', field: 'userName' },
         { header: 'Họ tên', key: 'fullName', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: AssignmentNameCellComponent },
-        { header: 'Người quản lý', field: 'managedByFullName' },
         { header: 'Phiếu đang làm', field: 'heldTicketCount', headerContainerStyle: RIGHT_STYLE, cellStyle: RIGHT_STYLE },
         { header: 'Trạng thái', key: 'status', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: AssignmentStatusCellComponent },
         {
@@ -136,10 +135,6 @@ export class AssignmentMemberListComponent extends BaseComponent {
     // Dự án đã xong / hết hạn: chỉ xem (BE chặn 818)
     get isClosed() {
         return this.pair?.status === PROJECT_STATUS.DONE || this.pair?.status === PROJECT_STATUS.EXPIRED;
-    }
-
-    get isLeaderView() {
-        return this.pair?.viewerRole === MEMBER_ROLE.LEADER;
     }
 
     get bulkSummaryText() {

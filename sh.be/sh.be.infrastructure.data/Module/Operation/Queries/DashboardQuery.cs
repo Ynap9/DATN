@@ -114,12 +114,13 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
                 .ToListAsync();
         }
 
-        // Nhân viên Data do Leader quản lý (dòng chưa gỡ), mỗi cặp một dòng
-        public Task<List<DashboardManagedMemberDto>> FindManagedDataMembers(string leaderUserId)
+        // Nhân viên Data (dòng chưa gỡ) của các cặp người này đang là Leader hoạt động, mỗi cặp một dòng
+        public Task<List<DashboardManagedMemberDto>> FindPairDataMembers(string leaderUserId)
         {
             return _shDbContext.ProjectMembers
                 .AsNoTracking()
-                .Where(m => m.ManagedByUserId == leaderUserId && m.Role == RoleConstants.ROLE_DATA)
+                .Where(m => m.Role == RoleConstants.ROLE_DATA && _shDbContext.ProjectMembers.Any(l => l.ProjectId == m.ProjectId
+                    && l.DocumentTypeId == m.DocumentTypeId && l.UserId == leaderUserId && l.Role == RoleConstants.ROLE_LEADER && l.IsActive))
                 .Select(m => new DashboardManagedMemberDto
                 {
                     UserId = m.UserId,

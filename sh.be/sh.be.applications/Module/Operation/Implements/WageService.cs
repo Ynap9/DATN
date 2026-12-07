@@ -40,7 +40,7 @@ namespace sh.be.applications.Module.Operation.Implements
             _excelExternal = excelExternal;
         }
 
-        // Thống kê tiền công theo phạm vi người gọi: Admin thấy tất cả, Leader thấy người mình quản lý, còn lại chỉ thấy mình
+        // Thống kê tiền công theo phạm vi người gọi: Admin thấy tất cả, Leader thấy mọi Data / QA của cặp mình là Leader, còn lại chỉ thấy mình
         public async Task<ViewWagePagingDto> FindPaging(int projectId, FindPagingWageDto dto)
         {
             _logger.LogInformation($"{nameof(FindPaging)}, projectId={projectId}, dto={JsonSerializer.Serialize(dto)}");
@@ -136,7 +136,7 @@ namespace sh.be.applications.Module.Operation.Implements
         {
             var members = await _wageQuery.FindMembers(projectId);
             var quantities = await _wageQuery.FindQuantities(projectId);
-            var scopeMembers = members.Select(m => new WageMember(m.DocumentTypeId, m.UserId, m.Role, m.ManagedByUserId, m.IsActive, m.IsRemoved)).ToList();
+            var scopeMembers = members.Select(m => new WageMember(m.DocumentTypeId, m.UserId, m.Role, m.IsActive, m.IsRemoved)).ToList();
             var leadingDocumentTypeIds = WageDomainService.FindLeadingDocumentTypeIds(scopeMembers, currentUserId);
 
             List<GetListWageDto> rows = [];
@@ -149,7 +149,7 @@ namespace sh.be.applications.Module.Operation.Implements
                 var quantity = member.Role == RoleConstants.ROLE_QA && !isQaEnabled
                     ? new WageQuantityDto()
                     : quantities.GetValueOrDefault((member.DocumentTypeId, member.UserId)) ?? new WageQuantityDto();
-                var canViewCompanyPrice = WageDomainService.CanViewCompanyPrice(scopeMember, currentUserId, isAdmin, leadingDocumentTypeIds);
+                var canViewCompanyPrice = WageDomainService.CanViewCompanyPrice(scopeMember, isAdmin, leadingDocumentTypeIds);
                 var line = WageDomainService.CalculateLine(member.Role, isQaEnabled, quantity.FieldCount, quantity.ReviewCount, member.ActualPrice,
                     member.CompanyPrice, canViewCompanyPrice);
                 if (member.IsRemoved && line.Quantity == 0)

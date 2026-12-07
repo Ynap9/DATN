@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 import { formatWageNumber, WageRow } from './wage-row';
 
-// data = thành tiền của cột; null = người xem không thấy giá công ty; 0 hiện màu phụ (thường do chưa đặt giá)
+// data = thành tiền của cột; null = người xem không thấy giá công ty hoặc dòng chưa có giá công ty; 0 hiện màu phụ (thường do chưa đặt giá)
 @Component({
     selector: 'app-wage-money-cell',
     template: `

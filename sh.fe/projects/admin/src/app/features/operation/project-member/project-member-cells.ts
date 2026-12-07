@@ -85,27 +85,6 @@ export class MemberRoleCellComponent {
     style = computed(() => MEMBER_ROLE_STYLES[this.row().role] ?? '');
 }
 
-// Dòng Leader không có người quản lý; null = Admin quản lý trực tiếp
-@Component({
-    selector: 'app-member-manager-cell',
-    template: `
-        @if (isLeader()) {
-            <span class="text-[var(--app-faint)]">—</span>
-        } @else if (row().managedByFullName) {
-            {{ row().managedByFullName }}
-        } @else {
-            <span class="text-[var(--app-faint)]">Admin</span>
-        }
-    `,
-})
-export class MemberManagerCellComponent {
-    row = input.required<ProjectMemberRow>();
-    rowIndex = input<number>();
-    data = input<unknown>();
-
-    isLeader = computed(() => this.row().role === MEMBER_ROLE.LEADER);
-}
-
 const PRICE_FORMAT = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
 
 // null / undefined = chưa đặt giá
