@@ -1,6 +1,6 @@
 # Màn Chi phí (Operation)
 
-> **Phần 23/23** · trước: [22-man-trang-chu-vai.md](22-man-trang-chu-vai.md) · mục lục: [README.md](README.md)
+> **Phần 23/24** · trước: [22-man-trang-chu-vai.md](22-man-trang-chu-vai.md) · mục lục: [README.md](README.md)
 
 Chỉ đọc, chỉ Admin / SuperAdmin: chi phí tiền công theo dự án và theo người. Luật tính tiền, ai bị tính, dự án Hết hạn ở
 [BE 41](../../be/nghiep-vu/41-chi-phi.md); FE **không tự tính tiền**, chỉ hiện số BE trả và định dạng.
@@ -64,4 +64,4 @@ dải số, hai tab và mọi bộ lọc trên URL, dòng tổng khớp `summary
 màn Tiền công, lỗi 500 không vỡ màn. Đạt. "Đã gỡ" / "Không gắn người" và phân trang nhiều trang chỉ kiểm bằng response giả (demo không có
 dữ liệu đó). Còn lại: ở 1366 px vùng bảng cuộn ngang ~90 px vì cột tên giữ tối thiểu 220 px.
 
-> **Tiếp:** hết bộ tài liệu — quay lại [README.md](README.md).
+> **Tiếp:** [24-man-cau-hinh-ocr.md](24-man-cau-hinh-ocr.md) — cấu hình OCR theo dự án và đọc thử.

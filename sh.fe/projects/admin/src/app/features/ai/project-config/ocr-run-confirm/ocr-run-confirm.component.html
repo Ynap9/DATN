@@ -1,0 +1,43 @@
+<div class="flex flex-col gap-4">
+    <div class="flex items-start gap-2.5 rounded-md bg-[var(--app-amber-soft)] px-3.5 py-2.5 text-[13px] text-[var(--app-amber)]">
+        <i class="pi pi-exclamation-triangle mt-0.5"></i>
+        <span>
+            {{ formatNumber(summary.editedCount) }} / {{ formatNumber(summary.submissionCount) }} văn bản đã có người sửa: có dữ liệu ở trường OCR, đã kiểm / bị trả lại hoặc đang có người nhập
+            giữ phiếu. Ghi đè chỉ thay dữ liệu, giữ nguyên trạng thái kiểm và QA.
+        </span>
+    </div>
+
+    <table class="w-full border-collapse text-[13px]">
+        <thead>
+            <tr class="border-b border-[var(--app-line)] text-left text-[var(--app-muted)]">
+                <th class="py-2 font-semibold">Loại tài liệu</th>
+                <th class="py-2 text-right font-semibold">Văn bản</th>
+                <th class="py-2 text-right font-semibold">Đã sửa</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (type of summary.documentTypes; track type.documentTypeId) {
+                <tr class="border-b border-[var(--app-line)]">
+                    <td class="py-2">
+                        {{ type.documentTypeName }}
+                        @if (type.skipReason) {
+                            <div class="text-xs text-[var(--app-muted)]">Bỏ qua: {{ type.skipReason }}</div>
+                        }
+                    </td>
+                    <td class="py-2 text-right">{{ type.skipReason ? '—' : formatNumber(type.submissionCount) }}</td>
+                    <td class="py-2 text-right">{{ type.skipReason ? '—' : formatNumber(type.editedCount) }}</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    @if (summary.signedCount) {
+        <span class="text-xs text-[var(--app-muted)]">{{ formatNumber(summary.signedCount) }} văn bản đã ký số không được đọc lại.</span>
+    }
+
+    <div class="flex flex-wrap justify-end gap-2">
+        <p-button label="Huỷ" severity="secondary" [outlined]="true" (onClick)="choose()" />
+        <p-button label="Bỏ qua văn bản đã sửa" severity="secondary" (onClick)="choose(mode.SKIP)" />
+        <p-button label="Ghi đè tất cả" severity="danger" (onClick)="choose(mode.OVERWRITE)" />
+    </div>
+</div>

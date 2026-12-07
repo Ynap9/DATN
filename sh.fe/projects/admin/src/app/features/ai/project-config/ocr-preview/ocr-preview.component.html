@@ -1,0 +1,45 @@
+<div class="flex flex-col gap-4">
+    <div class="flex items-end gap-2">
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+            <label for="previewDocument" class="text-[13px] font-semibold">Văn bản</label>
+            <p-select inputId="previewDocument" class="w-full" appendTo="body" [options]="documents" optionLabel="label" optionValue="id" [filter]="true"
+                filterBy="label" placeholder="Chọn văn bản" emptyMessage="Không có văn bản" emptyFilterMessage="Không tìm thấy" [(ngModel)]="submissionId"
+                (onFilter)="onFilter($event.filter)" />
+        </div>
+        <p-button icon="pi pi-play" label="Đọc" [loading]="reading" [disabled]="!submissionId || reading" (onClick)="read()" />
+    </div>
+
+    @if (result) {
+        @if (!result.ok) {
+            <div class="flex items-start gap-2.5 rounded-md border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-3.5 py-2.5 text-[13px] text-[var(--app-red)]">
+                <i class="pi pi-exclamation-triangle mt-0.5"></i>
+                <span>{{ result.errorMessage || 'Không đọc được văn bản' }}</span>
+            </div>
+        }
+        @if (rows.length) {
+            <div class="overflow-hidden rounded-xl border border-[var(--app-line)]">
+                @for (row of rows; track row.name) {
+                    <div class="grid grid-cols-[minmax(0,240px)_minmax(0,1fr)] gap-4 border-b border-[var(--app-line)] px-4 py-3 text-[13px] last:border-b-0">
+                        <span class="text-muted-color">{{ row.name }}</span>
+                        @if (row.value) {
+                            <span class="break-words font-semibold">{{ row.value }}</span>
+                        } @else {
+                            <span class="text-muted-color">Không đọc được</span>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        @for (warning of result.warnings; track $index) {
+            <span class="text-xs text-[var(--app-muted)]">{{ warning }}</span>
+        }
+        <span class="text-xs text-[var(--app-muted)]">
+            {{ result.pagesSent.length }}/{{ result.pageCount }} trang · {{ result.attempts }} lời gọi · {{ formatNumber(result.tokens.input) }} token vào,
+            {{ formatNumber(result.tokens.output) }} token ra · {{ formatNumber(result.elapsedMs / 1000) }} giây. Không ghi vào văn bản, token vẫn tính vào hạn mức.
+        </span>
+    }
+
+    <div class="flex justify-end">
+        <p-button label="Đóng" severity="secondary" [outlined]="true" (onClick)="close()" />
+    </div>
+</div>

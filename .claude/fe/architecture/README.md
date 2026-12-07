@@ -14,7 +14,7 @@ Các màn đã có (theo `features/<module>/<module>.routes.ts`), cùng layout (
 | `operation` | Chia phiếu, Thành viên dự án, Nhóm nhân viên, Tiền công, Chi phí |
 | `digital-signature` | Ký số, Lịch sử ký số, Kiểm tra chữ ký, Mẫu chữ ký |
 | `packaging` | Cấu hình đóng gói, Kiểm tra & đóng gói |
-| `ai` | Nhà cung cấp AI (danh sách, chi tiết có tab Model và Header thêm) |
+| `ai` | Nhà cung cấp AI (danh sách, chi tiết có tab Model và Header thêm), Cấu hình OCR dự án |
 
 ## Các tầng
 
@@ -92,6 +92,7 @@ URL FE `/admin/<module>/...` trùng tên module BE `api/v1/<module>/...` để t
 | [21-man-trang-chu.md](21-man-trang-chu.md) | Trang chủ Admin: `?range=` 7 / 30 / 90, các khối dùng chung `features/home`, 6 thẻ (không cuộn từ 1201 px), biểu đồ luỹ kế / sản lượng, trạng thái, năng suất, Cần chú ý |
 | [22-man-trang-chu-vai.md](22-man-trang-chu-vai.md) | Trang chủ Leader / Nhập liệu / QA: chọn trang theo vai, quyền từng khối, dropdown dự án và ẩn phần QA, dải văn bản gần nhất, phiếu / đợt QA |
 | [23-man-chi-phi.md](23-man-chi-phi.md) | Màn Chi phí (Admin): dải 4 số, hai tab theo dự án / theo người, dòng tổng `footerCells`, dialog chi tiết, mở Tiền công theo `?projectId=` |
+| [24-man-cau-hinh-ocr.md](24-man-cau-hinh-ocr.md) | Màn Cấu hình OCR dự án: chọn model / prompt / trang theo cặp, đọc thử một văn bản, OCR cả dự án |
 
 ## Nguyên tắc không đổi
 

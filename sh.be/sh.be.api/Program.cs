@@ -55,6 +55,7 @@ using sh.be.applications.Module.Operation.Interfaces.Services;
 using sh.be.applications.Module.Ai.Implements;
 using sh.be.applications.Module.Ai.Interfaces.Queries;
 using sh.be.applications.Module.Ai.Interfaces.Services;
+using sh.be.applications.Module.Ai.Jobs;
 using sh.be.domain.Base;
 using sh.be.domain.Module.Auth.Entities;
 using sh.be.domain.Module.Auth.Repositories;
@@ -80,6 +81,8 @@ using sh.be.domain.Module.Operation.StaffGroups.Repositories;
 using sh.be.domain.Module.Operation.StaffGroups.Services;
 using sh.be.domain.Module.Ai.Models.Repositories;
 using sh.be.domain.Module.Ai.Models.Services;
+using sh.be.domain.Module.Ai.Budgets.Repositories;
+using sh.be.domain.Module.Ai.ProjectConfigs.Repositories;
 using sh.be.domain.Module.Ai.Prompts.Repositories;
 using sh.be.domain.Module.Ai.Prompts.Services;
 using sh.be.domain.Module.Ai.Providers.Repositories;
@@ -113,7 +116,9 @@ using sh.be.infrastructure.external.SignalR.Base;
 using sh.be.infrastructure.external.SignalR.Implements;
 using sh.be.infrastructure.external.Storage.Base;
 using sh.be.infrastructure.external.Storage.Implements;
+using sh.be.infrastructure.external.Ai.Base;
 using sh.be.infrastructure.external.Ai.Implements;
+using sh.be.shared.Constants.Ai;
 using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.BackgroundJob;
 using sh.be.shared.Constants.Cache;
@@ -233,6 +238,7 @@ builder.Services.Configure<AuthServerSettings>(builder.Configuration.GetSection(
 builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
 builder.Services.Configure<GoogleSheetSettings>(builder.Configuration.GetSection("GoogleSheet"));
 builder.Services.Configure<S3Settings>(builder.Configuration.GetSection("S3"));
+builder.Services.Configure<AiOcrSettings>(builder.Configuration.GetSection(AiOcrConst.CONFIG_SECTION));
 builder.Services.Configure<PluginSettings>(builder.Configuration.GetSection(PluginConst.CONFIG_SECTION));
 builder.Services.Configure<DigitalSignatureSettings>(builder.Configuration.GetSection(DigitalSignatureConst.CONFIG_SECTION));
 builder.Services.Configure<PackagingSettings>(builder.Configuration.GetSection(PackageBuildConst.CONFIG_SECTION));
@@ -385,6 +391,9 @@ builder.Services.AddScoped<IProjectMemberRepository, ProjectMemberRepository>();
 builder.Services.AddScoped<IAssignmentRepository, AssignmentRepository>();
 builder.Services.AddScoped<IAiProviderRepository, AiProviderRepository>();
 builder.Services.AddScoped<IAiModelRepository, AiModelRepository>();
+builder.Services.AddScoped<IProjectAiConfigRepository, ProjectAiConfigRepository>();
+builder.Services.AddScoped<IProjectAiBudgetRepository, ProjectAiBudgetRepository>();
+builder.Services.AddScoped<IAiUsageLogRepository, AiUsageLogRepository>();
 builder.Services.AddScoped<IPromptTemplateRepository, PromptTemplateRepository>();
 builder.Services.AddScoped<IPromptFieldConfigRepository, PromptFieldConfigRepository>();
 
@@ -415,7 +424,9 @@ builder.Services.AddScoped<IDashboardCostQuery, DashboardCostQuery>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IAssignmentQuery, AssignmentQuery>();
 builder.Services.AddScoped<IAiProviderQuery, AiProviderQuery>();
+builder.Services.AddScoped<IAiUsageQuery, AiUsageQuery>();
 builder.Services.AddScoped<IAiModelQuery, AiModelQuery>();
+builder.Services.AddScoped<IAiOcrQuery, AiOcrQuery>();
 builder.Services.AddScoped<IPromptTemplateQuery, PromptTemplateQuery>();
 
 // domain services
@@ -474,6 +485,9 @@ builder.Services.AddScoped<ISubmissionAssignmentService, SubmissionAssignmentSer
 builder.Services.AddScoped<IAiProviderService, AiProviderService>();
 builder.Services.AddScoped<IAiModelService, AiModelService>();
 builder.Services.AddScoped<IPromptTemplateService, PromptTemplateService>();
+builder.Services.AddScoped<IAiOcrService, AiOcrService>();
+builder.Services.AddScoped<IProjectAiConfigService, ProjectAiConfigService>();
+builder.Services.AddScoped<IProjectAiBudgetService, ProjectAiBudgetService>();
 builder.Services.AddSingleton<ISigningRunner, SigningRunner>();
 
 // jobs
@@ -489,6 +503,7 @@ builder.Services.AddScoped<QaReturnedDailyNotificationJob>();
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SubmissionImportBackgroundTaskHandler>(BackgroundTaskConst.KIND_SUBMISSION_IMPORT);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SubmissionExportBackgroundTaskHandler>(BackgroundTaskConst.KIND_SUBMISSION_EXPORT_EXCEL);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SubmissionExportBackgroundTaskHandler>(BackgroundTaskConst.KIND_SUBMISSION_EXPORT_SHEET);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, AiOcrProjectBackgroundTaskHandler>(BackgroundTaskConst.KIND_AI_OCR_PROJECT);
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DevDelayBackgroundTaskHandler>(BackgroundTaskConst.KIND_DEV_DELAY);
@@ -517,6 +532,8 @@ builder.Services.AddSingleton<ISigningEvidenceExternal, SigningEvidenceExternal>
 builder.Services.AddScoped<IBackgroundJobExternal, HangfireBackgroundJobExternal>();
 builder.Services.AddSingleton<ISignalRExternal, SignalRExternal>();
 builder.Services.AddSingleton<ISecretProtectorExternal, DataProtectionSecretProtectorExternal>();
+builder.Services.AddSingleton<IAiOcrExternal, AiOcrExternal>();
+builder.Services.AddSingleton<IAiCallGateExternal, RedisAiCallGateExternal>();
 #endregion
 
 
@@ -532,6 +549,12 @@ builder.Services.AddHttpClient(HttpConst.FILE_DOWNLOAD_HTTP_CLIENT_NAME).Configu
     }
     return HttpFileDownloadExternal.CreateHandler(trustedHosts);
 });
+builder.Services.AddHttpClient(AiOcrConst.HTTP_CLIENT_NAME, (serviceProvider, client) =>
+{
+    var settings = serviceProvider.GetRequiredService<IOptions<AiOcrSettings>>().Value;
+    client.BaseAddress = new Uri(settings.BaseUrl);
+    client.Timeout = TimeSpan.FromSeconds(settings.TimeoutSeconds);
+});
 builder.Services.AddHttpClient(TimestampConst.HTTP_CLIENT_NAME, client => client.Timeout = TimeSpan.FromSeconds(TimestampConst.TIMEOUT_SECONDS));
 builder.Services.AddHttpClient(RevocationConst.HTTP_CLIENT_NAME, client => client.Timeout = TimeSpan.FromSeconds(RevocationConst.TIMEOUT_SECONDS));
 builder.Services.AddHttpContextAccessor();
@@ -544,7 +567,8 @@ builder.Services.AddControllers(o =>
 builder.Services.AddHealthChecks()
     .AddCheck<SqlServerHealthCheck>(SystemHealthConst.DATABASE_CHECK_NAME, HealthStatus.Unhealthy, timeout: TimeSpan.FromSeconds(SystemHealthConst.CHECK_TIMEOUT_SECONDS))
     .AddCheck<S3HealthCheck>(SystemHealthConst.STORAGE_CHECK_NAME, HealthStatus.Degraded, timeout: TimeSpan.FromSeconds(SystemHealthConst.CHECK_TIMEOUT_SECONDS))
-    .AddCheck<HangfireHealthCheck>(SystemHealthConst.BACKGROUND_JOB_CHECK_NAME, HealthStatus.Degraded, timeout: TimeSpan.FromSeconds(SystemHealthConst.CHECK_TIMEOUT_SECONDS));
+    .AddCheck<HangfireHealthCheck>(SystemHealthConst.BACKGROUND_JOB_CHECK_NAME, HealthStatus.Degraded, timeout: TimeSpan.FromSeconds(SystemHealthConst.CHECK_TIMEOUT_SECONDS))
+    .AddCheck<AiOcrHealthCheck>(SystemHealthConst.AI_OCR_CHECK_NAME, HealthStatus.Degraded, timeout: TimeSpan.FromSeconds(SystemHealthConst.CHECK_TIMEOUT_SECONDS));
 builder.Services.AddSingleton<ISystemHealthExternal, SystemHealthExternal>();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();

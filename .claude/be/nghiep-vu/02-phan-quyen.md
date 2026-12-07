@@ -85,7 +85,7 @@ Menu.Operation                     Menu vận hành (Task 9; API ở Task 10–1
                                      mình), .Assignment.ViewAllSubmission (mọi văn bản, Task 15), .BonusPool.View (quỹ KPI), .Wage.View (thống kê tiền công, Task 12)
 Menu.Ai                            Menu AI (Task 19)
 ├── Menu.Ai.Provider               → Function.Ai.Provider.View, .Create, .Update, .Delete, .DownloadApiKey (Task 19; model AI dùng lại View / Update)
-└── Menu.Ai.PromptTemplate         → Function.Ai.PromptTemplate.View, .Update (lưu / khôi phục / bỏ nháp), .Publish (Task 21)
+└── Menu.Ai.PromptTemplate         → Function.Ai.PromptTemplate.View, .Update (lưu / khôi phục / bỏ nháp), .Publish (Task 21); ngay dưới Menu.Ai: Function.Ai.ProjectConfig.View, .Update, Function.Ai.Ocr.Preview, .Run
 ```
 
 Quy ước đặt key: `Menu.<Module>.<Tên>` cho mục menu, `Function.<Module>.<Tên>.<Hành động>` cho thao tác.
@@ -165,7 +165,7 @@ Quy ước đặt key: `Menu.<Module>.<Tên>` cho mục menu, `Function.<Module>
 | `api/operation/project/{projectId}`: `PUT member/price` | `Function.Operation.Price.ManageActual` (Admin đặt cả hai giá; Leader chỉ `ActualPrice` của Data / QA cặp mình, [24](24-don-gia-tien-cong.md)) |
 | `api/operation/project/{projectId}`: `GET wage/paging` | `Function.Operation.Wage.View` (phạm vi xem theo vai trò, [24](24-don-gia-tien-cong.md)) |
 | `api/operation/dashboard`: `GET admin` / `GET leader` / `GET data`, `GET qa` | `Function.Operation.Dashboard.View` / `.Assignment.Manage` / `.Assignment.ViewOwn`, kèm đúng vai trò kiểm ở service ([39](39-trang-chu-theo-vai.md)) |
-| `api/ai/prompt-template`: `GET document-type/{id}`, `.../versions`, `GET {id}/preview` / `PUT document-type/{id}/draft`, `POST {id}/restore`, `DELETE {id}` / `POST {id}/publish` | `Function.Ai.PromptTemplate.View` / `.Update` / `.Publish` ([27](27-ai-prompt.md)) |
+| `api/ai/prompt-template`: `GET document-type/{id}`, `.../versions`, `GET {id}/preview` / `PUT document-type/{id}/draft`, `POST {id}/restore`, `DELETE {id}` / `POST {id}/publish`; `api/ai/project-config`, `api/ai/project-budget`, `POST api/ai/ocr/submission/{id}/preview`, `POST api/ai/ocr/project/{id}/run` | `Function.Ai.PromptTemplate.View` / `.Update` / `.Publish` ([27](27-ai-prompt.md)); `Function.Ai.ProjectConfig.View` / `.Update`, `Function.Ai.Ocr.Preview` ([43](43-ai-cau-hinh-du-an.md)), `.Run` ([44](44-ai-ocr-ca-du-an.md)) |
 
 ## Quyền người dùng: đang lệch so với cây
 Lưu ý: **Bốn key `Function.Auth.User.*` đã được seed nhưng không controller nào dùng.** Mọi thao tác user (tạo, sửa, xoá, gán vai trò,

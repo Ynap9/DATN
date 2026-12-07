@@ -135,5 +135,10 @@ namespace sh.be.shared.Constants.Auth
         public const string FUNCTION_AI_PROMPT_TEMPLATE_VIEW = "Function.Ai.PromptTemplate.View";
         public const string FUNCTION_AI_PROMPT_TEMPLATE_UPDATE = "Function.Ai.PromptTemplate.Update";
         public const string FUNCTION_AI_PROMPT_TEMPLATE_PUBLISH = "Function.Ai.PromptTemplate.Publish";
+
+        public const string FUNCTION_AI_PROJECT_CONFIG_VIEW = "Function.Ai.ProjectConfig.View";
+        public const string FUNCTION_AI_PROJECT_CONFIG_UPDATE = "Function.Ai.ProjectConfig.Update";
+        public const string FUNCTION_AI_OCR_PREVIEW = "Function.Ai.Ocr.Preview";
+        public const string FUNCTION_AI_OCR_RUN = "Function.Ai.Ocr.Run";
     }
 }

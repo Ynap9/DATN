@@ -29,6 +29,9 @@ namespace sh.be.applications.Module.Core.Implements
                 // Chỉ người tạo (Leader / Admin) và Admin nhận nên không tách câu theo vai trò
                 NotificationConst.TYPE_EXPORT_DONE => (NotificationConst.TITLE_EXPORT_DONE, JoinSentences(text.PairName, NotificationConst.BODY_EXPORT_DONE)),
                 NotificationConst.TYPE_EXPORT_FAILED => (NotificationConst.TITLE_EXPORT_FAILED, JoinSentences(text.PairName, text.ErrorMessage)),
+                // Chỉ người chạy (Admin) và Admin nhận nên không tách câu theo vai trò
+                NotificationConst.TYPE_AI_OCR_DONE => (NotificationConst.TITLE_AI_OCR_DONE, JoinSentences(text.PairName, NotificationConst.BODY_AI_OCR_DONE)),
+                NotificationConst.TYPE_AI_OCR_FAILED => (NotificationConst.TITLE_AI_OCR_FAILED, JoinSentences(text.PairName, text.ErrorMessage)),
                 NotificationConst.TYPE_QA_RETURNED => (String.Format(NotificationConst.TITLE_QA_RETURNED_FORMAT, text.SubmissionCount), text.PairName),
                 NotificationConst.TYPE_QA_RETURNED_DAILY => (NotificationConst.TITLE_QA_RETURNED_DAILY,
                     String.Format(NotificationConst.BODY_QA_RETURNED_DAILY_FORMAT, text.ProjectCounts.Sum(p => p.SubmissionCount), text.ProjectCounts.Count,

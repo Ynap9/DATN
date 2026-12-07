@@ -1,6 +1,6 @@
 # Health check hệ thống
 
-> Kiểm tình trạng DB, Redis, kho file MinIO, tác vụ nền Hangfire cho dev và công cụ giám sát (Grafana, Uptime Kuma, Dozzle xem log).
+> Kiểm tình trạng DB, Redis, kho file MinIO, tác vụ nền Hangfire, dịch vụ OCR sh.ai cho dev và công cụ giám sát (Grafana, Uptime Kuma, Dozzle xem log).
 > Cập nhật 2026-12-05.
 
 ## Hai cửa ra
@@ -19,6 +19,7 @@ Cả hai chạy cùng một bộ check đăng ký trong `Program.cs` (`AddHealth
 | `database` | `infrastructure.data/Base/SqlServerHealthCheck` | `Database.CanConnectAsync` | **Unhealthy** (503): không có DB thì không chức năng nào chạy |
 | `redis` | `infrastructure.external/Cache/Base/RedisHealthCheck` | `PING`; chuỗi kết nối rỗng thì không đăng ký | Degraded: thu hồi token chạy theo RAM |
 | `minio` | `infrastructure.external/Storage/Base/S3HealthCheck` | `IFileStorageExternal.CheckBucketAsync` = liệt kê tối đa 1 object | Degraded: chỉ chặn tải lên / tải xuống / đóng gói |
+| `ai-ocr` | `infrastructure.external/Ai/Base/AiOcrHealthCheck` | `IAiOcrExternal.CheckHealthAsync` = `GET /health` của sh.ai | Degraded: chỉ OCR tự động dừng |
 | `hangfire` | `infrastructure.external/BackgroundJob/Base/HangfireHealthCheck` | `IBackgroundJobExternal.CheckConnection`: đọc được storage và còn ≥ 1 server báo nhịp | Degraded: import / xuất / ký / đóng gói nằm chờ |
 
 Giới hạn mỗi check `SystemHealthConst.CHECK_TIMEOUT_SECONDS` (3 giây); quá giờ thì thành phần đó nhận mức lỗi của nó với câu "Quá
