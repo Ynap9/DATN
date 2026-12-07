@@ -4,7 +4,11 @@ Dịch vụ Python không giữ trạng thái: nhận việc từ `sh.be`, trả
 
 ## Chạy
 
-Local:
+Từ gốc repo: `python sh.ai/run.py` (đọc khoá từ `sh.ai/.env`; trên Windows tự thay bản đang chạy ở cổng 8001; đổi cổng bằng `--port`).
+
+Log cùng bố cục và màu với NLog của `sh.be` (`thời gian | MỨC | logger | nội dung`). Mỗi văn bản: `Bắt đầu đọc`, `Đã tải PDF`, rồi `Đọc xong` (INFO) / `Đọc thiếu` (WARN) / `Đọc thất bại` (ERROR) kèm số trường, số lời gọi, token, thời gian. Không ghi dòng truy cập của uvicorn, giá trị đọc được, khoá hay query của link. Chạy bằng `run.py` thì ghi cả ra `sh.ai/logs/ocr.log` (xoay vòng 5 file × 5 MB, đổi chỗ bằng `OCR_LOG_DIR`).
+
+Local, chạy tay:
 
 ```
 cd sh.ai/ocr

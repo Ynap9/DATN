@@ -1,10 +1,12 @@
 import asyncio
+import logging
 
 import httpx
 
 from ..core.errors import OcrError
 from ..providers.base import ChatResult, ModelConfig, Provider
 
+log = logging.getLogger("ocr.infer")
 MAX_RETRIES = 2
 RETRY_DELAYS = (1.0, 3.0)
 
@@ -21,4 +23,6 @@ async def infer(client: httpx.AsyncClient, provider: Provider, model: ModelConfi
             if not err.retryable or attempt > MAX_RETRIES:
                 err.attempts = attempt
                 raise
+            log.warning("Gọi lại model, model=%s, code=%s, attempt=%s, delay=%.0fs", model.remote_name, err.code,
+                        attempt, RETRY_DELAYS[attempt - 1])
             await asyncio.sleep(RETRY_DELAYS[attempt - 1])

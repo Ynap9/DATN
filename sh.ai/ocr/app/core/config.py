@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     max_pdf_bytes: int = 50 * 1024 * 1024
     download_timeout: float = 60
     field_concurrency: int = 3
+    # Có giá trị thì ghi thêm log ra <log_dir>/ocr.log (xoay vòng); rỗng thì chỉ ghi ra console
+    log_dir: str = ""
 
 
 settings = Settings()
