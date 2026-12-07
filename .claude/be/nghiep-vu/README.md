@@ -51,6 +51,9 @@
 | [39-trang-chu-theo-vai.md](39-trang-chu-theo-vai.md) | Vận hành (Task 85): 4 API trang chủ Admin / Leader / Data / QA, key `Function.Operation.Dashboard.View`, 5 nhóm trạng thái văn bản cộng bằng tổng, tiến độ + ETA, kỳ trước, QA đạt lần đầu, trường sai nhiều, tiền theo luật tiền công, cảnh báo |
 | [40-thu-hoi-token.md](40-thu-hoi-token.md) | Auth (Task 115 / 116): thu hồi access token bằng Redis — khoá theo `jti` và theo người dùng (luật `iat`), bản sao RAM + pub/sub + đồng bộ 5 phút, Redis sập vẫn chạy, điểm phát sự kiện (đăng xuất, xoá, đổi mật khẩu, đổi vai trò), biên bản kiểm 2 instance và số đo độ trễ |
 | [41-chi-phi.md](41-chi-phi.md) | Vận hành (Task 112): 5 API màn Chi phí của Admin — tổng, theo dự án, chi tiết dự án (kèm dòng Không gắn người), theo người, chi tiết người; dự án Hết hạn liệt kê nhưng không tính tiền, 4 tổng bằng nhau với trang chủ Admin |
+| [42-ai-chi-phi-ocr.md](42-ai-chi-phi-ocr.md) | Ai: giảm chi phí khi gọi OCR — công thức chi phí, số đo token, thứ tự áp dụng, đọc bằng server nhóm trước rồi mới tới API trả phí, chặn trần token (nghiên cứu) |
+| [43-ai-cau-hinh-du-an.md](43-ai-cau-hinh-du-an.md) | Ai: API cấu hình AI theo dự án + loại văn bản, đọc thử OCR một văn bản, hạn mức token theo dự án, luật khi lưu, biên bản chạy thật |
+| [44-ai-ocr-ca-du-an.md](44-ai-ocr-ca-du-an.md) | Ai: OCR cả dự án ghi vào dữ liệu văn bản (Kind `AI_OCR_PROJECT`, queue `ai-ocr`), văn bản đã sửa Ghi đè / Bỏ qua, bộ điều phối Redis (chỗ, lời gọi / phút, giữ chỗ token, hàng chờ FIFO), Redis sập thì sao, biên bản chạy thật |
 
 ## Thuật ngữ
 
@@ -69,7 +72,7 @@
 ## Ba quy tắc xuyên suốt
 
 - Mọi thao tác ghi đều tạo `AuditLog` **trong cùng transaction** với thay đổi dữ liệu (xem [04-nhat-ky-he-thong.md](04-nhat-ky-he-thong.md)).
-- Lỗi nghiệp vụ trả về HTTP 200 với `ApiResponse.Status = 0` và mã trong dải `101`–`109` (Auth), `201`–`215` (Core), `301`–`354` (Construction), `601`–`652` (DigitalSignature, bỏ `639`), `701`–`713` (Packaging), `801`–`827` (Operation, bỏ `810`, `814`, `822`) hoặc `901`–`917` (Ai).
+- Lỗi nghiệp vụ trả về HTTP 200 với `ApiResponse.Status = 0` và mã trong dải `101`–`109` (Auth), `201`–`215` (Core), `301`–`354` (Construction), `601`–`652` (DigitalSignature, bỏ `639`), `701`–`713` (Packaging), `801`–`827` (Operation, bỏ `810`, `814`, `822`) hoặc `901`–`921` (Ai).
 - Thời gian thao tác lấy theo giờ Việt Nam, người thao tác lấy từ token đăng nhập.
 
 Route trong các file nghiệp vụ viết rút gọn `api/<module>/...`; route thật có version: `api/v1/<module>/...` (từ 2026-10-20,

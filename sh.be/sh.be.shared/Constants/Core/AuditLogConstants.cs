@@ -120,6 +120,11 @@ namespace sh.be.shared.Constants.Core
         public const string ACTION_AI_MODEL_CREATE = "Tạo model AI";
         public const string ACTION_AI_MODEL_UPDATE = "Cập nhật model AI";
         public const string ACTION_AI_MODEL_DELETE = "Xóa model AI";
+        public const string ACTION_PROJECT_AI_CONFIG_SAVE = "Lưu cấu hình AI của dự án";
+        public const string ACTION_PROJECT_AI_CONFIG_DELETE = "Xóa cấu hình AI của dự án";
+        public const string ACTION_PROJECT_AI_BUDGET_SAVE = "Đặt hạn mức token AI của dự án";
+        public const string ACTION_AI_OCR_PROJECT_RUN = "Chạy OCR cả dự án";
+        public const string ACTION_AI_OCR_OVERWRITE = "OCR ghi đè dữ liệu văn bản";
 
         public const string ACTION_PROMPT_TEMPLATE_SAVE_DRAFT = "Lưu nháp prompt OCR";
         public const string ACTION_PROMPT_TEMPLATE_PUBLISH = "Xuất bản prompt OCR";

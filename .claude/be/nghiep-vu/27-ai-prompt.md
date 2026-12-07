@@ -72,6 +72,11 @@ Mô tả rule: `TRIM` "bỏ khoảng trắng thừa", `DIGITS` "chỉ gồm ch�
 `UPPER` "chữ in hoa"; `NONE` không ghi. Xuống dòng `\n`, trường theo `Order`. `PromptTemplateDomainService.Compose` là hàm static thuần,
 không truy cập DB — Task 22B gọi lại khi chạy OCR thật. Dòng "Chỉ chọn một trong" (Task 75) chỉ có ở trường kiểu danh mục, đọc danh mục **hiện tại** nên sửa danh mục thì prompt của bản đã xuất bản đổi theo, không tăng phiên bản ([34](34-danh-muc-truong.md)).
 
+## Ghép prompt từng trường (đọc OCR)
+
+`PromptTemplateDomainService.ComposePerField(template, configs, documentFields, enumFieldValues, extraInstruction)` (static, thuần) trả `ComposedFieldPrompts`: `SystemPrompt` + mỗi trường đang bật một `FieldPrompt(OutputKey, IsRequired, Prompt)` theo `Order`. Mỗi `Prompt` = hướng dẫn của metadata, hướng dẫn của dự án (`ProjectAiConfig.ExtraInstruction`), rồi câu đọc đúng một trường kèm mô tả / ví dụ / danh mục / định dạng (chung `BuildFieldDetails` với `Compose`), cuối là yêu cầu trả JSON `{"<OutputKey>": "giá trị"}`. Chọn prompt tách trường vì đo trên 28 văn bản hành chính cho kết quả đúng 56%, prompt gộp 43%. Mỗi trường đọc `scope = all` (cột scope chưa có trong `PromptFieldConfig`).
+`AiOcrService.ExtractSubmission(submissionId)` ghép request gửi `IAiOcrExternal`: model chính của `ProjectAiConfig` (cặp dự án · loại văn bản), bản prompt đã xuất bản (hoặc `PromptTemplateId` của cấu hình), link tạm 30 phút của file trên kho; chưa ghi gì vào DB, chưa có route. Cấu hình thiếu / model hoặc nhà cung cấp tắt / giao thức không phải `OPENAI_COMPAT` / dự án `AiMode` là `LOCAL` mà nhà cung cấp `PUBLIC` → `919`; văn bản không có file trên kho → `920`. `PageRuleJson` (cấu hình theo dự án) dạng `{"first":3,"last":1,"ranges":["5-7"],"skipOver":50,"fields":{"nguoi_ky":"last"}}`, mọi khoá tuỳ chọn: `first` / `last` / `ranges` chọn trang, `skipOver` bỏ qua cả văn bản khi số trang **đã chọn** vượt mức, `fields` là `first` / `last` / `all` theo mã trường (không khai là `all`). Để trống là đọc mọi trang; khoá lạ hoặc giá trị sai → `919`.
+
 ## Cách lưu và bẫy
 
 - Luật trạng thái nằm ở entity `PromptTemplate` (`EnsureDraft`, `UpdateDraft`, `Publish`, `Archive`); kiểm trường, phân loại, điều kiện
@@ -100,6 +105,8 @@ sau lần lưu lấy `Id`.
 | `911` | `AiErrorPromptFieldInvalid` | Trường không thuộc metadata / đã xoá / tắt OCR (lưu nháp, xuất bản) |
 | `912` | `AiErrorPromptOutputKeyInvalid` | `FieldNameOcr` rỗng, dài quá 450 hoặc trùng |
 | `913` | `AiErrorPromptNoActiveField` | Xuất bản khi không có trường `IsActive` |
+| `919` | `AiErrorProjectConfigUnavailable` | Đọc OCR khi dự án chưa cấu hình AI dùng được cho loại văn bản |
+| `920` | `AiErrorSubmissionFileNotInStorage` | Đọc OCR khi văn bản không có file trên kho MinIO |
 | `914` | `AiErrorPromptDraftChanged` | Nháp đã bị người khác sửa / bỏ / xuất bản so với `draftModifiedDate` gửi lên: "Bản nháp đã bị người khác sửa, hãy tải lại để xem bản mới nhất" |
 
 ## Code

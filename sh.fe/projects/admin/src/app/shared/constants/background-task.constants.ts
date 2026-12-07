@@ -22,12 +22,14 @@ export const BACKGROUND_TASK_KIND = {
     SUBMISSION_IMPORT: 'SUBMISSION_IMPORT',
     SUBMISSION_EXPORT_EXCEL: 'SUBMISSION_EXPORT_EXCEL',
     SUBMISSION_EXPORT_SHEET: 'SUBMISSION_EXPORT_SHEET',
+    AI_OCR_PROJECT: 'AI_OCR_PROJECT',
 } as const;
 
 export const BACKGROUND_TASK_KINDS = [
     { value: BACKGROUND_TASK_KIND.SUBMISSION_IMPORT, label: 'Import' },
     { value: BACKGROUND_TASK_KIND.SUBMISSION_EXPORT_EXCEL, label: 'Xuất Excel' },
     { value: BACKGROUND_TASK_KIND.SUBMISSION_EXPORT_SHEET, label: 'Xuất Google Sheet' },
+    { value: BACKGROUND_TASK_KIND.AI_OCR_PROJECT, label: 'OCR cả dự án' },
 ];
 
 export const BACKGROUND_TASK_URL = '/admin/core/background-task';

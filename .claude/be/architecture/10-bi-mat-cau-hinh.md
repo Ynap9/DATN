@@ -13,6 +13,8 @@ Sáu giá trị bí mật của `sh.be.api` chuyển từ `appsettings.json` (đ
 | `S3:S3_SECRET_KEY` | Khoá bí mật MinIO |
 | `ConnectionStrings:Redis` | Chuỗi kết nối Redis (có mật khẩu), dạng `127.0.0.1:<cổng>,password=<mật khẩu>`; để trống thì chạy không Redis ([05](05-infrastructure-external.md#cache--redis)). Thêm sau 5 khoá đầu: `appsettings.json` mặc định `127.0.0.1:6379` (Redis bản Windows 5.0.14.1 của tporadowski trên GitHub, cài thành service, không mật khẩu, chỉ nghe máy cục bộ); máy chạy Redis Docker có mật khẩu thì đặt user-secrets đè lên |
 
+Lưu ý: `AiOcr:InternalKey` (khoá nội bộ gọi sh.ai) hiện để giá trị local trong `appsettings.json` theo quyết định của người dùng; chưa chuyển user-secrets, nên không nằm trong 6 khoá trên.
+
 ## Tiến độ
 
 `appsettings.json` **vẫn giữ giá trị thật** tới khi cả ba máy làm xong bước dưới, để API của ai chưa làm vẫn chạy.

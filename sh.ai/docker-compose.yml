@@ -1,0 +1,8 @@
+services:
+  ocr:
+    build: ./ocr
+    container_name: sh_ai_ocr
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8001:8001"

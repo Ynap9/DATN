@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using sh.be.shared.Constants.Ai;
 using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.Db;
 using sh.be.shared.HttpRequest.Error;
@@ -155,6 +156,19 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
             Status = ProjectConst.EXPIRED;
             ModifiedBy = modifiedBy;
             ModifiedDate = modifiedDate;
+        }
+
+        // OCR cả dự án ghi vào dữ liệu văn bản: Đang nghiệm thu / Đã xong đã chốt số liệu nên không cho chạy
+        public void EnsureAiOcrRunnable()
+        {
+            if (Status == ProjectConst.ACCEPTING)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectAccepting, AiOcrConst.PROJECT_ACCEPTING_MESSAGE);
+            }
+            if (Status == ProjectConst.DONE)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectDone, AiOcrConst.PROJECT_DONE_MESSAGE);
+            }
         }
 
         public void EnsureImportable()

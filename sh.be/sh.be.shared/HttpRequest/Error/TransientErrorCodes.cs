@@ -3,7 +3,7 @@ using System.Net.Http;
 namespace sh.be.shared.HttpRequest.Error
 {
     // Lỗi bên thứ 3 chỉ là tạm thời, chạy lại sau ít phút có thể qua: SQL deadlock / hết giờ chờ khoá, HTTP 429 / 5xx (gồm Google, S3 / MinIO),
-    // mất mạng / hết giờ chờ
+    // mất mạng / hết giờ chờ, mất kết nối Redis
     public static class TransientErrorCodes
     {
         public static readonly int[] SqlNumbers = [ExternalErrorCodes.SqlDeadlock, ExternalErrorCodes.SqlLockTimeout];
@@ -14,6 +14,7 @@ namespace sh.be.shared.HttpRequest.Error
         private const string GoogleStatusProperty = "HttpStatusCode";
         private const string S3ExceptionType = "Amazon.S3.AmazonS3Exception";
         private const string S3StatusProperty = "StatusCode";
+        private const string RedisConnectionExceptionType = "StackExchange.Redis.RedisConnectionException";
 
         public static bool IsTransientHttpStatus(int statusCode)
         {
@@ -45,6 +46,11 @@ namespace sh.be.shared.HttpRequest.Error
                     return true;
                 }
                 if (typeName == S3ExceptionType && ReadIntProperty(current, S3StatusProperty) is { } s3Status && IsTransientHttpStatus(s3Status))
+                {
+                    return true;
+                }
+                // Mất kết nối Redis: multiplexer tự nối lại ở nền nên chạy lại sau ít phút có thể qua (Redis hết giờ là RedisTimeoutException, đã là TimeoutException)
+                if (typeName == RedisConnectionExceptionType)
                 {
                     return true;
                 }

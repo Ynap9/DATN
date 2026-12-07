@@ -209,6 +209,13 @@ namespace sh.be.shared.HttpRequest.Error
         public const int AiErrorModelNotFound = 915;
         public const int AiErrorModelCodeExists = 916;
         public const int AiErrorModelInUse = 917;
+        public const int AiErrorOcrServiceUnavailable = 918;
+        public const int AiErrorProjectConfigUnavailable = 919;
+        public const int AiErrorSubmissionFileNotInStorage = 920;
+        public const int AiErrorProjectBudgetExhausted = 921;
+        public const int AiErrorOcrNothingToRun = 922;
+        public const int AiErrorOcrCoordinatorUnavailable = 923;
+        public const int AiErrorOcrModelUnavailable = 924;
 
     }
 }

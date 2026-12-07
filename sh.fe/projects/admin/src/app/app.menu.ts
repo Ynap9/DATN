@@ -4,6 +4,7 @@ import { COST_URL } from '@/shared/constants/cost.constants';
 import { METADATA_URL } from '@/shared/constants/document-type.constants';
 import { PACKAGE_CONFIG_URL, PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
+import { PROJECT_AI_CONFIG_URL } from '@/shared/constants/project-ai-config.constants';
 import { PROJECT_DEADLINE_URL } from '@/shared/constants/project-deadline.constants';
 
 export const APP_MENU_ITEMS: MenuItem[] = [
@@ -59,7 +60,7 @@ export const APP_MENU_ITEMS: MenuItem[] = [
     },
     {
         label: 'AI',
-        items: [{ label: 'Nhà cung cấp AI', icon: 'pi pi-microchip-ai', routerLink: ['/admin/ai/provider'], permission: [PermissionConstants.MENU_AI_PROVIDER, PermissionConstants.FUNCTION_AI_PROVIDER_VIEW] }],
+        items: [{ label: 'Nhà cung cấp AI', icon: 'pi pi-microchip-ai', routerLink: ['/admin/ai/provider'], permission: [PermissionConstants.MENU_AI_PROVIDER, PermissionConstants.FUNCTION_AI_PROVIDER_VIEW] }, { label: 'Cấu hình OCR dự án', icon: 'pi pi-sliders-h', routerLink: [PROJECT_AI_CONFIG_URL], permission: PermissionConstants.FUNCTION_AI_PROJECT_CONFIG_VIEW }],
     },
     {
         label: 'Quản trị',

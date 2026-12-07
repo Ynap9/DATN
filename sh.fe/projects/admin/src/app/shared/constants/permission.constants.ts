@@ -69,4 +69,8 @@ export const PermissionConstants = {
     FUNCTION_AI_PROMPT_TEMPLATE_VIEW: 'Function.Ai.PromptTemplate.View',
     FUNCTION_AI_PROMPT_TEMPLATE_UPDATE: 'Function.Ai.PromptTemplate.Update',
     FUNCTION_AI_PROMPT_TEMPLATE_PUBLISH: 'Function.Ai.PromptTemplate.Publish',
+    FUNCTION_AI_PROJECT_CONFIG_VIEW: 'Function.Ai.ProjectConfig.View',
+    FUNCTION_AI_PROJECT_CONFIG_UPDATE: 'Function.Ai.ProjectConfig.Update',
+    FUNCTION_AI_OCR_PREVIEW: 'Function.Ai.Ocr.Preview',
+    FUNCTION_AI_OCR_RUN: 'Function.Ai.Ocr.Run',
 } as const;

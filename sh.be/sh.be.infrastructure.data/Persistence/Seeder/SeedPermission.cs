@@ -130,6 +130,11 @@ namespace sh.be.infrastructure.data.Persistence.Seeder
             Permission.Create(PermissionConstants.FUNCTION_AI_PROMPT_TEMPLATE_VIEW, "Xem prompt OCR", PermissionConstants.MENU_AI_PROMPT_TEMPLATE, PermissionConstants.MODULE_AI, null),
             Permission.Create(PermissionConstants.FUNCTION_AI_PROMPT_TEMPLATE_UPDATE, "Sửa nháp prompt OCR", PermissionConstants.MENU_AI_PROMPT_TEMPLATE, PermissionConstants.MODULE_AI, null),
             Permission.Create(PermissionConstants.FUNCTION_AI_PROMPT_TEMPLATE_PUBLISH, "Xuất bản prompt OCR", PermissionConstants.MENU_AI_PROMPT_TEMPLATE, PermissionConstants.MODULE_AI, null),
+
+            Permission.Create(PermissionConstants.FUNCTION_AI_PROJECT_CONFIG_VIEW, "Xem cấu hình AI của dự án", PermissionConstants.MENU_AI, PermissionConstants.MODULE_AI, null),
+            Permission.Create(PermissionConstants.FUNCTION_AI_PROJECT_CONFIG_UPDATE, "Lưu, xóa cấu hình AI của dự án", PermissionConstants.MENU_AI, PermissionConstants.MODULE_AI, null),
+            Permission.Create(PermissionConstants.FUNCTION_AI_OCR_PREVIEW, "Đọc thử OCR một văn bản", PermissionConstants.MENU_AI, PermissionConstants.MODULE_AI, null),
+            Permission.Create(PermissionConstants.FUNCTION_AI_OCR_RUN, "OCR cả dự án, ghi vào dữ liệu văn bản", PermissionConstants.MENU_AI, PermissionConstants.MODULE_AI, null),
         ];
 
         public static async Task SeedAsync(ShDbContext dbContext)

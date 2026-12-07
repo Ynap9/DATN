@@ -205,6 +205,13 @@ namespace sh.be.shared.HttpRequest.Error
             { ErrorCodes.AiErrorModelNotFound, "Model AI không tồn tại" },
             { ErrorCodes.AiErrorModelCodeExists, "Mã model AI đã tồn tại" },
             { ErrorCodes.AiErrorModelInUse, "Model AI đang được dự án dùng làm model chính hoặc dự phòng, không tắt hoặc xoá được" },
+            { ErrorCodes.AiErrorOcrServiceUnavailable, "Dịch vụ OCR không khả dụng" },
+            { ErrorCodes.AiErrorProjectConfigUnavailable, "Dự án chưa cấu hình AI dùng được cho loại văn bản này" },
+            { ErrorCodes.AiErrorSubmissionFileNotInStorage, "Văn bản chưa có file trên kho lưu trữ để đọc OCR" },
+            { ErrorCodes.AiErrorProjectBudgetExhausted, "Dự án đã dùng hết hạn mức token AI" },
+            { ErrorCodes.AiErrorOcrNothingToRun, "Dự án không có văn bản nào đọc OCR được" },
+            { ErrorCodes.AiErrorOcrCoordinatorUnavailable, "Bộ điều phối OCR (Redis) không kết nối được, tác vụ tạm dừng và sẽ thử lại" },
+            { ErrorCodes.AiErrorOcrModelUnavailable, "Model AI tạm thời không phản hồi, tác vụ tạm dừng và sẽ thử lại" },
         };
         public static string GetMessage(int code)
         {
