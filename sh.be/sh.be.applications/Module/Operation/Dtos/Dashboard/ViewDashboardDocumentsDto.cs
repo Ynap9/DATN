@@ -3,6 +3,7 @@ namespace sh.be.applications.Module.Operation.Dtos.Dashboard
     public class ViewDashboardDocumentsDto
     {
         public int Total { get; set; }
+        public int Checked { get; set; }
         public int NotChecked { get; set; }
         public int Returned { get; set; }
         public int ReturnedHeld { get; set; }

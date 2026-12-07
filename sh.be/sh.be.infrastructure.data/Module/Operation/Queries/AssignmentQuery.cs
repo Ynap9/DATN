@@ -83,18 +83,12 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
             return ticket;
         }
 
-        // Danh sách phiếu nhập liệu / phụ trách QA của cặp, mới nhất trước, không kèm nút; Leader chỉ thấy phiếu người mình quản lý
-        public async Task<BaseResponsePagingDto<ViewAssignmentTicketDto>> FindTicketPaging(int projectId, int documentTypeId, FindPagingAssignmentTicketDto dto,
-            string? managedByLeaderUserId)
+        // Danh sách phiếu nhập liệu / phụ trách QA của cặp, mới nhất trước, không kèm nút
+        public async Task<BaseResponsePagingDto<ViewAssignmentTicketDto>> FindTicketPaging(int projectId, int documentTypeId, FindPagingAssignmentTicketDto dto)
         {
             var query = _shDbContext.AssignmentTickets
                 .AsNoTracking()
                 .Where(t => t.ProjectId == projectId && t.DocumentTypeId == documentTypeId);
-            if (managedByLeaderUserId != null)
-            {
-                query = query.Where(t => _shDbContext.ProjectMembers.Any(m => m.ProjectId == t.ProjectId && m.DocumentTypeId == t.DocumentTypeId
-                    && m.UserId == t.AssigneeUserId && m.Role == t.Role && m.ManagedByUserId == managedByLeaderUserId));
-            }
             if (!string.IsNullOrEmpty(dto.Role))
             {
                 query = query.Where(t => t.Role == dto.Role);

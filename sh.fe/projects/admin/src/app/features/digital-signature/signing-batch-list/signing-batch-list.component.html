@@ -1,19 +1,17 @@
-<app-page-header title="Lịch sử lô ký" description="Mọi lô đã tạo, trạng thái và file đã ký. Admin xem được lô của tất cả người dùng" [breadcrumbs]="breadcrumbs" />
+<app-page-header title="Lịch sử ký số" [breadcrumbs]="breadcrumbs" />
 
-<div class="mb-4 flex flex-wrap items-end gap-3">
-    <sh-select class="w-full sm:w-44" label="Trạng thái" placeholder="Tất cả" [formControl]="status" [options]="statusOptions" optionLabel="label" optionValue="value" [showClear]="true" />
-    <sh-calendar class="w-full sm:w-44" label="Từ ngày" valueFormat="YYYY-MM-DD" [formControl]="fromDate" [showClear]="true" />
-    <sh-calendar class="w-full sm:w-44" label="Đến ngày" valueFormat="YYYY-MM-DD" [formControl]="toDate" [showClear]="true" />
+<div class="mb-4 flex flex-wrap items-center gap-3">
+    <sh-select class="w-full sm:w-44" placeholder="Tất cả trạng thái" [formControl]="status" [options]="statusOptions" optionLabel="label" optionValue="value" [showClear]="true" />
+    <sh-calendar class="w-full sm:w-44" placeholder="Từ ngày" valueFormat="YYYY-MM-DD" [formControl]="fromDate" [showClear]="true" />
+    <sh-calendar class="w-full sm:w-44" placeholder="Đến ngày" valueFormat="YYYY-MM-DD" [formControl]="toDate" [showClear]="true" />
     @if (isAdmin) {
-        <sh-select class="w-full sm:w-60" label="Người tạo" placeholder="Tất cả" [formControl]="createdBy" [options]="creatorOptions" optionLabel="label" optionValue="value" [filter]="true" [showClear]="true" />
+        <sh-select class="w-full sm:w-60" placeholder="Tất cả người tạo" [formControl]="createdBy" [options]="creatorOptions" optionLabel="label" optionValue="value" [filter]="true" [showClear]="true" />
     }
     <p-iconfield class="w-full sm:ml-auto sm:w-72">
         <p-inputicon class="pi pi-search" />
         <input pInputText class="w-full" placeholder="Tìm theo tên thư mục ký" [formControl]="keyword" />
     </p-iconfield>
 </div>
-
-<div class="mb-2 text-sm text-muted-color">{{ totalRecords }} lô</div>
 
 <app-data-table [columns]="columns" [data]="batches" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize"
     [total]="totalRecords" (pageChange)="onPageChange($event)" (action)="onAction($event)" />

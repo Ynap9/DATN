@@ -23,16 +23,14 @@ import {
     MEMBER_ROLE_LABELS,
     MEMBER_VIEWER_ADMIN,
 } from '@/shared/constants/project-member.constants';
-import { IColumn, ITableEvent } from '@/shared/models/data-table.models';
+import { IColumn, ITableAction, ITableEvent } from '@/shared/models/data-table.models';
 import { SharedImports } from '@/shared/import.shared';
 import { ProjectMemberAddComponent } from './project-member-add/project-member-add.component';
 import {
     IProjectMemberDialogData,
     MEMBER_ACTIONS,
-    MemberActionsCellComponent,
     MemberActualPriceCellComponent,
     MemberCompanyPriceCellComponent,
-    MemberManagerCellComponent,
     MemberNameCellComponent,
     MemberPriceCellComponent,
     MemberRoleCellComponent,
@@ -78,10 +76,21 @@ export class ProjectMemberListComponent extends BaseComponent {
     override totalRecords = 0;
     counts: Record<string, number> = {};
 
+    // Dòng không sửa được (dự án đóng, dòng của chính Leader) thì không có mục nào nên không có nút
+    private readonly _rowActions: ITableAction[] = [
+        { type: MEMBER_ACTIONS.EDIT, label: 'Sửa', icon: 'pi pi-pencil', visible: (row: ProjectMemberRow) => row.canEdit },
+        {
+            type: MEMBER_ACTIONS.REMOVE,
+            label: 'Gỡ khỏi dự án',
+            icon: 'pi pi-trash',
+            severity: 'danger',
+            visible: (row: ProjectMemberRow) => row.canEdit,
+        },
+    ];
+
     private readonly _adminColumns: IColumn<ProjectMemberRow>[] = [
         { header: 'Thành viên', key: 'member', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: MemberNameCellComponent },
         { header: 'Vai trò', key: 'role', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: MemberRoleCellComponent },
-        { header: 'Leader quản lý', key: 'manager', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: MemberManagerCellComponent },
         {
             header: 'Giá công ty',
             field: 'companyPrice',
@@ -102,22 +111,20 @@ export class ProjectMemberListComponent extends BaseComponent {
         {
             header: 'Thao tác',
             key: 'actions',
-            cellViewType: CellViewTypes.CUSTOM_COMP,
-            customComponent: MemberActionsCellComponent,
-            headerContainerStyle: 'width: 140px; text-align: center',
+            cellViewType: CellViewTypes.ACTIONS,
+            actions: this._rowActions,
+            headerContainerStyle: 'width: 100px; text-align: center',
         },
     ];
 
-    // Leader: bỏ cột Leader quản lý (luôn là mình), giá công ty chỉ xem, giá thực nhận có nhãn chờ Admin
-    private readonly _leaderColumns: IColumn<ProjectMemberRow>[] = this._adminColumns
-        .filter((column) => column.key !== 'manager')
-        .map((column) =>
-            column.field === 'companyPrice'
-                ? { ...column, customComponent: MemberCompanyPriceCellComponent }
-                : column.field === 'actualPrice'
-                  ? { ...column, customComponent: MemberActualPriceCellComponent }
-                  : column,
-        );
+    // Leader: giá công ty chỉ xem, giá thực nhận chưa đặt có nhãn nhắc đặt
+    private readonly _leaderColumns: IColumn<ProjectMemberRow>[] = this._adminColumns.map((column) =>
+        column.field === 'companyPrice'
+            ? { ...column, customComponent: MemberCompanyPriceCellComponent }
+            : column.field === 'actualPrice'
+              ? { ...column, customComponent: MemberActualPriceCellComponent }
+              : column,
+    );
 
     // Gán lại khi đổi cặp (không dùng getter để DataTable không nhận mảng mới mỗi lần render)
     tabs = MEMBER_TABS;
@@ -217,7 +224,7 @@ export class ProjectMemberListComponent extends BaseComponent {
             )
             .subscribe((res) => {
                 if (!this.isResponseSucceed(res)) return this.handleMemberError(res.code);
-                // Leader: BE trả chính mình + người mình quản lý; dòng của mình lên đầu trang, không thao tác
+                // Leader: BE trả chính mình + mọi Nhập liệu / QA của cặp; dòng của mình lên đầu trang, không thao tác
                 const isLeaderView = this.isLeaderView;
                 const currentUserId = this._sharedService.currentUser?.id;
                 this.rows = res.data.items
@@ -276,7 +283,7 @@ export class ProjectMemberListComponent extends BaseComponent {
         this._confirmationService.confirm({
             header: `Gỡ ${name}?`,
             message: isLeader
-                ? 'Người do Leader này quản lý sẽ chuyển sang Admin quản lý.'
+                ? 'Leader không giữ phiếu; nhân viên của cặp không đổi.'
                 : `Đang giữ ${member.heldTicketCount} phiếu. Văn bản chưa kiểm / đang bị trả sẽ về “chưa giao”; văn bản đã kiểm vẫn giữ tên và vẫn tính tiền.`,
             closable: true,
             closeOnEscape: true,
@@ -289,11 +296,7 @@ export class ProjectMemberListComponent extends BaseComponent {
                     .pipe(takeUntilDestroyed(this._destroyRef))
                     .subscribe((res) => {
                         if (!this.isResponseSucceed(res)) return this.handleMemberError(res.code);
-                        this.messageSuccess(
-                            isLeader
-                                ? `Đã gỡ ${name}, ${res.data.unmanagedMemberCount} người chuyển sang Admin quản lý`
-                                : `Đã gỡ ${name}, thu hồi ${res.data.revokedDocumentCount} văn bản`,
-                        );
+                        this.messageSuccess(isLeader ? `Đã gỡ ${name}` : `Đã gỡ ${name}, thu hồi ${res.data.revokedDocumentCount} văn bản`);
                         this.load();
                     });
             },

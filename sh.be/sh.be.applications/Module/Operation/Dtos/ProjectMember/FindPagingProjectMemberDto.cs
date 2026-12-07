@@ -8,6 +8,7 @@ namespace sh.be.applications.Module.Operation.Dtos.ProjectMember
         [Required]
         public int DocumentTypeId { get; set; }
         public string? Role { get; set; }
+        // Giữ cho FE cũ, bị bỏ qua
         public string? ManagedByUserId { get; set; }
         public bool? IsActive { get; set; }
     }

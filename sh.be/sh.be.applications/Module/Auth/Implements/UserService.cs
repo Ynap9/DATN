@@ -247,19 +247,18 @@ namespace sh.be.applications.Module.Auth.Implements
             return await _roleRepository.GetRoleNamesByUserIdAsync(userId);
         }
 
-        // Gỡ từng dòng thành viên như nút Gỡ (thu hồi văn bản, Leader thì bỏ người quản lý), audit gỡ thành viên từng dòng
+        // Gỡ từng dòng thành viên như nút Gỡ (thu hồi văn bản), audit gỡ thành viên từng dòng
         private async Task RemoveProjectMembersAsync(AppUser user, List<ProjectMember> members, string currentUserId, DateTime now)
         {
             foreach (var member in members)
             {
                 var project = await _projectMemberRepository.FindProjectAsync(member.ProjectId);
                 var documentType = await _projectMemberRepository.FindDocumentTypeAsync(member.DocumentTypeId);
-                var oldData = new { member.Id, member.UserId, member.Role, member.ManagedByUserId };
-                var removal = await _projectMemberDomainService.RemoveMemberAsync(member, currentUserId, now);
-                var revoke = removal.Revoke;
+                var oldData = new { member.Id, member.UserId, member.Role };
+                var revoke = await _projectMemberDomainService.RemoveMemberAsync(member, currentUserId, now);
                 AddAuditLog(AuditLogConstants.ACTION_PROJECT_MEMBER_REMOVE, AuditLogConstants.ACTION_TYPE_DELETE,
                     $"Gỡ {user.UserName} khỏi dự án {project?.Name} / {documentType?.Name}, thu hồi {revoke.RevokedDocumentCount} văn bản",
-                    oldData, new { revoke.RevokedDocumentCount, revoke.CancelledAssignmentTicketIds, revoke.CancelledQaTicketIds, revoke.CancelledQaOwnershipTicketIds, removal.UnmanagedMemberIds });
+                    oldData, new { revoke.RevokedDocumentCount, revoke.CancelledAssignmentTicketIds, revoke.CancelledQaTicketIds, revoke.CancelledQaOwnershipTicketIds });
             }
         }
     }

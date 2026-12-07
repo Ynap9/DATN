@@ -1,7 +1,5 @@
-import { Component, computed, inject, input } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
+import { Component, computed, input } from '@angular/core';
 import { IViewStaffGroup } from '@/models/staff-group.model';
-import { TBL_CUSTOM_COMP_EMIT } from '@/shared/components/data-table/data-table.component';
 import { MEMBER_ROLE, MEMBER_ROLE_LABELS } from '@/shared/constants/project-member.constants';
 import { MEMBER_ROLE_STYLES } from '../project-member/project-member-cells';
 
@@ -55,30 +53,4 @@ export class StaffGroupRoleCellComponent {
     data = input<unknown>();
 
     chip = computed(() => getStaffGroupRoleChip(this.row().role));
-}
-
-// Nút Sửa + thùng rác phát sự kiện lên DataTable qua TBL_CUSTOM_COMP_EMIT
-@Component({
-    selector: 'app-staff-group-actions-cell',
-    imports: [ButtonModule],
-    template: `
-        <span class="flex items-center justify-center gap-1">
-            <p-button label="Sửa" size="small" severity="secondary" [outlined]="true" (onClick)="emit(actions.EDIT)" />
-            <p-button icon="pi pi-trash" size="small" severity="danger" [text]="true" [ariaLabel]="'Xoá ' + row().name"
-                (onClick)="emit(actions.REMOVE)" />
-        </span>
-    `,
-})
-export class StaffGroupActionsCellComponent {
-    private readonly _emit = inject(TBL_CUSTOM_COMP_EMIT);
-
-    row = input.required<IViewStaffGroup>();
-    rowIndex = input<number>();
-    data = input<unknown>();
-
-    readonly actions = STAFF_GROUP_ACTIONS;
-
-    emit(type: string) {
-        this._emit.emit({ type, row: this.row() });
-    }
 }

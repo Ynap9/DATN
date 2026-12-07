@@ -25,6 +25,9 @@ tooltip, thông báo lỗi để form nào cũng giống nhau.
 `isLoading`, `columnCacheName` (lưu cấu hình cột). Kiểu cột ở `shared/interfaces/sh-table.interface.ts`, hằng ở
 `shared/const/sh-table.const.ts` — cả hai đã export qua `public-api.ts`.
 
+Lưu ý: Nhãn của `sh-calendar` là phần tử inline và ô ngày không có `mt-2` (đã bỏ để hàng lọc dùng placeholder thẳng hàng với `sh-select`),
+nên `mb-2` của nhãn không có tác dụng. Form có nhãn thì đặt `class="flex flex-col"` cho thẻ `sh-calendar` (cạnh `sh-select` có nhãn thêm
+`[&>label]:mb-1`); đừng thêm lại `mt-2` vào base.
 Lưu ý: `sh-table` import từng directive (`NgIf`, `NgClass`…) thay vì `CommonModule`, vì pipe `currency` của lib trùng tên
 `CurrencyPipe` trong `CommonModule`. Đừng "gọn lại" bằng `CommonModule` ở component nào dùng `| currency`.
 Lưu ý: Directive dạng thuộc tính trơn (`pRipple`, `pTemplate`, `pButton`) thiếu import thì Angular **bỏ qua im lặng**,

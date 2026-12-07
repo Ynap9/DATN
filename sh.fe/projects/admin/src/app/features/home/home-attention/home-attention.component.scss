@@ -2,6 +2,7 @@
 
 :host {
     @include card.home-card;
+    min-height: 0;
 }
 
 .attention-head {
@@ -24,10 +25,13 @@
     color: var(--app-surface);
 }
 
+// Khối bị giới hạn chiều cao thì danh sách cuộn bên trong, tiêu đề đứng yên
 .attention-list {
     display: flex;
     flex-direction: column;
     gap: 6px;
+    min-height: 0;
+    overflow-y: auto;
     padding: 4px 10px 10px;
 }
 
@@ -36,7 +40,7 @@
     display: flex;
     align-items: center;
     gap: 11px;
-    padding: 7px 10px 7px 7px;
+    padding: var(--attention-item-padding, 7px 10px 7px 7px);
     border-radius: 10px;
     background: var(--tone-soft);
     transition: transform 0.12s;
@@ -75,7 +79,7 @@
     flex: none;
     place-items: center;
     min-width: 40px;
-    height: 36px;
+    height: var(--attention-number-height, 36px);
     padding: 0 6px;
     border: 1px solid var(--tone-line);
     border-radius: 8px;

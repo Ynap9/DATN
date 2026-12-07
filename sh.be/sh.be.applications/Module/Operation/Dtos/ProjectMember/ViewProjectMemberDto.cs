@@ -9,6 +9,7 @@ namespace sh.be.applications.Module.Operation.Dtos.ProjectMember
         public string UserName { get; set; } = String.Empty;
         public string? FullName { get; set; }
         public string Role { get; set; } = String.Empty;
+        // Giá trị cũ còn lưu ở cột, không luật nào đọc nữa
         public string? ManagedByUserId { get; set; }
         public string? ManagedByFullName { get; set; }
         public int? SourceStaffGroupId { get; set; }

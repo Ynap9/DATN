@@ -191,7 +191,7 @@ export class MoveDialogComponent extends BaseComponent {
             });
     }
 
-    // Người nhận: thành viên cùng vai trò đang hoạt động, trừ chính người đó (Leader: BE chỉ trả người mình quản lý)
+    // Người nhận: thành viên cùng vai trò đang hoạt động của cặp, trừ chính người đó
     private loadRecipients() {
         this.loadingRecipients = true;
         this._projectMemberService

@@ -1,12 +1,9 @@
-import { Component, inject, input } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
-import { TooltipModule } from 'primeng/tooltip';
+import { Component, input } from '@angular/core';
 import { distinctUntilChanged, map } from 'rxjs';
 import { PairImportStore } from '@/core/realtime/pair-import.store';
 import { IAssignmentItem, IAssignmentTicket, IBulkAssignmentSummary } from '@/models/assignment.model';
 import { IViewProjectPair } from '@/models/project.model';
 import { IViewProjectMember } from '@/models/project-member.model';
-import { TBL_CUSTOM_COMP_EMIT } from '@/shared/components/data-table/data-table.component';
 import { AssignmentRole } from '@/shared/constants/assignment.constants';
 
 // Cặp đang import nền thì khoá chia / chuyển / thu hồi; hộp thoại đang mở chỉ khoá nút xác nhận, không đóng, không mất lựa chọn
@@ -17,7 +14,7 @@ export function watchPairImporting(pairImportStore: PairImportStore, pair: IView
     );
 }
 
-// Dòng bảng người: assignDisabledReason rỗng = bấm được Chia phiếu, có chữ = khoá + tooltip
+// Dòng bảng người: assignDisabledReason rỗng = bấm được Chia phiếu, có chữ = mục Chia phiếu khoá kèm câu này
 export type AssignmentMemberRow = IViewProjectMember & { assignDisabledReason: string };
 
 export interface IAssignDialogData {
@@ -39,6 +36,9 @@ export const ASSIGN_DIALOG_RESULT = {
     RELOAD_MEMBERS: 'reload-members',
     RELOAD_PAIRS: 'reload-pairs',
 } as const;
+
+// Lý do khoá chia / chuyển / thu hồi khi cặp đang import, dùng chung bảng người và dialog Phiếu
+export const PAIR_IMPORTING_REASON = 'Cặp đang import';
 
 export const ASSIGNMENT_ACTIONS = {
     TICKETS: 'tickets',
@@ -107,30 +107,4 @@ export class AssignmentStatusCellComponent {
     row = input.required<AssignmentMemberRow>();
     rowIndex = input<number>();
     data = input<unknown>();
-}
-
-// Phiếu luôn bấm được (người tắt / dự án đóng vẫn xem); nút Chia phiếu khoá vẫn cần tooltip: bọc span vì nút disabled không nhận hover
-@Component({
-    selector: 'app-assignment-actions-cell',
-    imports: [ButtonModule, TooltipModule],
-    template: `
-        <span class="flex justify-center gap-2">
-            <p-button label="Phiếu" size="small" severity="secondary" [outlined]="true" (onClick)="emit(actions.TICKETS)" />
-            <span [pTooltip]="row().assignDisabledReason" tooltipPosition="left">
-                <p-button label="Chia phiếu" size="small" [disabled]="!!row().assignDisabledReason" (onClick)="emit(actions.ASSIGN)" />
-            </span>
-        </span>
-    `,
-})
-export class AssignmentActionsCellComponent {
-    private readonly _emit = inject(TBL_CUSTOM_COMP_EMIT);
-
-    readonly actions = ASSIGNMENT_ACTIONS;
-    row = input.required<AssignmentMemberRow>();
-    rowIndex = input<number>();
-    data = input<unknown>();
-
-    emit(type: string) {
-        this._emit.emit({ type, row: this.row() });
-    }
 }

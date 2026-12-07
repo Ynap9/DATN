@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.Db;
 using sh.be.domain.Module.Operation.ProjectMembers.Services;
 using sh.be.shared.Constants.Operation;
@@ -48,8 +47,8 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Entities
         {
         }
 
-        public static ProjectMember Create(int projectId, int documentTypeId, string userId, string role, string? managedByUserId,
-            int? sourceStaffGroupId, string? createdBy, DateTime createdDate)
+        public static ProjectMember Create(int projectId, int documentTypeId, string userId, string role, int? sourceStaffGroupId,
+            string? createdBy, DateTime createdDate)
         {
             EnsureValidRole(role);
             return new ProjectMember
@@ -58,7 +57,6 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Entities
                 DocumentTypeId = documentTypeId,
                 UserId = userId,
                 Role = role,
-                ManagedByUserId = role == RoleConstants.ROLE_LEADER ? null : managedByUserId,
                 SourceStaffGroupId = sourceStaffGroupId,
                 IsActive = true,
                 CreatedBy = createdBy,
@@ -70,17 +68,6 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Entities
         {
             EnsureValidRole(role);
             Role = role;
-            if (role == RoleConstants.ROLE_LEADER)
-            {
-                ManagedByUserId = null;
-            }
-            ModifiedBy = modifiedBy;
-            ModifiedDate = modifiedDate;
-        }
-
-        public void ChangeManager(string? managedByUserId, string? modifiedBy, DateTime modifiedDate)
-        {
-            ManagedByUserId = Role == RoleConstants.ROLE_LEADER ? null : managedByUserId;
             ModifiedBy = modifiedBy;
             ModifiedDate = modifiedDate;
         }
@@ -93,14 +80,7 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Entities
             {
                 return false;
             }
-            if (newActualPrice != null && newCompanyPrice == null)
-            {
-                throw new UserFriendlyException(ErrorCodes.OperationErrorPriceInvalid);
-            }
-            if (newCompanyPrice != null)
-            {
-                ProjectMemberDomainService.EnsureValidPrice(newCompanyPrice.Value, newActualPrice ?? 0);
-            }
+            ProjectMemberDomainService.EnsureValidPrice(newCompanyPrice, newActualPrice);
             CompanyPrice = newCompanyPrice;
             ActualPrice = newActualPrice;
             ModifiedBy = modifiedBy;
@@ -127,11 +107,6 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Entities
             Deleted = true;
             DeletedDate = deletedDate;
             DeletedBy = deletedBy;
-        }
-
-        public bool IsManagedBy(string leaderUserId)
-        {
-            return ManagedByUserId == leaderUserId;
         }
 
         private static void EnsureValidRole(string role)

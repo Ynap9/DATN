@@ -21,3 +21,10 @@
     font-weight: 600;
     color: var(--app-ink);
 }
+
+// Màn thấp hoặc hẹp (khoảng 1280 × 720): trang không cuộn phải co chữ, khoảng cách để vừa một màn hình
+@mixin home-compact {
+    @media (max-width: 1366px), (max-height: 820px) {
+        @content;
+    }
+}

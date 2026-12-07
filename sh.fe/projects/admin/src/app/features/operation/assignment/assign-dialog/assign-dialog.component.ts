@@ -13,6 +13,7 @@ import { BaseComponent } from '@/shared/base/base.component';
 import { ASSIGNMENT_ERROR_CODE, ASSIGNMENT_ITEMS_MAX, ASSIGNMENT_ROLE, ASSIGNMENT_TREE_PAGE_SIZE } from '@/shared/constants/assignment.constants';
 import { IBaseResponse } from '@/shared/models/request-paging.base.models';
 import { SharedImports } from '@/shared/import.shared';
+import { withLocationPrefix } from '@/shared/utils/location-label';
 import { ASSIGN_DIALOG_RESULT, IAssignDialogData, watchPairImporting } from '../assignment-cells';
 
 const SEARCH_DEBOUNCE_MS = 400;
@@ -45,7 +46,7 @@ const toBoxKey = (box: string) => box.toLowerCase();
 const toBoxItemKey = (box: string) => toBoxKey(box) + KEY_SEPARATOR + BOX_ITEM_MARK;
 const toProfileKey = (box: string, profileRange: string) => toBoxKey(box) + KEY_SEPARATOR + PROFILE_ITEM_MARK + profileRange.toLowerCase();
 
-export const getBoxLabel = (box: string) => (box ? `Hộp ${box}` : '(Không có hộp)');
+export const getBoxLabel = (box: string) => withLocationPrefix('Hộp', box, ['hộp']) || '(Không có hộp)';
 export const getProfileLabel = (profileRange: string | null) => profileRange || '(Không có hồ sơ)';
 
 @Component({

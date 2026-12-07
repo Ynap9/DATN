@@ -9,8 +9,11 @@ import { BaseComponent } from '@/shared/base/base.component';
 import { DataTable } from '@/shared/components/data-table/data-table.component';
 import { CellViewTypes } from '@/shared/constants/data-table.constants';
 import { getPromptTemplateStatusBadge, PROMPT_TEMPLATE_STATUS } from '@/shared/constants/prompt-template.constants';
-import { IColumn, ITableEvent } from '@/shared/models/data-table.models';
-import { PROMPT_RESTORE_ACTION, PromptRestoreCellComponent, PromptVersionRow } from './prompt-restore-cell.component';
+import { IColumn, ITableAction, ITableEvent } from '@/shared/models/data-table.models';
+
+const PROMPT_RESTORE_ACTION = 'restore';
+// Câu lỗi 910 của BE, hiện sẵn khi đang có nháp để khỏi bấm rồi mới biết
+const DRAFT_EXISTS_MESSAGE = 'Đang có bản nháp, hãy bỏ nháp hoặc xuất bản trước';
 
 export interface IPromptHistoryDialogData {
     documentTypeId: number;
@@ -19,7 +22,7 @@ export interface IPromptHistoryDialogData {
     isDirty: boolean;
 }
 
-type HistoryRow = PromptVersionRow & { versionLabel: string; publishedLabel: string };
+type HistoryRow = IPromptTemplateVersion & { hasDraft: boolean; versionLabel: string; publishedLabel: string };
 
 // Danh sách phiên bản; khôi phục thành nháp xong đóng với true để tab Prompt tải lại
 @Component({
@@ -34,12 +37,32 @@ export class PromptHistoryDialogComponent extends BaseComponent implements OnIni
     private readonly _destroyRef = inject(DestroyRef);
     private readonly _data: IPromptHistoryDialogData = inject(DynamicDialogConfig).data;
 
+    // Bản nháp không có mục khôi phục; đang có nháp thì mục khoá kèm câu 910
+    private readonly _rowActions: ITableAction[] = [
+        {
+            type: PROMPT_RESTORE_ACTION,
+            label: 'Khôi phục thành nháp',
+            icon: 'pi pi-replay',
+            visible: (row: HistoryRow) => row.status !== PROMPT_TEMPLATE_STATUS.DRAFT,
+            disabledReason: (row: HistoryRow) => (row.hasDraft ? DRAFT_EXISTS_MESSAGE : null),
+        },
+    ];
+
     readonly columns: IColumn<HistoryRow>[] = [
         { header: 'Phiên bản', field: 'versionLabel', headerContainerStyle: 'width: 96px' },
         { header: 'Trạng thái', cellViewType: CellViewTypes.BADGE, badge: (row) => getPromptTemplateStatusBadge(row.status), headerContainerStyle: 'width: 120px' },
         { header: 'Ghi chú', field: 'note' },
         { header: 'Xuất bản', field: 'publishedLabel' },
-        ...(this._data.canRestore ? [{ header: 'Thao tác', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: PromptRestoreCellComponent }] : []),
+        ...(this._data.canRestore
+            ? [
+                  {
+                      header: 'Thao tác',
+                      cellViewType: CellViewTypes.ACTIONS,
+                      actions: this._rowActions,
+                      headerContainerStyle: 'width: 100px; text-align: center',
+                  },
+              ]
+            : []),
     ];
 
     rows: HistoryRow[] = [];

@@ -25,14 +25,14 @@
 
 @if (currentPackageType; as current) {
     <div class="package-config-summary">
-        <span class="whitespace-nowrap text-[17px] font-bold text-[var(--app-accent)]">{{ current.code }} — {{ current.name }}</span>
+        <span class="whitespace-nowrap text-sm font-semibold text-[var(--app-accent)]">{{ current.code }} — {{ current.name }}</span>
         <span class="text-[var(--app-muted)]">Bộ trường metadata theo Thông tư 05/2025/TT-BNV</span>
-        <span class="ml-auto whitespace-nowrap rounded-full bg-[var(--app-accent-soft)] px-3 py-1 font-bold text-[var(--app-accent)]">{{ totalRecords }} trường</span>
+        <span class="ml-auto whitespace-nowrap rounded-full bg-[var(--app-accent-soft)] px-3 py-0.5 font-semibold text-[var(--app-accent)]">{{ totalRecords }} trường</span>
     </div>
 
     <app-data-table class="package-config-table" [columns]="columns" [data]="rows" [loading]="loading" [paginator]="false">
         <div tableEmpty class="flex flex-col items-center gap-2.5">
-            <i class="pi pi-inbox !text-[40px] text-[var(--app-line-strong)]"></i>
+            <i class="pi pi-inbox text-[28px]! text-[var(--app-line-strong)]"></i>
             @if (searchKeyword) {
                 <span class="font-semibold text-[var(--app-ink)]">Không có trường khớp từ khoá “{{ searchKeyword }}”</span>
                 <span class="text-sm">Thử từ khác, hoặc đổi sang sheet khác của chuẩn này.</span>

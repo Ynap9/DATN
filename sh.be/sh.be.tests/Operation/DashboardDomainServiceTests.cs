@@ -162,7 +162,8 @@ namespace sh.be.tests.Operation
 
             Assert.Equal(2000m, total.ActualAmount);
             Assert.Equal(2400m, total.CompanyAmount);
-            Assert.Equal(400m, total.Difference);
+            // Chênh lệch chỉ trên dòng có giá công ty: 2400 − (1000 + 600)
+            Assert.Equal(800m, total.Difference);
         }
 
         [Fact]
@@ -195,6 +196,14 @@ namespace sh.be.tests.Operation
 
             Assert.Throws<UserFriendlyException>(() => DashboardDomainService.EnsureCostRole(null, true));
             Assert.Throws<UserFriendlyException>(() => DashboardDomainService.EnsureCostRole(RoleConstants.ROLE_LEADER, false));
+        }
+
+        [Fact]
+        public void CalculateAveragePerDay_DividesByCalendarDaysOfPeriod()
+        {
+            Assert.Equal(261.4m, DashboardDomainService.CalculateAveragePerDay(7842, 30));
+            Assert.Equal(0m, DashboardDomainService.CalculateAveragePerDay(0, 7));
+            Assert.Equal(0m, DashboardDomainService.CalculateAveragePerDay(10, 0));
         }
     }
 }

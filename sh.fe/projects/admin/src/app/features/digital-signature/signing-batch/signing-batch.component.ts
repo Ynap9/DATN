@@ -16,6 +16,7 @@ import { TemplateService } from '@/services/template.service';
 import { BaseComponent } from '@/shared/base/base.component';
 import { PageHeader } from '@/shared/components/page-header/page-header.component';
 import { StatusBadge } from '@/shared/components/status-badge/status-badge.component';
+import { TblAction } from '@/shared/components/tbl-action/tbl-action.component';
 import {
     getSigningBatchStatusBadge,
     PADES_LEVEL_B_T,
@@ -28,6 +29,7 @@ import {
     TEMPLATE_POSITION_KIND,
     TEMPLATE_URL,
 } from '@/shared/constants/digital-signature.constants';
+import { ITableAction } from '@/shared/models/data-table.models';
 import { SharedImports } from '@/shared/import.shared';
 import { PluginSetupDialogComponent } from '../plugin/plugin-setup-dialog.component';
 import { PLUGIN_STATE, PluginStateService } from '../plugin/plugin-state.service';
@@ -46,11 +48,25 @@ export function canUseCertificate(certificate: IPluginCertificate) {
 }
 
 type FileFilter = 'all' | 'done' | 'pending' | 'failed';
+
+const FILE_ACTIONS = {
+    EVIDENCE: 'evidence',
+    DOWNLOAD: 'download',
+} as const;
 type BatchSource = 'file' | 'project';
 
 @Component({
     selector: 'app-signing-batch',
-    imports: [SharedImports, PageHeader, StatusBadge, RouterLink, SelectButtonModule, ShSelectComponent, TemplatePageCanvasComponent],
+    imports: [
+        SharedImports,
+        PageHeader,
+        StatusBadge,
+        RouterLink,
+        SelectButtonModule,
+        ShSelectComponent,
+        TemplatePageCanvasComponent,
+        TblAction,
+    ],
     templateUrl: './signing-batch.component.html',
 })
 export class SigningBatchComponent extends BaseComponent implements OnDestroy {
@@ -70,13 +86,28 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     readonly batchStatus = SIGNING_BATCH_STATUS;
     readonly padesHint = PADES_LEVEL_HINT;
     readonly pageSize = FILES_PAGE_SIZE;
+    // Chỉ file đã ký có bằng chứng và bản ký; file khác không có mục nên không có nút
+    readonly fileActions: ITableAction[] = [
+        {
+            type: FILE_ACTIONS.EVIDENCE,
+            label: 'Bằng chứng',
+            icon: 'pi pi-shield',
+            visible: (file: IViewSigningBatchFile) => file.status === SIGNING_FILE_STATUS.DONE,
+        },
+        {
+            type: FILE_ACTIONS.DOWNLOAD,
+            label: 'Tải bản ký',
+            icon: 'pi pi-download',
+            visible: (file: IViewSigningBatchFile) => file.status === SIGNING_FILE_STATUS.DONE,
+        },
+    ];
     readonly canUseCertificate = canUseCertificate;
     previewPdf: ArrayBuffer | null = null;
     previewFileName: string | null = null;
     previewError: string | null = null;
     previewTemplate: IViewTemplateDetail | null = null;
     private _previewKey: string | null = null;
-    readonly breadcrumbs: MenuItem[] = [{ label: 'Ký số' }, { label: 'Lô ký' }];
+    readonly breadcrumbs: MenuItem[] = [{ label: 'Ký số' }, { label: 'Ký số' }];
     readonly sources: { value: BatchSource; label: string }[] = [
         { value: 'file', label: 'Tải từ máy' },
         { value: 'project', label: 'Từ dự án' },
@@ -535,13 +566,13 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
 
     cancel() {
         if (!this.batch) return;
-        this.confirmDelete({ header: 'Huỷ lô ký', message: 'Huỷ lô này? File đã ký được giữ, file chưa ký sẽ không ký nữa.', acceptLabel: 'Huỷ lô' }, () => {
+        this.confirmDelete({ header: 'Huỷ lô', message: 'Huỷ lô này? File đã ký được giữ, file chưa ký sẽ không ký nữa.', acceptLabel: 'Huỷ lô' }, () => {
             this.run.stop();
             this._batchService
                 .cancel(this.batch!.id)
                 .pipe(takeUntilDestroyed(this._destroyRef))
                 .subscribe((res) => {
-                    if (this.isResponseSucceed(res, true, 'Đã huỷ lô ký')) {
+                    if (this.isResponseSucceed(res, true, 'Đã huỷ lô')) {
                         this.run.attach(res.data);
                         this.batch = res.data;
                         this.afterRun();
@@ -567,6 +598,14 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     setFilter(filter: FileFilter) {
         this.filter = filter;
         this.page = 1;
+    }
+
+    onFileAction(type: string, file: IViewSigningBatchFile) {
+        if (type === FILE_ACTIONS.EVIDENCE) {
+            this.openEvidence(file);
+        } else if (type === FILE_ACTIONS.DOWNLOAD) {
+            this.downloadSigned(file);
+        }
     }
 
     downloadSigned(file: IViewSigningBatchFile) {

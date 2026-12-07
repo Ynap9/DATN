@@ -2,6 +2,7 @@
 
 :host {
     @include card.home-card;
+    min-height: 0;
 }
 
 .flow-head {
@@ -49,6 +50,18 @@
     }
 }
 
+// Vùng vẽ lấp phần còn lại của khối; biểu đồ đặt tuyệt đối để Chart.js đo được chiều cao cả khi khối không có chiều cao cố định
 .flow-chart {
-    padding: 4px 14px 10px;
+    position: relative;
+    flex: 1 1 236px;
+    min-height: 160px;
+
+    > * {
+        position: absolute;
+        inset: 0;
+    }
+
+    > p-chart {
+        padding: 4px 14px 10px;
+    }
 }

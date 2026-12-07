@@ -23,13 +23,10 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
             var query = _shDbContext.ProjectMembers
                 .AsNoTracking()
                 .Where(m => m.ProjectId == projectId && m.DocumentTypeId == dto.DocumentTypeId);
+            // Leader thấy dòng của mình và mọi Data / QA của cặp, không thấy Leader khác
             if (leaderUserId != null)
             {
-                query = query.Where(m => (m.Role == RoleConstants.ROLE_LEADER && m.UserId == leaderUserId) || m.ManagedByUserId == leaderUserId);
-            }
-            else if (!string.IsNullOrEmpty(dto.ManagedByUserId))
-            {
-                query = query.Where(m => m.ManagedByUserId == dto.ManagedByUserId);
+                query = query.Where(m => m.Role != RoleConstants.ROLE_LEADER || m.UserId == leaderUserId);
             }
             if (!string.IsNullOrEmpty(dto.Role))
             {
