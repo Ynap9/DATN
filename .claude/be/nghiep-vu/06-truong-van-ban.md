@@ -174,7 +174,11 @@ dữ liệu thì dự án Xong còn cột + giá trị ở danh sách, chi tiế
 
 Lưu ý: Chưa có unique index cho `(DocumentTypeId, Field)`; trùng `Field` chặn bằng code dưới khoá ở trên, ghi thẳng vào DB thì không.
 Lưu ý: Xoá loại văn bản không xoá các trường của nó; trường vẫn còn nhưng không tạo thêm được vào loại văn bản đã xoá.
-Lưu ý: Tạo trường đúng lúc dự án đang gắn loại văn bản đó có thể sót một dòng cấu hình: hai transaction không thấy dữ liệu chưa commit của nhau và không dùng chung khoá
-(tạo trường khoá thứ tự loại văn bản, gắn dự án thì không). Cửa sổ rất hẹp, chưa chặn; gặp thì chạy lại câu đếm "cặp thiếu cấu hình" và chèn bù.
+Thứ tự khoá chung khi đụng trường / loại văn bản / dự án: dòng `DocumentType` (Id tăng dần) → dòng `Project` (Id tăng dần) → khoá import của cặp. Tạo / sửa / xoá
+trường khoá loại văn bản trước (`LockOrderAsync`); tạo / sửa dự án, mở lại nghiệm thu và chuyển Hết hạn khoá các loại của dự án (`DocumentTypeDomainService.LockAllAsync`)
+trước khi khoá dự án. Khoá giữ tới hết transaction, nên tạo trường đua với gắn loại vào dự án thì một bên chờ bên kia commit rồi mới đọc: dự án không sót dòng cấu hình
+cho trường mới. Danh sách loại đọc trước khoá mà lệch với bản đọc sau khoá (người khác vừa gắn thêm loại) → `423`, bấm lại.
+Lưu ý: Đổi cờ hiện / Tính tiền / OCR (`UpdateSetting`) không khoá loại văn bản, chỉ khoá các dự án đang gắn khi đổi cờ Tính tiền; không thêm / bớt dòng cấu hình nên
+không sót dòng, đã xét và không cần khoá thêm.
 
 > **Tiếp:** [07-du-an.md](07-du-an.md) — danh mục dự án và Google Sheet tự tạo.

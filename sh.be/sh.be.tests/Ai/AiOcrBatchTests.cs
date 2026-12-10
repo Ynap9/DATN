@@ -106,6 +106,21 @@ namespace sh.be.tests.Ai
         }
 
         [Fact]
+        public void BuildWritePlan_too_long_value_keeps_old_and_does_not_throw()
+        {
+            var submission = NewSubmission();
+            var existing = new List<SubmissionData> { submission.CreateData(FieldA, "cũ", 1, "", null, Now) };
+            var tooLong = new string('a', SubmissionConst.FIELD_DATA_MAX_LENGTH + 1);
+            var values = new Dictionary<int, string> { [FieldA] = tooLong, [FieldB] = tooLong };
+
+            var plan = AiOcrBatchDomainService.BuildWritePlan(submission, values, existing, OrderByFieldId, "admin", Now);
+
+            Assert.Equal("cũ", existing[0].Data);
+            Assert.Empty(plan.DatasToInsert);
+            Assert.Empty(plan.Changes);
+        }
+
+        [Fact]
         public void BuildWritePlan_empty_or_same_value_changes_nothing()
         {
             var submission = NewSubmission();

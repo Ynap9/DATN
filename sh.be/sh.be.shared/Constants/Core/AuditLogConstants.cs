@@ -69,7 +69,6 @@ namespace sh.be.shared.Constants.Core
         public const string ACTION_SUBMISSION_DELETE = "Xóa hồ sơ";
 
         public const string ACTION_QA_SAMPLING_CONFIG_UPDATE = "Cập nhật cấu hình chấm mẫu";
-        public const string ACTION_QA_REVIEWER_MODE_UPDATE = "Đặt chế độ chấm QA";
         public const string ACTION_QA_TICKET_CREATE = "Giao phiếu QA";
         public const string ACTION_QA_TICKET_CONCLUDE = "Chốt phiếu QA";
         public const string ACTION_QA_TICKET_NEW_ROUND = "Bốc lại mẫu phiếu QA";
@@ -110,6 +109,8 @@ namespace sh.be.shared.Constants.Core
         public const string ACTION_ASSIGNMENT_CREATE = "Giao phiếu";
         public const string ACTION_ASSIGNMENT_REVOKE = "Thu hồi phiếu";
         public const string ACTION_ASSIGNMENT_TRANSFER = "Chuyển phiếu";
+        public const string ACTION_QA_REVIEWER_ASSIGN = "Phân QA chấm người nhập";
+        public const string ACTION_QA_REVIEWER_UNASSIGN = "Bỏ phân QA của người nhập";
         public const string ACTION_ASSIGNMENT_RELEASE_TO_POOL = "Trả văn bản về pool";
 
         public const string ACTION_AI_PROVIDER_CREATE = "Tạo nhà cung cấp AI";

@@ -213,13 +213,17 @@ namespace sh.be.applications.Module.Construction.Implements
         public async Task<ViewProjectAcceptanceDto> ReopenAcceptance(int id, ReopenAcceptanceProjectDto dto)
         {
             _logger.LogInformation($"{nameof(ReopenAcceptance)}, id={id}, dto={JsonSerializer.Serialize(dto)}");
+            // Bù trường đọc trường theo loại đang gắn nên khoá loại văn bản trước dự án như luồng tạo trường
+            var lockedDocumentTypeIds = await _projectRepository.GetDocumentTypeIdsAsync(id);
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
+                await _documentTypeDomainService.LockAllAsync(lockedDocumentTypeIds);
                 // Khoá dòng Project rồi mới đọc trạng thái: import đang ghi văn bản thì chờ import commit
                 await _projectRepository.LockAsync(id);
                 var project = await _projectRepository.FindByIdAsync(id)
                     ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
+                DocumentTypeDomainService.EnsureAllLocked(lockedDocumentTypeIds, await _projectRepository.GetDocumentTypeIdsAsync(id));
                 var currentUserId = getCurrentUserId();
                 ProjectDomainService.EnsureCanReopen(PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId)));
                 var now = GetVietnamTime();
@@ -285,13 +289,17 @@ namespace sh.be.applications.Module.Construction.Implements
         public async Task<ViewProjectAcceptanceDto> ExpireAcceptance(int id, ExpireAcceptanceProjectDto dto)
         {
             _logger.LogInformation($"{nameof(ExpireAcceptance)}, id={id}, dto={JsonSerializer.Serialize(dto)}");
+            // Bù trường đọc trường theo loại đang gắn nên khoá loại văn bản trước dự án như luồng tạo trường
+            var lockedDocumentTypeIds = await _projectRepository.GetDocumentTypeIdsAsync(id);
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
+                await _documentTypeDomainService.LockAllAsync(lockedDocumentTypeIds);
                 // Khoá dòng Project rồi mới đọc trạng thái: import đang ghi văn bản thì chờ import commit
                 await _projectRepository.LockAsync(id);
                 var project = await _projectRepository.FindByIdAsync(id)
                     ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
+                DocumentTypeDomainService.EnsureAllLocked(lockedDocumentTypeIds, await _projectRepository.GetDocumentTypeIdsAsync(id));
                 var currentUserId = getCurrentUserId();
                 ProjectDomainService.EnsureCanExpireAccepting(PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId)));
                 var now = GetVietnamTime();
@@ -425,6 +433,8 @@ namespace sh.be.applications.Module.Construction.Implements
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
+                // Khoá loại văn bản trước khi gắn: trường đang tạo song song commit xong thì mới đọc trường, dự án không sót cấu hình trường mới
+                await _documentTypeDomainService.LockAllAsync(documentTypeIds);
                 if (spreadsheet != null)
                 {
                     project.LinkGoogleSheet(spreadsheet.Url);
@@ -469,6 +479,8 @@ namespace sh.be.applications.Module.Construction.Implements
             var documentTypeIds = dto.DocumentTypeIds.Distinct().ToList();
             ProjectDomainService.EnsureHasDocumentTypes(documentTypeIds);
             await _documentTypeDomainService.EnsureAllExistAsync(documentTypeIds);
+            // Đọc loại đang gắn trước khi khoá để khoá loại văn bản trước dự án; đọc lại sau khoá mà lệch thì báo bấm lại thay vì khoá sai thứ tự
+            var lockedDocumentTypeIds = documentTypeIds.Union(await _projectRepository.GetDocumentTypeIdsAsync(id)).ToList();
 
             // Đổi tên Google Sheet trước transaction để không giữ khoá dự án qua lượt gọi Google; lỗi về sau thì đổi lại tên cũ
             SpreadsheetAccountDto? renamedAccount = null;
@@ -481,10 +493,12 @@ namespace sh.be.applications.Module.Construction.Implements
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
+                await _documentTypeDomainService.LockAllAsync(lockedDocumentTypeIds);
                 // Khoá dòng Project rồi nạp lại bản đã đọc ở trên: dự án vừa vào nghiệm thu / đổi trạng thái thì luật chuyển trạng thái xét trên bản mới và từ chối form cũ
                 await _projectRepository.LockAsync(id);
                 await _projectRepository.ReloadAsync(project);
                 var oldDocumentTypeIds = await _projectRepository.GetDocumentTypeIdsAsync(id);
+                DocumentTypeDomainService.EnsureAllLocked(lockedDocumentTypeIds, oldDocumentTypeIds);
                 var oldData = ToAuditData(project, oldDocumentTypeIds);
                 var oldStatus = project.Status;
                 var removedDocumentTypeIds = oldDocumentTypeIds.Except(documentTypeIds).ToList();

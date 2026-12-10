@@ -41,6 +41,7 @@ namespace sh.be.applications.Base
             CreateMap<DocumentField, FieldImportHeaderDto>()
                 .ForMember(d => d.Headers, o => o.Ignore());
             CreateMap<Project, FindProjectByIdDto>()
+                .ForMember(d => d.IsQaSamplingEnabled, o => o.Ignore())
                 .ForMember(d => d.DocumentTypeIds, o => o.Ignore())
                 .ForMember(d => d.MyProgresses, o => o.Ignore())
                 .ForMember(d => d.ViewerRoles, o => o.Ignore());

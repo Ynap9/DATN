@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace sh.be.applications.Module.Construction.Dtos.Submission
 {
     public class ReviewQaSubmissionDto
@@ -8,5 +10,7 @@ namespace sh.be.applications.Module.Construction.Dtos.Submission
         public int Result { get; set; }
         public string? Reason { get; set; }
         public List<int> WrongDocumentFieldIds { get; set; } = new();
+        [Required]
+        public DateTime? VersionDate { get; set; }
     }
 }

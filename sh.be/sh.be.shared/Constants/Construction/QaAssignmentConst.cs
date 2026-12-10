@@ -9,17 +9,21 @@ namespace sh.be.shared.Constants.Construction
         public static readonly IReadOnlyList<string> MODES = [MODE_FULL, MODE_SAMPLE];
         public const int MODE_MAX_LENGTH = 10;
 
-        public const int DEFAULT_SAMPLE_SIZE = 20;
+        public const decimal DEFAULT_SAMPLE_PERCENT = 30;
+        public const decimal SAMPLE_PERCENT_MIN = 1;
+        public const decimal SAMPLE_PERCENT_MAX = 100;
         public const decimal DEFAULT_THRESHOLD_PERCENT = 50;
         public const string DEFAULT_STRATEGY = "SIMPLE_RANDOM";
         public const bool DEFAULT_STOP_EARLY = true;
 
-        public const int SAMPLE_SIZE_MAX = 5000;
+        public const decimal THRESHOLD_MIN = 1;
         public const decimal THRESHOLD_MAX = 100;
         public const string STRATEGY_CODE_PATTERN = "^[A-Z0-9_]{1,30}$";
         public const int STRATEGY_CODE_MAX_LENGTH = 30;
         public const int STRATEGY_PARAMS_MAX_LENGTH = 1000;
 
+        // Phiếu chấm mẫu đã tạo nhưng chưa bốc mẫu (chờ người nhập nộp xong phiếu)
+        public const string TICKET_STATUS_WAITING = "WAITING";
         public const string TICKET_STATUS_ACTIVE = "ACTIVE";
         public const string TICKET_STATUS_PASSED = "PASSED";
         public const string TICKET_STATUS_REJECTED = "REJECTED";

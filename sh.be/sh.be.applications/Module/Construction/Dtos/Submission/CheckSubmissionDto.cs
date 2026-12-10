@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace sh.be.applications.Module.Construction.Dtos.Submission
 {
     public class CheckSubmissionDto
@@ -7,5 +9,7 @@ namespace sh.be.applications.Module.Construction.Dtos.Submission
         public int DocumentTypeId { get; set; }
         public List<CheckSubmissionDataDto> Datas { get; set; } = new();
         public string? Note { get; set; }
+        [Required]
+        public DateTime? VersionDate { get; set; }
     }
 }

@@ -11,6 +11,8 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
     [Index(nameof(ProjectId), nameof(DocumentTypeId), nameof(CreatedDate), Name = "IX_SubmissionLog_ProjectId_DocumentTypeId_CreatedDate")]
     public class SubmissionLog : ISoftDeleted
     {
+        public const string UserIdCreatedDateIndexName = $"IX_{nameof(SubmissionLog)}_{nameof(UserId)}_{nameof(CreatedDate)}";
+
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int Id { get; private set; }

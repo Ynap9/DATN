@@ -35,7 +35,7 @@ tính xung đột ([23](23-chia-phieu.md) bảng Data).
 | | Thu hồi `assignment/qa/revoke` | Chuyển Q1 → Q2 `assignment/qa/transfer` |
 |---|---|---|
 | Đầu vào | `ticketId` phụ trách, `items?` (bỏ trống = cả phụ trách) | `ticketId`, `toUserId`, `items?` |
-| Kiểm | `345` → không có / sai cặp / không phải Role QA `815` → không `ACTIVE` `816` → nút không thuộc phụ trách `400` (gửi cả hộp = mọi hồ sơ phụ trách của hộp) | Như thu hồi, rồi Q2: trùng Q1 `400` → thành viên QA đang hoạt động `811` → `SAMPLE` `400` → từng kiểm / đang giữ Data văn bản bị chuyển `331` → nút đang chuyển thuộc phụ trách khác `812` → > 5000 `329` |
+| Kiểm | `345` → (chỉ chuyển) dự án chấm mẫu `359` → không có / sai cặp / không phải Role QA `815` → không `ACTIVE` `816` → nút không thuộc phụ trách `400` (gửi cả hộp = mọi hồ sơ phụ trách của hộp) | Như thu hồi, rồi Q2: trùng Q1 `400` → thành viên QA đang hoạt động `811` → từng kiểm / đang giữ Data văn bản bị chuyển `331` → nút đang chuyển thuộc phụ trách khác `812` → > 5000 `329` |
 | Văn bản lấy | `StatusQa ≠ QA_PASSED` của Q1 trong nút bị lấy (chưa chấm + đang bị trả). Đã đạt giữ nguyên Q1 | Như thu hồi; số xoá ≠ số chọn → `812` rollback |
 | Lưu | `ReleaseQaOwnershipAsync` (dưới) | `ReleaseQaOwnershipAsync` → Q2 đã có phụ trách ở cặp thì **gộp** nút + `AddDocuments`, chưa có thì tạo mới `SourceTicketId` = phụ trách gốc → dòng QA của Q2 vào đợt mở (`FindOpenQaBatchAsync`, không có thì `CreateFull`) |
 | Audit | `Thu hồi phiếu`: "Thu hồi phụ trách QA {k} nút, {n} văn bản chưa đạt của {tên}" | `Chuyển phiếu`: "Chuyển phụ trách QA {k} nút, {n} văn bản chưa đạt từ {Q1} sang {Q2}" |

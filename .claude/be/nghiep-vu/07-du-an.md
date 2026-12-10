@@ -77,6 +77,8 @@ Ghi qua CRUD dự án (`documentTypeIds`), theo mẫu `User` – `UserRole`:
   Loại bị bỏ (gỡ, chỉ khi chưa có văn bản) thì **xoá mềm** ở cả hai bảng (Task 36, trước đó xoá cứng). Loại thêm vào mà từng gỡ thì **khôi phục** dòng cũ
   (`ProjectDocumentType.Restore` + `RestoreDocumentFields`): giữ `FieldImport` / `OrderFieldImport` cũ, cờ Tính tiền theo trường hiện tại, trường đã xoá trong lúc gỡ
   vẫn xoá, trường thêm sau khi gỡ thì chép mới nối cuối thứ tự (`max + 1`, theo `OrderTableView`); loại chưa từng gắn thì gắn như trên.
+- Thứ tự khoá: tạo / sửa dự án khoá `DocumentType` tăng dần (loại mới ∪ loại đang gắn) trước `Project`, cùng chiều luồng trường ([06](06-truong-van-ban.md#giới-hạn));
+  lệch danh sách loại giữa lúc đọc (trước transaction) và lúc khoá trả `423`. Job hết hạn khoá các dự án theo `Id` tăng dần.
 - Xoá dự án chỉ còn API Admin `DELETE admin/delete/{id}`: xoá mềm cả hai bảng cùng 14 bảng khác ([25](25-xoa-du-an-danh-sach-cap.md)). `GET {id}` trả `documentTypeIds` đang gắn.
 - Xoá trường (`DELETE document-field/{id}` hoặc `quick-delete`) → xoá mềm dòng của trường đó ở dự án đang mở (`DOING` / `EXPIRED`);
   dự án đang nghiệm thu / đã xong giữ dòng (`DocumentFieldService.DeleteProjectDocumentFieldsAsync`). `OrderFieldImport` các trường còn lại

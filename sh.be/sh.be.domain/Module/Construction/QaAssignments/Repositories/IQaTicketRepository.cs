@@ -18,5 +18,9 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Repositories
         Task<List<QaCandidate>> GetCandidatesAsync(int projectId, int documentTypeId);
         Task<bool> AnyEnteredByAsync(IReadOnlyCollection<int> submissionIds, string userId);
         Task<List<(int ProjectId, int DocumentTypeId)>> GetLeaderPairsAsync(string userId);
+        // Dự án còn phiếu chấm mẫu chưa xong (WAITING / ACTIVE / REJECTED)
+        Task<bool> AnyOpenSampleTicketAsync(int projectId);
+        // Dự án đã có văn bản vào QA: phiếu QA chưa huỷ, văn bản đã được giao QA, lượt chấm QA, hoặc văn bản mang trạng thái QA khác Chưa QA
+        Task<bool> AnyQaActivityAsync(int projectId);
     }
 }

@@ -42,6 +42,20 @@ namespace sh.be.applications.Module.Operation.Implements
             _assignmentDomainService = assignmentDomainService;
         }
 
+        // Dự án còn phụ trách QA theo hộp / hồ sơ đang hoạt động hay không (chặn bật chấm mẫu giữa chừng)
+        public Task<bool> HasActiveQaOwnershipAsync(int projectId)
+        {
+            _logger.LogInformation($"{nameof(HasActiveQaOwnershipAsync)}, projectId={projectId}");
+            return _assignmentRepository.HasActiveQaOwnershipAsync(projectId);
+        }
+
+        // QA được phân chấm người nhập đó ở cặp (dự án chấm mẫu); null = chưa phân
+        public Task<string?> FindSampleReviewerAsync(int projectId, int documentTypeId, string dataUserId)
+        {
+            _logger.LogInformation($"{nameof(FindSampleReviewerAsync)}, projectId={projectId}, documentTypeId={documentTypeId}, dataUserId={dataUserId}");
+            return _assignmentRepository.FindSampleReviewerAsync(projectId, documentTypeId, dataUserId);
+        }
+
         // Trả người giữ mà danh sách phải lọc theo; null = không giới hạn
         public Task<string?> ResolveRestrictedUserIdAsync(int projectId, int documentTypeId, string userId)
         {
