@@ -127,7 +127,7 @@ namespace sh.be.applications.Module.Construction.Implements
             var currentUserId = getCurrentUserId();
             var access = await _qaAssignmentDomainService.GetAccessAsync(currentUserId);
             var ticket = await _qaAssignmentDomainService.EnsureVisibleTicketAsync(id, currentUserId, access);
-            var project = await _submissionDomainService.EnsureEditableProjectAsync(ticket.ProjectId, access.IsAdmin);
+            var project = await _submissionDomainService.EnsureEditableProjectAsync(ticket.ProjectId, access.IsAdmin, access.IsAdmin);
             project.EnsureQaEnabled();
             var oldStatus = ticket.Status;
 

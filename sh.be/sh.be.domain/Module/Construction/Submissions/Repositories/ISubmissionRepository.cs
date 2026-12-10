@@ -1,3 +1,4 @@
+using sh.be.domain.Module.Construction.Projects.Services;
 using sh.be.domain.Module.Construction.Submissions.Entities;
 using sh.be.domain.Module.Construction.Submissions.Services;
 
@@ -8,6 +9,12 @@ namespace sh.be.domain.Module.Construction.Submissions.Repositories
         Task<Submission?> FindByIdAsync(int id);
         Task<int> ClearSignedBySigningBatchAsync(int signingBatchId);
         Task<int> MarkSignedByFileUrlAsync(int representativeSubmissionId, int signingBatchId, string signedObjectKey, DateTime signedDate, IReadOnlyCollection<int> signableProjectStatuses);
+        Task<List<ProjectStorageLinkState>> GetStorageLinkStatesAsync(int projectId);
+        Task<ProjectStorageLinkState?> FindStorageLinkStateAsync(int projectId, string fileUrl);
+        Task<int> MarkSourceReleasedByFileUrlAsync(int projectId, string fileUrl, DateTime releasedDate);
+        Task<bool> AnySourceReleasedBySigningBatchAsync(int signingBatchId);
+        Task<bool> IsSourceReleasedAsync(int submissionId);
+        Task<List<int>> GetProjectIdsBySigningBatchAsync(int signingBatchId);
         Task<Submission?> FindByIdForUpdateAsync(int id);
         Task<List<Submission>> GetByIdsForUpdateAsync(List<int> ids);
         Task<int> SoftDeleteDatasBySubmissionIdsAsync(IReadOnlyCollection<int> submissionIds, string? deletedBy, DateTime deletedDate);

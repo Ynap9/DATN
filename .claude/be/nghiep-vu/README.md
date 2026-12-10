@@ -54,6 +54,7 @@
 | [42-ai-chi-phi-ocr.md](42-ai-chi-phi-ocr.md) | Ai: giảm chi phí khi gọi OCR — công thức chi phí, số đo token, thứ tự áp dụng, đọc bằng server nhóm trước rồi mới tới API trả phí, chặn trần token (nghiên cứu) |
 | [43-ai-cau-hinh-du-an.md](43-ai-cau-hinh-du-an.md) | Ai: API cấu hình AI theo dự án + loại văn bản, đọc thử OCR một văn bản, hạn mức token theo dự án, luật khi lưu, biên bản chạy thật |
 | [44-ai-ocr-ca-du-an.md](44-ai-ocr-ca-du-an.md) | Ai: OCR cả dự án ghi vào dữ liệu văn bản (Kind `AI_OCR_PROJECT`, queue `ai-ocr`), văn bản đã sửa Ghi đè / Bỏ qua, bộ điều phối Redis (chỗ, lời gọi / phút, giữ chỗ token, hàng chờ FIFO), Redis sập thì sao, biên bản chạy thật |
+| [45-giai-phong-kho-luu-tru.md](45-giai-phong-kho-luu-tru.md) | Construction: giải phóng kho (xoá PDF gốc của văn bản đã ký, Kind `PROJECT_STORAGE_RELEASE`), trạng thái Lưu trữ chỉ Admin thao tác, đọc bản ký thay bản gốc, mã `370`–`373` |
 
 ## Thuật ngữ
 
@@ -72,7 +73,7 @@
 ## Ba quy tắc xuyên suốt
 
 - Mọi thao tác ghi đều tạo `AuditLog` **trong cùng transaction** với thay đổi dữ liệu (xem [04-nhat-ky-he-thong.md](04-nhat-ky-he-thong.md)).
-- Lỗi nghiệp vụ trả về HTTP 200 với `ApiResponse.Status = 0` và mã trong dải `101`–`109` (Auth), `201`–`215` (Core), `301`–`362` (Construction), `601`–`652` (DigitalSignature, bỏ `639`), `701`–`713` (Packaging), `801`–`827` (Operation, bỏ `810`, `814`, `822`) hoặc `901`–`921` (Ai).
+- Lỗi nghiệp vụ trả về HTTP 200 với `ApiResponse.Status = 0` và mã trong dải `101`–`109` (Auth), `201`–`215` (Core), `301`–`373` (Construction, bỏ `363`–`369`), `601`–`652` (DigitalSignature, bỏ `639`), `701`–`713` (Packaging), `801`–`827` (Operation, bỏ `810`, `814`, `822`) hoặc `901`–`921` (Ai).
 - Thời gian thao tác lấy theo giờ Việt Nam, người thao tác lấy từ token đăng nhập.
 
 Route trong các file nghiệp vụ viết rút gọn `api/<module>/...`; route thật có version: `api/v1/<module>/...` (từ 2026-10-20,

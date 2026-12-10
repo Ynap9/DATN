@@ -8,6 +8,8 @@ namespace sh.be.applications.Module.Construction.Dtos.Submission
         public string Name { get; set; } = String.Empty;
         public string FileName { get; set; } = String.Empty;
         public string FileUrlS3Object { get; set; } = String.Empty;
+        // Khác null khi file gốc đã giải phóng kho: proxy-file trả bản ký
+        public DateTime? SourceReleasedDate { get; set; }
         public string ProfileRange { get; set; } = String.Empty;
         public string Box { get; set; } = String.Empty;
         public int StatusCheck { get; set; }

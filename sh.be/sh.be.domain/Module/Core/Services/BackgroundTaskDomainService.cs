@@ -23,6 +23,10 @@ namespace sh.be.domain.Module.Core.Services
             {
                 return BackgroundTaskConst.TITLE_EXPORT_SHEET;
             }
+            if (kind == BackgroundTaskConst.KIND_PROJECT_STORAGE_RELEASE)
+            {
+                return BackgroundTaskConst.TITLE_PROJECT_STORAGE_RELEASE;
+            }
             if (kind == BackgroundTaskConst.KIND_DEV_DELAY)
             {
                 return BackgroundTaskConst.TITLE_DEV_DELAY;

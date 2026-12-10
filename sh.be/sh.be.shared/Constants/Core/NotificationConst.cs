@@ -26,6 +26,8 @@ namespace sh.be.shared.Constants.Core
         public const string TYPE_PACKAGE_VERIFY_FAILED = "PACKAGE_VERIFY_FAILED";
         public const string TYPE_PACKAGE_BUILD_DONE = "PACKAGE_BUILD_DONE";
         public const string TYPE_PACKAGE_BUILD_FAILED = "PACKAGE_BUILD_FAILED";
+        public const string TYPE_PROJECT_STORAGE_RELEASE_DONE = "PROJECT_STORAGE_RELEASE_DONE";
+        public const string TYPE_PROJECT_STORAGE_RELEASE_FAILED = "PROJECT_STORAGE_RELEASE_FAILED";
 
         public const int TYPE_MAX_LENGTH = 50;
         public const int TITLE_MAX_LENGTH = 200;
@@ -66,6 +68,9 @@ namespace sh.be.shared.Constants.Core
         public const string TITLE_PACKAGE_BUILD_DONE = "Dựng gói TT05 xong";
         public const string TITLE_PACKAGE_BUILD_FAILED = "Dựng gói TT05 không thành công";
         public const string BODY_PACKAGE_DONE = "Mở màn Kiểm tra & đóng gói để xem kết quả";
+        public const string TITLE_PROJECT_STORAGE_RELEASE_DONE = "Giải phóng kho xong";
+        public const string TITLE_PROJECT_STORAGE_RELEASE_FAILED = "Giải phóng kho không thành công";
+        public const string BODY_PROJECT_STORAGE_RELEASE_DONE = "File gốc của văn bản đã ký đã xoá, dự án chuyển Lưu trữ";
 
         public const string TITLE_IMPORT_STARTED_STAFF = "Dự án đang cập nhật dữ liệu";
         public const string TITLE_IMPORT_STARTED_MANAGER = "Import đang chạy";

@@ -262,6 +262,37 @@ namespace sh.be.domain.Module.Construction.Projects.Services
             }
         }
 
+        public static void EnsureCanReleaseStorage(bool isAdmin)
+        {
+            if (!isAdmin)
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, ProjectStorageReleaseConst.ADMIN_ONLY_MESSAGE);
+            }
+        }
+
+        // Phân loại một link của dự án khi giải phóng kho. File của dự án không dùng chung với dự án khác nên chỉ xét văn bản trong dự án:
+        // còn văn bản chưa ký cùng link thì bỏ qua (dùng chung), link ngoài kho thì bỏ qua, link đã đánh dấu thì không làm lại
+        public static int ClassifyStorageLink(ProjectStorageLinkState link, bool isInStorage)
+        {
+            if (link.SignedCount == 0)
+            {
+                return ProjectStorageReleaseConst.LINK_UNSIGNED;
+            }
+            if (link.ReleasedCount > 0)
+            {
+                return ProjectStorageReleaseConst.LINK_RELEASED;
+            }
+            if (!isInStorage)
+            {
+                return ProjectStorageReleaseConst.LINK_EXTERNAL;
+            }
+            if (link.SignedCount < link.SubmissionCount)
+            {
+                return ProjectStorageReleaseConst.LINK_SHARED;
+            }
+            return ProjectStorageReleaseConst.LINK_RELEASABLE;
+        }
+
         // Dự án chưa có văn bản thì chặn hẳn, kể cả Admin; đủ điều kiện thì bỏ qua cờ isForced; chưa đủ thì chỉ Admin được cho phép.
         // Lý do luôn tuỳ chọn (bắt đầu và hoàn tất); trả lý do đã trim để ghi audit
         public static string? EnsureAcceptanceAllowed(ProjectAcceptanceBlockers blockers, bool isForced, bool isAdmin, string? reason)
@@ -332,6 +363,9 @@ namespace sh.be.domain.Module.Construction.Projects.Services
     }
 
     public record ProjectDocumentFieldSync(int RemovedCount, int ChangedCount);
+
+    // Một link PDF (FileUrlS3Object) của dự án: số văn bản chưa xoá dùng link, số đã ký, số đã giải phóng file gốc
+    public record ProjectStorageLinkState(string FileUrl, int SubmissionCount, int SignedCount, int ReleasedCount);
 
     public record ProjectDeadlineSettings(int WarningDays, bool IsMailEnabled, List<string> DefaultedConfigNames);
 

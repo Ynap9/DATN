@@ -1,6 +1,7 @@
 using EFCore.BulkExtensions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using sh.be.domain.Module.Construction.Projects.Services;
 using sh.be.domain.Module.Construction.Submissions.Entities;
 using sh.be.domain.Module.Construction.Submissions.Repositories;
 using sh.be.domain.Module.Construction.Submissions.Services;
@@ -41,6 +42,55 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
                     .SetProperty(s => s.SignedObjectKey, signedObjectKey)
                     .SetProperty(s => s.SignedDate, signedDate)
                     .SetProperty(s => s.SigningBatchId, signingBatchId));
+        }
+
+        // Gom văn bản chưa xoá của dự án theo link PDF: nhiều văn bản cùng link là 1 file trên kho
+        public Task<List<ProjectStorageLinkState>> GetStorageLinkStatesAsync(int projectId)
+        {
+            return _shDbContext.Submissions
+                .AsNoTracking()
+                .Where(s => s.ProjectId == projectId)
+                .GroupBy(s => s.FileUrlS3Object)
+                .Select(g => new ProjectStorageLinkState(g.Key, g.Count(), g.Count(s => s.SignedObjectKey != null), g.Count(s => s.SourceReleasedDate != null)))
+                .ToListAsync();
+        }
+
+        // Đọc lại trạng thái một link ngay trước khi xoá file gốc: lô ký có thể vừa bị xoá hoặc vừa có văn bản mới cùng link
+        public Task<ProjectStorageLinkState?> FindStorageLinkStateAsync(int projectId, string fileUrl)
+        {
+            return _shDbContext.Submissions
+                .AsNoTracking()
+                .Where(s => s.ProjectId == projectId && s.FileUrlS3Object == fileUrl)
+                .GroupBy(s => s.FileUrlS3Object)
+                .Select(g => new ProjectStorageLinkState(g.Key, g.Count(), g.Count(s => s.SignedObjectKey != null), g.Count(s => s.SourceReleasedDate != null)))
+                .FirstOrDefaultAsync();
+        }
+
+        // Đánh dấu đã giải phóng file gốc mọi văn bản đã ký của dự án cùng link
+        public Task<int> MarkSourceReleasedByFileUrlAsync(int projectId, string fileUrl, DateTime releasedDate)
+        {
+            return _shDbContext.Submissions
+                .Where(s => s.ProjectId == projectId && s.FileUrlS3Object == fileUrl && s.SignedObjectKey != null && s.SourceReleasedDate == null)
+                .ExecuteUpdateAsync(set => set.SetProperty(s => s.SourceReleasedDate, releasedDate));
+        }
+
+        public Task<bool> AnySourceReleasedBySigningBatchAsync(int signingBatchId)
+        {
+            return _shDbContext.Submissions.AnyAsync(s => s.SigningBatchId == signingBatchId && s.SourceReleasedDate != null);
+        }
+
+        public Task<bool> IsSourceReleasedAsync(int submissionId)
+        {
+            return _shDbContext.Submissions.AnyAsync(s => s.Id == submissionId && s.SourceReleasedDate != null);
+        }
+
+        public Task<List<int>> GetProjectIdsBySigningBatchAsync(int signingBatchId)
+        {
+            return _shDbContext.Submissions
+                .Where(s => s.SigningBatchId == signingBatchId)
+                .Select(s => s.ProjectId)
+                .Distinct()
+                .ToListAsync();
         }
 
         public Task<int> ClearSignedBySigningBatchAsync(int signingBatchId)
