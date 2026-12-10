@@ -6,6 +6,8 @@ namespace sh.be.shared.Constants.Operation
     {
         public const int TOP_LIMIT = 5;
         public const string ROLE_MISMATCH_MESSAGE = "Trang chủ này không dành cho vai trò của bạn";
+        // Tên thay thế khi sổ token trỏ tới model không còn dòng
+        public const string UNKNOWN_AI_MODEL_NAME_FORMAT = "Model #{0}";
 
         // Tiền công chỉ cộng dự án Đang triển khai / Đang nghiệm thu / Đã xong; dự án Hết hạn không tính tiền
         public static readonly IReadOnlyList<int> COST_PROJECT_STATUSES = [ProjectConst.DOING, ProjectConst.ACCEPTING, ProjectConst.DONE];

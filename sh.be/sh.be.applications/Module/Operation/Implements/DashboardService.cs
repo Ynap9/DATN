@@ -2,6 +2,7 @@ using AutoMapper;
 using Microsoft.Extensions.Logging;
 using sh.be.applications.Base;
 using sh.be.applications.Base.Interfaces.Api;
+using sh.be.applications.Module.Ai.Interfaces.Queries;
 using sh.be.applications.Module.Construction.Dtos.Submission;
 using sh.be.applications.Module.Construction.Interfaces.Queries;
 using sh.be.applications.Module.Operation.Dtos.Dashboard;
@@ -31,10 +32,11 @@ namespace sh.be.applications.Module.Operation.Implements
         private readonly ISubmissionQuery _submissionQuery;
         private readonly IDashboardQuery _dashboardQuery;
         private readonly IWageQuery _wageQuery;
+        private readonly IAiUsageQuery _aiUsageQuery;
 
         public DashboardService(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<DashboardService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IRoleRepository roleRepository, IProjectRepository projectRepository, ProjectConfigDomainService projectConfigDomainService, ISubmissionQuery submissionQuery,
-            IDashboardQuery dashboardQuery, IWageQuery wageQuery
+            IDashboardQuery dashboardQuery, IWageQuery wageQuery, IAiUsageQuery aiUsageQuery
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider)
         {
             _roleRepository = roleRepository;
@@ -43,6 +45,7 @@ namespace sh.be.applications.Module.Operation.Implements
             _submissionQuery = submissionQuery;
             _dashboardQuery = dashboardQuery;
             _wageQuery = wageQuery;
+            _aiUsageQuery = aiUsageQuery;
         }
 
         private record DashboardOverview(DashboardDocumentGroups Groups, ViewDashboardProgressDto Progress, List<GetListDashboardDayDto> Days,
@@ -71,6 +74,8 @@ namespace sh.be.applications.Module.Operation.Implements
                 .Select(u => new GetListDashboardEntryUserDto { UserId = u.UserId!, UserName = u.UserName, FullName = u.FullName, DocumentCount = u.DocumentCount })
                 .ToList();
             var deadlines = await SummarizeDeadlinesAsync(null, today);
+            var aiTokens = await _aiUsageQuery.FindTokenUsage(fromDate, toDate.AddDays(1));
+            var aiTokenDays = aiTokens.Days.ToDictionary(d => d.Date);
 
             return new ViewAdminDashboardDto
             {
@@ -88,6 +93,37 @@ namespace sh.be.applications.Module.Operation.Implements
                     WarningProjects = new ViewDashboardWarningDto { Count = deadlines.WarningCount, MinDaysLeft = deadlines.MinDaysLeft },
                     FailedTasksToday = await _dashboardQuery.CountFailedBackgroundTasks(today, today.AddDays(1)),
                     PoolDocuments = overview.Groups.ReturnedPool,
+                },
+                AiTokens = new ViewDashboardAiTokensDto
+                {
+                    InputTokens = aiTokens.InputTokens,
+                    OutputTokens = aiTokens.OutputTokens,
+                    TotalTokens = aiTokens.InputTokens + aiTokens.OutputTokens,
+                    Calls = aiTokens.Calls,
+                    ReadCount = aiTokens.ReadCount,
+                    Days = EachDay(fromDate, toDate)
+                        .Select(day => new GetListDashboardAiTokenDayDto
+                        {
+                            Date = day,
+                            InputTokens = aiTokenDays.GetValueOrDefault(day)?.InputTokens ?? 0,
+                            OutputTokens = aiTokenDays.GetValueOrDefault(day)?.OutputTokens ?? 0,
+                            Calls = aiTokenDays.GetValueOrDefault(day)?.Calls ?? 0,
+                        })
+                        .ToList(),
+                    Models = aiTokens.Models
+                        .Select(m => new GetListDashboardAiTokenModelDto
+                        {
+                            AiModelId = m.AiModelId,
+                            ModelName = m.ModelName ?? string.Format(DashboardConst.UNKNOWN_AI_MODEL_NAME_FORMAT, m.AiModelId),
+                            ProviderName = m.ProviderName,
+                            InputTokens = m.InputTokens,
+                            OutputTokens = m.OutputTokens,
+                            Calls = m.Calls,
+                            ReadCount = m.ReadCount,
+                        })
+                        .OrderByDescending(m => m.InputTokens + m.OutputTokens)
+                        .ThenBy(m => m.ModelName)
+                        .ToList(),
                 },
             };
         }

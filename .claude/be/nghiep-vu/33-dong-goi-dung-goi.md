@@ -1,6 +1,6 @@
 # Đóng gói — dựng gói TT05 thành ZIP (Task 66)
 
-> Cập nhật 2026-11-28. Luật gốc: [../plans/dong-goi-tt05.plan.md](../plans/dong-goi-tt05.plan.md) (mã C / D), thi công + bảng thuộc
+> Cập nhật 2026-12-10. Luật gốc: [../plans/dong-goi-tt05.plan.md](../plans/dong-goi-tt05.plan.md) (mã C / D), thi công + bảng thuộc
 > tính METS từng phần tử: [../plans/dong-goi-tt05-thi-cong-66.plan.md](../plans/dong-goi-tt05-thi-cong-66.plan.md). Đầu vào là phiên đã
 > kiểm của [32](32-dong-goi-phien-kiem.md); bộ trường + thứ tự thẻ: [16](16-dong-goi-cau-hinh.md).
 
@@ -20,8 +20,8 @@ Lưu ý: Migration 2 cột **chưa** `database update` lên `SO_HOA_DB` (DB chun
 
 | API | Việc |
 |---|---|
-| `POST {id}/build` | `{fondsCode, archiveCode?, archiveName?}` → trả tiến độ. Lỗi: không có phiên `706`; phiên chưa kiểm xong hoặc không còn gói không lỗi `710`; đang dựng `711`; `fondsCode` trống / > 50 ký tự / ngoài `[A-Za-z0-9_-]` `712`; cơ quan lưu trữ chỉ nhập một nửa hoặc > 100 ký tự `713`; không có server Hangfire queue `default` → lỗi như `start` |
-| `GET {id}/build-progress` | `buildStatus`, `buildTotal`, `buildDone`, `buildFailReason` (FE hỏi định kỳ như `progress`) |
+| `POST {id}/build` | `{fondsCode, archiveCode?, archiveName?}` → trả tiến độ. Lỗi: không có phiên `706`; phiên chưa kiểm xong hoặc không còn gói không lỗi `710`; đang dựng `711`; `fondsCode` trống / > 50 ký tự / ngoài `[A-Za-z0-9_-]` `712`; cơ quan lưu trữ chỉ nhập một nửa hoặc > 100 ký tự `713`; không có server Hangfire queue `default` → `211` (kiểm trước khi đổi gì) |
+| `GET {id}/build-progress` | `buildStatus`, `buildTotal`, `buildDone`, `buildFailReason`, `backgroundTaskId` (như `progress` ở [32](32-dong-goi-phien-kiem.md)) |
 | `GET {id}/packages` | Gói đã có ZIP: `packageCode`, `packageObjid`, `packageFileName`, `packageSize`, `downloadUrl` (link ký sẵn 1 giờ) |
 | `GET {id}/result` (Task 65) | Trả thêm `fondsCode`, `archiveCode`, `archiveName` để FE điền sẵn form dựng lại |
 
@@ -31,13 +31,19 @@ Lưu ý: Migration 2 cột **chưa** `database update` lên `SO_HOA_DB` (DB chun
 
 1. `Build` (`PackageSession.StartBuild`): kiểm điều kiện + giá trị, ghi `FondsCode`, `ArchiveCode`, `ArchiveName`, `BuiltBy`, đặt
    `running`, `BuildDone = 0`. Mọi gói `ResetBuild`: xoá 4 cột `Package*` và phần "Dựng gói lỗi" cũ trong `ErrorSummary`.
-2. Lưu DB + audit "Dựng gói TT05", **rồi** `DeleteByPrefixAsync("packaging/{id}/packages/")` xoá ZIP lần trước, rồi mới `Enqueue`
-   `PackageBuildJob` (xoá trước khi đẩy job để không xoá nhầm ZIP job mới vừa tải lên).
-3. `BuildFromJob`: phiên không còn `running` thì thôi. Đọc bộ trường đủ 4 loại metadata (schemas luôn 8 file), đọc Excel của từng gói
+2. Lưu DB + audit "Dựng gói TT05", **rồi** `DeleteByPrefixAsync("packaging/{id}/packages/")` xoá ZIP lần trước, rồi mới tạo tác vụ
+   nền `PACKAGE_BUILD` (xoá trước để không xoá nhầm ZIP tác vụ mới vừa tải lên). Tạo tác vụ lỗi → `FailBuild` + câu lỗi, ném lại.
+3. `BuildFromJob` (handler `PackageBuildBackgroundTaskHandler`, queue `default`, tham số `{ SessionId }`, khoá `PACKAGE_SESSION:{id}`
+   chung với kiểm phiên, tên "Dựng gói TT05 · phiên #id"): phiên không còn `running` thì thôi. Đọc bộ trường đủ 4 loại metadata (schemas luôn 8 file), đọc Excel của từng gói
    (cache theo file Excel), ghép cột lại bằng `MatchSheetColumns` (cùng hàm Task 65, kết quả trùng `MatchReport` khi cấu hình không đổi).
-4. Mỗi gói: dựng `PackageArchiveDto` → `IPackageArchiveExternal.BuildAsync` → `CompleteBuild`; lỗi thì `PackageDossier.FailBuild`, gói
-   khác chạy tiếp. Mỗi gói xong `AddBuildProgress` + `SaveChanges`.
+4. Mỗi gói: đọc lại `BuildStatus` từ DB, không còn `running` thì dừng (watchdog đã chốt). Dựng `PackageArchiveDto` →
+   `IPackageArchiveExternal.BuildAsync` (callback `onStepDone` báo nhịp sống sau mỗi file tải xong và sau khi nén, gói ghi hình lớn
+   không bị watchdog coi là chết) → `CompleteBuild`; lỗi thì `PackageDossier.FailBuild`, gói khác chạy tiếp. Mỗi gói xong
+   `AddBuildProgress` + `SaveChanges` + báo tiến độ "Đã dựng x/y gói".
 5. Hết: `done` nếu ≥ 1 gói có ZIP, không thì `failed` "Không dựng được gói nào, xem lỗi từng gói". Lỗi bất ngờ → `FailBuild` cả phiên.
+   Tác vụ: `done` → Thành công, `ResultJson` = `{ SessionId, BuildTotal, BuildDone, FailedPackages }`, tin `PACKAGE_BUILD_DONE`;
+   `failed` → Lỗi câu `BuildFailReason`, tin `PACKAGE_BUILD_FAILED` cho người chạy + mọi Admin. Không thử lại lỗi tạm (dựng lại tải
+   ZIP mới cho cả gói đã xong). Tác vụ chốt mà phiên còn đang dựng (watchdog) → `FailBuild` cùng câu của tác vụ, đọc DB trước khi chốt.
 
 `PackageArchiveExternal.BuildAsync` (thư mục tạm `%TEMP%/sh-package-{guid}/`, xoá trong `finally`):
 

@@ -11,5 +11,6 @@ namespace sh.be.applications.Module.Operation.Dtos.Dashboard
         public ViewDashboardAdminMoneyDto Money { get; set; } = new();
         public List<GetListDashboardEntryUserDto> TopEntryUsers { get; set; } = new();
         public ViewAdminDashboardAlertsDto Alerts { get; set; } = new();
+        public ViewDashboardAiTokensDto AiTokens { get; set; } = new();
     }
 }
