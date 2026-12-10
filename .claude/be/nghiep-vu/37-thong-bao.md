@@ -1,6 +1,6 @@
 # Core — thông báo theo vai trò (UserNotification)
 
-> Cập nhật 2026-12-04. Thông báo trong ứng dụng cho từng người: một dòng `core.UserNotification` mỗi người nhận, câu dựng theo vai trò,
+> Cập nhật 2026-12-10. Thông báo trong ứng dụng cho từng người: một dòng `core.UserNotification` mỗi người nhận, câu dựng theo vai trò,
 > gom tin dồn dập, tổng hợp QA trả lại 17:30 cho Leader, API "của tôi" và SignalR. Phát từ kết thúc [tác vụ nền](36-tac-vu-nen.md), job tổng hợp
 > và các điểm nghiệp vụ (QA trả lại, nghiệm thu, hạn dự án, import bắt đầu, phiếu, thành viên — mục "Nguồn phát").
 
@@ -12,7 +12,7 @@ Index `(UserId, IsRead, CreatedDate)` phục vụ đếm chưa đọc và danh s
 | Cột | Ý nghĩa |
 |---|---|
 | `UserId` | Người nhận; mỗi người nhận một dòng |
-| `Type` (≤ 50) | `NotificationConst.TYPE_*` (16 Type, đều đã có nguồn phát) |
+| `Type` (≤ 50) | `NotificationConst.TYPE_*` (22 Type, đều đã có nguồn phát) |
 | `Title` (≤ 200), `Body` (≤ 1000) | Câu đã dựng sẵn theo vai trò người nhận; dài hơn thì cắt |
 | `ProjectId`, `DocumentTypeId` | Cặp (có thể null); khoá gom tin |
 | `BackgroundTaskId` | Chỉ ghi ở dòng của Admin / SuperAdmin để mở chi tiết kỹ thuật ([36](36-tac-vu-nen.md#api)) |
@@ -62,6 +62,8 @@ thành viên đang hoạt động của cặp.
 | `TICKET_TRANSFERRED` | — | Data "n văn bản được chuyển cho bạn"; QA "n văn bản được chuyển sang phần bạn chấm" |
 | `MEMBER_ADDED` | Leader "Bạn được thêm làm Leader" — "cặp" | Data "Bạn được thêm vào dự án nhập liệu"; QA "Bạn được thêm vào dự án chấm QA" |
 | `MEMBER_REMOVED` | "Bạn đã được gỡ khỏi dự án" — "cặp" | như cột trái |
+| `PACKAGE_VERIFY_DONE` / `PACKAGE_BUILD_DONE` | "Kiểm phiên đóng gói xong" / "Dựng gói TT05 xong" — "Mở màn Kiểm tra & đóng gói để xem kết quả" (không có cặp) | không nhận (chỉ Admin đóng gói) |
+| `PACKAGE_VERIFY_FAILED` / `PACKAGE_BUILD_FAILED` | "Kiểm phiên đóng gói không thành công" / "Dựng gói TT05 không thành công" — "lý do" | không nhận |
 
 Thêm Type mới: hằng câu ở `NotificationConst` + một nhánh trong `NotificationTextBuilder.Build`; Type chưa có nhánh ném lỗi (bị nuốt thành log).
 
@@ -76,7 +78,7 @@ văn bản (bỏ trùng, giữ 200 mới nhất), `TotalCount` cộng thêm số
 
 | Nguồn | Luật |
 |---|---|
-| Kết thúc tác vụ nền (`BackgroundTaskJob`) | Sau lần lưu cuối, tác vụ đã chốt và còn handler → báo **người tạo** + thành viên cặp có vai trò trong `NotifiedMemberRoles` bằng Type handler khai (`SucceededNotificationType` / `FailedNotificationType`). `SUBMISSION_IMPORT` = `IMPORT_DONE` / `IMPORT_FAILED`, thêm mọi thành viên cặp (Leader, Data, QA) và mọi Admin cả khi xong (`NotifiesAdminsOnSuccess`, Task 106); `IMPORT_STARTED` phát lúc bắt đầu, xem dòng dưới; `SUBMISSION_EXPORT_EXCEL` / `SUBMISSION_EXPORT_SHEET` = `EXPORT_DONE` / `EXPORT_FAILED`, chỉ người tạo, không gom tin; `DEV_DELAY` = Type import, chỉ người tạo. Lỗi → thêm `IncludeAdmins` (mỗi Admin một dòng có `BackgroundTaskId`). Luôn bật `IsManagerTextActorOnly`: câu quản lý chỉ người tạo + Admin (xuất không tách câu nên không đổi). Dựng yêu cầu ở `BackgroundTaskService.BuildFinishedNotifyRequest`. Watchdog chốt Lỗi báo y như vậy ([36](36-tac-vu-nen.md#watchdog-và-dọn)); hẹn thử lại, Kind không còn handler: không báo |
+| Kết thúc tác vụ nền (`BackgroundTaskJob`) | Sau lần lưu cuối, tác vụ đã chốt và còn handler → báo **người tạo** + thành viên cặp có vai trò trong `NotifiedMemberRoles` bằng Type handler khai (`SucceededNotificationType` / `FailedNotificationType`). `SUBMISSION_IMPORT` = `IMPORT_DONE` / `IMPORT_FAILED`, thêm mọi thành viên cặp (Leader, Data, QA) và mọi Admin cả khi xong (`NotifiesAdminsOnSuccess`, Task 106); `IMPORT_STARTED` phát lúc bắt đầu, xem dòng dưới; `SUBMISSION_EXPORT_EXCEL` / `SUBMISSION_EXPORT_SHEET` = `EXPORT_DONE` / `EXPORT_FAILED`, chỉ người tạo, không gom tin; `PACKAGE_VERIFY` / `PACKAGE_BUILD` = `PACKAGE_*_DONE` / `PACKAGE_*_FAILED`, chỉ người tạo (không cặp, không gom tin); `DEV_DELAY` = Type import, chỉ người tạo. Lỗi → thêm `IncludeAdmins` (mỗi Admin một dòng có `BackgroundTaskId`). Luôn bật `IsManagerTextActorOnly`: câu quản lý chỉ người tạo + Admin (xuất không tách câu nên không đổi). Dựng yêu cầu ở `BackgroundTaskService.BuildFinishedNotifyRequest`. Watchdog chốt Lỗi báo y như vậy ([36](36-tac-vu-nen.md#watchdog-và-dọn)); hẹn thử lại, Kind không còn handler: không báo |
 | `notification-qa-returned-daily` (`30 17 * * *`, `BackgroundJob:Jobs:QaReturnedDailyNotification`) | Đếm văn bản **khác nhau** có lượt QA Không đạt (`SubmissionQaLog.NewStatusQa = QA_FAILED`) trong ngày, theo dự án; văn bản / dự án đã xoá không tính. Mỗi Leader đang hoạt động một dòng `QA_RETURNED_DAILY` gồm các dự án mình được phân, xếp số giảm dần. Ngày trống không gửi; Admin / SuperAdmin không nhận kể cả khi là Leader dự án |
 | Phiếu chấm mẫu chờ bốc / bốc lại vòng sau / đổi QA ([18](18-qa-cham-mau.md)) | `QA_SAMPLE_READY` cho QA của phiếu, `ExcludeActor`, sau commit |
 | Phiếu chấm mẫu chốt (`ReviewQa`) | `QA_SAMPLE_CONCLUDED` cho người nhập (đạt / trượt) + Leader của cặp (chỉ trượt), không gom |

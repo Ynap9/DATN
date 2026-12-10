@@ -1,6 +1,6 @@
 # Đóng gói — phiên kiểm tra thư mục tải lên (Task 65)
 
-> Cập nhật 2026-11-28. Luật gốc: [../plans/dong-goi-tt05.plan.md](../plans/dong-goi-tt05.plan.md) (mã C / N).
+> Cập nhật 2026-12-10. Luật gốc: [../plans/dong-goi-tt05.plan.md](../plans/dong-goi-tt05.plan.md) (mã C / N).
 > Bộ trường dùng để kiểm: [16](16-dong-goi-cau-hinh.md).
 
 Người dùng tải cả thư mục (Excel mẫu Task 37 + file tài liệu), BE soi từng file, ghép cột Excel, gom file vào gói, kiểm giá trị
@@ -23,11 +23,11 @@ Trạng thái (`PackageSessionConst`): phiên `pending` → `running` → `passe
 |---|---|
 | `POST` | `{packageType, metadataTypes[]}`: loại sai `701`; `metadataTypes` phải có `1` + ≥ 1 loại tài liệu, không trùng, nếu sai `702`. Trả `id` + sheet / cột cần có |
 | `POST {id}/files` | multipart `Files` + `RelativePaths` (webkitRelativePath, cùng số lượng, có thư mục gốc, nếu thiếu `709`); 1–200 file / đợt (`708`); phiên phải `pending` (`707`); file trùng đường dẫn đã nhận → `skipped` "Đã tải ở đợt trước". Trả `acceptedCount`, `skipped`, `rejected` |
-| `POST {id}/start` | Phải `pending` + ≥ 1 Excel + ≥ 1 file data (`704`); không có server Hangfire queue `default` → `210`; đặt `running` rồi Enqueue `PackageVerifyJob` |
-| `GET {id}/progress` | `status`, tổng / xong / lỗi / cảnh báo, giờ bắt đầu / kết thúc (FE hỏi 2 giây / lần). Không có phiên → `706` |
+| `POST {id}/start` | Phải `pending` + ≥ 1 Excel + ≥ 1 file data (`704`); không có server Hangfire queue `default` → `211`, phiên vẫn `pending`; đặt `running`, lưu, rồi tạo tác vụ nền `PACKAGE_VERIFY` ([mục dưới](#tác-vụ-nền-kiểm-phiên)) |
+| `GET {id}/progress` | `status`, tổng / xong / lỗi / cảnh báo, giờ bắt đầu / kết thúc, `backgroundTaskId` (tác vụ đang giữ khoá của phiên, xong thì `null`; FE nghe `BackgroundTaskUpdated` theo id này). Không có phiên → `706` |
 | `GET {id}/result` | Danh sách gói + danh sách Excel (lỗi Excel, cột ghép kèm điểm, thiếu, thiếu bắt buộc, không dùng — đọc lại `MatchReport`) |
 | `GET {id}/documents` | Phân trang `pageNumber` / `pageSize`, lọc `dossierId`, `status` |
-| `POST {id}/cancel` | `pending` / `running` → `cancelled`, xoá MinIO `packaging/{id}/`; đã kết thúc → `705`. Job tự dừng ở lô kế (đọc lại `Status`) |
+| `POST {id}/cancel` | `pending` / `running` → `cancelled`, xoá MinIO `packaging/{id}/`; đã kết thúc → `705`. Tác vụ tự dừng ở lô kế (đọc lại `Status`) và chốt Lỗi "Phiên đóng gói đã bị huỷ" |
 
 Lỗi nghiệp vụ của gói / file **không** ném exception, ghi vào `ErrorSummary` / `Reason`. FE: Task 79
 ([../../fe/architecture/17-man-kiem-tra-dong-goi.md](../../fe/architecture/17-man-kiem-tra-dong-goi.md)).
@@ -75,9 +75,26 @@ Lỗi nghiệp vụ của gói / file **không** ném exception, ghi vào `Error
 9. **Trạng thái**: gói `failed` nếu tự lỗi hoặc ≥ 1 file lỗi, `warning` nếu chỉ cảnh báo. Phiên `failed` khi không có gói nào, có gói
    lỗi, hoặc có file / Excel lỗi mà không thuộc gói nào (để lỗi không bị giấu); `warning` khi có gói cảnh báo; còn lại `passed`.
 
-Job (`VerifyFromJob`): đọc bộ trường + mã **1 lần** (`IPackageConfigQuery.GetVerifyConfig`), tính kế hoạch trong RAM, lưu gói, rồi ghi
-file theo lô 200 (`AddProgress` + `SaveChanges` mỗi lô, đọc lại `Status` trước mỗi lô). Lỗi bất ngờ → phiên `failed` + `FailReason`,
-trừ khi phiên đã `cancelled` (huỷ xoá file làm job đọc Excel lỗi; Task 66 sửa M2-G18: catch đọc lại trạng thái rồi thôi).
+## Tác vụ nền kiểm phiên
+
+Kind `PACKAGE_VERIFY` của khung [36](36-tac-vu-nen.md) (`PackageVerifyBackgroundTaskHandler`, queue `default`, không gắn dự án, tham số
+`{ SessionId }`, khoá `PACKAGE_SESSION:{id}` dùng chung với dựng gói: mỗi phiên một tác vụ chạy). Tên "Kiểm phiên đóng gói #id".
+
+`VerifyFromJob`: đọc bộ trường + mã **1 lần** (`IPackageConfigQuery.GetVerifyConfig`), tính kế hoạch trong RAM, lưu gói, rồi ghi
+file theo lô 200 (`AddProgress` + `SaveChanges` mỗi lô, đọc lại `Status` trước mỗi lô), báo tiến độ sau mỗi lô "Đã kiểm x/y tài liệu ·
+lỗi e · cảnh báo w". Lỗi bất ngờ → phiên `failed` + `FailReason`, trừ khi phiên đã `cancelled` (huỷ xoá file làm job đọc Excel lỗi).
+
+| Phiên sau khi kiểm | Tác vụ |
+|---|---|
+| `passed` / `warning` | Thành công, `ResultJson` = `{ SessionId, Status, TotalDocument, ErrorDocument, WarningDocument }`, tin `PACKAGE_VERIFY_DONE` |
+| `failed` | Lỗi, câu = `FailReason` (lỗi hệ thống); failed vì gói / file lỗi thì `FailReason` trống, câu "Phiên có gói hoặc file lỗi (n tài liệu lỗi), xem kết quả…"; tin `PACKAGE_VERIFY_FAILED` cho người chạy + mọi Admin |
+| `cancelled` | Lỗi "Phiên đóng gói đã bị huỷ" (người huỷ cũng nhận tin lỗi) |
+
+- Không thử lại: handler bọc mọi lỗi tạm thành lỗi thường, vì gói được thêm trước các lô nên kiểm lại cùng phiên sinh gói trùng.
+- Tác vụ chốt mà phiên còn `running` (watchdog chốt "Tác vụ bị gián đoạn…" sau 10 phút mất nhịp sống) → `OnRunningChangedAsync` chốt phiên
+  `failed` cùng câu của tác vụ. Đọc `Status` thẳng từ DB trước khi chốt: entity trong scope của job có thể cũ và ghi đè `cancelled`.
+- `EnqueueAsync` lỗi sau khi phiên đã lưu `running` (Hangfire hỏng đúng giữa hai bước) → phiên `failed` + câu lỗi, ném lại lỗi gốc. Phiên
+  `failed` không bắt đầu kiểm lại được (`Start` chỉ từ `pending`); ca này hiếm vì đã kiểm server trước khi lưu.
 
 ## Dọn hết hạn (65.19)
 

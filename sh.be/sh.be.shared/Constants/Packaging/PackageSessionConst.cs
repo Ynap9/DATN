@@ -27,9 +27,12 @@ namespace sh.be.shared.Constants.Packaging
         public const int DOC_ORDINAL_LENGTH = 7;
 
         public const string OBJECT_KEY_PREFIX = "packaging";
-        public const string VERIFY_JOB_TYPE = "PackageVerify";
         public const string CLEANUP_RECURRING_JOB_ID = "package-session-cleanup";
         public const string VERIFY_FAILED_MESSAGE = "Lỗi hệ thống khi kiểm phiên đóng gói";
+        public const string CANCELLED_MESSAGE = "Phiên đóng gói đã bị huỷ";
+        // Phiên failed vì kết quả kiểm (gói / file lỗi) không có FailReason, câu này thay cho câu lỗi hệ thống
+        public const string VERIFY_NOT_PASSED_FORMAT = "Phiên có gói hoặc file lỗi ({0} tài liệu lỗi), xem kết quả trên màn Kiểm tra & đóng gói";
+        public const string VERIFY_PROGRESS_FORMAT = "Đã kiểm {0}/{1} tài liệu · lỗi {2} · cảnh báo {3}";
         public const string ALREADY_UPLOADED_REASON = "Đã tải ở đợt trước";
         public const string SYSTEM_FILE_REASON = "File hệ thống hoặc file tạm, bỏ qua";
         // File do hệ điều hành / Office tự sinh trong thư mục: so tên không phân biệt hoa thường; "~$" là file khoá khi đang mở tài liệu Office
