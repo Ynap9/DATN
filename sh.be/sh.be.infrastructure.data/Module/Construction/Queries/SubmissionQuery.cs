@@ -1299,13 +1299,13 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                 .FirstOrDefaultAsync();
         }
 
-        // restrictedUserId khác null thì chỉ lấy lượt chấm trên văn bản người đó đang giữ (như ApplyFilter)
+        // restrictedUserId khác null thì chỉ lấy lượt chấm trên văn bản người đó đang giữ (như ApplyFilter); lượt tự đạt theo mẫu không phải QA chấm nên bỏ
         private async Task<List<QaReview>> FindQaReviewsAsync(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDateExclusive,
             string? restrictedUserId)
         {
             var qaLogs = from q in _shDbContext.SubmissionQaLogs.AsNoTracking()
                          join s in _shDbContext.Submissions.AsNoTracking().ScopePairs(pairs) on q.SubmissionId equals s.Id
-                         where q.CreatedDate >= fromDate && q.CreatedDate < toDateExclusive
+                         where !q.IsAutoPassed && q.CreatedDate >= fromDate && q.CreatedDate < toDateExclusive
                              && (restrictedUserId == null || _shDbContext.SubmissionUsers.Any(u => u.SubmissionId == s.Id && u.UserId == restrictedUserId))
                          select q;
 
@@ -1318,7 +1318,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                                         q.NewStatusQa,
                                         q.CreatedDate,
                                         e.EntryUserId,
-                                        IsFirstReview = !_shDbContext.SubmissionQaLogs.Any(o => o.SubmissionId == q.SubmissionId && o.Id < q.Id),
+                                        IsFirstReview = !_shDbContext.SubmissionQaLogs.Any(o => o.SubmissionId == q.SubmissionId && o.Id < q.Id && !o.IsAutoPassed),
                                     })
                 .ToListAsync();
 
@@ -1392,13 +1392,13 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
         }
 
         // Lượt chấm QA tính cho người bấm nếu họ là thành viên QA của cặp (kể cả đã gỡ), không thì cho người đang giữ QA; lượt Đạt → Đạt
-        // (Admin chấm lại văn bản đang Đạt) không tính, cùng luật tiền QA
+        // (Admin chấm lại văn bản đang Đạt) không tính, cùng luật tiền QA; lượt tự đạt theo mẫu không tính năng suất (vẫn tính tiền công)
         private IQueryable<ReviewerDaySubmission> QueryReviewerLogs(List<SubmissionPairDto>? pairs, DateTime fromDate, DateTime toDateExclusive)
         {
             // Dự án không QA thì lượt chấm không được tính, như khối lượng tiền QA; IgnoreQueryFilters tắt lọc xoá mềm cho cả câu nên tự lọc Deleted
             return from q in _shDbContext.SubmissionQaLogs.AsNoTracking()
                    join s in _shDbContext.Submissions.AsNoTracking().ScopePairs(pairs) on q.SubmissionId equals s.Id
-                   where !q.Deleted && !s.Deleted
+                   where !q.Deleted && !s.Deleted && !q.IsAutoPassed
                        && q.CreatedDate >= fromDate && q.CreatedDate < toDateExclusive
                        && (q.OldStatusQa != SubmissionConst.QA_PASSED || q.NewStatusQa != SubmissionConst.QA_PASSED)
                        && _shDbContext.Projects.Any(p => p.Id == s.ProjectId && p.IsQaEnabled && !p.Deleted)
@@ -1612,6 +1612,12 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
             {
                 query = query.Where(s => _shDbContext.SubmissionUsers.Any(u => u.SubmissionId == s.Id && u.Role == RoleConstants.ROLE_QA
                     && u.TicketId == qaTicketId));
+            }
+
+            if (filter.IsSample is bool isSample)
+            {
+                query = query.Where(s => _shDbContext.SubmissionUsers.Any(u => u.SubmissionId == s.Id && u.Role == RoleConstants.ROLE_QA
+                    && u.IsSample == isSample && (filter.QaTicketId == null || u.TicketId == filter.QaTicketId)));
             }
 
             if (restrictedUserId != null)

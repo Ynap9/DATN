@@ -5,6 +5,7 @@ using sh.be.applications.Base.Dtos.DataReader;
 using sh.be.applications.Base.Interfaces.External.DataReader;
 using sh.be.applications.Base.Interfaces.External.Storage;
 using sh.be.applications.Base.Interfaces.Api;
+using sh.be.applications.Module.Construction.Dtos.QaAssignment;
 using sh.be.applications.Module.Construction.Dtos.Submission;
 using sh.be.applications.Module.Construction.Interfaces.Queries;
 using sh.be.applications.Module.Construction.Interfaces.Services;
@@ -17,6 +18,7 @@ using sh.be.domain.Module.Auth.Services;
 using sh.be.domain.Module.Construction.DocumentFields.Services;
 using sh.be.domain.Module.Construction.Projects.Entities;
 using sh.be.domain.Module.Construction.Projects.Services;
+using sh.be.domain.Module.Construction.QaAssignments.Entities;
 using sh.be.domain.Module.Construction.QaAssignments.Services;
 using sh.be.domain.Module.Construction.Submissions.Entities;
 using sh.be.domain.Module.Construction.Submissions.Repositories;
@@ -558,6 +560,9 @@ namespace sh.be.applications.Module.Construction.Implements
                 var submission = await _submissionDomainService.EnsureSubmissionExistsForUpdateAsync(dto.Id);
                 submission.EnsureBelongsTo(dto.ProjectId, dto.DocumentTypeId);
                 await _submissionAssignmentService.EnsureCanCheckAsync(submission, currentUserId);
+                var isQaSamplingProject = await IsQaSamplingProjectAsync(project);
+                // Dự án chấm mẫu: văn bản đã kiểm của phiếu đang chấm mẫu không sửa được (332) để mẫu không lệch
+                var sampleTicket = isQaSamplingProject ? await _qaAssignmentDomainService.EnsureCheckableBySampleAsync(submission) : null;
                 // Sửa văn bản QA đạt có thể đưa nó về Chờ QA: khoá dự án (sau cặp, văn bản) để Hoàn tất không chốt Xong trước khi lượt này commit,
                 // và đọc lại trạng thái dự án mới nhất cho luật giữ QA đạt khi đang nghiệm thu
                 if (submission.StatusQa == SubmissionConst.QA_PASSED)
@@ -573,7 +578,7 @@ namespace sh.be.applications.Module.Construction.Implements
                 var now = GetVietnamTime();
                 var inputs = dto.Datas.Select(data => new SubmissionDataInput(data.DocumentFieldId, data.Data)).ToList();
                 var plan = SubmissionDomainService.BuildCheckPlan(submission, inputs, mappings, existingDatas, currentUserId, now);
-                var log = submission.Check(currentUserId, userName, dto.Note, plan.Changes, now, project.Status == ProjectConst.ACCEPTING);
+                var log = submission.Check(currentUserId, userName, dto.Note, plan.Changes, now, project.Status == ProjectConst.ACCEPTING, isQaSamplingProject);
 
                 _submissionRepository.AddDatas(plan.DatasToInsert);
                 _submissionRepository.AddLog(log);
@@ -583,8 +588,16 @@ namespace sh.be.applications.Module.Construction.Implements
                     new { StatusCheck = log.NewStatus, Datas = plan.Changes.Select(change => new { change.DocumentFieldId, Data = change.NewData }), log.Note });
                 await _unitOfWork.SaveChangesAsync();
 
-                await _submissionAssignmentService.AssignCheckedToQaAsync(submission, currentUserId, now);
+                var readyTickets = await _submissionAssignmentService.AssignCheckedToQaAsync(submission, currentUserId, now);
                 await _unitOfWork.SaveChangesAsync();
+                if (sampleTicket?.Status == QaAssignmentConst.TICKET_STATUS_REJECTED)
+                {
+                    var nextRound = await TryStartNextSampleRoundAsync(sampleTicket, currentUserId, now);
+                    if (nextRound != null)
+                    {
+                        readyTickets.Add(nextRound);
+                    }
+                }
 
                 // Dự án không QA: văn bản cuối cùng được kiểm thì dự án tự vào nghiệm thu; dự án có QA chỉ tự chuyển ở ReviewQa
                 var isAcceptanceStarted = !project.IsQaEnabled && await TryStartAcceptanceAutomaticallyAsync(project, currentUserId, now);
@@ -593,6 +606,10 @@ namespace sh.be.applications.Module.Construction.Implements
                 if (isAcceptanceStarted)
                 {
                     await NotifyAcceptanceStartedAutomaticallyAsync(project.Id);
+                }
+                foreach (var readyTicket in readyTickets)
+                {
+                    await _notificationService.NotifyAsync(QaSampleNotification.Ready(readyTicket, currentUserId));
                 }
 
                 return new ViewCheckSubmissionResultDto
@@ -667,6 +684,11 @@ namespace sh.be.applications.Module.Construction.Implements
                 var isSuperAdmin = PermissionDomainService.IsSuperAdmin(roleNames);
                 var project = await _submissionDomainService.EnsureEditableProjectAsync(dto.ProjectId, isSuperAdmin);
                 project.EnsureQaEnabled();
+                var isQaSamplingProject = await IsQaSamplingProjectAsync(project);
+                if (isQaSamplingProject)
+                {
+                    project.EnsureSampleReviewable();
+                }
                 // Khoá cặp rồi mới khoá văn bản như Check: 2 lượt chấm / Xoá cùng văn bản chạy lần lượt, không deadlock với Xoá / giao việc
                 await _submissionAssignmentService.LockPairBeforeSubmissionAsync(project, dto.DocumentTypeId);
                 var submission = await _submissionDomainService.EnsureSubmissionExistsForUpdateAsync(dto.Id);
@@ -679,7 +701,7 @@ namespace sh.be.applications.Module.Construction.Implements
                 // QA chấm trên bản đã cũ thì không cho lưu; đọc dưới khoá văn bản
                 var existingDatas = await _submissionRepository.GetDatasBySubmissionIdAsync(dto.Id);
                 SubmissionDomainService.EnsureVersionUnchanged(submission, existingDatas, dto.VersionDate);
-                var qaTicket = await _qaAssignmentDomainService.EnsureReviewableAsync(submission, currentUserId, PermissionDomainService.IsAdmin(roleNames));
+                var qaTicket = await _qaAssignmentDomainService.EnsureReviewableAsync(submission, currentUserId, PermissionDomainService.IsAdmin(roleNames), isQaSamplingProject);
                 var mappings = await _submissionDomainService.GetImportMappingsAsync(dto.ProjectId, dto.DocumentTypeId);
                 var userName = (await _userRepository.FindByIdAsync(currentUserId))?.UserName ?? currentUserId;
 
@@ -700,6 +722,13 @@ namespace sh.be.applications.Module.Construction.Implements
 
                 var dataHolderUserId = await _submissionAssignmentService.ApplyQaResultToAssignmentAsync(submission, qaLog.NewStatusQa, currentUserId, now);
                 await _unitOfWork.SaveChangesAsync();
+
+                // Phiếu chấm mẫu đang chấm: cập nhật số mẫu đã chấm / sai, đủ điều kiện thì chốt đạt (ngoài mẫu tự đạt) hoặc trượt (trả cả phiếu)
+                NotifyRequestDto? sampleConcluded = null;
+                if (qaTicket != null && qaTicket.IsSample() && qaTicket.Status == QaAssignmentConst.TICKET_STATUS_ACTIVE)
+                {
+                    sampleConcluded = await ConcludeSampleTicketAsync(qaTicket, project, currentUserId, now);
+                }
 
                 if (qaTicket != null && await _qaAssignmentDomainService.TryPassFullTicketAsync(qaTicket, currentUserId, now))
                 {
@@ -731,6 +760,10 @@ namespace sh.be.applications.Module.Construction.Implements
                         ExcludeActor = true,
                         SubmissionIds = [dto.Id],
                     });
+                }
+                if (sampleConcluded != null)
+                {
+                    await _notificationService.NotifyAsync(sampleConcluded);
                 }
 
                 return new ViewQaResultDto
@@ -910,7 +943,7 @@ namespace sh.be.applications.Module.Construction.Implements
                 await _unitOfWork.SaveChangesAsync();
 
                 // Gỡ người giữ, trừ phiếu, xét DONE trên văn bản vừa xoá; rồi mới đếm nghiệm thu vì đếm trên DB đã lưu xoá
-                await _submissionAssignmentService.ReleaseDeletedSubmissionsAsync(submissions, currentUserId, now);
+                var readyTickets = await _submissionAssignmentService.ReleaseDeletedSubmissionsAsync(submissions, currentUserId, now);
                 await _unitOfWork.SaveChangesAsync();
                 var isAcceptanceStarted = await TryStartAcceptanceAutomaticallyAsync(project, currentUserId, now);
 
@@ -918,6 +951,10 @@ namespace sh.be.applications.Module.Construction.Implements
                 if (isAcceptanceStarted)
                 {
                     await NotifyAcceptanceStartedAutomaticallyAsync(project.Id);
+                }
+                foreach (var readyTicket in readyTickets)
+                {
+                    await _notificationService.NotifyAsync(QaSampleNotification.Ready(readyTicket, currentUserId));
                 }
                 return new ViewDeleteSubmissionResultDto
                 {
@@ -1664,6 +1701,120 @@ namespace sh.be.applications.Module.Construction.Implements
         }
 
         // Đủ điều kiện thì tự vào nghiệm thu + audit tự động trong transaction của Check / ReviewQa / Delete; trả true để người gọi báo sau Commit
+        // Dự án có QA và đã bật chấm mẫu
+        private async Task<bool> IsQaSamplingProjectAsync(Project project)
+        {
+            return project.IsQaEnabled && (await _qaAssignmentDomainService.GetConfigOrDefaultAsync(project.Id)).IsEnabled;
+        }
+
+        // Phiếu chấm mẫu bị trả: người nhập rà lại xong hết (mọi văn bản còn thuộc phiếu đã kiểm) thì bốc mẫu vòng sau theo cấu hình hiện tại, QA giữ nguyên
+        private async Task<SampleReadyDto?> TryStartNextSampleRoundAsync(QaTicket ticket, string currentUserId, DateTime now)
+        {
+            var source = await _submissionAssignmentService.FindSampleSourceAsync(ticket.DataTicketId!.Value);
+            if (source == null || source.Documents.Count == 0 || source.Documents.Any(document => document.StatusCheck != SubmissionConst.CHECKED))
+            {
+                return null;
+            }
+            var round = await _qaAssignmentDomainService.StartSampleRoundAsync(ticket, source.Documents.Select(document => document.SubmissionId).ToList(),
+                currentUserId, now);
+            if (round.SkippedSubmissionIds.Count > 0)
+            {
+                _logger.LogWarning($"{nameof(TryStartNextSampleRoundAsync)}, ticketId={ticket.Id}, bỏ văn bản đang có người giữ QA ở phiếu khác: {string.Join(",", round.SkippedSubmissionIds)}");
+            }
+            AddAuditLog(AuditLogConstants.ACTION_QA_TICKET_NEW_ROUND, AuditLogConstants.ACTION_TYPE_UPDATE,
+                $"Bốc lại mẫu phiếu QA #{ticket.Id} vòng {ticket.Round}: {round.SampleSize}/{round.DocumentCount} văn bản, ngưỡng {round.FailThreshold} sai",
+                new { ticket.Id, Status = QaAssignmentConst.TICKET_STATUS_REJECTED },
+                new { ticket.Id, ticket.Status, ticket.Round, ticket.SampleSize, ticket.MaxFailed, ticket.Seed, ticket.SamplePercent, ticket.ThresholdPercent });
+            await _unitOfWork.SaveChangesAsync();
+            return new SampleReadyDto
+            {
+                QaTicketId = ticket.Id,
+                ProjectId = ticket.ProjectId,
+                DocumentTypeId = ticket.DocumentTypeId,
+                QaUserId = ticket.QaUserId,
+                EntryUserId = source.EntryUserId,
+                EntryUserName = (await _userRepository.FindByIdAsync(source.EntryUserId))?.FullName,
+                DocumentCount = ticket.DocumentCount,
+                IsNextRound = true,
+            };
+        }
+
+        // Cập nhật phiếu chấm mẫu sau một lượt chấm; chốt ĐẠT: văn bản ngoài mẫu đã kiểm, chưa QA tự đạt (lượt tự đạt tính tiền công cho QA của phiếu);
+        // chốt TRƯỢT: mọi văn bản của phiếu về Trả lại (mẫu sai giữ lý do riêng), +1 lần trả trừ mẫu sai, quá lần thì về pool. Trả tin cần báo sau commit
+        private async Task<NotifyRequestDto?> ConcludeSampleTicketAsync(QaTicket ticket, Project project, string currentUserId, DateTime now)
+        {
+            var result = await _qaAssignmentDomainService.EvaluateSampleTicketAsync(ticket, currentUserId, now);
+            await _unitOfWork.SaveChangesAsync();
+            if (result == null)
+            {
+                return null;
+            }
+            var source = await _submissionAssignmentService.FindSampleSourceAsync(ticket.DataTicketId!.Value)
+                ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaTicketNotFound);
+            var entryUserName = (await _userRepository.FindByIdAsync(source.EntryUserId))?.FullName;
+            var sourceIds = source.Documents.Select(document => document.SubmissionId).ToHashSet();
+
+            if (result == QaAssignmentConst.TICKET_STATUS_PASSED)
+            {
+                await _qaAssignmentDomainService.RemoveHoldersOutsideAsync(ticket, sourceIds, currentUserId, now);
+                var passedSampleCount = ticket.SampleSize - ticket.FailedCount;
+                var description = string.Format(QaAssignmentConst.AUTO_PASS_DESCRIPTION_FORMAT, ticket.Id, passedSampleCount, ticket.SampleSize);
+                var notSampleIds = (await _qaAssignmentDomainService.GetNotSampleIdsAsync(ticket)).Where(sourceIds.Contains).Order().ToList();
+                var autoPassedCount = 0;
+                foreach (var idChunk in notSampleIds.Chunk(QaAssignmentConst.UPDATE_CHUNK_SIZE))
+                {
+                    foreach (var outsideSample in await _submissionRepository.GetByIdsForUpdateAsync(idChunk.ToList()))
+                    {
+                        if (outsideSample.StatusCheck != SubmissionConst.CHECKED || outsideSample.StatusQa != SubmissionConst.QA_NOT_REVIEWED)
+                        {
+                            continue;
+                        }
+                        _submissionRepository.AddQaLog(outsideSample.AutoPassQa(ticket.QaUserId, description, currentUserId, now));
+                        autoPassedCount++;
+                    }
+                    await _unitOfWork.SaveChangesAsync();
+                }
+                await _submissionAssignmentService.TryMarkDataTicketDoneAsync(ticket.DataTicketId.Value, now);
+                AddAuditLog(AuditLogConstants.ACTION_QA_TICKET_CONCLUDE, AuditLogConstants.ACTION_TYPE_UPDATE,
+                    $"Phiếu QA #{ticket.Id} chấm mẫu ĐẠT ({passedSampleCount}/{ticket.SampleSize} mẫu đạt) của dự án {project.Name}, tự đạt {autoPassedCount} văn bản ngoài mẫu",
+                    new { ticket.Id, Status = QaAssignmentConst.TICKET_STATUS_ACTIVE },
+                    new { ticket.Id, ticket.Status, ticket.ReviewedCount, ticket.FailedCount, AutoPassedCount = autoPassedCount, ticket.ConcludedDate });
+                await _unitOfWork.SaveChangesAsync();
+                return QaSampleNotification.Concluded(ticket.ProjectId, ticket.DocumentTypeId, source.EntryUserId, entryUserName, true,
+                    ticket.DocumentCount, ticket.SampleSize, [], currentUserId);
+            }
+
+            var failedSampleIds = await _qaAssignmentDomainService.GetFailedSampleIdsAsync(ticket);
+            var reason = string.Format(QaAssignmentConst.SAMPLE_REJECT_REASON_FORMAT, ticket.Id, ticket.FailedCount, ticket.SampleSize, ticket.ThresholdPercent);
+            foreach (var idChunk in sourceIds.Order().Chunk(QaAssignmentConst.UPDATE_CHUNK_SIZE))
+            {
+                foreach (var returnedSubmission in await _submissionRepository.GetByIdsForUpdateAsync(idChunk.ToList()))
+                {
+                    returnedSubmission.ReturnBySampleTicket(reason, currentUserId, now);
+                }
+                await _unitOfWork.SaveChangesAsync();
+            }
+            var releasedIds = await _submissionAssignmentService.ReturnSampleTicketAsync(ticket.DataTicketId.Value, failedSampleIds, currentUserId, now);
+            var keptIds = sourceIds.Except(releasedIds).ToHashSet();
+            await _qaAssignmentDomainService.RemoveHoldersOutsideAsync(ticket, keptIds, currentUserId, now);
+            AddAuditLog(AuditLogConstants.ACTION_QA_TICKET_CONCLUDE, AuditLogConstants.ACTION_TYPE_UPDATE,
+                $"Phiếu QA #{ticket.Id} chấm mẫu TRƯỢT ({ticket.FailedCount}/{ticket.SampleSize} mẫu sai, ngưỡng {ticket.FailThreshold}) của dự án {project.Name}, trả {sourceIds.Count} văn bản cho người nhập, {releasedIds.Count} văn bản về pool",
+                new { ticket.Id, Status = QaAssignmentConst.TICKET_STATUS_ACTIVE },
+                new { ticket.Id, ticket.Status, ticket.ReviewedCount, ticket.FailedCount, ticket.RejectedCount, FailedSubmissionIds = failedSampleIds, ReleasedSubmissionIds = releasedIds });
+            // Lưu xoá dòng QA trước: huỷ phiếu xoá thẳng dòng QA trong DB, dòng còn chờ xoá trong EF sẽ lệch số dòng khi lưu
+            await _unitOfWork.SaveChangesAsync();
+            if (keptIds.Count == 0)
+            {
+                await _qaAssignmentDomainService.CancelTicketAsync(ticket, currentUserId, now);
+                AddAuditLog(AuditLogConstants.ACTION_QA_TICKET_CANCEL, AuditLogConstants.ACTION_TYPE_UPDATE,
+                    $"Huỷ phiếu QA #{ticket.Id}: {QaAssignmentConst.CANCEL_REASON_EMPTY}",
+                    new { ticket.Id, Status = QaAssignmentConst.TICKET_STATUS_REJECTED }, new { ticket.Id, ticket.Status });
+            }
+            await _unitOfWork.SaveChangesAsync();
+            return QaSampleNotification.Concluded(ticket.ProjectId, ticket.DocumentTypeId, source.EntryUserId, entryUserName, false,
+                sourceIds.Count, ticket.SampleSize, failedSampleIds, currentUserId);
+        }
+
         private async Task<bool> TryStartAcceptanceAutomaticallyAsync(Project project, string currentUserId, DateTime now)
         {
             var oldProjectStatus = project.Status;

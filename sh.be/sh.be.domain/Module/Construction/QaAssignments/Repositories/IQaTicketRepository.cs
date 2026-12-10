@@ -22,5 +22,17 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Repositories
         Task<bool> AnyOpenSampleTicketAsync(int projectId);
         // Dự án đã có văn bản vào QA: phiếu QA chưa huỷ, văn bản đã được giao QA, lượt chấm QA, hoặc văn bản mang trạng thái QA khác Chưa QA
         Task<bool> AnyQaActivityAsync(int projectId);
+        // Dòng giữ QA của văn bản (đang theo dõi)
+        Task<SubmissionUser?> FindQaHolderAsync(int submissionId);
+        // Dòng giữ QA của phiếu (đang theo dõi)
+        Task<List<SubmissionUser>> GetQaHoldersAsync(int ticketId);
+        // Văn bản đang có người giữ QA ở phiếu khác
+        Task<List<int>> GetHeldByOtherTicketAsync(IReadOnlyCollection<int> submissionIds, int ticketId);
+        // Số mẫu đã có lượt chấm đầu và số mẫu sai ở lượt đầu, tính từ đầu vòng (bỏ lượt tự đạt)
+        Task<(int ReviewedCount, int FailedCount)> CountFirstSampleReviewsAsync(int ticketId, DateTime roundStartedDate);
+        // Mẫu đã bị chấm Không đạt ít nhất một lần từ đầu vòng
+        Task<List<int>> GetFailedSampleIdsAsync(int ticketId, DateTime roundStartedDate);
+        void DeleteQaHolders(IEnumerable<SubmissionUser> holders);
+        Task ReloadAsync(QaTicket ticket);
     }
 }

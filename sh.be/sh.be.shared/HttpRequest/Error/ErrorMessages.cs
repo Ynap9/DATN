@@ -67,6 +67,8 @@ namespace sh.be.shared.HttpRequest.Error
             { ErrorCodes.ConstructionErrorQaSamplingDisabled, "Dự án chưa bật chấm mẫu" },
             { ErrorCodes.ConstructionErrorQaSamplingByEntryUser, "Dự án chấm mẫu phân QA theo người nhập, không giao theo hộp / hồ sơ" },
             { ErrorCodes.ConstructionErrorQaSamplingHasQaActivity, "Dự án đã có văn bản vào QA chấm toàn bộ, không bật được chấm mẫu" },
+            { ErrorCodes.ConstructionErrorQaSampleNotReady, "Phiếu nhập liệu chưa kiểm xong hết, chưa bốc mẫu được" },
+            { ErrorCodes.ConstructionErrorQaSampleTicketLocked, "Phiếu đang chấm mẫu, chưa thu hồi / chuyển được" },
             { ErrorCodes.ConstructionErrorSubmissionChanged, "Văn bản vừa được người khác cập nhật, hãy tải lại để xem bản mới" },
             { ErrorCodes.ConstructionErrorSubmissionDataTooLong, $"Giá trị trường dài quá {SubmissionConst.FIELD_DATA_MAX_LENGTH} ký tự" },
             { ErrorCodes.ConstructionErrorProjectDoneNotEditable, "Dự án đã hoàn thành, không được sửa hồ sơ" },

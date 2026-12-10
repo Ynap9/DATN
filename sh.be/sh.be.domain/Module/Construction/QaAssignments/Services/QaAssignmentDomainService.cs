@@ -27,12 +27,6 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Services
             _roleRepository = roleRepository;
         }
 
-        public static (int SampleSize, int MaxFailed) CalculateSampleSize(int documentCount, int sampleSize, decimal thresholdPercent)
-        {
-            var actualSampleSize = Math.Min(sampleSize, documentCount);
-            return (actualSampleSize, (int)Math.Floor(actualSampleSize * thresholdPercent / 100));
-        }
-
         // Tắt chấm mẫu chỉ khi không còn phiếu chấm mẫu chưa xong (đã tạo / đang chấm / đang bị trả)
         public static void EnsureCanDisable(bool hasOpenSampleTicket)
         {
@@ -104,9 +98,13 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Services
             return ticket;
         }
 
-        public async Task<QaTicket?> EnsureReviewableAsync(Submission submission, string userId, bool isAdmin)
+        public async Task<QaTicket?> EnsureReviewableAsync(Submission submission, string userId, bool isAdmin, bool isQaSamplingProject = false)
         {
             var ticket = await _qaTicketRepository.FindBySubmissionAsync(submission.Id);
+            if (isQaSamplingProject)
+            {
+                return await EnsureSampleReviewableAsync(ticket, submission, userId, isAdmin);
+            }
             if (isAdmin)
             {
                 return ticket;
@@ -116,6 +114,152 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Services
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaNotAssignee);
             }
             ticket.EnsureReviewableBy(userId, submission.StatusQa);
+            return ticket;
+        }
+
+        // Dự án chấm mẫu: chỉ chấm văn bản của phiếu chấm mẫu; phiếu đang chấm chỉ chấm mẫu (Admin chấm hộ được, tính như QA của phiếu),
+        // phiếu đã đạt chỉ chấm lại văn bản chưa QA (mẫu sai đã sửa), phiếu đang bị trả thì chờ người nhập rà lại
+        private async Task<QaTicket> EnsureSampleReviewableAsync(QaTicket? ticket, Submission submission, string userId, bool isAdmin)
+        {
+            if (ticket == null || !ticket.IsSample() || ticket.Status == QaAssignmentConst.TICKET_STATUS_CANCELLED)
+            {
+                throw new UserFriendlyException(isAdmin ? ErrorCodes.ConstructionErrorQaSubmissionNotSample : ErrorCodes.ConstructionErrorQaNotAssignee);
+            }
+            if (!isAdmin && !ticket.IsAssignedTo(userId))
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaNotAssignee);
+            }
+            switch (ticket.Status)
+            {
+                case QaAssignmentConst.TICKET_STATUS_ACTIVE:
+                    var holder = await _qaTicketRepository.FindQaHolderAsync(submission.Id);
+                    if (holder is not { IsSample: true })
+                    {
+                        throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaSubmissionNotSample);
+                    }
+                    break;
+                case QaAssignmentConst.TICKET_STATUS_PASSED:
+                    if (submission.StatusQa != SubmissionConst.QA_NOT_REVIEWED)
+                    {
+                        throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaSubmissionLocked);
+                    }
+                    break;
+                default:
+                    throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaSubmissionLocked);
+            }
+            return ticket;
+        }
+
+        // Bốc mẫu một vòng trên các văn bản còn thuộc phiếu nhập liệu: văn bản đang có người giữ QA ở phiếu khác bị bỏ khỏi phiếu, thêm dòng QA cho văn bản
+        // chưa có, bỏ dòng của văn bản đã rời phiếu, n / k theo cấu hình hiện tại của dự án, seed mới; phiếu sang đang chấm
+        public async Task<SampleRoundResult> StartSampleRoundAsync(QaTicket ticket, List<int> submissionIds, string? startedBy, DateTime now)
+        {
+            var config = await GetConfigOrDefaultAsync(ticket.ProjectId);
+            var skippedIds = await _qaTicketRepository.GetHeldByOtherTicketAsync(submissionIds, ticket.Id);
+            var ids = submissionIds.Except(skippedIds).Distinct().Order().ToList();
+            if (ids.Count == 0)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaSampleNotReady);
+            }
+            var sampleSize = QaSamplingDomainService.CalculateSampleSize(ids.Count, config.SamplePercent);
+            var failThreshold = QaSamplingDomainService.CalculateFailThreshold(sampleSize, config.ThresholdPercent);
+            var seed = Random.Shared.Next();
+            var sampleIds = QaSamplingDomainService.SelectSimpleRandom(ids, sampleSize, seed).ToHashSet();
+
+            var idSet = ids.ToHashSet();
+            var holders = await _qaTicketRepository.GetQaHoldersAsync(ticket.Id);
+            _qaTicketRepository.DeleteQaHolders(holders.Where(holder => !idSet.Contains(holder.SubmissionId)));
+            foreach (var holder in holders.Where(holder => idSet.Contains(holder.SubmissionId)))
+            {
+                holder.MarkSample(sampleIds.Contains(holder.SubmissionId), startedBy, now);
+            }
+            var heldIds = holders.Select(holder => holder.SubmissionId).ToHashSet();
+            var newHolders = ids.Where(id => !heldIds.Contains(id))
+                .Select(id =>
+                {
+                    var holder = SubmissionUser.Create(id, ticket.ProjectId, ticket.DocumentTypeId, RoleConstants.ROLE_QA, ticket.QaUserId, ticket.Id, startedBy, now);
+                    holder.MarkSample(sampleIds.Contains(id), startedBy, now);
+                    return holder;
+                })
+                .ToList();
+            if (newHolders.Count > 0)
+            {
+                await _qaTicketRepository.AddQaAssignmentsAsync(newHolders);
+            }
+            ticket.StartRound(ids.Count, sampleSize, failThreshold - 1, config.SamplePercent, config.ThresholdPercent, QaAssignmentConst.DEFAULT_STRATEGY,
+                seed, true, startedBy, now);
+            return new SampleRoundResult(ids.Count, sampleSize, failThreshold, skippedIds);
+        }
+
+        // Cập nhật số mẫu đã chấm / số sai theo lượt chấm đầu của mỗi mẫu trong vòng rồi chốt nếu đủ: trả PASSED / REJECTED, null khi chưa chốt
+        public async Task<string?> EvaluateSampleTicketAsync(QaTicket ticket, string? modifiedBy, DateTime now)
+        {
+            var (reviewedCount, failedCount) = await _qaTicketRepository.CountFirstSampleReviewsAsync(ticket.Id, ticket.RoundStartedDate);
+            ticket.RecordFirstReviews(reviewedCount, failedCount, modifiedBy, now);
+            var result = ticket.Evaluate();
+            if (result == null || await _qaTicketRepository.TryConcludeAsync(ticket.Id, result) == 0)
+            {
+                return null;
+            }
+            if (result == QaAssignmentConst.TICKET_STATUS_PASSED)
+            {
+                ticket.Pass(modifiedBy, now);
+            }
+            else
+            {
+                ticket.Reject(modifiedBy, now);
+            }
+            return result;
+        }
+
+        // Mẫu bị chấm Không đạt ít nhất một lần trong vòng hiện tại
+        public Task<List<int>> GetFailedSampleIdsAsync(QaTicket ticket)
+        {
+            return _qaTicketRepository.GetFailedSampleIdsAsync(ticket.Id, ticket.RoundStartedDate);
+        }
+
+        // Văn bản ngoài mẫu của phiếu
+        public async Task<List<int>> GetNotSampleIdsAsync(QaTicket ticket)
+        {
+            return (await _qaTicketRepository.GetQaHoldersAsync(ticket.Id))
+                .Where(holder => !holder.IsSample)
+                .Select(holder => holder.SubmissionId)
+                .ToList();
+        }
+
+        // Bỏ dòng QA của văn bản đã rời phiếu nhập liệu (về pool / bị thu hồi), giảm số văn bản của phiếu; trả số dòng đã bỏ
+        public async Task<int> RemoveHoldersOutsideAsync(QaTicket ticket, IReadOnlySet<int> keptSubmissionIds, string? modifiedBy, DateTime now)
+        {
+            var removedHolders = (await _qaTicketRepository.GetQaHoldersAsync(ticket.Id))
+                .Where(holder => !keptSubmissionIds.Contains(holder.SubmissionId))
+                .ToList();
+            if (removedHolders.Count == 0)
+            {
+                return 0;
+            }
+            _qaTicketRepository.DeleteQaHolders(removedHolders);
+            ticket.DecreaseDocuments(removedHolders.Count, modifiedBy, now);
+            return removedHolders.Count;
+        }
+
+        // Đọc lại phiếu sau khi đã khoá cặp (lượt khác có thể vừa đổi trạng thái)
+        public Task ReloadTicketAsync(QaTicket ticket)
+        {
+            return _qaTicketRepository.ReloadAsync(ticket);
+        }
+
+        // Người nhập không sửa văn bản đã kiểm của phiếu đang chấm mẫu (mẫu không lệch); trả phiếu chấm mẫu của văn bản (null khi không có)
+        public async Task<QaTicket?> EnsureCheckableBySampleAsync(Submission submission)
+        {
+            var ticket = await _qaTicketRepository.FindBySubmissionAsync(submission.Id);
+            if (ticket == null || !ticket.IsSample())
+            {
+                return null;
+            }
+            if (ticket.Status == QaAssignmentConst.TICKET_STATUS_ACTIVE && submission.StatusCheck == SubmissionConst.CHECKED)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaSubmissionLocked);
+            }
             return ticket;
         }
 
@@ -195,6 +339,8 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Services
             return selected;
         }
     }
+
+    public record SampleRoundResult(int DocumentCount, int SampleSize, int FailThreshold, List<int> SkippedSubmissionIds);
 
     public record QaAccess(bool IsAdmin, HashSet<(int ProjectId, int DocumentTypeId)> ManagedPairs);
 

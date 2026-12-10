@@ -55,7 +55,7 @@ namespace sh.be.api.Controllers.Module.Construction
         }
 
         [HttpGet("ticket/paging")]
-        [Permission(PermissionConstants.FUNCTION_SUBMISSION_ASSIGN_QA, PermissionConstants.FUNCTION_SUBMISSION_QA)]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_ASSIGN_QA, PermissionConstants.FUNCTION_SUBMISSION_QA, PermissionConstants.FUNCTION_SUBMISSION_CHECK)]
         public async Task<ApiResponse> FindTicketPaging([FromQuery] FindPagingQaTicketDto dto)
         {
             try
@@ -91,6 +91,21 @@ namespace sh.be.api.Controllers.Module.Construction
             try
             {
                 var data = await _qaAssignmentService.CancelTicket(id);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpPost("ticket/{id:int}/sample")]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_QA)]
+        public async Task<ApiResponse> SampleTicket([FromRoute] int id)
+        {
+            try
+            {
+                var data = await _qaAssignmentService.SampleTicket(id);
                 return new(data);
             }
             catch (Exception ex)

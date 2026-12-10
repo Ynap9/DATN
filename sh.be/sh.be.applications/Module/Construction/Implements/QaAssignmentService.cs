@@ -153,6 +153,82 @@ namespace sh.be.applications.Module.Construction.Implements
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaTicketNotFound);
         }
 
+        // Bốc mẫu phiếu chấm mẫu chờ bốc: QA của phiếu (Admin bốc hộ được), dự án Đang triển khai, phiếu nhập liệu đã kiểm xong hết (361);
+        // phiếu nhập liệu không còn văn bản thì huỷ phiếu chấm mẫu rồi báo 361
+        public async Task<FindQaTicketByIdDto> SampleTicket(int id)
+        {
+            _logger.LogInformation($"{nameof(SampleTicket)}, id={id}");
+            var currentUserId = getCurrentUserId();
+            var access = await _qaAssignmentDomainService.GetAccessAsync(currentUserId);
+            var ticket = await _qaTicketRepository.FindByIdAsync(id);
+            if (ticket == null || !ticket.IsSample() || ticket.DataTicketId == null)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaTicketNotFound);
+            }
+            if (!access.IsAdmin && !ticket.IsAssignedTo(currentUserId))
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaNotAssignee);
+            }
+            var project = await _projectRepository.FindByIdAsync(ticket.ProjectId)
+                ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
+            project.EnsureQaEnabled();
+            project.EnsureSampleReviewable();
+
+            var isCancelledEmpty = false;
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                await _submissionAssignmentService.LockPairBeforeSubmissionAsync(project, ticket.DocumentTypeId);
+                await _qaAssignmentDomainService.ReloadTicketAsync(ticket);
+                if (ticket.Status != QaAssignmentConst.TICKET_STATUS_WAITING)
+                {
+                    throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaTicketStatusInvalid);
+                }
+                var now = GetVietnamTime();
+                var source = await _submissionAssignmentService.FindSampleSourceAsync(ticket.DataTicketId.Value);
+                if (source == null || source.Documents.Count == 0)
+                {
+                    await _qaAssignmentDomainService.CancelTicketAsync(ticket, currentUserId, now);
+                    AddAuditLog(AuditLogConstants.ACTION_QA_TICKET_CANCEL, AuditLogConstants.ACTION_TYPE_UPDATE,
+                        $"Huỷ phiếu QA #{ticket.Id}: {QaAssignmentConst.CANCEL_REASON_EMPTY}",
+                        new { ticket.Id, ticket.DataTicketId, Status = QaAssignmentConst.TICKET_STATUS_WAITING }, new { ticket.Id, ticket.Status });
+                    isCancelledEmpty = true;
+                }
+                else
+                {
+                    if (source.Documents.Any(document => document.StatusCheck != SubmissionConst.CHECKED))
+                    {
+                        throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaSampleNotReady);
+                    }
+                    var round = await _qaAssignmentDomainService.StartSampleRoundAsync(ticket,
+                        source.Documents.Select(document => document.SubmissionId).ToList(), currentUserId, now);
+                    if (round.SkippedSubmissionIds.Count > 0)
+                    {
+                        _logger.LogWarning($"{nameof(SampleTicket)}, id={id}, bỏ văn bản đang có người giữ QA ở phiếu khác: {string.Join(",", round.SkippedSubmissionIds)}");
+                    }
+                    AddAuditLog(AuditLogConstants.ACTION_QA_TICKET_SAMPLE, AuditLogConstants.ACTION_TYPE_UPDATE,
+                        $"Bốc mẫu phiếu QA #{ticket.Id}: {round.SampleSize}/{round.DocumentCount} văn bản, ngưỡng {round.FailThreshold} sai",
+                        new { ticket.Id, Status = QaAssignmentConst.TICKET_STATUS_WAITING },
+                        new { ticket.Id, ticket.Status, ticket.Round, ticket.SampleSize, ticket.MaxFailed, ticket.Seed, ticket.SamplePercent, ticket.ThresholdPercent });
+                }
+                await _unitOfWork.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"{nameof(SampleTicket)}, id={id}");
+                await transaction.RollbackAsync();
+                throw;
+            }
+
+            if (isCancelledEmpty)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaSampleNotReady);
+            }
+            return await _qaAssignmentQuery.FindTicketById(ticket.Id)
+                ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaTicketNotFound);
+        }
+
         private static object ToAuditData(QaSamplingConfig config)
         {
             return new

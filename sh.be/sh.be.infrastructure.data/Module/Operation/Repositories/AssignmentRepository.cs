@@ -163,6 +163,49 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
             return _shDbContext.AssignmentTickets.FirstOrDefaultAsync(t => t.Id == id);
         }
 
+        public Task<List<SampleSourceRow>> GetDataTicketDocumentsAsync(int dataTicketId)
+        {
+            return (from u in _shDbContext.SubmissionUsers.AsNoTracking()
+                    join s in _shDbContext.Submissions.AsNoTracking() on u.SubmissionId equals s.Id
+                    where u.TicketId == dataTicketId && u.Role == RoleConstants.ROLE_DATA
+                    orderby s.Id
+                    select new SampleSourceRow(s.Id, s.StatusCheck, s.StatusQa))
+                .ToListAsync();
+        }
+
+        public Task<List<SubmissionUser>> GetDataHoldersOfTicketAsync(int dataTicketId)
+        {
+            return _shDbContext.SubmissionUsers
+                .Where(u => u.TicketId == dataTicketId && u.Role == RoleConstants.ROLE_DATA && _shDbContext.Submissions.Any(s => s.Id == u.SubmissionId))
+                .ToListAsync();
+        }
+
+        public Task<List<QaTicket>> GetSampleTicketsByDataTicketsAsync(IReadOnlyCollection<int> dataTicketIds)
+        {
+            return _shDbContext.QaTickets
+                .Where(t => t.Mode == QaAssignmentConst.MODE_SAMPLE && t.DataTicketId != null && dataTicketIds.Contains(t.DataTicketId.Value)
+                    && t.Status != QaAssignmentConst.TICKET_STATUS_CANCELLED)
+                .ToListAsync();
+        }
+
+        public Task<List<QaTicket>> GetWaitingSampleTicketsOfEntryUserAsync(int projectId, int documentTypeId, string entryUserId)
+        {
+            return _shDbContext.QaTickets
+                .Where(t => t.ProjectId == projectId && t.DocumentTypeId == documentTypeId && t.Mode == QaAssignmentConst.MODE_SAMPLE
+                    && t.Status == QaAssignmentConst.TICKET_STATUS_WAITING
+                    && _shDbContext.AssignmentTickets.Any(a => a.Id == t.DataTicketId && a.AssigneeUserId == entryUserId && a.Role == RoleConstants.ROLE_DATA))
+                .ToListAsync();
+        }
+
+        public Task<List<AssignmentTicket>> GetActiveDataTicketsAsync(int projectId, int documentTypeId, string entryUserId)
+        {
+            return _shDbContext.AssignmentTickets
+                .Where(t => t.ProjectId == projectId && t.DocumentTypeId == documentTypeId && t.AssigneeUserId == entryUserId
+                    && t.Role == RoleConstants.ROLE_DATA && t.Status == AssignmentConst.STATUS_ACTIVE)
+                .OrderBy(t => t.Id)
+                .ToListAsync();
+        }
+
         public Task<QaTicket?> FindOpenQaBatchAsync(int projectId, int documentTypeId, string qaUserId, int addedCount)
         {
             return _shDbContext.QaTickets

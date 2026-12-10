@@ -56,7 +56,7 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
                 .ToListAsync();
         }
 
-        // Văn bản đang Đã kiểm + QA đạt, gộp theo ngày của lượt chuyển sang QA đạt gần nhất (không có lượt nào → Date = null)
+        // Văn bản đang Đã kiểm + QA đạt, gộp theo ngày của lượt QA thật chuyển sang QA đạt gần nhất (lượt tự đạt theo mẫu bỏ; không có lượt nào → Date = null)
         public Task<List<DashboardDayCountDto>> FindLastQaPassedDays(List<SubmissionPairDto>? pairs)
         {
             return (from s in _shDbContext.Submissions.AsNoTracking().ScopePairs(pairs)
@@ -65,7 +65,8 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
                     select new
                     {
                         LastDate = _shDbContext.SubmissionQaLogs
-                            .Where(q => q.SubmissionId == s.Id && q.NewStatusQa == SubmissionConst.QA_PASSED && q.OldStatusQa != SubmissionConst.QA_PASSED)
+                            .Where(q => q.SubmissionId == s.Id && q.NewStatusQa == SubmissionConst.QA_PASSED && q.OldStatusQa != SubmissionConst.QA_PASSED
+                                && !q.IsAutoPassed)
                             .Max(q => q.CreatedDate),
                     })
                 .GroupBy(x => x.LastDate.HasValue ? x.LastDate.Value.Date : (DateTime?)null)

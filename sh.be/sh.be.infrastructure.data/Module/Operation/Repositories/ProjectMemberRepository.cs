@@ -134,7 +134,17 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
         {
             return _shDbContext.QaTickets
                 .Where(t => t.ProjectId == projectId && t.DocumentTypeId == documentTypeId && t.QaUserId == userId
-                    && (t.Status == QaAssignmentConst.TICKET_STATUS_ACTIVE || t.Status == QaAssignmentConst.TICKET_STATUS_REJECTED))
+                    && (t.Status == QaAssignmentConst.TICKET_STATUS_WAITING || t.Status == QaAssignmentConst.TICKET_STATUS_ACTIVE
+                        || t.Status == QaAssignmentConst.TICKET_STATUS_REJECTED))
+                .ToListAsync();
+        }
+
+        public Task<List<QaTicket>> GetOpenSampleTicketsByDataTicketsAsync(IReadOnlyCollection<int> dataTicketIds)
+        {
+            return _shDbContext.QaTickets
+                .Where(t => t.Mode == QaAssignmentConst.MODE_SAMPLE && t.DataTicketId != null && dataTicketIds.Contains(t.DataTicketId.Value)
+                    && (t.Status == QaAssignmentConst.TICKET_STATUS_WAITING || t.Status == QaAssignmentConst.TICKET_STATUS_ACTIVE
+                        || t.Status == QaAssignmentConst.TICKET_STATUS_REJECTED))
                 .ToListAsync();
         }
 
