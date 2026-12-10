@@ -2,6 +2,7 @@ using Moq;
 using sh.be.domain.Module.Construction.DocumentTypes.Entities;
 using sh.be.domain.Module.Construction.Projects.Entities;
 using sh.be.domain.Module.Construction.QaAssignments.Entities;
+using sh.be.domain.Module.Construction.QaAssignments.Repositories;
 using sh.be.domain.Module.Construction.QaAssignments.Services;
 using sh.be.domain.Module.Auth.Repositories;
 using sh.be.domain.Module.Operation.Assignments.Entities;
@@ -65,7 +66,12 @@ namespace sh.be.tests.Operation
         {
             var repo = new Mock<IAssignmentRepository>();
             repo.Setup(r => r.IsQaSamplingEnabledAsync(It.IsAny<int>())).ReturnsAsync(samplingEnabled);
-            var service = new AssignmentDomainService(repo.Object, new Mock<IRoleRepository>().Object, new Mock<IProjectMemberRepository>().Object);
+            repo.Setup(r => r.GetWaitingSampleTicketsOfEntryUserAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>())).ReturnsAsync([]);
+            repo.Setup(r => r.GetActiveDataTicketsAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<string>())).ReturnsAsync([]);
+            var qaAssignmentDomainService = new QaAssignmentDomainService(new Mock<IQaSamplingConfigRepository>().Object, new Mock<IQaTicketRepository>().Object,
+                new Mock<IUserRepository>().Object, new Mock<IRoleRepository>().Object);
+            var service = new AssignmentDomainService(repo.Object, new Mock<IRoleRepository>().Object, new Mock<IProjectMemberRepository>().Object,
+                qaAssignmentDomainService);
             var project = Project.Create("P", null, null, true, "admin", Now);
             var documentType = DocumentType.Create("D", "admin", Now);
             return (service, repo, new OperationAccess(project, documentType, true, null));

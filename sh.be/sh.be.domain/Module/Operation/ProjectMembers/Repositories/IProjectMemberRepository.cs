@@ -22,6 +22,8 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Repositories
         Task<List<AssignmentTicket>> GetActiveAssignmentTicketsAsync(int projectId, int documentTypeId, string userId, string role);
         Task<int> ReleaseEntryNotCheckedAsync(int assignmentTicketId);
         Task<List<QaTicket>> GetOpenQaTicketsAsync(int projectId, int documentTypeId, string userId);
+        // Phiếu chấm mẫu chưa xong (chờ bốc / đang chấm / đang bị trả) của các phiếu nhập liệu
+        Task<List<QaTicket>> GetOpenSampleTicketsByDataTicketsAsync(IReadOnlyCollection<int> dataTicketIds);
         Task<int> CountKeptDocumentsAsync(string role, IReadOnlyCollection<int> ticketIds);
         Task<Dictionary<string, List<string>>> GetUserRoleNamesAsync(IEnumerable<string> userIds);
         // Dòng phân QA theo người nhập liên quan thành viên: vai trò Data thì dòng của người đó, vai trò QA thì mọi dòng QA đó phụ trách, trong cùng cặp

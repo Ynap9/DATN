@@ -2,6 +2,7 @@ using AutoMapper;
 using Microsoft.Extensions.Logging;
 using sh.be.applications.Base;
 using sh.be.applications.Base.Interfaces.Api;
+using sh.be.applications.Module.Construction.Dtos.QaAssignment;
 using sh.be.applications.Module.Construction.Interfaces.Services;
 using sh.be.applications.Module.Operation.Interfaces.Queries;
 using sh.be.domain.Base;
@@ -84,8 +85,9 @@ namespace sh.be.applications.Module.Operation.Implements
             return _assignmentDomainService.LockPairBeforeSubmissionAsync(project, documentTypeId);
         }
 
-        // Đưa văn bản vừa kiểm xong vào đợt QA của QA phụ trách nút, chưa có đợt mở thì tạo đợt mới; dự án không QA thì chỉ xét chốt phiếu nhập liệu
-        public async Task AssignCheckedToQaAsync(Submission submission, string userId, DateTime now)
+        // Đưa văn bản vừa kiểm xong vào đợt QA của QA phụ trách nút, chưa có đợt mở thì tạo đợt mới; dự án không QA thì chỉ xét chốt phiếu nhập liệu;
+        // dự án chấm mẫu thì phiếu nhập liệu kiểm xong hết tạo phiếu chờ bốc mẫu cho QA được phân chấm người nhập
+        public async Task<List<SampleReadyDto>> AssignCheckedToQaAsync(Submission submission, string userId, DateTime now)
         {
             _logger.LogInformation($"{nameof(AssignCheckedToQaAsync)}, submissionId={submission.Id}, userId={userId}");
             var project = await _projectMemberRepository.FindProjectAsync(submission.ProjectId)
@@ -102,13 +104,25 @@ namespace sh.be.applications.Module.Operation.Implements
                         ?? throw new UserFriendlyException(ErrorCodes.OperationErrorTicketNotFound);
                     await _assignmentDomainService.TryMarkDoneAsync(dataTicket, project.IsQaEnabled, now);
                 }
-                return;
+                return [];
+            }
+
+            if (await _assignmentRepository.IsQaSamplingEnabledAsync(project.Id))
+            {
+                var dataHolder = await _assignmentRepository.FindHolderAsync(submission.Id, RoleConstants.ROLE_DATA);
+                if (dataHolder == null)
+                {
+                    return [];
+                }
+                var dataTicket = await _assignmentRepository.FindTicketByIdAsync(dataHolder.TicketId)
+                    ?? throw new UserFriendlyException(ErrorCodes.OperationErrorTicketNotFound);
+                return await CreateSampleWaitingAsync([dataTicket], userId, now);
             }
 
             var owner = await _assignmentDomainService.ResolveQaOwnerForCheckedAsync(submission);
             if (owner == null)
             {
-                return;
+                return [];
             }
 
             var qaBatch = await _assignmentRepository.FindOpenQaBatchAsync(submission.ProjectId, submission.DocumentTypeId, owner.QaUserId, 1);
@@ -127,6 +141,111 @@ namespace sh.be.applications.Module.Operation.Implements
             var ownershipTicket = await _assignmentRepository.FindTicketByIdAsync(owner.TicketId)
                 ?? throw new UserFriendlyException(ErrorCodes.OperationErrorTicketNotFound);
             ownershipTicket.AddDocuments(1, userId, now);
+            return [];
+        }
+
+        // Người giữ và văn bản còn thuộc phiếu nhập liệu
+        public async Task<SampleTicketSourceDto?> FindSampleSourceAsync(int dataTicketId)
+        {
+            _logger.LogInformation($"{nameof(FindSampleSourceAsync)}, dataTicketId={dataTicketId}");
+            var dataTicket = await _assignmentRepository.FindTicketByIdAsync(dataTicketId);
+            if (dataTicket == null)
+            {
+                return null;
+            }
+            return new SampleTicketSourceDto
+            {
+                DataTicketId = dataTicket.Id,
+                EntryUserId = dataTicket.AssigneeUserId,
+                Documents = (await _assignmentRepository.GetDataTicketDocumentsAsync(dataTicketId))
+                    .Select(row => new SampleSourceDocumentDto { SubmissionId = row.SubmissionId, StatusCheck = row.StatusCheck, StatusQa = row.StatusQa })
+                    .ToList(),
+            };
+        }
+
+        // Phiếu chấm mẫu trượt: mỗi văn bản của phiếu +1 lần trả trừ mẫu sai (đã +1 lúc bị chấm Không đạt); quá lần cho phép thì về pool như luật trả lẻ
+        public async Task<List<int>> ReturnSampleTicketAsync(int dataTicketId, IReadOnlyCollection<int> skipIncreaseSubmissionIds, string userId, DateTime now)
+        {
+            _logger.LogInformation($"{nameof(ReturnSampleTicketAsync)}, dataTicketId={dataTicketId}, skipIncreaseCount={skipIncreaseSubmissionIds.Count}, userId={userId}");
+            var dataTicket = await _assignmentRepository.FindTicketByIdAsync(dataTicketId)
+                ?? throw new UserFriendlyException(ErrorCodes.OperationErrorTicketNotFound);
+            List<int> releasedSubmissionIds = [];
+            foreach (var holder in await _assignmentRepository.GetDataHoldersOfTicketAsync(dataTicketId))
+            {
+                if (skipIncreaseSubmissionIds.Contains(holder.SubmissionId) || !holder.IncreaseReturnAndShouldRelease(userId, now))
+                {
+                    continue;
+                }
+                _assignmentRepository.DeleteHolder(holder);
+                releasedSubmissionIds.Add(holder.SubmissionId);
+            }
+            if (releasedSubmissionIds.Count > 0)
+            {
+                if (dataTicket.Status == AssignmentConst.STATUS_ACTIVE)
+                {
+                    dataTicket.DecreaseDocuments(releasedSubmissionIds.Count, userId, now);
+                }
+                var holderFullName = (await _assignmentQuery.FindFullNames([dataTicket.AssigneeUserId])).GetValueOrDefault(dataTicket.AssigneeUserId) ?? dataTicket.AssigneeUserId;
+                AddAuditLog(AuditLogConstants.ACTION_ASSIGNMENT_RELEASE_TO_POOL, AuditLogConstants.ACTION_TYPE_DELETE,
+                    $"{releasedSubmissionIds.Count} văn bản bị trả quá {AssignmentConst.ENTRY_RETURNS_BEFORE_POOL} lần khi phiếu chấm mẫu trượt, về pool (người nhập {holderFullName}, phiếu #{dataTicket.Id})",
+                    new { SubmissionIds = releasedSubmissionIds, HolderUserId = dataTicket.AssigneeUserId, TicketId = dataTicket.Id }, null);
+            }
+            await _unitOfWork.SaveChangesAsync();
+            return releasedSubmissionIds;
+        }
+
+        // Phiếu nhập liệu DONE khi mọi văn bản đã QA đạt
+        public async Task TryMarkDataTicketDoneAsync(int dataTicketId, DateTime now)
+        {
+            _logger.LogInformation($"{nameof(TryMarkDataTicketDoneAsync)}, dataTicketId={dataTicketId}");
+            var dataTicket = await _assignmentRepository.FindTicketByIdAsync(dataTicketId)
+                ?? throw new UserFriendlyException(ErrorCodes.OperationErrorTicketNotFound);
+            await _assignmentDomainService.TryMarkDoneAsync(dataTicket, true, now);
+        }
+
+        // Tạo phiếu chờ bốc mẫu cho các phiếu nhập liệu đủ điều kiện, lưu để có Id, ghi audit; trả để báo QA sau commit
+        private async Task<List<SampleReadyDto>> CreateSampleWaitingAsync(List<AssignmentTicket> dataTickets, string userId, DateTime now)
+        {
+            List<QaTicket> createdTickets = [];
+            foreach (var dataTicket in dataTickets)
+            {
+                var createdTicket = await _assignmentDomainService.TryCreateSampleWaitingAsync(dataTicket, userId, now);
+                if (createdTicket != null)
+                {
+                    createdTickets.Add(createdTicket);
+                }
+            }
+            if (createdTickets.Count == 0)
+            {
+                return [];
+            }
+            await _unitOfWork.SaveChangesAsync();
+            var entryUserNames = await _assignmentQuery.FindFullNames(dataTickets.Select(ticket => ticket.AssigneeUserId).Distinct().ToList());
+            List<SampleReadyDto> readyTickets = [];
+            foreach (var createdTicket in createdTickets)
+            {
+                var dataTicket = dataTickets.First(ticket => ticket.Id == createdTicket.DataTicketId);
+                AddAuditLog(AuditLogConstants.ACTION_QA_TICKET_WAITING, AuditLogConstants.ACTION_TYPE_CREATE,
+                    $"Phiếu nhập liệu #{dataTicket.Id} kiểm xong {createdTicket.DocumentCount} văn bản, tạo phiếu QA #{createdTicket.Id} chờ bốc mẫu",
+                    null, new { createdTicket.Id, createdTicket.DataTicketId, createdTicket.QaUserId, createdTicket.DocumentCount });
+                readyTickets.Add(ToSampleReady(createdTicket, dataTicket.AssigneeUserId, entryUserNames.GetValueOrDefault(dataTicket.AssigneeUserId)));
+            }
+            return readyTickets;
+        }
+
+        public static SampleReadyDto ToSampleReady(QaTicket ticket, string entryUserId, string? entryUserName)
+        {
+            return new SampleReadyDto
+            {
+                QaTicketId = ticket.Id,
+                ProjectId = ticket.ProjectId,
+                DocumentTypeId = ticket.DocumentTypeId,
+                QaUserId = ticket.QaUserId,
+                EntryUserId = entryUserId,
+                EntryUserName = entryUserName,
+                DocumentCount = ticket.DocumentCount,
+                IsNextRound = ticket.Round > 1,
+            };
         }
 
         // Đưa văn bản đã QA vừa bị import đổi ô vào đợt QA như Check nhưng theo lô: mỗi QA phụ trách một lần AddDocuments, một lần AddHoldersAsync; văn bản đang có người giữ QA hoặc không có QA phụ trách giữ nguyên Chờ QA
@@ -203,26 +322,28 @@ namespace sh.be.applications.Module.Operation.Implements
                     $"Văn bản {submission.FileName} {result.ReleaseReason}, về pool (người nhập {holderFullName}, phiếu #{result.Ticket.Id})",
                     new { SubmissionId = submission.Id, result.HolderUserId, TicketId = result.Ticket.Id }, null);
                 await _unitOfWork.SaveChangesAsync();
+                // Văn bản cuối của phiếu nhập liệu về pool thì phiếu chấm mẫu của phiếu đó không còn gì để chấm
+                await AuditCancelledEmptySampleTicketsAsync([result.Ticket.Id], userId, now);
             }
             await _assignmentDomainService.TryMarkDoneAsync(result.Ticket, true, now);
             return result.HolderUserId;
         }
 
         // Gỡ người giữ của văn bản bị xoá: xoá dòng giữ Data / QA, trừ phiếu nhập liệu còn ACTIVE rồi xét chốt DONE
-        public async Task ReleaseDeletedSubmissionsAsync(List<Submission> submissions, string userId, DateTime now)
+        public async Task<List<SampleReadyDto>> ReleaseDeletedSubmissionsAsync(List<Submission> submissions, string userId, DateTime now)
         {
             var submissionIds = submissions.Select(s => s.Id).ToList();
             _logger.LogInformation($"{nameof(ReleaseDeletedSubmissionsAsync)}, submissionIds={string.Join(",", submissionIds)}, userId={userId}");
             if (submissions.Count == 0)
             {
-                return;
+                return [];
             }
             var project = await _projectMemberRepository.FindProjectAsync(submissions[0].ProjectId)
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
             var holders = await _assignmentRepository.GetHoldersAsync(submissionIds);
             if (holders.Count == 0)
             {
-                return;
+                return [];
             }
 
             List<AssignmentTicket> activeDataTickets = [];
@@ -246,6 +367,27 @@ namespace sh.be.applications.Module.Operation.Implements
             {
                 await _assignmentDomainService.TryMarkDoneAsync(ticket, project.IsQaEnabled, now);
             }
+            if (!project.IsQaEnabled || !await _assignmentRepository.IsQaSamplingEnabledAsync(project.Id))
+            {
+                return [];
+            }
+
+            // Dự án chấm mẫu: phiếu nhập liệu không còn văn bản thì huỷ phiếu chấm mẫu; phần còn lại đã kiểm xong hết thì tạo phiếu chờ bốc mẫu
+            var dataTicketIds = holders.Where(h => h.Role == RoleConstants.ROLE_DATA).Select(h => h.TicketId).Distinct().ToList();
+            await AuditCancelledEmptySampleTicketsAsync(dataTicketIds, userId, now);
+            return await CreateSampleWaitingAsync(activeDataTickets, userId, now);
+        }
+
+        // Huỷ phiếu chấm mẫu chưa xong của phiếu nhập liệu đã rỗng, ghi audit lý do
+        public async Task AuditCancelledEmptySampleTicketsAsync(IReadOnlyCollection<int> dataTicketIds, string userId, DateTime now)
+        {
+            foreach (var cancelledTicket in await _assignmentDomainService.CancelEmptySampleTicketsAsync(dataTicketIds, userId, now))
+            {
+                AddAuditLog(AuditLogConstants.ACTION_QA_TICKET_CANCEL, AuditLogConstants.ACTION_TYPE_UPDATE,
+                    $"Huỷ phiếu QA #{cancelledTicket.Id}: {QaAssignmentConst.CANCEL_REASON_EMPTY}",
+                    new { cancelledTicket.Id, cancelledTicket.DataTicketId }, new { cancelledTicket.Id, cancelledTicket.Status });
+            }
+            await _unitOfWork.SaveChangesAsync();
         }
     }
 }

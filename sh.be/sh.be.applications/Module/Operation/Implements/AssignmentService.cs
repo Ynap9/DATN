@@ -2,6 +2,8 @@ using AutoMapper;
 using Microsoft.Extensions.Logging;
 using sh.be.applications.Base;
 using sh.be.applications.Base.Interfaces.Api;
+using sh.be.applications.Module.Construction.Dtos.QaAssignment;
+using sh.be.applications.Module.Construction.Implements;
 using sh.be.applications.Module.Core.Dtos.Notification;
 using sh.be.applications.Module.Core.Interfaces.Services;
 using sh.be.applications.Module.Operation.Dtos.Assignment;
@@ -65,6 +67,7 @@ namespace sh.be.applications.Module.Operation.Implements
             var currentUserId = getCurrentUserId();
             var access = await _projectMemberDomainService.EnsureCanManageAsync(projectId, documentTypeId, currentUserId, true);
             QaReviewerChange change;
+            List<SampleReadyDto> readyTickets;
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
@@ -84,6 +87,8 @@ namespace sh.be.applications.Module.Operation.Implements
                         new { projectId, documentTypeId, DataUserIds = change.UnassignedDataUserIds }, null);
                 }
                 await _unitOfWork.SaveChangesAsync();
+                readyTickets = await AuditSampleTicketChangesAsync(change.ReadyTickets, change.CancelledTickets, "bỏ phân QA của người nhập");
+                await _unitOfWork.SaveChangesAsync();
                 await transaction.CommitAsync();
             }
             catch (Exception ex)
@@ -98,6 +103,7 @@ namespace sh.be.applications.Module.Operation.Implements
             {
                 await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_ASSIGNED, projectId, documentTypeId, dto.QaUserId, RoleConstants.ROLE_QA, []);
             }
+            await NotifySampleReadyAsync(readyTickets);
             return new UpdateQaReviewerResultDto
             {
                 AssignedCount = change.AssignedDataUserIds.Count,
@@ -533,12 +539,15 @@ namespace sh.be.applications.Module.Operation.Implements
             var now = GetVietnamTime();
 
             var result = new AssignmentChangeResultDto();
+            List<SampleReadyDto> readyTickets;
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
                 await _assignmentRepository.LockPairAsync(projectId, documentTypeId);
                 var plan = await _assignmentDomainService.PlanRevokeAsync(access, dto.TicketId, dto.AssigneeUserId, items);
                 var holderFullName = (await _assignmentQuery.FindFullNames([plan.HolderUserId])).GetValueOrDefault(plan.HolderUserId) ?? plan.HolderUserId;
+                // Phiếu chấm mẫu đang chấm / đang bị trả chặn 362; phiếu chờ bốc mẫu bị huỷ, tạo lại khi phiếu còn lại kiểm xong hết
+                var cancelledSampleTickets = await _assignmentDomainService.ReleaseSampleTicketsForChangeAsync(plan.Tickets, currentUserId, now);
 
                 // Xoá có điều kiện chưa kiểm: văn bản vừa được kiểm giữa lúc lập kế hoạch và lúc xoá thì ở lại người cũ, phiếu chỉ giảm số xoá thật
                 List<(AssignmentTicket Ticket, int RevokedCount, List<int> SubmissionIds)> revokedTickets = [];
@@ -576,10 +585,14 @@ namespace sh.be.applications.Module.Operation.Implements
                         new { RevokedCount = revokedCount, ticket.DocumentCount });
                 }
                 await _unitOfWork.SaveChangesAsync();
+                await AuditSampleTicketChangesAsync([], cancelledSampleTickets, "thu hồi văn bản của phiếu nhập liệu");
+                readyTickets = await CreateSampleWaitingAfterChangeAsync(access, revokedTickets.Select(revokedTicket => revokedTicket.Ticket).ToList(), currentUserId, now);
+                await _unitOfWork.SaveChangesAsync();
 
                 await transaction.CommitAsync();
                 await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_REVOKED, projectId, documentTypeId, plan.HolderUserId,
                     RoleConstants.ROLE_DATA, revokedTickets.SelectMany(revokedTicket => revokedTicket.SubmissionIds).ToList());
+                await NotifySampleReadyAsync(readyTickets);
             }
             catch (Exception ex)
             {
@@ -604,11 +617,13 @@ namespace sh.be.applications.Module.Operation.Implements
 
             var result = new AssignmentChangeResultDto();
             AssignmentTicket newTicket;
+            List<SampleReadyDto> readyTickets;
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
                 await _assignmentRepository.LockPairAsync(projectId, documentTypeId);
                 var plan = await _assignmentDomainService.PlanTransferAsync(access, dto.FromUserId, dto.ToUserId, dto.TicketId, items);
+                var cancelledSampleTickets = await _assignmentDomainService.ReleaseSampleTicketsForChangeAsync(plan.Tickets, currentUserId, now);
 
                 newTicket = AssignmentTicket.CreateManual(projectId, documentTypeId, dto.ToUserId, RoleConstants.ROLE_DATA, plan.Rows.Count, dto.TicketId, currentUserId, now);
                 _assignmentRepository.AddTicket(newTicket);
@@ -653,6 +668,9 @@ namespace sh.be.applications.Module.Operation.Implements
                         new { NewTicketId = newTicket.Id, AssigneeUserId = dto.ToUserId, TransferredCount = transferredCount, ticket.DocumentCount });
                 }
                 await _unitOfWork.SaveChangesAsync();
+                await AuditSampleTicketChangesAsync([], cancelledSampleTickets, "chuyển văn bản của phiếu nhập liệu");
+                readyTickets = await CreateSampleWaitingAfterChangeAsync(access, sourceTickets.Select(sourceTicket => sourceTicket.Ticket).ToList(), currentUserId, now);
+                await _unitOfWork.SaveChangesAsync();
 
                 await transaction.CommitAsync();
                 // Người nhận được báo văn bản chuyển tới, người bị chuyển đi được báo văn bản bị rút
@@ -661,6 +679,7 @@ namespace sh.be.applications.Module.Operation.Implements
                     transferredSubmissionIds);
                 await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_REVOKED, projectId, documentTypeId, dto.FromUserId, RoleConstants.ROLE_DATA,
                     transferredSubmissionIds);
+                await NotifySampleReadyAsync(readyTickets);
             }
             catch (Exception ex)
             {
@@ -835,6 +854,68 @@ namespace sh.be.applications.Module.Operation.Implements
         }
 
         // Báo một người văn bản của họ ở cặp vừa được giao / rút / chuyển, trừ chính người bấm; câu theo vai trò phiếu nếu truyền, không thì vai trò trong cặp
+        // Audit phiếu chấm mẫu vừa sẵn sàng (tạo chờ / đổi QA) và phiếu chờ bị huỷ; trả phiếu sẵn sàng để báo QA sau commit (đã lưu, có Id)
+        private async Task<List<SampleReadyDto>> AuditSampleTicketChangesAsync(List<QaTicket> readyTickets, List<QaTicket> cancelledTickets, string cancelReason)
+        {
+            foreach (var cancelledTicket in cancelledTickets)
+            {
+                AddAuditLog(AuditLogConstants.ACTION_QA_TICKET_CANCEL, AuditLogConstants.ACTION_TYPE_UPDATE,
+                    $"Huỷ phiếu QA #{cancelledTicket.Id} chờ bốc mẫu: {cancelReason}",
+                    new { cancelledTicket.Id, cancelledTicket.DataTicketId }, new { cancelledTicket.Id, cancelledTicket.Status });
+            }
+            if (readyTickets.Count == 0)
+            {
+                return [];
+            }
+            List<(QaTicket Ticket, string EntryUserId)> tickets = [];
+            foreach (var readyTicket in readyTickets)
+            {
+                var dataTicket = await _assignmentRepository.FindTicketByIdAsync(readyTicket.DataTicketId!.Value)
+                    ?? throw new UserFriendlyException(ErrorCodes.OperationErrorTicketNotFound);
+                tickets.Add((readyTicket, dataTicket.AssigneeUserId));
+                AddAuditLog(AuditLogConstants.ACTION_QA_TICKET_WAITING, AuditLogConstants.ACTION_TYPE_UPDATE,
+                    $"Phiếu QA #{readyTicket.Id} chờ bốc mẫu của phiếu nhập liệu #{dataTicket.Id} ({readyTicket.DocumentCount} văn bản), QA chấm {readyTicket.QaUserId}",
+                    null, new { readyTicket.Id, readyTicket.DataTicketId, readyTicket.QaUserId, readyTicket.DocumentCount });
+            }
+            var entryUserNames = await _assignmentQuery.FindFullNames(tickets.Select(ticket => ticket.EntryUserId).Distinct().ToList());
+            return tickets
+                .Select(ticket => SubmissionAssignmentService.ToSampleReady(ticket.Ticket, ticket.EntryUserId, entryUserNames.GetValueOrDefault(ticket.EntryUserId)))
+                .ToList();
+        }
+
+        // Báo QA phiếu chấm mẫu sẵn sàng bốc mẫu
+        private async Task NotifySampleReadyAsync(List<SampleReadyDto> readyTickets)
+        {
+            foreach (var readyTicket in readyTickets)
+            {
+                await _notificationService.NotifyAsync(QaSampleNotification.Ready(readyTicket, getCurrentUserId()));
+            }
+        }
+
+        // Sau thu hồi / chuyển: phiếu nhập liệu còn lại đã kiểm xong hết (dự án chấm mẫu) thì tạo phiếu chờ bốc mẫu
+        private async Task<List<SampleReadyDto>> CreateSampleWaitingAfterChangeAsync(OperationAccess access, List<AssignmentTicket> dataTickets, string currentUserId, DateTime now)
+        {
+            if (!access.Project.IsQaEnabled || !await _assignmentRepository.IsQaSamplingEnabledAsync(access.Project.Id))
+            {
+                return [];
+            }
+            List<QaTicket> createdTickets = [];
+            foreach (var dataTicket in dataTickets)
+            {
+                var createdTicket = await _assignmentDomainService.TryCreateSampleWaitingAsync(dataTicket, currentUserId, now);
+                if (createdTicket != null)
+                {
+                    createdTickets.Add(createdTicket);
+                }
+            }
+            if (createdTickets.Count == 0)
+            {
+                return [];
+            }
+            await _unitOfWork.SaveChangesAsync();
+            return await AuditSampleTicketChangesAsync(createdTickets, [], String.Empty);
+        }
+
         private async Task NotifyTicketChangedAsync(string type, int projectId, int documentTypeId, string userId, string? recipientRole, List<int> submissionIds)
         {
             await _notificationService.NotifyAsync(new NotifyRequestDto

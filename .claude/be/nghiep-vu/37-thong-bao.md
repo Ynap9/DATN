@@ -56,6 +56,8 @@ thành viên đang hoạt động của cặp.
 | `ACCEPTANCE_REOPENED` | "Dự án được mở lại nghiệm thu" — "dự án. Người thực hiện: X" | không nhận |
 | `ACCEPTANCE_DONE` | "Dự án đã hoàn tất nghiệm thu" — "dự án. Người thực hiện: X" | không nhận |
 | `TICKET_ASSIGNED` | — | Data "n văn bản mới được giao nhập liệu"; QA "n văn bản mới chờ bạn chấm", n = 0 thì "Bạn được giao phụ trách QA" — body "cặp" |
+| `QA_SAMPLE_READY` | — | QA "Phiếu nhập liệu sẵn sàng bốc mẫu" (vòng sau: "Phiếu đã rà lại, mẫu mới sẵn sàng") — "cặp. Người nhập: X, m văn bản" |
+| `QA_SAMPLE_CONCLUDED` | Leader (chỉ khi trượt): như cột phải kèm "Người nhập: X" | Data đạt "Phiếu nhập liệu đạt QA" — "cặp. m văn bản đạt"; trượt "Phiếu nhập liệu bị trả cả phiếu" — "cặp. f/n mẫu sai, rà lại m văn bản", `SubmissionIds` = mẫu sai |
 | `TICKET_REVOKED` | — | Data "n văn bản đã được rút khỏi phiếu của bạn"; QA "n văn bản đã được rút khỏi phần bạn chấm" |
 | `TICKET_TRANSFERRED` | — | Data "n văn bản được chuyển cho bạn"; QA "n văn bản được chuyển sang phần bạn chấm" |
 | `MEMBER_ADDED` | Leader "Bạn được thêm làm Leader" — "cặp" | Data "Bạn được thêm vào dự án nhập liệu"; QA "Bạn được thêm vào dự án chấm QA" |
@@ -65,7 +67,7 @@ Thêm Type mới: hằng câu ở `NotificationConst` + một nhánh trong `Noti
 
 ## Gom tin
 
-Áp cho `GROUPED_TYPES` = `QA_RETURNED`, `TICKET_ASSIGNED`, `TICKET_REVOKED`, `TICKET_TRANSFERRED`; `IMPORT_*` / `EXPORT_*` không gom. Có dòng
+Áp cho `GROUPED_TYPES` = `QA_RETURNED`, `QA_SAMPLE_READY`, `TICKET_ASSIGNED`, `TICKET_REVOKED`, `TICKET_TRANSFERRED`; `IMPORT_*` / `EXPORT_*` không gom. Có dòng
 **chưa đọc** cùng người + Type + cặp tạo trong **10 phút** (`GROUP_WINDOW_MINUTES`) → cập nhật dòng đó (`Regroup`): `GroupCount + 1`, gộp id
 văn bản (bỏ trùng, giữ 200 mới nhất), `TotalCount` cộng thêm số id **chưa có** trong danh sách cũ, dựng lại câu, `CreatedDate = now`. Dòng đã
 đọc hoặc cũ hơn 10 phút → thêm dòng mới. Ví dụ giao 3 rồi 2 văn bản trong 10 phút → một dòng "5 văn bản…", `GroupCount` 2.
@@ -76,6 +78,8 @@ văn bản (bỏ trùng, giữ 200 mới nhất), `TotalCount` cộng thêm số
 |---|---|
 | Kết thúc tác vụ nền (`BackgroundTaskJob`) | Sau lần lưu cuối, tác vụ đã chốt và còn handler → báo **người tạo** + thành viên cặp có vai trò trong `NotifiedMemberRoles` bằng Type handler khai (`SucceededNotificationType` / `FailedNotificationType`). `SUBMISSION_IMPORT` = `IMPORT_DONE` / `IMPORT_FAILED`, thêm mọi thành viên cặp (Leader, Data, QA) và mọi Admin cả khi xong (`NotifiesAdminsOnSuccess`, Task 106); `IMPORT_STARTED` phát lúc bắt đầu, xem dòng dưới; `SUBMISSION_EXPORT_EXCEL` / `SUBMISSION_EXPORT_SHEET` = `EXPORT_DONE` / `EXPORT_FAILED`, chỉ người tạo, không gom tin; `DEV_DELAY` = Type import, chỉ người tạo. Lỗi → thêm `IncludeAdmins` (mỗi Admin một dòng có `BackgroundTaskId`). Luôn bật `IsManagerTextActorOnly`: câu quản lý chỉ người tạo + Admin (xuất không tách câu nên không đổi). Dựng yêu cầu ở `BackgroundTaskService.BuildFinishedNotifyRequest`. Watchdog chốt Lỗi báo y như vậy ([36](36-tac-vu-nen.md#watchdog-và-dọn)); hẹn thử lại, Kind không còn handler: không báo |
 | `notification-qa-returned-daily` (`30 17 * * *`, `BackgroundJob:Jobs:QaReturnedDailyNotification`) | Đếm văn bản **khác nhau** có lượt QA Không đạt (`SubmissionQaLog.NewStatusQa = QA_FAILED`) trong ngày, theo dự án; văn bản / dự án đã xoá không tính. Mỗi Leader đang hoạt động một dòng `QA_RETURNED_DAILY` gồm các dự án mình được phân, xếp số giảm dần. Ngày trống không gửi; Admin / SuperAdmin không nhận kể cả khi là Leader dự án |
+| Phiếu chấm mẫu chờ bốc / bốc lại vòng sau / đổi QA ([18](18-qa-cham-mau.md)) | `QA_SAMPLE_READY` cho QA của phiếu, `ExcludeActor`, sau commit |
+| Phiếu chấm mẫu chốt (`ReviewQa`) | `QA_SAMPLE_CONCLUDED` cho người nhập (đạt / trượt) + Leader của cặp (chỉ trượt), không gom |
 | QA chấm Không đạt (`SubmissionService.ReviewQa`) | `QA_RETURNED` cho Data đang giữ văn bản, `ExcludeActor`. Người giữ đọc **trước** khi lượt trả thứ 3 nhả văn bản về pool; văn bản không có người giữ thì không phát |
 | Tự vào nghiệm thu (`Check` dự án không QA, `ReviewQa` Đạt, `Delete`) | `ACCEPTANCE_STARTED` cho Leader dự án + Admin, **không** gửi `ActorUserId` → câu "Tự động", Leader / Admin vừa bấm vẫn nhận, Data / QA vừa bấm thì không |
 | Nghiệm thu bằng tay (`ProjectService` Start / Finish / Reopen) | `ACCEPTANCE_STARTED` / `ACCEPTANCE_DONE` / `ACCEPTANCE_REOPENED` cho Leader dự án + Admin, `ExcludeActor`. `ExpireAcceptance` không phát (đã có `PROJECT_DEADLINE`) |

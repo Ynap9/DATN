@@ -216,6 +216,23 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
             }
         }
 
+        // Bốc / chấm mẫu chỉ khi dự án Đang triển khai, áp cả SuperAdmin; dự án mở lại thì làm tiếp
+        public void EnsureSampleReviewable()
+        {
+            if (Status == ProjectConst.DONE)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectDoneNotEditable);
+            }
+            if (Status == ProjectConst.EXPIRED)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectExpired);
+            }
+            if (Status == ProjectConst.ACCEPTING)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectAccepting);
+            }
+        }
+
         public void EnsureAcceptanceReportable()
         {
             if (Status != ProjectConst.ACCEPTING && Status != ProjectConst.DONE)

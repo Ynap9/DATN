@@ -9,5 +9,6 @@ namespace sh.be.applications.Module.Construction.Dtos.QaAssignment
         public string? QaUserId { get; set; }
         public string? Mode { get; set; }
         public string? Status { get; set; }
+        public int? DataTicketId { get; set; }
     }
 }

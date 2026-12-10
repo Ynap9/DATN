@@ -69,6 +69,16 @@ namespace sh.be.applications.Module.Core.Implements
                     _ => NotificationConst.TITLE_MEMBER_ADDED_DATA,
                 }, text.PairName),
                 NotificationConst.TYPE_MEMBER_REMOVED => (NotificationConst.TITLE_MEMBER_REMOVED, text.PairName),
+                // Chỉ QA của phiếu nhận
+                NotificationConst.TYPE_QA_SAMPLE_READY => (text.IsNextRound ? NotificationConst.TITLE_QA_SAMPLE_NEXT_ROUND : NotificationConst.TITLE_QA_SAMPLE_READY,
+                    JoinSentences(text.PairName, String.Format(NotificationConst.BODY_QA_SAMPLE_READY_FORMAT, text.EntryUserName, text.DocumentCount))),
+                // Người nhập nhận câu nghiệp vụ; Leader / Admin thêm tên người nhập
+                NotificationConst.TYPE_QA_SAMPLE_CONCLUDED => (text.IsPassed ? NotificationConst.TITLE_QA_SAMPLE_PASSED : NotificationConst.TITLE_QA_SAMPLE_REJECTED,
+                    JoinSentences(text.PairName,
+                        text.IsPassed
+                            ? String.Format(NotificationConst.BODY_QA_SAMPLE_PASSED_FORMAT, text.DocumentCount)
+                            : String.Format(NotificationConst.BODY_QA_SAMPLE_REJECTED_FORMAT, text.FailedCount, text.SampleSize, text.DocumentCount),
+                        isManager ? String.Format(NotificationConst.BODY_ENTRY_USER_FORMAT, text.EntryUserName) : null)),
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
             };
         }

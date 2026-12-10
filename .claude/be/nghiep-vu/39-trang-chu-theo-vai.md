@@ -46,7 +46,7 @@ kiểm gần nhất); `averagePerDay` = `checkedInPeriod` / số ngày lịch c�
 - `days[]` đủ mọi ngày của kỳ. `checkedCount` / `qaPassedCount` đúng luật `progress-stats/daily` ([17](17-thong-ke-qa.md)), cộng trên nhiều cặp.
 - `cumulativeChecked` / `cumulativeQaPassed` (chỉ Admin): số văn bản **đang** Đã kiểm / QA đạt mà lượt đưa vào trạng thái đó gần nhất ≤ ngày
   đó. Văn bản không có log (dữ liệu cũ) tính từ đầu kỳ. Kỳ kết thúc hôm nay thì ngày cuối = tổng hiện tại (K2).
-- `firstPass`: văn bản có lượt chấm QA **đầu tiên** rơi trong kỳ (`firstReviewCount`) và lượt đó Đạt (`firstPassCount`), tỷ lệ, `deltaPoints`
+- `firstPass`: văn bản có lượt chấm QA **đầu tiên** rơi trong kỳ (`firstReviewCount`) và lượt đó Đạt (`firstPassCount`; bỏ lượt tự đạt theo mẫu), tỷ lệ, `deltaPoints`
   với kỳ trước. Chỉ cặp của dự án có QA.
 - `topWrongFields` (5 dòng): mỗi lượt Không đạt trong kỳ, mỗi trường bị đánh dấu sai trong lượt đó cộng 1. Hai dòng trong 5 dòng trả về trùng tên mà khác metadata thì
   thêm `(tên metadata)`; trường đã xoá giữ hậu tố đã có. Khác `qa-stats/fields` ([17](17-thong-ke-qa.md)) chỉ xét lần chấm cuối trong kỳ của mỗi văn

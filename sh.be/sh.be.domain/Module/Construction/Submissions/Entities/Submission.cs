@@ -123,7 +123,9 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
         }
 
         // Dự án đang nghiệm thu thì sửa văn bản đã QA đạt giữ kết quả QA đạt, không về Chờ QA (Task 74.5)
-        public SubmissionLog Check(string checkedBy, string userName, string? note, List<SubmissionDataChange> changes, DateTime checkedDate, bool isProjectAccepting)
+        // Dự án chấm mẫu thì sửa văn bản đã QA đạt cũng giữ Đạt (câu log tái kiểm tra thường)
+        public SubmissionLog Check(string checkedBy, string userName, string? note, List<SubmissionDataChange> changes, DateTime checkedDate, bool isProjectAccepting,
+            bool isQaSamplingProject = false)
         {
             var trimmedNote = note?.Trim();
             if (trimmedNote?.Length > SubmissionConst.CHECK_NOTE_MAX_LENGTH)
@@ -134,8 +136,9 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
             var changedDataCount = changes.Count;
             var oldStatus = StatusCheck;
             var isEditedAfterQa = oldStatus == SubmissionConst.CHECKED && StatusQa != SubmissionConst.QA_NOT_REVIEWED && changedDataCount > 0;
-            var keepsQaPassed = isEditedAfterQa && isProjectAccepting && StatusQa == SubmissionConst.QA_PASSED;
-            var needsQaAgain = isEditedAfterQa && !keepsQaPassed;
+            var keepsQaPassedBySampling = isEditedAfterQa && isQaSamplingProject && StatusQa == SubmissionConst.QA_PASSED;
+            var keepsQaPassed = isEditedAfterQa && isProjectAccepting && StatusQa == SubmissionConst.QA_PASSED && !keepsQaPassedBySampling;
+            var needsQaAgain = isEditedAfterQa && !keepsQaPassed && !keepsQaPassedBySampling;
             var description = oldStatus switch
             {
                 SubmissionConst.CHECKED when keepsQaPassed => $"Người dùng: {userName} đã tái kiểm tra hồ sơ, sửa {changedDataCount} trường khi dự án đang nghiệm thu, giữ kết quả QA đạt.",
@@ -157,6 +160,32 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
             return SubmissionLog.Create(Id, ProjectId, DocumentTypeId, checkedBy, oldStatus, StatusCheck, description,
                 String.IsNullOrEmpty(trimmedNote) ? null : trimmedNote, changedDataCount, JsonSerializer.Serialize(changes, ChangedDatasJsonOptions),
                 checkedBy, checkedDate);
+        }
+
+        // Văn bản ngoài mẫu tự đạt khi phiếu chấm mẫu đạt: QA của phiếu là người đạt, log đánh dấu tự đạt
+        public SubmissionQaLog AutoPassQa(string qaUserId, string description, string? createdBy, DateTime passedDate)
+        {
+            var oldStatusQa = StatusQa;
+            StatusQa = SubmissionConst.QA_PASSED;
+            QaReason = null;
+            QaBy = qaUserId;
+            QaDate = passedDate;
+            ModifiedDate = passedDate;
+            return SubmissionQaLog.Create(Id, ProjectId, DocumentTypeId, qaUserId, oldStatusQa, StatusQa, StatusCheck, StatusCheck,
+                null, description, createdBy, passedDate, true);
+        }
+
+        // Phiếu chấm mẫu trượt: văn bản về Trả lại; mẫu sai giữ kết quả và lý do riêng, văn bản khác về Chưa QA với lý do chung của phiếu
+        public void ReturnBySampleTicket(string reason, string? modifiedBy, DateTime modifiedDate)
+        {
+            StatusCheck = SubmissionConst.RETURNED;
+            if (StatusQa != SubmissionConst.QA_FAILED)
+            {
+                StatusQa = SubmissionConst.QA_NOT_REVIEWED;
+                QaReason = reason;
+            }
+            ModifiedBy = modifiedBy;
+            ModifiedDate = modifiedDate;
         }
 
         // Import đổi ô của văn bản đã QA: về Chờ QA như sửa tay, vẫn giữ trạng thái đã kiểm và không ghi SubmissionLog (Task 77.1)
