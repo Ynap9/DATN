@@ -132,10 +132,19 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Entities
             return QaUserId == userId;
         }
 
+        // Phiếu chưa xong: chờ bốc mẫu, đang chấm, đang bị trả
         public bool IsOpen()
         {
-            return Status is QaAssignmentConst.TICKET_STATUS_ACTIVE or QaAssignmentConst.TICKET_STATUS_REJECTED;
+            return QaAssignmentConst.OPEN_SAMPLE_STATUSES.Contains(Status);
         }
+
+        public bool IsSample()
+        {
+            return Mode == QaAssignmentConst.MODE_SAMPLE;
+        }
+
+        // Ngưỡng số mẫu sai làm trượt (sai bằng ngưỡng là trượt)
+        public int FailThreshold => MaxFailed + 1;
 
         public bool IsActiveFull()
         {
@@ -168,6 +177,118 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Entities
             ConcludedDate = concludedDate;
             ModifiedBy = modifiedBy;
             ModifiedDate = concludedDate;
+        }
+
+        // Phiếu chấm mẫu chờ bốc mẫu của một phiếu nhập liệu đã kiểm xong hết
+        public static QaTicket CreateSampleWaiting(int projectId, int documentTypeId, string qaUserId, int dataTicketId, int documentCount,
+            string? createdBy, DateTime createdDate)
+        {
+            return new QaTicket
+            {
+                ProjectId = projectId,
+                DocumentTypeId = documentTypeId,
+                QaUserId = qaUserId,
+                Mode = QaAssignmentConst.MODE_SAMPLE,
+                DataTicketId = dataTicketId,
+                DocumentCount = documentCount,
+                Round = 0,
+                RoundStartedDate = createdDate,
+                Status = QaAssignmentConst.TICKET_STATUS_WAITING,
+                CreatedBy = createdBy,
+                CreatedDate = createdDate,
+            };
+        }
+
+        // Bắt đầu một vòng chấm: từ chờ bốc mẫu (vòng 1) hoặc sau khi bị trả cả phiếu và người nhập rà lại xong (vòng sau)
+        public void StartRound(int documentCount, int sampleSize, int maxFailed, decimal samplePercent, decimal thresholdPercent, string strategyCode,
+            int seed, bool stopEarlyOnReject, string? modifiedBy, DateTime startedDate)
+        {
+            if (!IsSample() || Status is not (QaAssignmentConst.TICKET_STATUS_WAITING or QaAssignmentConst.TICKET_STATUS_REJECTED))
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaTicketStatusInvalid);
+            }
+            DocumentCount = documentCount;
+            SampleSize = sampleSize;
+            MaxFailed = maxFailed;
+            SamplePercent = samplePercent;
+            ThresholdPercent = thresholdPercent;
+            StrategyCode = strategyCode;
+            Seed = seed;
+            StopEarlyOnReject = stopEarlyOnReject;
+            Round++;
+            RoundStartedDate = startedDate;
+            ReviewedCount = 0;
+            FailedCount = 0;
+            ConcludedDate = null;
+            Status = QaAssignmentConst.TICKET_STATUS_ACTIVE;
+            ModifiedBy = modifiedBy;
+            ModifiedDate = startedDate;
+        }
+
+        // Số mẫu đã có lượt chấm đầu và số mẫu sai ở lượt đầu của vòng hiện tại
+        public void RecordFirstReviews(int reviewedCount, int failedCount, string? modifiedBy, DateTime modifiedDate)
+        {
+            ReviewedCount = reviewedCount;
+            FailedCount = failedCount;
+            ModifiedBy = modifiedBy;
+            ModifiedDate = modifiedDate;
+        }
+
+        // Kết quả chốt của phiếu chấm mẫu đang chấm: trượt ngay khi số sai chạm ngưỡng (dừng sớm), đạt / trượt khi mọi mẫu đã có lượt đầu, còn lại null
+        public string? Evaluate()
+        {
+            if (!IsSample() || Status != QaAssignmentConst.TICKET_STATUS_ACTIVE)
+            {
+                return null;
+            }
+            if (StopEarlyOnReject && FailedCount >= FailThreshold)
+            {
+                return QaAssignmentConst.TICKET_STATUS_REJECTED;
+            }
+            if (ReviewedCount < SampleSize)
+            {
+                return null;
+            }
+            return FailedCount <= MaxFailed ? QaAssignmentConst.TICKET_STATUS_PASSED : QaAssignmentConst.TICKET_STATUS_REJECTED;
+        }
+
+        // Trả cả phiếu: chờ người nhập rà lại rồi bốc vòng sau
+        public void Reject(string? modifiedBy, DateTime concludedDate)
+        {
+            if (Status != QaAssignmentConst.TICKET_STATUS_ACTIVE)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaTicketStatusInvalid);
+            }
+            Status = QaAssignmentConst.TICKET_STATUS_REJECTED;
+            RejectedCount++;
+            ConcludedDate = concludedDate;
+            ModifiedBy = modifiedBy;
+            ModifiedDate = concludedDate;
+        }
+
+        // Phiếu chờ bốc mẫu đổi sang QA mới được phân cho người nhập; trả false khi đã đúng QA đó
+        public bool ChangeWaitingQa(string qaUserId, string? modifiedBy, DateTime modifiedDate)
+        {
+            if (Status != QaAssignmentConst.TICKET_STATUS_WAITING)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaTicketStatusInvalid);
+            }
+            if (QaUserId == qaUserId)
+            {
+                return false;
+            }
+            QaUserId = qaUserId;
+            ModifiedBy = modifiedBy;
+            ModifiedDate = modifiedDate;
+            return true;
+        }
+
+        // Văn bản rời phiếu (về pool / bị thu hồi)
+        public void DecreaseDocuments(int count, string? modifiedBy, DateTime modifiedDate)
+        {
+            DocumentCount = Math.Max(0, DocumentCount - count);
+            ModifiedBy = modifiedBy;
+            ModifiedDate = modifiedDate;
         }
 
         public void Cancel(string? modifiedBy, DateTime modifiedDate)

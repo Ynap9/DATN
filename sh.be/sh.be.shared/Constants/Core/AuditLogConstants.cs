@@ -73,6 +73,8 @@ namespace sh.be.shared.Constants.Core
         public const string ACTION_QA_TICKET_CONCLUDE = "Chốt phiếu QA";
         public const string ACTION_QA_TICKET_NEW_ROUND = "Bốc lại mẫu phiếu QA";
         public const string ACTION_QA_TICKET_CANCEL = "Huỷ phiếu QA";
+        public const string ACTION_QA_TICKET_SAMPLE = "Bốc mẫu phiếu QA";
+        public const string ACTION_QA_TICKET_WAITING = "Tạo phiếu chờ bốc mẫu";
 
         public const string ACTION_TEMPLATE_CREATE = "Tạo mẫu chữ ký";
         public const string ACTION_TEMPLATE_UPDATE = "Cập nhật mẫu chữ ký";

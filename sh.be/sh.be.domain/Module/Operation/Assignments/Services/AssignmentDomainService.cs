@@ -1,6 +1,8 @@
 using sh.be.domain.Module.Auth.Repositories;
 using sh.be.domain.Module.Auth.Services;
 using sh.be.domain.Module.Construction.Projects.Entities;
+using sh.be.domain.Module.Construction.QaAssignments.Entities;
+using sh.be.domain.Module.Construction.QaAssignments.Services;
 using sh.be.domain.Module.Construction.Submissions.Entities;
 using sh.be.domain.Module.Operation.Assignments.Entities;
 using sh.be.domain.Module.Operation.Assignments.Repositories;
@@ -21,13 +23,94 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
         private readonly IAssignmentRepository _assignmentRepository;
         private readonly IRoleRepository _roleRepository;
         private readonly IProjectMemberRepository _projectMemberRepository;
+        private readonly QaAssignmentDomainService _qaAssignmentDomainService;
 
         public AssignmentDomainService(IAssignmentRepository assignmentRepository, IRoleRepository roleRepository,
-            IProjectMemberRepository projectMemberRepository)
+            IProjectMemberRepository projectMemberRepository, QaAssignmentDomainService qaAssignmentDomainService)
         {
             _assignmentRepository = assignmentRepository;
             _roleRepository = roleRepository;
             _projectMemberRepository = projectMemberRepository;
+            _qaAssignmentDomainService = qaAssignmentDomainService;
+        }
+
+        // Phiếu nhập liệu kiểm xong hết thì tạo phiếu chấm mẫu chờ bốc cho QA được phân chấm người nhập (qaUserId truyền vào khi phân công chưa lưu).
+        // Không tạo khi: phiếu không còn hoạt động, đã có phiếu chấm mẫu chưa xong hoặc đã đạt, còn văn bản chưa kiểm, mọi văn bản đã QA đạt, người nhập chưa có QA
+        public async Task<QaTicket?> TryCreateSampleWaitingAsync(AssignmentTicket dataTicket, string? createdBy, DateTime now, string? qaUserId = null)
+        {
+            if (dataTicket.Role != RoleConstants.ROLE_DATA || dataTicket.Status != AssignmentConst.STATUS_ACTIVE)
+            {
+                return null;
+            }
+            var sampleTickets = await _assignmentRepository.GetSampleTicketsByDataTicketsAsync([dataTicket.Id]);
+            if (sampleTickets.Any(ticket => ticket.IsOpen() || ticket.Status == QaAssignmentConst.TICKET_STATUS_PASSED))
+            {
+                return null;
+            }
+            var documents = await _assignmentRepository.GetDataTicketDocumentsAsync(dataTicket.Id);
+            if (documents.Count == 0 || documents.Any(document => document.StatusCheck != SubmissionConst.CHECKED)
+                || documents.All(document => document.StatusQa == SubmissionConst.QA_PASSED))
+            {
+                return null;
+            }
+            qaUserId ??= await _assignmentRepository.FindSampleReviewerAsync(dataTicket.ProjectId, dataTicket.DocumentTypeId, dataTicket.AssigneeUserId);
+            if (qaUserId == null)
+            {
+                return null;
+            }
+            var sampleTicket = QaTicket.CreateSampleWaiting(dataTicket.ProjectId, dataTicket.DocumentTypeId, qaUserId, dataTicket.Id, documents.Count, createdBy, now);
+            _assignmentRepository.AddQaTicket(sampleTicket);
+            return sampleTicket;
+        }
+
+        // Phiếu nhập liệu có phiếu chấm mẫu đang chấm / đang bị trả thì không thu hồi / chuyển được (362)
+        public async Task EnsureSampleTicketsUnlockedAsync(List<int> dataTicketIds)
+        {
+            if (dataTicketIds.Count == 0)
+            {
+                return;
+            }
+            var sampleTickets = await _assignmentRepository.GetSampleTicketsByDataTicketsAsync(dataTicketIds);
+            if (sampleTickets.Any(ticket => ticket.Status is QaAssignmentConst.TICKET_STATUS_ACTIVE or QaAssignmentConst.TICKET_STATUS_REJECTED))
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaSampleTicketLocked);
+            }
+        }
+
+        // Thu hồi / chuyển phiếu nhập liệu: phiếu chấm mẫu đang chấm / đang bị trả thì chặn (362), phiếu chờ bốc thì huỷ; trả phiếu đã huỷ
+        public async Task<List<QaTicket>> ReleaseSampleTicketsForChangeAsync(List<AssignmentTicket> dataTickets, string? modifiedBy, DateTime now)
+        {
+            var sampleTickets = (await _assignmentRepository.GetSampleTicketsByDataTicketsAsync(dataTickets.Select(ticket => ticket.Id).ToList()))
+                .Where(ticket => ticket.IsOpen())
+                .ToList();
+            if (sampleTickets.Any(ticket => ticket.Status != QaAssignmentConst.TICKET_STATUS_WAITING))
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaSampleTicketLocked);
+            }
+            foreach (var sampleTicket in sampleTickets)
+            {
+                await _qaAssignmentDomainService.CancelTicketAsync(sampleTicket, modifiedBy, now);
+            }
+            return sampleTickets;
+        }
+
+        // Phiếu chấm mẫu chưa xong của phiếu nhập liệu không còn văn bản nào thì huỷ (văn bản chưa đạt bỏ dòng QA); trả phiếu đã huỷ
+        public async Task<List<QaTicket>> CancelEmptySampleTicketsAsync(IReadOnlyCollection<int> dataTicketIds, string? modifiedBy, DateTime now)
+        {
+            List<QaTicket> cancelledTickets = [];
+            if (dataTicketIds.Count == 0)
+            {
+                return cancelledTickets;
+            }
+            foreach (var sampleTicket in (await _assignmentRepository.GetSampleTicketsByDataTicketsAsync(dataTicketIds)).Where(ticket => ticket.IsOpen()))
+            {
+                if ((await _assignmentRepository.GetDataTicketDocumentsAsync(sampleTicket.DataTicketId!.Value)).Count == 0)
+                {
+                    await _qaAssignmentDomainService.CancelTicketAsync(sampleTicket, modifiedBy, now);
+                    cancelledTickets.Add(sampleTicket);
+                }
+            }
+            return cancelledTickets;
         }
 
         // Dự án chấm mẫu phân QA theo người nhập, không giao theo hộp / hồ sơ; thu hồi phụ trách cũ vẫn cho
@@ -40,7 +123,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
         }
 
         // Phân QA chấm người nhập của cặp (chỉ dự án chấm mẫu): mỗi người nhập đúng một QA; qaUserId null thì bỏ phân.
-        // Đổi sang chính QA đang chấm thì không tính là thay đổi; phiếu chấm mẫu đã bốc giữ QA cũ (đổi chỗ phiếu xử lý riêng)
+        // Đổi sang chính QA đang chấm thì không tính là thay đổi; phiếu chấm mẫu đang chấm / đang bị trả giữ QA cũ
         public async Task<QaReviewerChange> ApplyQaReviewerAsync(OperationAccess access, List<string> dataUserIds, string? qaUserId, string? changedBy, DateTime now)
         {
             var distinctDataUserIds = dataUserIds.Select(id => id?.Trim() ?? String.Empty).Distinct().ToList();
@@ -100,7 +183,37 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                     unchangedCount++;
                 }
             }
-            return new QaReviewerChange(assignedDataUserIds, unassignedDataUserIds, unchangedCount);
+
+            // Phiếu chờ bốc mẫu đi theo phân công mới: đổi sang QA mới, hoặc huỷ khi bỏ phân; phiếu nhập liệu đã kiểm xong mà chưa có phiếu chấm mẫu thì tạo
+            List<QaTicket> readyTickets = [];
+            List<QaTicket> cancelledTickets = [];
+            foreach (var dataUserId in unassignedDataUserIds)
+            {
+                foreach (var waitingTicket in await _assignmentRepository.GetWaitingSampleTicketsOfEntryUserAsync(projectId, documentTypeId, dataUserId))
+                {
+                    waitingTicket.Cancel(changedBy, now);
+                    cancelledTickets.Add(waitingTicket);
+                }
+            }
+            foreach (var dataUserId in assignedDataUserIds)
+            {
+                foreach (var waitingTicket in await _assignmentRepository.GetWaitingSampleTicketsOfEntryUserAsync(projectId, documentTypeId, dataUserId))
+                {
+                    if (waitingTicket.ChangeWaitingQa(qaUserId!, changedBy, now))
+                    {
+                        readyTickets.Add(waitingTicket);
+                    }
+                }
+                foreach (var dataTicket in await _assignmentRepository.GetActiveDataTicketsAsync(projectId, documentTypeId, dataUserId))
+                {
+                    var createdTicket = await TryCreateSampleWaitingAsync(dataTicket, changedBy, now, qaUserId);
+                    if (createdTicket != null)
+                    {
+                        readyTickets.Add(createdTicket);
+                    }
+                }
+            }
+            return new QaReviewerChange(assignedDataUserIds, unassignedDataUserIds, unchangedCount, readyTickets, cancelledTickets);
         }
 
         public static void EnsureAssignableRole(string role)
@@ -869,9 +982,12 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             }
 
             var ticketIds = tickets.Select(ticket => ticket.Id).ToHashSet();
-            var rows = (await _assignmentRepository.GetHolderRowsAsync(projectId, documentTypeId, RoleConstants.ROLE_DATA, holderUserId!, scopeItems))
-                .Where(row => row.StatusCheck == SubmissionConst.NOT_CHECKED && ticketIds.Contains(row.TicketId))
+            var scopedRows = (await _assignmentRepository.GetHolderRowsAsync(projectId, documentTypeId, RoleConstants.ROLE_DATA, holderUserId!, scopeItems))
+                .Where(row => ticketIds.Contains(row.TicketId))
                 .ToList();
+            // Phiếu đang chấm mẫu đã kiểm hết nên không còn văn bản chưa kiểm: chặn 362 trước khi báo không có gì để thu hồi
+            await EnsureSampleTicketsUnlockedAsync(scopedRows.Select(row => row.TicketId).Distinct().ToList());
+            var rows = scopedRows.Where(row => row.StatusCheck == SubmissionConst.NOT_CHECKED).ToList();
             if (rows.Count == 0)
             {
                 throw new UserFriendlyException(ErrorCodes.OperationErrorNothingToRevoke);
@@ -1041,7 +1157,8 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
 
     public record AssignmentItem(string Box, string? ProfileRange);
 
-    public record QaReviewerChange(List<string> AssignedDataUserIds, List<string> UnassignedDataUserIds, int UnchangedCount);
+    public record QaReviewerChange(List<string> AssignedDataUserIds, List<string> UnassignedDataUserIds, int UnchangedCount,
+        List<QaTicket> ReadyTickets, List<QaTicket> CancelledTickets);
 
     public record AssignmentNode(string Box, string ProfileRange);
 
@@ -1051,6 +1168,8 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
     public record AssignmentHolderRow(int SubmissionId, int TicketId, string Box, string ProfileRange, int StatusCheck, int StatusQa);
 
     public record QaOwnership(int TicketId, string QaUserId, string Box, string ProfileRange);
+
+    public record SampleSourceRow(int SubmissionId, int StatusCheck, int StatusQa);
 
     public record QaResultOnEntry(AssignmentTicket Ticket, string HolderUserId, string? ReleaseReason);
 

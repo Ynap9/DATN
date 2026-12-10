@@ -20,6 +20,8 @@ namespace sh.be.shared.Constants.Core
         public const string TYPE_MEMBER_REMOVED = "MEMBER_REMOVED";
         public const string TYPE_AI_OCR_DONE = "AI_OCR_DONE";
         public const string TYPE_AI_OCR_FAILED = "AI_OCR_FAILED";
+        public const string TYPE_QA_SAMPLE_READY = "QA_SAMPLE_READY";
+        public const string TYPE_QA_SAMPLE_CONCLUDED = "QA_SAMPLE_CONCLUDED";
         public const string TYPE_PACKAGE_VERIFY_DONE = "PACKAGE_VERIFY_DONE";
         public const string TYPE_PACKAGE_VERIFY_FAILED = "PACKAGE_VERIFY_FAILED";
         public const string TYPE_PACKAGE_BUILD_DONE = "PACKAGE_BUILD_DONE";
@@ -31,7 +33,7 @@ namespace sh.be.shared.Constants.Core
 
         // Tin cùng người + Type + cặp, dòng cũ chưa đọc tạo trong ngần này phút thì gom vào dòng đó
         public const int GROUP_WINDOW_MINUTES = 10;
-        public static readonly string[] GROUPED_TYPES = [TYPE_QA_RETURNED, TYPE_TICKET_ASSIGNED, TYPE_TICKET_REVOKED, TYPE_TICKET_TRANSFERRED];
+        public static readonly string[] GROUPED_TYPES = [TYPE_QA_RETURNED, TYPE_TICKET_ASSIGNED, TYPE_TICKET_REVOKED, TYPE_TICKET_TRANSFERRED, TYPE_QA_SAMPLE_READY];
         // Payload giữ tối đa ngần này id văn bản mới nhất
         public const int PAYLOAD_MAX_SUBMISSIONS = 200;
 
@@ -93,5 +95,14 @@ namespace sh.be.shared.Constants.Core
         public const string TITLE_MEMBER_ADDED_DATA = "Bạn được thêm vào dự án nhập liệu";
         public const string TITLE_MEMBER_ADDED_QA = "Bạn được thêm vào dự án chấm QA";
         public const string TITLE_MEMBER_REMOVED = "Bạn đã được gỡ khỏi dự án";
+
+        public const string TITLE_QA_SAMPLE_READY = "Phiếu nhập liệu sẵn sàng bốc mẫu";
+        public const string TITLE_QA_SAMPLE_NEXT_ROUND = "Phiếu đã rà lại, mẫu mới sẵn sàng";
+        public const string BODY_QA_SAMPLE_READY_FORMAT = "Người nhập: {0}, {1} văn bản";
+        public const string TITLE_QA_SAMPLE_PASSED = "Phiếu nhập liệu đạt QA";
+        public const string TITLE_QA_SAMPLE_REJECTED = "Phiếu nhập liệu bị trả cả phiếu";
+        public const string BODY_QA_SAMPLE_PASSED_FORMAT = "{0} văn bản đạt";
+        public const string BODY_QA_SAMPLE_REJECTED_FORMAT = "{0}/{1} mẫu sai, rà lại {2} văn bản";
+        public const string BODY_ENTRY_USER_FORMAT = "Người nhập: {0}";
     }
 }

@@ -31,6 +31,13 @@ namespace sh.be.shared.Constants.Construction
         public const int TICKET_STATUS_MAX_LENGTH = 20;
         public const int TICKET_MAX_DOCUMENTS = 5000;
         public const int UPDATE_CHUNK_SIZE = 1000;
+        // Phiếu chấm mẫu chưa xong: chặn tắt chấm mẫu, tạo trùng, thu hồi / chuyển
+        public static readonly IReadOnlyList<string> OPEN_SAMPLE_STATUSES = [TICKET_STATUS_WAITING, TICKET_STATUS_ACTIVE, TICKET_STATUS_REJECTED];
+        // Lý do của văn bản bị trả theo cả phiếu: {0} phiếu, {1} số mẫu sai, {2} số mẫu, {3} ngưỡng %
+        public const string SAMPLE_REJECT_REASON_FORMAT = "Phiếu QA #{0} không đạt ({1}/{2} mẫu sai, ngưỡng {3:0.##}%), rà lại toàn bộ";
+        // Mô tả lượt tự đạt của văn bản ngoài mẫu: {0} phiếu, {1} số mẫu đạt, {2} số mẫu
+        public const string AUTO_PASS_DESCRIPTION_FORMAT = "Tự đạt theo mẫu phiếu QA #{0} ({1}/{2} mẫu đạt)";
+        public const string CANCEL_REASON_EMPTY = "phiếu không còn văn bản";
 
         public static readonly IReadOnlyList<string> SUBMISSION_USER_ROLES = [RoleConstants.ROLE_DATA, RoleConstants.ROLE_QA];
         public const int SUBMISSION_USER_ROLE_MAX_LENGTH = 20;

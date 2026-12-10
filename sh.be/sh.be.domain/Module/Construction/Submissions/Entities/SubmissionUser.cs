@@ -84,6 +84,14 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
             return ReturnCount > AssignmentConst.ENTRY_RETURNS_BEFORE_POOL;
         }
 
+        // Đánh dấu văn bản có / không nằm trong mẫu của vòng chấm hiện tại
+        public void MarkSample(bool isSample, string? modifiedBy, DateTime modifiedDate)
+        {
+            IsSample = isSample;
+            ModifiedBy = modifiedBy;
+            ModifiedDate = modifiedDate;
+        }
+
         public void ChangeTicket(int ticketId, string? modifiedBy, DateTime modifiedDate)
         {
             TicketId = ticketId;

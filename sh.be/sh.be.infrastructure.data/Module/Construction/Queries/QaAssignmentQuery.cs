@@ -21,9 +21,15 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
             var query = _shDbContext.QaTickets.AsNoTracking();
             if (viewerUserId != null)
             {
+                // QA thấy phiếu của mình, Leader thấy phiếu của cặp, người nhập thấy phiếu chấm mẫu của phiếu nhập liệu mình giữ
                 query = query.Where(t => t.QaUserId == viewerUserId
                     || _shDbContext.ProjectMembers.Any(m => m.UserId == viewerUserId && m.Role == RoleConstants.ROLE_LEADER && m.IsActive
-                        && m.ProjectId == t.ProjectId && m.DocumentTypeId == t.DocumentTypeId));
+                        && m.ProjectId == t.ProjectId && m.DocumentTypeId == t.DocumentTypeId)
+                    || (t.DataTicketId != null && _shDbContext.AssignmentTickets.Any(a => a.Id == t.DataTicketId && a.AssigneeUserId == viewerUserId)));
+            }
+            if (dto.DataTicketId.HasValue)
+            {
+                query = query.Where(t => t.DataTicketId == dto.DataTicketId.Value);
             }
             if (dto.ProjectId.HasValue)
             {
@@ -65,6 +71,17 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                         && _shDbContext.Submissions.Any(s => s.Id == u.SubmissionId && s.StatusQa == SubmissionConst.QA_PASSED)),
                     SampleSize = t.Mode == QaAssignmentConst.MODE_SAMPLE ? t.SampleSize : null,
                     MaxFailed = t.Mode == QaAssignmentConst.MODE_SAMPLE ? t.MaxFailed : null,
+                    FailThreshold = t.Mode == QaAssignmentConst.MODE_SAMPLE && t.Round > 0 ? t.MaxFailed + 1 : null,
+                    DataTicketId = t.DataTicketId,
+                    DataUserId = _shDbContext.AssignmentTickets.Where(a => a.Id == t.DataTicketId).Select(a => a.AssigneeUserId).FirstOrDefault(),
+                    DataUserName = (from a in _shDbContext.AssignmentTickets
+                                    join u in _shDbContext.Users on a.AssigneeUserId equals u.Id
+                                    where a.Id == t.DataTicketId
+                                    select u.UserName).FirstOrDefault(),
+                    DataFullName = (from a in _shDbContext.AssignmentTickets
+                                    join u in _shDbContext.Users on a.AssigneeUserId equals u.Id
+                                    where a.Id == t.DataTicketId
+                                    select u.FullName).FirstOrDefault(),
                     Round = t.Round,
                     RejectedCount = t.RejectedCount,
                     ReviewedCount = t.ReviewedCount,
@@ -100,6 +117,17 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                         && _shDbContext.Submissions.Any(s => s.Id == u.SubmissionId && s.StatusQa == SubmissionConst.QA_PASSED)),
                     SampleSize = t.Mode == QaAssignmentConst.MODE_SAMPLE ? t.SampleSize : null,
                     MaxFailed = t.Mode == QaAssignmentConst.MODE_SAMPLE ? t.MaxFailed : null,
+                    FailThreshold = t.Mode == QaAssignmentConst.MODE_SAMPLE && t.Round > 0 ? t.MaxFailed + 1 : null,
+                    DataTicketId = t.DataTicketId,
+                    DataUserId = _shDbContext.AssignmentTickets.Where(a => a.Id == t.DataTicketId).Select(a => a.AssigneeUserId).FirstOrDefault(),
+                    DataUserName = (from a in _shDbContext.AssignmentTickets
+                                    join u in _shDbContext.Users on a.AssigneeUserId equals u.Id
+                                    where a.Id == t.DataTicketId
+                                    select u.UserName).FirstOrDefault(),
+                    DataFullName = (from a in _shDbContext.AssignmentTickets
+                                    join u in _shDbContext.Users on a.AssigneeUserId equals u.Id
+                                    where a.Id == t.DataTicketId
+                                    select u.FullName).FirstOrDefault(),
                     Round = t.Round,
                     RejectedCount = t.RejectedCount,
                     ReviewedCount = t.ReviewedCount,

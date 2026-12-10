@@ -40,6 +40,10 @@ namespace sh.be.applications.Module.Construction.Dtos.Submission
         [FromQuery(Name = "qaTicketId")]
         public int? QaTicketId { get; set; }
 
+        // Chỉ văn bản có dòng QA trong / ngoài mẫu của vòng chấm hiện tại (đi kèm qaTicketId)
+        [FromQuery(Name = "isSample")]
+        public bool? IsSample { get; set; }
+
         [FromQuery(Name = "assignmentTicketId")]
         public int? AssignmentTicketId { get; set; }
 

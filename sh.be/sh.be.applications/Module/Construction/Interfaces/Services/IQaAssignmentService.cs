@@ -10,5 +10,6 @@ namespace sh.be.applications.Module.Construction.Interfaces.Services
         Task<BaseResponsePagingDto<GetListQaTicketDto>> FindTicketPaging(FindPagingQaTicketDto dto);
         Task<FindQaTicketByIdDto> FindTicketById(int id);
         Task<FindQaTicketByIdDto> CancelTicket(int id);
+        Task<FindQaTicketByIdDto> SampleTicket(int id);
     }
 }

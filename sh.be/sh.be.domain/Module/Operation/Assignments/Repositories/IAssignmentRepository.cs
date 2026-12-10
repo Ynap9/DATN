@@ -25,6 +25,16 @@ namespace sh.be.domain.Module.Operation.Assignments.Repositories
         // Dự án còn phiếu phụ trách QA theo hộp / hồ sơ đang hoạt động
         Task<bool> HasActiveQaOwnershipAsync(int projectId);
         Task<AssignmentTicket?> FindTicketByIdAsync(int id);
+        // Văn bản chưa xoá đang thuộc phiếu nhập liệu (người giữ Data trỏ phiếu)
+        Task<List<SampleSourceRow>> GetDataTicketDocumentsAsync(int dataTicketId);
+        // Dòng giữ Data của phiếu nhập liệu (đang theo dõi)
+        Task<List<SubmissionUser>> GetDataHoldersOfTicketAsync(int dataTicketId);
+        // Phiếu chấm mẫu chưa huỷ của các phiếu nhập liệu (đang theo dõi)
+        Task<List<QaTicket>> GetSampleTicketsByDataTicketsAsync(IReadOnlyCollection<int> dataTicketIds);
+        // Phiếu chấm mẫu chờ bốc của mọi phiếu nhập liệu của người nhập trong cặp (đang theo dõi)
+        Task<List<QaTicket>> GetWaitingSampleTicketsOfEntryUserAsync(int projectId, int documentTypeId, string entryUserId);
+        // Phiếu nhập liệu đang hoạt động của người nhập trong cặp (đang theo dõi)
+        Task<List<AssignmentTicket>> GetActiveDataTicketsAsync(int projectId, int documentTypeId, string entryUserId);
         Task<QaTicket?> FindOpenQaBatchAsync(int projectId, int documentTypeId, string qaUserId, int addedCount);
         void AddTicket(AssignmentTicket ticket);
         void AddTicketItems(List<AssignmentTicketItem> items);
