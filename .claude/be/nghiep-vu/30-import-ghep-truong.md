@@ -99,13 +99,14 @@ Giữ khác chủ đích: Hộp / Hồ sơ / Link (khi bổ sung) không bắt b
 ## Văn bản đã QA bị import đổi ô (Task 77)
 
 Sự cố 30/11: import Bổ sung / Ghi đè đổi dữ liệu văn bản QA đạt mà văn bản vẫn đạt, dự án nghiệm thu được với dữ liệu chưa ai QA.
+Quyết định mới 10/12 (Task 128, thay chốt trên): import do Admin / Leader tự kiểm chất lượng dữ liệu trước khi chạy nên **không đổi trạng thái văn bản**; vết còn lại ở audit `ChangedChecked`.
 
 | Case | Luật |
 |---|---|
-| 77.1 | Blank / Overwrite: văn bản `CHECKED` + QA đạt có ít nhất một ô **thực sự đổi** (Bổ sung: điền ô trống; Ghi đè: ô khác cũ sau `NormalizeImportValue`), dự án có QA, `DOING` (import chỉ chạy khi `DOING`) → `Submission.ResetQaAfterImport`: `StatusQa = 0`, xoá `QaReason`, giữ `CHECKED`. Văn bản QA không đạt (đã `RETURNED`), chưa kiểm, dự án không QA: giữ nguyên |
-| 77.2 | Văn bản vừa về Chờ QA vào đợt QA của QA phụ trách theo lô: `SubmissionAssignmentService.AssignReimportedToQaAsync` + `AssignmentDomainService.ResolveQaOwnersForCheckedAsync` (cùng luật `ResolveQaOwnerForCheckedAsync`, mỗi QA một lần `AddDocuments`, một lần `AddHoldersAsync`). Văn bản còn người giữ QA hoặc không có QA phụ trách: ở lại Chờ QA, không lỗi |
-| 77.3 | Không ghi `SubmissionLog` (đó là nguồn "người kiểm gần nhất", năng suất, tiền công Data, đếm đã kiểm của phiếu); dialog Lịch sử không hiện lượt import. Audit import thêm `ReQaCount`, `ChangedCheckedTotal`, `ChangedChecked [{ Id, FileName, ChangedCount, OldStatusQa }]` (500 phần tử đầu); audit Ghi đè bọc `{ Changes, ... }` |
-| 77.4 | Kết quả import và chạy thử blank / overwrite có `reQaCount`; `message` nối ", n hồ sơ về Chờ QA" (job Excel chỉ trả chuỗi nên FE không đọc riêng) |
+| 77.1 | **Đã bỏ (Task 128, 2026-12-11).** Trước đó import đổi ô văn bản `CHECKED` + QA đạt thì về Chờ QA (`ResetQaAfterImport`). Nay import chỉ đổi dữ liệu ô, **không đổi trạng thái** văn bản ở mọi dự án (chấm toàn bộ, chấm mẫu, không QA): đã kiểm vẫn đã kiểm, đã QA giữ kết quả, không vào đợt QA lại |
+| 77.2 | **Đã bỏ (Task 128).** `AssignReimportedToQaAsync` đã xoá. `ResolveQaOwnersForCheckedAsync` vẫn còn, chỉ dùng cho luồng bật lại QA ([21](21-thanh-vien-du-an.md)) |
+| 77.3 | Không ghi `SubmissionLog` (đó là nguồn "người kiểm gần nhất", năng suất, tiền công Data, đếm đã kiểm của phiếu); dialog Lịch sử không hiện lượt import. Audit import thêm `ChangedCheckedTotal`, `ChangedChecked [{ Id, FileName, ChangedCount, OldStatusQa }]` (500 phần tử đầu) làm vết tra văn bản đã kiểm bị đổi ô; audit Ghi đè bọc `{ Changes, ... }` |
+| 77.4 | **Đã bỏ phần `reQaCount` (Task 128).** Kết quả import và chạy thử không còn `reQaCount`, `message` không còn ", n hồ sơ về Chờ QA" |
 | 77.5 | `ImportInTransactionAsync`: sau khoá cặp, khoá dòng `Project` và đọc lại trạng thái (`EnsureImportableProjectLockedAsync`, áp cả Google và job Excel) |
 | 77.6 | `Start` / `Finish` / `Reopen` / `ExpireAcceptance` và `ProjectDeadlineJob` mở transaction, khoá dòng `Project` rồi mới đọc / đổi trạng thái; chỉ khoá dự án |
 | 77.7 | Chạy thử Thêm mới: `fileNameOnlyMatchCount` = dòng sẽ tạo mới nhưng trùng tên file (trim, không phân biệt hoa thường) với hồ sơ đã có ở khác Hộp / Hồ sơ. FE banner vàng, không chặn |
@@ -141,7 +142,7 @@ Task 67, 2026-11-27, API thật trên DB dev (`ZZTEST67`, Sheet qua API dự án
 sheet có 2 cột "Ghi chu" (F, H): ghi đè trường B đọc cột H, trường A đọc cột F; `columnImport` khác cột đã ghép / trống → `307` đúng câu, DB không đổi; giữ khoá bằng phiên SQL, đổi cột ghép của 1 trường
 rồi nhả khoá → import chờ 8 giây và dùng ghép mới, lưu ghép khi cặp đang bị giữ khoá thì chờ (4,9 giây) rồi lưu; Sheet của dự án khác `202`, Sheet của chính dự án vẫn được.
 
-Task 77, 2026-12-01, API thật trên DB dev (`ZZTEST77`, Google Sheet qua API dự án, đã dọn, file Sheet đã bỏ vào thùng rác Drive) — **25/25 đạt**: Bổ sung dự án QA (d1, d2 QA đạt có ô trống
+Task 77, 2026-12-01 (các ca "về Chờ QA" / `reQaCount` trong đoạn này đã hết hiệu lực từ Task 128), API thật trên DB dev (`ZZTEST77`, Google Sheet qua API dự án, đã dọn, file Sheet đã bỏ vào thùng rác Drive) — **25/25 đạt**: Bổ sung dự án QA (d1, d2 QA đạt có ô trống
 được điền → Chờ QA, vào 1 đợt QA mới `DocumentCount = 2`, d3 giữ đạt, d4 trả lại và d5 chưa kiểm không đổi, `SubmissionLog` không thêm, audit đủ), Ghi đè tick "cả văn bản đã kiểm" (chỉ văn bản có ô khác cũ),
 dự án không QA `reQaCount = 0`, chạy thử khớp số thật, `fileNameOnlyMatchCount` / `unmatchedRowCount` / `sheetRowCount`, Nhập liệu U+200B → rỗng; import 5.000 dòng (11 giây) đang chạy thì
 Bắt đầu nghiệm thu chờ 11 giây rồi đếm đủ 5.000 hồ sơ, import sau đó `341`; 5 lượt import + Check + chấm QA song song (dự án QA) và import + Check (không QA) không `1205` / `500` / `423`
