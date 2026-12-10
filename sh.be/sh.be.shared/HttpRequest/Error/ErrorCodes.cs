@@ -99,6 +99,7 @@ namespace sh.be.shared.HttpRequest.Error
         public const int ConstructionErrorSubmissionNotSigned = 353;
         public const int ConstructionErrorFileUrlBlocked = 354;
         public const int ConstructionErrorSubmissionDataTooLong = 355;
+        public const int ConstructionErrorSubmissionChanged = 356;
         public const int ConstructionErrorExportFileExpired = 352;
 
         public const int DigitalSignatureErrorTemplateNotFound = 601;
