@@ -12,8 +12,8 @@ namespace sh.be.shared.Constants.Packaging
         public const int ARCHIVE_MAX_LENGTH = 100;
         public const int BUILD_ERROR_MAX_LENGTH = 1000;
 
-        public const string BUILD_JOB_TYPE = "PackageBuild";
         public const string BUILD_FAILED_MESSAGE = "Lỗi hệ thống khi dựng gói";
+        public const string BUILD_PROGRESS_FORMAT = "Đã dựng {0}/{1} gói";
         public const string ALL_PACKAGES_FAILED_MESSAGE = "Không dựng được gói nào, xem lỗi từng gói";
         public const string BUILD_ERROR_PREFIX = "Dựng gói lỗi: ";
         public const string PACKAGES_FOLDER = "packages";

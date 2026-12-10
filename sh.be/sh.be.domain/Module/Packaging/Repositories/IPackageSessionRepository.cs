@@ -6,6 +6,7 @@ namespace sh.be.domain.Module.Packaging.Repositories
     {
         Task<PackageSession?> FindByIdAsync(int id);
         Task<string?> GetStatusAsync(int id);
+        Task<string?> GetBuildStatusAsync(int id);
         void Add(PackageSession session);
         void Update(PackageSession session);
         Task<int> CountDocumentsByRoleAsync(int sessionId, string fileRole);

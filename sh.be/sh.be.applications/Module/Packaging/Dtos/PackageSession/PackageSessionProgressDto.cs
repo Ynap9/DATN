@@ -11,5 +11,7 @@ namespace sh.be.applications.Module.Packaging.Dtos.PackageSession
         public DateTime? StartedDate { get; set; }
         public DateTime? FinishedDate { get; set; }
         public string? FailReason { get; set; }
+        // Tác vụ nền đang giữ khoá của phiên (kiểm hoặc dựng), không có tác vụ chạy thì null; FE dùng để nghe BackgroundTaskUpdated
+        public int? BackgroundTaskId { get; set; }
     }
 }

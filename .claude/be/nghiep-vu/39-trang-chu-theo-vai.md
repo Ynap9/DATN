@@ -60,6 +60,7 @@ kiểm gần nhất); `averagePerDay` = `checkedInPeriod` / số ngày lịch c�
 | `money` | `actualAmount`, `companyAmount` cộng các dòng Data / QA của dự án Đang triển khai / Đang nghiệm thu / Đã xong (không tính Hết hạn); `companyAmount = null` khi không dòng nào có giá công ty; luôn bằng tổng màn Chi phí ([41](41-chi-phi.md)) |
 | `topEntryUsers` | 5 người có nhiều văn bản được tính lượt kiểm nhất trong kỳ (luật [31](31-nang-suat-theo-nguoi.md)), bỏ dòng "Không gắn người" |
 | `alerts` | `overdueProjects {count, maxOverdueDays}` (hết hạn hoặc quá hạn khi nghiệm thu), `warningProjects {count, minDaysLeft}` (trong số ngày báo trước đang cấu hình), `failedTasksToday` (tác vụ nền Thất bại kết thúc hôm nay), `poolDocuments` (= `returnedPool`) |
+| `aiTokens` | Đọc `ai.AiUsageLog` qua `IAiUsageQuery.FindTokenUsage` (module Ai), mọi dòng có `CreatedDate` trong [`fromDate`, `toDate` + 1 ngày): mọi dự án (kể cả đã xoá), mọi nguồn, kể cả lượt lỗi vì token đã tốn. Chỉ token, không quy ra tiền: `inputTokens`, `outputTokens`, `totalTokens`, `calls` (lần gọi model), `readCount` (số dòng sổ); `days[] {date, inputTokens, outputTokens, calls}` đủ mọi ngày, ngày trống 0; `models[] {aiModelId, modelName, providerName, inputTokens, outputTokens, calls, readCount}` sắp theo tổng token giảm dần rồi tên, tên lấy cả model / nhà cung cấp đã xoá mềm, không còn dòng model thì "Model #id". Kỳ trống: tổng 0, `models` rỗng |
 
 ## Leader
 
