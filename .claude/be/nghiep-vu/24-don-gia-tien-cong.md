@@ -43,7 +43,7 @@ tiền QA.
 - **K2.** Văn bản "kiểm xong bởi lượt giữ hiện tại" = có dòng `SubmissionUser` Data của người đó **và** ít nhất một `SubmissionLog`
   (bất kỳ ai kiểm) có `CreatedDate` ≥ `CreatedDate` của dòng giữ. Về pool (dòng bị xoá) → tự trừ. Nhận lại từ pool mà người mới chưa
   kiểm → chưa tính.
-- **K3.** Đơn vị: Data = 1 trường tính tiền theo dòng cấu hình (K1) có dữ liệu; QA = 1 lượt chấm (1 dòng `SubmissionQaLog` chưa xoá, trừ dòng có `OldStatusQa` và `NewStatusQa` đều là Đạt).
+- **K3.** Đơn vị: Data = 1 trường tính tiền theo dòng cấu hình (K1) có dữ liệu; QA = 1 lượt chấm (1 dòng `SubmissionQaLog` chưa xoá, trừ dòng có `OldStatusQa` và `NewStatusQa` đều là Đạt), **kể cả** lượt tự đạt theo mẫu (`IsAutoPassed`, tính cho QA của phiếu, [18](18-qa-cham-mau.md#r5-chấm-mẫu-và-chốt-phiếu)).
 - **K4.** Dự án `DONE` / `EXPIRED`: không sửa giá nữa, kể cả Admin (`818`). Số tiền đứng yên. Chốt kỳ là việc riêng, không thuộc task này.
 - **K5.** Cache `IMemoryCache` chỉ cho khối lượng, theo dự án, 60 giây. Tiền = khối lượng × giá đọc mới mỗi lần.
 - **K6.** Hai giá đặt độc lập, giá nào trước cũng được; `CompanyPrice` đặt sau phải ≥ `ActualPrice` đang có (`808`). Thiếu giá công ty thì

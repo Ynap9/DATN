@@ -137,6 +137,12 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Services
                 foreach (var ticket in await _projectMemberRepository.GetActiveAssignmentTicketsAsync(member.ProjectId, member.DocumentTypeId, member.UserId, RoleConstants.ROLE_DATA))
                 {
                     examinedTicketIds.Add(ticket.Id);
+                    // Phiếu chấm mẫu chưa xong của phiếu nhập liệu bị huỷ: văn bản chưa đạt bỏ dòng QA, văn bản chưa kiểm / bị trả về pool như dưới
+                    foreach (var sampleTicket in await _projectMemberRepository.GetOpenSampleTicketsByDataTicketsAsync([ticket.Id]))
+                    {
+                        await _qaAssignmentDomainService.CancelTicketAsync(sampleTicket, modifiedBy, now);
+                        cancelledQaTicketIds.Add(sampleTicket.Id);
+                    }
                     var releasedCount = await _projectMemberRepository.ReleaseEntryNotCheckedAsync(ticket.Id);
                     if (releasedCount == 0)
                     {

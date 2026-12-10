@@ -14,6 +14,7 @@ namespace sh.be.applications.Module.Construction.Dtos.Submission
         bool? IsEmpty2 { get; }
         string? Keyword { get; }
         int? QaTicketId { get; }
+        bool? IsSample { get; }
         int? AssignmentTicketId { get; }
         bool? InPool { get; }
     }

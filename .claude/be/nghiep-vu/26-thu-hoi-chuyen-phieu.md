@@ -30,6 +30,9 @@ Văn bản đã kiểm và văn bản đang bị QA trả (`RETURNED`, chưa qu�
 thu hồi hiện "chưa giao" trên cây nhập liệu, giao lại bằng API 23: chọn lại cả hộp / hồ sơ chỉ lấy phần trống, phần ở lại người cũ không
 tính xung đột ([23](23-chia-phieu.md) bảng Data).
 
+Dự án chấm mẫu: phiếu Data có phiếu chấm mẫu đang chấm / đang bị trả → `362` (rollback); phiếu chờ bốc mẫu bị huỷ, phần còn lại kiểm
+xong thì tạo phiếu chờ mới ([18](18-qa-cham-mau.md#r7-thu-hồi-chuyển-xoá-phiếu-rỗng-trạng-thái-dự-án)).
+
 ## Phụ trách QA
 
 | | Thu hồi `assignment/qa/revoke` | Chuyển Q1 → Q2 `assignment/qa/transfer` |

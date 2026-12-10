@@ -70,6 +70,12 @@ namespace sh.be.applications.Module.Core.Implements
                 DeadlineType = dto.DeadlineType,
                 EndedAt = dto.EndedAt,
                 DaysLeft = dto.DaysLeft,
+                EntryUserName = dto.EntryUserName,
+                DocumentCount = dto.DocumentCount,
+                SampleSize = dto.SampleSize,
+                FailedCount = dto.FailedCount,
+                IsPassed = dto.IsPassed,
+                IsNextRound = dto.IsNextRound,
             };
 
             var now = GetVietnamTime();

@@ -25,6 +25,13 @@ namespace sh.be.applications.Module.Core.Dtos.Notification
         public DateTime? EndedAt { get; set; }
         public int? DaysLeft { get; set; }
         public List<int> SubmissionIds { get; set; } = [];
+        // Phiếu chấm mẫu: người nhập giữ phiếu, số văn bản, số mẫu, số mẫu sai, kết quả, vòng sau
+        public string? EntryUserName { get; set; }
+        public int DocumentCount { get; set; }
+        public int SampleSize { get; set; }
+        public int FailedCount { get; set; }
+        public bool IsPassed { get; set; }
+        public bool IsNextRound { get; set; }
         public List<NotificationProjectCountDto> ProjectCounts { get; set; } = [];
     }
 }
