@@ -493,9 +493,7 @@ builder.Services.AddSingleton<ISigningRunner, SigningRunner>();
 // jobs
 builder.Services.AddScoped<ProjectDeadlineJob>();
 builder.Services.AddScoped<SubmissionExportCleanupJob>();
-builder.Services.AddScoped<PackageVerifyJob>();
 builder.Services.AddScoped<PackageSessionCleanupJob>();
-builder.Services.AddScoped<PackageBuildJob>();
 builder.Services.AddScoped<BackgroundTaskJob>();
 builder.Services.AddScoped<BackgroundTaskWatchdogJob>();
 builder.Services.AddScoped<BackgroundTaskCleanupJob>();
@@ -504,6 +502,8 @@ builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SubmissionImportBackgrou
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SubmissionExportBackgroundTaskHandler>(BackgroundTaskConst.KIND_SUBMISSION_EXPORT_EXCEL);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SubmissionExportBackgroundTaskHandler>(BackgroundTaskConst.KIND_SUBMISSION_EXPORT_SHEET);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, AiOcrProjectBackgroundTaskHandler>(BackgroundTaskConst.KIND_AI_OCR_PROJECT);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageVerifyBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_VERIFY);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_BUILD);
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DevDelayBackgroundTaskHandler>(BackgroundTaskConst.KIND_DEV_DELAY);

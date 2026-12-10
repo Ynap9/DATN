@@ -28,6 +28,16 @@ namespace sh.be.infrastructure.data.Module.Packaging.Repositories
                 .FirstOrDefaultAsync();
         }
 
+        // Trạng thái dựng gói đọc thẳng từ DB (không qua entity đang theo dõi), để job dựng thấy phiên đã bị chốt lỗi từ nơi khác
+        public Task<string?> GetBuildStatusAsync(int id)
+        {
+            return _shDbContext.PackageSessions
+                .AsNoTracking()
+                .Where(ps => ps.Id == id)
+                .Select(ps => ps.BuildStatus)
+                .FirstOrDefaultAsync();
+        }
+
         public void Add(PackageSession session)
         {
             _shDbContext.PackageSessions.Add(session);

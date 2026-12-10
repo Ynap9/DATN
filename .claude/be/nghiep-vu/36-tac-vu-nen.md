@@ -1,9 +1,9 @@
 # Core — khung tác vụ nền (BackgroundTask)
 
-> Cập nhật 2026-12-04. Khung chung cho việc chạy lâu (import, xuất, đóng gói…): một bảng `core.BackgroundTask` theo dõi trạng thái,
+> Cập nhật 2026-12-10. Khung chung cho việc chạy lâu (import, xuất, đóng gói…): một bảng `core.BackgroundTask` theo dõi trạng thái,
 > một job Hangfire chung chọn handler theo `Kind`, thử lại lỗi tạm thời, báo tiến độ qua SignalR, watchdog và job dọn. Task 90 chỉ dựng khung
 > + Kind kiểm thử `DEV_DELAY`; Task 92 chuyển import hồ sơ sang khung (Kind `SUBMISSION_IMPORT`, [11](11-ho-so-import.md#import-chạy-nền-google-sheet--excel)),
-> Task 93 chuyển xuất (`SUBMISSION_EXPORT_EXCEL`, `SUBMISSION_EXPORT_SHEET`, [14](14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền), [29](29-xuat-google-sheet.md)); OCR cả dự án `AI_OCR_PROJECT` (queue `ai-ocr`, `DocumentTypeId` null, [44](44-ai-ocr-ca-du-an.md)); đóng gói là việc sau.
+> Task 93 chuyển xuất (`SUBMISSION_EXPORT_EXCEL`, `SUBMISSION_EXPORT_SHEET`, [14](14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền), [29](29-xuat-google-sheet.md)); OCR cả dự án `AI_OCR_PROJECT` (queue `ai-ocr`, `DocumentTypeId` null, [44](44-ai-ocr-ca-du-an.md)); Task 142A chuyển kiểm phiên / dựng gói TT05 (`PACKAGE_VERIFY` / `PACKAGE_BUILD`, queue `default`, không gắn dự án, khoá `PACKAGE_SESSION:{id}`, [32](32-dong-goi-phien-kiem.md#tác-vụ-nền-kiểm-phiên), [33](33-dong-goi-dung-goi.md#luồng)).
 
 ## Bảng `core.BackgroundTask`
 
@@ -127,7 +127,7 @@ Watchdog chốt khi import 100.000 dòng còn chạy thật (8/8): job gặp `21
 | `POST dev-delay` | như trên | Chỉ có khi chạy Development (mục dưới) |
 
 Hai route đọc (`paging`, `{id}`) trả `title`: tên cho người đọc do `BackgroundTaskDomainService.BuildTitle` dựng từ `Kind` + `ParametersJson` — "Import Google · Thêm mới
-/ Bổ sung / Ghi đè", "Import Excel · …", "Xuất Excel", "Xuất Google Sheet", "OCR cả dự án · Ghi đè tất cả / Bỏ qua văn bản đã sửa", "Tác vụ kiểm thử"; Kind lạ, JSON hỏng hoặc thiếu nguồn / kiểu thì
+/ Bổ sung / Ghi đè", "Import Excel · …", "Xuất Excel", "Xuất Google Sheet", "OCR cả dự án · Ghi đè tất cả / Bỏ qua văn bản đã sửa", "Kiểm phiên đóng gói #id", "Dựng gói TT05 · phiên #id", "Tác vụ kiểm thử"; Kind lạ, JSON hỏng hoặc thiếu nguồn / kiểu thì
 `title` = nguyên `Kind`. Sự kiện SignalR không mang `title`.
 
 Quyền seed cho Admin (tự có) và **Leader** (bộ mặc định), **không** cho Data / QA — người tạo tác vụ chỉ là Admin hoặc Leader được phân. Key nằm
@@ -174,7 +174,7 @@ Lưu ý: `DELETE` / `UPDATE` trên `core.BackgroundTask` bằng `sqlcmd` lỗi `
 
 ## Chưa làm
 
-Job đóng gói (`packaging`) chạy qua khung (task sau, hiện vẫn theo cách cũ ở [32](32-dong-goi-phien-kiem.md),
-[33](33-dong-goi-dung-goi.md)). Kiểm MinIO thật cho xuất Excel là Task 98.
+Kiểm MinIO thật cho xuất Excel là Task 98. Lưu ý: watchdog chốt Lỗi trong lúc lần chạy còn sống (handler không tự chốt trong
+transaction) thì lần chạy đó kết thúc vẫn ghi đè trạng thái và báo lần hai; Kind đóng gói tự dừng khi phiên đã bị chốt nên chỉ ghi lại Lỗi.
 
 > **Tiếp:** [README.md](README.md) — mục lục nghiệp vụ.

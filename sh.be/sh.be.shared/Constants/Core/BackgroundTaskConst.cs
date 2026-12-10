@@ -15,6 +15,10 @@ namespace sh.be.shared.Constants.Core
         public const string KIND_SUBMISSION_EXPORT_SHEET = "SUBMISSION_EXPORT_SHEET";
         // OCR mọi văn bản của một dự án, ghi kết quả vào dữ liệu văn bản
         public const string KIND_AI_OCR_PROJECT = "AI_OCR_PROJECT";
+        // Kiểm phiên đóng gói / dựng gói TT05 của một phiên; mỗi phiên chỉ một tác vụ chạy, khoá theo phiên
+        public const string KIND_PACKAGE_VERIFY = "PACKAGE_VERIFY";
+        public const string KIND_PACKAGE_BUILD = "PACKAGE_BUILD";
+        public const string PACKAGE_SESSION_EXCLUSIVE_KEY_FORMAT = "PACKAGE_SESSION:{0}";
 
         // Kind kiểm thử, chỉ đăng ký khi chạy Development
         public const string KIND_DEV_DELAY = "DEV_DELAY";
@@ -53,6 +57,8 @@ namespace sh.be.shared.Constants.Core
         public const string TITLE_AI_OCR_PROJECT_FORMAT = "OCR cả dự án · {0}";
         public const string TITLE_AI_OCR_MODE_OVERWRITE = "Ghi đè tất cả";
         public const string TITLE_AI_OCR_MODE_SKIP = "Bỏ qua văn bản đã sửa";
+        public const string TITLE_PACKAGE_VERIFY_FORMAT = "Kiểm phiên đóng gói #{0}";
+        public const string TITLE_PACKAGE_BUILD_FORMAT = "Dựng gói TT05 · phiên #{0}";
 
         public const string FAILED_MESSAGE = "Tác vụ lỗi do sự cố hệ thống, vui lòng chạy lại";
         public const string INTERRUPTED_MESSAGE = "Tác vụ bị gián đoạn, vui lòng chạy lại";
