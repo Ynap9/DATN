@@ -68,6 +68,7 @@ Vintern đọc → kiểm giá trị → đạt: ghi
 - Đã làm cho OCR cả dự án (2026-12-07): giữ chỗ token + chỗ gọi model trong Redis, Redis sập thì tác vụ tạm dừng và thử lại ([44](44-ai-ocr-ca-du-an.md)).
   Chưa làm: ước tính trước khi bấm, ngắt mạch, trần thử lại chung.
 - Chạy thử một mẫu nhỏ (vài chục văn bản) trước khi chạy cả dự án.
+- Trang chủ Admin đọc sổ token theo kỳ `?range=` (`aiTokens`, [39](39-trang-chu-theo-vai.md)): chỉ token theo ngày / theo model, không quy ra tiền.
 
 ## Chưa chốt
 
