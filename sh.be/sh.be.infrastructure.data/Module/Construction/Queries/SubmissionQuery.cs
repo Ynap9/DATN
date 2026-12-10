@@ -1518,6 +1518,8 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                 .AsNoTracking()
                 .Where(sd => sd.SubmissionId == detail.Id)
                 .ToDictionaryAsync(sd => sd.DocumentFieldId);
+            detail.VersionDate = SubmissionDomainService.GetVersionDate(detail.ModifiedDate, detail.CreatedDate,
+                dataByFieldId.Values.Select(sd => sd.ModifiedDate ?? sd.CreatedDate));
             var enumIds = pairFields.Where(f => f.DocumentField.EnumId != null).Select(f => f.DocumentField.EnumId!.Value).Distinct().ToList();
             var enumValuesJsonById = await _shDbContext.DocumentEnums
                 .AsNoTracking()

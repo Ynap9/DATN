@@ -16,6 +16,8 @@ namespace sh.be.applications.Module.Construction.Dtos.Submission
         public List<int> QaWrongDocumentFieldIds { get; set; } = new();
         public DateTime? CreatedDate { get; set; }
         public DateTime? ModifiedDate { get; set; }
+        // Mốc phiên bản gộp ngày sửa văn bản và các ô; gửi lại khi lưu Check / QA để server phát hiện người khác vừa sửa
+        public DateTime? VersionDate { get; set; }
         public string? ModifiedBy { get; set; }
         // Số lần bị trả với người nhập đang giữ; null khi không ai giữ
         public int? ReturnCount { get; set; }

@@ -197,6 +197,28 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
             return _submissionRepository.LockImportAsync(projectId, documentTypeId);
         }
 
+        // Mốc gộp vì import / OCR chỉ đổi ngày của ô, không đổi ngày của văn bản
+        public static DateTime? GetVersionDate(Submission submission, IEnumerable<SubmissionData> datas)
+        {
+            return GetVersionDate(submission.ModifiedDate, submission.CreatedDate, datas.Where(data => !data.Deleted).Select(data => data.ModifiedDate ?? data.CreatedDate));
+        }
+
+        // Dùng chung cho API chi tiết (đọc từ DTO) và Check / QA (đọc từ entity) để hai bên luôn ra cùng một mốc
+        public static DateTime? GetVersionDate(DateTime? submissionModifiedDate, DateTime? submissionCreatedDate, IEnumerable<DateTime?> dataDates)
+        {
+            var latestDate = dataDates.Append(submissionModifiedDate).Max();
+            return latestDate ?? submissionCreatedDate;
+        }
+
+        // Mốc người dùng gửi lên khác mốc hiện tại thì văn bản đã có người khác sửa; mốc đọc dưới khoá văn bản nên so chính xác
+        public static void EnsureVersionUnchanged(Submission submission, IEnumerable<SubmissionData> datas, DateTime? versionDate)
+        {
+            if (GetVersionDate(submission, datas) != versionDate)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorSubmissionChanged);
+            }
+        }
+
         public static SubmissionCheckPlan BuildCheckPlan(Submission submission, List<SubmissionDataInput> inputs,
             List<ProjectDocumentTypeDocumentField> mappings, List<SubmissionData> existingDatas,
             string modifiedBy, DateTime modifiedDate)

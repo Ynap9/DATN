@@ -30,6 +30,79 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             _projectMemberRepository = projectMemberRepository;
         }
 
+        // Dự án chấm mẫu phân QA theo người nhập, không giao theo hộp / hồ sơ; thu hồi phụ trách cũ vẫn cho
+        public async Task EnsureNotQaSamplingAsync(int projectId)
+        {
+            if (await _assignmentRepository.IsQaSamplingEnabledAsync(projectId))
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaSamplingByEntryUser);
+            }
+        }
+
+        // Phân QA chấm người nhập của cặp (chỉ dự án chấm mẫu): mỗi người nhập đúng một QA; qaUserId null thì bỏ phân.
+        // Đổi sang chính QA đang chấm thì không tính là thay đổi; phiếu chấm mẫu đã bốc giữ QA cũ (đổi chỗ phiếu xử lý riêng)
+        public async Task<QaReviewerChange> ApplyQaReviewerAsync(OperationAccess access, List<string> dataUserIds, string? qaUserId, string? changedBy, DateTime now)
+        {
+            var distinctDataUserIds = dataUserIds.Select(id => id?.Trim() ?? String.Empty).Distinct().ToList();
+            if (distinctDataUserIds.Count is 0 or > AssignmentConst.QA_REVIEWER_MAX_PER_REQUEST || distinctDataUserIds.Any(id => id.Length == 0))
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, $"Mỗi lượt phân QA cho 1 đến {AssignmentConst.QA_REVIEWER_MAX_PER_REQUEST} người nhập");
+            }
+            access.Project.EnsureQaEnabled();
+            var projectId = access.Project.Id;
+            var documentTypeId = access.DocumentType.Id;
+            if (!await _assignmentRepository.IsQaSamplingEnabledAsync(projectId))
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaSamplingDisabled);
+            }
+            foreach (var dataUserId in distinctDataUserIds)
+            {
+                if (await _assignmentRepository.FindMemberAsync(projectId, documentTypeId, dataUserId, RoleConstants.ROLE_DATA) == null)
+                {
+                    throw new UserFriendlyException(ErrorCodes.OperationErrorAssigneeNotMember);
+                }
+            }
+            if (qaUserId != null && await _assignmentRepository.FindActiveMemberAsync(projectId, documentTypeId, qaUserId, RoleConstants.ROLE_QA) == null)
+            {
+                throw new UserFriendlyException(ErrorCodes.OperationErrorAssigneeNotMember);
+            }
+
+            await _assignmentRepository.LockPairAsync(projectId, documentTypeId);
+            var assignmentsByDataUserId = (await _assignmentRepository.GetReviewerAssignmentsAsync(projectId, documentTypeId, distinctDataUserIds))
+                .ToDictionary(assignment => assignment.DataUserId);
+            List<string> assignedDataUserIds = [];
+            List<string> unassignedDataUserIds = [];
+            var unchangedCount = 0;
+            foreach (var dataUserId in distinctDataUserIds)
+            {
+                assignmentsByDataUserId.TryGetValue(dataUserId, out var assignment);
+                if (qaUserId == null)
+                {
+                    if (assignment == null)
+                    {
+                        unchangedCount++;
+                        continue;
+                    }
+                    assignment.Remove(changedBy, now);
+                    unassignedDataUserIds.Add(dataUserId);
+                }
+                else if (assignment == null)
+                {
+                    _assignmentRepository.AddReviewerAssignment(QaReviewerAssignment.Create(projectId, documentTypeId, dataUserId, qaUserId, changedBy, now));
+                    assignedDataUserIds.Add(dataUserId);
+                }
+                else if (assignment.ChangeQa(qaUserId, changedBy, now))
+                {
+                    assignedDataUserIds.Add(dataUserId);
+                }
+                else
+                {
+                    unchangedCount++;
+                }
+            }
+            return new QaReviewerChange(assignedDataUserIds, unassignedDataUserIds, unchangedCount);
+        }
+
         public static void EnsureAssignableRole(string role)
         {
             if (role is not (RoleConstants.ROLE_DATA or RoleConstants.ROLE_QA))
@@ -150,7 +223,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
         }
 
         public static AssignmentPlan BuildQaPlan(string assigneeUserId, List<AssignmentNode> nodes, List<AssignmentItem> emptyItems,
-            List<AssignmentSubmissionRow> rows, List<QaOwnership> ownerships, HashSet<int> sameAsEntryIds, bool isSampleMode)
+            List<AssignmentSubmissionRow> rows, List<QaOwnership> ownerships, HashSet<int> sameAsEntryIds)
         {
             var ownerByNode = ownerships
                 .GroupBy(ownership => ToNodeKey(ownership.Box, ownership.ProfileRange))
@@ -198,7 +271,6 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                 Conflicts = conflicts,
                 NewOwnedNodes = newOwnedNodes,
                 OwnershipTicketId = ownerships.FirstOrDefault(ownership => ownership.QaUserId == assigneeUserId)?.TicketId,
-                IsSampleMode = isSampleMode,
             };
         }
 
@@ -217,10 +289,6 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             if (plan.SameAsEntryDocuments > 0)
             {
                 errors.Add(new UserFriendlyException(ErrorCodes.ConstructionErrorQaSameAsEntry));
-            }
-            if (plan.IsSampleMode)
-            {
-                errors.Add(new UserFriendlyException(ErrorCodes.BadRequest, "Chưa hỗ trợ giao phiếu chế độ SAMPLE"));
             }
 
             var isNothingToAssign = plan.Role == RoleConstants.ROLE_DATA
@@ -256,6 +324,10 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             ProjectMemberDomainService.EnsureRoleEnabled(access.Project, role);
             var projectId = access.Project.Id;
             var documentTypeId = access.DocumentType.Id;
+            if (role == RoleConstants.ROLE_QA)
+            {
+                await EnsureNotQaSamplingAsync(projectId);
+            }
             await EnsureAssigneeAsync(access, assigneeUserId, role);
 
             var normalizedItems = NormalizeItems(items);
@@ -295,8 +367,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             var sameAsEntryIds = await _assignmentRepository.GetSubmissionIdsCheckedByAsync(rows.Select(row => row.SubmissionId).ToList(), assigneeUserId);
             sameAsEntryIds.UnionWith(rows.Where(row => row.DataHolderUserId == assigneeUserId).Select(row => row.SubmissionId));
             var ownerships = await _assignmentRepository.GetActiveQaOwnershipsAsync(projectId, documentTypeId);
-            var reviewerMode = await _assignmentRepository.FindQaReviewerModeAsync(projectId, assigneeUserId);
-            return BuildQaPlan(assigneeUserId, nodes, emptyItems, rows, ownerships, sameAsEntryIds, reviewerMode == QaAssignmentConst.MODE_SAMPLE);
+            return BuildQaPlan(assigneeUserId, nodes, emptyItems, rows, ownerships, sameAsEntryIds);
         }
 
         // Văn bản chưa giao của cặp theo thứ tự Hộp, Hồ sơ, Id; Data lấy văn bản chưa có người giữ (gồm văn bản về pool) trừ văn bản đã xong,
@@ -367,6 +438,10 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                 throw new UserFriendlyException(ErrorCodes.BadRequest, "Danh sách người nhận bị trùng");
             }
 
+            if (role == RoleConstants.ROLE_QA)
+            {
+                await EnsureNotQaSamplingAsync(access.Project.Id);
+            }
             var pool = await FindBulkPoolAsync(access, role);
             if ((unit == AssignmentConst.BULK_UNIT_BOX && !pool.CanUseBox) || (unit == AssignmentConst.BULK_UNIT_PROFILE && !pool.CanUseProfile))
             {
@@ -377,28 +452,20 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                 await EnsureAssigneeAsync(access, assignee.UserId, role);
             }
 
-            List<string> sampleModeUserIds = [];
             HashSet<(int SubmissionId, string UserId)> sameAsEntryKeys = [];
             if (role == RoleConstants.ROLE_QA)
             {
-                foreach (var assignee in assignees)
-                {
-                    if (await _assignmentRepository.FindQaReviewerModeAsync(access.Project.Id, assignee.UserId) == QaAssignmentConst.MODE_SAMPLE)
-                    {
-                        sampleModeUserIds.Add(assignee.UserId);
-                    }
-                }
                 sameAsEntryKeys = await _assignmentRepository.GetSubmissionCheckersAsync(
                     pool.CandidateRows.Select(row => row.SubmissionId).ToList(), assignees.Select(assignee => assignee.UserId).ToList());
                 sameAsEntryKeys.UnionWith(pool.CandidateRows
                     .Where(row => row.DataHolderUserId != null)
                     .Select(row => (row.SubmissionId, row.DataHolderUserId!)));
             }
-            return BuildBulkPlan(pool, unit, mode, assignees, sameAsEntryKeys, sampleModeUserIds);
+            return BuildBulkPlan(pool, unit, mode, assignees, sameAsEntryKeys);
         }
 
         public static BulkAssignmentPlan BuildBulkPlan(BulkAssignmentPool pool, string unit, string mode, List<BulkAssignee> assignees,
-            HashSet<(int SubmissionId, string UserId)> sameAsEntryKeys, List<string> sampleModeUserIds)
+            HashSet<(int SubmissionId, string UserId)> sameAsEntryKeys)
         {
             var rows = pool.CandidateRows;
             var personCount = assignees.Count;
@@ -575,7 +642,6 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                 Persons = persons,
                 UnassignedDocuments = documentOwners.Count(owner => owner < 0),
                 SkippedSameAsEntry = skippedSameAsEntry,
-                SampleModeUserIds = sampleModeUserIds,
                 PreviewToken = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(tokenSource))),
             };
         }
@@ -583,10 +649,6 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
         public static List<UserFriendlyException> ResolveBulkBlockErrors(BulkAssignmentPlan plan)
         {
             List<UserFriendlyException> errors = [];
-            if (plan.SampleModeUserIds.Count > 0)
-            {
-                errors.Add(new UserFriendlyException(ErrorCodes.BadRequest, "Chưa hỗ trợ giao phiếu chế độ SAMPLE"));
-            }
             if (plan.Persons.All(person => person.Rows.Count == 0))
             {
                 errors.Add(new UserFriendlyException(ErrorCodes.OperationErrorNothingToAssign));
@@ -671,8 +733,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             }
             var dataHolder = await _assignmentRepository.FindHolderAsync(submission.Id, RoleConstants.ROLE_DATA);
             if (dataHolder?.UserId == owner.QaUserId
-                || (await _assignmentRepository.GetSubmissionIdsCheckedByAsync([submission.Id], owner.QaUserId)).Count > 0
-                || await _assignmentRepository.FindQaReviewerModeAsync(submission.ProjectId, owner.QaUserId) == QaAssignmentConst.MODE_SAMPLE)
+                || (await _assignmentRepository.GetSubmissionIdsCheckedByAsync([submission.Id], owner.QaUserId)).Count > 0)
             {
                 return null;
             }
@@ -699,8 +760,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             HashSet<string> usableQaUserIds = [];
             foreach (var qaUserId in ownerByNodeKey.Values.Select(ownership => ownership.QaUserId).Distinct())
             {
-                if (await _assignmentRepository.FindActiveMemberAsync(projectId, documentTypeId, qaUserId, RoleConstants.ROLE_QA) != null
-                    && await _assignmentRepository.FindQaReviewerModeAsync(projectId, qaUserId) != QaAssignmentConst.MODE_SAMPLE)
+                if (await _assignmentRepository.FindActiveMemberAsync(projectId, documentTypeId, qaUserId, RoleConstants.ROLE_QA) != null)
                 {
                     usableQaUserIds.Add(qaUserId);
                 }
@@ -892,6 +952,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
 
         public async Task<QaOwnershipChangePlan> PlanQaTransferAsync(OperationAccess access, int ticketId, string toUserId, List<AssignmentItem>? items)
         {
+            await EnsureNotQaSamplingAsync(access.Project.Id);
             var plan = await PlanQaRevokeAsync(access, ticketId, items);
             var projectId = access.Project.Id;
             var documentTypeId = access.DocumentType.Id;
@@ -900,10 +961,6 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                 throw new UserFriendlyException(ErrorCodes.BadRequest, "Người nhận phải khác người chuyển");
             }
             await EnsureAssigneeAsync(access, toUserId, RoleConstants.ROLE_QA);
-            if (await _assignmentRepository.FindQaReviewerModeAsync(projectId, toUserId) == QaAssignmentConst.MODE_SAMPLE)
-            {
-                throw new UserFriendlyException(ErrorCodes.BadRequest, "Chưa hỗ trợ giao phiếu chế độ SAMPLE");
-            }
 
             // Người nhận không được chấm văn bản mình từng kiểm hoặc đang giữ nhập liệu
             var unfinishedIds = plan.UnfinishedRows.Select(row => row.SubmissionId).ToHashSet();
@@ -984,6 +1041,8 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
 
     public record AssignmentItem(string Box, string? ProfileRange);
 
+    public record QaReviewerChange(List<string> AssignedDataUserIds, List<string> UnassignedDataUserIds, int UnchangedCount);
+
     public record AssignmentNode(string Box, string ProfileRange);
 
     public record AssignmentSubmissionRow(int SubmissionId, string Box, string ProfileRange, int StatusCheck, int StatusQa,
@@ -1015,7 +1074,6 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
         public List<AssignmentConflict> Conflicts { get; init; } = [];
         public List<AssignmentNode> NewOwnedNodes { get; init; } = [];
         public int? OwnershipTicketId { get; init; }
-        public bool IsSampleMode { get; init; }
     }
 
     public record BulkAssignee(string UserId, int? Quantity);
@@ -1047,7 +1105,6 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
         public List<BulkAssignmentPerson> Persons { get; init; } = [];
         public int UnassignedDocuments { get; init; }
         public int SkippedSameAsEntry { get; init; }
-        public List<string> SampleModeUserIds { get; init; } = [];
         public string PreviewToken { get; init; } = String.Empty;
     }
 

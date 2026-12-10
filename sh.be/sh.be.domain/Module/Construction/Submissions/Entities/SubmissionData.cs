@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using sh.be.domain.Module.Construction.Submissions.Services;
+using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.Db;
+using sh.be.shared.HttpRequest.Error;
+using sh.be.shared.HttpRequest.Exception;
 using sh.be.shared.Interfaces;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -22,6 +25,7 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
         public int ProjectId { get; private set; }
         public int DocumentTypeId { get; private set; }
         public int DocumentFieldId { get; private set; }
+        [MaxLength(SubmissionConst.FIELD_DATA_MAX_LENGTH)]
         public string Data { get; private set; } = String.Empty;
         public int? IndexRow { get; private set; }
         [MaxLength(20)]
@@ -41,6 +45,7 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
         public static SubmissionData Create(int submissionId, int projectId, int documentTypeId, int documentFieldId, string data,
             int? indexRow, string? indexGoogleSheet, string? createdBy, DateTime createdDate)
         {
+            EnsureValidLength(data);
             return new SubmissionData
             {
                 SubmissionId = submissionId,
@@ -68,6 +73,7 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
                 return false;
             }
 
+            EnsureValidLength(normalizedNewData);
             Data = normalizedNewData;
             IndexGoogleSheet = indexGoogleSheet;
             ModifiedBy = modifiedBy;
@@ -83,6 +89,7 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
                 return false;
             }
 
+            EnsureValidLength(normalizedNewData);
             Data = normalizedNewData;
             ModifiedBy = modifiedBy;
             ModifiedDate = modifiedDate;
@@ -97,10 +104,20 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
                 return false;
             }
 
+            EnsureValidLength(normalizedNewData);
             Data = normalizedNewData;
             ModifiedBy = modifiedBy;
             ModifiedDate = modifiedDate;
             return true;
+        }
+
+        // Giá trị dài quá độ dài cột thì báo lỗi rõ thay vì để DB cắt lỗi 500; mọi chỗ ghi Data đều qua đây
+        private static void EnsureValidLength(string data)
+        {
+            if (data.Length > SubmissionConst.FIELD_DATA_MAX_LENGTH)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorSubmissionDataTooLong);
+            }
         }
 
         public void Delete(string? deletedBy, DateTime deletedDate)

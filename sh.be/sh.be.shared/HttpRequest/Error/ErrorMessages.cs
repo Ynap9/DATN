@@ -1,4 +1,5 @@
-﻿using System;
+﻿using sh.be.shared.Constants.Construction;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -62,6 +63,12 @@ namespace sh.be.shared.HttpRequest.Error
             { ErrorCodes.ConstructionErrorSubmissionNotSigned, "Văn bản chưa có bản ký" },
             { ErrorCodes.ConstructionErrorFileUnavailable, "Không tải được file (file không tồn tại, không truy cập được hoặc không phải PDF)" },
             { ErrorCodes.ConstructionErrorFileUrlBlocked, "Link file trỏ vào mạng nội bộ nên máy chủ không tải" },
+            { ErrorCodes.ConstructionErrorQaSamplingInUse, "Dự án còn phiếu chấm mẫu chưa xong, chưa tắt được chấm mẫu" },
+            { ErrorCodes.ConstructionErrorQaSamplingDisabled, "Dự án chưa bật chấm mẫu" },
+            { ErrorCodes.ConstructionErrorQaSamplingByEntryUser, "Dự án chấm mẫu phân QA theo người nhập, không giao theo hộp / hồ sơ" },
+            { ErrorCodes.ConstructionErrorQaSamplingHasQaActivity, "Dự án đã có văn bản vào QA chấm toàn bộ, không bật được chấm mẫu" },
+            { ErrorCodes.ConstructionErrorSubmissionChanged, "Văn bản vừa được người khác cập nhật, hãy tải lại để xem bản mới" },
+            { ErrorCodes.ConstructionErrorSubmissionDataTooLong, $"Giá trị trường dài quá {SubmissionConst.FIELD_DATA_MAX_LENGTH} ký tự" },
             { ErrorCodes.ConstructionErrorProjectDoneNotEditable, "Dự án đã hoàn thành, không được sửa hồ sơ" },
             { ErrorCodes.ConstructionErrorSubmissionPositionOutOfRange, "Không còn hồ sơ ở vị trí này" },
             { ErrorCodes.ConstructionErrorSubmissionDataDuplicateField, "Một trường được gửi nhiều lần trong cùng yêu cầu" },

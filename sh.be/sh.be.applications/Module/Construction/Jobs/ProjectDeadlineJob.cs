@@ -67,7 +67,8 @@ namespace sh.be.applications.Module.Construction.Jobs
                 {
                     try
                     {
-                        foreach (var project in projects)
+                        // Khoá dự án theo Id tăng dần như các luồng khoá nhiều dự án khác để không chờ vòng nhau
+                        foreach (var project in projects.OrderBy(project => project.Id))
                         {
                             // Khoá dòng Project rồi nạp lại trạng thái: import đang ghi văn bản thì chờ import commit, trạng thái người khác vừa đổi không bị ghi đè (Task 77.6)
                             await _projectRepository.LockAsync(project.Id);

@@ -39,7 +39,7 @@ Sau đó **bung** "cả hộp" thành mọi hồ sơ hiện có của hộp; phi
 việc giao thật lưu **từng văn bản** (`SubmissionUser`). Hồ sơ import thêm vào hộp **sau** khi giao chưa thuộc ai, Leader giao tay.
 
 Preview không ghi DB, không ném lỗi kế hoạch: trả số liệu + `CanSave`, `BlockReasons`, `Warnings`. Lưu thì ném lỗi đầu tiên theo
-thứ tự: nút không có văn bản `813` → xung đột `812` → QA trùng người nhập `331` → QA chế độ `SAMPLE` `400` → không có gì để giao `824`
+thứ tự: nút không có văn bản `813` → xung đột `812` → QA trùng người nhập `331` → dự án chấm mẫu (Role QA) `359` → không có gì để giao `824`
 → quá trần `825` (Data 1000) / `TicketTooLarge` Construction (QA 5000).
 
 ### Data

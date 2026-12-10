@@ -219,6 +219,36 @@ namespace sh.be.api.Controllers.Module.Operation
             }
         }
 
+        [HttpGet("project/{projectId:int}/document-type/{documentTypeId:int}/qa-reviewer")]
+        [Permission(PermissionConstants.FUNCTION_ASSIGNMENT_MANAGE)]
+        public async Task<ApiResponse> FindQaReviewerPaging([FromRoute] int projectId, [FromRoute] int documentTypeId, [FromQuery] FindPagingQaReviewerDto dto)
+        {
+            try
+            {
+                var data = await _assignmentService.FindQaReviewerPaging(projectId, documentTypeId, dto);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpPut("project/{projectId:int}/document-type/{documentTypeId:int}/qa-reviewer")]
+        [Permission(PermissionConstants.FUNCTION_ASSIGNMENT_MANAGE)]
+        public async Task<ApiResponse> UpdateQaReviewer([FromRoute] int projectId, [FromRoute] int documentTypeId, [FromBody] UpdateQaReviewerDto dto)
+        {
+            try
+            {
+                var data = await _assignmentService.UpdateQaReviewer(projectId, documentTypeId, dto);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
         [HttpGet("my-assignment")]
         [Permission(PermissionConstants.FUNCTION_ASSIGNMENT_VIEW_OWN)]
         public async Task<ApiResponse> FindMyAssignments([FromQuery] FindMyAssignmentDto dto)

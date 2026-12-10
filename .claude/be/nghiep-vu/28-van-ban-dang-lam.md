@@ -57,7 +57,10 @@ job xuất chỉ chạy tới bước kiểm (không có Hangfire server).
 
 ## Giới hạn
 
-Lưu ý: `SubmissionLog` chỉ có index `(ProjectId, DocumentTypeId, CreatedDate)`, `SubmissionQaLog` chỉ có `(SubmissionId, CreatedDate)`: `latest-working`
-lọc thêm `UserId` nên quét nhiều khi log lớn (phát hiện #13). DB dev nhỏ chưa thấy chậm; thêm index `(ProjectId, DocumentTypeId, UserId, CreatedDate)` cần migration, chưa chốt.
+Index phục vụ `latest-working`: `SubmissionLog` và `SubmissionQaLog` có `IX_<bảng>_UserId_CreatedDate` = `(UserId, CreatedDate) INCLUDE (SubmissionId) WHERE [Deleted] = 0`
+(khai bằng `HasIndex` trong `ShDbContext`, migration `Limit_SubmissionData_Data_Add_Log_UserId_Index`), seek theo người rồi lấy log mới nhất. Ngoài ra `SubmissionLog`
+còn `(SubmissionId, CreatedDate)`, `(ProjectId, DocumentTypeId, CreatedDate)`; `SubmissionQaLog` còn `(SubmissionId, CreatedDate)`.
+Lưu ý: Đếm theo ngày của trang chủ (`FindEntryDailyCounts`, `FindReviewerDailyCounts`) lọc `UserId` tính ra (CASE theo người giữ) chứ không lọc thẳng cột, nên
+không dùng được index này; `DashboardQuery` không lọc log theo `UserId`.
 
 > **Tiếp:** [29-xuat-google-sheet.md](29-xuat-google-sheet.md) — xuất hồ sơ ra Google Sheet chạy nền.

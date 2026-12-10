@@ -66,6 +66,7 @@ Thống kê QA theo trường, theo người nhập và dòng thời gian một 
 
 - `result` chỉ nhận `1` / `2` → khác thì `400`. Hồ sơ không `CHECKED` → `320`.
 - `id` hồ sơ nằm trong body (không ở route), giống `PUT check`.
+- `versionDate` bắt buộc (thiếu → `400`); khác mốc hiện tại của hồ sơ (người nhập vừa sửa, import / OCR vừa ghi) → `356`, không có lượt QA mới; kiểm sau khoá văn bản, trước luật chấm ([12](12-ho-so-kiem-tra.md#xung-đột-khi-hai-người-cùng-sửa)).
 - Không đạt bắt buộc **cả hai**: lý do chung (rỗng / toàn khoảng trắng → `321`, tối đa 1000 ký tự → `400`) và `wrongDocumentFieldIds` có
   ít nhất một trường (rỗng → `324`); trường gửi trùng → `318`; trường không thuộc cấu hình dự án + loại văn bản → `311`.
 - Đạt: `reason` và `wrongDocumentFieldIds` gửi kèm bị bỏ qua, không kiểm, không lưu.
@@ -85,7 +86,7 @@ Thống kê QA theo trường, theo người nhập và dòng thời gian một 
 - Dự án `ACCEPTING` vẫn QA được. Chấm **Đạt** trên dự án `DOING` mà mọi văn bản đã `CHECKED` + `QA_PASSED` → dự án **tự**
   sang `ACCEPTING` trong cùng transaction, sau khối chốt phiếu FULL, kèm audit `Bắt đầu nghiệm thu` `IsAutomatic = true`
   ([22-nghiem-thu-du-an.md](22-nghiem-thu-du-an.md#tự-chuyển-trong-reviewqa--check--delete)).
-- Trả `{ submissionId, statusCheck, statusQa, qaReason, wrongDocumentFieldIds, qaLogId }`.
+- Trả `{ submissionId, statusCheck, statusQa, qaReason, wrongDocumentFieldIds, qaLogId, versionDate, ... }` (`versionDate` mới sau khi chấm).
 - Import Bổ sung / Ghi đè đổi ô của hồ sơ đã QA đạt (dự án có QA, `DOING`) cũng đưa hồ sơ về Chờ QA và vào đợt QA của QA phụ trách như sửa tay,
   nhưng không ghi `SubmissionLog` ([30](30-import-ghep-truong.md#văn-bản-đã-qa-bị-import-đổi-ô-task-77)).
 

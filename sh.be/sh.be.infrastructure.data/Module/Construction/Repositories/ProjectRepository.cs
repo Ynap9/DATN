@@ -160,6 +160,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
                 [nameof(SubmissionUser)] = await SoftDeleteAsync(_shDbContext.SubmissionUsers.Where(u => u.ProjectId == projectId), deletedBy, deletedDate),
                 [nameof(Submission)] = await SoftDeleteAsync(_shDbContext.Submissions.Where(s => s.ProjectId == projectId), deletedBy, deletedDate),
                 [nameof(QaTicket)] = await SoftDeleteAsync(_shDbContext.QaTickets.Where(t => t.ProjectId == projectId), deletedBy, deletedDate),
+                [nameof(QaReviewerAssignment)] = await SoftDeleteAsync(_shDbContext.QaReviewerAssignments.Where(a => a.ProjectId == projectId), deletedBy, deletedDate),
                 [nameof(QaReviewerMode)] = await SoftDeleteAsync(_shDbContext.QaReviewerModes.Where(m => m.ProjectId == projectId), deletedBy, deletedDate),
                 [nameof(QaSamplingConfig)] = await SoftDeleteAsync(_shDbContext.QaSamplingConfigs.Where(c => c.ProjectId == projectId), deletedBy, deletedDate),
                 [nameof(AssignmentTicketItem)] = await SoftDeleteAsync(_shDbContext.AssignmentTicketItems
