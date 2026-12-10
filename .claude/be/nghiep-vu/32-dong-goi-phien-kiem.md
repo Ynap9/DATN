@@ -87,7 +87,7 @@ lỗi e · cảnh báo w". Lỗi bất ngờ → phiên `failed` + `FailReason`,
 | Phiên sau khi kiểm | Tác vụ |
 |---|---|
 | `passed` / `warning` | Thành công, `ResultJson` = `{ SessionId, Status, TotalDocument, ErrorDocument, WarningDocument }`, tin `PACKAGE_VERIFY_DONE` |
-| `failed` | Lỗi, câu = `FailReason`; tin `PACKAGE_VERIFY_FAILED` cho người chạy + mọi Admin |
+| `failed` | Lỗi, câu = `FailReason` (lỗi hệ thống); failed vì gói / file lỗi thì `FailReason` trống, câu "Phiên có gói hoặc file lỗi (n tài liệu lỗi), xem kết quả…"; tin `PACKAGE_VERIFY_FAILED` cho người chạy + mọi Admin |
 | `cancelled` | Lỗi "Phiên đóng gói đã bị huỷ" (người huỷ cũng nhận tin lỗi) |
 
 - Không thử lại: handler bọc mọi lỗi tạm thành lỗi thường, vì gói được thêm trước các lô nên kiểm lại cùng phiên sinh gói trùng.

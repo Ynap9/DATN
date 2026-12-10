@@ -56,7 +56,8 @@ namespace sh.be.applications.Module.Packaging.Jobs
                     session.WarningDocument,
                 },
                 PackageSessionConst.CANCELLED => throw new UserFriendlyException(ErrorCodes.InternalServerError, PackageSessionConst.CANCELLED_MESSAGE),
-                _ => throw new UserFriendlyException(ErrorCodes.InternalServerError, session.FailReason ?? PackageSessionConst.VERIFY_FAILED_MESSAGE),
+                _ => throw new UserFriendlyException(ErrorCodes.InternalServerError,
+                    session.FailReason ?? String.Format(PackageSessionConst.VERIFY_NOT_PASSED_FORMAT, session.ErrorDocument)),
             };
         }
 
