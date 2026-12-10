@@ -1943,7 +1943,8 @@ namespace sh.be.infrastructure.data.Migrations
 
                     b.Property<string>("Data")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
 
                     b.Property<bool>("Deleted")
                         .ValueGeneratedOnAdd()
@@ -2066,6 +2067,11 @@ namespace sh.be.infrastructure.data.Migrations
 
                     b.HasIndex(new[] { "SubmissionId", "CreatedDate" }, "IX_SubmissionLog_SubmissionId_CreatedDate");
 
+                    b.HasIndex(new[] { "UserId", "CreatedDate" }, "IX_SubmissionLog_UserId_CreatedDate")
+                        .HasFilter("[Deleted] = 0");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex(new[] { "UserId", "CreatedDate" }, "IX_SubmissionLog_UserId_CreatedDate"), new[] { "SubmissionId" });
+
                     b.ToTable("SubmissionLog", "construction");
                 });
 
@@ -2140,6 +2146,11 @@ namespace sh.be.infrastructure.data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex(new[] { "SubmissionId", "CreatedDate" }, "IX_SubmissionQaLog_SubmissionId_CreatedDate");
+
+                    b.HasIndex(new[] { "UserId", "CreatedDate" }, "IX_SubmissionQaLog_UserId_CreatedDate")
+                        .HasFilter("[Deleted] = 0");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex(new[] { "UserId", "CreatedDate" }, "IX_SubmissionQaLog_UserId_CreatedDate"), new[] { "SubmissionId" });
 
                     b.ToTable("SubmissionQaLog", "construction");
                 });

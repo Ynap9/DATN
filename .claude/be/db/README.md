@@ -47,6 +47,11 @@ lên `nvarchar(450)` (trần khoá index SQL Server), EF xoá rồi tạo lại 
 `Add_Submission_SignedFile` (`Migrations/Construction/`, KS-13) chạy sau `Add_Signing_Evidence`: chỉ thêm 3 cột NULL trên `construction.Submission`: `SignedObjectKey nvarchar(1000)`,
 `SignedDate datetime2`, `SigningBatchId int` (không khoá ngoại). Văn bản cũ giữ `null` (chưa ký), không cần script dữ liệu.
 
+`Limit_SubmissionData_Data_Add_Log_UserId_Index` (`Migrations/Construction/`) chạy sau `AddAiProjectBudget`: đổi `construction.SubmissionData.Data` từ `nvarchar(max)` về
+`nvarchar(4000)` và thêm 2 index `IX_SubmissionLog_UserId_CreatedDate`, `IX_SubmissionQaLog_UserId_CreatedDate` (`INCLUDE (SubmissionId) WHERE [Deleted] = 0`).
+Trước khi update kiểm `SELECT MAX(LEN(Data)) FROM construction.SubmissionData` ≤ 4000: còn giá trị dài hơn thì `ALTER COLUMN` báo lỗi và dừng (không cắt ngầm).
+Đổi kiểu viết lại cả bảng nên bảng lớn chạy lâu và khoá bảng — chạy lúc vắng. DB dev ngày 10/12 dài nhất 146 ký tự.
+
 ## Dữ liệu test hồ sơ (DB dev)
 
 `test-data-ho-so.sql` tạo 15 hồ sơ + 1 hồ sơ khác loại văn bản (dự án 3, loại văn bản 3/4), 5 trường (`Ghi chú` cố ý không cấu hình

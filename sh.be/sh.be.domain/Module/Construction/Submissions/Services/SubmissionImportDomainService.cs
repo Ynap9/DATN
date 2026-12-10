@@ -61,9 +61,30 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
             }
         }
 
+        // Ô ghép vào trường dài quá độ dài cột thì dừng cả lượt import, báo địa chỉ ô (tối đa vài ô đầu), không lưu gì
+        public static void EnsureCellsWithinLength(SheetTable table, SubmissionImportColumns columns, IEnumerable<int> columnIndexes)
+        {
+            var distinctColumnIndexes = columnIndexes.Distinct().ToList();
+            var tooLongCells = GetRowsWithFileName(table, columns)
+                .SelectMany(row => distinctColumnIndexes
+                    .Where(columnIndex => GetImportCell(row, columnIndex).Length > SubmissionConst.FIELD_DATA_MAX_LENGTH)
+                    .Select(columnIndex => BuildSheetCellAddress(columnIndex, row.SheetRowNumber)))
+                .ToList();
+            if (tooLongCells.Count == 0)
+            {
+                return;
+            }
+
+            var hiddenCount = tooLongCells.Count - SubmissionConst.FIELD_DATA_TOO_LONG_CELLS_SHOWN;
+            throw new UserFriendlyException(ErrorCodes.ConstructionErrorSubmissionDataTooLong,
+                $"Ô dài quá {SubmissionConst.FIELD_DATA_MAX_LENGTH} ký tự: {string.Join(", ", tooLongCells.Take(SubmissionConst.FIELD_DATA_TOO_LONG_CELLS_SHOWN))}"
+                + (hiddenCount > 0 ? $" và {hiddenCount} ô khác" : String.Empty));
+        }
+
         public static AppendImportPlan BuildAppendPlan(SheetTable table, SubmissionImportColumns columns, List<MappedImportColumn> mappedColumns,
             List<ExistingSubmissionSnapshot> snapshots, int projectId, int documentTypeId, string? importedBy, DateTime importedDate)
         {
+            EnsureCellsWithinLength(table, columns, mappedColumns.Select(column => column.ColumnIndex));
             var existingKeys = snapshots.Select(snapshot => snapshot.BuildKey()).ToHashSet();
 
             var newSubmissions = MapRows(table.Rows, row =>
@@ -98,6 +119,7 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
             List<ExistingSubmissionSnapshot> snapshots, List<SubmissionData> existingDatas, int projectId, int documentTypeId,
             string? importedBy, DateTime importedDate)
         {
+            EnsureCellsWithinLength(table, columns, mappedColumns.Select(column => column.ColumnIndex));
             var snapshotsByKey = ToSnapshotsByKey(snapshots);
             var existingDatasByField = ToDatasByField(existingDatas);
 
@@ -148,6 +170,7 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
             ProjectDocumentTypeDocumentField mapping, List<ExistingSubmissionSnapshot> snapshots, List<SubmissionData> existingDatas,
             bool overwriteChecked, string? importedBy, DateTime importedDate)
         {
+            EnsureCellsWithinLength(table, columns, [columnImportIndex]);
             var snapshotsByKey = ToSnapshotsByKey(snapshots);
             var existingDatasByField = ToDatasByField(existingDatas);
 

@@ -199,12 +199,20 @@ namespace sh.be.infrastructure.data.Persistence.Db
                 entity.HasQueryFilter(e => !e.Deleted);
                 entity.Property(e => e.Deleted).HasDefaultValue(0);
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                // Văn bản đang làm / thẻ trang chủ lọc log theo người rồi lấy mới nhất: seek theo UserId, sắp sẵn CreatedDate (Id khoá cụm có sẵn trong index)
+                SqlServerIndexBuilderExtensions.IncludeProperties(
+                    entity.HasIndex([nameof(SubmissionLog.UserId), nameof(SubmissionLog.CreatedDate)], SubmissionLog.UserIdCreatedDateIndexName).HasFilter("[Deleted] = 0"),
+                    nameof(SubmissionLog.SubmissionId));
             });
             modelBuilder.Entity<SubmissionQaLog>(entity =>
             {
                 entity.HasQueryFilter(e => !e.Deleted);
                 entity.Property(e => e.Deleted).HasDefaultValue(0);
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                // Văn bản đang làm / thẻ trang chủ lọc log theo người rồi lấy mới nhất: seek theo UserId, sắp sẵn CreatedDate (Id khoá cụm có sẵn trong index)
+                SqlServerIndexBuilderExtensions.IncludeProperties(
+                    entity.HasIndex([nameof(SubmissionQaLog.UserId), nameof(SubmissionQaLog.CreatedDate)], SubmissionQaLog.UserIdCreatedDateIndexName).HasFilter("[Deleted] = 0"),
+                    nameof(SubmissionQaLog.SubmissionId));
             });
             modelBuilder.Entity<SubmissionQaLogField>(entity =>
             {

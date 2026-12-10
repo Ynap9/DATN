@@ -78,7 +78,8 @@ Body: `{ id, projectId, documentTypeId, datas: [{ documentFieldId, data }], note
   - trường chưa có dữ liệu → giá trị rỗng thì bỏ qua, khác rỗng thì thêm mới (`IndexRow` = `OrderFieldImport`, `IndexGoogleSheet` rỗng);
   - trường không gửi lên → giữ nguyên.
 - Lỗi, không ghi gì: hồ sơ không tồn tại `305`; sai dự án / loại văn bản `319`; dự án không tồn tại `303`; dự án `DONE` `316`, hết hạn `323`
-  (**trừ SuperAdmin**); trường gửi trùng `318`; trường không thuộc cấu hình dự án + loại văn bản `311`; ghi chú quá 1000 ký tự `400`.
+  (**trừ SuperAdmin**); trường gửi trùng `318`; trường không thuộc cấu hình dự án + loại văn bản `311`; ghi chú quá 1000 ký tự `400`;
+  giá trị trường dài quá 4000 ký tự sau khi trim `355` (kiểm trong entity `SubmissionData`, mọi chỗ ghi `Data` đều qua đây).
 - `changedDataCount` = số ô sửa + số ô thêm; audit `Kiểm tra hồ sơ`, `Update` lưu `StatusCheck` và giá trị cũ / mới từng trường. Task 43A: log
   lưu thêm `ChangedDatas` = JSON `[{ documentFieldId, oldData, newData }]` theo thứ tự `SubmissionCheckPlan.Changes` (ô thêm `oldData = ""`, không sửa → `"[]"`, log trước 43A `null`).
 - Task 40: mở transaction **trước** mọi luật, đọc văn bản `WITH (UPDLOCK, ROWLOCK)` (`EnsureSubmissionExistsForUpdateAsync`) giữ tới commit —
@@ -166,12 +167,12 @@ gọi cả HTTP. Một request nhẹ (`count` 16 hồ sơ) đã tốn ~136 ms (�
 
 ## Giới hạn
 
-- Lưu ý: `field-values` không lọc chậm (~1 s ở DB): plan **sort theo `Data` (`nvarchar(max)`)** rồi seek `Submission` cho từng ô; nhiều ô cùng giá trị thì
-  không dừng sớm được. Đo tay: `GROUP BY CAST(Data AS nvarchar(4000))` còn 114 ms, nhưng EF cần thêm `DbFunction` trong `ShDbContext` và giá trị
-  dài hơn 4.000 ký tự bị cắt khi gộp — chưa làm, chờ chốt. Đừng thêm index / `INCLUDE` cột `Data` (xem dưới).
+- Lưu ý: `SubmissionData.Data` là `nvarchar(4000)` (`SubmissionConst.FIELD_DATA_MAX_LENGTH`, migration `Limit_SubmissionData_Data_Add_Log_UserId_Index`):
+  `field-values` gộp / sắp trên kiểu thường thay vì `nvarchar(max)` (đo tay trước đây ~1 s → 114 ms, cần đo lại trên DB thật sau `database update`).
+  Không dùng `CAST` trong code. Giá trị dài quá 4000 ký tự bị chặn khi ghi (`355`, xem mục Dữ liệu); đừng thêm index / `INCLUDE` cột `Data` (xem dưới).
 - Lưu ý: Số đo import lớn (Thêm mới 20.000 / 50.000 / 100.000 dòng, Ghi đè, Bổ sung) ở [36](36-tac-vu-nen.md#watchdog-và-dọn): Thêm mới 100.000 dòng Google hết 33,5 s.
 - Lưu ý: Hai người cùng kiểm một hồ sơ: người lưu sau ghi đè (last write wins); chặn thì gửi kèm `ModifiedDate` để so — chưa làm.
-- Lưu ý: Lọc theo giá trị trường phải đọc cột `SubmissionData.Data` (`nvarchar(max)`, không index được) cho từng hồ sơ trong phạm vi lọc.
+- Lưu ý: Lọc theo giá trị trường phải đọc cột `SubmissionData.Data` (`nvarchar(4000)`, quá trần khoá index 1.700 byte nên không index được) cho từng hồ sơ trong phạm vi lọc.
   Đừng thêm index / `INCLUDE` cột này: nhân đôi dung lượng và làm chậm bulk import. Nếu đo thấy chậm thì tính cột băm có index.
 - Lưu ý: Kiểm tra tốn 8 lượt đi – về DB (6 luồng chính + vai trò + `UserName`, token không có tên — đã chốt giữ), Task 25 thêm mở / commit transaction.
   Nạp hồ sơ (`305`, `319`) chạy **trước** nên lỗi sớm không tốn thêm; cộng chi phí `[Permission]` ([02-phan-quyen.md](02-phan-quyen.md)).
