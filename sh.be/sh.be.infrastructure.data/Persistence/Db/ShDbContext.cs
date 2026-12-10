@@ -72,6 +72,7 @@ namespace sh.be.infrastructure.data.Persistence.Db
         public DbSet<StaffGroupMember> StaffGroupMembers { get; set; }
         public DbSet<ProjectMember> ProjectMembers { get; set; }
         public DbSet<AssignmentTicket> AssignmentTickets { get; set; }
+        public DbSet<QaReviewerAssignment> QaReviewerAssignments { get; set; }
         public DbSet<AssignmentTicketItem> AssignmentTicketItems { get; set; }
         public DbSet<AiProvider> AiProviders { get; set; }
         public DbSet<AiModel> AiModels { get; set; }
@@ -362,6 +363,23 @@ namespace sh.be.infrastructure.data.Persistence.Db
                 entity.HasOne<StaffGroup>()
                     .WithMany()
                     .HasForeignKey(e => e.StaffGroupId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+            modelBuilder.Entity<QaReviewerAssignment>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(0);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(QaReviewerAssignment.ProjectId), nameof(QaReviewerAssignment.DocumentTypeId), nameof(QaReviewerAssignment.DataUserId)], QaReviewerAssignment.UniqueDataUserIndexName)
+                    .IsUnique()
+                    .HasFilter("[Deleted] = 0");
+                entity.HasOne<Project>()
+                    .WithMany()
+                    .HasForeignKey(e => e.ProjectId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<DocumentType>()
+                    .WithMany()
+                    .HasForeignKey(e => e.DocumentTypeId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
             modelBuilder.Entity<ProjectMember>(entity =>

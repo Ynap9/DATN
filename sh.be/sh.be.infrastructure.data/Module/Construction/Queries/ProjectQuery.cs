@@ -118,6 +118,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                     StartedAt = x.Project.StartedAt,
                     EndedAt = x.Project.EndedAt,
                     IsQaEnabled = x.Project.IsQaEnabled,
+                    IsQaSamplingEnabled = _shDbContext.QaSamplingConfigs.Any(c => c.ProjectId == x.Project.Id && c.IsEnabled),
                     UrlGoogleSheetSync = x.Project.UrlGoogleSheetSync,
                     CreatorName = _shDbContext.Users.Where(u => u.Id == x.Project.CreatedBy).Select(u => u.UserName).FirstOrDefault(),
                     DocumentTypeId = x.DocumentTypeId,
@@ -199,13 +200,18 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
             };
         }
 
-        public Task<FindProjectByIdDto?> FindById(int id)
+        public async Task<FindProjectByIdDto?> FindById(int id)
         {
-            return _shDbContext.Projects
+            var project = await _shDbContext.Projects
                 .AsNoTracking()
                 .Where(p => p.Id == id)
                 .ProjectTo<FindProjectByIdDto>(_mapper.ConfigurationProvider)
                 .FirstOrDefaultAsync();
+            if (project != null)
+            {
+                project.IsQaSamplingEnabled = await _shDbContext.QaSamplingConfigs.AnyAsync(c => c.ProjectId == id && c.IsEnabled);
+            }
+            return project;
         }
 
         // Tiến trình của tôi theo từng cặp mình là Data / QA chưa gỡ của dự án, cùng số với cột "của tôi" ở paging

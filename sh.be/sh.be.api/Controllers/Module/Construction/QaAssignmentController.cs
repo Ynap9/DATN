@@ -54,36 +54,6 @@ namespace sh.be.api.Controllers.Module.Construction
             }
         }
 
-        [HttpGet("reviewer-mode")]
-        [Permission(PermissionConstants.FUNCTION_PROJECT_CONFIG_VIEW)]
-        public async Task<ApiResponse> FindReviewerModes([FromQuery] int projectId)
-        {
-            try
-            {
-                var data = await _qaAssignmentService.FindReviewerModes(projectId);
-                return new(data);
-            }
-            catch (Exception ex)
-            {
-                return OkException(ex);
-            }
-        }
-
-        [HttpPut("reviewer-mode")]
-        [Permission(PermissionConstants.FUNCTION_PROJECT_CONFIG_UPDATE)]
-        public async Task<ApiResponse> UpdateReviewerMode([FromBody] UpdateQaReviewerModeDto dto)
-        {
-            try
-            {
-                await _qaAssignmentService.UpdateReviewerMode(dto);
-                return new();
-            }
-            catch (Exception ex)
-            {
-                return OkException(ex);
-            }
-        }
-
         [HttpGet("ticket/paging")]
         [Permission(PermissionConstants.FUNCTION_SUBMISSION_ASSIGN_QA, PermissionConstants.FUNCTION_SUBMISSION_QA)]
         public async Task<ApiResponse> FindTicketPaging([FromQuery] FindPagingQaTicketDto dto)

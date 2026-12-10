@@ -29,6 +29,8 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
         public string? Reason { get; private set; }
         [MaxLength(500)]
         public string Description { get; private set; } = String.Empty;
+        // Văn bản ngoài mẫu được tự đạt khi phiếu chấm mẫu đạt (không có người chấm từng văn bản)
+        public bool IsAutoPassed { get; private set; }
         public string? CreatedBy { get; private set; }
         public DateTime? CreatedDate { get; private set; }
         public string? ModifiedBy { get; private set; }
@@ -42,7 +44,7 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
         }
 
         public static SubmissionQaLog Create(int submissionId, int projectId, int documentTypeId, string userId, int oldStatusQa, int newStatusQa,
-            int oldStatusCheck, int newStatusCheck, string? reason, string description, string? createdBy, DateTime createdDate)
+            int oldStatusCheck, int newStatusCheck, string? reason, string description, string? createdBy, DateTime createdDate, bool isAutoPassed = false)
         {
             return new SubmissionQaLog
             {
@@ -56,6 +58,7 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
                 NewStatusCheck = newStatusCheck,
                 Reason = reason,
                 Description = description,
+                IsAutoPassed = isAutoPassed,
                 CreatedBy = createdBy,
                 CreatedDate = createdDate,
             };

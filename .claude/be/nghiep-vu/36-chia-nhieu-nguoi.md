@@ -43,7 +43,7 @@ chuyển đi vào `quantity`.
 
 Kiểm theo thứ tự: quyền + dự án không `DONE` / `EXPIRED` (`805` / `818`, riêng `summary` không chặn dự án đóng) → `unit` / `mode` lạ,
 0 hoặc > 50 người, trùng người (`400`) → role, dự án không QA mà role QA (`345`) → đơn vị không dùng được (`400`) → từng người qua
-`EnsureAssigneeAsync` (`811`). QA chế độ `SAMPLE` → lý do chặn "Chưa hỗ trợ giao phiếu chế độ SAMPLE". Không ai nhận được
+`EnsureAssigneeAsync` (`811`). Dự án chấm mẫu, Role QA → `359` (chặn cả preview). Không ai nhận được
 văn bản nào → `824`.
 
 ## Lưu
@@ -75,7 +75,7 @@ Body preview / bulk: `{ role, unit, mode, assignees: [{ userId, quantity? }], pr
 
 Lưu ý: Văn bản QA bị chuyển do 331 làm khoảng của người nhận không còn liền nhau; `rangeLabel` lấy văn bản đầu và cuối nên chỉ là gợi ý.
 
-Lưu ý: Ngoài phạm vi: chia lại văn bản đã có người giữ, chế độ `SAMPLE`, tự đưa văn bản kiểm sau vào QA khi không có phụ trách nút
+Lưu ý: Ngoài phạm vi: chia lại văn bản đã có người giữ, chấm mẫu (Task 124 / 125), tự đưa văn bản kiểm sau vào QA khi không có phụ trách nút
 (Leader chia lại khi cần).
 
 ## Đã kiểm thực tế — 2026-12-02

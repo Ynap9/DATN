@@ -7,6 +7,8 @@ namespace sh.be.shared.Constants.Operation
         public const int MODE_AUTO = 3;
 
         public const int STATUS_ACTIVE = 1;
+        // Số người nhập tối đa mỗi lần phân QA
+        public const int QA_REVIEWER_MAX_PER_REQUEST = 50;
         public const int STATUS_CANCELLED = 2;
         public const int STATUS_DONE = 3;
 

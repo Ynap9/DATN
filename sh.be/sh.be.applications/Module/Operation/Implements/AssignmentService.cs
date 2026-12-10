@@ -46,6 +46,66 @@ namespace sh.be.applications.Module.Operation.Implements
             _notificationService = notificationService;
         }
 
+        // Người nhập của cặp kèm QA được phân (dự án chấm mẫu); phạm vi Leader của cặp như các API chia phiếu
+        public async Task<BaseResponsePagingDto<GetListQaReviewerDto>> FindQaReviewerPaging(int projectId, int documentTypeId, FindPagingQaReviewerDto dto)
+        {
+            _logger.LogInformation($"{nameof(FindQaReviewerPaging)}, projectId={projectId}, documentTypeId={documentTypeId}, dto={JsonSerializer.Serialize(dto)}");
+            if (dto.PageSize <= 0 || dto.PageSize > AssignmentConst.MAX_PAGE_SIZE)
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, $"pageSize phải từ 1 đến {AssignmentConst.MAX_PAGE_SIZE}");
+            }
+            await _projectMemberDomainService.EnsureCanManageAsync(projectId, documentTypeId, getCurrentUserId(), false);
+            return await _assignmentQuery.FindQaReviewerPaging(projectId, documentTypeId, dto);
+        }
+
+        // Phân (hoặc bỏ phân khi qaUserId = null) QA chấm các người nhập của cặp; chỉ dự án chấm mẫu
+        public async Task<UpdateQaReviewerResultDto> UpdateQaReviewer(int projectId, int documentTypeId, UpdateQaReviewerDto dto)
+        {
+            _logger.LogInformation($"{nameof(UpdateQaReviewer)}, projectId={projectId}, documentTypeId={documentTypeId}, dto={JsonSerializer.Serialize(dto)}");
+            var currentUserId = getCurrentUserId();
+            var access = await _projectMemberDomainService.EnsureCanManageAsync(projectId, documentTypeId, currentUserId, true);
+            QaReviewerChange change;
+            await using var transaction = await _unitOfWork.BeginTransactionAsync();
+            try
+            {
+                var now = GetVietnamTime();
+                change = await _assignmentDomainService.ApplyQaReviewerAsync(access, dto.DataUserIds, dto.QaUserId, currentUserId, now);
+                if (change.AssignedDataUserIds.Count > 0 && dto.QaUserId != null)
+                {
+                    var qaFullName = (await _assignmentQuery.FindFullNames([dto.QaUserId])).GetValueOrDefault(dto.QaUserId) ?? dto.QaUserId;
+                    AddAuditLog(AuditLogConstants.ACTION_QA_REVIEWER_ASSIGN, AuditLogConstants.ACTION_TYPE_UPDATE,
+                        $"Phân QA {qaFullName} chấm {change.AssignedDataUserIds.Count} người nhập ở dự án {access.Project.Name} · {access.DocumentType.Name}",
+                        null, new { projectId, documentTypeId, dto.QaUserId, DataUserIds = change.AssignedDataUserIds });
+                }
+                if (change.UnassignedDataUserIds.Count > 0)
+                {
+                    AddAuditLog(AuditLogConstants.ACTION_QA_REVIEWER_UNASSIGN, AuditLogConstants.ACTION_TYPE_UPDATE,
+                        $"Bỏ phân QA của {change.UnassignedDataUserIds.Count} người nhập ở dự án {access.Project.Name} · {access.DocumentType.Name}",
+                        new { projectId, documentTypeId, DataUserIds = change.UnassignedDataUserIds }, null);
+                }
+                await _unitOfWork.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"{nameof(UpdateQaReviewer)}, projectId={projectId}, documentTypeId={documentTypeId}");
+                await transaction.RollbackAsync();
+                throw;
+            }
+
+            // Chỉ báo QA khi có người nhập mới được phân hoặc đổi sang QA này; phân lại đúng QA cũ thì không báo
+            if (dto.QaUserId != null && change.AssignedDataUserIds.Count > 0)
+            {
+                await NotifyTicketChangedAsync(NotificationConst.TYPE_TICKET_ASSIGNED, projectId, documentTypeId, dto.QaUserId, RoleConstants.ROLE_QA, []);
+            }
+            return new UpdateQaReviewerResultDto
+            {
+                AssignedCount = change.AssignedDataUserIds.Count,
+                UnassignedCount = change.UnassignedDataUserIds.Count,
+                UnchangedCount = change.UnchangedCount,
+            };
+        }
+
         public async Task<BaseResponsePagingDto<AssignmentNodeDto>> FindTree(int projectId, int documentTypeId, FindAssignmentTreeDto dto)
         {
             _logger.LogInformation($"{nameof(FindTree)}, projectId={projectId}, documentTypeId={documentTypeId}, dto={JsonSerializer.Serialize(dto)}");

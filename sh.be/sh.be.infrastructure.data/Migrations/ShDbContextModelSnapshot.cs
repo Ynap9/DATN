@@ -1654,6 +1654,9 @@ namespace sh.be.infrastructure.data.Migrations
                     b.Property<DateTime?>("DeletedDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("bit");
+
                     b.Property<string>("ModifiedBy")
                         .HasColumnType("nvarchar(max)");
 
@@ -1663,8 +1666,9 @@ namespace sh.be.infrastructure.data.Migrations
                     b.Property<int>("ProjectId")
                         .HasColumnType("int");
 
-                    b.Property<int>("SampleSize")
-                        .HasColumnType("int");
+                    b.Property<decimal>("SamplePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<bool>("StopEarlyOnReject")
                         .HasColumnType("bit");
@@ -1709,6 +1713,9 @@ namespace sh.be.infrastructure.data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("getdate()");
+
+                    b.Property<int?>("DataTicketId")
+                        .HasColumnType("int");
 
                     b.Property<bool>("Deleted")
                         .ValueGeneratedOnAdd()
@@ -1764,6 +1771,10 @@ namespace sh.be.infrastructure.data.Migrations
                     b.Property<DateTime>("RoundStartedDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<decimal>("SamplePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
                     b.Property<int>("SampleSize")
                         .HasColumnType("int");
 
@@ -1794,6 +1805,8 @@ namespace sh.be.infrastructure.data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DocumentTypeId");
+
+                    b.HasIndex(new[] { "DataTicketId" }, "IX_QaTicket_DataTicketId");
 
                     b.HasIndex(new[] { "ProjectId", "DocumentTypeId", "QaUserId" }, "IX_QaTicket_ProjectId_DocumentTypeId_QaUserId");
 
@@ -2109,6 +2122,9 @@ namespace sh.be.infrastructure.data.Migrations
 
                     b.Property<int>("DocumentTypeId")
                         .HasColumnType("int");
+
+                    b.Property<bool>("IsAutoPassed")
+                        .HasColumnType("bit");
 
                     b.Property<string>("ModifiedBy")
                         .HasColumnType("nvarchar(max)");
@@ -2957,6 +2973,68 @@ namespace sh.be.infrastructure.data.Migrations
                     b.HasIndex(new[] { "AssignmentTicketId" }, "IX_AssignmentTicketItem_AssignmentTicketId");
 
                     b.ToTable("AssignmentTicketItem", "operation");
+                });
+
+            modelBuilder.Entity("sh.be.domain.Module.Operation.Assignments.Entities.QaReviewerAssignment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("getdate()");
+
+                    b.Property<string>("DataUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("DeletedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("DeletedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DocumentTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ProjectId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("QaUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentTypeId");
+
+                    b.HasIndex(new[] { "ProjectId", "DocumentTypeId", "DataUserId" }, "IX_QaReviewerAssignment_ProjectId_DocumentTypeId_DataUserId")
+                        .IsUnique()
+                        .HasFilter("[Deleted] = 0");
+
+                    b.HasIndex(new[] { "ProjectId", "DocumentTypeId", "QaUserId" }, "IX_QaReviewerAssignment_ProjectId_DocumentTypeId_QaUserId");
+
+                    b.ToTable("QaReviewerAssignment", "operation");
                 });
 
             modelBuilder.Entity("sh.be.domain.Module.Operation.ProjectMembers.Entities.ProjectMember", b =>
@@ -3860,6 +3938,21 @@ namespace sh.be.infrastructure.data.Migrations
                     b.HasOne("sh.be.domain.Module.Operation.Assignments.Entities.AssignmentTicket", null)
                         .WithMany()
                         .HasForeignKey("AssignmentTicketId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("sh.be.domain.Module.Operation.Assignments.Entities.QaReviewerAssignment", b =>
+                {
+                    b.HasOne("sh.be.domain.Module.Construction.DocumentTypes.Entities.DocumentType", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("sh.be.domain.Module.Construction.Projects.Entities.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

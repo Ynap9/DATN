@@ -10,12 +10,20 @@ namespace sh.be.domain.Module.Operation.Assignments.Repositories
     {
         Task LockPairAsync(int projectId, int documentTypeId);
         Task<ProjectMember?> FindActiveMemberAsync(int projectId, int documentTypeId, string userId, string role);
+        // Thành viên chưa gỡ của cặp, kể cả đang tắt (IsActive = false)
+        Task<ProjectMember?> FindMemberAsync(int projectId, int documentTypeId, string userId, string role);
+        Task<List<QaReviewerAssignment>> GetReviewerAssignmentsAsync(int projectId, int documentTypeId, IReadOnlyCollection<string> dataUserIds);
+        void AddReviewerAssignment(QaReviewerAssignment assignment);
+        Task<string?> FindSampleReviewerAsync(int projectId, int documentTypeId, string dataUserId);
         Task<List<AssignmentSubmissionRow>> GetSubmissionRowsAsync(int projectId, int documentTypeId, List<string>? boxes);
         Task<HashSet<int>> GetSubmissionIdsCheckedByAsync(List<int> submissionIds, string userId);
         Task<HashSet<(int SubmissionId, string UserId)>> GetSubmissionCheckersAsync(List<int> submissionIds, List<string> userIds);
         Task<List<QaOwnership>> GetActiveQaOwnershipsAsync(int projectId, int documentTypeId);
         Task<List<Submission>> GetWaitingQaSubmissionsInOwnedNodesAsync(int projectId, int documentTypeId, string qaUserId);
-        Task<string?> FindQaReviewerModeAsync(int projectId, string userId);
+        // Dự án đã bật chấm mẫu (QaSamplingConfig.IsEnabled)
+        Task<bool> IsQaSamplingEnabledAsync(int projectId);
+        // Dự án còn phiếu phụ trách QA theo hộp / hồ sơ đang hoạt động
+        Task<bool> HasActiveQaOwnershipAsync(int projectId);
         Task<AssignmentTicket?> FindTicketByIdAsync(int id);
         Task<QaTicket?> FindOpenQaBatchAsync(int projectId, int documentTypeId, string qaUserId, int addedCount);
         void AddTicket(AssignmentTicket ticket);

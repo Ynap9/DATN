@@ -100,6 +100,10 @@ namespace sh.be.shared.HttpRequest.Error
         public const int ConstructionErrorFileUrlBlocked = 354;
         public const int ConstructionErrorSubmissionDataTooLong = 355;
         public const int ConstructionErrorSubmissionChanged = 356;
+        public const int ConstructionErrorQaSamplingInUse = 357;
+        public const int ConstructionErrorQaSamplingDisabled = 358;
+        public const int ConstructionErrorQaSamplingByEntryUser = 359;
+        public const int ConstructionErrorQaSamplingHasQaActivity = 360;
         public const int ConstructionErrorExportFileExpired = 352;
 
         public const int DigitalSignatureErrorTemplateNotFound = 601;

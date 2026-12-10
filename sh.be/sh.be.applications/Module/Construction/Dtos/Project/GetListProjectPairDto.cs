@@ -8,6 +8,8 @@ namespace sh.be.applications.Module.Construction.Dtos.Project
         public DateTime? StartedAt { get; set; }
         public DateTime? EndedAt { get; set; }
         public bool IsQaEnabled { get; set; }
+        // Dự án đã bật chấm mẫu (không có cấu hình = false); FE dùng để chọn cách phân QA
+        public bool IsQaSamplingEnabled { get; set; }
         public string? UrlGoogleSheetSync { get; set; }
         public string? CreatorName { get; set; }
         public int DocumentTypeId { get; set; }

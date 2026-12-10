@@ -46,6 +46,34 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
                     && m.Role == role && m.IsActive);
         }
 
+        public Task<ProjectMember?> FindMemberAsync(int projectId, int documentTypeId, string userId, string role)
+        {
+            return _shDbContext.ProjectMembers
+                .AsNoTracking()
+                .FirstOrDefaultAsync(m => m.ProjectId == projectId && m.DocumentTypeId == documentTypeId && m.UserId == userId && m.Role == role);
+        }
+
+        public Task<List<QaReviewerAssignment>> GetReviewerAssignmentsAsync(int projectId, int documentTypeId, IReadOnlyCollection<string> dataUserIds)
+        {
+            return _shDbContext.QaReviewerAssignments
+                .Where(a => a.ProjectId == projectId && a.DocumentTypeId == documentTypeId && dataUserIds.Contains(a.DataUserId))
+                .ToListAsync();
+        }
+
+        public void AddReviewerAssignment(QaReviewerAssignment assignment)
+        {
+            _shDbContext.QaReviewerAssignments.Add(assignment);
+        }
+
+        public Task<string?> FindSampleReviewerAsync(int projectId, int documentTypeId, string dataUserId)
+        {
+            return _shDbContext.QaReviewerAssignments
+                .AsNoTracking()
+                .Where(a => a.ProjectId == projectId && a.DocumentTypeId == documentTypeId && a.DataUserId == dataUserId)
+                .Select(a => (string?)a.QaUserId)
+                .FirstOrDefaultAsync();
+        }
+
         // Văn bản của cặp kèm người giữ Data / QA; boxes null thì lấy cả cặp
         public Task<List<AssignmentSubmissionRow>> GetSubmissionRowsAsync(int projectId, int documentTypeId, List<string>? boxes)
         {
@@ -120,12 +148,14 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
                 .ToListAsync();
         }
 
-        public Task<string?> FindQaReviewerModeAsync(int projectId, string userId)
+        public Task<bool> IsQaSamplingEnabledAsync(int projectId)
         {
-            return _shDbContext.QaReviewerModes
-                .Where(m => m.ProjectId == projectId && m.UserId == userId)
-                .Select(m => m.Mode)
-                .FirstOrDefaultAsync();
+            return _shDbContext.QaSamplingConfigs.AnyAsync(c => c.ProjectId == projectId && c.IsEnabled);
+        }
+
+        public Task<bool> HasActiveQaOwnershipAsync(int projectId)
+        {
+            return _shDbContext.AssignmentTickets.AnyAsync(t => t.ProjectId == projectId && t.Role == RoleConstants.ROLE_QA && t.Status == AssignmentConst.STATUS_ACTIVE);
         }
 
         public Task<AssignmentTicket?> FindTicketByIdAsync(int id)

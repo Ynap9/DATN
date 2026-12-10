@@ -10,6 +10,7 @@ namespace sh.be.applications.Module.Construction.Dtos.Project
         public string? UrlGoogleSheetSync { get; set; }
         public string GoogleSheetName { get; set; } = String.Empty;
         public bool IsQaEnabled { get; set; }
+        public bool IsQaSamplingEnabled { get; set; }
         public List<int> DocumentTypeIds { get; set; } = new();
         public List<GetListProjectMyProgressDto>? MyProgresses { get; set; }
         public List<GetListProjectViewerRoleDto> ViewerRoles { get; set; } = new();
