@@ -46,5 +46,23 @@ namespace sh.be.domain.Module.Construction.DocumentTypes.Services
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorDocumentTypeNotFound);
             }
         }
+
+        // Khoá dòng các loại văn bản theo Id tăng dần, cùng chiều khoá của luồng trường để hai bên không chờ vòng nhau
+        public async Task LockAllAsync(IEnumerable<int> documentTypeIds)
+        {
+            foreach (var documentTypeId in documentTypeIds.Distinct().Order())
+            {
+                await _documentTypeRepository.LockAsync(documentTypeId);
+            }
+        }
+
+        // Danh sách loại đọc sau khoá có loại chưa khoá (người khác vừa gắn thêm giữa lúc đọc và lúc khoá) thì báo trùng thao tác để người dùng bấm lại
+        public static void EnsureAllLocked(IEnumerable<int> lockedDocumentTypeIds, IEnumerable<int> currentDocumentTypeIds)
+        {
+            if (currentDocumentTypeIds.Except(lockedDocumentTypeIds).Any())
+            {
+                throw new UserFriendlyException(ErrorCodes.ConcurrencyConflict);
+            }
+        }
     }
 }
