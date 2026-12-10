@@ -15,6 +15,7 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Entities
     [Table(nameof(QaTicket), Schema = DbSchemas.Construction)]
     [Index(nameof(ProjectId), nameof(DocumentTypeId), nameof(QaUserId), Name = $"IX_{nameof(QaTicket)}_{nameof(ProjectId)}_{nameof(DocumentTypeId)}_{nameof(QaUserId)}")]
     [Index(nameof(Status), Name = $"IX_{nameof(QaTicket)}_{nameof(Status)}")]
+    [Index(nameof(DataTicketId), Name = $"IX_{nameof(QaTicket)}_{nameof(DataTicketId)}")]
     public class QaTicket : ISoftDeleted
     {
         [Key]
@@ -28,6 +29,11 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Entities
         public string Mode { get; private set; } = QaAssignmentConst.MODE_FULL;
         public int DocumentCount { get; private set; }
         public int SampleSize { get; private set; }
+        // Phiếu nhập liệu (operation.AssignmentTicket) mà phiếu chấm mẫu này chấm; không khoá ngoại vì khác module
+        public int? DataTicketId { get; private set; }
+        // Phần trăm mẫu của cấu hình lúc tạo phiếu; SampleSize là số mẫu thật của vòng hiện tại
+        [Precision(5, 2)]
+        public decimal SamplePercent { get; private set; }
         public int MaxFailed { get; private set; }
         [Precision(5, 2)]
         public decimal ThresholdPercent { get; private set; }
@@ -59,7 +65,7 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Entities
 
         public static QaTicket Create(int projectId, int documentTypeId, string qaUserId, string mode, int documentCount, int sampleSize, int maxFailed,
             decimal thresholdPercent, string strategyCode, string? strategyParamsJson, int seed, bool stopEarlyOnReject, string? createdBy,
-            DateTime createdDate)
+            DateTime createdDate, int? dataTicketId = null, decimal samplePercent = 0)
         {
             return new QaTicket
             {
@@ -69,6 +75,8 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Entities
                 Mode = mode,
                 DocumentCount = documentCount,
                 SampleSize = sampleSize,
+                DataTicketId = dataTicketId,
+                SamplePercent = samplePercent,
                 MaxFailed = maxFailed,
                 ThresholdPercent = thresholdPercent,
                 StrategyCode = strategyCode,

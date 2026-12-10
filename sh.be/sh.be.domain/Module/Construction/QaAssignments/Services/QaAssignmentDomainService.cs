@@ -8,24 +8,20 @@ using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.Construction;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
-using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace sh.be.domain.Module.Construction.QaAssignments.Services
 {
     public class QaAssignmentDomainService
     {
         private readonly IQaSamplingConfigRepository _qaSamplingConfigRepository;
-        private readonly IQaReviewerModeRepository _qaReviewerModeRepository;
         private readonly IQaTicketRepository _qaTicketRepository;
         private readonly IUserRepository _userRepository;
         private readonly IRoleRepository _roleRepository;
 
-        public QaAssignmentDomainService(IQaSamplingConfigRepository qaSamplingConfigRepository, IQaReviewerModeRepository qaReviewerModeRepository,
+        public QaAssignmentDomainService(IQaSamplingConfigRepository qaSamplingConfigRepository,
             IQaTicketRepository qaTicketRepository, IUserRepository userRepository, IRoleRepository roleRepository)
         {
             _qaSamplingConfigRepository = qaSamplingConfigRepository;
-            _qaReviewerModeRepository = qaReviewerModeRepository;
             _qaTicketRepository = qaTicketRepository;
             _userRepository = userRepository;
             _roleRepository = roleRepository;
@@ -37,65 +33,27 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Services
             return (actualSampleSize, (int)Math.Floor(actualSampleSize * thresholdPercent / 100));
         }
 
-        public static void ValidateStrategy(string strategyCode, string? paramsJson)
+        // Tắt chấm mẫu chỉ khi không còn phiếu chấm mẫu chưa xong (đã tạo / đang chấm / đang bị trả)
+        public static void EnsureCanDisable(bool hasOpenSampleTicket)
         {
-            if (!Regex.IsMatch(strategyCode, QaAssignmentConst.STRATEGY_CODE_PATTERN))
+            if (hasOpenSampleTicket)
             {
-                throw new UserFriendlyException(ErrorCodes.BadRequest,
-                    $"Mã thuật toán chỉ gồm chữ in hoa, số, dấu \"_\" và tối đa {QaAssignmentConst.STRATEGY_CODE_MAX_LENGTH} ký tự");
-            }
-            if (paramsJson == null)
-            {
-                return;
-            }
-            if (paramsJson.Length > QaAssignmentConst.STRATEGY_PARAMS_MAX_LENGTH)
-            {
-                throw new UserFriendlyException(ErrorCodes.BadRequest,
-                    $"Tham số thuật toán tối đa {QaAssignmentConst.STRATEGY_PARAMS_MAX_LENGTH} ký tự");
-            }
-
-            bool isObject;
-            try
-            {
-                using var document = JsonDocument.Parse(paramsJson);
-                isObject = document.RootElement.ValueKind == JsonValueKind.Object;
-            }
-            catch (JsonException)
-            {
-                isObject = false;
-            }
-            if (!isObject)
-            {
-                throw new UserFriendlyException(ErrorCodes.BadRequest, "Tham số thuật toán phải là một JSON object");
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaSamplingInUse);
             }
         }
 
-        // Tạm chặn đặt chế độ chấm mẫu tới khi làm Task 18C → 349
-        public static void EnsureReviewerModeSupported(string mode)
+        // Mỗi dự án chỉ một kiểu chấm: bật chấm mẫu khi đã có văn bản vào QA chấm toàn bộ (phiếu, lượt chấm, phụ trách theo nút) thì chặn
+        public static void EnsureCanEnable(bool hasQaActivity)
         {
-            if (mode == QaAssignmentConst.MODE_SAMPLE)
+            if (hasQaActivity)
             {
-                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaSampleNotSupported);
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaSamplingHasQaActivity);
             }
         }
 
         public async Task<QaSamplingConfig> GetConfigOrDefaultAsync(int projectId)
         {
             return await _qaSamplingConfigRepository.FindByProjectAsync(projectId) ?? QaSamplingConfig.Default(projectId);
-        }
-
-        public async Task<string> GetModeAsync(int projectId, string userId)
-        {
-            var reviewerMode = await _qaReviewerModeRepository.FindAsync(projectId, userId);
-            return reviewerMode?.Mode ?? QaAssignmentConst.MODE_FULL;
-        }
-
-        public async Task EnsureAssignableModeAsync(int projectId, string qaUserId)
-        {
-            if (await GetModeAsync(projectId, qaUserId) == QaAssignmentConst.MODE_SAMPLE)
-            {
-                throw new UserFriendlyException(ErrorCodes.BadRequest, "Chưa hỗ trợ giao phiếu chế độ SAMPLE");
-            }
         }
 
         public async Task<AppUser> EnsureQaReviewerAsync(string userId)

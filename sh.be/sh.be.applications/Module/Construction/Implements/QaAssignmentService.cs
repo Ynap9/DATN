@@ -24,20 +24,22 @@ namespace sh.be.applications.Module.Construction.Implements
     public class QaAssignmentService : BaseService, IQaAssignmentService
     {
         private readonly IQaSamplingConfigRepository _qaSamplingConfigRepository;
-        private readonly IQaReviewerModeRepository _qaReviewerModeRepository;
+        private readonly IQaTicketRepository _qaTicketRepository;
+        private readonly ISubmissionAssignmentService _submissionAssignmentService;
         private readonly IProjectRepository _projectRepository;
         private readonly IQaAssignmentQuery _qaAssignmentQuery;
         private readonly QaAssignmentDomainService _qaAssignmentDomainService;
         private readonly SubmissionDomainService _submissionDomainService;
 
         public QaAssignmentService(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<QaAssignmentService> logger, IRequestContext requestContext, TimeProvider timeProvider,
-            IQaSamplingConfigRepository qaSamplingConfigRepository, IQaReviewerModeRepository qaReviewerModeRepository, IProjectRepository projectRepository,
+            IQaSamplingConfigRepository qaSamplingConfigRepository, IQaTicketRepository qaTicketRepository, IProjectRepository projectRepository,
             IQaAssignmentQuery qaAssignmentQuery, QaAssignmentDomainService qaAssignmentDomainService,
-            SubmissionDomainService submissionDomainService
+            SubmissionDomainService submissionDomainService, ISubmissionAssignmentService submissionAssignmentService
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider)
         {
             _qaSamplingConfigRepository = qaSamplingConfigRepository;
-            _qaReviewerModeRepository = qaReviewerModeRepository;
+            _qaTicketRepository = qaTicketRepository;
+            _submissionAssignmentService = submissionAssignmentService;
             _projectRepository = projectRepository;
             _qaAssignmentQuery = qaAssignmentQuery;
             _qaAssignmentDomainService = qaAssignmentDomainService;
@@ -53,71 +55,48 @@ namespace sh.be.applications.Module.Construction.Implements
             return _mapper.Map<ViewQaSamplingConfigDto>(config);
         }
 
-        // Tạo / cập nhật cấu hình chấm mẫu của dự án; dự án không QA → 345
+        // Bật / tắt chấm mẫu, đặt phần trăm mẫu và ngưỡng sai của dự án; dự án không QA → 345.
+        // Bật chỉ khi chưa có văn bản nào vào QA chấm toàn bộ (360), tắt chỉ khi hết phiếu chấm mẫu chưa xong (357)
         public async Task UpdateConfig(UpdateQaSamplingConfigDto dto)
         {
             _logger.LogInformation($"{nameof(UpdateConfig)}, dto={JsonSerializer.Serialize(dto)}");
             var project = await _projectRepository.FindByIdAsync(dto.ProjectId)
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
             project.EnsureQaEnabled();
-            var strategyParamsJson = string.IsNullOrWhiteSpace(dto.StrategyParamsJson) ? null : dto.StrategyParamsJson;
-            QaAssignmentDomainService.ValidateStrategy(dto.StrategyCode, strategyParamsJson);
 
             var now = GetVietnamTime();
             var config = await _qaSamplingConfigRepository.FindByProjectAsync(dto.ProjectId);
+            var wasEnabled = config?.IsEnabled ?? false;
+            var oldData = config == null ? null : ToAuditData(config);
             if (config == null)
             {
-                config = QaSamplingConfig.Create(dto.ProjectId, dto.SampleSize, dto.ThresholdPercent, dto.StrategyCode, strategyParamsJson,
-                    dto.StopEarlyOnReject, getCurrentUserId(), now);
+                config = QaSamplingConfig.Create(dto.ProjectId, dto.IsEnabled, dto.SamplePercent, dto.ThresholdPercent, getCurrentUserId(), now);
+            }
+            else
+            {
+                config.Update(dto.IsEnabled, dto.SamplePercent, dto.ThresholdPercent, getCurrentUserId(), now);
+            }
+
+            if (!wasEnabled && config.IsEnabled)
+            {
+                QaAssignmentDomainService.EnsureCanEnable(await _qaTicketRepository.AnyQaActivityAsync(dto.ProjectId)
+                    || await _submissionAssignmentService.HasActiveQaOwnershipAsync(dto.ProjectId));
+            }
+            else if (wasEnabled && !config.IsEnabled)
+            {
+                QaAssignmentDomainService.EnsureCanDisable(await _qaTicketRepository.AnyOpenSampleTicketAsync(dto.ProjectId));
+            }
+
+            if (oldData == null)
+            {
                 _qaSamplingConfigRepository.Add(config);
-                AddAuditLog(AuditLogConstants.ACTION_QA_SAMPLING_CONFIG_UPDATE, AuditLogConstants.ACTION_TYPE_CREATE,
-                    $"Tạo cấu hình chấm mẫu dự án {project.Name}", null, ToAuditData(config));
             }
             else
             {
-                var oldData = ToAuditData(config);
-                config.Update(dto.SampleSize, dto.ThresholdPercent, dto.StrategyCode, strategyParamsJson, dto.StopEarlyOnReject, getCurrentUserId(), now);
                 _qaSamplingConfigRepository.Update(config);
-                AddAuditLog(AuditLogConstants.ACTION_QA_SAMPLING_CONFIG_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                    $"Cập nhật cấu hình chấm mẫu dự án {project.Name}", oldData, ToAuditData(config));
             }
-            await _unitOfWork.SaveChangesAsync();
-        }
-
-        public async Task<List<GetListQaReviewerModeDto>> FindReviewerModes(int projectId)
-        {
-            _logger.LogInformation($"{nameof(FindReviewerModes)}, projectId={projectId}");
-            _ = await _projectRepository.FindByIdAsync(projectId)
-                ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
-            return await _qaAssignmentQuery.FindReviewerModes(projectId);
-        }
-
-        // Đặt chế độ chấm FULL / SAMPLE cho một QA ở dự án; dự án không QA → 345
-        public async Task UpdateReviewerMode(UpdateQaReviewerModeDto dto)
-        {
-            _logger.LogInformation($"{nameof(UpdateReviewerMode)}, dto={JsonSerializer.Serialize(dto)}");
-            QaAssignmentDomainService.EnsureReviewerModeSupported(dto.Mode);
-            var project = await _projectRepository.FindByIdAsync(dto.ProjectId)
-                ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
-            project.EnsureQaEnabled();
-            var user = await _qaAssignmentDomainService.EnsureQaReviewerAsync(dto.UserId);
-
-            var now = GetVietnamTime();
-            var reviewerMode = await _qaReviewerModeRepository.FindAsync(dto.ProjectId, user.Id);
-            var oldData = reviewerMode == null ? null : new { reviewerMode.ProjectId, reviewerMode.UserId, reviewerMode.Mode };
-            if (reviewerMode == null)
-            {
-                reviewerMode = QaReviewerMode.Create(dto.ProjectId, user.Id, dto.Mode, getCurrentUserId(), now);
-                _qaReviewerModeRepository.Add(reviewerMode);
-            }
-            else
-            {
-                reviewerMode.ChangeMode(dto.Mode, getCurrentUserId(), now);
-                _qaReviewerModeRepository.Update(reviewerMode);
-            }
-            AddAuditLog(AuditLogConstants.ACTION_QA_REVIEWER_MODE_UPDATE, oldData == null ? AuditLogConstants.ACTION_TYPE_CREATE : AuditLogConstants.ACTION_TYPE_UPDATE,
-                $"Đặt chế độ {reviewerMode.Mode} cho {user.UserName} ở dự án {project.Name}", oldData,
-                new { reviewerMode.ProjectId, reviewerMode.UserId, reviewerMode.Mode });
+            AddAuditLog(AuditLogConstants.ACTION_QA_SAMPLING_CONFIG_UPDATE, oldData == null ? AuditLogConstants.ACTION_TYPE_CREATE : AuditLogConstants.ACTION_TYPE_UPDATE,
+                $"Cấu hình chấm mẫu dự án {project.Name}: {(config.IsEnabled ? "bật" : "tắt")}, mẫu {config.SamplePercent}%, ngưỡng {config.ThresholdPercent}%", oldData, ToAuditData(config));
             await _unitOfWork.SaveChangesAsync();
         }
 
@@ -179,11 +158,9 @@ namespace sh.be.applications.Module.Construction.Implements
             return new
             {
                 config.ProjectId,
-                config.SampleSize,
+                config.IsEnabled,
+                config.SamplePercent,
                 config.ThresholdPercent,
-                config.StrategyCode,
-                config.StrategyParamsJson,
-                config.StopEarlyOnReject,
             };
         }
     }

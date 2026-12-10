@@ -56,6 +56,7 @@ nên `count.total` luôn bằng `paging.totalItems`, và vị trí, hồ sơ li�
 - `fields`: **mọi** trường thuộc cấu hình dự án + loại văn bản của hồ sơ, sắp theo `OrderListView`, kể cả `IsShowListView = false`
   (FE tự ẩn) để gửi lại form không mất dữ liệu. Trường chưa có dữ liệu: `submissionDataId = null`, `data = ""`.
 - Hồ sơ không tồn tại → `305`; hồ sơ thuộc dự án / loại văn bản khác bộ lọc → `319`.
+- `versionDate` (chi tiết `GET {id}`, `next`, `previous`, `{id}/qa`): mốc phiên bản của hồ sơ, xem [Xung đột khi hai người cùng sửa](#xung-đột-khi-hai-người-cùng-sửa). `modifiedDate` giữ nguyên nghĩa (cột "Sửa lúc").
 - `includePosition = false` (mặc định): `position`, `totalItems` là `null`. `true`: tính bằng một câu SQL; `position` đếm từ `1`,
   hồ sơ nằm ngoài bộ lọc thì `position = null`. FE chỉ cần xin vị trí một lần khi mở màn hình hoặc đổi bộ lọc, sau đó tự cộng / trừ 1.
 
@@ -78,7 +79,9 @@ Body: `{ id, projectId, documentTypeId, datas: [{ documentFieldId, data }], note
   - trường chưa có dữ liệu → giá trị rỗng thì bỏ qua, khác rỗng thì thêm mới (`IndexRow` = `OrderFieldImport`, `IndexGoogleSheet` rỗng);
   - trường không gửi lên → giữ nguyên.
 - Lỗi, không ghi gì: hồ sơ không tồn tại `305`; sai dự án / loại văn bản `319`; dự án không tồn tại `303`; dự án `DONE` `316`, hết hạn `323`
-  (**trừ SuperAdmin**); trường gửi trùng `318`; trường không thuộc cấu hình dự án + loại văn bản `311`; ghi chú quá 1000 ký tự `400`.
+  (**trừ SuperAdmin**); trường gửi trùng `318`; trường không thuộc cấu hình dự án + loại văn bản `311`; ghi chú quá 1000 ký tự `400`;
+  giá trị trường dài quá 4000 ký tự sau khi trim `355` (kiểm trong entity `SubmissionData`, mọi chỗ ghi `Data` đều qua đây).
+- `versionDate` bắt buộc (thiếu → `400`); lệch mốc hiện tại → `356`, không ghi gì ([Xung đột khi hai người cùng sửa](#xung-đột-khi-hai-người-cùng-sửa)); kết quả trả `versionDate` mới.
 - `changedDataCount` = số ô sửa + số ô thêm; audit `Kiểm tra hồ sơ`, `Update` lưu `StatusCheck` và giá trị cũ / mới từng trường. Task 43A: log
   lưu thêm `ChangedDatas` = JSON `[{ documentFieldId, oldData, newData }]` theo thứ tự `SubmissionCheckPlan.Changes` (ô thêm `oldData = ""`, không sửa → `"[]"`, log trước 43A `null`).
 - Task 40: mở transaction **trước** mọi luật, đọc văn bản `WITH (UPDLOCK, ROWLOCK)` (`EnsureSubmissionExistsForUpdateAsync`) giữ tới commit —
@@ -90,6 +93,20 @@ Body: `{ id, projectId, documentTypeId, datas: [{ documentFieldId, data }], note
   (kiểm thật 20/11: 0/28 vòng lỗi sau khi sửa). Deadlock còn sót ở chỗ khác trả `423`, xem [06-shared](../architecture/06-shared.md).
 - Một transaction (Task 25): lưu `Submission`, `SubmissionData`, `SubmissionLog`, `AuditLog` → `AssignCheckedToQaAsync` (kiểm lại người giữ `820`; dự án không QA thì xét `DONE` phiếu Data, không giao QA) → lưu → (dự án không QA, Task 28: tự vào nghiệm thu khi văn bản cuối được kiểm, [22](22-nghiem-thu-du-an.md#tự-chuyển-trong-reviewqa--check--delete)) → commit; lỗi ở đâu cũng không ghi gì.
 - Sau khi kiểm, import overwrite với `overwriteChecked = false` bỏ qua hồ sơ này.
+
+## Xung đột khi hai người cùng sửa
+
+Check gửi **toàn bộ** trường nên người lưu sau sẽ ghi đè sạch phần người trước vừa sửa; QA có thể chấm trên bản đã cũ. Task 122A chặn bằng mốc phiên bản:
+
+- `versionDate` = ngày lớn nhất trong `Submission.ModifiedDate` và `ModifiedDate ?? CreatedDate` của mọi `SubmissionData` chưa xoá của hồ sơ; không có ngày nào thì lấy `Submission.CreatedDate`
+  (`SubmissionDomainService.GetVersionDate`). Dùng mốc gộp vì import Bổ sung / Ghi đè và OCR cả dự án chỉ đổi ngày của ô, không đổi `Submission.ModifiedDate`.
+  `FillFieldsAndPositionAsync` tính từ danh sách ô đã đọc sẵn, không thêm câu SQL.
+- `PUT check` và `PUT qa` bắt buộc gửi lại đúng `versionDate` lúc mở hồ sơ (JSON giữ 7 chữ số lẻ giây, so chính xác). Server đọc ô **dưới khoá văn bản** rồi so (`EnsureVersionUnchanged`);
+  khác → `356` "Văn bản vừa được người khác cập nhật, hãy tải lại để xem bản mới", không ghi gì. Admin sửa hộ đi cùng đường Check nên cũng được bảo vệ.
+- Thứ tự lỗi: các lỗi quyền / trạng thái đứng trên (`305`, `319`, `820`, `826`, `316`, `323`…) ra trước `356`. Ở `PUT qa` `356` đứng trước luật chấm (`EnsureReviewableAsync`).
+- Thay đổi chỉ về **trạng thái** (QA vừa trả hồ sơ, `Submission.ModifiedDate` đổi, dữ liệu không đổi) cũng ra `356`: người lưu nên thấy chip trường sai trước khi lưu tiếp.
+- Kết quả `PUT check` / `PUT qa` trả thêm `versionDate` mới (tính lại sau khi ghi) để lưu tiếp mà không phải tải lại chi tiết.
+- Xoá hồ sơ đang mở vẫn `305`. Không khoá thêm, không bảng mới, không SignalR.
 
 ## Phạm vi và phân việc
 
@@ -166,12 +183,11 @@ gọi cả HTTP. Một request nhẹ (`count` 16 hồ sơ) đã tốn ~136 ms (�
 
 ## Giới hạn
 
-- Lưu ý: `field-values` không lọc chậm (~1 s ở DB): plan **sort theo `Data` (`nvarchar(max)`)** rồi seek `Submission` cho từng ô; nhiều ô cùng giá trị thì
-  không dừng sớm được. Đo tay: `GROUP BY CAST(Data AS nvarchar(4000))` còn 114 ms, nhưng EF cần thêm `DbFunction` trong `ShDbContext` và giá trị
-  dài hơn 4.000 ký tự bị cắt khi gộp — chưa làm, chờ chốt. Đừng thêm index / `INCLUDE` cột `Data` (xem dưới).
+- Lưu ý: `SubmissionData.Data` là `nvarchar(4000)` (`SubmissionConst.FIELD_DATA_MAX_LENGTH`, migration `Limit_SubmissionData_Data_Add_Log_UserId_Index`):
+  `field-values` gộp / sắp trên kiểu thường thay vì `nvarchar(max)` (đo tay trước đây ~1 s → 114 ms, cần đo lại trên DB thật sau `database update`).
+  Không dùng `CAST` trong code. Giá trị dài quá 4000 ký tự bị chặn khi ghi (`355`, xem mục Dữ liệu); đừng thêm index / `INCLUDE` cột `Data` (xem dưới).
 - Lưu ý: Số đo import lớn (Thêm mới 20.000 / 50.000 / 100.000 dòng, Ghi đè, Bổ sung) ở [36](36-tac-vu-nen.md#watchdog-và-dọn): Thêm mới 100.000 dòng Google hết 33,5 s.
-- Lưu ý: Hai người cùng kiểm một hồ sơ: người lưu sau ghi đè (last write wins); chặn thì gửi kèm `ModifiedDate` để so — chưa làm.
-- Lưu ý: Lọc theo giá trị trường phải đọc cột `SubmissionData.Data` (`nvarchar(max)`, không index được) cho từng hồ sơ trong phạm vi lọc.
+- Lưu ý: Lọc theo giá trị trường phải đọc cột `SubmissionData.Data` (`nvarchar(4000)`, quá trần khoá index 1.700 byte nên không index được) cho từng hồ sơ trong phạm vi lọc.
   Đừng thêm index / `INCLUDE` cột này: nhân đôi dung lượng và làm chậm bulk import. Nếu đo thấy chậm thì tính cột băm có index.
 - Lưu ý: Kiểm tra tốn 8 lượt đi – về DB (6 luồng chính + vai trò + `UserName`, token không có tên — đã chốt giữ), Task 25 thêm mở / commit transaction.
   Nạp hồ sơ (`305`, `319`) chạy **trước** nên lỗi sớm không tốn thêm; cộng chi phí `[Permission]` ([02-phan-quyen.md](02-phan-quyen.md)).

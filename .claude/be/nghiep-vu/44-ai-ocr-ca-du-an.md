@@ -50,7 +50,7 @@ Một trong ba: `StatusCheck` khác Chưa kiểm (đã kiểm hoặc bị trả 
 
 Luật ghi:
 
-- Chỉ trường thuộc dự án (`ProjectDocumentTypeDocumentField`); model trả rỗng cho trường nào thì giữ giá trị cũ; trường chưa có dòng thì tạo mới.
+- Chỉ trường thuộc dự án (`ProjectDocumentTypeDocumentField`); model trả rỗng cho trường nào thì giữ giá trị cũ; trả dài quá 4000 ký tự (độ dài cột `Data`) cũng giữ giá trị cũ của trường đó, không dừng cả lượt; trường chưa có dòng thì tạo mới.
 - Không tạo `SubmissionLog`, không đổi trạng thái văn bản, không đánh nhãn nguồn AI trên dữ liệu.
 - Văn bản đọc lỗi riêng (PDF hỏng, model trả rỗng / sai JSON…) → giữ nguyên toàn bộ, tính `Failed`, đọc tiếp văn bản khác.
 - Sổ token thành công nghĩa là dữ liệu đã ghi (cùng transaction). Ghi lỗi → rollback, ghi riêng dòng `WRITE_FAILED` bằng scope mới để token đã tốn

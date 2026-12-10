@@ -51,7 +51,7 @@ namespace sh.be.domain.Module.Ai.Ocr.Services
             return averageTokens is > 0 ? averageTokens.Value : (long)Math.Max(1, fieldCount) * AiOcrConst.ESTIMATED_TOKENS_PER_CALL;
         }
 
-        // Ghép giá trị model đọc được vào dữ liệu văn bản: trường model trả rỗng giữ giá trị cũ; trường chưa có dòng thì tạo mới.
+        // Ghép giá trị model đọc được vào dữ liệu văn bản: trường model trả rỗng hoặc dài quá độ dài cột giữ giá trị cũ (không dừng cả lượt OCR); trường chưa có dòng thì tạo mới.
         // Chỉ đổi dữ liệu, không đụng trạng thái kiểm / QA của văn bản
         public static AiOcrWritePlan BuildWritePlan(Submission submission, Dictionary<int, string> valuesByFieldId, List<SubmissionData> existingDatas,
             Dictionary<int, int> orderFieldImportByFieldId, string modifiedBy, DateTime modifiedDate)
@@ -63,7 +63,8 @@ namespace sh.be.domain.Module.Ai.Ocr.Services
             var changes = new List<SubmissionDataChange>();
             foreach (var (documentFieldId, value) in valuesByFieldId)
             {
-                if (!orderFieldImportByFieldId.TryGetValue(documentFieldId, out var orderFieldImport))
+                if (!orderFieldImportByFieldId.TryGetValue(documentFieldId, out var orderFieldImport)
+                    || SubmissionImportDomainService.NormalizeImportValue(value).Length > SubmissionConst.FIELD_DATA_MAX_LENGTH)
                 {
                     continue;
                 }

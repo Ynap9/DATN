@@ -115,6 +115,11 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Services
         public async Task<RevokeOnRemoveResult> RemoveMemberAsync(ProjectMember member, string? removedBy, DateTime now)
         {
             var revoke = await RevokeHeldDocumentsAsync(member, removedBy, now);
+            // Gỡ người nhập thì bỏ dòng phân QA của người đó; gỡ QA thì các người nhập QA đó chấm (trong cặp này) về "chưa phân"
+            foreach (var assignment in await _projectMemberRepository.GetReviewerAssignmentsOfMemberAsync(member.ProjectId, member.DocumentTypeId, member.Role, member.UserId))
+            {
+                assignment.Remove(removedBy, now);
+            }
             member.Remove(removedBy, now);
             return revoke;
         }

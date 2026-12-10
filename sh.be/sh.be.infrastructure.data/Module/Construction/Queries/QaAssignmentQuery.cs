@@ -16,24 +16,6 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
         {
         }
 
-        public Task<List<GetListQaReviewerModeDto>> FindReviewerModes(int projectId)
-        {
-            return (from m in _shDbContext.QaReviewerModes.AsNoTracking()
-                    join u in _shDbContext.Users.AsNoTracking() on m.UserId equals u.Id into users
-                    from u in users.DefaultIfEmpty()
-                    where m.ProjectId == projectId
-                    orderby u.UserName, m.UserId
-                    select new GetListQaReviewerModeDto
-                    {
-                        UserId = m.UserId,
-                        UserName = u.UserName,
-                        FullName = u.FullName,
-                        Mode = m.Mode,
-                        ModifiedDate = m.ModifiedDate ?? m.CreatedDate,
-                    })
-                .ToListAsync();
-        }
-
         public async Task<BaseResponsePagingDto<GetListQaTicketDto>> FindTicketPaging(FindPagingQaTicketDto dto, string? viewerUserId)
         {
             var query = _shDbContext.QaTickets.AsNoTracking();

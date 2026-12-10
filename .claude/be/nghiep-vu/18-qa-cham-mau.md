@@ -1,57 +1,55 @@
-# QA — chấm mẫu: chế độ chấm, cấu hình mẫu
+# QA — chấm mẫu: cấu hình mẫu, phân QA theo người nhập
 
 > **Phần 18/22** · trước: [17-thong-ke-qa.md](17-thong-ke-qa.md) · mục lục: [README.md](README.md)
 
-QA chấm 100% văn bản thì tốn người. Ở chế độ `SAMPLE`, mỗi phiếu QA chỉ chấm một mẫu ngẫu nhiên: mẫu đạt ngưỡng thì cả phiếu đạt,
-vượt ngưỡng thì trả cả phiếu. Chuỗi task: **18B nền tảng (file này)** → 18D thuật toán bốc mẫu → 18C giao QA + chấm mẫu. 18D, 18C viết
-tiếp vào cuối file này. Code nằm ở `domain/Module/Construction/QaAssignments/`, `QaAssignmentService`, `QaAssignmentController`.
+QA chấm 100% văn bản thì tốn người. Dự án bật **chấm mẫu** thì mỗi người nhập có một QA phụ trách; QA chỉ chấm một mẫu (% văn bản) của
+phiếu nhập liệu, mẫu đạt ngưỡng thì cả phiếu đạt, vượt ngưỡng thì trả cả phiếu (bốc mẫu, chốt phiếu do Task 125). Task 124 làm phần
+**cấu hình + phân QA theo người nhập**. Code ở `domain/Module/Construction/QaAssignments/`, `QaAssignmentService`, `AssignmentService` (Operation).
+
+**Mỗi dự án chỉ một kiểu:** chấm toàn bộ (giao QA theo hộp / hồ sơ, [23](23-chia-phieu.md)) **hoặc** chấm mẫu (phân QA theo người nhập).
+Không có chế độ theo từng QA; API `reviewer-mode` và bảng `QaReviewerMode` không còn dùng (bảng giữ lại, không ghi).
 
 ## Các chức năng
 
-| Endpoint (`api/v1/construction/qa-assignment/...`) | Quyền | Việc |
+| Endpoint | Quyền | Việc |
 |---|---|---|
-| `GET config?projectId=` | `Function.Construction.ProjectConfig.View` | Cấu hình mẫu của dự án; chưa có thì trả giá trị mặc định với `isDefault = true` |
-| `PUT config` | `...ProjectConfig.Update` | Tạo hoặc sửa (upsert) `{ projectId, sampleSize, thresholdPercent, strategyCode, strategyParamsJson, stopEarlyOnReject }` |
-| `GET reviewer-mode?projectId=` | `...ProjectConfig.View` | QA đã được đặt chế độ trong dự án: `userId`, `userName`, `fullName`, `mode`, `modifiedDate` |
-| `PUT reviewer-mode` | `...ProjectConfig.Update` | Đặt chế độ `{ projectId, userId, mode }` |
+| `GET construction/qa-assignment/config?projectId=` | `Function.Construction.ProjectConfig.View` | Cấu hình chấm mẫu; chưa có thì trả mặc định (`isDefault = true`, tắt, 30%, ngưỡng 50%) |
+| `PUT construction/qa-assignment/config` | `...ProjectConfig.Update` | Upsert `{ projectId, isEnabled, samplePercent, thresholdPercent }` |
+| `GET operation/project/{p}/document-type/{d}/qa-reviewer` | `Function.Assignment.Manage` | Người nhập của cặp + QA được phân (`dataUserId`, `fullName`, `isActive`, `heldTicketCount`, `qaUserId`, `qaFullName`); `customData.unassignedCount` = số người nhập chưa có QA; lọc `keyword`, phân trang |
+| `PUT operation/project/{p}/document-type/{d}/qa-reviewer` | `Function.Assignment.Manage` | `{ dataUserIds (1–50), qaUserId }`; `qaUserId = null` = bỏ phân; trả `assignedCount` / `unassignedCount` / `unchangedCount` |
 
-Dùng lại quyền cấu hình dự án, không thêm key cho 4 API này. Chỉ kiểm quyền, không chặn thêm theo role Admin (chốt 2026-10-26):
-hiện chỉ Admin có `ProjectConfig.Update`; gán quyền này cho Leader thì Leader cũng đặt được. Dự án không QA (Task 28, [07](07-du-an.md#có--không-qa--isqaenabled)): `PUT config`, `PUT reviewer-mode`, `POST ticket/{id:int}/cancel` → `345` ngay sau nạp dự án (trước kiểm cấu hình / user QA); các API `GET` không chặn.
+Quyền: Admin mọi dự án, Leader của cặp (như các API chia phiếu). Dự án không QA: `PUT config`, `PUT qa-reviewer` → `345`.
 
-## R1. Chế độ chấm theo từng QA trong từng dự án
+## R1. Phân QA theo người nhập (bảng `operation.QaReviewerAssignment`)
 
-- `(ProjectId, UserId)` → `FULL` hoặc `SAMPLE` (`QaAssignmentConst.MODES`), bảng `QaReviewerMode`. Chưa đặt = `FULL`
-  (`QaAssignmentDomainService.GetModeAsync`). `FULL` = chấm mọi văn bản được giao; `SAMPLE` = chỉ chấm mẫu của phiếu (18C).
-- Người được đặt phải tồn tại (`103`) và có role `QA` (không có → `400` "Người dùng không có vai trò QA",
-  `QaAssignmentDomainService.EnsureQaReviewerAsync`). Mode ngoài 2 giá trị → `400`.
-- Đặt lại thì sửa dòng cũ (unique `(ProjectId, UserId)` lọc `[Deleted] = 0`), audit `Đặt chế độ chấm QA` có dữ liệu cũ / mới,
-  nội dung "Đặt chế độ {mode} cho {userName} ở dự án {project}".
-- `GET reviewer-mode` sắp theo `userName`; `modifiedDate` = lần đặt gần nhất (chưa sửa lần nào thì là ngày tạo). User đã mất role QA
-  vẫn hiện, không lọc lại.
-- Lưu ý: `SAMPLE` tạm chặn: `PUT reviewer-mode` với `mode = SAMPLE` → `349`, kiểm ngay đầu `QaAssignmentService.UpdateReviewerMode` bằng `QaAssignmentDomainService.EnsureReviewerModeSupported` (trước tìm dự án,
-  không ghi DB, không audit) tới khi làm 18C. Chưa chặn ở `QaReviewerMode` và vẫn giữ `MODE_SAMPLE` / `MODES`: mở lại chỉ cần xoá dòng gọi ở service (Task 61).
-  DB dev 2026-11-26 không có dòng `SAMPLE` nào. Dòng `SAMPLE` đã có (nếu có) phải tự đặt lại `FULL` bằng chính API này.
-- Đổi chế độ chỉ áp cho phiếu giao **sau** đó: phiếu chụp chế độ lúc giao (18C). Task 11 thêm QA vào dự án **không** đặt chế độ.
+- Một dòng `(ProjectId, DocumentTypeId, DataUserId) → QaUserId`; unique lọc `[Deleted] = 0`. Một QA chấm được nhiều người nhập.
+- Điều kiện `PUT`: dự án đã bật chấm mẫu (không → `358`); mỗi `dataUserId` là thành viên Data chưa gỡ của cặp (kể cả đang tắt);
+  `qaUserId` là thành viên QA **đang hoạt động** của cặp; sai → `811`. Quá 50 người hoặc rỗng → `400`.
+- Đã có dòng thì đổi QA; phân lại đúng QA cũ không tính thay đổi (không audit, không thông báo). Thông báo loại "giao phiếu" chỉ gửi QA mới
+  khi có người nhập thực sự được phân / đổi sang. Audit `Phân QA chấm người nhập` / `Bỏ phân QA của người nhập`.
+- Gỡ thành viên khỏi cặp ([21](21-thanh-vien-du-an.md#gỡ--thu-hồi)): gỡ Data → dòng của người đó bị xoá; gỡ QA → mọi dòng QA đó phụ trách
+  trong **cùng cặp** bị xoá (người nhập về "chưa phân"). Tắt (`IsActive = false`) thì giữ dòng. Xoá mềm dự án xoá mềm cả bảng này.
+- Phiếu chấm mẫu đã bốc giữ QA cũ khi đổi phân công; chuyển phiếu do Task 125.
 
-## R2. Cấu hình mẫu theo dự án (không bắt buộc)
+## R2. Cấu hình chấm mẫu theo dự án
 
-Cấu hình theo **dự án**, không tách theo loại văn bản (mỗi dự án chỉ có một loại). `FULL` không cần cấu hình. Dự án chưa cấu hình
-thì dùng mặc định (`QaSamplingConfig.Default`, không lưu DB):
+Cấu hình theo **dự án**. Chưa có dòng = mặc định (`QaSamplingConfig.Default`, không lưu DB):
 
 | Trường | Ý nghĩa | Mặc định | Ràng buộc |
 |---|---|---|---|
-| `SampleSize` | Số văn bản bốc để chấm trong một phiếu | `20` | `1`–`5000` |
-| `ThresholdPercent` | % văn bản mẫu sai tối đa để phiếu vẫn đạt | `50` | `0`–`100`, tối đa 2 chữ số thập phân, `decimal(5,2)` |
-| `StrategyCode` | Mã thuật toán bốc mẫu | `SIMPLE_RANDOM` | `^[A-Z0-9_]{1,30}$` |
-| `StrategyParamsJson` | Tham số riêng của thuật toán | `null` | `null` hoặc JSON object, ≤ 1000 ký tự; chuỗi rỗng / khoảng trắng coi là `null` |
-| `StopEarlyOnReject` | Số sai đã vượt ngưỡng thì chốt trượt luôn, không chấm hết mẫu | `true` | – |
+| `IsEnabled` | Dự án chấm mẫu | `false` | – |
+| `SamplePercent` | % văn bản của phiếu nhập liệu bốc để chấm | `30` | `1`–`100`, tối đa 2 chữ số thập phân, `decimal(5,2)` |
+| `ThresholdPercent` | % văn bản mẫu sai tối đa để phiếu vẫn đạt | `50` | `1`–`100`, tối đa 2 chữ số thập phân |
 
-- Ngưỡng mặc định 50% (chốt 2026-10-26): mẫu 20 cho sai tối đa 10.
-- Kiểm cỡ mẫu và ngưỡng nằm trong entity (`QaSamplingConfig.Create` / `Update`). Kiểm mã và tham số thuật toán nằm ở
-  `QaAssignmentDomainService.ValidateStrategy` (R4). Sai → `400` kèm thông điệp cụ thể. Dự án không có → `303`.
-- Unique `(ProjectId)` lọc `[Deleted] = 0`: sửa lần hai vẫn một dòng. Audit `Cập nhật cấu hình chấm mẫu`: lần đầu `Create`, sau đó
-  `Update` có dữ liệu cũ / mới.
-- Đổi cấu hình **không** ảnh hưởng phiếu đã giao: phiếu chụp tham số lúc giao (18C).
+Cột `StrategyCode`, `StrategyParamsJson`, `StopEarlyOnReject` giữ nguyên giá trị mặc định, không còn nhận từ API. Cột `SampleSize` đã bỏ.
+
+- Sai khoảng → `400`. Dự án không có → `303`; dự án không QA → `345`.
+- **Tắt** khi còn phiếu chấm mẫu chưa xong (`WAITING` / `ACTIVE` / `REJECTED`) → `357`.
+- **Bật** khi dự án đã có hoạt động QA chấm toàn bộ (phiếu QA chưa huỷ, người QA được giao văn bản, log QA, hoặc văn bản `StatusQa ≠ 0`)
+  hoặc còn phiếu phụ trách QA theo hộp / hồ sơ → `360` (mỗi dự án một kiểu).
+- Dự án đã bật chấm mẫu: `POST operation/.../assignment` và `bulk` (kể cả preview) Role QA, và chuyển phiếu QA → `359`; thu hồi phụ trách cũ vẫn cho.
+- Unique `(ProjectId)` lọc `[Deleted] = 0`; audit `Cập nhật cấu hình chấm mẫu`, nội dung "bật|tắt, mẫu x%, ngưỡng y%", có dữ liệu cũ / mới.
+- Danh sách cặp (`GET project/pair/paging`) và chi tiết dự án trả thêm `isQaSamplingEnabled` để FE chọn màn phân QA.
 
 ## R3. Cỡ mẫu và số sai cho phép
 
@@ -72,19 +70,15 @@ MaxFailed = floor(n × ThresholdPercent / 100)
 
 ## R4. Kiểm thuật toán bốc mẫu
 
-- `QaAssignmentDomainService.ValidateStrategy(strategyCode, paramsJson)` (static, hàm thuần) hiện chỉ kiểm hình thức như bảng R2.
-  Không còn interface / DI riêng (gộp 2026-11-10 theo luật một tên `<Aggregate>DomainService`).
-- `QaAssignmentService.UpdateConfig` gọi `ValidateStrategy` **trước** khi lưu. Task 18D sửa thẳng hàm này để kiểm theo danh sách
-  thuật toán thật, **không** sửa service.
-- Lưu ý: Khi 18D sửa hàm phải giữ kiểm độ dài `StrategyCode` (30) và `StrategyParamsJson` (1000). Entity không kiểm lại hai cột này;
-  giá trị dài hơn sẽ lỗi khi lưu DB.
+Đã bỏ `ValidateStrategy` và tham số thuật toán khỏi API cấu hình (Task 124); thuật toán bốc mẫu do Task 125 quyết định lại.
 
 ## Schema (migration `Add_QaAssignment`)
 
 | Bảng | Ghi chú |
 |---|---|
-| `QaSamplingConfig` | Cấu hình R2, FK `Project`, xoá mềm |
-| `QaReviewerMode` | Chế độ R1, FK `Project`, xoá mềm |
+| `QaSamplingConfig` | Cấu hình R2, FK `Project`, xoá mềm; migration `Add_QaSampling_Percent_And_QaReviewerAssignment` thêm `IsEnabled`, `SamplePercent`, bỏ `SampleSize` |
+| `QaReviewerMode` | Không còn dùng (giữ bảng, không đọc / ghi) |
+| `operation.QaReviewerAssignment` | Phân QA theo người nhập R1, FK `Project` / `DocumentType`, xoá mềm |
 | `QaTicket` | Phiếu QA (18C): chụp `Mode`, `SampleSize`, `MaxFailed`, `ThresholdPercent`, `StrategyCode` / `Params`, `Seed`, `StopEarlyOnReject` lúc giao; `Round` từ 1, `Status` `ACTIVE` / `PASSED` / `REJECTED` / `CANCELLED`, các bộ đếm. FK `Project`, `DocumentType`, xoá mềm |
 | `SubmissionUser` | Người được giao của văn bản, dùng chung cho QA (18C) và người nhập (Operation Task 9) |
 
@@ -116,7 +110,11 @@ Lưu ý: Operation Task 9 dùng `SubmissionUser` với role `Data` và không th
 | `337` | `ConstructionErrorProjectNotManaged` | Bạn không được phân quản lý dự án / loại văn bản này (18C) |
 | `338` | `ConstructionErrorQaReviewerNotMember` | Người QA không phải thành viên QA đang hoạt động của dự án / loại văn bản (Task 11). Không còn ném: API `POST ticket` đã xoá, giao QA kiểm `811` |
 | `339` | `ConstructionErrorQaReviewerNotManaged` | Leader chỉ giao phiếu QA cho QA mình quản lý (Task 11). Không còn ném: Leader quản lý cả cặp |
-| `349` | `ConstructionErrorQaSampleNotSupported` | Chế độ chấm mẫu chưa được hỗ trợ, chỉ dùng chế độ chấm toàn bộ (Task 61) |
+| `349` | `ConstructionErrorQaSampleNotSupported` | Không còn ném (Task 124) |
+| `357` | `ConstructionErrorQaSamplingInUse` | Dự án còn phiếu chấm mẫu chưa xong, chưa tắt được |
+| `358` | `ConstructionErrorQaSamplingDisabled` | Dự án chưa bật chấm mẫu |
+| `359` | `ConstructionErrorQaSamplingByEntryUser` | Dự án chấm mẫu phân QA theo người nhập, không giao theo hộp / hồ sơ |
+| `360` | `ConstructionErrorQaSamplingHasQaActivity` | Dự án đã có văn bản vào QA chấm toàn bộ, không bật được chấm mẫu |
 
 Key quyền `Function.Construction.Submission.AssignQa` ("Giao QA cho văn bản") đã seed sẵn cho 18C. Admin tự có; Admin gán thêm cho Leader.
 
@@ -147,7 +145,7 @@ chỉ hồ sơ đó trong hộp đó. `count` `1`–`5000`: lấy N văn bản �
   ([23](23-chia-phieu.md)) kiểm cùng ý bằng `811`, Leader giao mọi QA đang hoạt động của cặp. Phiếu giao trước luật giữ nguyên, vẫn chấm
   được; QA bị tắt vẫn chấm phiếu đang giữ; QA bị gỡ thì phiếu mở đã bị huỷ lúc gỡ ([21](21-thanh-vien-du-an.md#gỡ--thu-hồi)).
 - Dự án `DONE` / `EXPIRED`: người thường `316` / `323`; Admin, SuperAdmin giao được (`EnsureEditableProjectAsync`).
-- Trước 18D: QA đang chế độ `SAMPLE` → `400` "Chưa hỗ trợ giao phiếu chế độ SAMPLE".
+- Dự án đã bật chấm mẫu → `359` (R2).
 - Một transaction: thêm phiếu → `SaveChanges` lấy `Id` → bulk insert dòng giao → audit `Giao phiếu QA` (dữ liệu mới có danh sách
   `SubmissionIds`). Bảng `Submission` **không** đổi.
 - Hai người giao trùng văn bản cùng lúc: unique `(SubmissionId, Role)` chặn, lỗi SQL `2601` / `2627` → `330`, rollback cả phiếu. Request đến sau khi phiếu kia đã commit thì không còn văn bản phù hợp → `328`.

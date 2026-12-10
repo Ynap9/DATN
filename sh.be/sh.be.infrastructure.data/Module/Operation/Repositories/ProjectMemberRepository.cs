@@ -143,6 +143,20 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
             return _shDbContext.SubmissionUsers.CountAsync(u => u.Role == role && ticketIds.Contains(u.TicketId));
         }
 
+        public async Task<List<QaReviewerAssignment>> GetReviewerAssignmentsOfMemberAsync(int projectId, int documentTypeId, string role, string userId)
+        {
+            var assignments = _shDbContext.QaReviewerAssignments.Where(a => a.ProjectId == projectId && a.DocumentTypeId == documentTypeId);
+            if (role == RoleConstants.ROLE_DATA)
+            {
+                return await assignments.Where(a => a.DataUserId == userId).ToListAsync();
+            }
+            if (role == RoleConstants.ROLE_QA)
+            {
+                return await assignments.Where(a => a.QaUserId == userId).ToListAsync();
+            }
+            return [];
+        }
+
         // Vai trò của từng người dùng còn tồn tại (tài khoản đã xoá mềm không có trong kết quả, coi như không tồn tại)
         public async Task<Dictionary<string, List<string>>> GetUserRoleNamesAsync(IEnumerable<string> userIds)
         {

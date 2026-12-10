@@ -6,6 +6,7 @@ using sh.be.applications.Module.Packaging.Dtos.PackageSession;
 using sh.be.applications.Module.Packaging.Interfaces.Queries;
 using sh.be.infrastructure.data.Base;
 using sh.be.infrastructure.data.Persistence.Db;
+using sh.be.shared.Constants.Core;
 using sh.be.shared.HttpRequest.BaseRequest;
 
 namespace sh.be.infrastructure.data.Module.Packaging.Queries
@@ -16,13 +17,18 @@ namespace sh.be.infrastructure.data.Module.Packaging.Queries
         {
         }
 
-        public Task<PackageSessionProgressDto?> FindProgress(int id)
+        public async Task<PackageSessionProgressDto?> FindProgress(int id)
         {
-            return _shDbContext.PackageSessions
+            var progress = await _shDbContext.PackageSessions
                 .AsNoTracking()
                 .Where(ps => ps.Id == id)
                 .ProjectTo<PackageSessionProgressDto>(_mapper.ConfigurationProvider)
                 .FirstOrDefaultAsync();
+            if (progress != null)
+            {
+                progress.BackgroundTaskId = await FindRunningTaskIdAsync(id);
+            }
+            return progress;
         }
 
         public async Task<ViewPackageSessionResultDto?> FindResult(int id)
@@ -86,12 +92,28 @@ namespace sh.be.infrastructure.data.Module.Packaging.Queries
             };
         }
 
-        public Task<PackageBuildProgressDto?> FindBuildProgress(int id)
+        public async Task<PackageBuildProgressDto?> FindBuildProgress(int id)
         {
-            return _shDbContext.PackageSessions
+            var progress = await _shDbContext.PackageSessions
                 .AsNoTracking()
                 .Where(ps => ps.Id == id)
                 .ProjectTo<PackageBuildProgressDto>(_mapper.ConfigurationProvider)
+                .FirstOrDefaultAsync();
+            if (progress != null)
+            {
+                progress.BackgroundTaskId = await FindRunningTaskIdAsync(id);
+            }
+            return progress;
+        }
+
+        // Id tác vụ nền đang giữ khoá độc quyền của phiên; khoá bị xoá khi tác vụ chốt nên chỉ ra tác vụ chưa xong
+        private Task<int?> FindRunningTaskIdAsync(int sessionId)
+        {
+            var exclusiveKey = String.Format(BackgroundTaskConst.PACKAGE_SESSION_EXCLUSIVE_KEY_FORMAT, sessionId);
+            return _shDbContext.BackgroundTasks
+                .AsNoTracking()
+                .Where(t => t.ExclusiveKey == exclusiveKey)
+                .Select(t => (int?)t.Id)
                 .FirstOrDefaultAsync();
         }
 

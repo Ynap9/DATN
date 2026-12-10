@@ -6,10 +6,11 @@ using sh.be.applications.Base.Interfaces.Api;
 using sh.be.applications.Base.Interfaces.External.BackgroundJob;
 using sh.be.applications.Base.Interfaces.External.DataReader;
 using sh.be.applications.Base.Interfaces.External.Storage;
+using sh.be.applications.Module.Core.Interfaces.Services;
 using sh.be.applications.Module.Packaging.Dtos.PackageBuild;
+using sh.be.applications.Module.Packaging.Dtos.PackageSession;
 using sh.be.applications.Module.Packaging.Interfaces.Queries;
 using sh.be.applications.Module.Packaging.Interfaces.Services;
-using sh.be.applications.Module.Packaging.Jobs;
 using sh.be.domain.Base;
 using sh.be.domain.Base.Models;
 using sh.be.domain.Module.Auth.Repositories;
@@ -35,10 +36,12 @@ namespace sh.be.applications.Module.Packaging.Implements
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly IExcelReaderExternal _excelReaderExternal;
         private readonly IBackgroundJobExternal _backgroundJobExternal;
+        private readonly IBackgroundTaskService _backgroundTaskService;
 
         public PackageBuildService(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<PackageBuildService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IPackageSessionRepository packageSessionRepository, IPackageSessionQuery packageSessionQuery, IPackageConfigQuery packageConfigQuery, IUserRepository userRepository,
-            IPackageArchiveExternal packageArchiveExternal, IFileStorageExternal fileStorageExternal, IExcelReaderExternal excelReaderExternal, IBackgroundJobExternal backgroundJobExternal
+            IPackageArchiveExternal packageArchiveExternal, IFileStorageExternal fileStorageExternal, IExcelReaderExternal excelReaderExternal, IBackgroundJobExternal backgroundJobExternal,
+            IBackgroundTaskService backgroundTaskService
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider)
         {
             _packageSessionRepository = packageSessionRepository;
@@ -49,9 +52,10 @@ namespace sh.be.applications.Module.Packaging.Implements
             _fileStorageExternal = fileStorageExternal;
             _excelReaderExternal = excelReaderExternal;
             _backgroundJobExternal = backgroundJobExternal;
+            _backgroundTaskService = backgroundTaskService;
         }
 
-        // Bắt đầu dựng gói cho mọi gói không lỗi của phiên đã kiểm: lưu mã phông + cơ quan lưu trữ, xoá ZIP lần trước rồi đẩy job dựng
+        // Bắt đầu dựng gói cho mọi gói không lỗi của phiên đã kiểm: lưu mã phông + cơ quan lưu trữ, xoá ZIP lần trước rồi tạo tác vụ nền PACKAGE_BUILD
         public async Task<PackageBuildProgressDto> Build(int id, BuildPackageSessionDto dto)
         {
             _logger.LogInformation($"{nameof(Build)}, id={id}, dto={JsonSerializer.Serialize(dto)}");
@@ -78,18 +82,25 @@ namespace sh.be.applications.Module.Packaging.Implements
                 null, new { session.Id, session.FondsCode, session.ArchiveCode, session.ArchiveName, session.BuildTotal });
             await _unitOfWork.SaveChangesAsync();
 
-            // Xoá ZIP cũ trước khi đẩy job, không thì có thể xoá nhầm ZIP job mới vừa tải lên
+            // Xoá ZIP cũ trước khi đẩy tác vụ, không thì có thể xoá nhầm ZIP tác vụ mới vừa tải lên
             await _fileStorageExternal.DeleteByPrefixAsync(PackageSessionDomainService.BuildPackagesObjectKeyPrefix(id));
-            _backgroundJobExternal.Enqueue<PackageBuildJob>(job => job.ExecuteAsync(id, currentUserId), BackgroundJobConst.QUEUE_DEFAULT,
-                new Dictionary<string, string>
-                {
-                    [BackgroundJobConst.PARAMETER_JOB_TYPE] = PackageBuildConst.BUILD_JOB_TYPE,
-                    [BackgroundJobConst.PARAMETER_USER_ID] = currentUserId,
-                });
+            try
+            {
+                await _backgroundTaskService.EnqueueAsync(BackgroundTaskConst.KIND_PACKAGE_BUILD, null, null, Guid.NewGuid(),
+                    new PackageSessionTaskParametersDto { SessionId = id }, String.Format(BackgroundTaskConst.PACKAGE_SESSION_EXCLUSIVE_KEY_FORMAT, id));
+            }
+            catch (Exception ex)
+            {
+                // Phiên đã lưu đang dựng mà không có tác vụ chạy thì chốt dựng lỗi, không để màn treo "đang dựng"; dựng lại được
+                _logger.LogError(ex, $"{nameof(Build)}, id={id}");
+                session.FailBuild(ex is UserFriendlyException ? ex.Message : PackageBuildConst.BUILD_FAILED_MESSAGE, currentUserId, GetVietnamTime());
+                await _unitOfWork.SaveChangesAsync();
+                throw;
+            }
             return await GetBuildProgress(id);
         }
 
-        // Tiến độ dựng gói của phiên
+        // Tiến độ dựng gói của phiên kèm id tác vụ nền đang giữ khoá của phiên
         public async Task<PackageBuildProgressDto> GetBuildProgress(int id)
         {
             return await _packageSessionQuery.FindBuildProgress(id)
@@ -110,8 +121,8 @@ namespace sh.be.applications.Module.Packaging.Implements
             return packages;
         }
 
-        // Job dựng: mỗi gói không lỗi ra 1 ZIP; gói dựng lỗi chỉ ghi vào ErrorSummary của gói, không dừng các gói khác
-        public async Task BuildFromJob(int id, string userId)
+        // Tác vụ dựng: mỗi gói không lỗi ra 1 ZIP, báo tiến độ sau mỗi gói; gói dựng lỗi chỉ ghi vào ErrorSummary của gói, không dừng các gói khác
+        public async Task BuildFromJob(int id, string userId, IBackgroundTaskProgress progress)
         {
             _logger.LogInformation($"{nameof(BuildFromJob)}, id={id}, userId={userId}");
             var session = await _packageSessionRepository.FindByIdAsync(id)
@@ -144,6 +155,13 @@ namespace sh.be.applications.Module.Packaging.Implements
 
                 foreach (var dossier in dossiers)
                 {
+                    // Phiên đã bị chốt dựng lỗi từ nơi khác (watchdog) thì dừng, không ghi đè kết quả
+                    if (await _packageSessionRepository.GetBuildStatusAsync(id) != PackageSessionConst.RUNNING)
+                    {
+                        return;
+                    }
+                    var progressPercent = session.BuildDone * 100 / session.BuildTotal;
+                    var progressText = String.Format(PackageBuildConst.BUILD_PROGRESS_FORMAT, session.BuildDone, session.BuildTotal);
                     try
                     {
                         // Đọc lại Excel một lần cho mọi gói khai trong cùng file; ghép cột lại cho ra đúng MatchReport lúc kiểm
@@ -219,7 +237,8 @@ namespace sh.be.applications.Module.Packaging.Implements
 
                         var packageFileName = $"{Guid.NewGuid():D}{PackageBuildConst.ZIP_EXTENSION}";
                         var packageObjectKey = $"{PackageSessionDomainService.BuildPackagesObjectKeyPrefix(id)}{packageFileName}";
-                        var packageSize = await _packageArchiveExternal.BuildAsync(archive, packageObjectKey);
+                        // Gói có tệp ghi âm / ghi hình lớn chạy lâu: báo nhịp sống sau từng file với % cũ để watchdog không chốt nhầm
+                        var packageSize = await _packageArchiveExternal.BuildAsync(archive, packageObjectKey, () => progress.ReportAsync(progressPercent, progressText));
                         dossier.CompleteBuild(archive.Objid, packageObjectKey, packageFileName, packageSize, userId, GetVietnamTime());
                     }
                     catch (Exception ex)
@@ -229,17 +248,42 @@ namespace sh.be.applications.Module.Packaging.Implements
                     }
                     session.AddBuildProgress(userId, GetVietnamTime());
                     await _unitOfWork.SaveChangesAsync();
+                    await progress.ReportAsync(session.BuildDone * 100 / session.BuildTotal,
+                        String.Format(PackageBuildConst.BUILD_PROGRESS_FORMAT, session.BuildDone, session.BuildTotal));
                 }
 
+                if (await _packageSessionRepository.GetBuildStatusAsync(id) != PackageSessionConst.RUNNING)
+                {
+                    return;
+                }
                 session.FinishBuild(dossiers, userId, GetVietnamTime());
                 await _unitOfWork.SaveChangesAsync();
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"{nameof(BuildFromJob)}, id={id}");
+                if (await _packageSessionRepository.GetBuildStatusAsync(id) != PackageSessionConst.RUNNING)
+                {
+                    return;
+                }
                 session.FailBuild(ex is UserFriendlyException ? ex.Message : PackageBuildConst.BUILD_FAILED_MESSAGE, userId, GetVietnamTime());
                 await _unitOfWork.SaveChangesAsync();
             }
+        }
+
+        // Tác vụ dựng đã chốt mà phiên còn đang dựng (watchdog chốt Lỗi, job chết giữa chừng) thì chốt dựng lỗi cùng lý do của tác vụ
+        public async Task FailInterruptedBuild(int id, string failReason)
+        {
+            _logger.LogInformation($"{nameof(FailInterruptedBuild)}, id={id}");
+            // Đọc trạng thái thẳng từ DB: entity đang theo dõi trong scope của job có thể cũ
+            if (await _packageSessionRepository.GetBuildStatusAsync(id) != PackageSessionConst.RUNNING)
+            {
+                return;
+            }
+            var session = await _packageSessionRepository.FindByIdAsync(id)
+                ?? throw new UserFriendlyException(ErrorCodes.PackagingErrorSessionNotFound);
+            session.FailBuild(failReason, BackgroundJobConst.SYSTEM_USER, GetVietnamTime());
+            await _unitOfWork.SaveChangesAsync();
         }
     }
 }

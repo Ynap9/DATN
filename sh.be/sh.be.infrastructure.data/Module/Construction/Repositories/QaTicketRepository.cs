@@ -27,6 +27,21 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
             return _shDbContext.QaTickets.FirstOrDefaultAsync(t => t.Id == id);
         }
 
+        public Task<bool> AnyOpenSampleTicketAsync(int projectId)
+        {
+            return _shDbContext.QaTickets.AnyAsync(t => t.ProjectId == projectId && t.Mode == QaAssignmentConst.MODE_SAMPLE
+                && (t.Status == QaAssignmentConst.TICKET_STATUS_WAITING || t.Status == QaAssignmentConst.TICKET_STATUS_ACTIVE
+                    || t.Status == QaAssignmentConst.TICKET_STATUS_REJECTED));
+        }
+
+        public async Task<bool> AnyQaActivityAsync(int projectId)
+        {
+            return await _shDbContext.QaTickets.AnyAsync(t => t.ProjectId == projectId && t.Status != QaAssignmentConst.TICKET_STATUS_CANCELLED)
+                || await _shDbContext.SubmissionUsers.AnyAsync(u => u.ProjectId == projectId && u.Role == RoleConstants.ROLE_QA)
+                || await _shDbContext.SubmissionQaLogs.AnyAsync(l => l.ProjectId == projectId)
+                || await _shDbContext.Submissions.AnyAsync(s => s.ProjectId == projectId && s.StatusQa != SubmissionConst.QA_NOT_REVIEWED);
+        }
+
         public Task<QaTicket?> FindBySubmissionAsync(int submissionId)
         {
             return _shDbContext.QaTickets

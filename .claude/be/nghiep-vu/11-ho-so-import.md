@@ -54,6 +54,7 @@ Body chung (`ImportSubmissionDto`): `projectId`, `documentTypeId`, `fileColumnIm
 | Header X có N cột nhưng chỉ M < N cấu hình trỏ tới X (header không ai cấu hình thì bỏ qua) | `309` |
 | Append: chưa nhập cột link / dòng có tên file mà link rỗng (liệt kê số dòng) | `307` / `314` |
 | Overwrite: trường không thuộc cấu hình của dự án + loại văn bản | `311` |
+| Ô của cột đã ghép (Overwrite: cột ghi đè) dài quá 4000 ký tự sau khi trim, ở dòng có tên file — liệt kê địa chỉ ô (tối đa 20 ô, còn lại "và n ô khác"); dừng cả lượt, kể cả chạy thử | `355` |
 
 ## Ba kiểu import
 

@@ -566,6 +566,8 @@ namespace sh.be.applications.Module.Construction.Implements
                 }
                 var mappings = await _submissionDomainService.GetImportMappingsAsync(dto.ProjectId, dto.DocumentTypeId);
                 var existingDatas = await _submissionRepository.GetDatasBySubmissionIdAsync(dto.Id);
+                // Đã dưới khoá văn bản: mốc lệch nghĩa là người khác (hoặc import / OCR) vừa sửa sau lúc người dùng mở văn bản
+                SubmissionDomainService.EnsureVersionUnchanged(submission, existingDatas, dto.VersionDate);
                 var userName = (await _userRepository.FindByIdAsync(currentUserId))?.UserName ?? currentUserId;
 
                 var now = GetVietnamTime();
@@ -600,6 +602,7 @@ namespace sh.be.applications.Module.Construction.Implements
                     StatusQa = submission.StatusQa,
                     ChangedDataCount = plan.ChangedDataCount,
                     LogId = log.Id,
+                    VersionDate = SubmissionDomainService.GetVersionDate(submission, existingDatas.Concat(plan.DatasToInsert)),
                 };
             }
             catch (Exception ex)
@@ -673,6 +676,9 @@ namespace sh.be.applications.Module.Construction.Implements
                 {
                     await _submissionDomainService.EnsureEditableProjectLockedAsync(project, isSuperAdmin);
                 }
+                // QA chấm trên bản đã cũ thì không cho lưu; đọc dưới khoá văn bản
+                var existingDatas = await _submissionRepository.GetDatasBySubmissionIdAsync(dto.Id);
+                SubmissionDomainService.EnsureVersionUnchanged(submission, existingDatas, dto.VersionDate);
                 var qaTicket = await _qaAssignmentDomainService.EnsureReviewableAsync(submission, currentUserId, PermissionDomainService.IsAdmin(roleNames));
                 var mappings = await _submissionDomainService.GetImportMappingsAsync(dto.ProjectId, dto.DocumentTypeId);
                 var userName = (await _userRepository.FindByIdAsync(currentUserId))?.UserName ?? currentUserId;
@@ -735,6 +741,7 @@ namespace sh.be.applications.Module.Construction.Implements
                     QaReason = submission.QaReason,
                     WrongDocumentFieldIds = wrongFields.Select(field => field.DocumentFieldId).ToList(),
                     QaLogId = qaLog.Id,
+                    VersionDate = SubmissionDomainService.GetVersionDate(submission, existingDatas),
                     QaTicketId = qaTicket?.Id,
                     TicketStatus = qaTicket?.Status,
                 };

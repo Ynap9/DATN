@@ -83,6 +83,65 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
             return ticket;
         }
 
+        // Người nhập chưa gỡ của cặp kèm QA được phân; customData.unassignedCount = số người nhập chưa phân QA (không phụ thuộc từ khoá)
+        public async Task<BaseResponsePagingDto<GetListQaReviewerDto>> FindQaReviewerPaging(int projectId, int documentTypeId, FindPagingQaReviewerDto dto)
+        {
+            var dataMembers = _shDbContext.ProjectMembers
+                .AsNoTracking()
+                .Where(m => m.ProjectId == projectId && m.DocumentTypeId == documentTypeId && m.Role == RoleConstants.ROLE_DATA);
+            var assignments = _shDbContext.QaReviewerAssignments
+                .AsNoTracking()
+                .Where(a => a.ProjectId == projectId && a.DocumentTypeId == documentTypeId);
+            var unassignedCount = await dataMembers.CountAsync(m => !assignments.Any(a => a.DataUserId == m.UserId));
+
+            var query = from m in dataMembers
+                        join u in _shDbContext.Users.AsNoTracking() on m.UserId equals u.Id into users
+                        from u in users.DefaultIfEmpty()
+                        select new { m.UserId, m.IsActive, u.UserName, u.FullName };
+            if (!string.IsNullOrEmpty(dto.Keyword))
+            {
+                query = query.Where(x => (x.UserName != null && x.UserName.Contains(dto.Keyword)) || (x.FullName != null && x.FullName.Contains(dto.Keyword)));
+            }
+            var totalItems = await query.CountAsync();
+            var members = await query
+                .OrderBy(x => x.UserName)
+                .ThenBy(x => x.UserId)
+                .Paging(dto)
+                .Select(x => new
+                {
+                    x.UserId,
+                    x.IsActive,
+                    x.UserName,
+                    x.FullName,
+                    HeldTicketCount = _shDbContext.AssignmentTickets.Count(t => t.ProjectId == projectId && t.DocumentTypeId == documentTypeId
+                        && t.Role == RoleConstants.ROLE_DATA && t.AssigneeUserId == x.UserId && t.Status == AssignmentConst.STATUS_ACTIVE),
+                    QaUserId = assignments.Where(a => a.DataUserId == x.UserId).Select(a => a.QaUserId).FirstOrDefault(),
+                })
+                .ToListAsync();
+
+            var qaUserIds = members.Where(x => x.QaUserId != null).Select(x => x.QaUserId!).Distinct().ToList();
+            var qaUsers = await _shDbContext.Users.AsNoTracking()
+                .Where(u => qaUserIds.Contains(u.Id))
+                .Select(u => new { u.Id, u.UserName, u.FullName })
+                .ToDictionaryAsync(u => u.Id);
+            return new BaseResponsePagingDto<GetListQaReviewerDto>
+            {
+                Items = members.Select(x => new GetListQaReviewerDto
+                {
+                    DataUserId = x.UserId,
+                    UserName = x.UserName,
+                    FullName = x.FullName,
+                    IsActive = x.IsActive,
+                    HeldTicketCount = x.HeldTicketCount,
+                    QaUserId = x.QaUserId,
+                    QaUserName = x.QaUserId != null && qaUsers.TryGetValue(x.QaUserId, out var qa) ? qa.UserName : null,
+                    QaFullName = x.QaUserId != null && qaUsers.TryGetValue(x.QaUserId, out var qaFull) ? qaFull.FullName : null,
+                }).ToList(),
+                TotalItems = totalItems,
+                CustomData = new { unassignedCount },
+            };
+        }
+
         // Danh sách phiếu nhập liệu / phụ trách QA của cặp, mới nhất trước, không kèm nút
         public async Task<BaseResponsePagingDto<ViewAssignmentTicketDto>> FindTicketPaging(int projectId, int documentTypeId, FindPagingAssignmentTicketDto dto)
         {

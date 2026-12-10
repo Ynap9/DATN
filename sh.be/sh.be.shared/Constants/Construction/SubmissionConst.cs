@@ -33,6 +33,9 @@ namespace sh.be.shared.Constants.Construction
         public const int CHECK_NOTE_MAX_LENGTH = 1000;
         public const int PAGE_COUNT_MAX = 100000;
         public const int FIELD_VALUE_MAX_ITEMS = 200;
+        // Cột SubmissionData.Data là nvarchar(4000): gộp / sắp gợi ý giá trị trên kiểu thường thay vì nvarchar(max), giá trị dài hơn bị chặn khi ghi
+        public const int FIELD_DATA_MAX_LENGTH = 4000;
+        public const int FIELD_DATA_TOO_LONG_CELLS_SHOWN = 20;
         public const int DELETE_MAX_ITEMS = 500;
         // Trần số hồ sơ mỗi lần xuất: Excel hạ thấp vì cả bảng và workbook nằm trong RAM; Google Sheet giữ giới hạn dòng của Excel
         public const int EXPORT_EXCEL_MAX_ROWS = 500_000;

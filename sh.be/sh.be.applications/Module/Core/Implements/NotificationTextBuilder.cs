@@ -32,6 +32,11 @@ namespace sh.be.applications.Module.Core.Implements
                 // Chỉ người chạy (Admin) và Admin nhận nên không tách câu theo vai trò
                 NotificationConst.TYPE_AI_OCR_DONE => (NotificationConst.TITLE_AI_OCR_DONE, JoinSentences(text.PairName, NotificationConst.BODY_AI_OCR_DONE)),
                 NotificationConst.TYPE_AI_OCR_FAILED => (NotificationConst.TITLE_AI_OCR_FAILED, JoinSentences(text.PairName, text.ErrorMessage)),
+                // Chỉ Admin dùng đóng gói, phiên không gắn dự án nên không có tên cặp
+                NotificationConst.TYPE_PACKAGE_VERIFY_DONE => (NotificationConst.TITLE_PACKAGE_VERIFY_DONE, NotificationConst.BODY_PACKAGE_DONE),
+                NotificationConst.TYPE_PACKAGE_VERIFY_FAILED => (NotificationConst.TITLE_PACKAGE_VERIFY_FAILED, JoinSentences(text.ErrorMessage)),
+                NotificationConst.TYPE_PACKAGE_BUILD_DONE => (NotificationConst.TITLE_PACKAGE_BUILD_DONE, NotificationConst.BODY_PACKAGE_DONE),
+                NotificationConst.TYPE_PACKAGE_BUILD_FAILED => (NotificationConst.TITLE_PACKAGE_BUILD_FAILED, JoinSentences(text.ErrorMessage)),
                 NotificationConst.TYPE_QA_RETURNED => (String.Format(NotificationConst.TITLE_QA_RETURNED_FORMAT, text.SubmissionCount), text.PairName),
                 NotificationConst.TYPE_QA_RETURNED_DAILY => (NotificationConst.TITLE_QA_RETURNED_DAILY,
                     String.Format(NotificationConst.BODY_QA_RETURNED_DAILY_FORMAT, text.ProjectCounts.Sum(p => p.SubmissionCount), text.ProjectCounts.Count,
