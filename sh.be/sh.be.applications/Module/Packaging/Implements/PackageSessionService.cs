@@ -7,10 +7,10 @@ using sh.be.applications.Base.Interfaces.Api;
 using sh.be.applications.Base.Interfaces.External.BackgroundJob;
 using sh.be.applications.Base.Interfaces.External.DataReader;
 using sh.be.applications.Base.Interfaces.External.Storage;
+using sh.be.applications.Module.Core.Interfaces.Services;
 using sh.be.applications.Module.Packaging.Dtos.PackageSession;
 using sh.be.applications.Module.Packaging.Interfaces.Queries;
 using sh.be.applications.Module.Packaging.Interfaces.Services;
-using sh.be.applications.Module.Packaging.Jobs;
 using sh.be.domain.Base;
 using sh.be.domain.Base.Models;
 using sh.be.domain.Module.Core.Repositories;
@@ -36,11 +36,12 @@ namespace sh.be.applications.Module.Packaging.Implements
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly IExcelReaderExternal _excelReaderExternal;
         private readonly IBackgroundJobExternal _backgroundJobExternal;
+        private readonly IBackgroundTaskService _backgroundTaskService;
 
         public PackageSessionService(IUnitOfWork unitOfWork, IAuditLogRepository auditLogRepository, IMapper mapper, ILogger<PackageSessionService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IPackageSessionRepository packageSessionRepository, IPackageSessionQuery packageSessionQuery, IPackageConfigQuery packageConfigQuery,
             IPackageFileInspectExternal packageFileInspectExternal, IFileStorageExternal fileStorageExternal, IExcelReaderExternal excelReaderExternal,
-            IBackgroundJobExternal backgroundJobExternal
+            IBackgroundJobExternal backgroundJobExternal, IBackgroundTaskService backgroundTaskService
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider)
         {
             _packageSessionRepository = packageSessionRepository;
@@ -50,6 +51,7 @@ namespace sh.be.applications.Module.Packaging.Implements
             _fileStorageExternal = fileStorageExternal;
             _excelReaderExternal = excelReaderExternal;
             _backgroundJobExternal = backgroundJobExternal;
+            _backgroundTaskService = backgroundTaskService;
         }
 
         public async Task<ViewCreatePackageSessionDto> Create(CreatePackageSessionDto dto)
@@ -132,6 +134,7 @@ namespace sh.be.applications.Module.Packaging.Implements
             };
         }
 
+        // Bắt đầu kiểm phiên: đặt running, lưu rồi mới tạo tác vụ nền PACKAGE_VERIFY để job không đọc phải phiên chưa lưu
         public async Task<PackageSessionProgressDto> Start(int id)
         {
             _logger.LogInformation($"{nameof(Start)}, id={id}");
@@ -140,6 +143,7 @@ namespace sh.be.applications.Module.Packaging.Implements
             var excelCount = await _packageSessionRepository.CountDocumentsByRoleAsync(id, PackageSessionConst.FILE_ROLE_EXCEL);
             var documentCount = await _packageSessionRepository.CountDocumentsByRoleAsync(id, PackageSessionConst.FILE_ROLE_DATA);
             session.Start(excelCount, documentCount, currentUserId, GetVietnamTime());
+            // Kiểm trước khi lưu để không có server thì phiên vẫn pending, bấm lại được
             if (!_backgroundJobExternal.HasServerForQueue(BackgroundJobConst.QUEUE_DEFAULT))
             {
                 throw new UserFriendlyException(ErrorCodes.CoreErrorBackgroundJobUnavailable);
@@ -150,15 +154,23 @@ namespace sh.be.applications.Module.Packaging.Implements
                 null, new { session.Id, session.TotalDocument });
             await _unitOfWork.SaveChangesAsync();
 
-            _backgroundJobExternal.Enqueue<PackageVerifyJob>(job => job.ExecuteAsync(id, currentUserId), BackgroundJobConst.QUEUE_DEFAULT,
-                new Dictionary<string, string>
-                {
-                    [BackgroundJobConst.PARAMETER_JOB_TYPE] = PackageSessionConst.VERIFY_JOB_TYPE,
-                    [BackgroundJobConst.PARAMETER_USER_ID] = currentUserId,
-                });
+            try
+            {
+                await _backgroundTaskService.EnqueueAsync(BackgroundTaskConst.KIND_PACKAGE_VERIFY, null, null, Guid.NewGuid(),
+                    new PackageSessionTaskParametersDto { SessionId = id }, String.Format(BackgroundTaskConst.PACKAGE_SESSION_EXCLUSIVE_KEY_FORMAT, id));
+            }
+            catch (Exception ex)
+            {
+                // Phiên đã lưu running mà không có tác vụ chạy thì chốt failed, không để màn treo "đang kiểm"
+                _logger.LogError(ex, $"{nameof(Start)}, id={id}");
+                session.Fail(ex is UserFriendlyException ? ex.Message : PackageSessionConst.VERIFY_FAILED_MESSAGE, currentUserId, GetVietnamTime());
+                await _unitOfWork.SaveChangesAsync();
+                throw;
+            }
             return await GetProgress(id);
         }
 
+        // Tiến độ kiểm phiên kèm id tác vụ nền đang giữ khoá của phiên
         public async Task<PackageSessionProgressDto> GetProgress(int id)
         {
             return await _packageSessionQuery.FindProgress(id)
@@ -197,8 +209,8 @@ namespace sh.be.applications.Module.Packaging.Implements
             return await GetProgress(id);
         }
 
-        // Job kiểm phiên: đọc Excel, ghép file với dòng metadata, ghi kết quả theo lô; dừng khi phiên bị huỷ giữa chừng
-        public async Task VerifyFromJob(int id, string userId)
+        // Tác vụ kiểm phiên: đọc Excel, ghép file với dòng metadata, ghi kết quả theo lô và báo tiến độ; dừng khi phiên bị huỷ giữa chừng
+        public async Task VerifyFromJob(int id, string userId, IBackgroundTaskProgress progress)
         {
             _logger.LogInformation($"{nameof(VerifyFromJob)}, id={id}, userId={userId}");
             var session = await FindSessionAsync(id);
@@ -252,6 +264,8 @@ namespace sh.be.applications.Module.Packaging.Implements
                     session.AddProgress(doneDocuments.Count, doneDocuments.Count(c => c.Errors.Count > 0),
                         doneDocuments.Count(c => c.Errors.Count == 0 && c.Warnings.Count > 0), userId, now);
                     await _unitOfWork.SaveChangesAsync();
+                    await progress.ReportAsync(session.TotalDocument == 0 ? BackgroundTaskConst.PROGRESS_DONE : session.DoneDocument * 100 / session.TotalDocument,
+                        String.Format(PackageSessionConst.VERIFY_PROGRESS_FORMAT, session.DoneDocument, session.TotalDocument, session.ErrorDocument, session.WarningDocument));
                 }
 
                 if (await _packageSessionRepository.GetStatusAsync(id) != PackageSessionConst.RUNNING)
@@ -278,6 +292,20 @@ namespace sh.be.applications.Module.Packaging.Implements
                 session.Fail(ex is UserFriendlyException ? ex.Message : PackageSessionConst.VERIFY_FAILED_MESSAGE, userId, GetVietnamTime());
                 await _unitOfWork.SaveChangesAsync();
             }
+        }
+
+        // Tác vụ kiểm đã chốt mà phiên còn running (watchdog chốt Lỗi, job chết giữa chừng) thì chốt phiên failed cùng lý do của tác vụ
+        public async Task FailInterruptedVerify(int id, string failReason)
+        {
+            _logger.LogInformation($"{nameof(FailInterruptedVerify)}, id={id}");
+            // Đọc trạng thái thẳng từ DB: entity đang theo dõi có thể cũ (phiên vừa bị huỷ) và sẽ ghi đè cancelled
+            if (await _packageSessionRepository.GetStatusAsync(id) != PackageSessionConst.RUNNING)
+            {
+                return;
+            }
+            var session = await FindSessionAsync(id);
+            session.Fail(failReason, BackgroundJobConst.SYSTEM_USER, GetVietnamTime());
+            await _unitOfWork.SaveChangesAsync();
         }
 
         private async Task<PackageSession> FindSessionAsync(int id)

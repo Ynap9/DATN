@@ -10,6 +10,7 @@ namespace sh.be.domain.Module.Core.Services
         // Phần tham số import cần cho tên tác vụ
         private record ImportTitleParameters(string? Source, string? Mode);
         private record AiOcrTitleParameters(string? EditedMode);
+        private record PackageTitleParameters(int? SessionId);
 
         // Tên tác vụ cho người đọc dựng từ Kind và tham số (import thêm nguồn + kiểu); Kind lạ hoặc tham số hỏng thì trả nguyên Kind
         public static string BuildTitle(string kind, string? parametersJson)
@@ -43,6 +44,24 @@ namespace sh.be.domain.Module.Core.Services
                     AiOcrConst.EDITED_MODE_SKIP => String.Format(BackgroundTaskConst.TITLE_AI_OCR_PROJECT_FORMAT, BackgroundTaskConst.TITLE_AI_OCR_MODE_SKIP),
                     _ => kind,
                 };
+            }
+            if (kind is BackgroundTaskConst.KIND_PACKAGE_VERIFY or BackgroundTaskConst.KIND_PACKAGE_BUILD)
+            {
+                int? sessionId;
+                try
+                {
+                    sessionId = String.IsNullOrEmpty(parametersJson) ? null : JsonSerializer.Deserialize<PackageTitleParameters>(parametersJson)?.SessionId;
+                }
+                catch (JsonException)
+                {
+                    return kind;
+                }
+                if (sessionId == null)
+                {
+                    return kind;
+                }
+                return String.Format(kind == BackgroundTaskConst.KIND_PACKAGE_VERIFY ? BackgroundTaskConst.TITLE_PACKAGE_VERIFY_FORMAT
+                    : BackgroundTaskConst.TITLE_PACKAGE_BUILD_FORMAT, sessionId);
             }
             if (kind != BackgroundTaskConst.KIND_SUBMISSION_IMPORT || String.IsNullOrEmpty(parametersJson))
             {

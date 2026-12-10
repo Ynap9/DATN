@@ -20,6 +20,10 @@ namespace sh.be.shared.Constants.Core
         public const string TYPE_MEMBER_REMOVED = "MEMBER_REMOVED";
         public const string TYPE_AI_OCR_DONE = "AI_OCR_DONE";
         public const string TYPE_AI_OCR_FAILED = "AI_OCR_FAILED";
+        public const string TYPE_PACKAGE_VERIFY_DONE = "PACKAGE_VERIFY_DONE";
+        public const string TYPE_PACKAGE_VERIFY_FAILED = "PACKAGE_VERIFY_FAILED";
+        public const string TYPE_PACKAGE_BUILD_DONE = "PACKAGE_BUILD_DONE";
+        public const string TYPE_PACKAGE_BUILD_FAILED = "PACKAGE_BUILD_FAILED";
 
         public const int TYPE_MAX_LENGTH = 50;
         public const int TITLE_MAX_LENGTH = 200;
@@ -55,6 +59,11 @@ namespace sh.be.shared.Constants.Core
         public const string TITLE_AI_OCR_DONE = "OCR cả dự án xong";
         public const string TITLE_AI_OCR_FAILED = "OCR cả dự án không thành công";
         public const string BODY_AI_OCR_DONE = "Kết quả đã ghi vào dữ liệu văn bản";
+        public const string TITLE_PACKAGE_VERIFY_DONE = "Kiểm phiên đóng gói xong";
+        public const string TITLE_PACKAGE_VERIFY_FAILED = "Kiểm phiên đóng gói không thành công";
+        public const string TITLE_PACKAGE_BUILD_DONE = "Dựng gói TT05 xong";
+        public const string TITLE_PACKAGE_BUILD_FAILED = "Dựng gói TT05 không thành công";
+        public const string BODY_PACKAGE_DONE = "Mở màn Kiểm tra & đóng gói để xem kết quả";
 
         public const string TITLE_IMPORT_STARTED_STAFF = "Dự án đang cập nhật dữ liệu";
         public const string TITLE_IMPORT_STARTED_MANAGER = "Import đang chạy";

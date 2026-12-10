@@ -35,7 +35,7 @@ namespace sh.be.infrastructure.external.Storage.Implements
             _logger = logger;
         }
 
-        public async Task<long> BuildAsync(PackageArchiveDto dto, string objectKey)
+        public async Task<long> BuildAsync(PackageArchiveDto dto, string objectKey, Func<Task>? onStepDone = null)
         {
             _logger.LogInformation($"{nameof(BuildAsync)}, objid={dto.Objid}, objectKey={objectKey}");
             var workFolder = Path.Combine(Path.GetTempPath(), $"sh-package-{Guid.NewGuid():N}");
@@ -51,10 +51,18 @@ namespace sh.be.infrastructure.external.Storage.Implements
                 foreach (var file in dto.Files)
                 {
                     await DownloadFileAsync(packageFolder, $"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.DATA_FOLDER}/{file.DocKey}{file.Extension}", file, checksums);
+                    if (onStepDone != null)
+                    {
+                        await onStepDone();
+                    }
                 }
                 if (dto.DocumentationFile != null)
                 {
                     await DownloadFileAsync(packageFolder, $"{PackageBuildConst.DOCUMENTATION_FOLDER}/{dto.DocumentationFile.DocKey}{dto.DocumentationFile.Extension}", dto.DocumentationFile, checksums);
+                    if (onStepDone != null)
+                    {
+                        await onStepDone();
+                    }
                 }
                 foreach (var file in dto.Files)
                 {
@@ -232,6 +240,10 @@ namespace sh.be.infrastructure.external.Storage.Implements
                 }
 
                 ZipFile.CreateFromDirectory(workFolder, zipPath, CompressionLevel.Optimal, false);
+                if (onStepDone != null)
+                {
+                    await onStepDone();
+                }
                 await using (var content = File.OpenRead(zipPath))
                 {
                     await _fileStorageExternal.UploadPrivateAsync(content, objectKey, PackageBuildConst.ZIP_MIME_TYPE);
