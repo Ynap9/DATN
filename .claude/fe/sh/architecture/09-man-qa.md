@@ -42,7 +42,7 @@ trường không khớp rồi chấm Đạt hoặc Trả lại, xong tự sang v
 
 ## Bẫy
 
-- Lưu ý: `sh-input-text` tự trim giá trị khi gõ và tự hiện lỗi "bắt buộc" trùng với dòng gợi ý → khai
+- Lưu ý: `app-input-text` tự trim giá trị khi gõ và tự hiện lỗi "bắt buộc" trùng với dòng gợi ý → khai
   `[isShowMessageInvalid]="false"`. Bộ đếm ký tự đọc `reasonControl.value`, không tự đếm lại.
 - Lưu ý: Phím tắt nghe ở `document:keydown` (lý do ở [08-man-nhap-lieu.md](08-man-nhap-lieu.md)); focus trong iframe PDF thì
   Ctrl + ↑ / ↓ / Enter không bắt được.

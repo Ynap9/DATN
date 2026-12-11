@@ -93,17 +93,19 @@ Viết tiếng Việt có dấu, câu khẳng định, không kể lể.
 | Phía | Base code |
 |---|---|
 | BE | `BaseService`, `BaseQuery`, controller nền + `OkException`, `ApiResponse`, `ErrorCodes`, exception, `sh.be.shared/Constants`, utils, `ShDbContext` + global query filter, pipeline `Program.cs`, các `I<Ten>External` dùng chung |
-| FE | `app/core/` (layout sidebar / topbar, http, interceptor, toast), `app/shared/` (`BaseComponent`, `DataTable`, `app-page-header`, `StatusBadge`, hằng, pipe), `lib-components` (`sh-*`), SCSS + token `--app-*` ở `projects/shared/assets/layout/` |
+| FE | `app/core/` của từng app (layout sidebar / topbar, http, interceptor, toast), `app/shared/` (hằng, utils), `lib-components` (`@app/ui`: component `app-*`, `BaseComponent`, `DataTable`, `PageHeader`, `StatusBadge`, `TblAction`, pipe), SCSS + token `--app-*` ở `projects/shared/assets/layout/` |
 
 ## Sửa base code
 
 - **Không sửa base để phục vụ riêng một màn / một use case.** Cần hành vi mới thì thêm input / tham số **tuỳ chọn**, mặc định
   giữ y như cũ ("không truyền thì như cũ"), như cách `DataTable` đã thêm `selectable`, `rowDisabledReason`, `columnSettings`.
 - **Không chép base ra bản riêng** (copy `DataTable`, copy layout, viết lại `BaseService` trong module). Mở rộng base, dùng lại.
+  Ngoại lệ đã duyệt (2026-12-11): layout FE chép riêng mỗi app (`sohoa`, `kho`); phần dùng chung khác ở lib.
 - **Không đổi giao diện, bố cục, form sẵn có** (sidebar, topbar, page header, bảng, các màn đã duyệt) khi task không yêu cầu.
   Phần mới đặt cạnh phần cũ, dùng token `--app-*` và component sẵn có.
 - **Hỏi trước khi đổi**: hành vi mặc định, chữ ký public (input / output của component nền, method của `BaseService`, envelope
   `ApiResponse`, interceptor), thứ tự pipeline — cùng nhóm với đổi schema / route / DTO / quyền.
-- Sửa base trong cùng task phải: rà mọi chỗ đang dùng, build **cả** app (`dotnet build` solution / `npm run build:admin`), và ghi
+- Sửa base trong cùng task phải: rà mọi chỗ đang dùng, build **cả** app (`dotnet build` solution / `npm run build:sohoa` và `build:kho`), và ghi
   một dòng vào tài liệu architecture sở hữu base đó (input mới làm gì, không truyền thì ra sao).
 - Dọn base: chỉ bỏ thứ vô dụng **cả về sau**; không đổi tên lan khắp nơi, không format lại file ngoài phần sửa.
+  Ngoại lệ đã duyệt (2026-12-11): đợt đổi `admin` → `sohoa`, `sh-*` → `app-*` của [plan dựng base FE kho](../fe/kho/plans/dung-base-kho-fe/README.md).

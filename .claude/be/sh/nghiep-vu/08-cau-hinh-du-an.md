@@ -49,7 +49,7 @@ mặc định `3`), `DeadlineMailEnabled` (`true` / `false`, mặc định `true
 2. Mở link, đăng nhập Gmail sở hữu thư mục, đồng ý → Google chuyển trình duyệt về `GoogleRedirectUri`.
 3. Callback kiểm `state` (sai / hết hạn → `400`), đổi `code` lấy refresh token (`207` nếu Google từ chối), ghi dòng `GoogleRefreshToken`
    (chưa có thì tạo), audit ghi đúng người đã lấy link.
-4. Callback không trả JSON mà chuyển trình duyệt (`302`) về màn Cấu hình `<AuthServer:AppUrl>/admin/construction/project-config`
+4. Callback không trả JSON mà chuyển trình duyệt (`302`) về màn Cấu hình `<AuthServer:AppUrl>/sohoa/construction/project-config`
    (Task 50A), để người dùng khỏi thấy trang chữ thô:
 
 | Kết quả | Query thêm vào |

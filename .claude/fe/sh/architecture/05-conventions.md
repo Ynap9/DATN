@@ -38,8 +38,8 @@ quá 6–7 file mới chia thư mục con (`components/`).
 - File kebab-case có hậu tố: `role-list.component.ts`, `role.service.ts`, `role.model.ts`, `role.routes.ts`;
   class PascalCase + hậu tố (`RoleListComponent`, `RoleService`); interface tiền tố `I` (`IRole`).
 - `core/layout/` giữ kiểu Sakai gốc (`app-topbar.ts`, class `AppTopbar`); code mới dùng kiểu có hậu tố.
-- Selector: `app-` cho component của admin, `sh-` cho component UI kit (class `Sh...Component`, file
-  `sh-<ten>/sh-<ten>.ts`). Biến theme SCSS dùng `$sh-*` / `--sh-*`. Lưu ý: Đừng bỏ trắng tiền tố: thẻ tự tạo bắt buộc
+- Selector: `app-` cho component của app lẫn UI kit (lib: class `App...Component`, file `app-<ten>/app-<ten>.ts`).
+  Biến theme SCSS dùng `$app-*` / `--app-*`. Lưu ý: Đừng bỏ trắng tiền tố: thẻ tự tạo bắt buộc
   có `-`, và `button`, `select`, `table` sẽ trùng thẻ HTML gốc.
 - Hằng route của module: `<MODULE>_ROUTES` (`CONSTRUCTION_ROUTES`).
 - Field inject private: `private readonly _camelCase = inject(...)` (`_roleService`).
@@ -60,14 +60,14 @@ quá 6–7 file mới chia thư mục con (`components/`).
 ## Form và giao diện
 
 - Form reactive (`FormBuilder`), kiểm bằng `isFormInvalid` của `BaseComponent` trước khi gửi.
-- Bảng dùng `DataTable` + `TblAction`; input, nút dùng `sh-*`; `imports` dùng `SharedImports`. Màn mới không dùng `sh-table`, `Page`.
+- Bảng dùng `DataTable` + `TblAction`; input, nút dùng `app-*` của lib; `imports` dùng `SharedImports`. Màn mới không dùng `app-table`, `Page`.
 - `DataTable` có thêm `paginator` (mặc định `true`), `reorderable` + output `rowReorder`, `selectable` + `[(selection)]`, cột `SWITCH`
   (bấm phát `CELL_CLICK`, khoá bằng `disabled`). Không truyền thì bảng y như cũ. Dòng trống thay nội dung bằng phần tử con có
   thuộc tính `tableEmpty` (vd. câu hướng dẫn + nút thêm), không có thì hiện "Không có dữ liệu".
 - Cột `PROGRESS` (giá trị 0..100, làm tròn, tooltip `progressTooltip(row)`, màu `progressTone(row)` → tone, null / không khai thì màu chính), `BADGE` (`badge(row)` → `{ label, tone }`, tone
   `blue` / `amber` / `green` / `red` / `gray` theo biến `--app-<tone>` / `--app-<tone>-soft`), `frozen: 'left' | 'right'` (có cột
   frozen thì bảng tự bật cuộn ngang; dưới 768px cột `left` thôi dính để còn chỗ cuộn, cột `right` vẫn dính), `NUMBER` (số vi-VN 1.234, thiếu / null → "—" mờ; `CURRENCY` rỗng ra ô trống). Nhãn BADGE
-  là component `StatusBadge` (`shared/components/status-badge`) — chỗ khác cần cùng nhãn (vd. thẻ dự án) dùng lại nó. Task 38.
+  là component `StatusBadge` (lib `components/status-badge`) — chỗ khác cần cùng nhãn (vd. thẻ dự án) dùng lại nó. Task 38.
 - Lưu ý: Độ rộng cột kéo xong lưu `tbl_col_widths_<tableKey>` **theo key cột**: `key` → `field` → `header`. Cột không `field` mà header
   có thể trùng / đổi chữ thì khai `key`. Cache cũ khoá theo vị trí bị bỏ qua (người dùng kéo lại một lần).
 - Cột liền nhau cùng `group: '<nhãn>'` gộp một ô tiêu đề nhóm ở hàng trên, cột đầu nhóm có vạch trái; `[rowClass]="(row) => 'cls'"`
@@ -87,7 +87,7 @@ quá 6–7 file mới chia thư mục con (`components/`).
   (`icon` mặc định `pi pi-ellipsis-h`); lý do đọc biến của màn (không phải input) thì gán mảng mới khi biến đổi để menu tính lại.
 - Cột `CUSTOM_COMP` luôn truyền `{ row, rowIndex, data }` — component ô phải khai đủ ba input, thiếu thì Angular báo lỗi console khi gán input không tồn tại.
 - Lưu ý: `ng test` (Karma) **không** kiểm strict template như `ng build` / `ng serve`: truyền `number` vào pipe khai `string` vẫn
-  qua test nhưng build đỏ. Sửa template xong luôn chạy `npm run build:admin`, đừng chỉ chạy test.
+  qua test nhưng build đỏ. Sửa template xong luôn chạy `npm run build:sohoa`, đừng chỉ chạy test.
 - Style: Tailwind cho bố cục; style riêng component dưới 8 kB.
 - Chuẩn kích cỡ (chốt 23/11): chữ thân 14px, chữ phụ / nhãn trường / tag 12px, tiêu đề khối 13–14px đậm 600. Ô nhập và nút
   thường cao ~36px, nút / ô `size="small"` ~28px chữ 12px. Khoảng cách theo bội 4px (`gap-2` = 8px, `p-4` = 16px). Thiết kế
@@ -113,8 +113,8 @@ quá 6–7 file mới chia thư mục con (`components/`).
 ## Kiểm trước khi báo xong
 
 ```bash
-npx ng build admin --configuration development
-npm run build:admin
+npx ng build sohoa --configuration development
+npm run build:sohoa
 ```
 
 Build sạch, không vượt budget. Tính năng gọi API thì chạy `sh.be.api` và thử trên trình duyệt ít nhất một luồng.

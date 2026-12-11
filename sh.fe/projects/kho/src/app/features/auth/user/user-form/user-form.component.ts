@@ -1,19 +1,17 @@
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
-import { ShInputTextComponent, ShMultiSelectComponent } from '@sh/ui';
+import { AppInputTextComponent, AppMultiSelectComponent, BaseComponent, SharedImports } from '@app/ui';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DynamicDialogRef } from 'primeng/dynamicdialog';
 import { finalize } from 'rxjs';
 import { IRoleDropdown } from '@/models/role.model';
 import { RoleService } from '@/services/role.service';
 import { UserService } from '@/services/user.service';
-import { BaseComponent } from '@/shared/base/base.component';
-import { SharedImports } from '@/shared/import.shared';
 
 @Component({
     selector: 'app-user-form',
-    imports: [SharedImports, CheckboxModule, ShInputTextComponent, ShMultiSelectComponent],
+    imports: [SharedImports, CheckboxModule, AppInputTextComponent, AppMultiSelectComponent],
     templateUrl: './user-form.component.html',
 })
 export class UserFormComponent extends BaseComponent {

@@ -1,0 +1,21 @@
+<div class="flex flex-col gap-4">
+    <div class="flex flex-wrap items-center gap-3">
+        <p-iconfield class="w-full sm:w-72">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText class="w-full" placeholder="Tìm theo mã, tên model…" [formControl]="keyword" />
+        </p-iconfield>
+        <app-select class="w-full sm:w-52" [options]="capabilityOptions" optionLabel="label" optionValue="value" [ngModel]="capability"
+            (ngModelChange)="onFilterChange('capability', $event)" />
+        <app-select class="w-full sm:w-48" [options]="activeOptions" optionLabel="label" optionValue="value" [ngModel]="isActive"
+            (ngModelChange)="onFilterChange('isActive', $event)" />
+        <span class="flex-1"></span>
+        @if (canUpdate) {
+            <p-button icon="pi pi-plus" label="Thêm model" (onClick)="openForm()" />
+        }
+    </div>
+
+    <app-data-table tableKey="ai-model" [columns]="columns" [data]="rows" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize"
+        [rowsPerPageOptions]="[pageSize]" [total]="totalRecords" (pageChange)="onPageChange($event)" (action)="onAction($event)">
+        <span tableEmpty>Nhà cung cấp chưa có model{{ canUpdate ? '. Bấm Thêm model để khai báo.' : '' }}</span>
+    </app-data-table>
+</div>

@@ -7,7 +7,7 @@ Quyết định và bẫy riêng của từng màn đã làm (cập nhật 2026-
 ## Metadata
 
 **Metadata** (loại / trường văn bản), là mục menu riêng **Metadata** ngay dưới "Dự án" trong nhóm Hồ sơ thi công
-(`/admin/construction/metadata`, `.../metadata/:id`; hằng `METADATA_URL`, Task 39). Màn Cấu hình (`/admin/construction/project-config`, Task 50) xem [12-man-cau-hinh.md](12-man-cau-hinh.md). Menu không có mục "Hồ sơ".
+(`/sohoa/construction/metadata`, `.../metadata/:id`; hằng `METADATA_URL`, Task 39). Màn Cấu hình (`/sohoa/construction/project-config`, Task 50) xem [12-man-cau-hinh.md](12-man-cau-hinh.md). Menu không có mục "Hồ sơ".
 
 - Danh sách có Số trường, Số dự án đang dùng, Ngày tạo; "Xóa" ẩn khi `projectCount > 0` (BE vẫn chặn `346`).
 - Chi tiết: tiêu đề có đường kẻ tách nội dung; 4 nút 32px ở đầu trang — Kiểm tra Google Sheet, Tải template (nền trắng viền xám, tải có
@@ -33,14 +33,14 @@ Quyết định và bẫy riêng của từng màn đã làm (cập nhật 2026-
 
 ## Dự án
 
-**Dự án** (Task 36, `/admin/construction/project`; hằng `PROJECT_URL`, `PROJECT_STATUSES`):
+**Dự án** (Task 36, `/sohoa/construction/project`; hằng `PROJECT_URL`, `PROJECT_STATUSES`):
 
 - Danh sách đọc `GET project/paging` — mỗi dòng một cặp dự án – metadata, số liệu theo vai trò người xem; dự án 0 metadata không hiện
   nên form bắt chọn ≥ 1 metadata. Sửa từ danh sách gọi `GET {id}` trước để có đủ `documentTypeIds`.
 - Form **Tạo** có 2 nút gạt chỉ đặt lúc tạo, mặc định bật: "Có kiểm tra QA" (`isQaEnabled`) và "Tạo Google Sheet đồng bộ"
   (`isGoogleSheetEnabled`, Task 54). Tắt Sheet → dự án không có `urlGoogleSheetSync`, chỉ nhập bằng Excel, ẩn nút "Mở Google
   Sheet"; bật mà chưa kết nối Google → BE trả `304`, form giữ nguyên dữ liệu. Form **Sửa** không có và không gửi 2 trường này, và (Task 69) không còn ô chọn Trạng thái: nhãn chỉ đọc (tag `PROJECT_STATUSES`), body gửi lại `status` hiện tại; Hết hạn ↔ Đang triển khai do ngày kết thúc quyết định (BE Task 68). Dòng gợi ý dưới Ngày kết thúc, "hôm nay" theo ngày máy: Hết hạn + ngày đã qua → vàng (chọn ngày từ hôm nay hoặc để trống để gia hạn); Hết hạn + ngày trống / từ hôm nay → xanh (lưu xong về Đang triển khai); Đang triển khai + ngày đã qua → vàng, không chặn lưu; Đang nghiệm thu / Đã xong / form Tạo → không có dòng. Lỗi `342` từ BE → toast, giữ dialog.
-- Ngày gửi chuỗi local `YYYY-MM-DDT00:00:00` của `sh-calendar`, **không** `toISOString` (lệch UTC lùi 1 ngày).
+- Ngày gửi chuỗi local `YYYY-MM-DDT00:00:00` của `app-calendar`, **không** `toISOString` (lệch UTC lùi 1 ngày).
 - Xoá (Task 69): mục ⋯ "Xóa" mở `project/project-delete-dialog` (p-dialog gắn cuối `project-list.component.html`, `deleteTarget` + `deleteDialogVisible`) thay hộp xác nhận thường. Phải gõ lại tên dự án (trim, không phân biệt hoa thường, giữ dấu) mới bật nút, Enter khi đã khớp = Xóa; đang xóa thì khoá Hủy, ô nhập, X và Esc. Chip metadata lấy `GET {id}` lúc mở dialog (danh sách phân trang / có lọc nên không đủ dòng của dự án) rồi đổi id → tên bằng dropdown metadata đã tải. Gọi `DELETE admin/delete/{id}` (kèm dữ liệu), chỉ Admin / SuperAdmin có quyền Delete; không gọi `DELETE {id}` cũ.
 - Giải phóng kho (BE [45](../../../be/sh/nghiep-vu/45-giai-phong-kho-luu-tru.md)): mục ⋯ "Giải phóng kho" (trước Xóa) chỉ Admin có `Project.Update`, dòng Đã xong; `project-storage-release-dialog` gọi `storage-release/preview` khi mở, gõ lại tên như hộp xoá, `POST storage-release` với `requestId` sinh một lần mỗi lần mở; đang chạy thì hiện "Đang giải phóng (tác vụ #id)" + câu tiến độ từ `BackgroundTaskUpdated`; danh sách nạp lại khi tác vụ vừa tạo Xong / Lỗi. Trạng thái Lưu trữ (6, xám) có tab riêng, **không** có "Mở lại" (BE `342`); luật chỉ xem ở `getProjectReadonlyText` / `isProjectMemberClosed` (`project.constants.ts`).
 - Bấm tên / thẻ dòng mở thẳng danh sách văn bản đúng metadata của dòng (`project/:id/metadata/:documentTypeId`, Task 46) — màn chi tiết
@@ -48,11 +48,11 @@ Quyết định và bẫy riêng của từng màn đã làm (cập nhật 2026-
 
 ## Báo cáo tiến độ
 
-Task 46 / 71, `/admin/construction/project/:id` (`project/project-report/`): chuyển sang [15-man-bao-cao-tien-do.md](15-man-bao-cao-tien-do.md) (lọc, các khối, khối Năng suất, ghi chép kiểm).
+Task 46 / 71, `/sohoa/construction/project/:id` (`project/project-report/`): chuyển sang [15-man-bao-cao-tien-do.md](15-man-bao-cao-tien-do.md) (lọc, các khối, khối Năng suất, ghi chép kiểm).
 
 ## Danh sách văn bản
 
-Task 42, `/admin/construction/project/:id/metadata/:documentTypeId` (`features/construction/submission/`), quyền
+Task 42, `/sohoa/construction/project/:id/metadata/:documentTypeId` (`features/construction/submission/`), quyền
 `Menu.Construction.Submission` **hoặc** `Function.Construction.Submission.View`.
 
 - Vai trò lấy từ `viewerRoles` của `GET project/{id}` (Admin / Leader → Quản lý, Data → Nhập liệu, QA → QA), **không** suy từ

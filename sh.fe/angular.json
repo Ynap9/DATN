@@ -3,7 +3,7 @@
     "version": 1,
     "newProjectRoot": "projects",
     "projects": {
-        "admin": {
+        "sohoa": {
             "projectType": "application",
             "schematics": {
                 "@schematics/angular:component": {
@@ -11,16 +11,16 @@
                     "skipTests": true
                 }
             },
-            "root": "projects/admin",
-            "sourceRoot": "projects/admin/src",
+            "root": "projects/sohoa",
+            "sourceRoot": "projects/sohoa/src",
             "prefix": "app",
             "architect": {
                 "build": {
                     "builder": "@angular/build:application",
                     "options": {
-                        "browser": "projects/admin/src/main.ts",
+                        "browser": "projects/sohoa/src/main.ts",
                         "polyfills": ["zone.js"],
-                        "tsConfig": "projects/admin/tsconfig.app.json",
+                        "tsConfig": "projects/sohoa/tsconfig.app.json",
                         "inlineStyleLanguage": "scss",
                         "assets": [
                             {
@@ -36,8 +36,8 @@
                             ]
                         },
                         "styles": [
-                            "projects/admin/src/tailwind.css",
-                            "projects/admin/src/styles.scss"
+                            "projects/sohoa/src/tailwind.css",
+                            "projects/sohoa/src/styles.scss"
                         ]
                     },
                     "configurations": {
@@ -56,8 +56,8 @@
                             ],
                             "fileReplacements": [
                                 {
-                                    "replace": "projects/admin/src/environments/environment.ts",
-                                    "with": "projects/admin/src/environments/environment.prod.ts"
+                                    "replace": "projects/sohoa/src/environments/environment.ts",
+                                    "with": "projects/sohoa/src/environments/environment.prod.ts"
                                 }
                             ],
                             "outputHashing": "all"
@@ -65,8 +65,8 @@
                         "staging": {
                             "fileReplacements": [
                                 {
-                                    "replace": "projects/admin/src/environments/environment.ts",
-                                    "with": "projects/admin/src/environments/environment.staging.ts"
+                                    "replace": "projects/sohoa/src/environments/environment.ts",
+                                    "with": "projects/sohoa/src/environments/environment.staging.ts"
                                 }
                             ],
                             "outputHashing": "all"
@@ -87,13 +87,13 @@
                     },
                     "configurations": {
                         "production": {
-                            "buildTarget": "admin:build:production"
+                            "buildTarget": "sohoa:build:production"
                         },
                         "staging": {
-                            "buildTarget": "admin:build:staging"
+                            "buildTarget": "sohoa:build:staging"
                         },
                         "development": {
-                            "buildTarget": "admin:build:development"
+                            "buildTarget": "sohoa:build:development"
                         }
                     },
                     "defaultConfiguration": "development"
@@ -105,12 +105,12 @@
                     "builder": "@angular/build:karma",
                     "options": {
                         "polyfills": ["zone.js", "zone.js/testing"],
-                        "tsConfig": "projects/admin/tsconfig.spec.json",
+                        "tsConfig": "projects/sohoa/tsconfig.spec.json",
                         "inlineStyleLanguage": "scss",
                         "assets": [
                             {
                                 "glob": "**/*",
-                                "input": "projects/admin/public"
+                                "input": "projects/sohoa/public"
                             }
                         ],
                         "stylePreprocessorOptions": {
@@ -120,8 +120,8 @@
                             ]
                         },
                         "styles": [
-                            "projects/admin/src/tailwind.css",
-                            "projects/admin/src/styles.scss"
+                            "projects/sohoa/src/tailwind.css",
+                            "projects/sohoa/src/styles.scss"
                         ]
                     }
                 }
@@ -234,7 +234,7 @@
             "projectType": "library",
             "root": "projects/lib-components",
             "sourceRoot": "projects/lib-components/src",
-            "prefix": "lib",
+            "prefix": "app",
             "architect": {
                 "build": {
                     "builder": "@angular/build:ng-packagr",
@@ -251,6 +251,7 @@
                 "test": {
                     "builder": "@angular/build:karma",
                     "options": {
+                        "polyfills": ["zone.js", "zone.js/testing"],
                         "tsConfig": "projects/lib-components/tsconfig.spec.json"
                     }
                 }

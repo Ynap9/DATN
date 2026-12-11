@@ -9,14 +9,14 @@
 | Đăng nhập | `AuthService.login`: `POST /connect/token` grant `password`, `client_id`, `client_secret`, `scope`, `withCredentials`; bỏ qua token trong body |
 | Refresh | `refreshAccessToken`: grant `refresh_token` + `client_id` + `client_secret`; refresh token đi bằng cookie `kho_refresh_token` (path `/connect`); các 401 cùng lúc dùng chung một lượt refresh |
 | Đăng xuất | `POST /connect/logout` rồi xoá storage, `SharedService.clearAll()`, về `auth/login` |
-| Cookie | `kho_access_token` (path `/`), `kho_refresh_token`, HttpOnly, `SameSite=Strict`; tên riêng nên chạy admin 4200 cùng lúc không đăng xuất lẫn nhau |
+| Cookie | `kho_access_token` (path `/`), `kho_refresh_token`, HttpOnly, `SameSite=Strict`; tên riêng nên chạy sohoa 4200 cùng lúc không đăng xuất lẫn nhau |
 
 Client `client-web` là confidential nên mọi grant phải kèm `client_secret`; thiếu là `invalid_client` (401). Không có luồng code / PKCE,
 không màn đổi mật khẩu, không khoá tài khoản.
 
 ## Interceptor, guard
 
-- Thứ tự `baseUrlInterceptor` → `httpErrorInterceptor` → `authInterceptor` (`app.config.ts`), giữ như admin.
+- Thứ tự `baseUrlInterceptor` → `httpErrorInterceptor` → `authInterceptor` (`app.config.ts`), giữ như sohoa.
 - `authInterceptor` chỉ xử lý URL `${baseUrl}/api/`: gắn `withCredentials`; 401 thì refresh một lần rồi gọi lại, refresh lỗi thì logout.
   kho.be trả 401 khi phiên bị thu hồi (đổi mật khẩu, xoá, đổi vai trò) nên người dùng tự về đăng nhập.
 - `authGuard` gọi `GET auth/user/me`, nạp vai trò + quyền vào `SharedService`; lỗi thì sang `auth/login?redirect_uri=…`.
@@ -44,4 +44,4 @@ Bẫy: TLS kết thúc ở reverse proxy thì `request.IsHttps` của kho.be là
   chi tiết tác vụ, ở cả popover chuông và trang Thông báo; tin không có id không có đích.
 - DTO kho dùng `refType` / `refId` thay cho dự án / loại văn bản; FE chưa dùng hai trường này nên model không khai.
 
-> **Tiếp:** [03-man-va-ban-chep.md](03-man-va-ban-chep.md) — route, menu, màn và phần chép từ admin.
+> **Tiếp:** [03-man-va-ban-chep.md](03-man-va-ban-chep.md) — route, menu, màn và phần chép từ sohoa.

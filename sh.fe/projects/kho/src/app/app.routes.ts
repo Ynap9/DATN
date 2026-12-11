@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { ShNotFoundComponent } from '@sh/ui';
+import { AppNotFoundComponent } from '@app/ui';
 import { authGuard } from '@/core/auth/guard/auth.guard';
 import { AppLayout } from '@/core/layout/app-layout/app-layout';
 
@@ -19,5 +19,5 @@ export const routes: Routes = [
             { path: 'core', loadChildren: () => import('./features/core/core.routes').then((m) => m.CORE_ROUTES) },
         ],
     },
-    { path: '**', component: ShNotFoundComponent },
+    { path: '**', component: AppNotFoundComponent },
 ];

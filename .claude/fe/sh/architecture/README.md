@@ -3,12 +3,12 @@
 > Angular 21 standalone, zone.js, PrimeNG 21 (theme Aura), Tailwind 4. Phân tầng gọn theo tinh thần clean,
 > chia tính năng theo module BE. Đối chiếu code 2026-12-06.
 
-Các màn đã có (theo `features/<module>/<module>.routes.ts`), cùng layout (gốc Sakai), đăng nhập gọi API, guard / interceptor, UI kit `@sh/ui` (Prompt OCR là tab của màn Metadata):
+Các màn đã có (theo `features/<module>/<module>.routes.ts`), cùng layout (gốc Sakai), đăng nhập gọi API, guard / interceptor, UI kit `@app/ui` (Prompt OCR là tab của màn Metadata):
 
 | Module | Màn |
 |---|---|
 | `auth` | Đăng nhập, Người dùng, Vai trò |
-| `home` | Trang chủ Admin (`/admin`) |
+| `home` | Trang chủ Admin (`/sohoa`) |
 | `core` | Thông báo, Nhật ký, Tiến độ xử lý (tác vụ nền) |
 | `construction` | Dự án, Báo cáo tiến độ (`project/:id`), Danh sách văn bản, Nhập liệu, QA, Metadata, Nhập / Xuất dữ liệu, Cấu hình, Hạn dự án |
 | `operation` | Chia phiếu, Thành viên dự án, Nhóm nhân viên, Tiền công, Chi phí |
@@ -19,35 +19,35 @@ Các màn đã có (theo `features/<module>/<module>.routes.ts`), cùng layout (
 ## Các tầng
 
 ```text
-projects/admin/src/app/
+projects/sohoa/src/app/
   core/       Hạ tầng toàn app, mỗi thứ một instance: http, error, layout
-  shared/     Dùng chung giữa các màn hình: BaseComponent, DataTable, TblAction, Breadcrumb, SharedImports, shared/models
+  shared/     Dùng chung giữa các màn hình của app: hằng, utils, model environment, dialog / picker riêng app
   models/     Interface DTO, phẳng, mỗi file ứng với một controller BE
   services/   Gọi API BE, phẳng, mỗi file ứng với một controller BE
   features/   Màn hình theo module BE: auth, core, construction, digital-signature, packaging, operation, ai
-projects/lib-components   UI kit @sh/ui: component sh-*, pipe, validator, Page, Utils — không biết gì về app
+projects/lib-components   UI kit @app/ui: component app-*, BaseComponent, DataTable, PageHeader, pipe, validator, Page, Utils — không biết gì về app
 projects/shared/assets    Chỉ còn tài nguyên tĩnh: SCSS layout, ảnh, font
 ```
 
 ## Chiều phụ thuộc
 
 ```text
-features  →  services, models, shared, core, @sh/ui
+features  →  services, models, shared, core, @app/ui
 services  →  models, core/http, shared/constants, shared/utils
-shared    →  core, models, @sh/ui
-core      →  @sh/ui
+shared    →  core, models, @app/ui
+core      →  @app/ui
 ```
 
 | Tầng | Được import | Không được import |
 |---|---|---|
-| `@sh/ui` | Angular, PrimeNG, thư viện ngoài | Bất cứ gì trong `admin` |
-| `core` | `@sh/ui`, `@env/*` | `shared`, `models`, `services`, `features` |
+| `@app/ui` | Angular, PrimeNG, thư viện ngoài | Bất cứ gì trong app (`@/*`, `@env/*`) |
+| `core` | `@app/ui`, `@env/*` | `shared`, `models`, `services`, `features` |
 | `models` | `models` khác | Mọi tầng khác |
 | `services` | `models`, `core/http`, `shared/constants`, `shared/utils` | Phần còn lại của `shared`, `features` |
-| `shared` | `core`, `models`, `@sh/ui` | `services`, `features` |
-| `features/<a>` | `services`, `models`, `shared`, `core`, `@sh/ui` | `HttpClient` trực tiếp, `features/<b>` khác |
+| `shared` | `core`, `models`, `@app/ui` | `services`, `features` |
+| `features/<a>` | `services`, `models`, `shared`, `core`, `@app/ui` | `HttpClient` trực tiếp, `features/<b>` khác |
 
-Vì sao: `@sh/ui` tách khỏi app để component dùng lại không kéo theo token, router, API. `core` đứng dưới
+Vì sao: `@app/ui` tách khỏi app để component dùng lại không kéo theo token, router, API. `core` đứng dưới
 `features` để một tính năng hỏng không kéo theo hạ tầng; hai tính năng không gọi chéo để xoá / sửa một module
 không làm gãy module khác — giống luật module BE không tham chiếu chéo.
 
@@ -56,21 +56,22 @@ không làm gãy module khác — giống luật module BE không tham chiếu c
 ```text
 main.ts → bootstrapApplication(App, appConfig)
 /auth/login            features/auth (AUTH_PUBLIC_ROUTES)
-/admin                 AppLayout
+/sohoa                 AppLayout
    ''                  HomeComponent (lazy, loadComponent)
    auth | core | construction | digital-signature | packaging | operation | ai   → <module>.routes.ts (lazy)
-**                     ShNotFoundComponent
+/admin/**              chuyển sang /sohoa/** (link cũ, giữ query)
+**                     AppNotFoundComponent
 ```
 
-URL FE `/admin/<module>/...` trùng tên module BE `api/v1/<module>/...` để tra hai đầu cùng tên.
+URL FE `/sohoa/<module>/...` trùng tên module BE `api/v1/<module>/...` để tra hai đầu cùng tên.
 
 ## Đọc tiếp
 
 | File | Nội dung |
 |---|---|
 | [01-workspace.md](01-workspace.md) | `angular.json`, alias import, environment, lệnh build, số đo |
-| [02-app-admin.md](02-app-admin.md) | `app.config.ts`, routing, `core/` (layout, error), `shared/`, `features/` |
-| [03-lib-components.md](03-lib-components.md) | UI kit `@sh/ui`: component, pipe, validator, `Page`, `Utils` |
+| [02-app-sohoa.md](02-app-sohoa.md) | `app.config.ts`, routing, `core/` (layout, error), `shared/`, `features/` |
+| [03-lib-components.md](03-lib-components.md) | UI kit `@app/ui`: component, pipe, validator, `Page`, `Utils` |
 | [04-http-auth.md](04-http-auth.md) | `core/auth` (đăng nhập, guard) và `core/http` (interceptor, tải file) |
 | [05-conventions.md](05-conventions.md) | **Quy ước code bắt buộc**, bảng "đặt đúng chỗ" |
 | [06-them-man-hinh.md](06-them-man-hinh.md) | Các bước thêm một màn hình gọi API BE |
@@ -86,7 +87,7 @@ URL FE `/admin/<module>/...` trùng tên module BE `api/v1/<module>/...` để t
 | [16-man-han-du-an.md](16-man-han-du-an.md) | Màn Hạn dự án: thẻ job kiểm hạn, Kiểm hạn ngay, tab Dự án cần chú ý (Gia hạn), tab Lịch sử mail, bộ lọc ghi lên URL |
 | [17-man-kiem-tra-dong-goi.md](17-man-kiem-tra-dong-goi.md) | Màn Kiểm tra & đóng gói TT05: chọn thư mục, tải theo lô + thử lại, nhớ phiên qua F5, báo cáo sheet, bảng gói, dialog dựng ZIP, tab gói |
 | [18-man-ky-so.md](18-man-ky-so.md) | Màn Ký số: mẫu chữ ký (pdf.js kéo thả khối), cài plugin, ký số theo lô (vòng ký với plugin ở máy người dùng, mã phiên, mất phiên) |
-| [18-realtime-thong-bao.md](18-realtime-thong-bao.md) | Realtime + Thông báo: `RealtimeService` (hub, nối lại), `NotificationStore`, chuông + popover, bấm tin đi đâu, dialog QA trả lại / chi tiết tác vụ, trang `/admin/core/notification` |
+| [18-realtime-thong-bao.md](18-realtime-thong-bao.md) | Realtime + Thông báo: `RealtimeService` (hub, nối lại), `NotificationStore`, chuông + popover, bấm tin đi đâu, dialog QA trả lại / chi tiết tác vụ, trang `/sohoa/core/notification` |
 | [19-man-tien-do-xu-ly.md](19-man-tien-do-xu-ly.md) | Màn Tiến độ xử lý (tác vụ nền theo SignalR, dialog chi tiết), `PairImportStore` + banner, bảng khoá nút từng màn khi cặp đang import |
 | [20-man-ai-nha-cung-cap.md](20-man-ai-nha-cung-cap.md) | Màn Nhà cung cấp AI: danh sách, chi tiết, dialog API key, tab Model + form model, quyền theo nút, bẫy mẫu request JSON |
 | [21-man-trang-chu.md](21-man-trang-chu.md) | Trang chủ Admin: `?range=` 7 / 30 / 90, các khối dùng chung `features/home`, 6 thẻ (không cuộn từ 1201 px), biểu đồ luỹ kế / sản lượng, trạng thái, năng suất, Cần chú ý |
@@ -98,7 +99,7 @@ URL FE `/admin/<module>/...` trùng tên module BE `api/v1/<module>/...` để t
 ## Nguyên tắc không đổi
 
 - Component / directive / pipe **standalone**, tự khai `imports`; không tạo NgModule.
-- Import chéo tầng bằng alias (`@/*`, `@sh/ui`, `@env/*`), không `../../../`.
+- Import chéo tầng bằng alias (`@/*`, `@app/ui`, `@env/*`), không `../../../`.
 - Màn hình ở `features/<module-be>/`; service ở `services/`, model ở `models/`, đặt tên theo controller BE.
 - Component không gọi `HttpClient` trực tiếp, không tự gắn token, không tự toast lỗi HTTP.
 - Hợp đồng API theo BE: envelope `{ status, data, code, message }` — xem

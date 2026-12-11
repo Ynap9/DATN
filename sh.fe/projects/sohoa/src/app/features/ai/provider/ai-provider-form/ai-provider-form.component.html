@@ -1,0 +1,104 @@
+<form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="onSubmit()">
+    @if (!isEdit) {
+        <span class="text-[13px] text-muted-color">API key đặt ở bước sau, khi đã lưu nhà cung cấp</span>
+    }
+
+    <div class="border-b border-[var(--app-line)] pb-1.5 text-[13px] font-semibold">Thông tin chung</div>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div class="flex flex-col gap-1">
+            <app-input-text label="Mã" formControlName="code" [required]="!isEdit" [maxlength]="'' + limits.CODE_MAX" [isShowMessageInvalid]="false" />
+            @if (requiredErrors.code) {
+                <small class="text-red-600">{{ requiredErrors.code }}</small>
+            } @else {
+                <small class="text-muted-color">Chữ thường, số, dấu gạch ngang; không đổi sau khi tạo</small>
+            }
+        </div>
+        <div class="flex flex-col gap-1 md:col-span-2">
+            <app-input-text label="Tên" formControlName="name" [required]="true" [maxlength]="'' + limits.NAME_MAX" [isShowMessageInvalid]="false" />
+            @if (requiredErrors.name) {
+                <small class="text-red-600">{{ requiredErrors.name }}</small>
+            }
+        </div>
+
+        <div class="flex flex-col gap-1">
+            <app-select label="Giao thức" formControlName="protocol" [options]="protocolOptions" optionLabel="label" optionValue="value" [required]="true"
+                [readonly]="protocolLocked" />
+            <small class="text-muted-color">{{ protocolLocked ? 'Đã có model nên không đổi được giao thức' : 'Khoá khi đã có model' }}</small>
+        </div>
+        <div class="flex flex-col gap-1">
+            <label class="text-sm leading-[normal] font-semibold">Phạm vi <span class="text-red-600">*</span></label>
+            <p-selectbutton class="self-start [&_.p-togglebutton]:h-9" formControlName="scope" [options]="scopeOptions" optionLabel="label" optionValue="value" [allowEmpty]="false" />
+            <small class="text-xs text-muted-color">Dữ liệu cơ quan chỉ gửi tới nhà cung cấp nội bộ</small>
+        </div>
+        <div class="flex flex-col gap-1">
+            <label class="text-sm leading-[normal] font-semibold">Trạng thái</label>
+            <label class="flex h-9 items-center gap-2"><p-toggleswitch formControlName="isActive" /> {{ form.controls.isActive.value ? 'Đang bật' : 'Đã tắt' }}</label>
+        </div>
+
+        <div class="flex flex-col gap-1 md:col-span-3">
+            <app-input-text label="Địa chỉ gọi" formControlName="baseUrl" [required]="true" [maxlength]="'' + limits.BASE_URL_MAX" [isShowMessageInvalid]="false" />
+            @if (requiredErrors.baseUrl) {
+                <small class="text-red-600">{{ requiredErrors.baseUrl }}</small>
+            } @else {
+                <small class="text-muted-color">URL http/https, không có query, không chứa tài khoản / mật khẩu</small>
+            }
+        </div>
+    </div>
+
+    <div class="border-b border-[var(--app-line)] pb-1.5 text-[13px] font-semibold">Gắn API key</div>
+    @if (isCustomHttp) {
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <div class="flex flex-col gap-1">
+                <app-input-text label="Tên header API key" formControlName="apiKeyHeaderName" />
+                <small class="text-muted-color">Để trống nếu máy chủ không cần key</small>
+            </div>
+            <div class="flex flex-col gap-1">
+                <app-input-text label="Tiền tố" formControlName="apiKeyHeaderPrefix" [maxlength]="'' + limits.HEADER_PREFIX_MAX" />
+                <small class="text-muted-color">Giữ nguyên khoảng trắng, ví dụ "Bearer "</small>
+            </div>
+        </div>
+    } @else {
+        <span class="text-[13px] text-muted-color">Giao thức này tự gắn key vào header <span class="font-mono">{{ autoKeyHeader }}</span></span>
+    }
+
+    <div class="border-b border-[var(--app-line)] pb-1.5 text-[13px] font-semibold">Giới hạn gọi</div>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div class="flex flex-col gap-1">
+            <app-input-number label="Thời gian chờ (giây)" formControlName="timeoutSeconds" [useGrouping]="false" [min]="limits.TIMEOUT_MIN" [max]="limits.TIMEOUT_MAX" />
+            <small class="text-muted-color">{{ limits.TIMEOUT_MIN }} – {{ limits.TIMEOUT_MAX }}</small>
+        </div>
+        <div class="flex flex-col gap-1">
+            <app-input-number label="Số lượt gọi đồng thời" formControlName="maxConcurrency" [useGrouping]="false" [min]="limits.CONCURRENCY_MIN"
+                [max]="limits.CONCURRENCY_MAX" />
+            <small class="text-muted-color">{{ limits.CONCURRENCY_MIN }} – {{ limits.CONCURRENCY_MAX }}</small>
+        </div>
+        <div class="flex flex-col gap-1">
+            <app-input-number label="Giới hạn lượt / phút" formControlName="rateLimitPerMinute" [useGrouping]="false" [min]="limits.RATE_LIMIT_MIN"
+                [max]="limits.RATE_LIMIT_MAX" placeholder="Không giới hạn" />
+            <small class="text-muted-color">Để trống = không giới hạn</small>
+        </div>
+    </div>
+
+    <div class="flex items-center justify-between border-b border-[var(--app-line)] pb-1.5">
+        <span class="text-[13px] font-semibold">Header thêm</span>
+        <p-button type="button" label="Thêm header" icon="pi pi-plus" size="small" [text]="true" [disabled]="headerRows.length >= limits.EXTRA_HEADERS_MAX"
+            (onClick)="addHeader()" />
+    </div>
+    <div class="flex flex-col gap-2" formArrayName="extraHeaders">
+        @for (row of headerRows.controls; track row; let index = $index) {
+            <div class="grid grid-cols-[1fr_1.4fr_36px] items-center gap-2" [formGroupName]="index">
+                <input pInputText placeholder="Tên header" formControlName="name" />
+                <input pInputText placeholder="Giá trị" formControlName="value" />
+                <p-button type="button" icon="pi pi-trash" severity="secondary" [outlined]="true" [ariaLabel]="'Bỏ header ' + (index + 1)" (onClick)="removeHeader(index)" />
+            </div>
+        } @empty {
+            <span class="text-[13px] text-muted-color">Chưa có header thêm</span>
+        }
+        <small class="text-muted-color">Tối đa {{ limits.EXTRA_HEADERS_MAX }} header. Không khai Authorization, Cookie, Host, Content-Type… hay trùng tên header API key</small>
+    </div>
+
+    <div class="flex justify-end gap-2 border-t border-[var(--app-line)] pt-4">
+        <p-button type="button" label="Hủy" severity="secondary" [outlined]="true" (onClick)="cancel()" />
+        <p-button type="submit" label="Lưu" [loading]="submitting" [disabled]="loadingDetail" />
+    </div>
+</form>

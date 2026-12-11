@@ -1,7 +1,7 @@
 import { Component, DestroyRef, effect, inject, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
-import { ShCalendarComponent, ShSelectComponent } from '@sh/ui';
+import { AppCalendarComponent, AppSelectComponent, BaseComponent, CellViewTypes, SharedImports, IColumn, ITableEvent, DataTable, PageHeader } from '@app/ui';
 import { MenuItem } from 'primeng/api';
 import { PaginatorState } from 'primeng/paginator';
 import { SelectButtonModule } from 'primeng/selectbutton';
@@ -10,10 +10,6 @@ import { NotificationActionService } from '@/core/notification/notification-acti
 import { NotificationStore } from '@/core/notification/notification.store';
 import { INotification } from '@/models/notification.model';
 import { NotificationService } from '@/services/notification.service';
-import { BaseComponent } from '@/shared/base/base.component';
-import { DataTable } from '@/shared/components/data-table/data-table.component';
-import { PageHeader } from '@/shared/components/page-header/page-header.component';
-import { CellViewTypes } from '@/shared/constants/data-table.constants';
 import {
     getNotificationIcon,
     NOTIFICATION_GROUPS,
@@ -22,8 +18,6 @@ import {
     NotificationGroup,
     NotificationReadFilter,
 } from '@/shared/constants/notification.constants';
-import { SharedImports } from '@/shared/import.shared';
-import { IColumn, ITableEvent } from '@/shared/models/data-table.models';
 import { NotificationTitleCellComponent } from './notification-title-cell/notification-title-cell.component';
 
 const NOTIFICATION_ACTIONS = {
@@ -35,7 +29,7 @@ type NotificationRow = INotification & { groupLabel: string };
 // Mọi thông báo của người đang đăng nhập, lọc + phân trang server; số chưa đọc đổi (đọc / tin mới ở bất kỳ đâu) thì nạp lại
 @Component({
     selector: 'app-notification-list',
-    imports: [SharedImports, DataTable, PageHeader, ShSelectComponent, ShCalendarComponent, SelectButtonModule],
+    imports: [SharedImports, DataTable, PageHeader, AppSelectComponent, AppCalendarComponent, SelectButtonModule],
     templateUrl: './notification-list.component.html',
 })
 export class NotificationListComponent extends BaseComponent {

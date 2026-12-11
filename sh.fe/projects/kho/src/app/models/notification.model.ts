@@ -1,4 +1,4 @@
-import { IBaseRequestPaging } from '@/shared/models/request-paging.base.models';
+import { IBaseRequestPaging } from '@app/ui';
 
 export interface IFindPagingMyNotification extends IBaseRequestPaging {
     isRead?: boolean;
