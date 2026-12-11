@@ -460,6 +460,7 @@ builder.Services.AddScoped<IDocumentTypeService, DocumentTypeService>();
 builder.Services.AddScoped<IDocumentFieldService, DocumentFieldService>();
 builder.Services.AddScoped<IDocumentEnumService, DocumentEnumService>();
 builder.Services.AddScoped<IProjectService, ProjectService>();
+builder.Services.AddScoped<IProjectStorageReleaseService, ProjectStorageReleaseService>();
 builder.Services.AddScoped<IProjectConfigService, ProjectConfigService>();
 builder.Services.AddScoped<IProjectDeadlineService, ProjectDeadlineService>();
 builder.Services.AddScoped<ISubmissionService, SubmissionService>();
@@ -504,6 +505,7 @@ builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SubmissionExportBackgrou
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, AiOcrProjectBackgroundTaskHandler>(BackgroundTaskConst.KIND_AI_OCR_PROJECT);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageVerifyBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_VERIFY);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_BUILD);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ProjectStorageReleaseBackgroundTaskHandler>(BackgroundTaskConst.KIND_PROJECT_STORAGE_RELEASE);
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DevDelayBackgroundTaskHandler>(BackgroundTaskConst.KIND_DEV_DELAY);

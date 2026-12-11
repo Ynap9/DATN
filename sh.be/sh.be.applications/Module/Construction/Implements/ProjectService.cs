@@ -389,7 +389,7 @@ namespace sh.be.applications.Module.Construction.Implements
                 InfoLines =
                 [
                     $"Thời gian dự án: {project.StartedAt?.ToString("dd/MM/yyyy") ?? "—"} – {project.EndedAt?.ToString("dd/MM/yyyy") ?? "—"}",
-                    $"Trạng thái: {(project.Status == ProjectConst.DONE ? "Đã xong" : "Đang nghiệm thu")}",
+                    $"Trạng thái: {(project.Status == ProjectConst.ARCHIVED ? ProjectStorageReleaseConst.ARCHIVED_STATUS_NAME : project.Status == ProjectConst.DONE ? "Đã xong" : "Đang nghiệm thu")}",
                     $"Dự án có QA: {(project.IsQaEnabled ? "Có" : "Không")}",
                     $"Thời điểm xuất: {now:dd/MM/yyyy HH:mm}",
                     $"Người xuất: {(!String.IsNullOrWhiteSpace(exporter?.FullName) ? exporter.FullName : exporter?.UserName ?? currentUserId)}",
@@ -503,7 +503,8 @@ namespace sh.be.applications.Module.Construction.Implements
                 var oldStatus = project.Status;
                 var removedDocumentTypeIds = oldDocumentTypeIds.Except(documentTypeIds).ToList();
                 var addedDocumentTypeIds = documentTypeIds.Except(oldDocumentTypeIds).ToList();
-                project.EnsureDocumentTypesChangeable(removedDocumentTypeIds, addedDocumentTypeIds);
+                project.EnsureDocumentTypesChangeable(removedDocumentTypeIds, addedDocumentTypeIds,
+                    PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId)));
                 project.Update(dto.Name, dto.StartedAt, dto.EndedAt, dto.Status, currentUserId, now);
 
                 _projectRepository.Update(project);

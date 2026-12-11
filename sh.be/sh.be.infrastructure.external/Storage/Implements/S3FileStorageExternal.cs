@@ -106,6 +106,23 @@ namespace sh.be.infrastructure.external.Storage.Implements
             }
         }
 
+        public async Task<long?> TryGetSizeAsync(string objectKey, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                return (await _client.Value.GetObjectMetadataAsync(_s3Settings.Bucket, objectKey, cancellationToken)).ContentLength;
+            }
+            catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+                return null;
+            }
+            catch (AmazonS3Exception ex)
+            {
+                _logger.LogError(ex, $"{nameof(TryGetSizeAsync)}, objectKey={objectKey}");
+                throw new UserFriendlyException(ErrorCodes.CoreErrorDownloadFileFailed, ex);
+            }
+        }
+
         public string GetTemporaryUrl(string objectKey, string fileName, TimeSpan lifetime, bool isInline = false)
         {
             var request = new GetPreSignedUrlRequest

@@ -21,10 +21,13 @@ namespace sh.be.api.Controllers.Module.Construction
     {
         private readonly IProjectService _projectService;
         private readonly IProjectDeadlineService _projectDeadlineService;
-        public ProjectController(ILogger<ProjectController> logger, IProjectService projectService, IProjectDeadlineService projectDeadlineService) : base(logger)
+        private readonly IProjectStorageReleaseService _projectStorageReleaseService;
+        public ProjectController(ILogger<ProjectController> logger, IProjectService projectService, IProjectDeadlineService projectDeadlineService,
+            IProjectStorageReleaseService projectStorageReleaseService) : base(logger)
         {
             _projectService = projectService;
             _projectDeadlineService = projectDeadlineService;
+            _projectStorageReleaseService = projectStorageReleaseService;
         }
 
         [HttpGet("")]
@@ -260,6 +263,36 @@ namespace sh.be.api.Controllers.Module.Construction
             {
                 await _projectService.Update(id, dto);
                 return new();
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("{id:int}/storage-release/preview")]
+        [Permission(PermissionConstants.FUNCTION_PROJECT_UPDATE)]
+        public async Task<ApiResponse> PreviewStorageRelease([FromRoute] int id)
+        {
+            try
+            {
+                var data = await _projectStorageReleaseService.Preview(id);
+                return new(data);
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpPost("{id:int}/storage-release")]
+        [Permission(PermissionConstants.FUNCTION_PROJECT_UPDATE)]
+        public async Task<ApiResponse> StartStorageRelease([FromRoute] int id, [FromBody] StartProjectStorageReleaseDto dto)
+        {
+            try
+            {
+                var data = await _projectStorageReleaseService.Start(id, dto);
+                return new(data);
             }
             catch (Exception ex)
             {

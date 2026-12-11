@@ -64,6 +64,7 @@ thành viên đang hoạt động của cặp.
 | `MEMBER_REMOVED` | "Bạn đã được gỡ khỏi dự án" — "cặp" | như cột trái |
 | `PACKAGE_VERIFY_DONE` / `PACKAGE_BUILD_DONE` | "Kiểm phiên đóng gói xong" / "Dựng gói TT05 xong" — "Mở màn Kiểm tra & đóng gói để xem kết quả" (không có cặp) | không nhận (chỉ Admin đóng gói) |
 | `PACKAGE_VERIFY_FAILED` / `PACKAGE_BUILD_FAILED` | "Kiểm phiên đóng gói không thành công" / "Dựng gói TT05 không thành công" — "lý do" | không nhận |
+| `PROJECT_STORAGE_RELEASE_DONE` / `_FAILED` | "Giải phóng kho xong" — "Dự án. File gốc của văn bản đã ký đã xoá, dự án chuyển Lưu trữ" / "Giải phóng kho không thành công" — "Dự án. lý do" ([45](45-giai-phong-kho-luu-tru.md)) | không nhận (chỉ Admin chạy) |
 
 Thêm Type mới: hằng câu ở `NotificationConst` + một nhánh trong `NotificationTextBuilder.Build`; Type chưa có nhánh ném lỗi (bị nuốt thành log).
 

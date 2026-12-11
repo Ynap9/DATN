@@ -6,8 +6,10 @@ namespace sh.be.shared.Constants.Construction
         public const int ACCEPTING = 3;
         public const int DONE = 4;
         public const int EXPIRED = 5;
+        // Lưu trữ: dự án Đã xong đã giải phóng PDF gốc của văn bản đã ký; chỉ Admin thao tác, không mở lại
+        public const int ARCHIVED = 6;
 
-        public static readonly IReadOnlyList<int> STATUSES = [DOING, ACCEPTING, DONE, EXPIRED];
+        public static readonly IReadOnlyList<int> STATUSES = [DOING, ACCEPTING, DONE, EXPIRED, ARCHIVED];
         public static readonly IReadOnlyList<int> DEADLINE_STATUSES = [DOING, ACCEPTING, EXPIRED];
         // Dự án nhận trường mới của metadata; Đang nghiệm thu / Đã xong đã chốt nên bỏ qua (Task 74.7)
         public static readonly IReadOnlyList<int> NEW_FIELD_STATUSES = [DOING, EXPIRED];

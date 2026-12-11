@@ -46,12 +46,14 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Services
             {
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorDocumentTypeNotInProject);
             }
-            if (requireOpenProject && !ProjectConst.MEMBER_OPEN_STATUSES.Contains(project.Status))
+            var isAdmin = PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId));
+            // Dự án Lưu trữ chỉ Admin thao tác nên Admin vẫn sửa được thành viên
+            if (requireOpenProject && !ProjectConst.MEMBER_OPEN_STATUSES.Contains(project.Status) && !(isAdmin && project.Status == ProjectConst.ARCHIVED))
             {
                 throw new UserFriendlyException(ErrorCodes.OperationErrorProjectClosed);
             }
 
-            if (PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId)))
+            if (isAdmin)
             {
                 return new OperationAccess(project, documentType, true, null);
             }

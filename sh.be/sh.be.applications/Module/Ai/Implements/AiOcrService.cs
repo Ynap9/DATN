@@ -22,6 +22,8 @@ using sh.be.domain.Module.Ai.ProjectConfigs.Services;
 using sh.be.domain.Module.Ai.Prompts.Repositories;
 using sh.be.domain.Module.Ai.Prompts.Services;
 using sh.be.domain.Module.Ai.Providers.Repositories;
+using sh.be.domain.Module.Auth.Repositories;
+using sh.be.domain.Module.Auth.Services;
 using sh.be.domain.Module.Construction.DocumentFields.Repositories;
 using sh.be.domain.Module.Construction.DocumentFields.Services;
 using sh.be.domain.Module.Construction.Projects.Repositories;
@@ -59,6 +61,7 @@ namespace sh.be.applications.Module.Ai.Implements
         private readonly IAiUsageLogRepository _aiUsageLogRepository;
         private readonly IProjectRepository _projectRepository;
         private readonly IAssignmentRepository _assignmentRepository;
+        private readonly IRoleRepository _roleRepository;
         private readonly IAiOcrQuery _aiOcrQuery;
         private readonly IAiCallGateExternal _aiCallGateExternal;
         private readonly IBackgroundTaskService _backgroundTaskService;
@@ -69,7 +72,7 @@ namespace sh.be.applications.Module.Ai.Implements
             ISubmissionRepository submissionRepository, IProjectAiConfigRepository projectAiConfigRepository, IAiModelRepository aiModelRepository, IAiProviderRepository aiProviderRepository,
             IPromptTemplateRepository promptTemplateRepository, IPromptFieldConfigRepository promptFieldConfigRepository, IDocumentFieldRepository documentFieldRepository,
             DocumentFieldDomainService documentFieldDomainService, ISecretProtectorExternal secretProtectorExternal, IFileStorageExternal fileStorageExternal, IAiOcrExternal aiOcrExternal,
-            IProjectAiBudgetRepository projectAiBudgetRepository, IAiUsageLogRepository aiUsageLogRepository, IProjectRepository projectRepository, IAssignmentRepository assignmentRepository,
+            IProjectAiBudgetRepository projectAiBudgetRepository, IAiUsageLogRepository aiUsageLogRepository, IProjectRepository projectRepository, IAssignmentRepository assignmentRepository, IRoleRepository roleRepository,
             IAiOcrQuery aiOcrQuery, IAiCallGateExternal aiCallGateExternal, IBackgroundTaskService backgroundTaskService, IServiceScopeFactory serviceScopeFactory,
             IOptions<AiOcrSettings> aiOcrSettings
         ) : base(unitOfWork, auditLogRepository, mapper, logger, requestContext, timeProvider)
@@ -89,6 +92,7 @@ namespace sh.be.applications.Module.Ai.Implements
             _aiUsageLogRepository = aiUsageLogRepository;
             _projectRepository = projectRepository;
             _assignmentRepository = assignmentRepository;
+            _roleRepository = roleRepository;
             _aiOcrQuery = aiOcrQuery;
             _aiCallGateExternal = aiCallGateExternal;
             _backgroundTaskService = backgroundTaskService;
@@ -103,7 +107,8 @@ namespace sh.be.applications.Module.Ai.Implements
             _logger.LogInformation($"{nameof(ExtractSubmission)}, submissionId={submissionId}");
             var submission = await _submissionRepository.FindByIdAsync(submissionId)
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorSubmissionNotFound);
-            var objectKey = _fileStorageExternal.TryGetObjectKey(submission.FileUrlS3Object)
+            // File gốc đã giải phóng kho thì đọc bản ký
+            var objectKey = (submission.SourceReleasedDate != null ? submission.GetSignedObjectKey() : _fileStorageExternal.TryGetObjectKey(submission.FileUrlS3Object))
                 ?? throw new UserFriendlyException(ErrorCodes.AiErrorSubmissionFileNotInStorage);
             if (await _projectAiConfigRepository.FindByProjectAndDocumentTypeAsync(submission.ProjectId, submission.DocumentTypeId) == null)
             {
@@ -141,7 +146,7 @@ namespace sh.be.applications.Module.Ai.Implements
             var editedMode = AiOcrBatchDomainService.NormalizeEditedMode(dto.EditedMode);
             var project = await _projectRepository.FindByIdAsNoTrackingAsync(projectId)
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
-            project.EnsureAiOcrRunnable();
+            project.EnsureAiOcrRunnable(await IsAdminAsync(getCurrentUserId()));
             var budget = await _projectAiBudgetRepository.FindByProjectAsync(projectId);
             ProjectAiBudgetDomainService.EnsureNotExhausted(budget?.TokenLimit, budget?.TokenLimit == null ? 0 : await _aiUsageLogRepository.SumTokensByProjectAsync(projectId));
             if (!_aiCallGateExternal.IsAvailable)
@@ -212,7 +217,7 @@ namespace sh.be.applications.Module.Ai.Implements
             var userId = backgroundTask.CreatedByUserId;
             var project = await _projectRepository.FindByIdAsNoTrackingAsync(projectId)
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
-            project.EnsureAiOcrRunnable();
+            project.EnsureAiOcrRunnable(await IsAdminAsync(userId));
 
             var result = new AiOcrProjectResultDto();
             var plans = new List<AiOcrBatchPlanDto>();
@@ -469,7 +474,7 @@ namespace sh.be.applications.Module.Ai.Implements
                     try
                     {
                         (await _projectRepository.FindByIdAsNoTrackingAsync(plan.ProjectId)
-                            ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound)).EnsureAiOcrRunnable();
+                            ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound)).EnsureAiOcrRunnable(await IsAdminAsync(userId));
                         var lockedSubmission = await _submissionRepository.FindByIdForUpdateAsync(submissionId);
                         var outcome = new AiOcrSubmissionOutcomeDto { Kind = AiOcrConst.OUTCOME_SKIPPED, Tokens = tokens };
                         if (lockedSubmission != null && lockedSubmission.SignedDate == null)
@@ -647,6 +652,12 @@ namespace sh.be.applications.Module.Ai.Implements
         {
             return AiUsageLog.Create(projectId, documentTypeId, submissionId, aiModelId, source,
                 result.Tokens.Input, result.Tokens.Output, result.Attempts, result.ElapsedMs, result.Ok, result.ErrorCode, userId, GetVietnamTime());
+        }
+
+        // Người thao tác có vai Admin / SuperAdmin không: dự án Lưu trữ chỉ Admin được chạy OCR
+        private async Task<bool> IsAdminAsync(string userId)
+        {
+            return PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(userId));
         }
 
         // Ghi dữ liệu lỗi sau khi model đã đọc: vẫn ghi token đã tốn, mã WRITE_FAILED để lần chạy lại đọc lại văn bản này.

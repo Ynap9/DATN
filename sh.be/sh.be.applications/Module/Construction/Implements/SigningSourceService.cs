@@ -3,6 +3,7 @@ using sh.be.applications.Base.Interfaces.External.Storage;
 using sh.be.applications.Module.DigitalSignature.Interfaces.Queries;
 using sh.be.applications.Module.DigitalSignature.Interfaces.Services;
 using sh.be.domain.Module.Construction.Submissions.Repositories;
+using sh.be.domain.Module.Core.Repositories;
 using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.DigitalSignature;
 using sh.be.shared.HttpRequest.Error;
@@ -17,11 +18,13 @@ namespace sh.be.applications.Module.Construction.Implements
         private readonly ISigningSourceQuery _signingSourceQuery;
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly IFileDownloadExternal _fileDownloadExternal;
+        private readonly IBackgroundTaskRepository _backgroundTaskRepository;
         private readonly ILogger<SigningSourceService> _logger;
 
         public SigningSourceService(ISubmissionRepository submissionRepository, ISigningSourceQuery signingSourceQuery, IFileStorageExternal fileStorageExternal,
-            IFileDownloadExternal fileDownloadExternal, ILogger<SigningSourceService> logger)
+            IFileDownloadExternal fileDownloadExternal, IBackgroundTaskRepository backgroundTaskRepository, ILogger<SigningSourceService> logger)
         {
+            _backgroundTaskRepository = backgroundTaskRepository;
             _submissionRepository = submissionRepository;
             _signingSourceQuery = signingSourceQuery;
             _fileStorageExternal = fileStorageExternal;
@@ -43,12 +46,33 @@ namespace sh.be.applications.Module.Construction.Implements
             return _submissionRepository.ClearSignedBySigningBatchAsync(signingBatchId);
         }
 
+        // Xoá lô sẽ xoá bản ký: lô có văn bản đã giải phóng file gốc, hoặc dự án của lô đang giải phóng kho, thì bản ký là bản duy nhất nên chặn
+        public async Task EnsureBatchDeletable(int signingBatchId)
+        {
+            if (await _submissionRepository.AnySourceReleasedBySigningBatchAsync(signingBatchId))
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorSigningBatchSourceReleased);
+            }
+            foreach (var projectId in await _submissionRepository.GetProjectIdsBySigningBatchAsync(signingBatchId))
+            {
+                if (await _backgroundTaskRepository.FindIdByExclusiveKeyAsync(String.Format(ProjectStorageReleaseConst.EXCLUSIVE_KEY_FORMAT, projectId)) != null)
+                {
+                    throw new UserFriendlyException(ErrorCodes.ConstructionErrorSigningBatchSourceReleased);
+                }
+            }
+        }
+
         // Đọc PDF của văn bản: link trỏ về kho của hệ thống thì đọc thẳng object, link ngoài thì tải qua HTTP và cắt ngay khi vượt trần
         public async Task<byte[]> ReadPdf(int submissionId, long maxBytes, CancellationToken cancellationToken)
         {
             _logger.LogInformation($"{nameof(ReadPdf)}, submissionId={submissionId}");
             var fileUrl = await _signingSourceQuery.FindFileUrl(submissionId)
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorSubmissionNotFound);
+            // File gốc đã xoá khi giải phóng kho: lô bỏ qua văn bản này, giữ bản ký cũ
+            if (await _submissionRepository.IsSourceReleasedAsync(submissionId))
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, ProjectStorageReleaseConst.SOURCE_RELEASED_MESSAGE);
+            }
             byte[] pdf;
             var objectKey = _fileStorageExternal.TryGetObjectKey(fileUrl);
             if (objectKey != null)

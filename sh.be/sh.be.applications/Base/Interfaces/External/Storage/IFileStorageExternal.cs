@@ -10,6 +10,8 @@ namespace sh.be.applications.Base.Interfaces.External.Storage
         string? TryGetObjectKey(string fileUrl);
         // Object còn trên kho không (đã bị dọn thì false); lỗi khác của kho vẫn ném
         Task<bool> ExistsAsync(string objectKey, CancellationToken cancellationToken = default);
+        // Dung lượng object (byte); object không còn thì null, lỗi khác của kho vẫn ném
+        Task<long?> TryGetSizeAsync(string objectKey, CancellationToken cancellationToken = default);
         Task DeleteAsync(string objectKey);
         Task DeleteByPrefixAsync(string objectKeyPrefix);
         // Kho file và bucket còn truy cập được không; lỗi của kho thì ném

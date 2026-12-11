@@ -3,7 +3,7 @@
 > Cập nhật 2026-12-10. Khung chung cho việc chạy lâu (import, xuất, đóng gói…): một bảng `core.BackgroundTask` theo dõi trạng thái,
 > một job Hangfire chung chọn handler theo `Kind`, thử lại lỗi tạm thời, báo tiến độ qua SignalR, watchdog và job dọn. Task 90 chỉ dựng khung
 > + Kind kiểm thử `DEV_DELAY`; Task 92 chuyển import hồ sơ sang khung (Kind `SUBMISSION_IMPORT`, [11](11-ho-so-import.md#import-chạy-nền-google-sheet--excel)),
-> Task 93 chuyển xuất (`SUBMISSION_EXPORT_EXCEL`, `SUBMISSION_EXPORT_SHEET`, [14](14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền), [29](29-xuat-google-sheet.md)); OCR cả dự án `AI_OCR_PROJECT` (queue `ai-ocr`, `DocumentTypeId` null, [44](44-ai-ocr-ca-du-an.md)); Task 142A chuyển kiểm phiên / dựng gói TT05 (`PACKAGE_VERIFY` / `PACKAGE_BUILD`, queue `default`, không gắn dự án, khoá `PACKAGE_SESSION:{id}`, [32](32-dong-goi-phien-kiem.md#tác-vụ-nền-kiểm-phiên), [33](33-dong-goi-dung-goi.md#luồng)).
+> Task 93 chuyển xuất (`SUBMISSION_EXPORT_EXCEL`, `SUBMISSION_EXPORT_SHEET`, [14](14-ho-so-xoa-xuat.md#xuất-excel-chạy-nền), [29](29-xuat-google-sheet.md)); OCR cả dự án `AI_OCR_PROJECT` (queue `ai-ocr`, `DocumentTypeId` null, [44](44-ai-ocr-ca-du-an.md)); Task 142A chuyển kiểm phiên / dựng gói TT05 (`PACKAGE_VERIFY` / `PACKAGE_BUILD`, queue `default`, không gắn dự án, khoá `PACKAGE_SESSION:{id}`, [32](32-dong-goi-phien-kiem.md#tác-vụ-nền-kiểm-phiên), [33](33-dong-goi-dung-goi.md#luồng)); giải phóng kho `PROJECT_STORAGE_RELEASE` (queue `default`, khoá `PROJECT_STORAGE_RELEASE:{projectId}`, [45](45-giai-phong-kho-luu-tru.md)).
 
 ## Bảng `core.BackgroundTask`
 
