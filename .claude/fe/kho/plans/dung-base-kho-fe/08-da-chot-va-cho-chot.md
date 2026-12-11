@@ -25,6 +25,9 @@
 | Comment nhắc component lib | Đổi theo tên mới (`sh-select`, `ShBase`…, 19 dòng), nằm trong lệnh kiểm cuối phải rỗng (07) |
 | Topbar kho | Bỏ `div.app-topbar-breadcrumb` rỗng (`app-topbar.html:7-9`) cùng thẻ `<sh-breadcrumb>` ở đợt A; sohoa bỏ ở B2 |
 | Ngoại lệ luật chung | `quy-uoc-code-chung.md:102` (chép DataTable / layout) và `:109` (đổi tên lan khắp nơi) được miễn cho hai đợt này |
+| Màn đăng nhập kho | Khối giới thiệu "Lưu trữ hồ sơ số, từ nộp lưu đến khai thác", 4 bước Nộp lưu, Bảo quản, Khai thác, Hủy tài liệu |
+| Link thông báo | Có `backgroundTaskId` là có link "Xem chi tiết" (cả tin xong lẫn lỗi), ở popover chuông và trang Thông báo; chữ hiển thị "chỉ quản trị" thay "chỉ Admin" |
+| Toast | Không toast cho thông báo tác vụ nền (đã có chuông và màn tiến độ) |
 
 ## Còn chờ chốt
 

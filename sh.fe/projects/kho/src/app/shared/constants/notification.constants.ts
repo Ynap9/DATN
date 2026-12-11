@@ -1,0 +1,65 @@
+import { TagSeverity } from '@/shared/models/data-table.models';
+
+// Type thông báo: khớp NotificationConst.TYPE_* của BE
+export const NOTIFICATION_TYPE = {
+    BACKGROUND_TASK_DONE: 'BACKGROUND_TASK_DONE',
+    BACKGROUND_TASK_FAILED: 'BACKGROUND_TASK_FAILED',
+} as const;
+
+// Nhóm Type: dùng cho ô lọc Loại / tag ở trang Thông báo
+export const NOTIFICATION_GROUP = {
+    BACKGROUND_TASK: 'background-task',
+} as const;
+
+export type NotificationGroup = (typeof NOTIFICATION_GROUP)[keyof typeof NOTIFICATION_GROUP];
+
+export const NOTIFICATION_GROUPS: { key: NotificationGroup; label: string; types: string[] }[] = [
+    {
+        key: NOTIFICATION_GROUP.BACKGROUND_TASK,
+        label: 'Tác vụ nền',
+        types: [NOTIFICATION_TYPE.BACKGROUND_TASK_DONE, NOTIFICATION_TYPE.BACKGROUND_TASK_FAILED],
+    },
+];
+
+// Số tin mới nhất giữ trong store cho popover chuông
+export const NOTIFICATION_LATEST_SIZE = 20;
+
+// Badge chuông quá số này thì hiện "99+"
+export const NOTIFICATION_BADGE_MAX = 99;
+
+// Màu theo Type: lớp ô icon (token --app-*) và severity tag cột Loại cùng tông
+const TONE_GREEN = { toneClass: 'bg-[var(--app-accent-soft)] text-[var(--app-accent)]', severity: 'success' } as const;
+const TONE_RED = { toneClass: 'bg-[var(--app-red-soft)] text-[var(--app-red)]', severity: 'danger' } as const;
+const TONE_BLUE = { toneClass: 'bg-[var(--app-blue-soft)] text-[var(--app-blue)]', severity: 'info' } as const;
+
+export interface INotificationIcon {
+    icon: string;
+    toneClass: string;
+    severity: TagSeverity;
+}
+
+// Icon từng Type ở popover chuông và trang Thông báo; Type lạ dùng NOTIFICATION_DEFAULT_ICON
+export const NOTIFICATION_ICONS: Record<string, INotificationIcon> = {
+    [NOTIFICATION_TYPE.BACKGROUND_TASK_DONE]: { icon: 'pi pi-check', ...TONE_GREEN },
+    [NOTIFICATION_TYPE.BACKGROUND_TASK_FAILED]: { icon: 'pi pi-exclamation-triangle', ...TONE_RED },
+};
+
+export const NOTIFICATION_DEFAULT_ICON: INotificationIcon = { icon: 'pi pi-bell', ...TONE_BLUE };
+
+export function getNotificationIcon(notification: { type: string }): INotificationIcon {
+    return NOTIFICATION_ICONS[notification.type] ?? NOTIFICATION_DEFAULT_ICON;
+}
+
+// Pill trạng thái đọc ở trang Thông báo
+export const NOTIFICATION_READ_FILTER = {
+    ALL: 'all',
+    UNREAD: 'unread',
+} as const;
+
+export type NotificationReadFilter = (typeof NOTIFICATION_READ_FILTER)[keyof typeof NOTIFICATION_READ_FILTER];
+
+// Cỡ trang mặc định của trang Thông báo
+export const NOTIFICATION_PAGE_SIZE = 25;
+
+// Đường dẫn trang Thông báo (link "Xem tất cả thông báo")
+export const NOTIFICATION_PAGE_URL = '/kho/core/notification';
