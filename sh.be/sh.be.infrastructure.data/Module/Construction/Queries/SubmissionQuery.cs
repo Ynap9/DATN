@@ -1521,6 +1521,14 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                 .ToDictionaryAsync(sd => sd.DocumentFieldId);
             detail.VersionDate = SubmissionDomainService.GetVersionDate(detail.ModifiedDate, detail.CreatedDate,
                 dataByFieldId.Values.Select(sd => sd.ModifiedDate ?? sd.CreatedDate));
+            if (detail.ModifiedBy != null)
+            {
+                detail.ModifiedUserName = await _shDbContext.Users
+                    .AsNoTracking()
+                    .Where(u => u.Id == detail.ModifiedBy)
+                    .Select(u => u.UserName)
+                    .FirstOrDefaultAsync();
+            }
             var enumIds = pairFields.Where(f => f.DocumentField.EnumId != null).Select(f => f.DocumentField.EnumId!.Value).Distinct().ToList();
             var enumValuesJsonById = await _shDbContext.DocumentEnums
                 .AsNoTracking()

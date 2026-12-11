@@ -107,6 +107,7 @@
                             @for (field of visibleFields; track field.documentFieldId) {
                                 @let marked = isMarked(field);
                                 @let previousWrong = isPreviousWrong(field);
+                                @let changed = changedFieldIds.has(field.documentFieldId);
                                 <div class="grid items-start gap-3 rounded-md border p-2"
                                     [class]="canReview ? 'grid-cols-[150px_minmax(0,1fr)_auto]' : 'grid-cols-[150px_minmax(0,1fr)]'"
                                     [class.border-transparent]="!marked && !previousWrong" [class.border-red-200]="marked" [class.bg-red-50]="marked"
@@ -119,7 +120,7 @@
                                     </div>
                                     <div class="flex min-w-0 flex-col gap-1">
                                         <div class="rounded-md border px-3 py-2 break-words whitespace-pre-wrap select-text" [style.font-size.px]="layout.fontSize"
-                                            [class]="marked ? 'border-red-200 bg-white' : 'border-gray-200 bg-gray-50'">
+                                            [class]="marked ? 'border-red-200 bg-white' : changed ? 'border-[var(--app-blue)] bg-gray-50' : 'border-gray-200 bg-gray-50'">
                                             @if (field.data.trim()) {
                                                 {{ field.data }}
                                             } @else {
@@ -128,6 +129,9 @@
                                         </div>
                                         @if (isOutOfEnum(field.data, field.enumValues)) {
                                             <span class="text-xs leading-4 text-[var(--app-blue)]">{{ outOfEnumText }}</span>
+                                        }
+                                        @if (changed) {
+                                            <span class="text-xs leading-4 text-[var(--app-blue)]">Vừa được sửa</span>
                                         }
                                     </div>
                                     @if (canReview) {

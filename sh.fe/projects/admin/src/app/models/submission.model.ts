@@ -140,6 +140,10 @@ export interface ISubmissionDetail {
     createdDate: string | null;
     modifiedDate: string | null;
     modifiedBy: string | null;
+    // Tên đăng nhập của modifiedBy; null khi không tra được
+    modifiedUserName: string | null;
+    // Mốc phiên bản gửi lại khi lưu Check / QA; giữ nguyên chuỗi API trả (Date của JS mất chữ số lẻ, BE so chính xác sẽ lệch)
+    versionDate: string | null;
     // Số lần bị trả với người nhập đang giữ; null khi không ai giữ
     returnCount: number | null;
     position: number | null;
@@ -166,6 +170,7 @@ export interface IReviewQaSubmission {
     result: number;
     reason: string | null;
     wrongDocumentFieldIds: number[];
+    versionDate: string | null;
 }
 
 export interface IReviewQaResult {
@@ -206,6 +211,7 @@ export interface ICheckSubmission {
     projectId: number;
     documentTypeId: number;
     datas: ICheckSubmissionData[];
+    versionDate: string | null;
 }
 
 export interface ICheckSubmissionResult {
