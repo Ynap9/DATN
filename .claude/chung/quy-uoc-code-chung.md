@@ -35,7 +35,7 @@ Viết tiếng Việt có dấu, câu khẳng định, không kể lể.
 | Comment sai với code | comment nói "trả 400" mà code trả 818 | Sửa comment cùng lúc với code |
 
 - Comment **đã có sẵn** trong code cũ: không đi dọn hàng loạt. Đang sửa method nào thì sửa luôn comment linh tinh **trong method
-  đó** cho đúng luật (cùng ngoại lệ với luật gộp hàm ở [be/architecture/07-conventions.md](../be/architecture/07-conventions.md)).
+  đó** cho đúng luật (cùng ngoại lệ với luật gộp hàm ở [be/architecture/07-conventions.md](../be/sh/architecture/07-conventions.md)).
 - Lưu ý: comment `//` trong khối code **của tài liệu `.md`** là lời giảng cho người đọc, không thuộc luật này.
 
 ## Hằng (BE)
@@ -43,7 +43,7 @@ Viết tiếng Việt có dấu, câu khẳng định, không kể lể.
 - **Hằng đặt ở `sh.be.shared/Constants/`**, không khai `private const` / `private static readonly` giá trị cố định trong service,
   query, repository, external, controller, job — kể cả chữ hiển thị (tên trạng thái, tiêu đề cột Excel, khuôn ngày) và SQL viết tay.
 - Đặt vào Const của module (`SubmissionConst`, `PackageBuildConst`…) hoặc Const chung (`SqlServerConst`, `HttpConst`,
-  `SpreadsheetConst`, `StorageConst`); bảng thư mục ở [be/architecture/06-shared.md](../be/architecture/06-shared.md). Trùng giá trị
+  `SpreadsheetConst`, `StorageConst`); bảng thư mục ở [be/architecture/06-shared.md](../be/sh/architecture/06-shared.md). Trùng giá trị
   ở 2 nơi thì dùng chung một hằng, không khai lại.
 - Mã / câu lỗi **của bên thứ 3** (SQL Server, Google, HTTP) vào `ExternalErrorCodes` / `ExternalErrorMessages`, không vào
   `ErrorCodes` hay `Constants/`. Mã lỗi nghiệp vụ vẫn ở `ErrorCodes` + `ErrorMessages`, đúng dải module.
@@ -55,7 +55,7 @@ Viết tiếng Việt có dấu, câu khẳng định, không kể lể.
 ## Hàm và thứ tự trong class
 
 - **Xét trước khi viết hàm mới**: đã có hàm làm việc này chưa, và theo bảng Đặt đúng tầng của
-  [be/architecture/07-conventions.md](../be/architecture/07-conventions.md) nó thuộc đâu.
+  [be/architecture/07-conventions.md](../be/sh/architecture/07-conventions.md) nó thuộc đâu.
 - **Không xé nhỏ hàm**: một use case viết liền mạch trong một method để dev đọc một mạch; không tách bước thành hàm private chỉ
   cho "gọn". Chỉ tách khi được gọi từ **≥ 2 nơi**, hoặc đó là luật nghiệp vụ thì đưa về entity / `<Aggregate>DomainService`.
   Không đặt tên chung chung (`Handle`, `Process`, `Helper`, `Step1`). Áp cho **toàn bộ code BE và FE**: sửa method nào thì gộp
@@ -66,6 +66,27 @@ Viết tiếng Việt có dấu, câu khẳng định, không kể lể.
 - **Thứ tự trong class** (BE): field → constructor → kiểu lồng `private` (`private class` / `private record` chỉ class đó dùng, vd.
   `QaReview`, `DaySubmission` trong `SubmissionQuery`) → method. Kiểu lồng đặt ngay dưới constructor, trước mọi method, để dễ tìm;
   giữ lồng trong class, không tách file riêng khi chỉ một class dùng.
+
+## Transaction (BE, cả sh.be và kho.be)
+
+- **Mặc định chỉ `SaveChanges`**: một lần lưu (sửa một bản ghi, thêm một dòng kèm con của nó) đã tự chạy trong transaction ngầm của EF,
+  không mở transaction tay.
+- **Chỉ mở transaction** (`BeginTransactionAsync` + `CommitAsync` / `RollbackAsync`) khi:
+  1. có **nhiều lần** `SaveChanges` hoặc `ExecuteUpdate` / `ExecuteDelete` / SQL tay phải cùng thành công hoặc cùng huỷ;
+  2. cần **khoá dòng** (`UPDLOCK`, khoá cặp, khoá dự án) để chống đua: khoá chỉ giữ tới hết transaction, bỏ transaction là mất khoá.
+- Transaction tay giữ khoá tới lúc commit nên làm request khác chờ: giữ ngắn, **không** gọi mạng (mail, MinIO, HTTP) bên trong.
+- Lưu ý: đừng "dọn" transaction ở luồng đang khoá dòng (vd. `SubmissionService.Check` / `ReviewQa` khoá cặp rồi mới ghi) chỉ vì nó trông
+  như sửa một văn bản: bỏ đi là hai người lưu cùng lúc ghi đè nhau hoặc cùng đẩy dự án sang nghiệm thu.
+
+## Async / await (BE)
+
+- **Hạn chế async** (như e.huce): làm được đồng bộ thì viết đồng bộ — LINQ `ToList()` / `FirstOrDefault()` / `Count()`, `SaveChanges()`,
+  tính toán, map DTO. Method không có việc chờ I/O thật thì trả `void` / kiểu thường, không bọc `Task`.
+- Chỉ `async` khi thư viện **chỉ có** bản async hoặc phải chờ I/O dài: `UserManager`, OpenIddict manager, MinIO / S3, `HttpClient`, mail,
+  SignalR, đọc / ghi stream file lớn. Khi đó method gọi nó cũng `async` theo.
+- Cấm: `async` mà không `await`, bọc code đồng bộ bằng `Task.FromResult` / `Task.Run` cho "đúng kiểu", và ép đồng bộ bằng `.Result` /
+  `.Wait()` / `GetAwaiter().GetResult()` (dễ treo luồng).
+- Code `sh.be` cũ đang async thì giữ nguyên, không đổi hàng loạt; áp cho code mới (đặc biệt `kho.be`).
 
 ## Base code là gì
 

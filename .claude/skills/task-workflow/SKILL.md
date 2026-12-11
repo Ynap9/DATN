@@ -1,6 +1,6 @@
 ---
 name: task-workflow
-description: Cách chạy một việc nhiều bước trong repo ĐATN (sh.be + sh.fe) — nạp tài liệu kiến trúc trong .claude trước, gom TẤT CẢ câu hỏi vào MỘT lượt, giữ một task list hiện rõ và tick từng việc khi xong, chốt bằng build sạch rồi cập nhật tài liệu. Áp dụng cho phiên chính và cho mọi agent được sinh ra. Dùng ở đầu mọi việc không tầm thường.
+description: Cách chạy một việc nhiều bước trong repo ĐATN (sh.be + sh.fe, kho.be + app kho) — nạp tài liệu kiến trúc trong .claude trước, gom TẤT CẢ câu hỏi vào MỘT lượt, giữ một task list hiện rõ và tick từng việc khi xong, chốt bằng build sạch rồi cập nhật tài liệu. Áp dụng cho phiên chính và cho mọi agent được sinh ra. Dùng ở đầu mọi việc không tầm thường.
 ---
 
 # Skill: Khuôn chạy việc (ĐATN)
@@ -10,19 +10,23 @@ description: Cách chạy một việc nhiều bước trong repo ĐATN (sh.be +
 
 ## Pha 0 — Nạp tri thức trước khi động vào code
 
-Tri thức dự án nằm trong `.claude/` (tiếng Việt), **không** suy ra lại từ code mỗi lần:
+Tri thức dự án nằm trong `.claude/` (tiếng Việt), **không** suy ra lại từ code mỗi lần. `be/` và `fe/` chia hai nhánh: `sh/` cho
+web thi công (`sh.be`, app `admin` của `sh.fe`), `kho/` cho web kho lưu trữ (`kho.be`, app `kho` của `sh.fe`). Hai bên **khác khuôn**:
+kho không có Repository / Query / DomainService, nghiệp vụ và truy vấn `KhoDbContext` nằm trong service — đừng áp luật domain của sh sang kho.
 
-1. Phần backend `sh.be` ⇒ [`.claude/be/architecture/`](../../be/architecture/README.md): đọc `README.md` trước,
+1. Phần backend `sh.be` ⇒ [`.claude/be/sh/architecture/`](../../be/sh/architecture/README.md): đọc `README.md` trước,
    rồi đúng file của tầng định sửa. Sửa code bất kỳ ⇒ đọc thêm
-   [`07-conventions.md`](../../be/architecture/07-conventions.md). Viết comment, khai hằng, tách hàm hoặc đụng base code (BE / FE) ⇒ đọc
+   [`07-conventions.md`](../../be/sh/architecture/07-conventions.md). Viết comment, khai hằng, tách hàm hoặc đụng base code (BE / FE) ⇒ đọc
    [`quy-uoc-code-chung.md`](../../chung/quy-uoc-code-chung.md).
-2. Thêm chức năng hoặc module ⇒ [`08-them-chuc-nang.md`](../../be/architecture/08-them-chuc-nang.md).
-3. Phần frontend `sh.fe` ⇒ [`.claude/fe/architecture/`](../../fe/architecture/README.md), quy ước ở
-   [`05-conventions.md`](../../fe/architecture/05-conventions.md).
+2. Thêm chức năng hoặc module ⇒ [`08-them-chuc-nang.md`](../../be/sh/architecture/08-them-chuc-nang.md).
+3. Phần frontend `sh.fe` ⇒ [`.claude/fe/sh/architecture/`](../../fe/sh/architecture/README.md), quy ước ở
+   [`05-conventions.md`](../../fe/sh/architecture/05-conventions.md).
 4. Việc **đóng gói TT05** (module Packaging: kiểm tra, dựng SIP / AIP / DIP, METS, EAD, PREMIS) ⇒ làm đủ 5 bước ở
-   [`.claude/be/dong-goi/README.md`](../../be/dong-goi/README.md) mục "Luật bắt buộc": đọc 11 file → đọc trang gốc
+   [`.claude/be/sh/dong-goi/README.md`](../../be/sh/dong-goi/README.md) mục "Luật bắt buộc": đọc 11 file → đọc trang gốc
    của thông tư (`tai-lieu/TT05-2025-TT-BNV.txt`) → đọc gói mẫu `goi-mau/` → plan có nguồn từng luật → review rồi
    mới code. Luật không có nguồn ⇒ hỏi người dùng, **cấm tự quyết**.
+5. Phần kho `kho.be` / app `kho` ⇒ [`.claude/be/kho/`](../../be/kho/plans/dung-base-kho/README.md) và
+   [`.claude/fe/kho/`](../../fe/kho/plans/dung-base-kho-fe.plan.md) (khi có `architecture/` của kho thì đọc nó trước plan).
 
 ## Pha 1 — Hỏi đúng một lượt
 
@@ -36,7 +40,7 @@ Bốn thứ **phải hỏi**, không được tự quyết:
 
 | Thay đổi | Vì sao phải hỏi |
 |---|---|
-| Schema database (entity, `ShDbContext`, migration mới) | Đổi DB đang chạy, khó lùi |
+| Schema database (entity, `ShDbContext` / `KhoDbContext`, migration mới) | Đổi DB đang chạy, khó lùi |
 | Route, envelope `ApiResponse`, tên trường DTO mà FE đang dùng | Gãy `sh.fe` |
 | Key quyền trong `PermissionConstants`, tên role trong `RoleConstants` | Seeder đồng bộ lại quyền, role đang gán bị ảnh hưởng |
 | Đổi chiều tham chiếu giữa các project `.csproj` | Phá dependency rule của Clean Architecture |
@@ -57,6 +61,8 @@ Bốn thứ **phải hỏi**, không được tự quyết:
 | `sh.be` | `dotnet build sh.be/sh.be.api/sh.be.api.sln` — 0 lỗi, không thêm warning mới |
 | Entity, `ShDbContext`, cấu hình EF | Thêm `dotnet ef migrations has-pending-model-changes --project sh.be/sh.be.infrastructure.data --startup-project sh.be/sh.be.api` — phải là "No changes" trừ khi đã được duyệt đổi schema |
 | `sh.fe` | `npm run build` trong `sh.fe/` (app admin: `npm run build:admin`) |
+| `kho.be` | `dotnet build kho.be/kho.be.api/kho.be.api.sln`; đổi entity / `KhoDbContext` thì thêm `has-pending-model-changes` với `--project kho.be/kho.be.infrastructure.data --startup-project kho.be/kho.be.api` |
+| App `kho` | `npm run build:kho`; sửa `lib-components` hoặc `projects/shared/assets` thì build **cả** `build:admin` và `build:kho` |
 
 Rồi trong **cùng task đó**:
 
@@ -74,7 +80,7 @@ Bẫy phát hiện trong lúc làm hoặc lúc review được ghi thành một 
 
 Nhét vào prompt của agent yêu cầu chạy theo **đúng khuôn này**:
 
-1. đọc `.claude/be/architecture/README.md` + file của tầng liên quan trước khi sửa gì,
+1. đọc `.claude/be/sh/architecture/README.md` (phần kho: `.claude/be/kho/`) + file của tầng liên quan trước khi sửa gì,
 2. gom mọi câu hỏi trả về **một lượt**, không nhỏ giọt,
 3. giữ và báo lại **checklist** việc con, tick từng cái,
 4. **ghi bẫy** vào đúng tài liệu sở hữu chỗ đó,
