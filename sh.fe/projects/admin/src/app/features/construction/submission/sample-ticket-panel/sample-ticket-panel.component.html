@@ -1,0 +1,25 @@
+<div class="rounded-lg border border-[var(--app-line)]">
+    <div class="flex flex-wrap items-center gap-3 px-3 py-2">
+        <button type="button" class="inline-flex cursor-pointer items-center gap-2 border-0 bg-transparent p-0 font-semibold text-[var(--app-ink)]"
+            [attr.aria-expanded]="!collapsed" (click)="collapsed = !collapsed">
+            <i class="pi text-xs" [class.pi-chevron-down]="!collapsed" [class.pi-chevron-right]="collapsed"></i>
+            Phiếu chấm mẫu
+        </button>
+        <span class="text-xs text-[var(--app-muted)]">{{ summaryText }}</span>
+        <a class="ml-auto cursor-pointer text-xs text-primary" (click)="toggleShowPassed()">
+            {{ showPassed ? 'Chỉ phiếu chưa xong' : 'Hiện cả phiếu đã đạt' }}
+        </a>
+    </div>
+    @if (!collapsed) {
+        @if (!isProjectDoing()) {
+            <div class="border-t border-[var(--app-line)] px-3 py-2 text-xs text-[var(--app-muted)]">
+                Dự án không còn Đang triển khai, chưa bốc / chấm mẫu được.
+            </div>
+        }
+        <app-data-table tableKey="construction-sample-ticket" [columns]="columns" [data]="tickets" [loading]="loading || sampling"
+            [pageNumber]="pageNumber" [pageSize]="pageSize" [rowsPerPageOptions]="[pageSize]" [total]="totalRecords" [paginator]="totalRecords > pageSize"
+            (pageChange)="onPageChange($event)" (action)="onAction($event)">
+            <span tableEmpty>Chưa có phiếu chấm mẫu nào.</span>
+        </app-data-table>
+    }
+</div>

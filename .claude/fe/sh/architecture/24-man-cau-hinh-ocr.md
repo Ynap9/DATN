@@ -1,6 +1,6 @@
 # Màn Cấu hình OCR dự án (AI)
 
-> **Phần 24/24** · trước: [23-man-chi-phi.md](23-man-chi-phi.md) · mục lục: [README.md](README.md)
+> **Phần 24/25** · trước: [23-man-chi-phi.md](23-man-chi-phi.md) · sau: [25-man-cham-mau-qa.md](25-man-cham-mau-qa.md) · mục lục: [README.md](README.md)
 
 Cấu hình OCR theo cặp dự án · loại tài liệu, hạn mức token của dự án, đọc thử một văn bản và OCR cả dự án. API, luật lưu và định dạng `pageRuleJson` ở
 [BE 43](../../../be/sh/nghiep-vu/43-ai-cau-hinh-du-an.md) và [BE 27](../../../be/sh/nghiep-vu/27-ai-prompt.md); OCR cả dự án ở [BE 44](../../../be/sh/nghiep-vu/44-ai-ocr-ca-du-an.md).

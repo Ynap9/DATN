@@ -38,10 +38,12 @@
                             </button>
                         }
                     </div>
-                    <sh-select class="w-full sm:w-48" [options]="activeOptions" optionLabel="label" optionValue="value" [ngModel]="activeFilter"
-                        (ngModelChange)="onActiveChange($event)" />
+                    @if (!isSamplingQa) {
+                        <sh-select class="w-full sm:w-48" [options]="activeOptions" optionLabel="label" optionValue="value" [ngModel]="activeFilter"
+                            (ngModelChange)="onActiveChange($event)" />
+                    }
                 </div>
-                <div class="flex flex-wrap items-center gap-3">
+                <div class="flex flex-wrap items-center gap-3" [class.hidden]="isSamplingQa">
                     @if (bulkSummary) {
                         <span class="text-[13px] text-[var(--app-muted)]">{{ bulkSummaryText }}</span>
                     }
@@ -54,19 +56,23 @@
             </div>
         }
 
-        <div>
-            <app-data-table tableKey="operation-assignment-member" [columns]="columns" [data]="rows" [loading]="loading" [pageNumber]="pageNumber"
-                [pageSize]="pageSize" [rowsPerPageOptions]="[pageSize]" [total]="totalRecords" [paginator]="canViewMembers"
-                (pageChange)="onPageChange($event)" (action)="onAction($event)">
-                @if (!canViewMembers) {
-                    <span tableEmpty>Cần quyền Quản lý thành viên dự án để xem danh sách người. Liên hệ Admin.</span>
+        @if (isSamplingQa && canViewMembers) {
+            <app-qa-reviewer-list [pair]="pair" [closedReason]="isClosed ? 'Dự án ' + closedText : null" />
+        } @else {
+            <div>
+                <app-data-table tableKey="operation-assignment-member" [columns]="columns" [data]="rows" [loading]="loading" [pageNumber]="pageNumber"
+                    [pageSize]="pageSize" [rowsPerPageOptions]="[pageSize]" [total]="totalRecords" [paginator]="canViewMembers"
+                    (pageChange)="onPageChange($event)" (action)="onAction($event)">
+                    @if (!canViewMembers) {
+                        <span tableEmpty>Cần quyền Quản lý thành viên dự án để xem danh sách người. Liên hệ Admin.</span>
+                    }
+                </app-data-table>
+                @if (canViewMembers) {
+                    <div class="border-t border-[var(--app-line)] bg-[#fafbfa] px-4 py-2.5 text-xs text-[var(--app-muted)]">
+                        {{ totalRecords }} thành viên
+                    </div>
                 }
-            </app-data-table>
-            @if (canViewMembers) {
-                <div class="border-t border-[var(--app-line)] bg-[#fafbfa] px-4 py-2.5 text-xs text-[var(--app-muted)]">
-                    {{ totalRecords }} thành viên
-                </div>
-            }
-        </div>
+            </div>
+        }
     </div>
 }

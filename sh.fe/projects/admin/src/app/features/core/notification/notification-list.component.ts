@@ -18,9 +18,8 @@ import { DataTable } from '@/shared/components/data-table/data-table.component';
 import { PageHeader } from '@/shared/components/page-header/page-header.component';
 import { CellViewTypes } from '@/shared/constants/data-table.constants';
 import {
-    NOTIFICATION_DEFAULT_ICON,
+    getNotificationIcon,
     NOTIFICATION_GROUPS,
-    NOTIFICATION_ICONS,
     NOTIFICATION_PAGE_SIZE,
     NOTIFICATION_READ_FILTER,
     NotificationGroup,
@@ -80,7 +79,7 @@ export class NotificationListComponent extends BaseComponent {
             field: 'groupLabel',
             cellViewType: CellViewTypes.STATUS,
             headerContainerStyle: 'width: 140px',
-            statusSeverity: (row) => (NOTIFICATION_ICONS[row.type] ?? NOTIFICATION_DEFAULT_ICON).severity,
+            statusSeverity: (row) => getNotificationIcon(row).severity,
         },
         { header: 'Dự án', field: 'pairText' },
         {

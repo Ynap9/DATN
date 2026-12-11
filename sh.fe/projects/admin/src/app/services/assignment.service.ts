@@ -21,6 +21,7 @@ import {
     ITransferAssignment,
     ITransferQaOwnership,
 } from "@/models/assignment.model";
+import { IFindQaReviewer, IQaReviewer, IUpdateQaReviewer, IUpdateQaReviewerResult } from "@/models/qa-assignment.model";
 import { IBaseResponsePaging, IBaseResponseWithData } from "@/shared/models/request-paging.base.models";
 import { apiUrl } from "@/shared/utils/api-url";
 
@@ -95,6 +96,16 @@ export class AssignmentService {
     // Phiếu nhập liệu / đợt QA của người gọi, mới nhất trước
     findMyAssignments(query: IFindMyAssignment) {
         return this.http.get<IBaseResponsePaging<IGetListMyAssignment>>(this.myApi, { params: this.toParams(query) });
+    }
+
+    // Người nhập của cặp + QA được phân (dự án chấm mẫu); customData.unassignedCount không phụ thuộc lọc
+    findQaReviewers(projectId: number, documentTypeId: number, query: IFindQaReviewer) {
+        return this.http.get<IBaseResponsePaging<IQaReviewer>>(`${this.pairApi(projectId, documentTypeId)}/qa-reviewer`, { params: this.toParams(query) });
+    }
+
+    // Phân / đổi / bỏ phân QA cho nhiều người nhập (qaUserId = null: bỏ phân)
+    updateQaReviewers(projectId: number, documentTypeId: number, body: IUpdateQaReviewer) {
+        return this.http.put<IBaseResponseWithData<IUpdateQaReviewerResult>>(`${this.pairApi(projectId, documentTypeId)}/qa-reviewer`, body);
     }
 
     private pairApi(projectId: number, documentTypeId: number) {

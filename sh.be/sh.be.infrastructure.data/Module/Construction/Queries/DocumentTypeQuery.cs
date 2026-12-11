@@ -7,6 +7,7 @@ using sh.be.applications.Module.Construction.Interfaces.Queries;
 using sh.be.domain.Module.Construction.DocumentTypes.Entities;
 using sh.be.infrastructure.data.Base;
 using sh.be.infrastructure.data.Persistence.Db;
+using sh.be.shared.Constants.Construction;
 using sh.be.shared.HttpRequest.BaseRequest;
 
 namespace sh.be.infrastructure.data.Module.Construction.Queries
@@ -52,7 +53,8 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                     ProjectCount = _shDbContext.ProjectDocumentTypes
                         .Where(pd => pd.DocumentTypeId == d.Id
                             && _shDbContext.Projects.Any(p => p.Id == pd.ProjectId)
-                            && (isAdmin || _shDbContext.ProjectMembers.Any(m => m.ProjectId == pd.ProjectId && m.DocumentTypeId == pd.DocumentTypeId && m.UserId == userId)))
+                            && (isAdmin || (_shDbContext.Projects.Any(p => p.Id == pd.ProjectId && p.Status != ProjectConst.ARCHIVED)
+                                && _shDbContext.ProjectMembers.Any(m => m.ProjectId == pd.ProjectId && m.DocumentTypeId == pd.DocumentTypeId && m.UserId == userId))))
                         .Select(pd => pd.ProjectId)
                         .Distinct()
                         .Count(),
@@ -107,10 +109,11 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                 .ToListAsync();
         }
 
-        // Cùng luật DocumentTypeRepository.IsAssignedToUserAsync: thành viên chưa gỡ ở cặp dự án – loại văn bản đang gắn
+        // Cùng luật DocumentTypeRepository.IsAssignedToUserAsync: thành viên chưa gỡ ở cặp dự án – loại văn bản đang gắn, dự án không Lưu trữ
         private IQueryable<DocumentType> FilterViewable(IQueryable<DocumentType> query, string userId, bool isAdmin)
         {
             return query.Where(d => isAdmin || _shDbContext.ProjectDocumentTypes.Any(pd => pd.DocumentTypeId == d.Id
+                && _shDbContext.Projects.Any(p => p.Id == pd.ProjectId && p.Status != ProjectConst.ARCHIVED)
                 && _shDbContext.ProjectMembers.Any(m => m.ProjectId == pd.ProjectId && m.DocumentTypeId == pd.DocumentTypeId && m.UserId == userId)));
         }
     }

@@ -26,6 +26,9 @@ export const NOTIFICATION_TYPE = {
     PACKAGE_BUILD_FAILED: 'PACKAGE_BUILD_FAILED',
     PROJECT_STORAGE_RELEASE_DONE: 'PROJECT_STORAGE_RELEASE_DONE',
     PROJECT_STORAGE_RELEASE_FAILED: 'PROJECT_STORAGE_RELEASE_FAILED',
+    QA_SAMPLE_READY: 'QA_SAMPLE_READY',
+    // Phiếu chấm mẫu chốt; đạt / trượt theo isPassed của tin
+    QA_SAMPLE_CONCLUDED: 'QA_SAMPLE_CONCLUDED',
 } as const;
 
 // Nhóm Type: dùng cho điều hướng khi bấm tin và ô lọc Loại / tag ở trang Thông báo
@@ -40,6 +43,7 @@ export const NOTIFICATION_GROUP = {
     AI_OCR: 'ai-ocr',
     PACKAGING: 'packaging',
     STORAGE_RELEASE: 'storage-release',
+    QA_SAMPLE: 'qa-sample',
 } as const;
 
 export type NotificationGroup = (typeof NOTIFICATION_GROUP)[keyof typeof NOTIFICATION_GROUP];
@@ -84,6 +88,7 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroup; label: string; types
         label: 'Giải phóng kho',
         types: [NOTIFICATION_TYPE.PROJECT_STORAGE_RELEASE_DONE, NOTIFICATION_TYPE.PROJECT_STORAGE_RELEASE_FAILED],
     },
+    { key: NOTIFICATION_GROUP.QA_SAMPLE, label: 'Chấm mẫu QA', types: [NOTIFICATION_TYPE.QA_SAMPLE_READY, NOTIFICATION_TYPE.QA_SAMPLE_CONCLUDED] },
 ];
 
 // Tin lỗi của tác vụ nền: Admin có link xem chi tiết tác vụ; Import / Xuất không có chi tiết thì link "Mở Nhập / Xuất"
@@ -147,9 +152,24 @@ export const NOTIFICATION_ICONS: Record<string, INotificationIcon> = {
     [NOTIFICATION_TYPE.PACKAGE_BUILD_FAILED]: { icon: 'pi pi-exclamation-triangle', ...TONE_RED },
     [NOTIFICATION_TYPE.PROJECT_STORAGE_RELEASE_DONE]: { icon: 'pi pi-database', ...TONE_GREEN },
     [NOTIFICATION_TYPE.PROJECT_STORAGE_RELEASE_FAILED]: { icon: 'pi pi-exclamation-triangle', ...TONE_RED },
+    [NOTIFICATION_TYPE.QA_SAMPLE_READY]: { icon: 'pi pi-check-square', ...TONE_BLUE },
+    [NOTIFICATION_TYPE.QA_SAMPLE_CONCLUDED]: { icon: 'pi pi-check-circle', ...TONE_GREEN },
 };
 
 export const NOTIFICATION_DEFAULT_ICON: INotificationIcon = { icon: 'pi pi-bell', ...TONE_BLUE };
+
+const QA_SAMPLE_REJECTED_ICON: INotificationIcon = { icon: 'pi pi-times-circle', ...TONE_RED };
+
+// Phiếu chấm mẫu trượt: icon dựa vào isPassed của tin chứ không theo Type
+export function isQaSampleRejected(notification: { type: string; isPassed: boolean | null }) {
+    return notification.type === NOTIFICATION_TYPE.QA_SAMPLE_CONCLUDED && notification.isPassed === false;
+}
+
+// Icon của một tin ở popover chuông và trang Thông báo
+export function getNotificationIcon(notification: { type: string; isPassed: boolean | null }): INotificationIcon {
+    if (isQaSampleRejected(notification)) return QA_SAMPLE_REJECTED_ICON;
+    return NOTIFICATION_ICONS[notification.type] ?? NOTIFICATION_DEFAULT_ICON;
+}
 
 // Pill trạng thái đọc ở trang Thông báo
 export const NOTIFICATION_READ_FILTER = {

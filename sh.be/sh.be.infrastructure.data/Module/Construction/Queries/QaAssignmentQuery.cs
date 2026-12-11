@@ -26,6 +26,8 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                     || _shDbContext.ProjectMembers.Any(m => m.UserId == viewerUserId && m.Role == RoleConstants.ROLE_LEADER && m.IsActive
                         && m.ProjectId == t.ProjectId && m.DocumentTypeId == t.DocumentTypeId)
                     || (t.DataTicketId != null && _shDbContext.AssignmentTickets.Any(a => a.Id == t.DataTicketId && a.AssigneeUserId == viewerUserId)));
+                // Dự án Lưu trữ chỉ Admin thấy
+                query = query.Where(t => _shDbContext.Projects.Any(p => p.Id == t.ProjectId && p.Status != ProjectConst.ARCHIVED));
             }
             if (dto.DataTicketId.HasValue)
             {
@@ -50,6 +52,11 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
             if (!string.IsNullOrEmpty(dto.Status))
             {
                 query = query.Where(t => t.Status == dto.Status);
+            }
+            if (dto.Statuses is { Count: > 0 })
+            {
+                var statuses = dto.Statuses;
+                query = query.Where(t => statuses.Contains(t.Status));
             }
 
             var totalCount = await query.CountAsync();

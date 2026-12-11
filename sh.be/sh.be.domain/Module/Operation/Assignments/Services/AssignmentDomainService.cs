@@ -779,6 +779,11 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             {
                 return null;
             }
+            // Dự án Lưu trữ chỉ Admin thấy: người khác nhận 303 như dự án không tồn tại
+            if ((await _projectMemberRepository.FindProjectAsync(projectId))?.Status == ProjectConst.ARCHIVED)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
+            }
             if ((await _roleRepository.GetPermissionKeysByUserIdAsync(userId)).Contains(PermissionConstants.FUNCTION_ASSIGNMENT_VIEW_ALL_SUBMISSION)
                 && await _projectMemberRepository.FindActiveLeaderAsync(projectId, documentTypeId, userId) != null)
             {

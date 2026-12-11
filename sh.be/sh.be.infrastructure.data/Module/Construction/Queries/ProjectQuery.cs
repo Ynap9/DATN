@@ -24,7 +24,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
         {
             return _shDbContext.Projects
                 .AsNoTracking()
-                .Where(p => isAdmin || _shDbContext.ProjectMembers.Any(m => m.ProjectId == p.Id && m.UserId == userId))
+                .Where(p => isAdmin || (p.Status != ProjectConst.ARCHIVED && _shDbContext.ProjectMembers.Any(m => m.ProjectId == p.Id && m.UserId == userId)))
                 .OrderByDescending(p => p.CreatedDate)
                 .ThenByDescending(p => p.Id)
                 .Select(p => new GetListProjectDto
@@ -47,7 +47,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
         {
             return _shDbContext.Projects
                 .AsNoTracking()
-                .Where(p => isAdmin || _shDbContext.ProjectMembers.Any(m => m.ProjectId == p.Id && m.UserId == userId))
+                .Where(p => isAdmin || (p.Status != ProjectConst.ARCHIVED && _shDbContext.ProjectMembers.Any(m => m.ProjectId == p.Id && m.UserId == userId)))
                 .OrderBy(p => p.Name)
                 .ProjectTo<GetListProjectDropDownDto>(_mapper.ConfigurationProvider)
                 .ToListAsync();
@@ -61,7 +61,9 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                         join p in _shDbContext.Projects on pd.ProjectId equals p.Id
                         join d in _shDbContext.DocumentTypes on pd.DocumentTypeId equals d.Id into documentTypes
                         from d in documentTypes.DefaultIfEmpty()
-                        where isAdmin || _shDbContext.ProjectMembers.Any(m => m.ProjectId == pd.ProjectId && m.DocumentTypeId == pd.DocumentTypeId && m.UserId == userId)
+                        // Dự án Lưu trữ chỉ Admin thấy
+                        where isAdmin || (p.Status != ProjectConst.ARCHIVED
+                            && _shDbContext.ProjectMembers.Any(m => m.ProjectId == pd.ProjectId && m.DocumentTypeId == pd.DocumentTypeId && m.UserId == userId))
                         select new { Project = p, pd.DocumentTypeId, DocumentTypeName = d != null ? d.Name : null };
             if (dto.Status.HasValue)
             {

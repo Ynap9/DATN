@@ -41,6 +41,7 @@ import {
 } from './assignment-cells';
 import { AssignDialogComponent } from './assign-dialog/assign-dialog.component';
 import { BulkAssignDialogComponent } from './bulk-assign-dialog/bulk-assign-dialog.component';
+import { QaReviewerListComponent } from './qa-reviewer-list/qa-reviewer-list.component';
 import { TicketDialogComponent } from './ticket-dialog/ticket-dialog.component';
 
 const SEARCH_DEBOUNCE_MS = 400;
@@ -58,10 +59,11 @@ const GUIDES: Record<AssignmentRole, string> = {
     [ASSIGNMENT_ROLE.DATA]: 'Bấm Chia phiếu ở dòng người nhập liệu, tích hộp / hồ sơ cần giao. Tích hộp = giao mọi hồ sơ trong hộp. Mỗi lần giao tạo một phiếu.',
     [ASSIGNMENT_ROLE.QA]: 'Bấm Chia phiếu ở dòng QA để giao phụ trách hộp / hồ sơ. Văn bản đã kiểm vào QA ngay, văn bản còn đang nhập kiểm xong tự về QA đó.',
 };
+const QA_SAMPLING_GUIDE = 'Dự án chấm mẫu: mỗi người nhập do một QA chấm. Phiếu nhập liệu kiểm xong hết sẽ chờ QA đó bốc mẫu.';
 
 @Component({
     selector: 'app-assignment-member-list',
-    imports: [SharedImports, DataTable, PageHeader, ProjectPairPicker, ShSelectComponent, IconFieldModule, InputIconModule, PairImportBannerComponent],
+    imports: [SharedImports, DataTable, PageHeader, ProjectPairPicker, ShSelectComponent, IconFieldModule, InputIconModule, PairImportBannerComponent, QaReviewerListComponent],
     templateUrl: './assignment-member-list.component.html',
 })
 export class AssignmentMemberListComponent extends BaseComponent {
@@ -128,8 +130,13 @@ export class AssignmentMemberListComponent extends BaseComponent {
         return this.pair?.isQaEnabled ? [...tabs, { key: ASSIGNMENT_ROLE.QA, label: MEMBER_ROLE_LABELS[MEMBER_ROLE.QA] }] : tabs;
     }
 
+    // Tab QA của dự án chấm mẫu: bảng phân QA theo người nhập thay bảng thành viên QA (BE chặn giao theo hộp / hồ sơ, 359)
+    get isSamplingQa() {
+        return this.role === ASSIGNMENT_ROLE.QA && !!this.pair?.isQaSamplingEnabled;
+    }
+
     get guide() {
-        return GUIDES[this.role];
+        return this.isSamplingQa ? QA_SAMPLING_GUIDE : GUIDES[this.role];
     }
 
     // Dự án đã xong / hết hạn, hoặc lưu trữ với người không phải Admin: chỉ xem (BE chặn 818)
@@ -246,7 +253,7 @@ export class AssignmentMemberListComponent extends BaseComponent {
             this.keyword.setValue(keyword, { emitEvent: false });
         }
 
-        if (!this.pair || !this.canViewMembers) {
+        if (!this.pair || !this.canViewMembers || this.isSamplingQa) {
             this.rows = [];
             this.totalRecords = 0;
             this._loadedKey = '';

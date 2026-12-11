@@ -33,6 +33,7 @@ import {
     SUBMISSION_CHECK_TABS,
     SUBMISSION_ERROR_CODE,
     SUBMISSION_HOLDER_FILTERS,
+    SUBMISSION_QA_STATUS,
     SUBMISSION_QA_TABS,
     SUBMISSION_ROLE,
     SUBMISSION_ROLE_BY_VIEWER_ROLE,
@@ -47,6 +48,7 @@ import { IBaseResponse } from '@/shared/models/request-paging.base.models';
 import { buildCheckColumns, buildQaColumns, SUBMISSION_ACTIONS, SubmissionRow } from './submission-columns';
 import { SubmissionDeleteDialogComponent } from './submission-delete-dialog/submission-delete-dialog.component';
 import { openSubmissionHistory } from './submission-history-dialog/submission-history-dialog.component';
+import { ISampleTicketOpenEvent, SampleTicketPanelComponent } from './sample-ticket-panel/sample-ticket-panel.component';
 import { DOCUMENT_TYPE_NAME_PARAM, readSubmissionQuery, SubmissionQuery } from './submission-query';
 
 const COUNT_PAGE = { pageNumber: 1, pageSize: 1 };
@@ -98,6 +100,7 @@ const EMPTY_OPTION: IFieldValueOption = { value: '(Trống)', isEmpty: true };
         PageHeader,
         SubmissionDeleteDialogComponent,
         PairImportBannerComponent,
+        SampleTicketPanelComponent,
     ],
     templateUrl: './submission-list.component.html',
 })
@@ -136,6 +139,8 @@ export class SubmissionListComponent extends BaseComponent {
     latestWorking: ILatestWorkingSubmission | null = null;
     selectedRows: SubmissionRow[] = [];
     deleteDialogVisible = false;
+    // Tăng khi bấm Làm mới để khối phiếu chấm mẫu tải lại
+    samplePanelReloadToken = 0;
     // Cặp đang import nền: khoá Xoá và ô chọn; chỉ người có quyền xoá mới theo dõi, banner chỉ hiện khi đang xoá được (canDelete)
     isPairImporting = false;
     readonly pairImportNote = 'Tạm thời chưa xoá được văn bản.';
@@ -218,8 +223,13 @@ export class SubmissionListComponent extends BaseComponent {
         return [check, ...(this.project!.isQaEnabled ? [qa] : []), viewSigned, history];
     }
 
+    // Khối phiếu chấm mẫu: chế độ QA của dự án chấm mẫu
+    get showSamplePanel() {
+        return this.isQaView && !!this.project?.isQaSamplingEnabled;
+    }
+
     get hasFilter() {
-        return !!this.query.keyword || !!this.query.inPool || FIELD_PAIR_KEYS.some((keys) => this.query[keys.documentFieldId]);
+        return !!this.query.keyword || !!this.query.inPool || !!this.query.qaTicketId || FIELD_PAIR_KEYS.some((keys) => this.query[keys.documentFieldId]);
     }
 
     get isManager() {
@@ -274,6 +284,25 @@ export class SubmissionListComponent extends BaseComponent {
     refresh() {
         this.load();
         this.loadLatestWorking();
+        this.samplePanelReloadToken++;
+    }
+
+    // Chấm mẫu: chỉ mẫu, tab Chưa QA; Xem văn bản: mọi văn bản của phiếu ở tab đang chọn
+    openSampleTicket(event: ISampleTicketOpenEvent) {
+        if (event.isSample) {
+            this.setQuery({
+                qaTicketId: event.ticketId,
+                isSample: true,
+                statusCheck: SUBMISSION_CHECK_STATUS.CHECKED,
+                statusQa: SUBMISSION_QA_STATUS.NOT_REVIEWED,
+            });
+            return;
+        }
+        this.setQuery({ qaTicketId: event.ticketId, isSample: undefined });
+    }
+
+    clearTicketFilter() {
+        this.setQuery({ qaTicketId: undefined, isSample: undefined });
     }
 
     onPageChange(event: PaginatorState) {
@@ -381,7 +410,7 @@ export class SubmissionListComponent extends BaseComponent {
 
     clearFilters() {
         const patch = FIELD_PAIR_KEYS.reduce((result, keys) => ({ ...result, ...this.pairPatch(keys, undefined) }), {} as SubmissionQuery);
-        this.setQuery({ ...patch, keyword: undefined, inPool: undefined });
+        this.setQuery({ ...patch, keyword: undefined, inPool: undefined, qaTicketId: undefined, isSample: undefined });
     }
 
     // Sang màn Nhập liệu / QA kèm bộ lọc + tab đang chọn (bỏ trang, giữ view để nút ← về đúng chế độ) và tên metadata cho thanh trên

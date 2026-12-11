@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using sh.be.domain.Module.Construction.DocumentTypes.Entities;
 using sh.be.domain.Module.Construction.DocumentTypes.Repositories;
 using sh.be.infrastructure.data.Persistence.Db;
+using sh.be.shared.Constants.Construction;
 
 namespace sh.be.infrastructure.data.Module.Construction.Repositories
 {
@@ -42,10 +43,11 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
                 && _shDbContext.Projects.Any(p => p.Id == pd.ProjectId));
         }
 
-        // Người dùng là thành viên chưa gỡ ở ít nhất một cặp dự án – loại văn bản đang gắn (dòng gắn chưa xoá)
+        // Người dùng là thành viên chưa gỡ ở ít nhất một cặp dự án – loại văn bản đang gắn (dòng gắn chưa xoá), dự án không Lưu trữ
         public Task<bool> IsAssignedToUserAsync(int id, string userId)
         {
             return _shDbContext.ProjectDocumentTypes.AnyAsync(pd => pd.DocumentTypeId == id
+                && _shDbContext.Projects.Any(p => p.Id == pd.ProjectId && p.Status != ProjectConst.ARCHIVED)
                 && _shDbContext.ProjectMembers.Any(m => m.ProjectId == pd.ProjectId && m.DocumentTypeId == pd.DocumentTypeId && m.UserId == userId));
         }
 
