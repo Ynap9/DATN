@@ -231,6 +231,19 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
             return ExecuteBulk(() => _shDbContext.BulkUpdate(datas, bulkConfig));
         }
 
+        // Ghi người / lúc sửa cho các văn bản import vừa đổi ô, chia lô để danh sách Id lớn không vượt giới hạn tham số
+        public async Task MarkDataModifiedAsync(IEnumerable<int> submissionIds, string? modifiedBy, DateTime modifiedDate)
+        {
+            foreach (var idChunk in submissionIds.Distinct().Chunk(SubmissionConst.ID_CHUNK_SIZE))
+            {
+                await _shDbContext.Submissions
+                    .Where(s => idChunk.Contains(s.Id))
+                    .ExecuteUpdateAsync(set => set
+                        .SetProperty(s => s.ModifiedBy, modifiedBy)
+                        .SetProperty(s => s.ModifiedDate, modifiedDate));
+            }
+        }
+
         private static BulkConfig CreateBulkConfig()
         {
             return new BulkConfig

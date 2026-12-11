@@ -99,6 +99,7 @@
                         <form class="flex min-h-0 flex-1 flex-col gap-3.5 overflow-auto px-5 pt-4 pb-5" [formGroup]="form">
                             @for (field of visibleFields; track field.documentFieldId) {
                                 @let note = wrongFieldNote(field);
+                                @let autoMerged = !note && isAutoMerged(field);
                                 <div class="flex flex-col gap-1.25">
                                     <label class="text-xs font-medium text-gray-600" [for]="fieldElementId(field.documentFieldId)">{{ field.name }}</label>
                                     @if (field.enumValues) {
@@ -107,11 +108,12 @@
                                             [inputId]="fieldElementId(field.documentFieldId)" [formControlName]="field.documentFieldId"
                                             [suggestions]="suggestions[field.documentFieldId]" (completeMethod)="suggest(field, $event)" (onInputKeydown)="onEnumKeydown($event)"
                                             [inputStyle]="{ 'font-size.px': layout.fontSize }"
-                                            [inputStyleClass]="'h-9 w-full px-2.5! ' + (note?.tone === 'red' ? 'border-red-600!' : note?.tone === 'amber' ? 'border-amber-600!' : '')" />
+                                            [inputStyleClass]="'h-9 w-full px-2.5! ' + (note?.tone === 'red' ? 'border-red-600!' : note?.tone === 'amber' ? 'border-amber-600!' : autoMerged ? 'border-[var(--app-blue)]!' : '')" />
                                     } @else {
                                         <input pInputText class="h-9 w-full px-2.5!" [style.font-size.px]="layout.fontSize"
                                             [id]="fieldElementId(field.documentFieldId)" [formControlName]="field.documentFieldId"
-                                            [class.border-red-600!]="note?.tone === 'red'" [class.border-amber-600!]="note?.tone === 'amber'" />
+                                            [class.border-red-600!]="note?.tone === 'red'" [class.border-amber-600!]="note?.tone === 'amber'"
+                                            [class.border-[var(--app-blue)]!]="autoMerged" />
                                     }
                                     @if (isOutOfEnum(form.controls[field.documentFieldId].value, field.enumValues)) {
                                         <span class="truncate text-xs leading-4 text-[var(--app-blue)]">{{ outOfEnumText }}</span>
@@ -119,6 +121,8 @@
                                     @if (note) {
                                         <span class="truncate text-xs leading-4" [class.text-red-700]="note.tone === 'red'"
                                             [class.text-amber-700]="note.tone === 'amber'" [title]="note.text">{{ note.text }}</span>
+                                    } @else if (autoMerged) {
+                                        <span class="truncate text-xs leading-4 text-[var(--app-blue)]">Người khác vừa sửa ô này</span>
                                     }
                                 </div>
                             }
@@ -135,4 +139,10 @@
             </p-splitter>
         }
     </div>
+}
+
+@if (submission) {
+    <app-submission-merge-dialog [(visible)]="mergeVisible" [conflicts]="mergeConflicts" [autoMergedNames]="mergeAutoMergedNames"
+        [fileName]="submission.fileName" [modifiedUserName]="submission.modifiedUserName" [modifiedDate]="submission.modifiedDate"
+        [saving]="saving" (save)="saveMergeChoices($event)" />
 }

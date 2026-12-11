@@ -33,6 +33,8 @@ trường không khớp rồi chấm Đạt hoặc Trả lại, xong tự sang v
 - Dự án không bật QA / người Nhập liệu vào màn này → toast rồi về danh sách. 820 → trạng thái trống "không được giao".
 - Lỗi khi chấm 316 / 320 / 323 / 332 / 334 / 345 → tải lại dự án + văn bản (thường thành chỉ đọc), giữ nguyên đánh dấu nếu
   vẫn cùng văn bản. Đổi văn bản thì xoá đánh dấu.
+- Chấm nhận 356 (người nhập / import vừa sửa, Task 122): toast warn "Văn bản vừa được sửa", nạp bản mới, giữ dấu Sai + lý do (bỏ dấu trường không còn hiện),
+  ô có dữ liệu đổi viền xanh + "Vừa được sửa" (`changedFieldIds`, xoá khi đổi văn bản); không tự gửi lại. `PUT qa` gửi `versionDate` như màn Nhập liệu.
 - Có đánh dấu hoặc lý do mà rời màn → hỏi "Bỏ kết quả đang chấm?". Cờ `_allowLeave` như màn Nhập liệu.
 - Cặp đang import (Task 96, [19](19-man-tien-do-xu-ly.md)): banner vàng (chỉ khi được chấm) + khoá Đạt / Trả lại; Để sau và đánh dấu Sai vẫn dùng.
   Xong mà dữ liệu đổi → bỏ dấu Sai (giữ lý do đã gõ), nạp bản mới + toast "Văn bản vừa được cập nhật".

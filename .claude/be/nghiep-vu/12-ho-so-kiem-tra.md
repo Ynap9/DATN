@@ -56,7 +56,7 @@ nên `count.total` luôn bằng `paging.totalItems`, và vị trí, hồ sơ li�
 - `fields`: **mọi** trường thuộc cấu hình dự án + loại văn bản của hồ sơ, sắp theo `OrderListView`, kể cả `IsShowListView = false`
   (FE tự ẩn) để gửi lại form không mất dữ liệu. Trường chưa có dữ liệu: `submissionDataId = null`, `data = ""`.
 - Hồ sơ không tồn tại → `305`; hồ sơ thuộc dự án / loại văn bản khác bộ lọc → `319`.
-- `versionDate` (chi tiết `GET {id}`, `next`, `previous`, `{id}/qa`): mốc phiên bản của hồ sơ, xem [Xung đột khi hai người cùng sửa](#xung-đột-khi-hai-người-cùng-sửa). `modifiedDate` giữ nguyên nghĩa (cột "Sửa lúc").
+- `versionDate` (chi tiết `GET {id}`, `next`, `previous`, `{id}/qa`): mốc phiên bản của hồ sơ, xem [Xung đột khi hai người cùng sửa](#xung-đột-khi-hai-người-cùng-sửa). `modifiedDate` / `modifiedBy` = lần sửa gần nhất, kể cả import Bổ sung / Ghi đè và OCR cả dự án có đổi ô (Task 122, cột "Sửa lúc" đổi theo); `modifiedUserName` = tên đăng nhập của `modifiedBy` (hộp gộp FE).
 - `includePosition = false` (mặc định): `position`, `totalItems` là `null`. `true`: tính bằng một câu SQL; `position` đếm từ `1`,
   hồ sơ nằm ngoài bộ lọc thì `position = null`. FE chỉ cần xin vị trí một lần khi mở màn hình hoặc đổi bộ lọc, sau đó tự cộng / trừ 1.
 
@@ -99,7 +99,7 @@ Body: `{ id, projectId, documentTypeId, datas: [{ documentFieldId, data }], note
 Check gửi **toàn bộ** trường nên người lưu sau sẽ ghi đè sạch phần người trước vừa sửa; QA có thể chấm trên bản đã cũ. Task 122A chặn bằng mốc phiên bản:
 
 - `versionDate` = ngày lớn nhất trong `Submission.ModifiedDate` và `ModifiedDate ?? CreatedDate` của mọi `SubmissionData` chưa xoá của hồ sơ; không có ngày nào thì lấy `Submission.CreatedDate`
-  (`SubmissionDomainService.GetVersionDate`). Dùng mốc gộp vì import Bổ sung / Ghi đè và OCR cả dự án chỉ đổi ngày của ô, không đổi `Submission.ModifiedDate`.
+  (`SubmissionDomainService.GetVersionDate`). Từ Task 122 import / OCR cũng ghi `Submission.ModifiedDate` (`MarkDataModified` / `MarkDataModifiedAsync`), mốc gộp vẫn giữ cho dữ liệu cũ.
   `FillFieldsAndPositionAsync` tính từ danh sách ô đã đọc sẵn, không thêm câu SQL.
 - `PUT check` và `PUT qa` bắt buộc gửi lại đúng `versionDate` lúc mở hồ sơ (JSON giữ 7 chữ số lẻ giây, so chính xác). Server đọc ô **dưới khoá văn bản** rồi so (`EnsureVersionUnchanged`);
   khác → `356` "Văn bản vừa được người khác cập nhật, hãy tải lại để xem bản mới", không ghi gì. Admin sửa hộ đi cùng đường Check nên cũng được bảo vệ.

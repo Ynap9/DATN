@@ -190,6 +190,13 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
             ModifiedDate = modifiedDate;
         }
 
+        // Import / OCR đổi ô: ghi người và lúc sửa để hộp gộp khi xung đột biết ai vừa sửa, không đổi trạng thái
+        public void MarkDataModified(string? modifiedBy, DateTime modifiedDate)
+        {
+            ModifiedBy = modifiedBy;
+            ModifiedDate = modifiedDate;
+        }
+
         public SubmissionQaLog ReviewQa(int result, string? reason, IReadOnlyCollection<int> wrongDocumentFieldIds,
             IReadOnlyCollection<int> configuredDocumentFieldIds, string reviewedBy, string userName, DateTime reviewedDate)
         {
