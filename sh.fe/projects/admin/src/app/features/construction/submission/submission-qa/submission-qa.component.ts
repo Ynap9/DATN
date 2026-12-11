@@ -23,7 +23,7 @@ import { BaseComponent } from '@/shared/base/base.component';
 import { PairImportBannerComponent } from '@/shared/components/pair-import-banner/pair-import-banner.component';
 import { DOCUMENT_ENUM_OUT_OF_TEXT } from '@/shared/constants/document-field.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
-import { PROJECT_STATUS, PROJECT_URL } from '@/shared/constants/project.constants';
+import { getProjectReadonlyText, PROJECT_URL } from '@/shared/constants/project.constants';
 import {
     QA_QUICK_REASONS,
     QA_REASON_MAX_LENGTH,
@@ -509,10 +509,8 @@ export class SubmissionQaComponent extends BaseComponent {
         if (!this._sharedService.isGranted(PermissionConstants.FUNCTION_SUBMISSION_QA)) {
             return { tone: 'gray', message: 'Bạn chỉ có quyền xem văn bản.' };
         }
-        if (!this._sharedService.isSuperAdmin()) {
-            if (this.project!.status === PROJECT_STATUS.DONE) return { tone: 'gray', message: 'Dự án đã xong — chỉ xem.' };
-            if (this.project!.status === PROJECT_STATUS.EXPIRED) return { tone: 'gray', message: 'Dự án đã hết hạn — chỉ xem.' };
-        }
+        const closedText = getProjectReadonlyText(this.project!.status, this._sharedService.isAdmin(), this._sharedService.isSuperAdmin());
+        if (closedText) return { tone: 'gray', message: `Dự án ${closedText} — chỉ xem.` };
         if (submission.statusCheck === SUBMISSION_CHECK_STATUS.NOT_CHECKED) {
             return { tone: 'gray', message: 'Văn bản chưa được kiểm — chưa chấm QA được.', isFinished: true };
         }

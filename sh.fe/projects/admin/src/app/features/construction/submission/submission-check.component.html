@@ -73,7 +73,8 @@
                 (onResizeStart)="resizing = true" (onResizeEnd)="onResizeEnd($event)">
                 <ng-template #panel>
                     <!-- Đang kéo thanh chia thì iframe không nuốt sự kiện chuột -->
-                    <app-submission-pdf-viewer class="block h-full w-full" [class.pointer-events-none]="resizing" [fileUrl]="submission.fileUrlS3Object" />
+                    <app-submission-pdf-viewer class="block h-full w-full" [class.pointer-events-none]="resizing" [fileUrl]="submission.fileUrlS3Object"
+                        [sourceReleased]="!!submission.sourceReleasedDate" />
                 </ng-template>
                 <ng-template #panel>
                     <div class="flex h-full w-full flex-col">

@@ -23,7 +23,7 @@ Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md)
   chung với dòng vị trí Nhập liệu / QA và Trang chủ): tên "1" → "Hộp 1", tên đã bắt đầu "hộp" (không phân biệt hoa thường) giữ nguyên, rỗng → "(Không có hộp)".
 - Lọc nằm trên URL; mặc định Nhập liệu + Đang hoạt động (không ghi lên URL). Tab QA ẩn khi cặp không QA. Màn nhớ khoá "cặp + lọc" lần
   tải trước để picker và URL cùng báo đổi chỉ tải một lần; đổi lọc → trang 1.
-- Mục Chia phiếu khoá kèm lý do (`disabledReason`) khi người đã tắt hoặc dự án `DONE` / `EXPIRED` (BE `818`).
+- Mục Chia phiếu khoá kèm lý do (`disabledReason`) khi người đã tắt hoặc dự án `DONE` / `EXPIRED`, Lưu trữ với người không phải Admin (BE `818`).
 - **Tick lưu trong `Map`**, khoá = hộp thường hoá chữ thường + `*` (cả hộp, `profileRange: null`) hoặc `=` + hồ sơ: tick giữ qua đổi
   trang / lọc. Tick hộp xoá tick hồ sơ con; bỏ một hồ sơ của hộp đang tick → tick các hồ sơ **đã tải** còn lại. Hộp "–" khi có hồ sơ
   con được tick. "Chưa giao trong nút đã chọn" cộng `unassigned` lúc tick. Vượt 1000 → toast cảnh báo, không tick.

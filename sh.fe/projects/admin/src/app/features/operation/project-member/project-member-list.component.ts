@@ -15,7 +15,7 @@ import { PageHeader } from '@/shared/components/page-header/page-header.componen
 import { ProjectPairPicker } from '@/shared/components/project-pair-picker/project-pair-picker.component';
 import { StatusBadge } from '@/shared/components/status-badge/status-badge.component';
 import { CellViewTypes } from '@/shared/constants/data-table.constants';
-import { getProjectStatusBadge, PROJECT_STATUS } from '@/shared/constants/project.constants';
+import { getProjectStatusBadge, getProjectMemberClosedText, isProjectMemberClosed } from '@/shared/constants/project.constants';
 import {
     MEMBER_ERROR_CODE,
     MEMBER_PAGE_SIZE,
@@ -138,9 +138,13 @@ export class ProjectMemberListComponent extends BaseComponent {
         return this.pair?.viewerRole === MEMBER_ROLE.LEADER;
     }
 
-    // Dự án đã xong / hết hạn: chỉ xem (BE chặn 818 cả SuperAdmin)
+    // Dự án đã xong / hết hạn: chỉ xem (BE chặn 818 cả SuperAdmin); lưu trữ thì Admin vẫn thao tác được
+    get closedText() {
+        return this.pair ? getProjectMemberClosedText(this.pair.status) : '';
+    }
+
     get isClosed() {
-        return this.pair?.status === PROJECT_STATUS.DONE || this.pair?.status === PROJECT_STATUS.EXPIRED;
+        return !!this.pair && isProjectMemberClosed(this.pair.status, this._sharedService.isAdmin());
     }
 
     get statusBadge() {

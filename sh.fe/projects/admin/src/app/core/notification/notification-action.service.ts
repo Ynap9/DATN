@@ -65,6 +65,7 @@ export class NotificationActionService {
         switch (group) {
             case NOTIFICATION_GROUP.QA_RETURNED:
             case NOTIFICATION_GROUP.MEMBER:
+            case NOTIFICATION_GROUP.STORAGE_RELEASE:
                 return { url: PROJECT_URL };
             case NOTIFICATION_GROUP.IMPORT:
             case NOTIFICATION_GROUP.EXPORT:

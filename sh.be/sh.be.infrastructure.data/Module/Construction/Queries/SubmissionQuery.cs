@@ -363,6 +363,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                                     Name = s.Name,
                                     FileName = s.FileName,
                                     FileUrlS3Object = s.FileUrlS3Object,
+                                    SourceReleasedDate = s.SourceReleasedDate,
                                     ProfileRange = s.ProfileRange,
                                     Box = s.Box,
                                     StatusCheck = s.StatusCheck,

@@ -21,8 +21,8 @@ Task 43, giao diện làm lại ở Task 53 (cập nhật 2026-11-23). Màn làm
 - Bộ lọc đi theo query string (cùng tên tham số với danh sách, bỏ trang, giữ `view`). nút trước / sau gọi `previous` / `next` rồi đổi
   `:submissionId` bằng `replaceUrl`. Đầu / cuối bộ lọc thì **tắt** nút (không ẩn, không toast) theo `position` / `totalItems`
   (`isFilterEdge`), 317 cũng tắt chiều đó. `position = null` thì hiện tag "Ngoài bộ lọc".
-- Chỉ đọc khi: thiếu `Function.Construction.Submission.Check` (Leader), dự án Xong / Hết hạn (trừ SuperAdmin), hoặc Data gặp văn
-  bản đã QA Đạt. Câu `readonlyBanner.message` hiện ở dòng tóm tắt kèm icon khoá, không có khung riêng. QA vào màn này thì bị đẩy
+- Chỉ đọc khi: thiếu `Function.Construction.Submission.Check` (Leader), dự án Xong / Hết hạn (trừ SuperAdmin) / Lưu trữ (trừ Admin) theo `getProjectReadonlyText`, hoặc Data gặp văn
+  bản đã QA Đạt. Câu `readonlyBanner.message` hiện ở dòng tóm tắt kèm icon khoá, không có khung riêng. `sourceReleasedDate` khác null → khung PDF có chip "Bản đã ký · file gốc đã giải phóng" (cả màn QA). QA vào màn này thì bị đẩy
   về danh sách.
 - Trường có `enumValues` (kiểu danh mục, Task 75) là `p-autocomplete` (gõ lọc gợi ý theo "chứa chuỗi", nút dropdown, `forceSelection` tắt nên gõ được giá trị khác, `appendTo="body"`, `inputId` = id ô cũ để focus tự động vẫn chạy). Giá trị khác rỗng và không thuộc danh mục (trim, không phân biệt hoa thường, `isOutOfEnum`) hiện dòng "Ngoài danh mục" màu `--app-blue` (không amber vì amber là "Đã sửa", không đỏ vì đỏ là QA sai); Lưu không bị chặn.
 - Trường hiện = `isShowListView` **hoặc** bị QA đánh sai. Lưu gửi **mọi** trường: BE **giữ nguyên** trường không gửi lên (`BuildCheckPlan` chỉ duyệt trường có trong `inputs`), nhưng FE vẫn gửi đủ để log cũ → mới đầy đủ và form khớp sau lưu.
