@@ -1,0 +1,488 @@
+<app-page-header title="Ký số" [breadcrumbs]="breadcrumbs">
+    @if (pluginState.state === pluginReady) {
+        <span class="inline-flex h-8 items-center gap-2 rounded-full border border-[var(--app-line-strong)] bg-white px-3 text-[12.5px] font-medium text-[var(--app-muted)]">
+            <i class="size-2 rounded-full bg-[var(--app-green)] shadow-[0_0_0_3px_var(--app-green-soft)]"></i>Plugin ký số <b class="font-semibold text-[var(--app-ink)]">{{ pluginState.status?.phienBan }}</b> · Sẵn sàng
+        </span>
+    } @else {
+        <button type="button" class="inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border border-[var(--app-red-line)] bg-[#fffafa] px-3 text-[12.5px] font-medium text-[var(--app-red)]" (click)="openPluginSetup()">
+            <i class="size-2 rounded-full bg-[var(--app-red)] shadow-[0_0_0_3px_var(--app-red-soft)]"></i>Chưa kết nối plugin ký số
+        </button>
+    }
+</app-page-header>
+
+<div class="flex flex-col gap-4">
+    <div class="flex items-center rounded-[10px] border border-[var(--app-line)] bg-[var(--app-surface)] px-5 py-3.5">
+        @for (step of steps; track step.title; let index = $index; let last = $last) {
+            @let number = index + 1;
+            <div class="flex flex-none items-center gap-[11px]">
+                <span class="grid size-7 place-items-center rounded-full border-[1.5px] text-[13px] font-semibold"
+                    [ngClass]="number < currentStep ? 'border-[var(--app-accent)] bg-[var(--app-accent)] text-white' : number === currentStep ? 'border-[var(--app-accent)] bg-white text-[var(--app-accent)] shadow-[0_0_0_4px_var(--app-accent-soft)]' : 'border-[var(--app-line-strong)] bg-[#f1f3f2] text-[var(--app-faint)]'">
+                    @if (number < currentStep) {
+                        <i class="pi pi-check text-xs"></i>
+                    } @else {
+                        {{ number }}
+                    }
+                </span>
+                <span class="text-[13.5px] font-semibold leading-tight" [ngClass]="number < currentStep ? 'text-[var(--app-ink)]' : number === currentStep ? 'text-[var(--app-accent-700)]' : 'text-[var(--app-faint)]'">
+                    {{ step.title }}<small class="block text-xs font-normal" [ngClass]="number <= currentStep ? 'text-[var(--app-muted)]' : 'text-[var(--app-faint)]'">{{ step.hint }}</small>
+                </span>
+            </div>
+            @if (!last) {
+                <span class="mx-3.5 h-0.5 min-w-6 flex-1" [ngClass]="number < currentStep ? 'bg-[var(--app-accent)]' : 'bg-[var(--app-line-strong)]'"></span>
+            }
+        }
+    </div>
+
+    @if (batch) {
+        <div class="flex flex-wrap items-center gap-3 rounded-[10px] border border-[var(--app-line)] bg-[var(--app-surface)] px-[18px] py-3 text-[13.5px]">
+            <b class="text-[15px]">{{ batch.signedFolderName || 'Lô #' + batch.id }}</b>
+            <app-status-badge [badge]="batchBadge" />
+            <span class="text-[var(--app-muted)]">Lô #{{ batch.id }} · Mẫu <b class="font-semibold text-[var(--app-ink)]">{{ batchTemplate?.name || batch.templateId }}</b></span>
+            @if (isArchive) {
+                <span class="rounded-full bg-[var(--app-blue-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--app-blue)]">TT05</span>
+            }
+        </div>
+    }
+
+    @switch (currentStep) {
+        @case (1) {
+            <section class="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-2">
+                <article class="flex flex-col gap-3 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-4 shadow-sm">
+                    <header class="flex items-center gap-2.5">
+                        <span class="grid size-7 place-items-center rounded-lg bg-[#f7f9f8] text-[var(--app-muted)]"><i class="pi pi-folder-open text-sm"></i></span>
+                        <p class="m-0 text-sm font-semibold">Nguồn file cần ký</p>
+                    </header>
+                    <p-selectbutton size="small" [options]="sources" [ngModel]="source" optionLabel="label" optionValue="value" [allowEmpty]="false" (onChange)="onSourceChange($event.value)" />
+                    @if (source === 'project') {
+                        <app-select [options]="projects" optionLabel="name" optionValue="projectId" [filter]="true" filterBy="name" styleClass="w-full"
+                            placeholder="— Chọn dự án đang nghiệm thu hoặc đã xong —" [(ngModel)]="projectId" />
+                        @if (selectedProject; as project) {
+                            <p class="m-0 text-[13px]"><b>{{ project.pendingFiles }}</b> file cần ký · {{ project.totalDocuments }} văn bản có PDF, đã ký {{ project.signedDocuments }}</p>
+                            @if (project.notReadyDocuments > 0) {
+                                <div class="flex gap-2 rounded-lg border border-[#ecd9b0] bg-[var(--app-amber-soft)] px-3 py-2 text-xs text-[#7a4d0f]">
+                                    <i class="pi pi-exclamation-triangle mt-0.5"></i>
+                                    <span>Còn {{ project.notReadyDocuments }} văn bản chưa kiểm hoặc chưa QA đạt, vẫn ký được.</span>
+                                </div>
+                            }
+                        }
+                        <p class="m-0 text-xs leading-relaxed text-[var(--app-muted)]">
+                            Chỉ dự án <b>đang nghiệm thu</b> hoặc <b>đã xong</b> mới ký được. File lấy thẳng từ văn bản của dự án nên không phải tải lên; ký xong văn bản được đánh dấu <b>Đã ký</b>.
+                        </p>
+                    } @else {
+                        <div class="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-5 text-center"
+                            [ngClass]="isDragging ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border-[var(--app-line-strong)] bg-[#fcfdfc]'"
+                            (dragover)="$event.preventDefault(); isDragging = true" (dragleave)="isDragging = false" (drop)="onDropPending($event)">
+                            <i class="pi pi-file-pdf text-2xl text-[var(--app-accent)]"></i>
+                            <p class="m-0 text-[13px]">Kéo thả file PDF vào đây, hoặc chọn từ máy.</p>
+                            <div class="flex flex-wrap justify-center gap-2">
+                                <label class="p-button p-button-sm p-button-outlined cursor-pointer">
+                                    <i class="pi pi-file"></i><span>Chọn file</span>
+                                    <input type="file" multiple accept=".pdf,application/pdf" hidden (change)="onPickPending($event)" />
+                                </label>
+                                <label class="p-button p-button-sm p-button-outlined cursor-pointer">
+                                    <i class="pi pi-folder"></i><span>Chọn thư mục</span>
+                                    <input type="file" multiple webkitdirectory hidden (change)="onPickPending($event)" />
+                                </label>
+                            </div>
+                        </div>
+                        @if (pendingFiles.length) {
+                            <div class="flex items-center justify-between text-[13px]">
+                                <span><b>{{ pendingFiles.length }}</b> file PDF đã chọn</span>
+                                <button pButton type="button" size="small" severity="danger" [text]="true" icon="pi pi-trash" label="Bỏ hết" (click)="pendingFiles = []"></button>
+                            </div>
+                        }
+                    }
+                </article>
+
+                <article class="flex flex-col gap-3 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-4 shadow-sm">
+                    <header class="flex items-center gap-2.5">
+                        <span class="grid size-7 place-items-center rounded-lg bg-[#f7f9f8] text-[var(--app-muted)]"><i class="pi pi-verified text-sm"></i></span>
+                        <p class="m-0 text-sm font-semibold">Cấu hình chữ ký</p>
+                    </header>
+                    <div class="flex flex-col gap-1.5">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-semibold text-[var(--app-muted)]">Template chữ ký</label>
+                            <a class="text-xs font-medium text-[var(--app-accent)]" [routerLink]="templateUrl">Quản lý mẫu chữ ký</a>
+                        </div>
+                        <app-select [options]="templates" optionLabel="name" optionValue="id" styleClass="w-full" placeholder="— Chọn template —" [(ngModel)]="templateId" />
+                        @if (selectedTemplate; as template) {
+                            <p class="m-0 flex flex-wrap items-center gap-2 text-xs text-[var(--app-muted)]">
+                                <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" [ngClass]="template.kind === archiveKind ? 'bg-[var(--app-blue-soft)] text-[var(--app-blue)]' : 'bg-[#f1f3f2] text-[var(--app-muted)]'">
+                                    {{ template.kind === archiveKind ? 'TT05' : 'Văn bản thường' }}
+                                </span>
+                                {{ template.description }}
+                            </p>
+                        } @else if (!templates.length) {
+                            <p class="m-0 text-xs text-[var(--app-muted)]">Chưa có mẫu chữ ký nào. Tạo mẫu ở mục Mẫu chữ ký trước.</p>
+                        }
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-xs font-semibold text-[var(--app-muted)]">Tên đợt ký @if (source === 'file') { <b class="text-[var(--app-red)]">*</b> }</label>
+                        @if (source === 'file') {
+                            <input pInputText class="w-full" maxlength="500" [(ngModel)]="signedFolderName" placeholder="Ví dụ: Đợt ký 12/2026" />
+                            <p class="m-0 text-xs text-[var(--app-muted)]">Tên thư mục chứa các file đã ký.</p>
+                        } @else {
+                            <input pInputText class="w-full" [disabled]="true" [ngModel]="selectedProject?.name ?? ''" placeholder="Lấy theo tên dự án" />
+                            <p class="m-0 text-xs text-[var(--app-muted)]">Lô theo dự án lấy tên dự án làm tên đợt ký.</p>
+                        }
+                    </div>
+                    <p class="m-0 text-xs leading-relaxed text-[var(--app-muted)]">Chứng thư số chọn ở bước sau, plugin ký số trên máy bạn đọc từ token.</p>
+                </article>
+            </section>
+            <div class="flex items-center gap-3.5 rounded-[10px] border border-[var(--app-line)] bg-white px-4 py-2.5">
+                <span class="text-xs text-[var(--app-muted)]"><i class="pi pi-info-circle"></i> {{ source === 'project' ? 'Chọn dự án và template rồi tạo lô, file lấy thẳng từ văn bản của dự án.' : 'File đã chọn được tải lên ngay sau khi tạo lô, bước sau xem lại và thêm file.' }}</span>
+                <span class="flex-1"></span>
+                <button pButton type="button" label="Tạo lô và tiếp tục" icon="pi pi-arrow-right" iconPos="right" [loading]="creating"
+                    [disabled]="!templateId || (source === 'project' ? !projectId : !signedFolderName.trim())" (click)="createBatch()"></button>
+            </div>
+        }
+
+        @case (2) {
+            @if (current?.projectId) {
+                <div class="flex items-center gap-3 rounded-xl border border-[var(--app-line)] bg-white px-[18px] py-4">
+                    <i class="pi pi-building text-2xl text-[var(--app-accent)]"></i>
+                    <div class="text-[13.5px]">
+                        <b class="block text-[15px]">Lô của dự án {{ current?.projectName }}</b>
+                        File lấy trực tiếp từ văn bản của dự án khi ký, không cần tải lên. Văn bản dùng chung một link PDF được gộp thành một file.
+                    </div>
+                </div>
+            } @else {
+            <div class="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center"
+                [ngClass]="isDragging ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border-[var(--app-line-strong)] bg-[#fcfdfc]'"
+                (dragover)="$event.preventDefault(); isDragging = true" (dragleave)="isDragging = false" (drop)="onDrop($event)">
+                <input #fileInput type="file" class="hidden" accept=".pdf,application/pdf" multiple (change)="onFilesSelected($event)" />
+                <i class="pi pi-cloud-upload text-3xl text-[var(--app-accent)]"></i>
+                <b class="text-[15px]">Kéo thả {{ files.length ? 'thêm ' : '' }}file PDF vào đây</b>
+                <span class="text-[12.5px] text-[var(--app-muted)]">Mỗi lượt tối đa 200 file, tự chia lượt khi chọn nhiều hơn. Chỉ nhận PDF, không trùng tên.</span>
+                <button pButton type="button" severity="secondary" [outlined]="true" label="Chọn file" [disabled]="!!uploadStep" (click)="fileInput.click()"></button>
+            </div>
+            }
+
+            @if (uploadStep; as step) {
+                <div class="flex items-center gap-3 rounded-[10px] border border-[var(--app-line)] bg-white px-[18px] py-3">
+                    <b class="text-[13px]">Đang tải lượt {{ step.current }} / {{ step.total }}</b>
+                    <div class="h-2 flex-1 overflow-hidden rounded-full bg-[#e9edeb]"><div class="h-full rounded-full bg-[var(--app-accent)] transition-all" [style.width.%]="step.percent"></div></div>
+                </div>
+            }
+
+            @if (skipped.length) {
+                <div class="flex gap-2.5 rounded-lg border border-[#ecd9b0] bg-[var(--app-amber-soft)] px-3.5 py-3 text-[13.5px] text-[#7a4d0f]">
+                    <i class="pi pi-exclamation-triangle mt-0.5"></i>
+                    <div>
+                        <b>{{ skipped.length }} file không được nhận</b>
+                        <ul class="m-0 mt-1 max-h-40 list-none overflow-auto p-0">
+                            @for (item of skipped; track $index) {
+                                <li>{{ item.fileName }} — {{ item.reason }}</li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            }
+
+            @if (files.length) {
+                <div class="overflow-hidden rounded-xl border border-[#eaecf0] bg-white">
+                    <table class="w-full border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-[#f9fafb] text-left text-[12.5px] uppercase tracking-wide text-[#667085]">
+                                <th class="w-14 px-4 py-2.5">#</th><th class="px-4 py-2.5">Tên file</th><th class="px-4 py-2.5"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (file of pagedFiles; track file.id) {
+                                <tr class="border-t border-[#eaecf0]">
+                                    <td class="px-4 py-2.5 text-[var(--app-muted)]">{{ file.order }}</td>
+                                    <td class="px-4 py-2.5"><span class="flex items-center gap-2"><i class="pi pi-file-pdf text-[#c94a4a]"></i>{{ file.fileName }}</span></td>
+                                    <td class="px-4 py-2.5 text-right">
+                                        <button pButton type="button" size="small" severity="secondary" [text]="true" icon="pi pi-times" pTooltip="Xoá khỏi lô" (click)="removeFile(file)"></button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <div class="flex items-center justify-between border-t border-[var(--app-line)] bg-[#fafbfa] px-4 py-2.5 text-xs text-[var(--app-muted)]">
+                        <span>Hiển thị {{ (page - 1) * pageSize + 1 }} – {{ (page - 1) * pageSize + pagedFiles.length }} / {{ files.length }} file</span>
+                        <span class="flex items-center gap-1">
+                            <button pButton type="button" size="small" [text]="true" icon="pi pi-chevron-left" [disabled]="page <= 1" (click)="page = page - 1"></button>
+                            {{ page }} / {{ pageCount }}
+                            <button pButton type="button" size="small" [text]="true" icon="pi pi-chevron-right" [disabled]="page >= pageCount" (click)="page = page + 1"></button>
+                        </span>
+                    </div>
+                </div>
+            }
+
+            <div class="sticky bottom-0 flex items-center gap-3.5 rounded-[10px] border border-[var(--app-line)] bg-white px-4 py-3 shadow-[0_-4px_14px_rgba(16,32,28,0.06)]">
+                <b class="text-sm">{{ files.length }} file sẵn sàng</b>
+                @if (skipped.length) {
+                    <span class="text-[13px] text-[var(--app-muted)]">{{ skipped.length }} file bị bỏ qua</span>
+                }
+                <span class="flex-1"></span>
+                <button pButton type="button" severity="danger" [outlined]="true" label="Huỷ lô" (click)="cancel()"></button>
+                <button pButton type="button" size="large" label="Tiếp tục chọn chứng thư" icon="pi pi-arrow-right" iconPos="right" [disabled]="files.length === 0 || !!uploadStep" (click)="goStage(3)"></button>
+            </div>
+        }
+
+        @case (3) {
+            <!-- Lô còn mới mà mở phiên hỏng thì màn quay về bước này, lý do phải hiện tại đây -->
+            @if (run.error && !run.running) {
+                <div class="rounded-md border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-3 py-2 text-sm text-[var(--app-red)]">{{ run.error }}</div>
+            }
+            @if (pluginState.state !== pluginReady) {
+                <div class="flex items-center gap-3 rounded-lg border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-5 py-4 text-[13.5px] text-[#8e1f1f]">
+                    <i class="pi pi-exclamation-triangle text-base"></i>
+                    <div class="flex-1">
+                        <b class="text-[15px]">Chưa kết nối được plugin ký số</b>
+                        <div class="mt-0.5">Máy chưa cài plugin hoặc plugin đang không chạy. Bạn vẫn tạo lô và tải file lên được, nhưng chưa ký được.</div>
+                    </div>
+                    <button pButton type="button" icon="pi pi-download" label="Cài plugin" (click)="openPluginSetup()"></button>
+                </div>
+            }
+            <div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+                <section class="flex flex-col gap-3 rounded-[10px] border border-[var(--app-line)] bg-[var(--app-surface)] p-[18px]">
+                    <div class="flex items-center gap-2.5">
+                        <span class="grid size-[30px] place-items-center rounded-lg bg-[var(--app-accent-soft)] text-[var(--app-accent)]"><i class="pi pi-id-card"></i></span>
+                        <p class="m-0 flex-1 text-[15px] font-semibold">Chọn chứng thư trên USB token</p>
+                        <button pButton type="button" size="small" severity="secondary" [outlined]="true" icon="pi pi-refresh" label="Đọc lại" [loading]="certificatesLoading" (click)="loadCertificates()"></button>
+                    </div>
+                    @if (certificatesError) {
+                        <div class="rounded-md border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-3 py-2 text-sm text-[var(--app-red)]">{{ certificatesError }}</div>
+                    }
+                    <div class="flex flex-col gap-2.5">
+                        @for (certificate of certificates; track certificate.thumbprint) {
+                            @let selected = thumbprint === certificate.thumbprint;
+                            <button type="button" class="flex items-center gap-3.5 rounded-[10px] border-[1.5px] px-4 py-3 text-left"
+                                [ngClass]="[selected ? 'border-[var(--app-accent)] bg-[#f7fbf9] shadow-[0_0_0_3px_var(--app-accent-soft)]' : 'border-[var(--app-line)] bg-white', canUseCertificate(certificate) ? 'cursor-pointer' : 'cursor-not-allowed opacity-75 bg-[#fafbfa]']"
+                                (click)="selectCertificate(certificate)">
+                                <span class="grid size-[18px] flex-none place-items-center rounded-full border-[1.5px]" [ngClass]="selected ? 'border-[var(--app-accent)]' : 'border-[var(--app-line-strong)]'">
+                                    @if (selected) {
+                                        <span class="size-[9px] rounded-full bg-[var(--app-accent)]"></span>
+                                    }
+                                </span>
+                                <span class="grid size-10 flex-none place-items-center rounded-[10px] text-[19px]" [ngClass]="canUseCertificate(certificate) ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent)]' : 'bg-[#f1f3f2] text-[var(--app-faint)]'">
+                                    <i class="pi pi-id-card"></i>
+                                </span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="block text-[14.5px] font-semibold">{{ certificate.commonName }}</span>
+                                    <span class="mt-0.5 block text-[12.5px] text-[var(--app-muted)]">{{ certificate.issuerCommonName }}{{ certificate.keyProvider ? ' · ' + certificate.keyProvider : '' }}</span>
+                                    @if (!canUseCertificate(certificate)) {
+                                        <span class="mt-0.5 block text-[12.5px] text-[var(--app-red)]">Không ký được: {{ certificate.reason }}</span>
+                                    }
+                                </span>
+                                <span class="flex flex-none flex-col items-end gap-1.5 text-[12.5px] text-[var(--app-muted)]">
+                                    <span class="rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="canUseCertificate(certificate) ? 'bg-[var(--app-green-soft)] text-[var(--app-green)]' : certificate.isExpired ? 'bg-[var(--app-red-soft)] text-[var(--app-red)]' : 'bg-[#f1f3f2] text-[var(--app-muted)]'">
+                                        {{ canUseCertificate(certificate) ? 'Ký được' : certificate.isExpired ? 'Hết hạn' : 'Không ký được' }}
+                                    </span>
+                                    Hiệu lực đến {{ certificate.validTo }}
+                                </span>
+                            </button>
+                        } @empty {
+                            <p class="m-0 rounded-lg border-2 border-dashed border-[var(--app-line-strong)] px-4 py-8 text-center text-sm text-[var(--app-muted)]">
+                                {{ certificatesLoading ? 'Đang đọc chứng thư...' : 'Chưa đọc được chứng thư. Cài plugin, cắm USB token rồi bấm Đọc lại.' }}
+                            </p>
+                        }
+                    </div>
+
+                    <label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[var(--app-line)] px-3.5 py-3 text-[13.5px]">
+                        <input type="checkbox" class="mt-1 size-4 accent-[var(--app-accent)]" [(ngModel)]="isOwnerConfirmed" />
+                        <span>Tôi là chủ chứng thư hoặc được cơ quan uỷ quyền ký.<small class="mt-0.5 block text-xs text-[var(--app-muted)]">Chứng thư công vụ chỉ cấp cho cán bộ, cơ quan nhà nước (NĐ 68/2024 Điều 2, 10). Lựa chọn này được ghi vào nhật ký lô.</small></span>
+                    </label>
+                </section>
+
+                <div class="flex flex-col gap-3.5 xl:sticky xl:top-20">
+                    <section class="flex flex-col gap-3 rounded-[10px] border border-[var(--app-line)] bg-[var(--app-surface)] p-[18px]">
+                        <div class="flex items-center gap-2.5">
+                            <span class="grid size-[30px] place-items-center rounded-lg bg-[var(--app-accent-soft)] text-[var(--app-accent)]"><i class="pi pi-eye"></i></span>
+                            <p class="m-0 text-[15px] font-semibold">Sẽ ký như thế này</p>
+                        </div>
+                        <div class="grid max-h-[460px] place-items-center overflow-auto rounded-lg bg-[#e9ecea] p-3.5">
+                            @if (previewError) {
+                                <p class="m-0 py-10 text-center text-[13px] text-[var(--app-muted)]">{{ previewError }}</p>
+                            } @else if (previewPdf) {
+                                <app-template-page-canvas [pdfData]="previewPdf" [positions]="previewPositions" [lockedPositions]="previewLockedPositions" [readonly]="true" [renderWidth]="300" [maxPages]="previewPageCount"
+                                    [stampUrl]="previewTemplate?.stampImageUrl ?? null" [wetSignatureUrl]="previewTemplate?.wetSignatureImageUrl ?? null" [signatureText]="previewName"
+                                    [signatureColor]="isArchive ? '#000000' : (previewTemplate?.digitalSignatureColor ?? '#000000')"
+                                    [signatureFont]="isArchive ? 'Times New Roman' : (previewTemplate?.digitalSignatureFont ?? 'Times New Roman')"
+                                    [signatureFontSize]="isArchive ? 10 : (previewTemplate?.digitalSignatureFontSize ?? 10)" />
+                            } @else {
+                                <p class="m-0 py-10 text-center text-[13px] text-[var(--app-muted)]"><i class="pi pi-spin pi-spinner mr-1.5"></i>Đang tải trang đầu để xem trước…</p>
+                            }
+                        </div>
+                        <div class="grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 text-[13.5px]">
+                            <span class="text-[var(--app-muted)]">File xem trước</span><span class="truncate" [title]="previewFileName ?? ''">{{ previewFileName ?? '—' }}</span>
+                            <span class="text-[var(--app-muted)]">Mẫu</span><span>{{ batchTemplate?.name }}</span>
+                            <span class="text-[var(--app-muted)]">Số file</span><span><b>{{ remainingFiles }}</b> file chờ ký</span>
+                            @if (current?.projectId) {
+                                <span class="text-[var(--app-muted)]">Ước thời gian</span><span>khoảng {{ estimatedSigningMinutes }} phút, file lớn sẽ lâu hơn</span>
+                            }
+                        </div>
+                    </section>
+                    <section class="flex flex-col gap-2.5 rounded-[10px] border border-[var(--app-line)] bg-[var(--app-surface)] p-[18px] text-[13px] leading-snug">
+                        <p class="m-0 text-sm font-semibold">Khi bấm Bắt đầu ký</p>
+                        @for (item of ['Hộp đồng ý hiện ở plugin trên máy bạn, hỏi có cho trang này ký ' + remainingFiles + ' file không.', 'Nhập PIN một lần trên hộp của USB token. PIN không đi qua trình duyệt.', 'Hệ thống ký tự động cả lô. Giữ tab mở và token cắm tới khi xong.']; track $index) {
+                            <div class="flex items-start gap-2.5">
+                                <span class="grid size-[22px] flex-none place-items-center rounded-full bg-[var(--app-accent-soft)] text-xs font-bold text-[var(--app-accent-700)]">{{ $index + 1 }}</span>
+                                <span>{{ item }}</span>
+                            </div>
+                        }
+                    </section>
+                </div>
+            </div>
+            <div class="sticky bottom-0 flex items-center gap-3.5 rounded-[10px] border border-[var(--app-line)] bg-white px-4 py-3 shadow-[0_-4px_14px_rgba(16,32,28,0.06)]">
+                <b class="text-sm">{{ remainingFiles }} file</b>
+                @if (selectedCertificate) {
+                    <span class="text-[13px] text-[var(--app-muted)]">ký bằng {{ selectedCertificate.commonName }}</span>
+                }
+                <span class="flex-1"></span>
+                @if (resuming) {
+                    <button pButton type="button" severity="secondary" [outlined]="true" label="Quay lại" icon="pi pi-arrow-left" (click)="resuming = false"></button>
+                } @else {
+                    <button pButton type="button" severity="secondary" [outlined]="true" label="Quay lại" icon="pi pi-arrow-left" (click)="goStage(2)"></button>
+                }
+                <button pButton type="button" size="large" [label]="resuming ? 'Ký tiếp' : 'Bắt đầu ký'" icon="pi pi-pen-to-square" [disabled]="!canStart" (click)="start()"></button>
+            </div>
+        }
+
+        @default {
+            @if (run.phase === 'consent') {
+                <section class="flex items-center gap-5 rounded-xl border border-[var(--app-line)] bg-white px-6 py-6">
+                    <span class="size-11 flex-none animate-spin rounded-full border-4 border-[var(--app-accent-soft)] border-t-[var(--app-accent)]"></span>
+                    <div class="flex min-w-0 flex-1 flex-col gap-2.5">
+                        <p class="m-0 text-xl font-semibold">Đang chờ bạn đồng ý ở plugin ký số</p>
+                        <p class="m-0 text-sm text-[var(--app-muted)]">Một hộp thoại vừa hiện trên máy bạn. Bấm <b>Đồng ý</b>, rồi nhập PIN của USB token. Không thấy hộp thoại, hãy kiểm tra thanh tác vụ.</p>
+                        <div class="flex gap-3 text-xs font-semibold">
+                            <span class="rounded-full bg-[var(--app-accent-soft)] px-2.5 py-1 text-[var(--app-accent-700)]"><i class="pi pi-check mr-1 text-[11px]"></i>1 Đồng ý</span>
+                            <span class="rounded-full bg-[#f1f3f2] px-2.5 py-1 text-[var(--app-muted)]">2 Nhập PIN</span>
+                            <span class="rounded-full bg-[#f1f3f2] px-2.5 py-1 text-[var(--app-muted)]">3 Ký</span>
+                        </div>
+                    </div>
+                    <button pButton type="button" severity="secondary" [outlined]="true" label="Huỷ" (click)="run.stop()"></button>
+                </section>
+            } @else {
+                @let batchNow = current!;
+                @if (batchNow.status === batchStatus.DONE) {
+                    <div class="flex items-center gap-3 rounded-lg border border-[#bfe3c8] bg-[var(--app-green-soft)] px-5 py-4 text-[13.5px] text-[#1f6b31]">
+                        <i class="pi pi-check-circle text-lg"></i>
+                        <div class="flex-1">
+                            <b class="text-base">Lô đã ký xong</b>
+                            <div class="mt-0.5">{{ batchNow.signedFiles }} trên {{ batchNow.totalFiles }} file đã được ký số và đóng dấu thời gian.{{ batchNow.failedFiles ? ' ' + batchNow.failedFiles + ' file lỗi có thể ký lại.' : '' }}</div>
+                        </div>
+                        <button pButton type="button" severity="secondary" [outlined]="true" label="Lô mới" (click)="newBatch()"></button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+                        <div class="rounded-[10px] border border-[var(--app-line)] bg-white px-4 py-3.5"><small class="mb-1 block text-[12.5px] text-[var(--app-muted)]">Đã ký</small><b class="text-2xl font-semibold">{{ counts.done }}</b></div>
+                        <div class="rounded-[10px] border border-[var(--app-line)] bg-white px-4 py-3.5"><small class="mb-1 block text-[12.5px] text-[var(--app-muted)]">Đủ dữ liệu kiểm lâu dài (B-LT)</small><b class="text-2xl font-semibold">{{ counts.longTerm }}</b></div>
+                        <div class="rounded-[10px] border border-[var(--app-line)] bg-white px-4 py-3.5"><small class="mb-1 block text-[12.5px] text-[var(--app-muted)]">Chưa đủ dữ liệu (B-T)</small><b class="text-2xl font-semibold text-[var(--app-amber)]">{{ counts.timestampOnly }}</b></div>
+                        <div class="rounded-[10px] border border-[var(--app-line)] bg-white px-4 py-3.5"><small class="mb-1 block text-[12.5px] text-[var(--app-muted)]">Lỗi</small><b class="text-2xl font-semibold" [ngClass]="counts.failed > 0 ? 'text-[var(--app-red)]' : ''">{{ counts.failed }}</b></div>
+                    </div>
+                } @else {
+                    @if (canResume) {
+                        <div class="flex gap-2.5 rounded-lg border border-[#ecd9b0] bg-[var(--app-amber-soft)] px-3.5 py-3 text-[13.5px] text-[#7a4d0f]">
+                            <i class="pi pi-exclamation-triangle mt-0.5"></i>
+                            <div><b>{{ batchNow.stopReason || 'Lô đã tạm dừng.' }}</b> Cắm lại USB token nếu cần, bấm <b>Ký tiếp</b>, đồng ý và nhập PIN để chạy tiếp. File đã ký vẫn hợp lệ, file lỗi sẽ được ký lại.</div>
+                        </div>
+                    }
+                    <section class="flex items-center gap-7 rounded-xl border border-[var(--app-line)] bg-white px-6 py-5">
+                        <div class="relative grid size-[118px] flex-none place-items-center rounded-full"
+                            [style.background]="'conic-gradient(' + (run.running ? 'var(--app-accent)' : 'var(--app-amber)') + ' 0 ' + progressPercent + '%, #e9edeb 0)'">
+                            <div class="absolute inset-[11px] rounded-full bg-white"></div>
+                            <div class="relative text-center"><b class="text-[26px] font-semibold">{{ progressPercent }}%</b><small class="-mt-1 block text-[11px] text-[var(--app-muted)]">{{ run.running ? 'hoàn tất' : 'đã dừng' }}</small></div>
+                        </div>
+                        <div class="flex min-w-0 flex-1 flex-col gap-2.5">
+                            <p class="m-0 text-xl font-semibold">{{ run.running ? 'Đang ký lô “' + (batchNow.signedFolderName || '#' + batchNow.id) + '”' : batchNow.status === batchStatus.CANCELLED ? 'Lô đã huỷ' : 'Lô đã tạm dừng' }}</p>
+                            <div class="h-2 overflow-hidden rounded-full bg-[#e9edeb]"><div class="h-full rounded-full transition-all" [ngClass]="run.running ? 'bg-[var(--app-accent)]' : 'bg-[var(--app-amber)]'" [style.width.%]="progressPercent"></div></div>
+                            <div class="flex flex-wrap gap-7 text-[12.5px] text-[var(--app-muted)]">
+                                <div><b class="block text-lg font-semibold text-[var(--app-ink)]">{{ batchNow.signedFiles }} / {{ batchNow.totalFiles }}</b>đã ký</div>
+                                <div><b class="block text-lg font-semibold" [ngClass]="batchNow.failedFiles > 0 ? 'text-[var(--app-red)]' : ''">{{ batchNow.failedFiles }}</b>lỗi</div>
+                                <div><b class="block text-lg font-semibold text-[var(--app-ink)]">{{ pendingCount }}</b>chờ ký</div>
+                                @if (run.filesPerMinute; as speed) {
+                                    <div><b class="block text-lg font-semibold text-[var(--app-ink)]">{{ speed | number: '1.0-0' }} file/phút</b>tốc độ</div>
+                                    <div><b class="block text-lg font-semibold text-[var(--app-ink)]">~{{ remainingMinutes }} phút</b>còn lại</div>
+                                }
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-2">
+                            @if (run.running) {
+                                <button pButton type="button" severity="secondary" [outlined]="true" icon="pi pi-pause" label="Tạm dừng" (click)="pause()"></button>
+                            } @else if (canResume) {
+                                <button pButton type="button" size="large" icon="pi pi-play" label="Ký tiếp" (click)="resume()"></button>
+                            }
+                            @if (batchNow.status !== batchStatus.CANCELLED) {
+                                <button pButton type="button" severity="danger" [outlined]="true" icon="pi pi-times" label="Huỷ lô" (click)="cancel()"></button>
+                            } @else {
+                                <button pButton type="button" severity="secondary" [outlined]="true" label="Lô mới" (click)="newBatch()"></button>
+                            }
+                        </div>
+                    </section>
+                    @if (run.error) {
+                        <div class="rounded-md border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-3 py-2 text-sm text-[var(--app-red)]">{{ run.error }}</div>
+                    }
+                    @if (run.running) {
+                        <div class="flex gap-2.5 rounded-lg border border-[var(--app-blue-line)] bg-[var(--app-blue-soft)] px-3.5 py-3 text-[13.5px] text-[#1d4580]">
+                            <i class="pi pi-info-circle mt-0.5"></i>
+                            <div><b>Giữ tab này mở và token cắm liên tục.</b> Rời trang hoặc rút token thì lô tạm dừng; file đã ký vẫn hợp lệ, quay lại bấm Ký tiếp để chạy tiếp từ file còn lại.</div>
+                        </div>
+                    }
+                }
+
+                <div class="flex w-max gap-1 rounded-lg bg-[#f3f5f4] p-[3px]">
+                    @for (item of [{ key: 'all', label: 'Tất cả', count: counts.all }, { key: 'done', label: 'Đã ký', count: counts.done }, { key: 'pending', label: 'Chờ ký', count: counts.pending }, { key: 'failed', label: 'Lỗi', count: counts.failed }]; track item.key) {
+                        <button type="button" class="flex h-7 cursor-pointer items-center gap-1.5 rounded-md border-0 px-3 text-[13px] font-semibold"
+                            [ngClass]="filter === item.key ? 'bg-white text-[var(--app-ink)] shadow-sm' : 'bg-transparent text-[var(--app-muted)]'" (click)="setFilter($any(item.key))">
+                            {{ item.label }}<small class="text-xs font-medium text-[var(--app-faint)]">{{ item.count }}</small>
+                        </button>
+                    }
+                </div>
+
+                <div class="overflow-hidden rounded-xl border border-[#eaecf0] bg-white">
+                    <table class="w-full border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-[#f9fafb] text-left text-[12.5px] uppercase tracking-wide text-[#667085]">
+                                <th class="w-14 px-4 py-2.5">#</th><th class="px-4 py-2.5">Tên file</th><th class="px-4 py-2.5">Trạng thái</th><th class="px-4 py-2.5">Mức PAdES</th><th class="px-4 py-2.5">Giờ ký</th><th class="w-[100px] px-4 py-2.5 text-center">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (file of pagedFiles; track file.id) {
+                                <tr class="border-t border-[#eaecf0]">
+                                    <td class="px-4 py-2.5 text-[var(--app-muted)]">{{ file.order }}</td>
+                                    <td class="px-4 py-2.5">
+                                        <span class="flex items-center gap-2"><i class="pi pi-file-pdf text-[#c94a4a]"></i>{{ file.fileName }}</span>
+                                        @if (file.errorMessage) {
+                                            <div class="mt-0.5 text-[12.5px] text-[var(--app-red)]">{{ file.errorMessage }}</div>
+                                        }
+                                    </td>
+                                    <td class="px-4 py-2.5">
+                                        <span class="rounded-full px-2.5 py-1 text-xs font-semibold"
+                                            [ngClass]="file.status === fileStatus.DONE ? 'bg-[var(--app-green-soft)] text-[var(--app-green)]' : file.status === fileStatus.FAILED ? 'bg-[var(--app-red-soft)] text-[var(--app-red)]' : file.status === fileStatus.SIGNING ? 'bg-[var(--app-blue-soft)] text-[var(--app-blue)]' : 'bg-[#f1f3f2] text-[var(--app-muted)]'">
+                                            {{ file.status === fileStatus.DONE ? 'Đã ký' : file.status === fileStatus.FAILED ? 'Lỗi' : file.status === fileStatus.SIGNING ? 'Đang ký' : 'Chờ ký' }}
+                                        </span>
+                                    </td>
+                                    <td class="px-4 py-2.5">
+                                        @if (file.padesLevel) {
+                                            <span class="rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="isLowLevel(file) ? 'bg-[var(--app-amber-soft)] text-[var(--app-amber)]' : 'bg-[var(--app-accent-soft)] text-[var(--app-accent-700)]'">{{ file.padesLevel }}</span>
+                                            @if (isLowLevel(file)) {
+                                                <div class="mt-0.5 text-xs text-[var(--app-amber)]">{{ padesHint }}</div>
+                                            }
+                                        }
+                                    </td>
+                                    <td class="px-4 py-2.5 text-[var(--app-muted)]">{{ file.signedAt ? (file.signedAt | date: 'HH:mm:ss') : '' }}</td>
+                                    <td class="px-4 py-2.5">
+                                        <app-tbl-action [actions]="fileActions" [row]="file" (action)="onFileAction($event, file)" />
+                                    </td>
+                                </tr>
+                            } @empty {
+                                <tr><td colspan="6" class="px-4 py-10 text-center text-[var(--app-muted)]">Không có file nào.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                    <div class="flex items-center justify-between border-t border-[var(--app-line)] bg-[#fafbfa] px-4 py-2.5 text-xs text-[var(--app-muted)]">
+                        <span>Hiển thị {{ filteredFiles.length ? (page - 1) * pageSize + 1 : 0 }} – {{ (page - 1) * pageSize + pagedFiles.length }} / {{ filteredFiles.length }}</span>
+                        <span class="flex items-center gap-1">
+                            <button pButton type="button" size="small" [text]="true" icon="pi pi-chevron-left" [disabled]="page <= 1" (click)="page = page - 1"></button>
+                            {{ page }} / {{ pageCount }}
+                            <button pButton type="button" size="small" [text]="true" icon="pi pi-chevron-right" [disabled]="page >= pageCount" (click)="page = page + 1"></button>
+                        </span>
+                    </div>
+                </div>
+            }
+        }
+    }
+</div>

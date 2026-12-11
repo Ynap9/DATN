@@ -7,11 +7,10 @@ import { finalize } from 'rxjs';
 import { IBackgroundTaskDetail } from '@/models/background-task.model';
 import { BackgroundTaskService } from '@/services/background-task.service';
 import { SharedService } from '@/services/shared.service';
-import { BaseComponent } from '@/shared/base/base.component';
+import { BaseComponent, SharedImports } from '@app/ui';
 import { AuthConstants } from '@/shared/constants/auth.constants';
 import { BACKGROUND_TASK_URL } from '@/shared/constants/background-task.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
-import { SharedImports } from '@/shared/import.shared';
 import { getBackgroundTaskStatus } from '@/shared/utils/background-task-status';
 
 interface IBackgroundTaskDetailDialogData {

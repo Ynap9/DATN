@@ -1,19 +1,13 @@
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
-import { ShSelectComponent } from '@sh/ui';
+import { AppSelectComponent, BaseComponent, CellViewTypes, IColumn, ITableEvent, SharedImports, DataTable, PageHeader } from '@app/ui';
 import { MenuItem } from 'primeng/api';
 import { PaginatorState } from 'primeng/paginator';
 import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import { IViewAuditLog } from '@/models/audit-log.model';
 import { AuditLogService } from '@/services/audit-log.service';
-import { BaseComponent } from '@/shared/base/base.component';
-import { DataTable } from '@/shared/components/data-table/data-table.component';
-import { PageHeader } from '@/shared/components/page-header/page-header.component';
 import { AUDIT_LOG_ACTION_TYPES } from '@/shared/constants/audit-log.constants';
-import { CellViewTypes } from '@/shared/constants/data-table.constants';
-import { IColumn, ITableEvent } from '@/shared/models/data-table.models';
-import { SharedImports } from '@/shared/import.shared';
 import { AuditLogDetailComponent } from './audit-log-detail/audit-log-detail.component';
 
 const AUDIT_LOG_ACTIONS = {
@@ -24,7 +18,7 @@ type AuditLogRow = IViewAuditLog & { actionTypeLabel: string; actor: string };
 
 @Component({
     selector: 'app-audit-log-list',
-    imports: [SharedImports, DataTable, PageHeader, ShSelectComponent],
+    imports: [SharedImports, DataTable, PageHeader, AppSelectComponent],
     templateUrl: './audit-log-list.component.html',
 })
 export class AuditLogListComponent extends BaseComponent {

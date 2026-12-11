@@ -1,7 +1,7 @@
 import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
 import { IAuditLogDetail, IFindPagingAuditLog, IViewAuditLog } from "@/models/audit-log.model";
-import { IBaseResponsePaging, IBaseResponseWithData } from "@/shared/models/request-paging.base.models";
+import { IBaseResponsePaging, IBaseResponseWithData } from "@app/ui";
 import { apiUrl } from "@/shared/utils/api-url";
 
 @Injectable({

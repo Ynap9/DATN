@@ -1,0 +1,13 @@
+<div class="layout-topbar">
+
+    <div class="app-topbar-title">
+        <h2>Xin chào, {{ displayName }}</h2>
+        <p>{{ today }}</p>
+    </div>
+
+
+    <app-notification-bell />
+    <div class="app-topbar-live" [class.is-offline]="!isOnline()">
+        <span class="app-topbar-dot"></span> {{ isOnline() ? 'Trực tuyến' : 'Đang kết nối lại' }}
+    </div>
+</div>

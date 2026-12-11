@@ -4,9 +4,7 @@ import { MenuItem } from 'primeng/api';
 import { finalize } from 'rxjs';
 import { IViewRole } from '@/models/role.model';
 import { RoleService } from '@/services/role.service';
-import { BaseComponent } from '@/shared/base/base.component';
-import { PageHeader } from '@/shared/components/page-header/page-header.component';
-import { SharedImports } from '@/shared/import.shared';
+import { BaseComponent, SharedImports, PageHeader } from '@app/ui';
 import { RoleFormComponent } from './role-form/role-form.component';
 import { RolePermissionComponent } from './role-permission/role-permission.component';
 

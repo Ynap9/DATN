@@ -2,7 +2,7 @@
 
 > **Phần 15/18** · trước: [14-man-tien-cong.md](14-man-tien-cong.md) · mục lục: [README.md](README.md)
 
-Task 46 (cập nhật Task 71, 2026-11-27): `/admin/construction/project/:id` (`project/project-report/`), chỉ để xem — không có lối sang danh sách văn bản.
+Task 46 (cập nhật Task 71, 2026-11-27): `/sohoa/construction/project/:id` (`project/project-report/`), chỉ để xem — không có lối sang danh sách văn bản.
 Tách khỏi [07-man-construction.md](07-man-construction.md) từ Task 71.
 
 ## Lọc và quyền

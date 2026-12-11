@@ -10,7 +10,7 @@ hoặc ghi vào một Google Sheet (Task 56, job chạy nền). Nhập Google đ
 
 | Thứ | Chỗ |
 |---|---|
-| Route | `/admin/construction/data-transfer`, `permissionGuard` = có `Function.Construction.Submission.Import` **hoặc** `.Export`; không còn `canDeactivate` (Task 96: import chạy nền, rời màn được) |
+| Route | `/sohoa/construction/data-transfer`, `permissionGuard` = có `Function.Construction.Submission.Import` **hoặc** `.Export`; không còn `canDeactivate` (Task 96: import chạy nền, rời màn được) |
 | Menu | "Nhập / Xuất dữ liệu" dưới "Metadata"; `permission` là **mảng key** (`AppMenu.canView`: có một là hiện) |
 | Màn | `data-transfer/data-transfer.component.*`: picker cặp trong `app-page-header`, "Dự án … · N văn bản" là `description` của header (dưới tiêu đề), tab theo quyền |
 | Wizard Nhập | `import-wizard/` giữ trạng thái + gọi API; bước con `import-source-step/` (link + sheet + cột bắt đầu, upload), `import-field-step/` (ghép trường), `import-kind-step/` (kiểu + cột cố định), `import-verify-step/` (chỉ hiển thị), `import-running-step/` (bước 4 đang chạy: "Tác vụ #id", thanh tiến độ, mốc) |
@@ -44,7 +44,7 @@ hoặc ghi vào một Google Sheet (Task 56, job chạy nền). Nhập Google đ
 
 Bẫy: ghi đè gửi `columnImport` = tên header của cột đã ghép cho trường; từ Task 67 BE đọc đúng cột đã ghép của trường (không dò lại theo tên) nên sheet có nhiều cột trùng tên vẫn không ghi đè nhầm, và FE không còn dòng vàng cảnh báo trùng tên. `columnImport` không khớp cột đã ghép → BE `307`. Đừng thêm lại cảnh báo hay gửi vị trí cột.
 Bẫy: `toHeaderKey` (hoa thường + gộp khoảng trắng) phải khớp `IsFieldImportMatch` của BE, nếu không FE báo "đủ" còn BE trả `309` / `307`.
-- Tab Xuất: lọc trạng thái dùng `sh-select` để trống = "Tất cả" (có nút xoá); ô QA và nhóm cột QA ẩn khi dự án không QA (cột QA đã tick không gửi). "Sẽ xuất" = `count.total` — BE `count` đã lọc theo `statusCheck` / `statusQa` / `keyword`. Cặp đang chọn chuyển từ đang import sang hết import (của mình hay người khác, kể cả import lỗi) thì đếm lại, theo `PairImportStore.watch` (Task 140); người có quyền Xuất mà thiếu `Submission.View` không nhận tín hiệu này (vai trò mặc định không ai như vậy).
+- Tab Xuất: lọc trạng thái dùng `app-select` để trống = "Tất cả" (có nút xoá); ô QA và nhóm cột QA ẩn khi dự án không QA (cột QA đã tick không gửi). "Sẽ xuất" = `count.total` — BE `count` đã lọc theo `statusCheck` / `statusQa` / `keyword`. Cặp đang chọn chuyển từ đang import sang hết import (của mình hay người khác, kể cả import lỗi) thì đếm lại, theo `PairImportStore.watch` (Task 140); người có quyền Xuất mà thiếu `Submission.View` không nhận tín hiệu này (vai trò mặc định không ai như vậy).
 - Danh sách "File đã xuất" chỉ trong phiên trang (BE không có API liệt kê job; xem mọi tác vụ ở màn Tiến độ xử lý). "Tải về" quá 15 phút → gọi lại job lấy link mới;
   `352` (file đã dọn) → "File đã hết hạn" + "Xuất lại". Tạo job gửi `requestId`, trạng thái dòng đổi theo `BackgroundTaskUpdated` (nối lại thì hỏi lại dòng chưa xong, hub không connected thì 30 s một lần).
 - Lỗi chung (48.18): `211` / `337` toast câu BE thay vì khung đỏ, `337` thêm `reload()` picker; HTTP 400 toast "Dữ liệu gửi lên không hợp lệ" ở `httpErrorInterceptor` (áp cho cả app).

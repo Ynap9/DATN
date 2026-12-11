@@ -3,22 +3,22 @@
     --primary-color: var(--p-primary-color);
     --primary-contrast-color: var(--p-primary-contrast-color);
 
-    --text-color: var(--sh-text-primary);
-    --text-color-secondary: var(--sh-text-secondary);
-    --text-secondary-color: var(--sh-text-tertiary);
+    --text-color: var(--app-text-primary);
+    --text-color-secondary: var(--app-text-secondary);
+    --text-secondary-color: var(--app-text-tertiary);
 
-    --surface-border: var(--sh-border-color);
-    --surface-card: var(--sh-bg-surface);
-    --surface-hover: var(--sh-bg-surface-hover);
-    --surface-overlay: var(--sh-bg-surface);
-    --surface-ground: var(--sh-bg-body);
+    --surface-border: var(--app-border-color);
+    --surface-card: var(--app-bg-surface);
+    --surface-hover: var(--app-bg-surface-hover);
+    --surface-overlay: var(--app-bg-surface);
+    --surface-ground: var(--app-bg-body);
 
     --transition-duration: var(--p-transition-duration);
     --maskbg: var(--p-mask-background);
     --content-border-radius: var(--p-content-border-radius);
     --layout-section-transition-duration: 0.2s;
     --element-transition-duration: var(--p-transition-duration);
-    --divider-color: var(--sh-border-color);
+    --divider-color: var(--app-border-color);
     --mobile-breakpoint: 991px;
 
     --focus-ring-width: var(--p-focus-ring-width);
@@ -27,25 +27,25 @@
     --focus-ring-offset: var(--p-focus-ring-offset);
     --focus-ring-shadow: var(--p-focus-ring-shadow);
 
-    --header-bg-color: var(--sh-sidebar-bg);
+    --header-bg-color: var(--app-sidebar-bg);
 
     --p-overlay-popover-background: #ffffff;
-    --p-text-color: var(--sh-text-primary);
-    --p-content-hover-background: var(--sh-bg-surface-hover);
+    --p-text-color: var(--app-text-primary);
+    --p-content-hover-background: var(--app-bg-surface-hover);
 }
 
 :root[class*='app-dark'] {
-    --text-color: var(--sh-text-primary);
-    --surface-card: var(--sh-bg-surface);
-    --surface-hover: var(--sh-bg-surface-hover);
-    --surface-ground: var(--sh-bg-body);
-    --surface-border: var(--sh-border-color);
-    --header-bg-color: var(--sh-sidebar-bg);
+    --text-color: var(--app-text-primary);
+    --surface-card: var(--app-bg-surface);
+    --surface-hover: var(--app-bg-surface-hover);
+    --surface-ground: var(--app-bg-body);
+    --surface-border: var(--app-border-color);
+    --header-bg-color: var(--app-sidebar-bg);
 
-    --p-overlay-popover-background: var(--sh-bg-surface);
-    --p-text-color: var(--sh-text-primary);
-    --p-content-hover-background: var(--sh-bg-surface-hover);
-    --p-content-background: var(--sh-bg-surface);
-    --p-content-border-color: var(--sh-border-color);
-    --p-surface-100: var(--sh-bg-body);
+    --p-overlay-popover-background: var(--app-bg-surface);
+    --p-text-color: var(--app-text-primary);
+    --p-content-hover-background: var(--app-bg-surface-hover);
+    --p-content-background: var(--app-bg-surface);
+    --p-content-border-color: var(--app-border-color);
+    --p-surface-100: var(--app-bg-body);
 }

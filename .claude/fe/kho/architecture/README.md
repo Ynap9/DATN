@@ -1,11 +1,11 @@
 # Kiến trúc FE app kho (projects/kho trong sh.fe)
 
-> Web "Kho lưu trữ số", app thứ hai của workspace `sh.fe`, gọi API `kho.be`. Đối chiếu code 2026-12-11 (đợt A của
-> [plan dựng base](../plans/dung-base-kho-fe/README.md) đã thi công, chưa commit; đợt B chưa làm).
+> Web "Kho lưu trữ số", app thứ hai của workspace `sh.fe`, gọi API `kho.be`. Đối chiếu code 2026-12-11 (đợt A và B của
+> [plan dựng base](../plans/dung-base-kho-fe/README.md) đã thi công).
 
-Angular 21 standalone, zone.js, PrimeNG 21 Aura, Tailwind 4, dùng chung `lib-components` (`@sh/ui`) và `projects/shared/assets` với app
-`admin`. Khuôn code theo màn mẫu user / role / audit-log của admin: service + model phẳng, `api = apiUrl(...)`, `http = inject(HttpClient)`,
-`BaseComponent`, `DataTable`, component `sh-*`.
+Angular 21 standalone, zone.js, PrimeNG 21 Aura, Tailwind 4, dùng chung `lib-components` (`@app/ui`) và `projects/shared/assets` với app
+`sohoa`. Khuôn code theo màn mẫu user / role / audit-log của sohoa: service + model phẳng, `api = apiUrl(...)`, `http = inject(HttpClient)`,
+`BaseComponent`, `DataTable`, `PageHeader` và component `app-*` đều lấy từ `@app/ui`.
 
 ## Mục lục
 
@@ -13,7 +13,7 @@ Angular 21 standalone, zone.js, PrimeNG 21 Aura, Tailwind 4, dùng chung `lib-co
 |---|---|
 | [01-workspace.md](01-workspace.md) | angular.json, tsconfig, environment, scripts, Docker / nginx |
 | [02-auth-http-realtime.md](02-auth-http-realtime.md) | Đăng nhập chỉ cookie, `client_secret`, interceptor, guard, SignalR, chuông |
-| [03-man-va-ban-chep.md](03-man-va-ban-chep.md) | Route, menu, màn; phần chép từ admin và chỗ khác bản gốc (chờ đợt B) |
+| [03-man-va-ban-chep.md](03-man-va-ban-chep.md) | Route, menu, màn; phần chép từ sohoa và chỗ khác bản gốc |
 
 ## Lệnh (chạy trong `sh.fe`)
 
@@ -23,14 +23,14 @@ Angular 21 standalone, zone.js, PrimeNG 21 Aura, Tailwind 4, dùng chung `lib-co
 | `npm run build:kho` | Bản production ra `dist/kho` |
 | `npm run build:kho:staging` | Bản staging |
 
-Sửa `lib-components` hoặc `projects/shared/assets` thì build **cả** `build:admin` và `build:kho`.
+Sửa `lib-components` hoặc `projects/shared/assets` thì build **cả** `build:sohoa` và `build:kho`.
 
 ## Thư mục `projects/kho/src/app`
 
 | Thư mục | Nội dung |
 |---|---|
 | `core/` | `auth` (service, guard), `http` (3 interceptor, `http-context`), `error`, `layout`, `notification`, `realtime` |
-| `shared/` | `base`, `components` (`data-table`, `page-header`, `breadcrumb`, `status-badge`, `tbl-action`, `background-task-detail-dialog`), `constants`, `models`, `utils` |
+| `shared/` | `components/background-task-detail-dialog`, `constants`, `models/environment.models.ts`, `utils` |
 | `models/`, `services/` | user, role, audit-log, background-task, notification, shared |
 | `features/` | `auth` (login, access, error, user, role), `core` (audit-log, background-task, notification), `home` |
 

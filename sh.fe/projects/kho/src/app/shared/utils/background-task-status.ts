@@ -1,6 +1,6 @@
 import { IBackgroundTask } from '@/models/background-task.model';
 import { BACKGROUND_TASK_STATUS, BACKGROUND_TASK_STATUSES } from '@/shared/constants/background-task.constants';
-import { TagSeverity } from '@/shared/models/data-table.models';
+import { TagSeverity } from '@app/ui';
 
 // Nhãn + màu trạng thái tác vụ nền; Đang thử lại kèm lần thử "(n / m)"; trạng thái lạ hiện nguyên số
 export function getBackgroundTaskStatus(task: Pick<IBackgroundTask, 'status' | 'attempt' | 'maxAttempts'>): { label: string; severity: TagSeverity } {

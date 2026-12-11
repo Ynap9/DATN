@@ -5,7 +5,7 @@ import { HttpClient, HttpContext, HttpParams, HttpHeaders } from "@angular/commo
 import { inject, Injectable } from "@angular/core";
 import { Router } from "@angular/router";
 import { environment } from "@env/environment";
-import { Utils } from "@sh/ui";
+import { Utils } from "@app/ui";
 import { concatMap, finalize, Observable, of, shareReplay } from "rxjs";
 
 @Injectable({

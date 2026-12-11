@@ -18,7 +18,7 @@
             }
         </ng-template>
     </p-selectbutton>
-    <sh-select
+    <app-select
         class="w-full sm:w-48"
         placeholder="Tất cả loại"
         [formControl]="group"
@@ -27,8 +27,8 @@
         optionValue="key"
         [showClear]="true"
     />
-    <sh-calendar class="w-full sm:w-40" placeholder="Từ ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [formControl]="fromDate" />
-    <sh-calendar class="w-full sm:w-40" placeholder="Đến ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [formControl]="toDate" />
+    <app-calendar class="w-full sm:w-40" placeholder="Từ ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [formControl]="fromDate" />
+    <app-calendar class="w-full sm:w-40" placeholder="Đến ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [formControl]="toDate" />
     <span class="text-sm text-muted-color">{{ totalRecords }} thông báo</span>
 </div>
 

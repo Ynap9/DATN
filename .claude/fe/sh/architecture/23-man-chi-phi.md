@@ -7,7 +7,7 @@ Chỉ đọc, chỉ Admin / SuperAdmin: chi phí tiền công theo dự án và 
 
 | Thứ | Chỗ |
 |---|---|
-| Route | `/admin/operation/cost?tab=user&keyword=&statuses=2,3&role=&projectId=&pageNumber=&pageSize=`, `permissionGuard` [`FUNCTION_DASHBOARD_VIEW`] (key chỉ Admin / SuperAdmin có); menu "Chi phí" (`pi-chart-bar`) sau "Tiền công" |
+| Route | `/sohoa/operation/cost?tab=user&keyword=&statuses=2,3&role=&projectId=&pageNumber=&pageSize=`, `permissionGuard` [`FUNCTION_DASHBOARD_VIEW`] (key chỉ Admin / SuperAdmin có); menu "Chi phí" (`pi-chart-bar`) sau "Tiền công" |
 | Màn | `features/operation/cost/cost-list.component.*`; ô bảng `cost-cells.ts`; dialog `cost-project-dialog/`, `cost-user-dialog/` |
 | Service / model | `DashboardService` 5 hàm `findCost*` (`summary`, `projects`, `project`, `users`, `user`), phần Cost của `models/dashboard.model.ts` |
 | Hằng | `shared/constants/cost.constants.ts` (`COST_URL`, tab, vai trò, trang 25 / [10, 25, 50, 100]); `WAGE_URL` ở `wage.constants.ts` |
@@ -51,7 +51,7 @@ Tiền trong bảng là số vi-VN đủ chữ số, không kèm "đ" (ô `NUMBE
 (kèm "đ") cho phụ đề dialog, cả hai ở `cost-cells.ts`. Dòng tổng dựng bằng input `footerCells` của `DataTable`
 ([05](05-conventions.md)).
 
-Lưu ý: `sh-select` / `sh-multi-select` phát lại giá trị lúc khởi tạo, nên các hàm `onStatusesChange` / `onRoleChange` /
+Lưu ý: `app-select` / `app-multi-select` phát lại giá trị lúc khởi tạo, nên các hàm `onStatusesChange` / `onRoleChange` /
 `onProjectChange` so với giá trị đang chọn rồi mới ghi URL; bỏ so sánh thì mỗi lần mở trang đẩy một vòng điều hướng thừa.
 
 Lưu ý: API `costs/*` dựng dòng tiền của mọi dự án nên chậm hơn các API danh sách thường (xem [BE 41](../../../be/sh/nghiep-vu/41-chi-phi.md));

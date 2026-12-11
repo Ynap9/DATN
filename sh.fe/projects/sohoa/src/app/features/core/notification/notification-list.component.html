@@ -1,0 +1,56 @@
+<app-page-header title="Thông báo" [breadcrumbs]="breadcrumbs">
+    <p-button
+        label="Đánh dấu đã đọc tất cả"
+        icon="pi pi-check"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="!notificationStore.unreadCount()"
+        (onClick)="markAllRead()"
+    />
+</app-page-header>
+
+<div class="mb-4 flex flex-wrap items-center gap-3">
+    <p-selectbutton [formControl]="readFilter" [options]="readFilters" optionLabel="label" optionValue="value" [allowEmpty]="false">
+        <ng-template #item let-item>
+            {{ item.label }}
+            @if (item.value === unreadFilter && notificationStore.unreadCount()) {
+                <span class="ml-1 text-xs">{{ notificationStore.unreadCount() }}</span>
+            }
+        </ng-template>
+    </p-selectbutton>
+    <app-select
+        class="w-full sm:w-48"
+        placeholder="Tất cả loại"
+        [formControl]="group"
+        [options]="groups"
+        optionLabel="label"
+        optionValue="key"
+        [showClear]="true"
+    />
+    @if (canViewProjects) {
+        <app-select
+            class="w-full sm:w-64"
+            placeholder="Tất cả dự án"
+            [formControl]="projectId"
+            [options]="projects"
+            optionLabel="name"
+            optionValue="id"
+            [filter]="true"
+            [showClear]="true"
+        />
+    }
+    <app-calendar class="w-full sm:w-40" placeholder="Từ ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [formControl]="fromDate" />
+    <app-calendar class="w-full sm:w-40" placeholder="Đến ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [formControl]="toDate" />
+    <span class="text-sm text-muted-color">{{ totalRecords }} thông báo</span>
+</div>
+
+<app-data-table
+    [columns]="columns"
+    [data]="notifications"
+    [loading]="loading"
+    [pageNumber]="pageNumber"
+    [pageSize]="pageSize"
+    [total]="totalRecords"
+    (pageChange)="onPageChange($event)"
+    (action)="onAction($event)"
+/>

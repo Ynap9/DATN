@@ -4,9 +4,8 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { finalize } from 'rxjs';
 import { IRolePermissionTree, IUpdateRolePermissionNode, IViewRole } from '@/models/role.model';
 import { RoleService } from '@/services/role.service';
-import { BaseComponent } from '@/shared/base/base.component';
+import { BaseComponent, SharedImports } from '@app/ui';
 import { AuthConstants } from '@/shared/constants/auth.constants';
-import { SharedImports } from '@/shared/import.shared';
 
 const MENU_LABEL_PREFIX = /^Menu\s+/i;
 

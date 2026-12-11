@@ -1,4 +1,4 @@
-import { TagSeverity } from '@/shared/models/data-table.models';
+import { TagSeverity } from '@app/ui';
 
 export const AUDIT_LOG_ACTION_TYPES: { value: string; label: string; severity: TagSeverity }[] = [
     { value: 'Create', label: 'Tạo mới', severity: 'success' },

@@ -7,21 +7,21 @@
 | Chỗ | Kho |
 |---|---|
 | `angular.json` project `kho` | `root projects/kho`, `prefix app`, `outputPath dist/kho`, assets `projects/shared/assets` → `shared/assets`, serve `0.0.0.0:4300`, không có `test` |
-| `projects/kho/tsconfig.app.json` | Khai lại toàn bộ `paths`: `@/*` → `./src/app/*`, `@env/*` → `./src/environments/*`, `@sh/ui` → lib |
-| `tsconfig.json` gốc | Chỉ thêm `references` tới `projects/kho/tsconfig.app.json`; `paths` gốc vẫn trỏ admin |
-| `package.json` | `start:kho`, `build:kho`, `build:kho:staging` + 3 `pre*` chạy `scripts/copy-pdf-worker.mjs` như admin |
-| Styles | `tailwind.css`, `styles.scss` chép nguyên của admin (cùng độ sâu thư mục nên đường dẫn tương đối giữ nguyên) |
+| `projects/kho/tsconfig.app.json` | Khai lại toàn bộ `paths`: `@/*` → `./src/app/*`, `@env/*` → `./src/environments/*`, `@app/ui` → lib |
+| `tsconfig.json` gốc | Chỉ thêm `references` tới `projects/kho/tsconfig.app.json`; `paths` gốc vẫn trỏ sohoa |
+| `package.json` | `start:kho`, `build:kho`, `build:kho:staging` + 3 `pre*` chạy `scripts/copy-pdf-worker.mjs` như sohoa |
+| Styles | `tailwind.css`, `styles.scss` chép nguyên của sohoa (cùng độ sâu thư mục nên đường dẫn tương đối giữ nguyên) |
 
-Bẫy: alias `@/*`, `@env/*` của `tsconfig.json` gốc trỏ admin; IDE có thể gợi ý import sang admin. Tin `npm run build:kho`, không tin IDE.
+Bẫy: alias `@/*`, `@env/*` của `tsconfig.json` gốc trỏ sohoa; IDE có thể gợi ý import sang sohoa. Tin `npm run build:kho`, không tin IDE.
 
 pdf.js: worker đã chép sẵn vào `shared/assets`; màn đầu tiên dùng pdf.js phải tự đặt
-`GlobalWorkerOptions.workerSrc = '/shared/assets/pdf.worker.min.js'` như admin.
+`GlobalWorkerOptions.workerSrc = '/shared/assets/pdf.worker.min.js'` như sohoa.
 
 ## Environment
 
 | Trường | Giá trị |
 |---|---|
-| `production` | dev `false`; prod và staging `true` (đúng chiều, khác admin đang ngược) |
+| `production` | dev `false`; prod và staging `true` (đúng chiều, khác sohoa đang ngược) |
 | `baseUrl` | `http://localhost:5275` cả ba file; prod / staging đổi khi triển khai |
 | `authClientId` / `authClientSecret` | `client-web` / trùng `AuthServer:ClientSecret` trong `kho.be.api/appsettings.json` (commit, chấp nhận lộ) |
 | `authGrantType`, `authScope`, `appUrl` | `password`, `openid offline_access`, `http://localhost:4300` |

@@ -1,4 +1,4 @@
-# Trang chủ Admin (`/admin`)
+# Trang chủ Admin (`/sohoa`)
 
 > **Phần 21/23** · trước: [20-man-ai-nha-cung-cap.md](20-man-ai-nha-cung-cap.md) · mục lục: [README.md](README.md)
 
@@ -7,7 +7,7 @@ Trang chủ `features/home/`: tài liệu này ghi khối chung và trang Admin,
 
 ## Route, API, quyền
 
-- `/admin` (con `''` của `AppLayout`) nạp lười `HomeComponent` bằng `loadComponent` để chart.js không vào bundle đầu. `HomeComponent` chọn một trang theo vai,
+- `/sohoa` (con `''` của `AppLayout`) nạp lười `HomeComponent` bằng `loadComponent` để chart.js không vào bundle đầu. `HomeComponent` chọn một trang theo vai,
   ưu tiên Admin / SuperAdmin → Leader → Data → QA; không vai nào → thẻ "Xin chào".
 - API `GET operation/dashboard/admin?fromDate&toDate` (`DashboardService.findAdmin`, model `models/dashboard.model.ts`). Quyền
   `Function.Operation.Dashboard.View` (`FUNCTION_DASHBOARD_VIEW`); thiếu quyền thì không gọi API.

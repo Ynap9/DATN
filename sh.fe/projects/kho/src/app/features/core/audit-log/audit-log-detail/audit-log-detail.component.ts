@@ -4,8 +4,7 @@ import { DynamicDialogConfig } from 'primeng/dynamicdialog';
 import { finalize } from 'rxjs';
 import { IAuditLogDetail } from '@/models/audit-log.model';
 import { AuditLogService } from '@/services/audit-log.service';
-import { BaseComponent } from '@/shared/base/base.component';
-import { SharedImports } from '@/shared/import.shared';
+import { BaseComponent, SharedImports } from '@app/ui';
 
 @Component({
     selector: 'app-audit-log-detail',

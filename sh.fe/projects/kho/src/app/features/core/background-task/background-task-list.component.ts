@@ -2,7 +2,7 @@ import { formatDate } from '@angular/common';
 import { Component, DestroyRef, effect, inject, LOCALE_ID, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
-import { ShCalendarComponent, ShSelectComponent } from '@sh/ui';
+import { AppCalendarComponent, AppSelectComponent, BaseComponent, CellViewTypes, TableEventTypes, SharedImports, IColumn, ITableEvent, DataTable, PageHeader } from '@app/ui';
 import { MenuItem } from 'primeng/api';
 import { PaginatorState } from 'primeng/paginator';
 import { finalize, merge, Subscription } from 'rxjs';
@@ -10,10 +10,7 @@ import { RealtimeService } from '@/core/realtime/realtime.service';
 import { IBackgroundTask, IBackgroundTaskUpdatedEvent } from '@/models/background-task.model';
 import { BackgroundTaskService } from '@/services/background-task.service';
 import { SharedService } from '@/services/shared.service';
-import { BaseComponent } from '@/shared/base/base.component';
 import { openBackgroundTaskDetail } from '@/shared/components/background-task-detail-dialog/background-task-detail-dialog.component';
-import { DataTable } from '@/shared/components/data-table/data-table.component';
-import { PageHeader } from '@/shared/components/page-header/page-header.component';
 import { AuthConstants } from '@/shared/constants/auth.constants';
 import {
     BACKGROUND_TASK_KINDS,
@@ -21,10 +18,7 @@ import {
     BACKGROUND_TASK_STATUS,
     BACKGROUND_TASK_STATUSES,
 } from '@/shared/constants/background-task.constants';
-import { CellViewTypes, TableEventTypes } from '@/shared/constants/data-table.constants';
 import { REALTIME_EVENT, REALTIME_STATUS } from '@/shared/constants/realtime.constants';
-import { SharedImports } from '@/shared/import.shared';
-import { IColumn, ITableEvent } from '@/shared/models/data-table.models';
 import { getBackgroundTaskStatus } from '@/shared/utils/background-task-status';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -42,7 +36,7 @@ type BackgroundTaskRow = IBackgroundTask & {
 // BackgroundTaskUpdated đổi dòng tại chỗ hoặc chèn tác vụ mới lên đầu trang 1; mỗi lần nối lại nạp lại trang đang xem.
 @Component({
     selector: 'app-background-task-list',
-    imports: [SharedImports, DataTable, PageHeader, ShSelectComponent, ShCalendarComponent],
+    imports: [SharedImports, DataTable, PageHeader, AppSelectComponent, AppCalendarComponent],
     templateUrl: './background-task-list.component.html',
 })
 export class BackgroundTaskListComponent extends BaseComponent {

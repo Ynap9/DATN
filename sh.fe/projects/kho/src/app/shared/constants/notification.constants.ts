@@ -1,4 +1,4 @@
-import { TagSeverity } from '@/shared/models/data-table.models';
+import { TagSeverity } from '@app/ui';
 
 // Type thông báo: khớp NotificationConst.TYPE_* của BE
 export const NOTIFICATION_TYPE = {

@@ -1,17 +1,15 @@
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
-import { ShInputTextComponent } from '@sh/ui';
+import { AppInputTextComponent, BaseComponent, SharedImports } from '@app/ui';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { finalize } from 'rxjs';
 import { IViewRole } from '@/models/role.model';
 import { RoleService } from '@/services/role.service';
-import { BaseComponent } from '@/shared/base/base.component';
-import { SharedImports } from '@/shared/import.shared';
 
 @Component({
     selector: 'app-role-form',
-    imports: [SharedImports, ShInputTextComponent],
+    imports: [SharedImports, AppInputTextComponent],
     templateUrl: './role-form.component.html',
 })
 export class RoleFormComponent extends BaseComponent {
