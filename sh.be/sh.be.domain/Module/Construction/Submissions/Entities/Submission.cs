@@ -190,15 +190,6 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
             ModifiedDate = modifiedDate;
         }
 
-        // Import đổi ô của văn bản đã QA: về Chờ QA như sửa tay, vẫn giữ trạng thái đã kiểm và không ghi SubmissionLog (Task 77.1)
-        public void ResetQaAfterImport(string? modifiedBy, DateTime modifiedDate)
-        {
-            StatusQa = SubmissionConst.QA_NOT_REVIEWED;
-            QaReason = null;
-            ModifiedBy = modifiedBy;
-            ModifiedDate = modifiedDate;
-        }
-
         public SubmissionQaLog ReviewQa(int result, string? reason, IReadOnlyCollection<int> wrongDocumentFieldIds,
             IReadOnlyCollection<int> configuredDocumentFieldIds, string reviewedBy, string userName, DateTime reviewedDate)
         {

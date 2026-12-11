@@ -248,17 +248,6 @@ namespace sh.be.applications.Module.Operation.Implements
             };
         }
 
-        // Đưa văn bản đã QA vừa bị import đổi ô vào đợt QA như Check nhưng theo lô: mỗi QA phụ trách một lần AddDocuments, một lần AddHoldersAsync; văn bản đang có người giữ QA hoặc không có QA phụ trách giữ nguyên Chờ QA
-        public async Task AssignReimportedToQaAsync(List<Submission> submissions, string userId, DateTime now)
-        {
-            _logger.LogInformation($"{nameof(AssignReimportedToQaAsync)}, submissionCount={submissions.Count}, userId={userId}");
-            if (submissions.Count == 0)
-            {
-                return;
-            }
-            await AssignToQaOwnersAsync(submissions, userId, now);
-        }
-
         // Gắn văn bản đang chờ QA cho QA vừa bật lại, mỗi lô tối đa một đợt QA; lưu giữa các lô để đợt đã đầy không nhận thêm
         public async Task<int> AssignWaitingToReactivatedQaAsync(int projectId, int documentTypeId, string qaUserId, string userId, DateTime now)
         {

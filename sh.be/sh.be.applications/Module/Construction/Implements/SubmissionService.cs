@@ -1281,7 +1281,6 @@ namespace sh.be.applications.Module.Construction.Implements
             {
                 TotalBlankCount = plan.ChangedDataCount,
                 TotalFieldCount = plan.MappedFieldCount,
-                ReQaCount = SubmissionImportDomainService.CountReQa(plan.ChangedCheckedSubmissions, source.Project.IsQaEnabled),
                 UnmatchedRowCount = plan.UnmatchedRowCount,
                 SheetRowCount = plan.SheetRowCount,
                 OutOfEnum = await FindOutOfEnumAsync(dto.DocumentTypeId, plan.ChangedDatas),
@@ -1298,7 +1297,6 @@ namespace sh.be.applications.Module.Construction.Implements
             {
                 TotalOverWriteCount = plan.ChangedDataCount,
                 TotalSkippedChecked = plan.SkippedCheckedCount,
-                ReQaCount = SubmissionImportDomainService.CountReQa(plan.ChangedCheckedSubmissions, source.Project.IsQaEnabled),
                 UnmatchedRowCount = plan.UnmatchedRowCount,
                 SheetRowCount = plan.SheetRowCount,
                 OutOfEnum = await FindOutOfEnumAsync(dto.DocumentTypeId, plan.ChangedDatas),
@@ -1375,8 +1373,7 @@ namespace sh.be.applications.Module.Construction.Implements
 
                     await _submissionRepository.BulkUpdateDatasAsync(blankPlan.DatasToUpdate.ToList());
                     await _submissionRepository.BulkInsertDatasAsync(blankPlan.DatasToInsert.ToList());
-                    await ReQaChangedCheckedAsync(source.Project, blankPlan.ChangedCheckedSubmissions, userId, now);
-                    var changedCheckedAudit = SubmissionImportDomainService.BuildChangedCheckedAudit(blankPlan.ChangedCheckedSubmissions, source.Project.IsQaEnabled);
+                    var changedCheckedAudit = SubmissionImportDomainService.BuildChangedCheckedAudit(blankPlan.ChangedCheckedSubmissions);
                     AddAuditLog(AuditLogConstants.ACTION_SUBMISSION_IMPORT_BLANK, AuditLogConstants.ACTION_TYPE_UPDATE,
                         $"Bổ sung {blankPlan.DatasToUpdate.Count} ô trống, thêm {blankPlan.DatasToInsert.Count} dữ liệu vào dự án {source.Project.Name}, loại văn bản Id = {dto.DocumentTypeId}"
                             + auditSource.Description,
@@ -1389,21 +1386,15 @@ namespace sh.be.applications.Module.Construction.Implements
                             UpdatedDataCount = blankPlan.DatasToUpdate.Count,
                             NewDataCount = blankPlan.DatasToInsert.Count,
                             blankPlan.MappedFieldCount,
-                            changedCheckedAudit.ReQaCount,
                             changedCheckedAudit.ChangedCheckedTotal,
                             changedCheckedAudit.ChangedChecked,
                         }, userId);
                 },
-                blankPlan =>
+                blankPlan => new ViewImportSubmissionResultDto
                 {
-                    var reQaCount = SubmissionImportDomainService.CountReQa(blankPlan.ChangedCheckedSubmissions, source.Project.IsQaEnabled);
-                    return new ViewImportSubmissionResultDto
-                    {
-                        Message = $"Import bổ sung hoàn tất. Ô trống đã điền: {blankPlan.DatasToUpdate.Count}, "
-                            + $"Dữ liệu thêm mới: {blankPlan.DatasToInsert.Count}{BuildReQaMessage(reQaCount)}",
-                        TotalDataFields = blankPlan.ChangedDataCount,
-                        ReQaCount = reQaCount,
-                    };
+                    Message = $"Import bổ sung hoàn tất. Ô trống đã điền: {blankPlan.DatasToUpdate.Count}, "
+                        + $"Dữ liệu thêm mới: {blankPlan.DatasToInsert.Count}",
+                    TotalDataFields = blankPlan.ChangedDataCount,
                 });
         }
 
@@ -1428,8 +1419,7 @@ namespace sh.be.applications.Module.Construction.Implements
 
                     await _submissionRepository.BulkUpdateDatasAsync(overwritePlan.DatasToUpdate.ToList());
                     await _submissionRepository.BulkInsertDatasAsync(overwritePlan.DatasToInsert.ToList());
-                    await ReQaChangedCheckedAsync(source.Project, overwritePlan.ChangedCheckedSubmissions, userId, now);
-                    var changedCheckedAudit = SubmissionImportDomainService.BuildChangedCheckedAudit(overwritePlan.ChangedCheckedSubmissions, source.Project.IsQaEnabled);
+                    var changedCheckedAudit = SubmissionImportDomainService.BuildChangedCheckedAudit(overwritePlan.ChangedCheckedSubmissions);
                     AddAuditLog(AuditLogConstants.ACTION_SUBMISSION_IMPORT_OVERWRITE, AuditLogConstants.ACTION_TYPE_UPDATE,
                         $"Ghi đè {overwritePlan.DatasToUpdate.Count}, thêm {overwritePlan.DatasToInsert.Count} dữ liệu trường Id = {dto.DocumentFieldId} của dự án {source.Project.Name}, "
                             + $"loại văn bản Id = {dto.DocumentTypeId}{auditSource.Description}",
@@ -1437,29 +1427,17 @@ namespace sh.be.applications.Module.Construction.Implements
                         new
                         {
                             Changes = overwritePlan.Changes.Select(change => new { change.SubmissionId, change.FileName, change.DocumentFieldId, Data = change.NewData }),
-                            changedCheckedAudit.ReQaCount,
                             changedCheckedAudit.ChangedCheckedTotal,
                             changedCheckedAudit.ChangedChecked,
                         },
                         userId);
                 },
-                overwritePlan =>
+                overwritePlan => new ViewImportSubmissionResultDto
                 {
-                    var reQaCount = SubmissionImportDomainService.CountReQa(overwritePlan.ChangedCheckedSubmissions, source.Project.IsQaEnabled);
-                    return new ViewImportSubmissionResultDto
-                    {
-                        Message = $"Ghi đè hoàn tất. Đã ghi đè: {overwritePlan.DatasToUpdate.Count}, "
-                            + $"Thêm mới: {overwritePlan.DatasToInsert.Count}, Bỏ qua do đã kiểm tra: {overwritePlan.SkippedCheckedCount}{BuildReQaMessage(reQaCount)}",
-                        TotalDataFields = overwritePlan.ChangedDataCount,
-                        ReQaCount = reQaCount,
-                    };
+                    Message = $"Ghi đè hoàn tất. Đã ghi đè: {overwritePlan.DatasToUpdate.Count}, "
+                        + $"Thêm mới: {overwritePlan.DatasToInsert.Count}, Bỏ qua do đã kiểm tra: {overwritePlan.SkippedCheckedCount}",
+                    TotalDataFields = overwritePlan.ChangedDataCount,
                 });
-        }
-
-        // Nối vào câu kết quả import số văn bản đã QA về Chờ QA; câu này cũng là kết quả job Excel nên FE không cần đọc riêng reQaCount
-        private static string BuildReQaMessage(int reQaCount)
-        {
-            return reQaCount > 0 ? $", {reQaCount} văn bản về Chờ QA" : String.Empty;
         }
 
         // Người thao tác có vai Admin / SuperAdmin không: dự án Lưu trữ chỉ Admin được import / sửa
@@ -1638,23 +1616,6 @@ namespace sh.be.applications.Module.Construction.Implements
             var existingDatas = await _submissionRepository.GetDatasAsync(dto.ProjectId, dto.DocumentTypeId, [dto.DocumentFieldId]);
             return SubmissionImportDomainService.BuildOverwritePlan(source.Table, source.Columns, source.ColumnImportIndex, source.Mapping, snapshots,
                 existingDatas, dto.OverwriteChecked, importedBy, importedDate);
-        }
-
-        // Văn bản đã QA bị import đổi ô về Chờ QA rồi vào đợt QA như sửa tay (Task 77.1, 77.2); dự án không QA thì giữ nguyên
-        private async Task ReQaChangedCheckedAsync(Project project, List<ChangedCheckedSubmission> changedCheckedSubmissions, string userId, DateTime now)
-        {
-            var reQaSubmissionIds = SubmissionImportDomainService.GetReQaSubmissionIds(changedCheckedSubmissions, project.IsQaEnabled);
-            if (reQaSubmissionIds.Count == 0)
-            {
-                return;
-            }
-
-            var submissions = await _submissionRepository.GetByIdsForUpdateAsync(reQaSubmissionIds);
-            foreach (var submission in submissions)
-            {
-                submission.ResetQaAfterImport(userId, now);
-            }
-            await _submissionAssignmentService.AssignReimportedToQaAsync(submissions, userId, now);
         }
 
         // Khoá cặp, dựng kế hoạch, ghi và dựng kết quả trong một transaction. Chạy trong tác vụ nền thì chốt Thành công ngay trước Commit:

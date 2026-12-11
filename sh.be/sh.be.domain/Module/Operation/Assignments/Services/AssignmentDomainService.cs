@@ -855,7 +855,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             return await _assignmentRepository.FindHolderAsync(submission.Id, RoleConstants.ROLE_QA) == null ? owner : null;
         }
 
-        // Bản theo lô của ResolveQaOwnerForCheckedAsync cho văn bản cùng cặp vừa về Chờ QA (import): cùng luật, mỗi bước tra DB một lần cho cả lô thay vì từng văn bản.
+        // Bản theo lô của ResolveQaOwnerForCheckedAsync cho văn bản cùng cặp đang Chờ QA (QA vừa bật lại): cùng luật, mỗi bước tra DB một lần cho cả lô thay vì từng văn bản.
         // Văn bản đang có người giữ QA, không có QA phụ trách hợp lệ, QA là người nhập / người đã kiểm, hoặc QA chấm mẫu thì không có trong kết quả
         public async Task<Dictionary<int, QaOwnership>> ResolveQaOwnersForCheckedAsync(List<Submission> submissions)
         {

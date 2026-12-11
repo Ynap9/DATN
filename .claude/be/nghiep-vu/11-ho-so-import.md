@@ -68,8 +68,8 @@ Append tạo hồ sơ với `Name = FileName`, `StatusCheck = 0`, **một** link
 `FileUrlGstore` (hiện link là S3/MinIO; Google Drive / Gstore làm sau). Có `pageCountColumn` thì hồ sơ mới nhận `PageCount` từ ô đó ([30](30-import-ghep-truong.md#số-trang-khi-import-thêm-mới)).
 
 Kết quả verify: append `{ totalDataFields (ô có giá trị sẽ thêm), totalAppendRowCount (hồ sơ sẽ tạo), totalFieldCount (trường đã map),
-totalSubmission (hồ sơ đang có), totalSubmissionGoogleSheet (số khoá trên sheet), totalPageCount (hồ sơ mới có số trang), fileNameOnlyMatchCount (dòng sẽ tạo mới nhưng trùng tên file hồ sơ đã có) }`; blank `{ totalBlankCount, totalFieldCount, reQaCount, unmatchedRowCount, sheetRowCount }`;
-overwrite `{ totalOverWriteCount, totalSkippedChecked, reQaCount, unmatchedRowCount, sheetRowCount }` (Task 77). Kết quả import: `{ message, totalDataFields, reQaCount }` (blank / overwrite nối ", n hồ sơ về Chờ QA" vào `message`; server không đo thời gian; muốn đo thì đo từ phía client).
+totalSubmission (hồ sơ đang có), totalSubmissionGoogleSheet (số khoá trên sheet), totalPageCount (hồ sơ mới có số trang), fileNameOnlyMatchCount (dòng sẽ tạo mới nhưng trùng tên file hồ sơ đã có) }`; blank `{ totalBlankCount, totalFieldCount, unmatchedRowCount, sheetRowCount }`;
+overwrite `{ totalOverWriteCount, totalSkippedChecked, unmatchedRowCount, sheetRowCount }` (Task 77). Kết quả import: `{ message, totalDataFields }` (server không đo thời gian; muốn đo thì đo từ phía client).
 
 ## Ghi dữ liệu — một transaction
 
@@ -77,7 +77,7 @@ overwrite `{ totalOverWriteCount, totalSkippedChecked, reQaCount, unmatchedRowCo
 2. Mở transaction → khoá dòng `ProjectDocumentType (ProjectId, DocumentTypeId)` bằng `UPDLOCK, HOLDLOCK`, chờ tối đa 5 giây
    (`SubmissionConst.IMPORT_LOCK_TIMEOUT_MILLISECONDS`); hết giờ → `310`. Rồi khoá dòng `Project` và đọc lại trạng thái (Task 77.5): dự án vừa sang nghiệm thu / hết hạn → `341` / `313` / `323`.
 3. Đọc lại hồ sơ / dữ liệu **và cấu hình ghép sau khi khoá** (Task 67, không đọc lại sheet) → dựng kế hoạch (sheet ≥ 5.000 dòng thì chạy song song, kết quả giống tuần tự).
-4. Có thay đổi: bulk insert / update (`EFCore.BulkExtensions`, lô 100.000), hồ sơ đã QA bị đổi ô về Chờ QA + vào đợt QA (blank / overwrite, Task 77) + audit → `SaveChanges` → commit. Không có gì: commit
+4. Có thay đổi: bulk insert / update (`EFCore.BulkExtensions`, lô 100.000), audit có `ChangedChecked` (blank / overwrite; import không đổi trạng thái hồ sơ, Task 128) → `SaveChanges` → commit. Không có gì: commit
    rỗng, **không** ghi audit. Lỗi bất kỳ → rollback toàn bộ. Vi phạm unique index (import song song lọt khoá) → `310`.
 
 ## Hiệu năng — sheet 20.000 dòng × 30 trường (600.000 dữ liệu)
