@@ -1,3 +1,4 @@
+using System.Globalization;
 using ClosedXML.Excel;
 using sh.be.applications.Base.Dtos.DataReader;
 using sh.be.applications.Base.Interfaces.External.DataReader;
@@ -24,9 +25,10 @@ namespace sh.be.infrastructure.external.DataReader.Implements
             });
         }
 
-        public ExportFileDto CreateTable(string fileName, string sheetName, IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string>> rows)
+        public ExportFileDto CreateTable(string fileName, string sheetName, IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string>> rows,
+            IReadOnlyList<int>? numberColumnIndexes = null)
         {
-            return CreateWorkbook(ExcelNaming.ToFileName(fileName), workbook => AddWorksheet(workbook, sheetName, headers, rows));
+            return CreateWorkbook(ExcelNaming.ToFileName(fileName), workbook => AddWorksheet(workbook, sheetName, headers, rows, numberColumnIndexes: numberColumnIndexes));
         }
 
         public ExportFileDto CreateMultiSheetTable(string fileName, IReadOnlyList<ExcelTableDto> sheets)
@@ -65,9 +67,10 @@ namespace sh.be.infrastructure.external.DataReader.Implements
         }
 
         private static void AddWorksheet(XLWorkbook workbook, string sheetName, IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string>> rows,
-            IReadOnlyList<int>? rightAlignedColumnIndexes = null)
+            IReadOnlyList<int>? rightAlignedColumnIndexes = null, IReadOnlyList<int>? numberColumnIndexes = null)
         {
             var worksheet = workbook.Worksheets.Add(ExcelNaming.ToSheetName(sheetName));
+            var numberColumns = (numberColumnIndexes ?? []).ToHashSet();
 
             for (var columnIndex = 0; columnIndex < headers.Count; columnIndex++)
             {
@@ -80,7 +83,19 @@ namespace sh.be.infrastructure.external.DataReader.Implements
                 rowIndex++;
                 for (var columnIndex = 0; columnIndex < row.Count; columnIndex++)
                 {
-                    worksheet.Cell(rowIndex, columnIndex + 1).SetValue(row[columnIndex]);
+                    var cell = worksheet.Cell(rowIndex, columnIndex + 1);
+                    // Ô cột số đọc được thành số thì ghi số để Excel cộng được; ô có phần lẻ hiện đủ lẻ, không làm tròn khi hiển thị
+                    if (numberColumns.Contains(columnIndex)
+                        && decimal.TryParse(row[columnIndex], NumberStyles.Number, CultureInfo.InvariantCulture, out var number))
+                    {
+                        cell.SetValue(number);
+                        cell.Style.NumberFormat.Format = number == decimal.Truncate(number)
+                            ? SpreadsheetConst.EXCEL_NUMBER_FORMAT
+                            : SpreadsheetConst.EXCEL_DECIMAL_NUMBER_FORMAT;
+                        cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Right;
+                        continue;
+                    }
+                    cell.SetValue(row[columnIndex]);
                 }
             }
 
