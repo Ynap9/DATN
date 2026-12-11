@@ -130,7 +130,7 @@ nhập liệu quá 1000 văn bản.
 | 2026-11-11 | Hộp / hồ sơ rỗng; "cả hộp"; QA phụ trách lại / nút mới | Hiện và giao được, bung theo hồ sơ rồi văn bản, không lưu null; một phiếu phụ trách / QA / cặp, dồn vào phiếu cũ |
 | 2026-11-11 | QA Đạt luồng cũ không ai giữ; hồ sơ phụ trách cả hộp | Coi như xong; hộp là cha: phụ trách mọi hồ sơ trong hộp |
 | 2026-12-04 | Giao lại cả hộp sau thu hồi (A kiểm 4 / 10) | Người nhận lấy 6 văn bản trống, 4 ở lại A; A còn văn bản chưa kiểm thì vẫn `812`, chỉ còn phần của A → `824` |
-| 111 (05/12) | Văn bản đã xong chưa ai giữ (Admin kiểm hộ rồi QA đạt) | Không giao, không đổi `TotalDocuments`, cảnh báo; cây bớt `Unassigned`. Phiếu đã treo trong dữ liệu cũ không tự sửa |
+| 111 (05/12) | Văn bản đã xong chưa ai giữ (Admin kiểm hộ rồi QA đạt) | Không giao, không đổi `TotalDocuments`, cảnh báo; cây bớt `Unassigned`. Phiếu đã treo trong dữ liệu cũ không tự sửa. Kiểm lại 2026-12-11 (DB chung, `ZZTEST145` đã xoá): có QA giao 4 / 6 (bỏ 2 QA đạt, giữ 2 QA không đạt + 2 chưa kiểm), không QA giao 3 / 6, cảnh báo hiện ở dialog |
 
 Kiểm Task 111 (2026-12-05, BE trỏ `SO_HOA_DEMO`, 2 dự án + 4 tài khoản ZZ tạm, đã xoá qua API): BE cũ giao cả 2 văn bản QA đạt của một hộp, người nhận
 `826`, phiếu đứng Đang làm. BE mới 25/25: K1 hộp 1 đạt + 2 chưa kiểm → giao 2, cảnh báo 1; K2 không QA bỏ văn bản đã kiểm, hộp toàn đã kiểm `824`;

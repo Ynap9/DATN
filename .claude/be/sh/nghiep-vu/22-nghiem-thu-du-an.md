@@ -153,8 +153,8 @@ Ngày 2026-11-14 (Task 32, `ZZTEST32` đã dọn): `Check` / `ReviewQa` sau khi 
 và không QA) → `ACCEPTING` + audit, `lastTransition` đúng; đang `ACCEPTING`, còn chặn, xoá hết văn bản → không đổi; `325` → không lưu gì.
 Ngày 2026-11-14 (Task 34, `ZZTEST34` đã dọn) — biên bản **36/36**: `DOING` / `EXPIRED` → `400`; force → reopen → tự chuyển → hoàn tất,
 PDF `DONE` đúng 4 dòng chuyển; bảng loại văn bản + Tổng khớp `GET acceptance`, số ô khớp đếm tay; Leader tắt / Data / QA `337`, người ngoài
-`303`; dự án không QA không có cột QA; 61 lần chuyển → 7 trang, lặp tiêu đề; 5 request song song đều trả PDF. Chưa kiểm xen ký số lô (cần token).
-
+`303`; dự án không QA không có cột QA; 61 lần chuyển → 7 trang, lặp tiêu đề; 5 request song song đều trả PDF. 2026-12-11 (DB chung, `ZZTEST145`
+đã xoá) đủ vòng trên màn: `340` kèm số, Leader `403`, cho qua có lý do, mở lại < 10 ký tự `400`, tự chuyển, Hoàn tất, tải PDF. Xen ký số lô: chờ token.
 Task 74 (2026-11-28, API thật + SMTP giả, `ZZTEST74*` đã dọn): job với 74A `DOING` hết hôm qua / 74B, 74C `ACCEPTING` (hết hôm qua / còn 2 ngày) → 74A `EXPIRED`, 74B / 74C giữ `ACCEPTING`;
 `expire`: Leader `403`, user gán `Accept` `400`, 74C / 74A `342`, lý do 5 ký tự `400`, Admin 74B → `EXPIRED` + audit + `lastTransition`, gia hạn → `DOING`, PDF có dòng mới; `PUT status = 5` `342`.
 Task 104 (2026-12-04, LocalDB riêng bật RCSI, đã xoá; giữ khoá `core.AuditLog` 8 giây để hai lượt chen nhau): trước khi sửa, chấm Không đạt + Hoàn tất

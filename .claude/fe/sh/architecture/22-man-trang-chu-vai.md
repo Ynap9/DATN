@@ -63,6 +63,11 @@ Lưu ý: link danh sách văn bản mở đúng cặp nhưng không lọc sẵn 
 
 Chrome headless, BE trỏ `SO_HOA_DEMO` với dữ liệu `ZZTEST87` tạm (đã xoá): Leader Tất cả / chọn dự án không QA / bỏ chọn, Leader chỉ có dự án
 không QA, Nhập liệu, QA, tài khoản Nhập liệu và QA chưa có việc, Admin vẫn ra trang Admin; bấm mọi nút điều hướng ra đúng màn; không lỗi JS.
-40 / 40 đạt. Chưa kiểm trình duyệt: tài khoản thiếu `Submission.QaStats` / `Wage.View` (role mặc định đều có hai quyền này).
+40 / 40 đạt.
+2026-12-11 (DB dùng chung, `ZZTEST145` đã xoá): Data thiếu `Submission.QaStats` / `Wage.View` (bỏ khỏi `/me` trong trình duyệt) → 2 khối hiện
+"Bạn chưa được cấp quyền xem mục này", không gọi API của khối, không lỗi console; BE trả `403` cho tài khoản thiếu `Wage.View`. Data giữ phiếu thật
+→ "Còn phải kiểm" 5; QA phụ trách giữ 1 văn bản đã kiểm → "Chờ chấm 1 văn bản".
+Lưu ý: role thử mang tên khác Data / QA / Leader thì trang chủ ra lời chào chung (chọn trang theo **tên** vai), nên muốn kiểm khối không quyền
+phải giữ tên vai và chỉ bỏ quyền.
 
 > **Tiếp:** [23-man-chi-phi.md](23-man-chi-phi.md) — màn Chi phí (Admin): dải số, hai tab theo dự án / theo người, dialog chi tiết.
