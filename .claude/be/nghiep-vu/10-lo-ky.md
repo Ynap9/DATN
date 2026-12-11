@@ -80,7 +80,7 @@ và route xem trước. Link trỏ vào mạng nội bộ bị bộ tải HTTP c
 | Tên file trong lô: giữ nguyên nếu duy nhất; trùng thì cả nhóm trùng đổi thành `Hộp_Hồ sơ_tên` (bỏ `/`, `\`, ký tự điều khiển); vẫn trùng hoặc không có hộp / hồ sơ thì thêm `Id_` đứng trước | `BuildProjectFiles` |
 | Lô dự án không nhận file tải tay → `606`; file của lô dự án có `SourceObjectKey` rỗng, **không có bản nguồn riêng trên MinIO** | `EnsureAcceptUpload`, `SigningBatchFile.HasProjectSource` |
 | Mỗi file ký xong thì mọi văn bản **cùng dự án và cùng link** được ghi `SignedObjectKey`, `SignedDate`, `SigningBatchId`; dự án đã rời `ACCEPTING` / `DONE` thì bỏ qua; gọi lại cho cùng kết quả | `ISubmissionRepository.MarkSignedByFileUrlAsync` (một `ExecuteUpdate`, không đổi `ModifiedBy` / `ModifiedDate` của văn bản) |
-| Xoá lô thì gỡ dấu đã ký của mọi văn bản thuộc lô (bản ký bị xoá theo) | `SigningBatchService.Delete`, `ClearSignedBySigningBatchAsync` |
+| Xoá lô thì gỡ dấu đã ký của mọi văn bản thuộc lô (bản ký bị xoá theo); lô có văn bản đã giải phóng file gốc / dự án đang giải phóng → `372` ([45](45-giai-phong-kho-luu-tru.md)) | `SigningBatchService.Delete`, `ClearSignedBySigningBatchAsync`, `EnsureBatchDeletable` |
 
 Runner đọc PDF của file dự án lúc **chuẩn bị file**, không chép sang MinIO: lấy link hiện tại của văn bản đại diện (`FindFileUrl`); link thuộc đúng
 kho của hệ thống (`{S3_URL}/{bucket}/{key}`, `IFileStorageExternal.TryGetObjectKey`) thì đọc thẳng object, link kho khác hoặc có query thì tải qua HTTP

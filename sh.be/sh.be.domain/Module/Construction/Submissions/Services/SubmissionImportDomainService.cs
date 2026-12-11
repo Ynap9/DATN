@@ -7,7 +7,6 @@ using sh.be.shared.Constants.Construction;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 using System.Text;
-using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace sh.be.domain.Module.Construction.Submissions.Services
@@ -220,25 +219,10 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
                 GetRowsWithFileName(table, columns).Count());
         }
 
-        // Id văn bản đã QA phải QA lại vì import đổi ô; dự án không QA không đổi trạng thái nên rỗng
-        public static List<int> GetReQaSubmissionIds(List<ChangedCheckedSubmission> changedCheckedSubmissions, bool isQaEnabled)
-        {
-            return isQaEnabled
-                ? changedCheckedSubmissions.Where(submission => submission.NeedsQaAgain).Select(submission => submission.Id).ToList()
-                : [];
-        }
-
-        // Số văn bản đã QA phải QA lại vì import đổi ô
-        public static int CountReQa(List<ChangedCheckedSubmission> changedCheckedSubmissions, bool isQaEnabled)
-        {
-            return GetReQaSubmissionIds(changedCheckedSubmissions, isQaEnabled).Count;
-        }
-
-        // Phần audit của lượt import: văn bản đã kiểm bị đổi ô (tối đa IMPORT_AUDIT_CHANGED_CHECKED_MAX phần tử đầu kèm tổng số) và số văn bản đã QA phải QA lại
-        public static ChangedCheckedAudit BuildChangedCheckedAudit(List<ChangedCheckedSubmission> changedCheckedSubmissions, bool isQaEnabled)
+        // Phần audit của lượt import: văn bản đã kiểm bị đổi ô (tối đa IMPORT_AUDIT_CHANGED_CHECKED_MAX phần tử đầu kèm tổng số), vết để tra vì import không đổi trạng thái văn bản
+        public static ChangedCheckedAudit BuildChangedCheckedAudit(List<ChangedCheckedSubmission> changedCheckedSubmissions)
         {
             return new ChangedCheckedAudit(
-                CountReQa(changedCheckedSubmissions, isQaEnabled),
                 changedCheckedSubmissions.Count,
                 changedCheckedSubmissions.Take(SubmissionConst.IMPORT_AUDIT_CHANGED_CHECKED_MAX).ToList());
         }
@@ -777,14 +761,10 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
         public bool HasChanges => NewSubmissions.Count > 0;
     }
 
-    // Văn bản đã kiểm bị import đổi ô; OldStatusQa khác Chờ QA thì phải QA lại (Task 77.1)
-    public record ChangedCheckedSubmission(int Id, string FileName, int ChangedCount, int OldStatusQa)
-    {
-        [JsonIgnore]
-        public bool NeedsQaAgain => OldStatusQa != SubmissionConst.QA_NOT_REVIEWED;
-    }
+    // Văn bản đã kiểm bị import đổi ô; OldStatusQa là trạng thái QA lúc đó (import không đổi trạng thái)
+    public record ChangedCheckedSubmission(int Id, string FileName, int ChangedCount, int OldStatusQa);
 
-    public record ChangedCheckedAudit(int ReQaCount, int ChangedCheckedTotal, List<ChangedCheckedSubmission> ChangedChecked);
+    public record ChangedCheckedAudit(int ChangedCheckedTotal, List<ChangedCheckedSubmission> ChangedChecked);
 
     public record BlankImportPlan(List<SubmissionData> DatasToUpdate, List<SubmissionData> DatasToInsert, int MappedFieldCount,
         List<ChangedCheckedSubmission> ChangedCheckedSubmissions, int UnmatchedRowCount, int SheetRowCount) : IImportPlan

@@ -362,6 +362,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         {
             _logger.LogInformation($"{nameof(Delete)}, id={id}");
             var signingBatch = await FindOwnedSigningBatchAsync(id);
+            await _signingSourceService.EnsureBatchDeletable(id);
             var now = GetVietnamTime();
             var oldData = new { signingBatch.Id, signingBatch.Status, signingBatch.TotalFiles, signingBatch.SignedFiles };
             signingBatch.Delete(getCurrentUserId(), now);

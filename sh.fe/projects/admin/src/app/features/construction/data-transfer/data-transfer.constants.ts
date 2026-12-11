@@ -130,10 +130,6 @@ export const IMPORT_RUNNING_STAGES: { label: string; progress: number }[] = [
     { label: 'Đang ghi dữ liệu', progress: 60 },
 ];
 
-function buildReQaWarning(reQaCount: number) {
-    return reQaCount > 0 ? [`${formatNumber(reQaCount)} văn bản đã QA sẽ về Chờ QA vì đổi dữ liệu.`] : [];
-}
-
 // Bổ sung / Ghi đè: dòng sheet không khớp văn bản nào; không khớp hết thì nâng thành cảnh báo vàng (77.8)
 function buildUnmatchedView(unmatchedRowCount: number, sheetRowCount: number) {
     const text = `${formatNumber(unmatchedRowCount)} dòng trên sheet không khớp văn bản nào (khoá Tên file + Hồ sơ + Hộp)`;
@@ -173,7 +169,7 @@ export function getVerifyView(kind: ImportKind, result: IVerifyImportResult, has
             main: { label: 'Ô có dữ liệu sẽ điền vào chỗ trống', value: blank.totalBlankCount },
             subs: [{ label: 'Trường đã ghép', value: blank.totalFieldCount }],
             actionLabel: `Điền ${formatNumber(blank.totalBlankCount)} ô`,
-            warnings: [...buildReQaWarning(blank.reQaCount), ...unmatched.warnings],
+            warnings: unmatched.warnings,
             notes: unmatched.notes,
             outOfEnum: blank.outOfEnum,
         };
@@ -184,7 +180,7 @@ export function getVerifyView(kind: ImportKind, result: IVerifyImportResult, has
         main: { label: 'Ô có dữ liệu sẽ ghi đè', value: overwrite.totalOverWriteCount },
         subs: [{ label: 'Văn bản đã kiểm bị bỏ qua', value: overwrite.totalSkippedChecked }],
         actionLabel: `Ghi đè ${formatNumber(overwrite.totalOverWriteCount)} ô`,
-        warnings: [...buildReQaWarning(overwrite.reQaCount), ...unmatched.warnings],
+        warnings: unmatched.warnings,
         notes: unmatched.notes,
         outOfEnum: overwrite.outOfEnum,
     };

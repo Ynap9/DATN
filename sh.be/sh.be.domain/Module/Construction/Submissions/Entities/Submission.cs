@@ -59,6 +59,8 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
         public string? SignedObjectKey { get; private set; }
         public DateTime? SignedDate { get; private set; }
         public int? SigningBatchId { get; private set; }
+        // Lúc giải phóng kho xoá PDF gốc trên MinIO; khác null thì bản ký (SignedObjectKey) là bản duy nhất còn lại
+        public DateTime? SourceReleasedDate { get; private set; }
         public string? CreatedBy { get; private set; }
         public DateTime? CreatedDate { get; private set; }
         public string? ModifiedBy { get; private set; }
@@ -184,15 +186,6 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
                 StatusQa = SubmissionConst.QA_NOT_REVIEWED;
                 QaReason = reason;
             }
-            ModifiedBy = modifiedBy;
-            ModifiedDate = modifiedDate;
-        }
-
-        // Import đổi ô của văn bản đã QA: về Chờ QA như sửa tay, vẫn giữ trạng thái đã kiểm và không ghi SubmissionLog (Task 77.1)
-        public void ResetQaAfterImport(string? modifiedBy, DateTime modifiedDate)
-        {
-            StatusQa = SubmissionConst.QA_NOT_REVIEWED;
-            QaReason = null;
             ModifiedBy = modifiedBy;
             ModifiedDate = modifiedDate;
         }

@@ -87,8 +87,8 @@ Thống kê QA theo trường, theo người nhập và dòng thời gian một 
   sang `ACCEPTING` trong cùng transaction, sau khối chốt phiếu FULL, kèm audit `Bắt đầu nghiệm thu` `IsAutomatic = true`
   ([22-nghiem-thu-du-an.md](22-nghiem-thu-du-an.md#tự-chuyển-trong-reviewqa--check--delete)).
 - Trả `{ submissionId, statusCheck, statusQa, qaReason, wrongDocumentFieldIds, qaLogId, versionDate, ... }` (`versionDate` mới sau khi chấm).
-- Import Bổ sung / Ghi đè đổi ô của hồ sơ đã QA đạt (dự án có QA, `DOING`) cũng đưa hồ sơ về Chờ QA và vào đợt QA của QA phụ trách như sửa tay,
-  nhưng không ghi `SubmissionLog` ([30](30-import-ghep-truong.md#văn-bản-đã-qa-bị-import-đổi-ô-task-77)).
+- Import Bổ sung / Ghi đè đổi ô của hồ sơ đã QA **không** đổi trạng thái QA (giữ Đạt, không vào đợt QA lại) và không ghi `SubmissionLog`
+  ([30](30-import-ghep-truong.md#văn-bản-đã-qa-bị-import-đổi-ô-task-77)).
 
 Lịch sử QA: phân trang, `CreatedDate` rồi `Id` giảm dần, có `userName`, `fullName` (join `Users` lúc đọc), `wrongDocumentFieldIds` của
 từng lần (lấy một lần cho cả trang); hồ sơ không có → `305`.
@@ -127,7 +127,7 @@ Lưu ý: **Chưa đo tốc độ** trên 20.000 hồ sơ (mục tiêu `qa/paging
 Lưu ý: Hai người QA cùng một hồ sơ: người lưu sau ghi đè (last write wins), giống `check`.
 
 Lưu ý: Tái kiểm tra có sửa ô đưa hồ sơ đã QA về Chờ QA, chỉ giữ Đạt khi dự án `ACCEPTING` (bảng trên, `Submission.Check`); import Bổ sung /
-Ghi đè đổi ô của hồ sơ đã đạt cũng về Chờ QA (mục `PUT qa` ở trên). Đổi các luật này là đổi nghiệp vụ, hỏi trước.
+Ghi đè đổi ô của hồ sơ đã đạt thì giữ nguyên trạng thái (mục `PUT qa` ở trên). Đổi các luật này là đổi nghiệp vụ, hỏi trước.
 
 Lưu ý: User bị xoá là xoá **cứng** (`UserManager.DeleteAsync`), nên `qaUserName` / `checkedUserName` / `userName` của người đã xoá là `null`.
 

@@ -455,7 +455,6 @@ export interface IVerifyImportAppend extends IVerifyImportBase {
 export interface IVerifyImportBlank extends IVerifyImportBase {
     totalBlankCount: number;
     totalFieldCount: number;
-    reQaCount: number;
     unmatchedRowCount: number;
     sheetRowCount: number;
 }
@@ -463,7 +462,6 @@ export interface IVerifyImportBlank extends IVerifyImportBase {
 export interface IVerifyImportOverwrite extends IVerifyImportBase {
     totalOverWriteCount: number;
     totalSkippedChecked: number;
-    reQaCount: number;
     unmatchedRowCount: number;
     sheetRowCount: number;
 }

@@ -107,7 +107,7 @@ namespace sh.be.applications.Module.Construction.Implements
             _logger.LogInformation($"{nameof(ImportAppend)}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
             await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
-            var source = await LoadAppendSheetAsync(dto, _ => ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
+            var source = await LoadAppendSheetAsync(dto, await IsAdminAsync(getCurrentUserId()), _ => ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
             return await ImportAppendAsync(dto, source, getCurrentUserId(), ToGoogleAuditSource(dto.Url, dto.SheetName), null);
         }
 
@@ -126,7 +126,7 @@ namespace sh.be.applications.Module.Construction.Implements
             _logger.LogInformation($"{nameof(ImportBlank)}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
             await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
-            var source = await LoadProjectSheetAsync(dto, null, null, _ => ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
+            var source = await LoadProjectSheetAsync(dto, await IsAdminAsync(getCurrentUserId()), null, null, _ => ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
             return await ImportBlankAsync(dto, source, getCurrentUserId(), ToGoogleAuditSource(dto.Url, dto.SheetName), null);
         }
 
@@ -145,7 +145,7 @@ namespace sh.be.applications.Module.Construction.Implements
             _logger.LogInformation($"{nameof(ImportOverwrite)}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
             await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
-            var source = await LoadOverwriteSheetAsync(dto, ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
+            var source = await LoadOverwriteSheetAsync(dto, await IsAdminAsync(getCurrentUserId()), ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
             return await ImportOverwriteAsync(dto, source, getCurrentUserId(), ToGoogleAuditSource(dto.Url, dto.SheetName), null);
         }
 
@@ -154,7 +154,7 @@ namespace sh.be.applications.Module.Construction.Implements
         {
             _logger.LogInformation($"{nameof(GetImportSheetHeaders)}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
-            await _submissionDomainService.EnsureImportableProjectAsync(dto.ProjectId);
+            await _submissionDomainService.EnsureImportableProjectAsync(dto.ProjectId, await IsAdminAsync(getCurrentUserId()));
             await _submissionDomainService.EnsureDocumentTypeInProjectAsync(dto.ProjectId, dto.DocumentTypeId);
             await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
             return await _dataReaderExternal.GetSheetHeadersAsync(dto.Url);
@@ -165,7 +165,7 @@ namespace sh.be.applications.Module.Construction.Implements
         {
             _logger.LogInformation($"{nameof(MatchImportFieldMapping)}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
-            await _submissionDomainService.EnsureImportableProjectAsync(dto.ProjectId);
+            await _submissionDomainService.EnsureImportableProjectAsync(dto.ProjectId, await IsAdminAsync(getCurrentUserId()));
             await _submissionDomainService.EnsureDocumentTypeInProjectAsync(dto.ProjectId, dto.DocumentTypeId);
             var mappings = await _submissionDomainService.GetImportMappingsAsync(dto.ProjectId, dto.DocumentTypeId);
             var fields = await _submissionDomainService.GetDocumentFieldsAsync(dto.DocumentTypeId);
@@ -178,7 +178,7 @@ namespace sh.be.applications.Module.Construction.Implements
         {
             _logger.LogInformation($"{nameof(SaveImportFieldMapping)}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId);
-            await _submissionDomainService.EnsureImportableProjectAsync(dto.ProjectId);
+            await _submissionDomainService.EnsureImportableProjectAsync(dto.ProjectId, await IsAdminAsync(getCurrentUserId()));
             await _submissionDomainService.EnsureDocumentTypeInProjectAsync(dto.ProjectId, dto.DocumentTypeId);
             var choices = dto.Fields
                 .Select(field => new ImportFieldMappingChoice(field.DocumentFieldId, field.FieldImport?.Trim() ?? String.Empty, field.ColumnIndex))
@@ -389,7 +389,7 @@ namespace sh.be.applications.Module.Construction.Implements
             _logger.LogInformation($"{nameof(ImportAppendFromJob)}, userId={userId}, taskId={backgroundTaskId}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
             await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
-            var source = await LoadAppendSheetAsync(dto, _ => ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
+            var source = await LoadAppendSheetAsync(dto, await IsAdminAsync(userId), _ => ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
             await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, String.Format(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT_FORMAT, source.Table.Rows.Count));
             await ImportAppendAsync(dto, source, userId, ToGoogleAuditSource(dto.Url, dto.SheetName), new ImportTaskContext(backgroundTaskId, progress));
         }
@@ -400,7 +400,7 @@ namespace sh.be.applications.Module.Construction.Implements
             _logger.LogInformation($"{nameof(ImportBlankFromJob)}, userId={userId}, taskId={backgroundTaskId}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
             await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
-            var source = await LoadProjectSheetAsync(dto, null, null, _ => ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
+            var source = await LoadProjectSheetAsync(dto, await IsAdminAsync(userId), null, null, _ => ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
             await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, String.Format(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT_FORMAT, source.Table.Rows.Count));
             await ImportBlankAsync(dto, source, userId, ToGoogleAuditSource(dto.Url, dto.SheetName), new ImportTaskContext(backgroundTaskId, progress));
         }
@@ -411,7 +411,7 @@ namespace sh.be.applications.Module.Construction.Implements
             _logger.LogInformation($"{nameof(ImportOverwriteFromJob)}, userId={userId}, taskId={backgroundTaskId}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
             await EnsureImportGoogleSheetAsync(dto.ProjectId, dto.Url);
-            var source = await LoadOverwriteSheetAsync(dto, ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
+            var source = await LoadOverwriteSheetAsync(dto, await IsAdminAsync(userId), ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
             await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, String.Format(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT_FORMAT, source.Table.Rows.Count));
             await ImportOverwriteAsync(dto, source, userId, ToGoogleAuditSource(dto.Url, dto.SheetName), new ImportTaskContext(backgroundTaskId, progress));
         }
@@ -421,7 +421,7 @@ namespace sh.be.applications.Module.Construction.Implements
         {
             _logger.LogInformation($"{nameof(ImportExcelAppendFromJob)}, userId={userId}, taskId={backgroundTaskId}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
-            var source = await LoadAppendSheetAsync(dto, _ => ReadImportExcelTableAsync(dto, userId));
+            var source = await LoadAppendSheetAsync(dto, await IsAdminAsync(userId), _ => ReadImportExcelTableAsync(dto, userId));
             await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, String.Format(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT_FORMAT, source.Table.Rows.Count));
             await ImportAppendAsync(dto, source, userId, ToExcelAuditSource(dto), new ImportTaskContext(backgroundTaskId, progress));
         }
@@ -431,7 +431,7 @@ namespace sh.be.applications.Module.Construction.Implements
         {
             _logger.LogInformation($"{nameof(ImportExcelBlankFromJob)}, userId={userId}, taskId={backgroundTaskId}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
-            var source = await LoadProjectSheetAsync(dto, null, null, _ => ReadImportExcelTableAsync(dto, userId));
+            var source = await LoadProjectSheetAsync(dto, await IsAdminAsync(userId), null, null, _ => ReadImportExcelTableAsync(dto, userId));
             await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, String.Format(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT_FORMAT, source.Table.Rows.Count));
             await ImportBlankAsync(dto, source, userId, ToExcelAuditSource(dto), new ImportTaskContext(backgroundTaskId, progress));
         }
@@ -441,7 +441,7 @@ namespace sh.be.applications.Module.Construction.Implements
         {
             _logger.LogInformation($"{nameof(ImportExcelOverwriteFromJob)}, userId={userId}, taskId={backgroundTaskId}, dto={JsonSerializer.Serialize(dto)}");
             await EnsureAdminOrProjectLeaderAsync(dto.ProjectId, userId);
-            var source = await LoadOverwriteSheetAsync(dto, ReadImportExcelTableAsync(dto, userId));
+            var source = await LoadOverwriteSheetAsync(dto, await IsAdminAsync(userId), ReadImportExcelTableAsync(dto, userId));
             await progress.ReportAsync(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ, String.Format(SubmissionConst.IMPORT_PROGRESS_SOURCE_READ_TEXT_FORMAT, source.Table.Rows.Count));
             await ImportOverwriteAsync(dto, source, userId, ToExcelAuditSource(dto), new ImportTaskContext(backgroundTaskId, progress));
         }
@@ -552,8 +552,10 @@ namespace sh.be.applications.Module.Construction.Implements
             try
             {
                 var currentUserId = getCurrentUserId();
-                var isSuperAdmin = PermissionDomainService.IsSuperAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId));
-                var project = await _submissionDomainService.EnsureEditableProjectAsync(dto.ProjectId, isSuperAdmin);
+                var roleNames = await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId);
+                var isSuperAdmin = PermissionDomainService.IsSuperAdmin(roleNames);
+                var isAdmin = PermissionDomainService.IsAdmin(roleNames);
+                var project = await _submissionDomainService.EnsureEditableProjectAsync(dto.ProjectId, isSuperAdmin, isAdmin);
                 // Khoá cặp trước rồi mới khoá văn bản, cùng chiều Xoá / import / giao việc; ngược chiều thì 2 bên chờ nhau thành deadlock
                 await _submissionAssignmentService.LockPairBeforeSubmissionAsync(project, dto.DocumentTypeId);
                 // Đọc văn bản có khoá dòng trước mọi luật về văn bản: Xoá / QA cùng văn bản đang chạy thì chờ nó commit rồi xét trên trạng thái mới
@@ -567,7 +569,7 @@ namespace sh.be.applications.Module.Construction.Implements
                 // và đọc lại trạng thái dự án mới nhất cho luật giữ QA đạt khi đang nghiệm thu
                 if (submission.StatusQa == SubmissionConst.QA_PASSED)
                 {
-                    await _submissionDomainService.EnsureEditableProjectLockedAsync(project, isSuperAdmin);
+                    await _submissionDomainService.EnsureEditableProjectLockedAsync(project, isSuperAdmin, isAdmin);
                 }
                 var mappings = await _submissionDomainService.GetImportMappingsAsync(dto.ProjectId, dto.DocumentTypeId);
                 var existingDatas = await _submissionRepository.GetDatasBySubmissionIdAsync(dto.Id);
@@ -682,7 +684,8 @@ namespace sh.be.applications.Module.Construction.Implements
                 var currentUserId = getCurrentUserId();
                 var roleNames = await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId);
                 var isSuperAdmin = PermissionDomainService.IsSuperAdmin(roleNames);
-                var project = await _submissionDomainService.EnsureEditableProjectAsync(dto.ProjectId, isSuperAdmin);
+                var isAdmin = PermissionDomainService.IsAdmin(roleNames);
+                var project = await _submissionDomainService.EnsureEditableProjectAsync(dto.ProjectId, isSuperAdmin, isAdmin);
                 project.EnsureQaEnabled();
                 var isQaSamplingProject = await IsQaSamplingProjectAsync(project);
                 if (isQaSamplingProject)
@@ -696,7 +699,7 @@ namespace sh.be.applications.Module.Construction.Implements
                 // Không đạt tạo văn bản chặn nghiệm thu: khoá dự án (sau cặp, văn bản) để Hoàn tất đang đếm không chốt Xong trước khi lượt này commit
                 if (dto.Result == SubmissionConst.QA_FAILED)
                 {
-                    await _submissionDomainService.EnsureEditableProjectLockedAsync(project, isSuperAdmin);
+                    await _submissionDomainService.EnsureEditableProjectLockedAsync(project, isSuperAdmin, isAdmin);
                 }
                 // QA chấm trên bản đã cũ thì không cho lưu; đọc dưới khoá văn bản
                 var existingDatas = await _submissionRepository.GetDatasBySubmissionIdAsync(dto.Id);
@@ -918,9 +921,10 @@ namespace sh.be.applications.Module.Construction.Implements
             _logger.LogInformation($"{nameof(Delete)}, dto={JsonSerializer.Serialize(dto)}");
             var currentUserId = getCurrentUserId();
             var roleNames = await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId);
-            SubmissionDomainService.EnsureCanDelete(PermissionDomainService.IsAdmin(roleNames));
+            var isAdmin = PermissionDomainService.IsAdmin(roleNames);
+            SubmissionDomainService.EnsureCanDelete(isAdmin);
             var isSuperAdmin = PermissionDomainService.IsSuperAdmin(roleNames);
-            var project = await _submissionDomainService.EnsureEditableProjectAsync(dto.ProjectId, isSuperAdmin);
+            var project = await _submissionDomainService.EnsureEditableProjectAsync(dto.ProjectId, isSuperAdmin, isAdmin);
             var now = GetVietnamTime();
 
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
@@ -929,7 +933,8 @@ namespace sh.be.applications.Module.Construction.Implements
                 await _submissionDomainService.LockImportAsync(dto.ProjectId, dto.DocumentTypeId);
                 var submissions = await _submissionDomainService.GetSubmissionsToDeleteAsync(dto.ProjectId, dto.DocumentTypeId, dto.Ids);
                 await _qaAssignmentDomainService.EnsureDeletableAsync(submissions);
-                _submissionDomainService.EnsureCheckedDeletable(submissions, isSuperAdmin);
+                // Dự án Lưu trữ: Admin được như SuperAdmin, kể cả xoá văn bản đã kiểm
+                _submissionDomainService.EnsureCheckedDeletable(submissions, isSuperAdmin || (isAdmin && project.Status == ProjectConst.ARCHIVED));
                 foreach (var submission in submissions)
                 {
                     submission.Delete(currentUserId, now);
@@ -1251,7 +1256,7 @@ namespace sh.be.applications.Module.Construction.Implements
 
         private async Task<ViewVerifyImportAppendSubmissionDto> VerifyAppendAsync(ImportSubmissionDto dto, Func<Project, Task<SheetTable>> readTableAsync)
         {
-            var source = await LoadAppendSheetAsync(dto, readTableAsync);
+            var source = await LoadAppendSheetAsync(dto, await IsAdminAsync(getCurrentUserId()), readTableAsync);
             var plan = await BuildAppendPlanAsync(dto, source, getCurrentUserId(), GetVietnamTime());
 
             return new ViewVerifyImportAppendSubmissionDto
@@ -1269,14 +1274,13 @@ namespace sh.be.applications.Module.Construction.Implements
 
         private async Task<ViewVerifyImportBlankSubmissionDto> VerifyBlankAsync(ImportSubmissionDto dto, Func<Project, Task<SheetTable>> readTableAsync)
         {
-            var source = await LoadProjectSheetAsync(dto, null, null, readTableAsync);
+            var source = await LoadProjectSheetAsync(dto, await IsAdminAsync(getCurrentUserId()), null, null, readTableAsync);
             var plan = await BuildBlankPlanAsync(dto, source, getCurrentUserId(), GetVietnamTime());
 
             return new ViewVerifyImportBlankSubmissionDto
             {
                 TotalBlankCount = plan.ChangedDataCount,
                 TotalFieldCount = plan.MappedFieldCount,
-                ReQaCount = SubmissionImportDomainService.CountReQa(plan.ChangedCheckedSubmissions, source.Project.IsQaEnabled),
                 UnmatchedRowCount = plan.UnmatchedRowCount,
                 SheetRowCount = plan.SheetRowCount,
                 OutOfEnum = await FindOutOfEnumAsync(dto.DocumentTypeId, plan.ChangedDatas),
@@ -1286,14 +1290,13 @@ namespace sh.be.applications.Module.Construction.Implements
         private async Task<ViewVerifyImportOverwriteSubmissionDto> VerifyOverwriteAsync<TDto>(TDto dto, Task<SheetTable> tableTask)
             where TDto : ImportSubmissionDto, IImportOverwriteOptions
         {
-            var source = await LoadOverwriteSheetAsync(dto, tableTask);
+            var source = await LoadOverwriteSheetAsync(dto, await IsAdminAsync(getCurrentUserId()), tableTask);
             var plan = await BuildOverwritePlanAsync(dto, source, getCurrentUserId(), GetVietnamTime());
 
             return new ViewVerifyImportOverwriteSubmissionDto
             {
                 TotalOverWriteCount = plan.ChangedDataCount,
                 TotalSkippedChecked = plan.SkippedCheckedCount,
-                ReQaCount = SubmissionImportDomainService.CountReQa(plan.ChangedCheckedSubmissions, source.Project.IsQaEnabled),
                 UnmatchedRowCount = plan.UnmatchedRowCount,
                 SheetRowCount = plan.SheetRowCount,
                 OutOfEnum = await FindOutOfEnumAsync(dto.DocumentTypeId, plan.ChangedDatas),
@@ -1311,7 +1314,7 @@ namespace sh.be.applications.Module.Construction.Implements
             ImportTaskContext? importTask)
         {
             var now = GetVietnamTime();
-            return await ImportInTransactionAsync(dto, nameof(ImportAppendAsync), importTask,
+            return await ImportInTransactionAsync(dto, nameof(ImportAppendAsync), importTask, await IsAdminAsync(userId),
                 async () =>
                 {
                     var resolvedMapping = await ResolveImportMappingAsync(dto, source.Table, null, null);
@@ -1355,7 +1358,7 @@ namespace sh.be.applications.Module.Construction.Implements
             ImportTaskContext? importTask)
         {
             var now = GetVietnamTime();
-            return await ImportInTransactionAsync(dto, nameof(ImportBlankAsync), importTask,
+            return await ImportInTransactionAsync(dto, nameof(ImportBlankAsync), importTask, await IsAdminAsync(userId),
                 async () =>
                 {
                     var resolvedMapping = await ResolveImportMappingAsync(dto, source.Table, null, null);
@@ -1370,8 +1373,7 @@ namespace sh.be.applications.Module.Construction.Implements
 
                     await _submissionRepository.BulkUpdateDatasAsync(blankPlan.DatasToUpdate.ToList());
                     await _submissionRepository.BulkInsertDatasAsync(blankPlan.DatasToInsert.ToList());
-                    await ReQaChangedCheckedAsync(source.Project, blankPlan.ChangedCheckedSubmissions, userId, now);
-                    var changedCheckedAudit = SubmissionImportDomainService.BuildChangedCheckedAudit(blankPlan.ChangedCheckedSubmissions, source.Project.IsQaEnabled);
+                    var changedCheckedAudit = SubmissionImportDomainService.BuildChangedCheckedAudit(blankPlan.ChangedCheckedSubmissions);
                     AddAuditLog(AuditLogConstants.ACTION_SUBMISSION_IMPORT_BLANK, AuditLogConstants.ACTION_TYPE_UPDATE,
                         $"Bổ sung {blankPlan.DatasToUpdate.Count} ô trống, thêm {blankPlan.DatasToInsert.Count} dữ liệu vào dự án {source.Project.Name}, loại văn bản Id = {dto.DocumentTypeId}"
                             + auditSource.Description,
@@ -1384,21 +1386,15 @@ namespace sh.be.applications.Module.Construction.Implements
                             UpdatedDataCount = blankPlan.DatasToUpdate.Count,
                             NewDataCount = blankPlan.DatasToInsert.Count,
                             blankPlan.MappedFieldCount,
-                            changedCheckedAudit.ReQaCount,
                             changedCheckedAudit.ChangedCheckedTotal,
                             changedCheckedAudit.ChangedChecked,
                         }, userId);
                 },
-                blankPlan =>
+                blankPlan => new ViewImportSubmissionResultDto
                 {
-                    var reQaCount = SubmissionImportDomainService.CountReQa(blankPlan.ChangedCheckedSubmissions, source.Project.IsQaEnabled);
-                    return new ViewImportSubmissionResultDto
-                    {
-                        Message = $"Import bổ sung hoàn tất. Ô trống đã điền: {blankPlan.DatasToUpdate.Count}, "
-                            + $"Dữ liệu thêm mới: {blankPlan.DatasToInsert.Count}{BuildReQaMessage(reQaCount)}",
-                        TotalDataFields = blankPlan.ChangedDataCount,
-                        ReQaCount = reQaCount,
-                    };
+                    Message = $"Import bổ sung hoàn tất. Ô trống đã điền: {blankPlan.DatasToUpdate.Count}, "
+                        + $"Dữ liệu thêm mới: {blankPlan.DatasToInsert.Count}",
+                    TotalDataFields = blankPlan.ChangedDataCount,
                 });
         }
 
@@ -1407,7 +1403,7 @@ namespace sh.be.applications.Module.Construction.Implements
             where TDto : ImportSubmissionDto, IImportOverwriteOptions
         {
             var now = GetVietnamTime();
-            return await ImportInTransactionAsync(dto, nameof(ImportOverwriteAsync), importTask,
+            return await ImportInTransactionAsync(dto, nameof(ImportOverwriteAsync), importTask, await IsAdminAsync(userId),
                 async () =>
                 {
                     var resolvedMapping = await ResolveImportMappingAsync(dto, source.Table, dto.DocumentFieldId, dto.ColumnImport);
@@ -1423,8 +1419,7 @@ namespace sh.be.applications.Module.Construction.Implements
 
                     await _submissionRepository.BulkUpdateDatasAsync(overwritePlan.DatasToUpdate.ToList());
                     await _submissionRepository.BulkInsertDatasAsync(overwritePlan.DatasToInsert.ToList());
-                    await ReQaChangedCheckedAsync(source.Project, overwritePlan.ChangedCheckedSubmissions, userId, now);
-                    var changedCheckedAudit = SubmissionImportDomainService.BuildChangedCheckedAudit(overwritePlan.ChangedCheckedSubmissions, source.Project.IsQaEnabled);
+                    var changedCheckedAudit = SubmissionImportDomainService.BuildChangedCheckedAudit(overwritePlan.ChangedCheckedSubmissions);
                     AddAuditLog(AuditLogConstants.ACTION_SUBMISSION_IMPORT_OVERWRITE, AuditLogConstants.ACTION_TYPE_UPDATE,
                         $"Ghi đè {overwritePlan.DatasToUpdate.Count}, thêm {overwritePlan.DatasToInsert.Count} dữ liệu trường Id = {dto.DocumentFieldId} của dự án {source.Project.Name}, "
                             + $"loại văn bản Id = {dto.DocumentTypeId}{auditSource.Description}",
@@ -1432,36 +1427,30 @@ namespace sh.be.applications.Module.Construction.Implements
                         new
                         {
                             Changes = overwritePlan.Changes.Select(change => new { change.SubmissionId, change.FileName, change.DocumentFieldId, Data = change.NewData }),
-                            changedCheckedAudit.ReQaCount,
                             changedCheckedAudit.ChangedCheckedTotal,
                             changedCheckedAudit.ChangedChecked,
                         },
                         userId);
                 },
-                overwritePlan =>
+                overwritePlan => new ViewImportSubmissionResultDto
                 {
-                    var reQaCount = SubmissionImportDomainService.CountReQa(overwritePlan.ChangedCheckedSubmissions, source.Project.IsQaEnabled);
-                    return new ViewImportSubmissionResultDto
-                    {
-                        Message = $"Ghi đè hoàn tất. Đã ghi đè: {overwritePlan.DatasToUpdate.Count}, "
-                            + $"Thêm mới: {overwritePlan.DatasToInsert.Count}, Bỏ qua do đã kiểm tra: {overwritePlan.SkippedCheckedCount}{BuildReQaMessage(reQaCount)}",
-                        TotalDataFields = overwritePlan.ChangedDataCount,
-                        ReQaCount = reQaCount,
-                    };
+                    Message = $"Ghi đè hoàn tất. Đã ghi đè: {overwritePlan.DatasToUpdate.Count}, "
+                        + $"Thêm mới: {overwritePlan.DatasToInsert.Count}, Bỏ qua do đã kiểm tra: {overwritePlan.SkippedCheckedCount}",
+                    TotalDataFields = overwritePlan.ChangedDataCount,
                 });
         }
 
-        // Nối vào câu kết quả import số văn bản đã QA về Chờ QA; câu này cũng là kết quả job Excel nên FE không cần đọc riêng reQaCount
-        private static string BuildReQaMessage(int reQaCount)
+        // Người thao tác có vai Admin / SuperAdmin không: dự án Lưu trữ chỉ Admin được import / sửa
+        private async Task<bool> IsAdminAsync(string userId)
         {
-            return reQaCount > 0 ? $", {reQaCount} văn bản về Chờ QA" : String.Empty;
+            return PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(userId));
         }
 
         // Kiểm sớm để báo lỗi ngay khi bấm import (handler vẫn kiểm lại vì dự án có thể đổi trong lúc chờ), rồi tạo tác vụ nền
         // với khoá theo cặp: cặp đang có import → 212
         private async Task<ViewSubmissionImportJobDto> EnqueueImportAsync(ImportSubmissionDto dto, string source, string mode, string fileName)
         {
-            await _submissionDomainService.EnsureImportableProjectAsync(dto.ProjectId);
+            await _submissionDomainService.EnsureImportableProjectAsync(dto.ProjectId, await IsAdminAsync(getCurrentUserId()));
             await _submissionDomainService.EnsureDocumentTypeInProjectAsync(dto.ProjectId, dto.DocumentTypeId);
             var parameters = new SubmissionImportParametersDto
             {
@@ -1481,17 +1470,17 @@ namespace sh.be.applications.Module.Construction.Implements
             };
         }
 
-        private async Task<ProjectSheetSource> LoadAppendSheetAsync(ImportSubmissionDto dto, Func<Project, Task<SheetTable>> readTableAsync)
+        private async Task<ProjectSheetSource> LoadAppendSheetAsync(ImportSubmissionDto dto, bool isAdmin, Func<Project, Task<SheetTable>> readTableAsync)
         {
-            var source = await LoadProjectSheetAsync(dto, dto.LinkColumnImport, dto.PageCountColumn, readTableAsync);
+            var source = await LoadProjectSheetAsync(dto, isAdmin, dto.LinkColumnImport, dto.PageCountColumn, readTableAsync);
             SubmissionImportDomainService.EnsureFileUrlsPresent(source.Table, source.Columns);
             return source;
         }
 
-        private async Task<ProjectSheetSource> LoadProjectSheetAsync(ImportSubmissionDto dto, string? fileUrlColumn, string? pageCountColumn,
+        private async Task<ProjectSheetSource> LoadProjectSheetAsync(ImportSubmissionDto dto, bool isAdmin, string? fileUrlColumn, string? pageCountColumn,
             Func<Project, Task<SheetTable>> readTableAsync)
         {
-            var project = await _submissionDomainService.EnsureImportableProjectAsync(dto.ProjectId);
+            var project = await _submissionDomainService.EnsureImportableProjectAsync(dto.ProjectId, isAdmin);
             await _submissionDomainService.EnsureDocumentTypeInProjectAsync(dto.ProjectId, dto.DocumentTypeId);
             var table = await readTableAsync(project);
             SubmissionImportDomainService.EnsureHasData(table);
@@ -1502,10 +1491,10 @@ namespace sh.be.applications.Module.Construction.Implements
             return new ProjectSheetSource(project, table, columns, resolvedMapping.MappedColumns);
         }
 
-        private async Task<OverwriteSheetSource> LoadOverwriteSheetAsync<TDto>(TDto dto, Task<SheetTable> tableTask)
+        private async Task<OverwriteSheetSource> LoadOverwriteSheetAsync<TDto>(TDto dto, bool isAdmin, Task<SheetTable> tableTask)
             where TDto : ImportSubmissionDto, IImportOverwriteOptions
         {
-            var project = await _submissionDomainService.EnsureImportableProjectAsync(dto.ProjectId);
+            var project = await _submissionDomainService.EnsureImportableProjectAsync(dto.ProjectId, isAdmin);
             await _submissionDomainService.EnsureDocumentTypeInProjectAsync(dto.ProjectId, dto.DocumentTypeId);
             await _submissionDomainService.EnsureDocumentFieldInProjectAsync(dto.ProjectId, dto.DocumentTypeId, dto.DocumentFieldId);
             var table = await tableTask;
@@ -1629,26 +1618,9 @@ namespace sh.be.applications.Module.Construction.Implements
                 existingDatas, dto.OverwriteChecked, importedBy, importedDate);
         }
 
-        // Văn bản đã QA bị import đổi ô về Chờ QA rồi vào đợt QA như sửa tay (Task 77.1, 77.2); dự án không QA thì giữ nguyên
-        private async Task ReQaChangedCheckedAsync(Project project, List<ChangedCheckedSubmission> changedCheckedSubmissions, string userId, DateTime now)
-        {
-            var reQaSubmissionIds = SubmissionImportDomainService.GetReQaSubmissionIds(changedCheckedSubmissions, project.IsQaEnabled);
-            if (reQaSubmissionIds.Count == 0)
-            {
-                return;
-            }
-
-            var submissions = await _submissionRepository.GetByIdsForUpdateAsync(reQaSubmissionIds);
-            foreach (var submission in submissions)
-            {
-                submission.ResetQaAfterImport(userId, now);
-            }
-            await _submissionAssignmentService.AssignReimportedToQaAsync(submissions, userId, now);
-        }
-
         // Khoá cặp, dựng kế hoạch, ghi và dựng kết quả trong một transaction. Chạy trong tác vụ nền thì chốt Thành công ngay trước Commit:
         // tác vụ đã bị watchdog chốt Lỗi thì Rollback cả import, nên thử lại không bao giờ ghi đôi
-        private async Task<ViewImportSubmissionResultDto> ImportInTransactionAsync<TPlan>(ImportSubmissionDto dto, string methodName, ImportTaskContext? importTask,
+        private async Task<ViewImportSubmissionResultDto> ImportInTransactionAsync<TPlan>(ImportSubmissionDto dto, string methodName, ImportTaskContext? importTask, bool isAdmin,
             Func<Task<TPlan>> buildPlanAsync, Func<TPlan, Task> savePlanAsync, Func<TPlan, ViewImportSubmissionResultDto> buildResult)
             where TPlan : IImportPlan
         {
@@ -1666,7 +1638,7 @@ namespace sh.be.applications.Module.Construction.Implements
                     }
                 }
                 await _submissionDomainService.LockImportAsync(dto.ProjectId, dto.DocumentTypeId);
-                await _submissionDomainService.EnsureImportableProjectLockedAsync(dto.ProjectId);
+                await _submissionDomainService.EnsureImportableProjectLockedAsync(dto.ProjectId, isAdmin);
                 var plan = await buildPlanAsync();
                 if (importTask != null)
                 {

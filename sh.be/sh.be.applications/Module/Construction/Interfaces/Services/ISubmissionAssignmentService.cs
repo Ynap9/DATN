@@ -15,8 +15,6 @@ namespace sh.be.applications.Module.Construction.Interfaces.Services
         Task LockPairBeforeSubmissionAsync(Project project, int documentTypeId);
         // Dự án chấm toàn bộ: vào đợt QA của QA phụ trách nút. Dự án chấm mẫu: phiếu nhập liệu kiểm xong hết thì tạo phiếu chờ bốc mẫu, trả phiếu vừa tạo để báo QA
         Task<List<SampleReadyDto>> AssignCheckedToQaAsync(Submission submission, string userId, DateTime now);
-        // Văn bản cùng cặp đã về Chờ QA vì import đổi ô: vào đợt QA của QA phụ trách theo lô, không gọi EnsureCanCheckAsync vì người import không phải người giữ
-        Task AssignReimportedToQaAsync(List<Submission> submissions, string userId, DateTime now);
         // QA vừa bật lại (đã lưu, cặp đã khoá): văn bản Đã kiểm, Chưa QA, chưa ai giữ QA trong nút người đó phụ trách vào đợt QA theo lô; trả số văn bản đã gắn
         Task<int> AssignWaitingToReactivatedQaAsync(int projectId, int documentTypeId, string qaUserId, string userId, DateTime now);
         // Trả người nhập đang giữ văn bản lúc QA chấm (đọc trước khi lần trả thứ 3 đưa văn bản về pool), null khi không ai giữ

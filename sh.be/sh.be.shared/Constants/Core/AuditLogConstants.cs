@@ -47,6 +47,8 @@ namespace sh.be.shared.Constants.Core
         public const string ACTION_PROJECT_ACCEPTANCE_FINISH = "Hoàn tất nghiệm thu";
         public const string ACTION_PROJECT_ACCEPTANCE_REOPEN = "Trả dự án về đang triển khai";
         public const string ACTION_PROJECT_ACCEPTANCE_EXPIRE = "Chuyển hết hạn khi nghiệm thu";
+        public const string ACTION_PROJECT_STORAGE_RELEASE_START = "Bắt đầu giải phóng kho dự án";
+        public const string ACTION_PROJECT_STORAGE_RELEASE = "Giải phóng kho dự án";
         public static readonly IReadOnlyList<string> PROJECT_ACCEPTANCE_ACTIONS =
         [
             ACTION_PROJECT_ACCEPTANCE_START,

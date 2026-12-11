@@ -103,6 +103,7 @@ Lưu ý: Khoá ghép + xoá mềm (cả hai bảng): gán lại cặp đã xoá 
 Vào / ra `ACCEPTING` và sang `DONE` **chỉ** qua API nghiệm thu hoặc tự chuyển khi văn bản cuối QA đạt (dự án không QA: văn bản cuối được kiểm) — bảng chuyển, luật và mã
 `340`–`342` ở [22-nghiem-thu-du-an.md](22-nghiem-thu-du-an.md).
 | `EXPIRED` | `5` | Hết hạn: job tự chuyển khi qua `EndedAt`, chặn thao tác hồ sơ như `DONE` (mã `323`). Không chọn tay: `PUT` dự án `DOING` gửi `status = 5` → `342`. Mở lại bằng dời `EndedAt` từ hôm nay trở đi (hoặc để trống) → tự về `DOING`; ngày vẫn đã qua thì gửi `2` → `342`, gửi `5` → lưu, vẫn `EXPIRED` (Task 68, [15](15-han-du-an.md#gia-hạn-dự-án--task-68)) |
+| `ARCHIVED` | `6` | Lưu trữ: chỉ vào qua giải phóng kho từ `DONE`, không mở lại, chỉ Admin thao tác (`371`); chọn tay → `373`, đổi khỏi → `342` ([45](45-giai-phong-kho-luu-tru.md)) |
 
 ## Có / không QA — `IsQaEnabled`
 
