@@ -83,12 +83,12 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
                 .ToListAsync();
         }
 
-        // Cặp người gọi đang là Leader: dòng Leader chưa gỡ, đang bật, dự án chưa xoá
+        // Cặp người gọi đang là Leader: dòng Leader chưa gỡ, đang bật, dự án chưa xoá, không Lưu trữ (chỉ Admin thấy)
         public Task<List<DashboardProjectPairDto>> FindLeaderPairs(string leaderUserId)
         {
             return (from m in _shDbContext.ProjectMembers.AsNoTracking()
                     join p in _shDbContext.Projects.AsNoTracking() on m.ProjectId equals p.Id
-                    where m.UserId == leaderUserId && m.Role == RoleConstants.ROLE_LEADER && m.IsActive
+                    where m.UserId == leaderUserId && m.Role == RoleConstants.ROLE_LEADER && m.IsActive && p.Status != ProjectConst.ARCHIVED
                     orderby p.Name, m.DocumentTypeId
                     select new DashboardProjectPairDto { ProjectId = p.Id, ProjectName = p.Name, DocumentTypeId = m.DocumentTypeId, IsQaEnabled = p.IsQaEnabled })
                 .ToListAsync();
@@ -103,24 +103,36 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
                 .ToListAsync();
         }
 
-        // Dự án người dùng có dòng thành viên; includeRemoved thì tính cả dòng đã gỡ (vẫn được tiền phần đã làm)
+        // Dự án người dùng có dòng thành viên, trừ dự án Lưu trữ (chỉ Admin thấy); includeRemoved thì tính cả dòng đã gỡ (vẫn được tiền phần đã làm)
         public Task<List<int>> FindMemberProjectIds(string userId, bool includeRemoved)
         {
             var members = includeRemoved ? _shDbContext.ProjectMembers.IgnoreQueryFilters() : _shDbContext.ProjectMembers;
             return (from m in members.AsNoTracking()
                     join p in _shDbContext.Projects.AsNoTracking() on m.ProjectId equals p.Id
-                    where m.UserId == userId
+                    where m.UserId == userId && p.Status != ProjectConst.ARCHIVED
                     select p.Id)
                 .Distinct()
                 .ToListAsync();
         }
 
-        // Nhân viên Data (dòng chưa gỡ) của các cặp người này đang là Leader hoạt động, mỗi cặp một dòng
+        // Cặp người dùng có dòng thành viên (kể cả đã gỡ: vẫn tính phần đã làm), trừ dự án Lưu trữ; phạm vi trang chủ Nhập liệu / QA
+        public Task<List<SubmissionPairDto>> FindStaffPairs(string userId)
+        {
+            return (from m in _shDbContext.ProjectMembers.IgnoreQueryFilters().AsNoTracking()
+                    join p in _shDbContext.Projects.AsNoTracking() on m.ProjectId equals p.Id
+                    where m.UserId == userId && p.Status != ProjectConst.ARCHIVED
+                    select new SubmissionPairDto { ProjectId = m.ProjectId, DocumentTypeId = m.DocumentTypeId })
+                .Distinct()
+                .ToListAsync();
+        }
+
+        // Nhân viên Data (dòng chưa gỡ) của các cặp người này đang là Leader hoạt động, mỗi cặp một dòng; bỏ dự án Lưu trữ
         public Task<List<DashboardManagedMemberDto>> FindPairDataMembers(string leaderUserId)
         {
             return _shDbContext.ProjectMembers
                 .AsNoTracking()
-                .Where(m => m.Role == RoleConstants.ROLE_DATA && _shDbContext.ProjectMembers.Any(l => l.ProjectId == m.ProjectId
+                .Where(m => m.Role == RoleConstants.ROLE_DATA && _shDbContext.Projects.Any(p => p.Id == m.ProjectId && p.Status != ProjectConst.ARCHIVED)
+                    && _shDbContext.ProjectMembers.Any(l => l.ProjectId == m.ProjectId
                     && l.DocumentTypeId == m.DocumentTypeId && l.UserId == leaderUserId && l.Role == RoleConstants.ROLE_LEADER && l.IsActive))
                 .Select(m => new DashboardManagedMemberDto
                 {
@@ -150,7 +162,7 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
             return (from u in _shDbContext.SubmissionUsers.AsNoTracking()
                     join s in _shDbContext.Submissions.AsNoTracking() on u.SubmissionId equals s.Id
                     join p in _shDbContext.Projects.AsNoTracking() on s.ProjectId equals p.Id
-                    where u.UserId == userId && u.Role == RoleConstants.ROLE_DATA && s.StatusCheck == SubmissionConst.RETURNED
+                    where u.UserId == userId && u.Role == RoleConstants.ROLE_DATA && s.StatusCheck == SubmissionConst.RETURNED && p.Status != ProjectConst.ARCHIVED
                     orderby s.Id
                     select new DashboardHeldReturnedDto { SubmissionId = s.Id, ProjectId = s.ProjectId, DocumentTypeId = s.DocumentTypeId, ReturnCount = u.ReturnCount })
                 .ToListAsync();
@@ -162,7 +174,7 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
             return (from u in _shDbContext.SubmissionUsers.AsNoTracking()
                     join s in _shDbContext.Submissions.AsNoTracking() on u.SubmissionId equals s.Id
                     join p in _shDbContext.Projects.AsNoTracking() on s.ProjectId equals p.Id
-                    where u.UserId == userId && u.Role == RoleConstants.ROLE_QA
+                    where u.UserId == userId && u.Role == RoleConstants.ROLE_QA && p.Status != ProjectConst.ARCHIVED
                         && s.StatusCheck == SubmissionConst.CHECKED && s.StatusQa == SubmissionConst.QA_NOT_REVIEWED
                     select new
                     {
@@ -186,7 +198,7 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
         {
             return (from t in _shDbContext.QaTickets.AsNoTracking()
                     join p in _shDbContext.Projects.AsNoTracking() on t.ProjectId equals p.Id
-                    where t.QaUserId == userId
+                    where t.QaUserId == userId && p.Status != ProjectConst.ARCHIVED
                         && (t.Status == QaAssignmentConst.TICKET_STATUS_ACTIVE || t.Status == QaAssignmentConst.TICKET_STATUS_REJECTED)
                     select t.CreatedDate)
                 .MinAsync();

@@ -4,6 +4,7 @@ using sh.be.applications.Module.Core.Interfaces.Queries;
 using sh.be.infrastructure.data.Persistence.Db;
 using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.Construction;
+using sh.be.shared.Constants.Core;
 using sh.be.shared.HttpRequest.BaseRequest;
 
 namespace sh.be.infrastructure.data.Module.Core.Queries
@@ -55,10 +56,10 @@ namespace sh.be.infrastructure.data.Module.Core.Queries
                 .ToList();
         }
 
-        // Thông báo của người dùng, mới nhất trước
+        // Thông báo của người dùng, mới nhất trước; người không phải Admin không thấy tin của dự án Lưu trữ
         public async Task<BaseResponsePagingDto<ViewNotificationDto>> FindMyPaging(FindPagingMyNotificationDto dto, string userId)
         {
-            var query = _shDbContext.UserNotifications.AsNoTracking().Where(n => n.UserId == userId);
+            var query = _shDbContext.UserNotifications.AsNoTracking().Where(n => n.UserId == userId).VisibleToReceiver(_shDbContext);
             if (dto.IsRead.HasValue)
             {
                 query = query.Where(n => n.IsRead == dto.IsRead.Value);
@@ -102,6 +103,8 @@ namespace sh.be.infrastructure.data.Module.Core.Queries
                     DocumentTypeId = n.DocumentTypeId,
                     DocumentTypeName = _shDbContext.DocumentTypes.Where(d => d.Id == n.DocumentTypeId).Select(d => d.Name).FirstOrDefault(),
                     BackgroundTaskId = n.BackgroundTaskId,
+                    // Đạt / trượt không lưu riêng: tiêu đề do NotificationTextBuilder chọn theo kết quả nên đọc lại từ tiêu đề
+                    IsPassed = n.Type == NotificationConst.TYPE_QA_SAMPLE_CONCLUDED ? n.Title == NotificationConst.TITLE_QA_SAMPLE_PASSED : (bool?)null,
                     GroupCount = n.GroupCount,
                     IsRead = n.IsRead,
                     ReadDate = n.ReadDate,

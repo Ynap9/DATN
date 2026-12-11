@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using sh.be.domain.Module.Core.Entities;
 using sh.be.domain.Module.Core.Repositories;
+using sh.be.infrastructure.data.Module.Core.Queries;
 using sh.be.infrastructure.data.Persistence.Db;
 
 namespace sh.be.infrastructure.data.Module.Core.Repositories
@@ -20,10 +21,10 @@ namespace sh.be.infrastructure.data.Module.Core.Repositories
             _shDbContext.UserNotifications.Add(notification);
         }
 
-        // Thông báo theo id (tracked)
+        // Thông báo theo id (tracked); tin dự án Lưu trữ của người không phải Admin coi như không tồn tại
         public Task<UserNotification?> FindByIdAsync(int id)
         {
-            return _shDbContext.UserNotifications.FirstOrDefaultAsync(n => n.Id == id);
+            return _shDbContext.UserNotifications.Where(n => n.Id == id).VisibleToReceiver(_shDbContext).FirstOrDefaultAsync();
         }
 
         // Dòng chưa đọc mới nhất cùng người + Type + cặp tạo sau mốc, để gom tin (tracked)
@@ -47,10 +48,10 @@ namespace sh.be.infrastructure.data.Module.Core.Repositories
                 .ToListAsync();
         }
 
-        // Số thông báo chưa đọc của người dùng
+        // Số thông báo chưa đọc của người dùng; khớp luật ẩn tin dự án Lưu trữ của danh sách
         public Task<int> CountUnreadAsync(string userId)
         {
-            return _shDbContext.UserNotifications.CountAsync(n => n.UserId == userId && !n.IsRead);
+            return _shDbContext.UserNotifications.Where(n => n.UserId == userId && !n.IsRead).VisibleToReceiver(_shDbContext).CountAsync();
         }
 
         // Đánh dấu đã đọc mọi dòng chưa đọc của người dùng, trả số dòng đã đổi

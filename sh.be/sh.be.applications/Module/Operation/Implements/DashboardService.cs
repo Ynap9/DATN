@@ -205,14 +205,16 @@ namespace sh.be.applications.Module.Operation.Implements
             var currentUserId = getCurrentUserId();
             DashboardDomainService.EnsureRole(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId), RoleConstants.ROLE_DATA);
             var today = GetVietnamTime().Date;
+            // Dự án Lưu trữ chỉ Admin thấy: chỉ tính các cặp của mình ở dự án không Lưu trữ
+            var staffPairs = await _dashboardQuery.FindStaffPairs(currentUserId);
             var (fromDate, toDate) = SubmissionDomainService.NormalizeStatsDateRange(dto.FromDate, dto.ToDate, today);
             var (previousFromDate, previousToDate) = DashboardDomainService.ResolvePreviousRange(fromDate, toDate);
 
-            var latest = await _submissionQuery.FindLatestWorking(null, SubmissionConst.LATEST_WORKING_TYPE_CHECK, currentUserId, currentUserId);
-            var groups = DashboardDomainService.SummarizeDocuments(await _dashboardQuery.FindDocumentCounts(null, currentUserId));
-            var entryCount = (await _submissionQuery.FindEntryUserCounts(null, fromDate, toDate, [currentUserId])).FirstOrDefault();
-            var previousEntryCount = (await _submissionQuery.FindEntryUserCounts(null, previousFromDate, previousToDate, [currentUserId])).FirstOrDefault();
-            var checkedCountByDay = await _submissionQuery.FindEntryDailyCounts(null, fromDate, toDate, currentUserId);
+            var latest = await _submissionQuery.FindLatestWorking(staffPairs, SubmissionConst.LATEST_WORKING_TYPE_CHECK, currentUserId, currentUserId);
+            var groups = DashboardDomainService.SummarizeDocuments(await _dashboardQuery.FindDocumentCounts(staffPairs, currentUserId));
+            var entryCount = (await _submissionQuery.FindEntryUserCounts(staffPairs, fromDate, toDate, [currentUserId])).FirstOrDefault();
+            var previousEntryCount = (await _submissionQuery.FindEntryUserCounts(staffPairs, previousFromDate, previousToDate, [currentUserId])).FirstOrDefault();
+            var checkedCountByDay = await _submissionQuery.FindEntryDailyCounts(staffPairs, fromDate, toDate, currentUserId);
             var money = await SumWageAsync(await _dashboardQuery.FindProjects(null, await _dashboardQuery.FindMemberProjectIds(currentUserId, true)),
                 (_, member) => member.UserId == currentUserId);
             var heldReturned = await _dashboardQuery.FindHeldReturned(currentUserId);
@@ -240,7 +242,7 @@ namespace sh.be.applications.Module.Operation.Implements
                 },
                 Money = new ViewDashboardStaffMoneyDto { ActualAmount = money.ActualAmount, Quantity = money.Quantity },
                 Documents = ToDocumentsDto(groups),
-                TopWrongFields = await _submissionQuery.FindTopWrongFields(null, fromDate, toDate, currentUserId, null, DashboardConst.TOP_LIMIT),
+                TopWrongFields = await _submissionQuery.FindTopWrongFields(staffPairs, fromDate, toDate, currentUserId, null, DashboardConst.TOP_LIMIT),
                 Alerts = new ViewDataDashboardAlertsDto
                 {
                     ReturnedTwice = new ViewDashboardReturnedTwiceDto
@@ -267,14 +269,16 @@ namespace sh.be.applications.Module.Operation.Implements
             var currentUserId = getCurrentUserId();
             DashboardDomainService.EnsureRole(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId), RoleConstants.ROLE_QA);
             var today = GetVietnamTime().Date;
+            // Dự án Lưu trữ chỉ Admin thấy: chỉ tính các cặp của mình ở dự án không Lưu trữ
+            var staffPairs = await _dashboardQuery.FindStaffPairs(currentUserId);
             var (fromDate, toDate) = SubmissionDomainService.NormalizeStatsDateRange(dto.FromDate, dto.ToDate, today);
             var (previousFromDate, previousToDate) = DashboardDomainService.ResolvePreviousRange(fromDate, toDate);
 
-            var latest = await _submissionQuery.FindLatestWorking(null, SubmissionConst.LATEST_WORKING_TYPE_QA, currentUserId, currentUserId);
+            var latest = await _submissionQuery.FindLatestWorking(staffPairs, SubmissionConst.LATEST_WORKING_TYPE_QA, currentUserId, currentUserId);
             var waitingRows = await _dashboardQuery.FindQaWaiting(currentUserId);
             var mostWaitingPair = waitingRows.OrderByDescending(w => w.Count).FirstOrDefault();
-            var reviewDays = (await _submissionQuery.FindReviewerDailyCounts(null, fromDate, toDate, currentUserId)).ToDictionary(d => d.Date);
-            var previousReviewTotal = (await _submissionQuery.FindReviewerDailyCounts(null, previousFromDate, previousToDate, currentUserId))
+            var reviewDays = (await _submissionQuery.FindReviewerDailyCounts(staffPairs, fromDate, toDate, currentUserId)).ToDictionary(d => d.Date);
+            var previousReviewTotal = (await _submissionQuery.FindReviewerDailyCounts(staffPairs, previousFromDate, previousToDate, currentUserId))
                 .Sum(d => d.PassedCount + d.FailedCount);
             var passed = reviewDays.Values.Sum(d => d.PassedCount);
             var failed = reviewDays.Values.Sum(d => d.FailedCount);
@@ -305,7 +309,7 @@ namespace sh.be.applications.Module.Operation.Implements
                         .ToList(),
                 },
                 Money = new ViewDashboardStaffMoneyDto { ActualAmount = money.ActualAmount, Quantity = money.Quantity },
-                TopWrongFields = await _submissionQuery.FindTopWrongFields(null, fromDate, toDate, null, currentUserId, DashboardConst.TOP_LIMIT),
+                TopWrongFields = await _submissionQuery.FindTopWrongFields(staffPairs, fromDate, toDate, null, currentUserId, DashboardConst.TOP_LIMIT),
                 Alerts = new ViewQaDashboardAlertsDto
                 {
                     Rechecked = waitingRows.Sum(w => w.RecheckedCount),

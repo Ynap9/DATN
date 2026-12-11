@@ -17,10 +17,10 @@ API `reviewer-mode` và bảng `QaReviewerMode` không còn dùng (bảng giữ 
 |---|---|---|
 | `GET construction/qa-assignment/config?projectId=` | `Function.Construction.ProjectConfig.View` | Cấu hình; chưa có thì trả mặc định (`isDefault = true`, tắt, 30%, ngưỡng 50%) |
 | `PUT construction/qa-assignment/config` | `...ProjectConfig.Update` | Upsert `{ projectId, isEnabled, samplePercent, thresholdPercent }` |
-| `GET operation/project/{p}/document-type/{d}/qa-reviewer` | `Function.Assignment.Manage` | Người nhập của cặp + QA được phân; `customData.unassignedCount`; lọc `keyword`, phân trang |
+| `GET operation/project/{p}/document-type/{d}/qa-reviewer` | `Function.Assignment.Manage` | Người nhập của cặp + QA được phân; `customData.unassignedCount`; lọc `keyword`, `isUnassigned = true` (chỉ người nhập chưa phân QA), phân trang |
 | `PUT operation/project/{p}/document-type/{d}/qa-reviewer` | `Function.Assignment.Manage` | `{ dataUserIds (1–50), qaUserId }`; `qaUserId = null` = bỏ phân; trả `assignedCount` / `unassignedCount` / `unchangedCount` |
 | `POST construction/qa-assignment/ticket/{id}/sample` | `...Submission.Qa` | Bốc mẫu phiếu chờ (R4), trả chi tiết phiếu |
-| `GET construction/qa-assignment/ticket/paging` | `AssignQa`, `Qa` hoặc `Check` | Thêm lọc `dataTicketId`; mỗi dòng thêm `dataTicketId`, `dataUserId` / `dataUserName` / `dataFullName`, `failThreshold` (k) |
+| `GET construction/qa-assignment/ticket/paging` | `AssignQa`, `Qa` hoặc `Check` | Thêm lọc `dataTicketId`, `statuses` (danh sách trạng thái, vd chỉ phiếu chưa xong); mỗi dòng thêm `dataTicketId`, `dataUserId` / `dataUserName` / `dataFullName`, `failThreshold` (k) |
 
 Quyền cấu hình / phân QA: Admin mọi dự án, Leader của cặp. Dự án không QA: `PUT config`, `PUT qa-reviewer` → `345`.
 Danh sách phiếu: QA thấy phiếu của mình, Leader phiếu của cặp, người nhập thấy phiếu chấm mẫu của phiếu nhập liệu **mình giữ**.

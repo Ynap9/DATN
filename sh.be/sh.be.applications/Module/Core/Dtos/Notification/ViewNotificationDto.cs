@@ -12,6 +12,8 @@ namespace sh.be.applications.Module.Core.Dtos.Notification
         public string? DocumentTypeName { get; set; }
         // Chỉ có ở dòng của Admin
         public int? BackgroundTaskId { get; set; }
+        // Chỉ tin chấm mẫu chốt phiếu: true đạt, false trượt; tin khác null
+        public bool? IsPassed { get; set; }
         public int GroupCount { get; set; }
         public bool IsRead { get; set; }
         public DateTime? ReadDate { get; set; }

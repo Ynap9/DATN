@@ -205,9 +205,23 @@ namespace sh.be.domain.Module.Construction.Projects.Services
         // Admin / SuperAdmin thao tác mọi dự án; người khác chỉ dự án mình là Leader đang hoạt động (ít nhất một loại văn bản)
         public async Task EnsureCanAcceptAsync(int projectId, string userId, bool isAdmin)
         {
-            if (!isAdmin && !await _projectRepository.IsActiveLeaderAsync(projectId, userId))
+            if (isAdmin)
+            {
+                return;
+            }
+            await EnsureNotArchivedForMemberAsync(projectId);
+            if (!await _projectRepository.IsActiveLeaderAsync(projectId, userId))
             {
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotManaged);
+            }
+        }
+
+        // Dự án Lưu trữ chỉ Admin thấy: người không phải Admin nhận 303 như dự án không tồn tại
+        private async Task EnsureNotArchivedForMemberAsync(int projectId)
+        {
+            if ((await _projectRepository.FindByIdAsNoTrackingAsync(projectId))?.Status == ProjectConst.ARCHIVED)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
             }
         }
 
@@ -218,6 +232,7 @@ namespace sh.be.domain.Module.Construction.Projects.Services
             {
                 return true;
             }
+            await EnsureNotArchivedForMemberAsync(projectId);
             var memberRoles = await _projectRepository.GetMemberRolesAsync(projectId, userId);
             if (memberRoles.Count == 0)
             {
@@ -229,8 +244,12 @@ namespace sh.be.domain.Module.Construction.Projects.Services
         // Admin, Leader đang hoạt động của dự án hoặc thành viên đang hoạt động của cặp; người khác nhận 303 như dự án không tồn tại
         public async Task EnsurePairViewableAsync(int projectId, int documentTypeId, string userId, bool isAdmin)
         {
-            if (isAdmin
-                || await _projectRepository.IsActiveLeaderAsync(projectId, userId)
+            if (isAdmin)
+            {
+                return;
+            }
+            await EnsureNotArchivedForMemberAsync(projectId);
+            if (await _projectRepository.IsActiveLeaderAsync(projectId, userId)
                 || await _projectRepository.IsActivePairMemberAsync(projectId, documentTypeId, userId))
             {
                 return;

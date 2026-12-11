@@ -18,6 +18,8 @@ export interface IViewProjectPair {
     startedAt: string | null;
     endedAt: string | null;
     isQaEnabled: boolean;
+    // Dự án chấm mẫu: QA phân theo người nhập, bốc mẫu theo phiếu
+    isQaSamplingEnabled: boolean;
     urlGoogleSheetSync: string | null;
     creatorName?: string | null;
     documentTypeId: number;
@@ -62,6 +64,7 @@ export interface IViewProject {
     urlGoogleSheetSync: string | null;
     googleSheetName: string;
     isQaEnabled: boolean;
+    isQaSamplingEnabled: boolean;
     documentTypeIds: number[];
     myProgresses: IProjectMyProgress[] | null;
     viewerRoles: IProjectViewerRole[];
