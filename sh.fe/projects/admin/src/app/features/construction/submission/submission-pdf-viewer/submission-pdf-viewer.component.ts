@@ -26,6 +26,8 @@ export class SubmissionPdfViewerComponent {
     private readonly _retry$ = new Subject<void>();
 
     fileUrl = input.required<string>();
+    // File gốc đã giải phóng: BE trả bản ký, ghi chú trên đầu khung
+    sourceReleased = input(false);
     loading = signal(false);
     error = signal<string | null>(null);
     pdfUrl = signal<SafeResourceUrl | null>(null);

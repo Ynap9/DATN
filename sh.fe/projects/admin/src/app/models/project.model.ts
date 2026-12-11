@@ -139,3 +139,23 @@ export interface IProjectDropdown {
     id: number;
     name: string;
 }
+
+// Xem trước giải phóng kho: đếm file theo link (nhiều văn bản cùng link = 1 file)
+export interface IViewProjectStorageReleasePreview {
+    signedDocuments: number;
+    unsignedDocuments: number;
+    releasableFiles: number;
+    alreadyReleasedFiles: number;
+    externalLinkDocuments: number;
+    sharedFiles: number;
+    // Tác vụ giải phóng đang chạy của dự án, null khi không có
+    runningBackgroundTaskId: number | null;
+}
+
+export interface IStartProjectStorageRelease {
+    requestId: string;
+}
+
+export interface IViewStartProjectStorageRelease {
+    backgroundTaskId: number;
+}

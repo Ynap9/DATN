@@ -25,6 +25,7 @@ export const BACKGROUND_TASK_KIND = {
     AI_OCR_PROJECT: 'AI_OCR_PROJECT',
     PACKAGE_VERIFY: 'PACKAGE_VERIFY',
     PACKAGE_BUILD: 'PACKAGE_BUILD',
+    PROJECT_STORAGE_RELEASE: 'PROJECT_STORAGE_RELEASE',
 } as const;
 
 export const BACKGROUND_TASK_KINDS = [
@@ -34,6 +35,7 @@ export const BACKGROUND_TASK_KINDS = [
     { value: BACKGROUND_TASK_KIND.AI_OCR_PROJECT, label: 'OCR cả dự án' },
     { value: BACKGROUND_TASK_KIND.PACKAGE_VERIFY, label: 'Kiểm phiên đóng gói' },
     { value: BACKGROUND_TASK_KIND.PACKAGE_BUILD, label: 'Dựng gói TT05' },
+    { value: BACKGROUND_TASK_KIND.PROJECT_STORAGE_RELEASE, label: 'Giải phóng kho' },
 ];
 
 export const BACKGROUND_TASK_URL = '/admin/core/background-task';

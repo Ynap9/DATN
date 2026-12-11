@@ -1,6 +1,20 @@
 import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import { ICreateProject, IExpireAcceptance, IFindPagingProject, IProjectDropdown, IReopenAcceptance, ITransitionAcceptance, IUpdateProject, IViewProject, IViewProjectAcceptance, IViewProjectPair } from "@/models/project.model";
+import {
+    ICreateProject,
+    IExpireAcceptance,
+    IFindPagingProject,
+    IProjectDropdown,
+    IReopenAcceptance,
+    IStartProjectStorageRelease,
+    ITransitionAcceptance,
+    IUpdateProject,
+    IViewProject,
+    IViewProjectAcceptance,
+    IViewProjectPair,
+    IViewProjectStorageReleasePreview,
+    IViewStartProjectStorageRelease,
+} from "@/models/project.model";
 import {
     IDeadlineCheckStatus,
     IFindProjectDeadline,
@@ -43,6 +57,16 @@ export class ProjectService {
 
     deleteCascade(id: number) {
         return this.http.delete<IBaseResponse>(`${this.api}/admin/delete/${id}`);
+    }
+
+    // Số file / văn bản sẽ xử lý khi giải phóng kho (chỉ Admin, dự án Đã xong)
+    getStorageReleasePreview(id: number) {
+        return this.http.get<IBaseResponseWithData<IViewProjectStorageReleasePreview>>(`${this.api}/${id}/storage-release/preview`);
+    }
+
+    // Bắt đầu tác vụ nền giải phóng kho; cùng requestId không tạo tác vụ thứ hai
+    startStorageRelease(id: number, body: IStartProjectStorageRelease) {
+        return this.http.post<IBaseResponseWithData<IViewStartProjectStorageRelease>>(`${this.api}/${id}/storage-release`, body);
     }
 
     getAcceptance(id: number) {
