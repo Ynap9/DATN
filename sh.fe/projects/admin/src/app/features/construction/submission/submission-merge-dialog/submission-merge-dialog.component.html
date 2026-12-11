@@ -1,0 +1,55 @@
+<p-dialog header="Văn bản vừa được người khác sửa" [(visible)]="visible" [modal]="true" [draggable]="false" [closable]="!saving()"
+    [closeOnEscape]="!saving()" [style]="{ width: '760px' }" [breakpoints]="{ '800px': '95vw' }" [contentStyle]="{ 'max-height': '60vh' }">
+    <div class="flex flex-col gap-4 text-sm">
+        <p class="m-0 text-gray-600">
+            {{ modifiedUserName() ?? 'Người khác' }} lưu {{ fileName() }}
+            @if (modifiedDate(); as date) {
+                lúc {{ date | date: 'HH:mm' }}
+            }
+            trong khi bạn đang nhập.
+            @if (autoMergedNames().length) {
+                Đã tự gộp {{ autoMergedNames().length }} ô khác.
+            }
+            Chọn giá trị cho các ô cả hai cùng sửa.
+        </p>
+        <div class="overflow-hidden rounded-md border border-gray-200">
+            <table class="w-full border-collapse">
+                <thead>
+                    <tr class="bg-gray-50 text-left text-xs text-gray-500">
+                        <th class="w-[170px] px-3 py-2 font-medium">Trường</th>
+                        <th class="px-3 py-2 font-medium">Bạn nhập</th>
+                        <th class="px-3 py-2 font-medium">Người khác nhập</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (conflict of conflicts(); track conflict.documentFieldId) {
+                        <tr class="border-t border-gray-100 align-top text-[13px]">
+                            <td class="px-3 py-2.5 font-semibold">{{ conflict.name }}</td>
+                            @for (choice of ['mine', 'theirs']; track choice) {
+                                @let inputId = 'merge-' + conflict.documentFieldId + '-' + choice;
+                                <td class="px-3 py-2.5">
+                                    <div class="flex items-start gap-2">
+                                        <p-radiobutton [inputId]="inputId" [name]="'merge-' + conflict.documentFieldId" [value]="choice"
+                                            [(ngModel)]="choices[conflict.documentFieldId]" [disabled]="saving()" />
+                                        <label class="break-words" [for]="inputId">
+                                            {{ (choice === 'mine' ? conflict.mine : conflict.theirs) || '(trống)' }}
+                                        </label>
+                                    </div>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (autoMergedNames().length) {
+            <p class="m-0 text-xs text-gray-500">
+                Ô đã tự gộp: {{ autoMergedNames().join(', ') }} (lấy bản của {{ modifiedUserName() ?? 'người khác' }} vì bạn chưa sửa).
+            </p>
+        }
+    </div>
+    <ng-template #footer>
+        <p-button label="Huỷ" severity="secondary" [disabled]="saving()" (onClick)="close()" />
+        <p-button label="Lưu bản đã chọn" [loading]="saving()" (onClick)="confirm()" />
+    </ng-template>
+</p-dialog>

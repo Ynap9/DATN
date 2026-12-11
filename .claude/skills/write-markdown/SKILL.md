@@ -1,6 +1,6 @@
 ---
 name: write-markdown
-description: Quy ước viết và sửa mọi file Markdown (.md) của repo ĐATN — tài liệu kiến trúc trong .claude/be và .claude/fe, plan, báo cáo, README, memory. Đọc TRƯỚC khi tạo hoặc sửa một file .md để nó khớp ngôn ngữ, bố cục, độ dài và cách bảo trì của dự án. Áp dụng cho phiên chính và cho mọi agent được sinh ra.
+description: Quy ước viết và sửa mọi file Markdown (.md) của repo ĐATN — tài liệu kiến trúc trong .claude/be và .claude/fe (mỗi bên chia sh / kho), plan, báo cáo, README, memory. Đọc TRƯỚC khi tạo hoặc sửa một file .md để nó khớp ngôn ngữ, bố cục, độ dài và cách bảo trì của dự án. Áp dụng cho phiên chính và cho mọi agent được sinh ra.
 ---
 
 # Skill: Viết Markdown (ĐATN)
@@ -62,10 +62,10 @@ Mỗi bộ file tách ra cần **cả hai**:
 
 ## Khuôn từng loại tài liệu
 
-**Architecture** — `.claude/<be|fe>/architecture/`: README mục lục + file đánh số, mỗi file một tầng/project:
+**Architecture** — `.claude/<be|fe>/<sh|kho>/architecture/`: README mục lục + file đánh số, mỗi file một tầng/project:
 trách nhiệm, được tham chiếu gì, thư mục bên trong, quy tắc "được / không được", bẫy (dòng mở đầu `Lưu ý:` hoặc `Bẫy:`).
 
-**Plan** — `.claude/<be|fe>/plans/<ten-viec>.plan.md`, ≤100 dòng:
+**Plan** — `.claude/<be|fe>/<sh|kho>/plans/<ten-viec>.plan.md`, ≤100 dòng (plan dài thì tách thư mục `plans/<ten-viec>/` có README mục lục):
 
 - **Trạng thái** ở đầu file bằng chữ, không icon (`đã thi công` / `làm dở` / `chờ duyệt` / `nghiên cứu`).
 - **Input** — cái đã có, điều kiện tiên quyết.

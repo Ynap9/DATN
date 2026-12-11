@@ -31,9 +31,10 @@ import {
 import { SharedImports } from '@/shared/import.shared';
 import { IBaseResponse } from '@/shared/models/request-paging.base.models';
 import { isOutOfEnum } from '@/shared/utils/enum-value';
-import { isFieldDataChanged } from './submission-fields';
+import { IFieldMergeConflict, isFieldDataChanged, mergeSubmissionFields } from './submission-fields';
 import { openSubmissionHistory } from './submission-history-dialog/submission-history-dialog.component';
 import { SubmissionPdfCacheService } from './submission-pdf-viewer/submission-pdf-cache.service';
+import { SubmissionMergeDialogComponent } from './submission-merge-dialog/submission-merge-dialog.component';
 import { SubmissionPdfViewerComponent } from './submission-pdf-viewer/submission-pdf-viewer.component';
 import { FONT_SIZE_MAX, FONT_SIZE_MIN, ISubmissionLayout, readSubmissionLayout, writeSubmissionLayout } from './submission-layout';
 import { AdjacentDirection, DOCUMENT_TYPE_NAME_PARAM, isFilterEdge, readSubmissionQuery, SubmissionQuery } from './submission-query';
@@ -70,7 +71,7 @@ interface IWrongFieldNote {
 // Màn Nhập liệu: kiểm tra một văn bản (Task 43)
 @Component({
     selector: 'app-submission-check',
-    imports: [SharedImports, AutoCompleteModule, SplitterModule, TagModule, SubmissionPdfViewerComponent, PairImportBannerComponent],
+    imports: [SharedImports, AutoCompleteModule, SplitterModule, TagModule, SubmissionPdfViewerComponent, PairImportBannerComponent, SubmissionMergeDialogComponent],
     templateUrl: './submission-check.component.html',
     // Phím tắt nghe ở document để vẫn chạy khi focus rơi về body (sau khi đóng hộp hỏi); đóng tab / F5 khi có sửa thì trình duyệt hỏi (43.12)
     host: { '(document:keydown)': 'onKeydown($event)', '(window:beforeunload)': 'onBeforeUnload($event)' },
@@ -116,7 +117,15 @@ export class SubmissionCheckComponent extends BaseComponent {
     readonly pairImportNote = 'Tạm thời chưa lưu được văn bản, bạn vẫn xem và gõ được.';
     override form = new FormGroup<Record<string, FormControl<string>>>({});
     saving = false;
+    // Đang tải bản mới nhất sau khi lưu bị chặn vì người khác vừa sửa
+    resolvingConflict = false;
     navigating = false;
+    // Ô lấy bản người khác khi tự gộp: viền xanh + dòng phụ tới khi đổi văn bản
+    autoMergedFieldIds = new Set<number>();
+    // Hộp chọn từng ô khi hai bên cùng sửa một ô
+    mergeConflicts: IFieldMergeConflict[] = [];
+    mergeAutoMergedNames: string[] = [];
+    mergeVisible = false;
     // Hướng không còn văn bản thì tắt nút, mở văn bản khác thì bật lại
     noMore: Record<AdjacentDirection, boolean> = { previous: false, next: false };
     layout = readSubmissionLayout();
@@ -176,7 +185,7 @@ export class SubmissionCheckComponent extends BaseComponent {
     }
 
     get isBusy() {
-        return this.loading || this.saving || this.navigating;
+        return this.loading || this.saving || this.resolvingConflict || this.navigating;
     }
 
     // Văn bản đầu / cuối bộ lọc thì tắt sẵn nút chiều đó; văn bản ngoài bộ lọc chỉ tắt sau khi BE báo hết (317)
@@ -420,6 +429,7 @@ export class SubmissionCheckComponent extends BaseComponent {
         }
         this._allowLeave = false;
         this.submission = submission;
+        this.autoMergedFieldIds = new Set();
         this.readonlyBanner = this.resolveReadonlyBanner(submission);
         const fieldIds = new Set(submission.fields.map((field) => field.documentFieldId));
         this.wrongFieldIds = new Set(submission.qaWrongDocumentFieldIds.filter((id) => fieldIds.has(id)));
@@ -470,8 +480,9 @@ export class SubmissionCheckComponent extends BaseComponent {
         );
     }
 
-    // Gửi MỌI trường của văn bản: trường hiện lấy giá trị đang gõ, trường ẩn gửi giá trị gốc; không gửi note
-    private submitCheck() {
+    // Gửi MỌI trường của văn bản: trường hiện lấy giá trị đang gõ, trường ẩn gửi giá trị gốc; không gửi note.
+    // isRetry = lần lưu lại sau khi gộp: lại bị chặn thì không tự lưu nữa
+    private submitCheck(isRetry = false) {
         const submission = this.submission!;
         const body: ICheckSubmission = {
             id: submission.id,
@@ -481,6 +492,7 @@ export class SubmissionCheckComponent extends BaseComponent {
                 documentFieldId: field.documentFieldId,
                 data: this.form.controls[field.documentFieldId]?.value ?? field.data,
             })),
+            versionDate: submission.versionDate,
         };
         this.saving = true;
         this.form.disable();
@@ -493,7 +505,7 @@ export class SubmissionCheckComponent extends BaseComponent {
             .subscribe((res) => {
                 if (!this.isResponseSucceed(res, false)) {
                     this.form.enable();
-                    return this.handleSaveError(res);
+                    return this.handleSaveError(res, isRetry);
                 }
                 this._messageService.add({ closable: true, severity: 'success', detail: `Đã lưu ${submission.fileName}`, life: 2000 });
                 this.openNextAfterSave(submission.id);
@@ -533,15 +545,73 @@ export class SubmissionCheckComponent extends BaseComponent {
     }
 
     // Mọi lỗi: toast câu BE, giữ giá trị đang gõ; 826 / 316 / 323 → tải lại dự án + văn bản; 820 → trạng thái trống (43.18)
-    private handleSaveError(res: IBaseResponse) {
+    private handleSaveError(res: IBaseResponse, isRetry: boolean) {
         if (res.code === SUBMISSION_ERROR_CODE.NOT_ASSIGNED) {
             this.handleSubmissionError(res);
+            return;
+        }
+        if (res.code === SUBMISSION_ERROR_CODE.SUBMISSION_CHANGED) {
+            this.resolveConflict(isRetry);
             return;
         }
         this.messageError(res.message);
         if (RELOAD_AFTER_SAVE_CODES.includes(res.code)) {
             this.reloadProjectAndSubmission();
         }
+    }
+
+    // Lưu bị chặn vì văn bản vừa đổi: tải bản mới nhất rồi gộp với phần đang gõ.
+    // Trạng thái đổi (vd. QA vừa trả) → chỉ áp bản mới, không tự lưu; không xung đột → tự lưu lại một lần; có xung đột → hộp chọn từng ô
+    private resolveConflict(isRetry: boolean) {
+        const current = this.submission!;
+        const typedValues = Object.fromEntries(this.visibleFields.map((field) => [field.documentFieldId, this.form.controls[field.documentFieldId].value]));
+        this.resolvingConflict = true;
+        this._submissionService
+            .findById(current.id, this.detailQuery())
+            .pipe(
+                finalize(() => (this.resolvingConflict = false)),
+                takeUntilDestroyed(this._destroyRef),
+            )
+            .subscribe((res) => {
+                if (current !== this.submission || !this.isResponseSucceed(res)) return;
+                const latest = res.data;
+                if (latest.statusCheck !== current.statusCheck || latest.statusQa !== current.statusQa) {
+                    this.keepTypedValues(latest);
+                    this.messageInfo('Văn bản vừa được sửa');
+                    return;
+                }
+                const merge = mergeSubmissionFields(current.fields, typedValues, latest.fields);
+                this.applySubmission(latest);
+                for (const field of this.visibleFields) {
+                    this.form.controls[field.documentFieldId].setValue(merge.values[field.documentFieldId] ?? field.data);
+                }
+                this.autoMergedFieldIds = new Set(merge.autoMergedFieldIds);
+                if (this.readonlyBanner) return;
+                if (merge.conflicts.length) {
+                    const autoMergedIds = this.autoMergedFieldIds;
+                    this.mergeAutoMergedNames = this.visibleFields.filter((field) => autoMergedIds.has(field.documentFieldId)).map((field) => field.name);
+                    this.mergeConflicts = merge.conflicts;
+                    this.mergeVisible = true;
+                } else if (isRetry) {
+                    this.messageInfo('Văn bản vừa được sửa');
+                } else {
+                    this.submitCheck(true);
+                }
+            });
+    }
+
+    // "Lưu bản đã chọn": áp giá trị đã chọn của từng ô xung đột rồi lưu với mốc mới
+    saveMergeChoices(values: Record<number, string>) {
+        for (const [documentFieldId, value] of Object.entries(values)) {
+            this.form.controls[documentFieldId]?.setValue(value);
+        }
+        this.mergeVisible = false;
+        this.submitCheck(true);
+    }
+
+    // Dòng phụ dưới ô lấy bản người khác khi tự gộp; nhường chỗ cho chú thích trường QA đánh sai
+    isAutoMerged(field: ISubmissionField) {
+        return this.autoMergedFieldIds.has(field.documentFieldId) && !this.isEdited(field);
     }
 
     private reloadProjectAndSubmission() {

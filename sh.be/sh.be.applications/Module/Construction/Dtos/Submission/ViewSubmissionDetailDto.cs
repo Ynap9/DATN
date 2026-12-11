@@ -21,6 +21,8 @@ namespace sh.be.applications.Module.Construction.Dtos.Submission
         // Mốc phiên bản gộp ngày sửa văn bản và các ô; gửi lại khi lưu Check / QA để server phát hiện người khác vừa sửa
         public DateTime? VersionDate { get; set; }
         public string? ModifiedBy { get; set; }
+        // Tên đăng nhập của ModifiedBy; null khi không tra được người dùng
+        public string? ModifiedUserName { get; set; }
         // Số lần bị trả với người nhập đang giữ; null khi không ai giữ
         public int? ReturnCount { get; set; }
         public int? Position { get; set; }

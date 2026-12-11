@@ -128,6 +128,8 @@ export class SubmissionQaComponent extends BaseComponent {
     readonly outOfEnumText = DOCUMENT_ENUM_OUT_OF_TEXT;
     // Trường QA đang bấm "Sai"
     markedFieldIds = new Set<number>();
+    // Ô người nhập vừa sửa khi chấm bị chặn vì văn bản đổi: viền xanh + dòng "Vừa được sửa" tới khi đổi văn bản
+    changedFieldIds = new Set<number>();
     // Văn bản đã trả lại: trường QA đánh sai tô như đang đánh dấu, không có nút (44.9 e)
     returnedFieldIds = new Set<number>();
     // Lượt Không đạt mới nhất khi văn bản quay lại Chờ QA (44.12)
@@ -277,6 +279,7 @@ export class SubmissionQaComponent extends BaseComponent {
             result: isPassed ? QA_RESULT.PASSED : QA_RESULT.FAILED,
             reason: isPassed ? null : this.trimmedReason,
             wrongDocumentFieldIds: this.markedFields.map((field) => field.documentFieldId),
+            versionDate: submission.versionDate,
         };
         this.submitting = true;
         this.reasonControl.disable();
@@ -456,6 +459,7 @@ export class SubmissionQaComponent extends BaseComponent {
     private applySubmission(submission: IQaSubmissionDetail, qaLogs: ISubmissionQaLog[] | null) {
         if (submission.id !== this.submission?.id) {
             this.clearMarks();
+            this.changedFieldIds = new Set();
             this.noMore = { previous: false, next: false };
         }
         this._allowLeave = false;
@@ -571,10 +575,34 @@ export class SubmissionQaComponent extends BaseComponent {
             this.handleSubmissionError(res);
             return;
         }
+        if (res.code === SUBMISSION_ERROR_CODE.SUBMISSION_CHANGED) {
+            this.messageWarning('Văn bản vừa được sửa');
+            this.reloadAfterChanged();
+            return;
+        }
         this.messageError(res.message);
         if (RELOAD_AFTER_REVIEW_CODES.includes(res.code)) {
             this.reloadProjectAndSubmission();
         }
+    }
+
+    // Chấm bị chặn vì người nhập / import vừa sửa: nạp bản mới, giữ dấu Sai + lý do (bỏ dấu của trường không còn hiện), không tự gửi lại
+    private reloadAfterChanged() {
+        const current = this.submission;
+        if (!current) return;
+        this._submissionService
+            .findQaById(current.id, this.detailQuery())
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (current !== this.submission || !this.isResponseSucceed(res)) return;
+                const previousData = new Map(current.fields.map((field) => [field.documentFieldId, field.data]));
+                this.applySubmission(res.data, this.qaLogs);
+                const visibleIds = new Set(this.visibleFields.map((field) => field.documentFieldId));
+                this.markedFieldIds = new Set([...this.markedFieldIds].filter((id) => visibleIds.has(id)));
+                this.changedFieldIds = new Set(
+                    res.data.fields.filter((field) => previousData.get(field.documentFieldId) !== field.data).map((field) => field.documentFieldId),
+                );
+            });
     }
 
     private reloadProjectAndSubmission() {
