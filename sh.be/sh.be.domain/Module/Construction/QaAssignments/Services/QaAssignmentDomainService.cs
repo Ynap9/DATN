@@ -91,7 +91,9 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Services
         {
             var ticket = await _qaTicketRepository.FindByIdAsync(ticketId)
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaTicketNotFound);
-            if (!CanSeeTicket(access, ticket, userId))
+            // Dự án Lưu trữ chỉ Admin thấy: phiếu của dự án đó coi như không tồn tại với người khác
+            if (!CanSeeTicket(access, ticket, userId)
+                || (!access.IsAdmin && await _qaTicketRepository.IsProjectArchivedAsync(ticket.ProjectId)))
             {
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaTicketNotFound);
             }

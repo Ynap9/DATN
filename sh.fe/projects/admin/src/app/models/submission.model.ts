@@ -15,6 +15,9 @@ export interface ISubmissionFilter {
     isEmpty2?: boolean;
     // true: chỉ văn bản về pool (bị trả, không còn người nhập giữ); BE bỏ qua với Data / QA
     inPool?: boolean;
+    // Lọc theo phiếu QA; isSample = true chỉ văn bản trong mẫu của vòng hiện tại
+    qaTicketId?: number;
+    isSample?: boolean;
 }
 
 export type IFindPagingSubmission = ISubmissionFilter & IBaseRequestPaging;

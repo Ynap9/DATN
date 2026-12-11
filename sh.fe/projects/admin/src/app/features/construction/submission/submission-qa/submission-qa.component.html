@@ -18,6 +18,9 @@
                     <span class="min-w-0 truncate text-sm font-semibold" [pTooltip]="submission.fileName" tooltipPosition="bottom">{{ submission.fileName }}</span>
                     <p-tag [value]="checkStatus?.label ?? '—'" [severity]="checkStatus?.severity" [rounded]="true" />
                     <p-tag [value]="qaStatus?.label ?? '—'" [severity]="qaStatus?.severity" [rounded]="true" />
+                    @if (query.isSample) {
+                        <p-tag value="Mẫu" severity="info" [rounded]="true" />
+                    }
                 </div>
                 @if (locationText) {
                     <span class="truncate text-xs text-gray-500">{{ locationText }}</span>

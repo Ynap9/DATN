@@ -56,6 +56,7 @@ và `shared/components`. Đừng chuyển về `features/core/...`: `core` impor
 | Type | Bấm dòng / link |
 |---|---|
 | `QA_RETURNED` | Link "Xem văn bản": dialog văn bản QA trả lại của cặp |
+| `QA_SAMPLE_*` (nhóm Chấm mẫu QA) | Tin chốt trượt (`isPassed = false`, icon đỏ): "Xem văn bản sai" mở dialog như trên; còn lại sang danh sách văn bản cặp `?view=qa` ([25](25-man-cham-mau-qa.md)) |
 | `QA_RETURNED_DAILY`, `MEMBER_*` | Danh sách dự án |
 | `IMPORT_*`, `EXPORT_*` | Màn Nhập / Xuất, cặp truyền qua `?projectId=&documentTypeId=` (picker đọc URL) |
 | Lỗi Import / Xuất | Có `backgroundTaskId` (chỉ dòng của Admin): link "Xem chi tiết" mở dialog tác vụ; không có: "Mở Nhập / Xuất" |

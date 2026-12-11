@@ -126,6 +126,7 @@ namespace sh.be.applications.Module.Core.Implements
                     ProjectId = notification.ProjectId,
                     DocumentTypeId = notification.DocumentTypeId,
                     BackgroundTaskId = notification.BackgroundTaskId,
+                    IsPassed = notification.Type == NotificationConst.TYPE_QA_SAMPLE_CONCLUDED ? dto.IsPassed : (bool?)null,
                     CreatedDate = notification.CreatedDate,
                     UnreadCount = await _userNotificationRepository.CountUnreadAsync(notification.UserId),
                 });

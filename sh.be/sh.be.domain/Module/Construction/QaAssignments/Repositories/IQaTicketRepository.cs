@@ -7,6 +7,7 @@ namespace sh.be.domain.Module.Construction.QaAssignments.Repositories
     public interface IQaTicketRepository
     {
         Task<QaTicket?> FindByIdAsync(int id);
+        Task<bool> IsProjectArchivedAsync(int projectId);
         Task<QaTicket?> FindBySubmissionAsync(int submissionId);
         void Add(QaTicket ticket);
         Task<int> CountNotPassedAsync(int ticketId);

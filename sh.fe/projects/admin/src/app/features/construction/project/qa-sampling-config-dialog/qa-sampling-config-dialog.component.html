@@ -1,0 +1,33 @@
+<form class="flex flex-col gap-4 text-sm" [formGroup]="form" (ngSubmit)="onSubmit()">
+    <div class="font-semibold">{{ projectName }}</div>
+    @if (!loaded) {
+        <p-skeleton height="2.25rem" />
+        <p-skeleton height="2.25rem" />
+        <p-skeleton height="2.25rem" />
+    } @else {
+        <div class="flex flex-col gap-1">
+            <label class="flex items-center gap-2 font-semibold"><p-toggleswitch formControlName="isEnabled" /> Bật chấm mẫu</label>
+            <span class="text-xs text-[var(--app-muted)]">Tắt thì QA chấm toàn bộ văn bản như hiện nay.</span>
+        </div>
+        <div class="flex flex-col gap-1">
+            <label for="samplePercent" class="text-[13px] font-semibold">Cỡ mẫu (% số văn bản của phiếu)</label>
+            <p-inputnumber inputId="samplePercent" formControlName="samplePercent" locale="vi-VN" suffix=" %" [min]="percentMin" [max]="percentMax"
+                [maxFractionDigits]="2" class="w-full" inputStyleClass="w-full" />
+        </div>
+        <div class="flex flex-col gap-1">
+            <label for="thresholdPercent" class="text-[13px] font-semibold">Ngưỡng trượt (% số mẫu sai)</label>
+            <p-inputnumber inputId="thresholdPercent" formControlName="thresholdPercent" locale="vi-VN" suffix=" %" [min]="percentMin"
+                [max]="percentMax" [maxFractionDigits]="2" class="w-full" inputStyleClass="w-full" />
+            <span class="text-xs text-[var(--app-muted)]">Số mẫu sai bằng hoặc vượt ngưỡng thì trả cả phiếu.</span>
+        </div>
+        @if (example) {
+            <div class="rounded-lg border border-[var(--app-blue)] bg-[var(--app-blue-soft)] px-3 py-2">{{ example }}</div>
+        } @else {
+            <span class="text-xs text-[var(--app-red)]">Nhập số từ {{ percentMin }} đến {{ percentMax }}.</span>
+        }
+    }
+    <div class="flex justify-end gap-2">
+        <p-button label="Huỷ" severity="secondary" [outlined]="true" (onClick)="close()" />
+        <p-button label="Lưu" type="submit" [loading]="saving" [disabled]="!loaded || form.invalid || saving" />
+    </div>
+</form>

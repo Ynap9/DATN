@@ -93,6 +93,7 @@ URL FE `/admin/<module>/...` trùng tên module BE `api/v1/<module>/...` để t
 | [22-man-trang-chu-vai.md](22-man-trang-chu-vai.md) | Trang chủ Leader / Nhập liệu / QA: chọn trang theo vai, quyền từng khối, dropdown dự án và ẩn phần QA, dải văn bản gần nhất, phiếu / đợt QA |
 | [23-man-chi-phi.md](23-man-chi-phi.md) | Màn Chi phí (Admin): dải 4 số, hai tab theo dự án / theo người, dòng tổng `footerCells`, dialog chi tiết, mở Tiền công theo `?projectId=` |
 | [24-man-cau-hinh-ocr.md](24-man-cau-hinh-ocr.md) | Màn Cấu hình OCR dự án: chọn model / prompt / trang theo cặp, đọc thử một văn bản, OCR cả dự án |
+| [25-man-cham-mau-qa.md](25-man-cham-mau-qa.md) | Chấm mẫu QA: hộp cấu hình, phân QA theo người nhập ở Chia phiếu, khối phiếu ở danh sách văn bản, tin chấm mẫu |
 
 ## Nguyên tắc không đổi
 
