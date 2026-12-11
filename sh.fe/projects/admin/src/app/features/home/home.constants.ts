@@ -121,6 +121,12 @@ export const HOME_TOKEN_TAB_OPTIONS: { value: HomeTokenTab; label: string }[] = 
     { value: HOME_TOKEN_TAB.BY_MODEL, label: 'Theo mô hình' },
 ];
 
+// Hai phần token, dùng chung cho cột chồng, thanh theo mô hình và chú giải; color là tên token --app-*
+export const HOME_TOKEN_PART = {
+    INPUT: { label: 'Token vào', legend: 'Vào', color: '--app-accent' },
+    OUTPUT: { label: 'Token ra', legend: 'Ra', color: '--app-blue' },
+} as const;
+
 // Đường nhỏ trong thẻ: khung 96 x 30, mỗi điểm gộp 1 / 3 / 7 ngày theo khoảng 7 / 30 / 90 ngày
 const SPARK_WIDTH = 96;
 const SPARK_HEIGHT = 30;

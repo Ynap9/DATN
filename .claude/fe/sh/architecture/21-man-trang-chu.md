@@ -23,14 +23,14 @@ Trang chủ `features/home/`: tài liệu này ghi khối chung và trang Admin,
 | `home-state` | Không quyền: "Bạn chưa được cấp quyền xem mục này"; lỗi: "Chưa tải được trang chủ" + Thử lại; chưa có số: skeleton; tải lại: mờ |
 | `home-stat-card` | Nhãn + giá trị + đơn vị; delta ▲ xanh / ▼ đỏ, `null` ẩn, 0 → "0 điểm" xám không mũi tên; slot `[statVisual]` + dòng ghi chú (rỗng tự ẩn). Tuỳ chọn: `iconTone` (`HOME_ICON_TONE`), `placeholder` (khung đứt nét giữ chỗ), `deltaBesideValue`; cỡ qua biến `--stat-*` |
 | `home-donut` | Vòng (cutout 70%, khe 2px = viền màu `--app-surface`) + chú giải số và %, tổng 0 vẽ vòng xám không khe; `horizontal` đặt chú giải bên phải, cỡ `--donut-size`. Đổi kiểu áp cho cả 4 trang chủ |
-| `home-token-card` | Khối Token gọi API AI (chỉ Admin): 2 tab Theo ngày / Theo mô hình (`HOME_TOKEN_TAB`, signal cục bộ), `series` tuỳ chọn; null / rỗng → khung trống "Chưa có dữ liệu" ở cả hai tab. Chưa gọi API, chưa vẽ chart vì chưa có log gọi AI |
+| `home-token-card` | Khối Token gọi API AI (chỉ Admin), nhận `aiTokens` của dashboard + `groupWeekly`, không gọi API riêng: tab Theo ngày cột chồng vào / ra (trục số gọn); tab Theo mô hình thanh 2 đoạn vào / ra theo model nhiều token nhất, sắp giảm dần, cuộn trong khối; chân khối tổng token · lượt gọi · lượt đọc + chú giải. Màu / nhãn ở `HOME_TOKEN_PART`. `totalTokens` = 0 → khung trống "Chưa có dữ liệu" ở cả hai tab |
 | `home-bar-list` | Thanh theo giá trị lớn nhất, có câu khi trống; `color` token thanh, mặc định `--app-accent`; `ranked` thêm số thứ tự, tô đậm `HOME_HIGHLIGHT_RANKS` hạng đầu |
 | `home-attention` | Ẩn dòng số 0, số ở tiêu đề = số dòng đang hiện, không còn dòng nào thì "Không có việc cần chú ý"; mức Khẩn đỏ / Cần xử lý vàng / Theo dõi xanh; bấm mở màn đích, dòng không có `link` chỉ báo số (không bấm) |
-| `home-daily-chart` | Cột + đường theo ngày; `groupWeekly` gộp 7 ngày tính lùi từ ngày cuối, tooltip "Tuần đến dd/MM"; `stacked` chồng các dãy cột; `height` đặt cao canvas |
+| `home-daily-chart` | Cột + đường theo ngày; `groupWeekly` gộp 7 ngày tính lùi từ ngày cuối, tooltip "Tuần đến dd/MM"; `stacked` chồng các dãy cột; `height` đặt cao canvas; `compactAxis` ghi trục Y gọn (900k, 1,2tr), tooltip vẫn đủ số |
 | `home-latest`, `home-tickets` | Dải văn bản gần nhất và danh sách phiếu / đợt QA của trang Nhập liệu / QA, xem [22](22-man-trang-chu-vai.md) |
 
 Khung thẻ ở `_home-card.scss`, kiểu, hằng và hàm chung (`HOME_RANGE`, `HOME_SEVERITY`, `IHomeDonutPart`, `IHomeChartSeries`, `HOME_FLOW_MODE`,
-`buildSparkPath`, `buildStatusParts`, `pairListLink`, `submissionLink`, `DELETED_USER_LABEL`) ở `home.constants.ts`. Số định dạng bằng `formatNumber`, `formatPercent`, `formatPoints`, `formatDecimal`, `formatMillions`, `toPercent` ở
+`buildSparkPath`, `buildStatusParts`, `pairListLink`, `submissionLink`, `DELETED_USER_LABEL`) ở `home.constants.ts`. Số định dạng bằng `formatNumber`, `formatPercent`, `formatPoints`, `formatDecimal`, `formatMillions`, `formatCompact`, `formatLarge`, `toPercent` ở
 `shared/utils/number-format.ts` (dùng chung với [15](15-man-bao-cao-tien-do.md)).
 
 ## Trang Admin (`home-admin/`)
@@ -43,7 +43,7 @@ Thứ tự từ trên xuống, mọi số lấy từ một response:
    - Tiến độ số hoá: `progress.percent` + delta cạnh số + thanh; "Còn {n} văn bản" với n = `total − checked` (gồm cả bị trả, Task 133 thay luật Task 86).
    - QA đạt ngay lần đầu: `firstPass.rate`, null → "—", delta cạnh số; ghi chú "n văn bản đang bị trả" (`documents.returned`).
    - Tiền công: đơn vị triệu; có giá công ty thì thêm "Giá công ty n triệu".
-   - Token AI trong kỳ: thẻ `placeholder` "—" + "Chưa có dữ liệu" (chưa có luồng gọi AI ghi số token).
+   - Token AI trong kỳ: `aiTokens.totalTokens` (dưới 1 triệu ghi đủ, từ 1 triệu ra "x triệu" như Tiền công) + "Vào x · ra y"; 0 → "0" + "Chưa ghi nhận lượt gọi nào". Không quy ra tiền, không delta.
 2. **Tiến độ và sản lượng** (`home-admin-flow`), chọn 1 trong 2 chế độ:
    - Luỹ kế (mặc định): hai đường luỹ kế Đã kiểm / QA đạt, đường đứt Tổng khối lượng, nét dự báo tuyến tính từ ngày cuối tới tổng sau `etaDays`,
      chỉ vẽ tối đa 60% độ dài kỳ; tiêu đề "Dự kiến kiểm xong khoảng dd/MM" khi có `etaDays`.
