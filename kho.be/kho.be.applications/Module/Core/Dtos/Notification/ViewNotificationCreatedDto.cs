@@ -1,0 +1,17 @@
+namespace kho.be.applications.Module.Core.Dtos.Notification
+{
+    // Dữ liệu sự kiện SignalR NotificationCreated
+    public class ViewNotificationCreatedDto
+    {
+        public int Id { get; set; }
+        public string Type { get; set; } = String.Empty;
+        public string Title { get; set; } = String.Empty;
+        public string Body { get; set; } = String.Empty;
+        public string? RefType { get; set; }
+        public string? RefId { get; set; }
+        // Chỉ có ở dòng của quản trị
+        public int? BackgroundTaskId { get; set; }
+        public DateTime CreatedDate { get; set; }
+        public int UnreadCount { get; set; }
+    }
+}

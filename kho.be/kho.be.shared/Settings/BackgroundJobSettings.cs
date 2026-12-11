@@ -1,0 +1,16 @@
+namespace kho.be.shared.Settings
+{
+    public class BackgroundJobSettings
+    {
+        public bool Enabled { get; set; } = true;
+        public int WorkerCount { get; set; } = 2;
+        public int ExportWorkerCount { get; set; } = 2;
+        public BackgroundJobScheduleSettings Jobs { get; set; } = new();
+    }
+
+    public class BackgroundJobScheduleSettings
+    {
+        public string BackgroundTaskWatchdog { get; set; } = "*/5 * * * *";
+        public string BackgroundTaskCleanup { get; set; } = "0 2 * * *";
+    }
+}
