@@ -14,6 +14,7 @@ trường không khớp rồi chấm Đạt hoặc Trả lại, xong tự sang v
 | API | `GET submission/{id}/qa` (chi tiết + người kiểm), `GET submission/{id}/qa-logs`, `PUT submission/qa` (`result` 1 Đạt / 2 Không đạt) |
 | Bố cục | `submission/submission-layout.ts`: cùng khoá localStorage với màn Nhập liệu, hai màn chia chung một bố cục |
 | Khung PDF | Dùng chung `submission-pdf-viewer` và `SubmissionPdfCacheService` với màn Nhập liệu ([08-man-nhap-lieu.md](08-man-nhap-lieu.md)): màn khai `providers`, đổi Ngang / Dọc không tải lại file (Task 69) |
+| Đi tới văn bản | `submission-jump` dùng chung màn Nhập liệu với `mode="qa"` (danh sách gọi `qaPaging`, chip trạng thái QA), Ctrl + G bật / tắt; đang chấm dở thì hỏi rời màn ([08](08-man-nhap-lieu.md)) |
 | Đầu / cuối bộ lọc | `isFilterEdge` trong `submission-query.ts`, dùng chung với màn Nhập liệu |
 | Thanh trên | Cùng khuôn với màn Nhập liệu từ Task 53 (cỡ, cụm nút trước / sau, dòng 2 có tên metadata qua query `documentTypeName`), không có nút Lưu. Xem [08-man-nhap-lieu.md](08-man-nhap-lieu.md#giao-diện-task-53) |
 | Hằng | `QA_RESULT`, `QA_REASON_MAX_LENGTH` (1000), `QA_QUICK_REASONS`, mã lỗi 320–345 ở `submission.constants.ts` |
