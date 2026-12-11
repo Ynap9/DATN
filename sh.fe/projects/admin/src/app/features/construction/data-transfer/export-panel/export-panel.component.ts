@@ -3,8 +3,9 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CheckboxModule } from 'primeng/checkbox';
-import { debounceTime, filter, finalize, merge, Observable, Subscription } from 'rxjs';
+import { debounceTime, distinctUntilChanged, filter, finalize, map, merge, Observable, pairwise, Subscription, switchMap } from 'rxjs';
 import { ShInputNumberComponent, ShSelectComponent } from '@sh/ui';
+import { PairImportStore } from '@/core/realtime/pair-import.store';
 import { RealtimeService } from '@/core/realtime/realtime.service';
 import { IBackgroundTaskUpdatedEvent } from '@/models/background-task.model';
 import { IViewProjectPair } from '@/models/project.model';
@@ -42,6 +43,7 @@ const SEARCH_DEBOUNCE_MS = 400;
 export class ExportPanelComponent extends BaseComponent {
     private readonly _submissionService = inject(SubmissionService);
     private readonly _realtimeService = inject(RealtimeService);
+    private readonly _pairImportStore = inject(PairImportStore);
     private readonly _destroyRef = inject(DestroyRef);
 
     pair = input.required<IViewProjectPair>();
@@ -122,6 +124,21 @@ export class ExportPanelComponent extends BaseComponent {
             });
         });
         this.keyword.valueChanges.pipe(debounceTime(SEARCH_DEBOUNCE_MS), takeUntilDestroyed(this._destroyRef)).subscribe(() => this.loadCount());
+        // Import (của mình hay người khác) xong thì số Sẽ xuất cũ, đếm lại; đổi cặp thì thôi theo dõi cặp cũ (cùng cặp mà object mới thì không theo dõi lại kẻo mất lượt đang import → xong)
+        toObservable(this.pair)
+            .pipe(
+                distinctUntilChanged((previous, current) => previous.projectId === current.projectId && previous.documentTypeId === current.documentTypeId),
+                switchMap((pair) =>
+                    this._pairImportStore.watch(pair.projectId, pair.documentTypeId).pipe(
+                        map((running) => !!running),
+                        distinctUntilChanged(),
+                        pairwise(),
+                        filter(([wasRunning, isRunning]) => wasRunning && !isRunning),
+                    ),
+                ),
+                takeUntilDestroyed(),
+            )
+            .subscribe(() => this.loadCount());
         this._realtimeService
             .on<IBackgroundTaskUpdatedEvent>(REALTIME_EVENT.BACKGROUND_TASK_UPDATED)
             .pipe(
