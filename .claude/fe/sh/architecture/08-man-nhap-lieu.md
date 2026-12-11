@@ -88,7 +88,7 @@ MinIO đầy (import Excel báo `209`) và không có Google Sheet.
 - Bước đổi ở Task 53 kiểm theo tài liệu này: 6, 8 (hết văn bản thì ▶ tắt, không toast; "Ngoài bộ lọc" ▶ không đi, ◀ đi), 9 (dòng "Còn X / Y…" + chú thích dưới ô), 12 (khoá ở dòng tóm tắt).
 - Dùng API thay màn: bước 11, chuyển dự án ACCEPTING / DONE, Q chấm Đạt lại để dựng bước 14; bước 19 sửa `fileUrlS3Object` bằng SQL rồi trả lại.
 - Chưa kiểm: dòng "Bản ghi cũ…" của log trước Task 43A (dữ liệu tạm không có log cũ).
-- Lịch sử ghi đúng người bấm (chốt 2026-12-11): Admin sửa hộ văn bản của Data thì dòng kiểm ghi Admin và dòng QA ghi "Người nhập: admin02", không đổi sang người giữ văn bản ([BE 17](../../be/nghiep-vu/17-thong-ke-qa.md)).
+- Lịch sử ghi đúng người bấm (chốt 2026-12-11): Admin sửa hộ văn bản của Data thì dòng kiểm ghi Admin và dòng QA ghi "Người nhập: admin02", không đổi sang người giữ văn bản ([BE 17](../../../be/sh/nghiep-vu/17-thong-ke-qa.md)).
 - Lưu ý: mỗi lần mở văn bản mất 3–10 s do tunnel. Sau F5 màn trắng tới khi tải xong; đừng coi là lỗi khi chụp màn quá sớm.
 - Đã dọn: dự án, metadata, văn bản, log và audit của ZZTEST72 / 72B.
 - Task 74 (2026-11-28, `ZZTEST74*` đã dọn): dự án `ACCEPTING` + văn bản QA đạt, Admin sửa một trường rồi Lưu → không hộp hỏi, toast thường, `StatusQa` vẫn đạt, log "… giữ kết quả QA đạt.",
