@@ -72,6 +72,10 @@ Lưu ý: câu thông báo xong **không có số file** vì khung tác vụ nề
 Lưu ý: `S3FileStorageExternal.DeleteAsync` nuốt lỗi kho (chỉ ghi log), nên một link có thể bị đánh dấu dù object chưa xoá được.
 Không mất dữ liệu (bản gốc còn), chỉ chưa thu hồi dung lượng.
 
+Lưu ý: tác vụ có thể chết giữa chừng với mã `210` vì `TryGetSizeAsync` gặp 403 lúc có lúc không từ Cloudflare đứng trước MinIO
+(HEAD có ký khoá nên không phải do policy bucket; `ExistsAsync` có hỏi lại, hàm này chưa). Trước mắt bấm chạy lại, tác vụ làm tiếp phần còn.
+Gốc: xem Security → Events của Cloudflare để bỏ luật chặn HEAD có `AWS4-HMAC-SHA256`. Không mở bucket công khai, không đổi `S3:Url` (tiền tố nhận link kho).
+
 ## Đọc file sau khi mất bản gốc
 
 | Đường | Hành vi |
