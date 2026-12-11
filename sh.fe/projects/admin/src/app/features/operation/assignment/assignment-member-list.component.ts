@@ -22,7 +22,7 @@ import { ProjectPairPicker } from '@/shared/components/project-pair-picker/proje
 import { ASSIGNMENT_MEMBER_PAGE_SIZE, ASSIGNMENT_ROLE, AssignmentRole } from '@/shared/constants/assignment.constants';
 import { CellViewTypes } from '@/shared/constants/data-table.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
-import { PROJECT_STATUS } from '@/shared/constants/project.constants';
+import { getProjectMemberClosedText, isProjectMemberClosed } from '@/shared/constants/project.constants';
 import { MEMBER_ROLE, MEMBER_ROLE_LABELS, MEMBER_VIEWER_ADMIN } from '@/shared/constants/project-member.constants';
 import { IColumn, ITableAction, ITableEvent } from '@/shared/models/data-table.models';
 import { SharedImports } from '@/shared/import.shared';
@@ -132,9 +132,13 @@ export class AssignmentMemberListComponent extends BaseComponent {
         return GUIDES[this.role];
     }
 
-    // Dự án đã xong / hết hạn: chỉ xem (BE chặn 818)
+    // Dự án đã xong / hết hạn, hoặc lưu trữ với người không phải Admin: chỉ xem (BE chặn 818)
+    get closedText() {
+        return this.pair ? getProjectMemberClosedText(this.pair.status) : '';
+    }
+
     get isClosed() {
-        return this.pair?.status === PROJECT_STATUS.DONE || this.pair?.status === PROJECT_STATUS.EXPIRED;
+        return !!this.pair && isProjectMemberClosed(this.pair.status, this._sharedService.isAdmin());
     }
 
     get bulkSummaryText() {
@@ -317,7 +321,7 @@ export class AssignmentMemberListComponent extends BaseComponent {
     }
 
     private getAssignDisabledReason(member: IViewProjectMember) {
-        if (this.isClosed) return 'Dự án đã xong / hết hạn';
+        if (this.isClosed) return `Dự án ${this.closedText}`;
         if (this.isPairImporting) return PAIR_IMPORTING_REASON;
         return member.isActive ? '' : 'Thành viên đã tắt';
     }

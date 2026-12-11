@@ -144,6 +144,8 @@ export interface ISubmissionDetail {
     modifiedUserName: string | null;
     // Mốc phiên bản gửi lại khi lưu Check / QA; giữ nguyên chuỗi API trả (Date của JS mất chữ số lẻ, BE so chính xác sẽ lệch)
     versionDate: string | null;
+    // Ngày file gốc bị xoá khi giải phóng kho; khác null thì proxy-file trả bản ký
+    sourceReleasedDate: string | null;
     // Số lần bị trả với người nhập đang giữ; null khi không ai giữ
     returnCount: number | null;
     position: number | null;

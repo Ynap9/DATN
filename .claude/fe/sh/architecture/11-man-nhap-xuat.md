@@ -27,7 +27,7 @@ hoặc ghi vào một Google Sheet (Task 56, job chạy nền). Nhập Google đ
   lấp hết bề ngang cột phải (bỏ giới hạn 720 px), khung **không** đặt chiều cao tối thiểu (cao theo nội dung / thanh bước).
   "Không đọc được tên cột" ở bước 3 là hộp cảnh báo vàng. Tab Xuất: các nhóm cột thêm chia đều một hàng (`repeat(auto-fit, minmax(180px, 1fr))`), nút "Chọn hết" cạnh tiêu đề "Cột thêm".
 - Hai tab ẩn bằng `[class.hidden]` chứ không `@if`, để đổi tab không mất tiến độ wizard / danh sách file đã xuất.
-- Dự án `ACCEPTING` / `DONE` / `EXPIRED` → khung xám thay wizard; tab Xuất vẫn dùng được.
+- Dự án `ACCEPTING` / `DONE` / `EXPIRED`, hoặc Lưu trữ với người không phải Admin (BE `371`) → khung xám thay wizard; tab Xuất vẫn dùng được.
 - Upload: FE chặn đuôi khác `.xlsx` và > 20 MB trước khi gửi; `observe: 'events'` để hiện %.
 - Bước 1 (63.2, 63.3): thẻ Google không bao giờ khoá, mặc định chọn Google, ô link điền sẵn `urlGoogleSheetSync` của dự án (rỗng nếu chưa gắn). Mở bước 1 / đổi cặp / dán link **không tự gọi API**:
   chỉ bấm "Lấy danh sách sheet" mới gọi `getImportSheetHeaders` (xong chọn sẵn sheet của dự án nếu link là link dự án); lỗi báo toast, không có dòng đỏ dưới ô; sửa link xoá danh sách + sheet và huỷ lượt gọi dở.

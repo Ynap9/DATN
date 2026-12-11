@@ -31,7 +31,7 @@ Tách khỏi [07-man-construction.md](07-man-construction.md) từ Task 71.
 - Dự án không QA: KPI 3 cột, biểu đồ chỉ đường Đã kiểm, ẩn 3 khối QA và không gọi API của chúng; khối Năng suất vẫn có, không còn chữ "QA" trên màn.
 - Thiếu `ProgressStats` / `QaStats` → khối giữ khung, ghi "Bạn chưa được cấp quyền xem mục này", không dựng component nên không gọi API.
 - Nghiệm thu: luật nút / chặn / dialog lý do / PDF chuyển nguyên từ màn chi tiết cũ (`a` = tổng − đã kiểm, `b` = đã kiểm − QA đạt, khớp
-  `340`); chuyển xong khối phát `changed`, trang tải lại dự án + acceptance. Câu "Tự vào nghiệm thu khi …" chỉ hiện ở bước Đang triển khai.
+  `340`); chuyển xong khối phát `changed`, trang tải lại dự án + acceptance. Câu "Tự vào nghiệm thu khi …" chỉ hiện ở bước Đang triển khai. Lưu trữ đứng ở bước Đã xong, vẫn xuất biên bản, không có nhãn còn / quá hạn.
 - Nút "Chuyển Hết hạn" (Task 74.9, danger outlined): chỉ khi `canExpire` = ACCEPTING + `canForce` (Admin / SuperAdmin) + ngày kết thúc trước hôm nay (`daysLeft` < 0, dùng chung với
   `deadlineBadge`). Dialog lý do bắt buộc 10–1000 ký tự (`AcceptanceReasonComponent`, `confirmLabel` riêng), xong toast "Đã chuyển dự án sang Hết hạn" và tải lại báo cáo.
 - Màu dữ liệu khai một lần ở `REPORT_COLORS`; số định dạng `Intl` vi-VN (`formatNumber`, `formatPercent`, `toPercent` ở

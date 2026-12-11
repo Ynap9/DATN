@@ -61,6 +61,7 @@ và `shared/components`. Đừng chuyển về `features/core/...`: `core` impor
 | Lỗi Import / Xuất | Có `backgroundTaskId` (chỉ dòng của Admin): link "Xem chi tiết" mở dialog tác vụ; không có: "Mở Nhập / Xuất" |
 | `TICKET_*` | Danh sách văn bản của cặp |
 | `PROJECT_DEADLINE`, `ACCEPTANCE_*` | Màn dự án |
+| `PROJECT_STORAGE_RELEASE_*` (nhóm Giải phóng kho) | Danh sách dự án; tin lỗi của Admin có "Xem chi tiết" |
 | `PACKAGE_*` (nhóm Đóng gói: kiểm / dựng xong, lỗi) | Màn Kiểm tra & đóng gói (tự khôi phục phiên đang nhớ); tin lỗi của Admin có "Xem chi tiết" |
 
 Thiếu id để đi thì chỉ đánh dấu đã đọc. Đánh dấu đã đọc do nơi gọi làm, action service chỉ điều hướng.

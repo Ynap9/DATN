@@ -28,11 +28,12 @@ const TABS: { key: DataTransferTab; label: string; permission: string }[] = [
     { key: DATA_TRANSFER_TAB.EXPORT, label: 'Xuất dữ liệu', permission: PermissionConstants.FUNCTION_SUBMISSION_EXPORT },
 ];
 
-// Trạng thái dự án BE chặn import: 341 / 313 / 323 (48.6)
+// Trạng thái dự án BE chặn import: 341 / 313 / 323 (48.6); Lưu trữ chặn người không phải Admin (371)
 const NOT_IMPORTABLE_STATUS_TEXT: Record<number, string> = {
     [PROJECT_STATUS.ACCEPTING]: 'đang nghiệm thu',
     [PROJECT_STATUS.DONE]: 'đã xong',
     [PROJECT_STATUS.EXPIRED]: 'đã hết hạn',
+    [PROJECT_STATUS.ARCHIVED]: 'đã lưu trữ',
 };
 
 // Màn Nhập / Xuất dữ liệu: import Google Sheet / Excel và xuất Excel theo cặp dự án – loại tài liệu (Task 48)
@@ -70,7 +71,8 @@ export class DataTransferComponent extends BaseComponent {
     }
 
     get notImportableMessage() {
-        const statusText = this.pair ? NOT_IMPORTABLE_STATUS_TEXT[this.pair.status] : undefined;
+        const isAdminArchived = this.pair?.status === PROJECT_STATUS.ARCHIVED && this._sharedService.isAdmin();
+        const statusText = this.pair && !isAdminArchived ? NOT_IMPORTABLE_STATUS_TEXT[this.pair.status] : undefined;
         return statusText ? `Dự án ${statusText} — không import được.` : null;
     }
 

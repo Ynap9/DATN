@@ -5,7 +5,9 @@ import { ShSelectComponent } from '@sh/ui';
 import { MenuItem } from 'primeng/api';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { SkeletonModule } from 'primeng/skeleton';
-import { debounceTime, finalize } from 'rxjs';
+import { debounceTime, filter, finalize } from 'rxjs';
+import { RealtimeService } from '@/core/realtime/realtime.service';
+import { IBackgroundTaskUpdatedEvent } from '@/models/background-task.model';
 import { IDocumentTypeDropdown } from '@/models/document-type.model';
 import { IFindPagingProject, IViewProject, IViewProjectPair } from '@/models/project.model';
 import { DocumentTypeService } from '@/services/document-type.service';
@@ -14,23 +16,26 @@ import { SharedService } from '@/services/shared.service';
 import { BaseComponent } from '@/shared/base/base.component';
 import { DataTable } from '@/shared/components/data-table/data-table.component';
 import { PageHeader } from '@/shared/components/page-header/page-header.component';
-import { AuthConstants } from '@/shared/constants/auth.constants';
+import { BACKGROUND_TASK_STATUS } from '@/shared/constants/background-task.constants';
 import { CellViewTypes, TableEventTypes } from '@/shared/constants/data-table.constants';
 import { SIGNING_BATCH_URL } from '@/shared/constants/digital-signature.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
-import { getProjectStatusBadge, PROJECT_SIGNABLE_STATUSES, PROJECT_STATUSES, PROJECT_URL } from '@/shared/constants/project.constants';
+import { getProjectStatusBadge, PROJECT_SIGNABLE_STATUSES, PROJECT_STATUS, PROJECT_STATUSES, PROJECT_URL } from '@/shared/constants/project.constants';
+import { REALTIME_EVENT } from '@/shared/constants/realtime.constants';
 import { SUBMISSION_ROLE, SUBMISSION_ROLE_BY_VIEWER_ROLE } from '@/shared/constants/submission.constants';
 import { IColumn, IColumnFilterValue, IDateRangeValue, ITableAction, ITableEvent } from '@/shared/models/data-table.models';
 import { SharedImports } from '@/shared/import.shared';
 import { ProjectCardComponent } from './project-card/project-card.component';
 import { ProjectDeleteDialogComponent } from './project-delete-dialog/project-delete-dialog.component';
 import { ProjectFormComponent } from './project-form/project-form.component';
+import { ProjectStorageReleaseDialogComponent } from './project-storage-release-dialog/project-storage-release-dialog.component';
 
 const PROJECT_ACTIONS = {
     REPORT: 'report',
     OPEN_SHEET: 'openSheet',
     SIGN: 'sign',
     EDIT: 'edit',
+    RELEASE_STORAGE: 'releaseStorage',
     DELETE: 'delete',
 } as const;
 
@@ -54,7 +59,7 @@ type ProjectListFilters = Omit<IFindPagingProject, 'pageNumber' | 'pageSize'>;
 
 @Component({
     selector: 'app-project-list',
-    imports: [SharedImports, DataTable, PageHeader, ShSelectComponent, PaginatorModule, SkeletonModule, ProjectCardComponent, ProjectDeleteDialogComponent],
+    imports: [SharedImports, DataTable, PageHeader, ShSelectComponent, PaginatorModule, SkeletonModule, ProjectCardComponent, ProjectDeleteDialogComponent, ProjectStorageReleaseDialogComponent],
     templateUrl: './project-list.component.html',
     styleUrl: './project-list.component.scss',
 })
@@ -62,8 +67,11 @@ export class ProjectListComponent extends BaseComponent {
     private readonly _projectService = inject(ProjectService);
     private readonly _documentTypeService = inject(DocumentTypeService);
     private readonly _sharedService = inject(SharedService);
+    private readonly _realtimeService = inject(RealtimeService);
     private readonly _destroyRef = inject(DestroyRef);
-    private readonly _isAdmin = this._sharedService.isSuperAdmin() || this._sharedService.roles.includes(AuthConstants.ADMIN_ROLE);
+    private readonly _isAdmin = this._sharedService.isAdmin();
+    // Tác vụ giải phóng kho vừa tạo ở màn này: xong / lỗi thì nạp lại danh sách để dòng sang Lưu trữ
+    private readonly _storageReleaseTaskIds = new Set<number>();
 
     readonly breadcrumbs: MenuItem[] = [{ label: 'Hồ sơ thi công' }, { label: 'Dự án' }];
     readonly canCreate = this._sharedService.isGranted(PermissionConstants.FUNCTION_PROJECT_CREATE);
@@ -99,6 +107,18 @@ export class ProjectListComponent extends BaseComponent {
         ...(this._sharedService.isGranted(PermissionConstants.FUNCTION_PROJECT_UPDATE)
             ? [{ type: PROJECT_ACTIONS.EDIT, label: 'Sửa', icon: 'pi pi-pencil' }]
             : []),
+        // Giải phóng kho: chỉ Admin có quyền sửa dự án, dòng Đã xong (xong thì dự án sang Lưu trữ)
+        ...(this._isAdmin && this._sharedService.isGranted(PermissionConstants.FUNCTION_PROJECT_UPDATE)
+            ? [
+                  {
+                      type: PROJECT_ACTIONS.RELEASE_STORAGE,
+                      label: 'Giải phóng kho',
+                      icon: 'pi pi-database',
+                      severity: 'danger' as const,
+                      visible: (row: IViewProjectPair) => row.status === PROJECT_STATUS.DONE,
+                  },
+              ]
+            : []),
         ...(this.canDelete ? [{ type: PROJECT_ACTIONS.DELETE, label: 'Xóa', icon: 'pi pi-trash', severity: 'danger' as const }] : []),
     ];
 
@@ -112,6 +132,8 @@ export class ProjectListComponent extends BaseComponent {
     projects: IViewProjectPair[] = [];
     deleteTarget: IViewProjectPair | null = null;
     deleteDialogVisible = false;
+    storageReleaseTarget: IViewProjectPair | null = null;
+    storageReleaseDialogVisible = false;
     columns: IColumn<IViewProjectPair>[] = this.buildColumns();
     pageNumber = this.START_PAGE_NUMBER;
     pageSize = 25;
@@ -126,6 +148,17 @@ export class ProjectListComponent extends BaseComponent {
     }
 
     override ngOnInit(): void {
+        this._realtimeService
+            .on<IBackgroundTaskUpdatedEvent>(REALTIME_EVENT.BACKGROUND_TASK_UPDATED)
+            .pipe(
+                filter((event) => this._storageReleaseTaskIds.has(event.id)),
+                filter((event) => event.status === BACKGROUND_TASK_STATUS.SUCCEEDED || event.status === BACKGROUND_TASK_STATUS.FAILED),
+                takeUntilDestroyed(this._destroyRef),
+            )
+            .subscribe((event) => {
+                this._storageReleaseTaskIds.delete(event.id);
+                this.load();
+            });
         // So với state thay vì distinctUntilChanged: popover cột có thể đổi keyword mà ô tìm không phát sự kiện
         this.keyword.valueChanges.pipe(debounceTime(400), takeUntilDestroyed(this._destroyRef)).subscribe((value) => {
             const keyword = value.trim() || undefined;
@@ -227,9 +260,16 @@ export class ProjectListComponent extends BaseComponent {
             this.router.navigate([SIGNING_BATCH_URL], { queryParams: { projectId: event.row!.projectId } });
         } else if (event.type === PROJECT_ACTIONS.EDIT) {
             this.openEditForm(event.row!.projectId);
+        } else if (event.type === PROJECT_ACTIONS.RELEASE_STORAGE) {
+            this.storageReleaseTarget = event.row!;
+            this.storageReleaseDialogVisible = true;
         } else if (event.type === PROJECT_ACTIONS.DELETE) {
             this.confirmDeleteProject(event.row!);
         }
+    }
+
+    onStorageReleaseStarted(taskId: number) {
+        this._storageReleaseTaskIds.add(taskId);
     }
 
     openForm(project?: IViewProject) {

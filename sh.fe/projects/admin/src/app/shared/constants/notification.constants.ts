@@ -24,6 +24,8 @@ export const NOTIFICATION_TYPE = {
     PACKAGE_VERIFY_FAILED: 'PACKAGE_VERIFY_FAILED',
     PACKAGE_BUILD_DONE: 'PACKAGE_BUILD_DONE',
     PACKAGE_BUILD_FAILED: 'PACKAGE_BUILD_FAILED',
+    PROJECT_STORAGE_RELEASE_DONE: 'PROJECT_STORAGE_RELEASE_DONE',
+    PROJECT_STORAGE_RELEASE_FAILED: 'PROJECT_STORAGE_RELEASE_FAILED',
 } as const;
 
 // Nhóm Type: dùng cho điều hướng khi bấm tin và ô lọc Loại / tag ở trang Thông báo
@@ -37,6 +39,7 @@ export const NOTIFICATION_GROUP = {
     MEMBER: 'member',
     AI_OCR: 'ai-ocr',
     PACKAGING: 'packaging',
+    STORAGE_RELEASE: 'storage-release',
 } as const;
 
 export type NotificationGroup = (typeof NOTIFICATION_GROUP)[keyof typeof NOTIFICATION_GROUP];
@@ -76,6 +79,11 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroup; label: string; types
             NOTIFICATION_TYPE.PACKAGE_BUILD_FAILED,
         ],
     },
+    {
+        key: NOTIFICATION_GROUP.STORAGE_RELEASE,
+        label: 'Giải phóng kho',
+        types: [NOTIFICATION_TYPE.PROJECT_STORAGE_RELEASE_DONE, NOTIFICATION_TYPE.PROJECT_STORAGE_RELEASE_FAILED],
+    },
 ];
 
 // Tin lỗi của tác vụ nền: Admin có link xem chi tiết tác vụ; Import / Xuất không có chi tiết thì link "Mở Nhập / Xuất"
@@ -85,6 +93,7 @@ export const NOTIFICATION_FAILED_TYPES: string[] = [
     NOTIFICATION_TYPE.AI_OCR_FAILED,
     NOTIFICATION_TYPE.PACKAGE_VERIFY_FAILED,
     NOTIFICATION_TYPE.PACKAGE_BUILD_FAILED,
+    NOTIFICATION_TYPE.PROJECT_STORAGE_RELEASE_FAILED,
 ];
 
 // Tin cần làm ngay: tới qua SignalR thì hiện toast, Type khác chỉ tăng badge
@@ -136,6 +145,8 @@ export const NOTIFICATION_ICONS: Record<string, INotificationIcon> = {
     [NOTIFICATION_TYPE.PACKAGE_VERIFY_FAILED]: { icon: 'pi pi-exclamation-triangle', ...TONE_RED },
     [NOTIFICATION_TYPE.PACKAGE_BUILD_DONE]: { icon: 'pi pi-box', ...TONE_GREEN },
     [NOTIFICATION_TYPE.PACKAGE_BUILD_FAILED]: { icon: 'pi pi-exclamation-triangle', ...TONE_RED },
+    [NOTIFICATION_TYPE.PROJECT_STORAGE_RELEASE_DONE]: { icon: 'pi pi-database', ...TONE_GREEN },
+    [NOTIFICATION_TYPE.PROJECT_STORAGE_RELEASE_FAILED]: { icon: 'pi pi-exclamation-triangle', ...TONE_RED },
 };
 
 export const NOTIFICATION_DEFAULT_ICON: INotificationIcon = { icon: 'pi pi-bell', ...TONE_BLUE };
