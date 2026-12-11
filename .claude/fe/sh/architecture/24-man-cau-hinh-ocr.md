@@ -7,7 +7,7 @@ Cấu hình OCR theo cặp dự án · loại tài liệu, hạn mức token c�
 
 | Thứ | Chỗ |
 |---|---|
-| Route | `/admin/ai/project-config?projectId=&documentTypeId=`, route và menu cùng `Function.Ai.ProjectConfig.View` |
+| Route | `/sohoa/ai/project-config?projectId=&documentTypeId=`, route và menu cùng `Function.Ai.ProjectConfig.View` |
 | Màn | `features/ai/project-config/project-ai-config.component.*` |
 | Chọn trang | `page-rule.ts` (đọc / kiểm / dựng JSON, có `page-rule.spec.ts`), `field-scope-cell.component.ts` |
 | Đọc thử | `ocr-preview/` (dialog), quyền `Function.Ai.Ocr.Preview` |

@@ -1,19 +1,17 @@
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
-import { ShMultiSelectComponent } from '@sh/ui';
+import { AppMultiSelectComponent, BaseComponent, SharedImports } from '@app/ui';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { finalize } from 'rxjs';
 import { IRoleDropdown } from '@/models/role.model';
 import { IViewUser } from '@/models/user.model';
 import { RoleService } from '@/services/role.service';
 import { UserService } from '@/services/user.service';
-import { BaseComponent } from '@/shared/base/base.component';
-import { SharedImports } from '@/shared/import.shared';
 
 @Component({
     selector: 'app-user-role-form',
-    imports: [SharedImports, ShMultiSelectComponent],
+    imports: [SharedImports, AppMultiSelectComponent],
     templateUrl: './user-role-form.component.html',
 })
 export class UserRoleFormComponent extends BaseComponent {

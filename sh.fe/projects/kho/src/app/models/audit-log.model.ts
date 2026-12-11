@@ -1,4 +1,4 @@
-import { IBaseRequestPaging } from '@/shared/models/request-paging.base.models';
+import { IBaseRequestPaging } from '@app/ui';
 
 export interface IFindPagingAuditLog extends IBaseRequestPaging {
     actionType?: string;

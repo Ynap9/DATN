@@ -1,4 +1,4 @@
-import { TagSeverity } from '@/shared/models/data-table.models';
+import { TagSeverity } from '@app/ui';
 
 // Trạng thái tác vụ nền: khớp BackgroundTaskConst.STATUS_* của BE
 export const BACKGROUND_TASK_STATUS = {

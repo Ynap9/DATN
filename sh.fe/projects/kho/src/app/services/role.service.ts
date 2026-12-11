@@ -1,7 +1,7 @@
 import { HttpClient } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
 import { ICreateRole, IFindPagingRole, IRoleDropdown, IRolePermissionTree, IUpdateRole, IUpdateRolePermission, IViewRole } from "@/models/role.model";
-import { IBaseResponse, IBaseResponsePaging, IBaseResponseWithData } from "@/shared/models/request-paging.base.models";
+import { IBaseResponse, IBaseResponsePaging, IBaseResponseWithData } from "@app/ui";
 import { apiUrl } from "@/shared/utils/api-url";
 
 @Injectable({

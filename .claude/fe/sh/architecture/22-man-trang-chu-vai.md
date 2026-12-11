@@ -1,4 +1,4 @@
-# Trang chủ Leader / Nhập liệu / QA (`/admin`)
+# Trang chủ Leader / Nhập liệu / QA (`/sohoa`)
 
 > **Phần 22/23** · trước: [21-man-trang-chu.md](21-man-trang-chu.md) · mục lục: [README.md](README.md)
 
@@ -22,7 +22,7 @@ Ba trang `home-leader/`, `home-data/`, `home-qa/` dùng lại khối chung và l
 
 ## Leader
 
-- Dropdown dự án (`sh-select`, chỗ trống "Tất cả dự án", có nút xoá) nằm trong `home-header`, ghi `?projectId=`; danh sách lấy từ `projects[]`.
+- Dropdown dự án (`app-select`, chỗ trống "Tất cả dự án", có nút xoá) nằm trong `home-header`, ghi `?projectId=`; danh sách lấy từ `projects[]`.
 - **Ẩn phần QA** (`hasQa`): chọn một dự án thì theo `isQaEnabled` của dự án đó; Tất cả dự án thì chỉ ẩn khi mọi dự án đều tắt QA. Khi ẩn: bỏ
   thẻ QA đạt lần đầu (còn 2 thẻ), đường QA đạt trong biểu đồ, khối "Trường hay bị QA trả" (hàng dưới còn 2 khối).
 - Thẻ: Tiến độ kiểm "Còn {notChecked + returned} văn bản chưa kiểm hoặc bị trả"; QA đạt lần đầu "{returned} văn bản đang bị trả";

@@ -1,0 +1,29 @@
+<div class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-center gap-3">
+        <app-select class="w-full sm:w-48" [options]="unassignedOptions" optionLabel="label" optionValue="value" [ngModel]="unassignedFilter"
+            (ngModelChange)="onUnassignedChange($event)" />
+        <p-iconfield class="w-full sm:w-72">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText class="w-full" placeholder="Tài khoản / họ tên" [formControl]="keyword" />
+        </p-iconfield>
+    </div>
+
+    @if (selectedRows.length) {
+        <div class="flex flex-wrap items-center gap-3 rounded-lg bg-primary-50 px-3 py-2" role="status">
+            <span><b>Đã chọn {{ selectedRows.length }} người nhập</b></span>
+            <p-button label="Bỏ chọn" [text]="true" size="small" (onClick)="selectedRows = []" />
+            <p-button class="ml-auto" label="Bỏ phân" severity="secondary" [outlined]="true" size="small" [disabled]="saving"
+                (onClick)="unassignSelected()" />
+            <p-button label="Phân QA" icon="pi pi-user-plus" size="small" [disabled]="saving" (onClick)="openAssign(selectedRows)" />
+        </div>
+    }
+
+    <div>
+        <app-data-table tableKey="operation-qa-reviewer" [columns]="columns" [data]="rows" [loading]="loading" [pageNumber]="pageNumber"
+            [pageSize]="pageSize" [rowsPerPageOptions]="[pageSize]" [total]="totalRecords" [selectable]="canChange" [(selection)]="selectedRows"
+            (pageChange)="onPageChange($event)" (action)="onAction($event)" />
+        <div class="border-t border-[var(--app-line)] bg-[#fafbfa] px-4 py-2.5 text-xs text-[var(--app-muted)]">
+            {{ totalRecords }} người nhập · {{ unassignedCount }} chưa phân QA
+        </div>
+    </div>
+</div>

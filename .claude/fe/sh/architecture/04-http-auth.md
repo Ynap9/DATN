@@ -2,14 +2,14 @@
 
 > **Phần 4/13** · trước: [03-lib-components.md](03-lib-components.md) · mục lục: [README.md](README.md)
 
-Nằm ở `admin/src/app/core/auth/` và `core/http/`. Lib `@sh/ui` không có phần nào ở đây.
+Nằm ở `sohoa/src/app/core/auth/` và `core/http/`. Lib `@app/ui` không có phần nào ở đây.
 
 ## core/auth
 
 | File | Làm gì |
 |---|---|
 | `service/auth.service.ts` | `login`, `refreshAccessToken`, `logout` (xoá storage, `SharedService.clearAll()`, về login) |
-| `guard/auth.guard.ts` | Gắn ở route `admin`: `getMe` lỗi ⇒ về login kèm `redirect_uri`; thành công ⇒ nạp vai trò, quyền vào `SharedService` |
+| `guard/auth.guard.ts` | Gắn ở route `sohoa`: `getMe` lỗi ⇒ về login kèm `redirect_uri`; thành công ⇒ nạp vai trò, quyền vào `SharedService` |
 | `guard/permission.guard.ts` | Gắn ở route con với `data: { permissions: [...] }`: SuperAdmin hoặc có ít nhất một key thì qua, không thì về `auth/access` |
 
 Lưu ý: `core/auth` đang import `@/services/shared.service`, `@/services/user.service`, lệch luật tầng trong [README.md](README.md).

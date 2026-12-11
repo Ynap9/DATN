@@ -2,7 +2,7 @@ import { SKIP_ERROR_TOAST } from "@/core/http/http-context";
 import { HttpClient, HttpContext } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
 import { ICreateUser, IFindPagingUser, IUpdateRoleUser, IViewMe, IViewUser } from "@/models/user.model";
-import { IBaseResponse, IBaseResponsePaging, IBaseResponseWithData } from "@/shared/models/request-paging.base.models";
+import { IBaseResponse, IBaseResponsePaging, IBaseResponseWithData } from "@app/ui";
 import { apiUrl } from "@/shared/utils/api-url";
 
 @Injectable({

@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { PageHeader } from '@/shared/components/page-header/page-header.component';
+import { PageHeader } from '@app/ui';
 
 @Component({
     selector: 'app-home',

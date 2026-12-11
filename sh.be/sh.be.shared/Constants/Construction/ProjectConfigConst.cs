@@ -15,6 +15,6 @@ namespace sh.be.shared.Constants.Construction
 
         public const int AUTHORIZATION_STATE_LIFETIME_MINUTES = 10;
         public const string AUTHORIZATION_STATE_PURPOSE = "GoogleAuthorizationState";
-        public const string PROJECT_CONFIG_PAGE_PATH = "/admin/construction/project-config";
+        public const string PROJECT_CONFIG_PAGE_PATH = "/sohoa/construction/project-config";
     }
 }

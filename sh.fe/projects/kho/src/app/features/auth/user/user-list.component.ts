@@ -1,7 +1,7 @@
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
-import { ShSelectComponent } from '@sh/ui';
+import { AppSelectComponent, BaseComponent, CellViewTypes, IColumn, ITableEvent, SharedImports, DataTable, PageHeader } from '@app/ui';
 import { MenuItem } from 'primeng/api';
 import { PaginatorState } from 'primeng/paginator';
 import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
@@ -9,12 +9,6 @@ import { IRoleDropdown } from '@/models/role.model';
 import { IViewUser } from '@/models/user.model';
 import { RoleService } from '@/services/role.service';
 import { UserService } from '@/services/user.service';
-import { BaseComponent } from '@/shared/base/base.component';
-import { DataTable } from '@/shared/components/data-table/data-table.component';
-import { PageHeader } from '@/shared/components/page-header/page-header.component';
-import { CellViewTypes } from '@/shared/constants/data-table.constants';
-import { IColumn, ITableEvent } from '@/shared/models/data-table.models';
-import { SharedImports } from '@/shared/import.shared';
 import { UserFormComponent } from './user-form/user-form.component';
 import { UserRoleFormComponent } from './user-role-form/user-role-form.component';
 
@@ -27,7 +21,7 @@ type UserRow = IViewUser & { roleNames: string; statusLabel: string };
 
 @Component({
     selector: 'app-user-list',
-    imports: [SharedImports, DataTable, PageHeader, ShSelectComponent],
+    imports: [SharedImports, DataTable, PageHeader, AppSelectComponent],
     templateUrl: './user-list.component.html',
 })
 export class UserListComponent extends BaseComponent {

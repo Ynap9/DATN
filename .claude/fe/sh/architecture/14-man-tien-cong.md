@@ -7,7 +7,7 @@ Task 59, 2026-11-26. Chỉ đọc: khối lượng, đơn giá, thành tiền th
 
 | Thứ | Chỗ |
 |---|---|
-| Route | `/admin/operation/wage?projectId=&documentTypeId=&role=&keyword=&pageNumber=&pageSize=`, `permissionGuard` [`FUNCTION_WAGE_VIEW`]; menu "Tiền công" sau "Chia phiếu" |
+| Route | `/sohoa/operation/wage?projectId=&documentTypeId=&role=&keyword=&pageNumber=&pageSize=`, `permissionGuard` [`FUNCTION_WAGE_VIEW`]; menu "Tiền công" sau "Chia phiếu" |
 | Màn | `features/operation/wage/wage-list.component.*`; dải tổng `wage-summary/`; ô bảng `cells/` (người, khối lượng, Đạt / Không đạt, đơn giá, thành tiền, cách tính) |
 | Service / model | `services/wage.service.ts` (`findPaging`, `exportExcelUrl`), `models/wage.model.ts` |
 | Hằng | `shared/constants/wage.constants.ts` (chế độ xem, tab vai trò, đơn vị, trang 25 / [10, 25, 50, 100]) |

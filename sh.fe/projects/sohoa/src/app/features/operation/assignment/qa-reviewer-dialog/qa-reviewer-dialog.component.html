@@ -1,0 +1,16 @@
+<div class="flex flex-col gap-4 text-sm">
+    <div class="flex flex-col gap-1">
+        <span class="text-xs text-[var(--app-muted)]">Người nhập</span>
+        <span class="font-semibold">{{ entryNames }}</span>
+    </div>
+    <div class="flex flex-col gap-1">
+        <label class="text-[13px] font-semibold">QA chấm</label>
+        <app-select class="w-full" [options]="qaOptions" optionLabel="label" optionValue="value" [filter]="true" placeholder="Chọn QA đang hoạt động"
+            [(ngModel)]="qaUserId" />
+        <span class="text-xs text-[var(--app-muted)]">Phiếu đang chấm giữ QA cũ tới khi đạt; phiếu sau do QA mới chấm.</span>
+    </div>
+    <div class="flex justify-end gap-2">
+        <p-button label="Huỷ" severity="secondary" [outlined]="true" (onClick)="close()" />
+        <p-button label="Lưu" [loading]="saving" [disabled]="!qaUserId || saving" (onClick)="save()" />
+    </div>
+</div>

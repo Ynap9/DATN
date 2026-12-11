@@ -28,6 +28,9 @@
 | Màn đăng nhập kho | Khối giới thiệu "Lưu trữ hồ sơ số, từ nộp lưu đến khai thác", 4 bước Nộp lưu, Bảo quản, Khai thác, Hủy tài liệu |
 | Link thông báo | Có `backgroundTaskId` là có link "Xem chi tiết" (cả tin xong lẫn lỗi), ở popover chuông và trang Thông báo; chữ hiển thị "chỉ quản trị" thay "chỉ Admin" |
 | Toast | Không toast cho thông báo tác vụ nền (đã có chuông và màn tiến độ) |
+| Tên `SH_` còn sót (2026-12-11, khi thi công B) | `SH_NG_VALUE_ACCESSOR`, `SH_SELECT_VALUE_ACCESSOR` → `APP_*`; `@ViewChild('shTable')` → `'appTable'` |
+| Test lib (2026-12-11) | Spec `data-table` / `breadcrumb` theo component lên lib; test target lib thêm `polyfills: zone.js, zone.js/testing`; các spec "should create" cũ của lib lỗi thì giữ, không sửa |
+| Dọn breadcrumb topbar (2026-12-11) | Bỏ `LayoutService.breadcrumbInTopbar` (tiêu đề topbar luôn hiện), CSS `.app-topbar-breadcrumb` (`_topbar.scss`), biến `--app-breadcrumb-*` |
 
 ## Còn chờ chốt
 

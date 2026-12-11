@@ -11,7 +11,7 @@ description: Cách chạy một việc nhiều bước trong repo ĐATN (sh.be +
 ## Pha 0 — Nạp tri thức trước khi động vào code
 
 Tri thức dự án nằm trong `.claude/` (tiếng Việt), **không** suy ra lại từ code mỗi lần. `be/` và `fe/` chia hai nhánh: `sh/` cho
-web thi công (`sh.be`, app `admin` của `sh.fe`), `kho/` cho web kho lưu trữ (`kho.be`, app `kho` của `sh.fe`). Hai bên **khác khuôn**:
+web thi công (`sh.be`, app `sohoa` của `sh.fe`), `kho/` cho web kho lưu trữ (`kho.be`, app `kho` của `sh.fe`). Hai bên **khác khuôn**:
 kho không có Repository / Query / DomainService, nghiệp vụ và truy vấn `KhoDbContext` nằm trong service — đừng áp luật domain của sh sang kho.
 
 1. Phần backend `sh.be` ⇒ [`.claude/be/sh/architecture/`](../../be/sh/architecture/README.md): đọc `README.md` trước,
@@ -60,9 +60,9 @@ Bốn thứ **phải hỏi**, không được tự quyết:
 |---|---|
 | `sh.be` | `dotnet build sh.be/sh.be.api/sh.be.api.sln` — 0 lỗi, không thêm warning mới |
 | Entity, `ShDbContext`, cấu hình EF | Thêm `dotnet ef migrations has-pending-model-changes --project sh.be/sh.be.infrastructure.data --startup-project sh.be/sh.be.api` — phải là "No changes" trừ khi đã được duyệt đổi schema |
-| `sh.fe` | `npm run build` trong `sh.fe/` (app admin: `npm run build:admin`) |
+| `sh.fe` (app `sohoa`) | `npm run build:sohoa` trong `sh.fe/` |
 | `kho.be` | `dotnet build kho.be/kho.be.api/kho.be.api.sln`; đổi entity / `KhoDbContext` thì thêm `has-pending-model-changes` với `--project kho.be/kho.be.infrastructure.data --startup-project kho.be/kho.be.api` |
-| App `kho` | `npm run build:kho`; sửa `lib-components` hoặc `projects/shared/assets` thì build **cả** `build:admin` và `build:kho` |
+| App `kho` | `npm run build:kho`; sửa `lib-components` hoặc `projects/shared/assets` thì build **cả** `build:sohoa` và `build:kho` |
 
 Rồi trong **cùng task đó**:
 

@@ -9,7 +9,7 @@ M1–M9 và mã lỗi ở [BE 20](../../../be/sh/nghiep-vu/20-ai-nha-cung-cap.md
 
 | Thứ | Chỗ |
 |---|---|
-| Route | `features/ai/ai.routes.ts`: `/admin/ai/provider` (danh sách), `/admin/ai/provider/:id` (chi tiết); hằng `AI_PROVIDER_URL` |
+| Route | `features/ai/ai.routes.ts`: `/sohoa/ai/provider` (danh sách), `/sohoa/ai/provider/:id` (chi tiết); hằng `AI_PROVIDER_URL` |
 | Quyền vào màn | `Menu.Ai.Provider` hoặc `Function.Ai.Provider.View`: tick một Function con không cấp key Menu cha nên guard nhận cả hai |
 | Danh sách | `features/ai/provider/ai-provider-list.component.*`, ô dựng ở `ai-provider-cells.ts` |
 | Chi tiết | `ai-provider-detail.component.*` (thông tin, tab Model, tab Header thêm) |
@@ -35,7 +35,7 @@ Model dùng lại key của nhà cung cấp, không có key riêng.
 - Lưu nhà cung cấp mới xong tự mở dialog API key; key chỉ hiện dạng che, lấy lại bằng "Tải file API key" (BE ghi nhật ký).
 - Nút "Thêm nhà cung cấp" nằm cuối hàng bộ lọc (riêng màn này), không ở thanh tiêu đề. Popup: Phạm vi chỉ "Nội bộ / Công khai" (mã
   LOCAL / PUBLIC xem ở chip danh sách), selectbutton cao 36px rộng vừa chữ; nhãn Phạm vi / Trạng thái tự dựng nên đặt `leading-[normal]`
-  để cao bằng nhãn `sh-select`, ô thẳng hàng với Giao thức.
+  để cao bằng nhãn `app-select`, ô thẳng hàng với Giao thức.
 - Form nhà cung cấp: giao thức HTTP tuỳ chỉnh mới hiện ô Tên header API key, Tiền tố và danh sách header thêm. Nhà cung cấp đã có
   model thì khoá đổi giao thức.
 - Form model chỉ báo lỗi sau lần Lưu đầu (cờ `submitted`), lỗi hiện tại từng ô. Giao thức khác HTTP tuỳ chỉnh không có ô Mẫu request

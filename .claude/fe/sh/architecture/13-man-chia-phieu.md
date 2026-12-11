@@ -8,7 +8,7 @@ Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md)
 
 | Thứ | Chỗ |
 |---|---|
-| Route | `/admin/operation/assignment?projectId=&documentTypeId=&role=&isActive=&keyword=`, `permissionGuard` [`MENU_OPERATION_ASSIGNMENT`, `FUNCTION_ASSIGNMENT_MANAGE`]; menu đổi chữ "Chia phiếu" |
+| Route | `/sohoa/operation/assignment?projectId=&documentTypeId=&role=&isActive=&keyword=`, `permissionGuard` [`MENU_OPERATION_ASSIGNMENT`, `FUNCTION_ASSIGNMENT_MANAGE`]; menu đổi chữ "Chia phiếu" |
 | Màn | `features/operation/assignment/assignment-member-list.component.*` (bảng người = `member/paging` của Thành viên dự án) |
 | Ô bảng | `assignment-cells.ts`: tên, trạng thái, `PAIR_IMPORTING_REASON`; kiểu data / kết quả của 3 dialog. Thao tác ⋯ Xem phiếu / Chia phiếu khai trong màn |
 | Dialog | `assign-dialog/` (860px, cây 2 cấp), `ticket-dialog/` (860px, phiếu của một người), `move-dialog/` (520px, chuyển / thu hồi), `bulk-assign-dialog/` (1120px, chia nhiều người) |
@@ -55,7 +55,7 @@ Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md)
   `SKIP_ERROR_TOAST` → HTTP 400 báo "Dữ liệu gửi lên không hợp lệ".
 - Lệch thiết kế theo CASE: dòng phụ dialog chuyển / thu hồi chỉ "<n> văn bản" (thiết kế có thêm "x chưa kiểm").
 - Lưu ý: Dev server (`ng serve`) mở lâu không thấy file mới được import lúc file đó chưa tồn tại: bấm Phiếu lại mở dialog Chia phiếu (code
-  bảng người cũ). Chạm lại file import (lưu lại) để build lại; `npm run build:admin` không bị.
+  bảng người cũ). Chạm lại file import (lưu lại) để build lại; `npm run build:sohoa` không bị.
 
 - Cặp đang import (Task 96, [19](19-man-tien-do-xu-ly.md)): banner dưới hộp hướng dẫn (dự án đóng thì không), khoá Chia nhiều người, Chia phiếu
   từng dòng (lý do "Cặp đang import", sau "dự án đóng"), nút Giao của dialog đang mở (giữ ô đã tick), Chuyển / Thu hồi; xem phiếu vẫn được.
@@ -64,7 +64,7 @@ Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md)
 
 - Hàng lọc bên phải: chữ "{n} văn bản chưa giao" (QA: "đã kiểm chưa có QA") từ `bulk/summary?role=` + nút **Chia nhiều người**, khoá
   khi n = 0 hoặc dự án đóng. Summary tải lại khi đổi cặp / tab, sau mọi dialog đóng có kết quả; chặn kết quả về muộn theo khoá cặp + vai trò.
-- Dialog 4 bước, lưới `minmax(0,5fr) minmax(0,7fr)`: chọn người (`sh-multi-select` chip, ≤ 50; "thêm nhanh cả nhóm" chỉ khi có
+- Dialog 4 bước, lưới `minmax(0,5fr) minmax(0,7fr)`: chọn người (`app-multi-select` chip, ≤ 50; "thêm nhanh cả nhóm" chỉ khi có
   `FUNCTION_STAFF_GROUP_MANAGE`, chỉ thêm người có trong danh sách hợp lệ, bỏ trùng), Chia theo (Hộp / Hồ sơ khoá khi summary = 0),
   Cách chia, Phương án. Dải 4 ô luôn theo CASE 84.2: ô cuối Data = Về pool, QA = số QA đang chọn.
 - Mọi đổi (người, đơn vị, cách chia, số nhập tay) đẩy vào `_previewTrigger` → debounce 400 ms + `switchMap` gọi `bulk/preview`, không có

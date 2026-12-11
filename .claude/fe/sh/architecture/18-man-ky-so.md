@@ -10,7 +10,7 @@ plugin: [../../be/nghiep-vu/09-mau-chu-ky.md](../../../be/sh/nghiep-vu/09-mau-ch
 
 ## Màn và route
 
-| Route FE (`/admin/digital-signature/...`) | Component | Quyền (một trong các key) |
+| Route FE (`/sohoa/digital-signature/...`) | Component | Quyền (một trong các key) |
 |---|---|---|
 | `template` | `TemplateListComponent` (bấm tên mẫu mở cấu hình, menu ⋯ chỉ có Đổi tên / Xóa) + `TemplateFormComponent` (dialog tạo / đổi tên) | `Menu...Template`, `Function...Template.View` |
 | `template/:id` | `TemplateConfigComponent` + `TemplatePageCanvasComponent` (pdf.js) | như trên |
@@ -70,7 +70,7 @@ Chữ ký xem trước in tên chủ chứng thư (`commonName`) ở cả hai ki
 
 ## Lịch sử ký số
 
-Route `signing-batch-list` (menu "Lịch sử ký số", cùng quyền `Menu.DigitalSignature.SigningBatch`). `DataTable` phân trang phía máy chủ, lọc từ khoá (tên thư mục ký), trạng thái, từ / đến ngày, cùng một hàng dùng placeholder thay nhãn như màn Tiến độ xử lý, không có dòng đếm "n lô" (bộ lọc theo `valueChanges` của form control, vì `sh-calendar` không có sự kiện chọn). Admin thấy lô của mọi người, người khác chỉ lô mình tạo (BE quyết). Admin (`isSuperAdmin` hoặc role Admin, như màn Nhóm nhân viên) có thêm ô **Người tạo** (`sh-select` có tìm, nạp `auth/user/paging` với `pageSize: -1`) gửi `createdBy`; người khác không có ô vì BE bỏ qua tham số này. Hành động "Xóa" chỉ hiện với lô `NEW` / `DONE` / `CANCELLED` / `FAILED`; người không phải chủ lô bấm xoá sẽ nhận lỗi `...NotOwned` từ BE.
+Route `signing-batch-list` (menu "Lịch sử ký số", cùng quyền `Menu.DigitalSignature.SigningBatch`). `DataTable` phân trang phía máy chủ, lọc từ khoá (tên thư mục ký), trạng thái, từ / đến ngày, cùng một hàng dùng placeholder thay nhãn như màn Tiến độ xử lý, không có dòng đếm "n lô" (bộ lọc theo `valueChanges` của form control, vì `app-calendar` không có sự kiện chọn). Admin thấy lô của mọi người, người khác chỉ lô mình tạo (BE quyết). Admin (`isSuperAdmin` hoặc role Admin, như màn Nhóm nhân viên) có thêm ô **Người tạo** (`app-select` có tìm, nạp `auth/user/paging` với `pageSize: -1`) gửi `createdBy`; người khác không có ô vì BE bỏ qua tham số này. Hành động "Xóa" chỉ hiện với lô `NEW` / `DONE` / `CANCELLED` / `FAILED`; người không phải chủ lô bấm xoá sẽ nhận lỗi `...NotOwned` từ BE.
 "Xem chi tiết" mở `SigningBatchDetailComponent` (DynamicDialog 62rem): tóm tắt lô, bảng file phân trang 20 dòng ở FE, ngăn kéo Bằng chứng dùng chung với màn Ký số, tải từng bản ký và nút **Tải ZIP file đã ký** (`POST zip` rồi hỏi `GET zip/{jobId}` mỗi 2 giây tới khi xong, mở `downloadUrl`).
 
 ## Kiểm tra chữ ký
