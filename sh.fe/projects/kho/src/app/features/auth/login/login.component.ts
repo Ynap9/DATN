@@ -4,15 +4,13 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ButtonModule } from 'primeng/button';
 import { PasswordModule } from 'primeng/password';
 import { ToastModule } from 'primeng/toast';
-import { ShInputTextComponent, Utils } from '@sh/ui';
-import { SharedImports } from '@/shared/import.shared';
+import { AppInputTextComponent, Utils, SharedImports, BaseComponent } from '@app/ui';
 import { AuthService } from '@/core/auth/service/auth.service';
-import { BaseComponent } from '@/shared/base/base.component';
 import { AuthConstants } from '@/shared/constants/auth.constants';
 
 @Component({
     selector: 'app-login',
-    imports: [CommonModule, ReactiveFormsModule, ButtonModule, PasswordModule, ToastModule, ShInputTextComponent,SharedImports],
+    imports: [CommonModule, ReactiveFormsModule, ButtonModule, PasswordModule, ToastModule, AppInputTextComponent,SharedImports],
     templateUrl: './login.component.html',
     styleUrl: './login.component.scss',
 })

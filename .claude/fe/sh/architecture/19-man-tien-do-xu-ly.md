@@ -10,7 +10,7 @@ dự án · loại văn bản đang import; Task 102 thêm hỏi lại khi hub k
 
 | Thứ | Chỗ |
 |---|---|
-| Màn | `features/core/background-task/background-task-list.component.*`, route `/admin/core/background-task` (`BACKGROUND_TASK_URL`) |
+| Màn | `features/core/background-task/background-task-list.component.*`, route `/sohoa/core/background-task` (`BACKGROUND_TASK_URL`) |
 | Menu | Nhóm "Hệ thống" cuối menu, mục "Tiến độ xử lý", key `Function.Core.BackgroundTask.View` (Admin + Leader, không Data / QA) |
 | Trạng thái | `shared/utils/background-task-status.ts`: `getBackgroundTaskStatus(task)` → nhãn + severity (Đang chờ / Đang chạy / Thử lại lần a / b / Xong / Lỗi), có unit test |
 | Dialog chi tiết | `shared/components/background-task-detail-dialog/`: `openBackgroundTaskDetail(dialogService, taskId, canOpenList = true)` |

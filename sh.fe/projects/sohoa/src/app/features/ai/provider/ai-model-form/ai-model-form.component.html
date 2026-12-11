@@ -1,0 +1,102 @@
+<form class="flex flex-col gap-4" [formGroup]="form" (ngSubmit)="onSubmit()">
+    <span class="-mt-1 text-[13px] text-muted-color">
+        {{ isCustomHttp ? 'Giao thức HTTP tuỳ chỉnh: khai mẫu request và cách đọc kết quả' : 'Giao thức có sẵn tự dựng request, không cần mẫu' }}
+    </span>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div class="flex flex-col gap-1">
+            <app-input-text label="Mã" formControlName="code" [required]="!isEdit" [maxlength]="'' + codeMax" [isShowMessageInvalid]="false" />
+            @if (errors.code) {
+                <small class="text-red-600">{{ errors.code }}</small>
+            } @else {
+                <small class="text-muted-color">Duy nhất toàn hệ thống, không đổi sau khi tạo</small>
+            }
+        </div>
+        <div class="flex flex-col gap-1">
+            <app-input-text label="Tên hiển thị" formControlName="displayName" [required]="true" maxlength="200" [isShowMessageInvalid]="false" />
+            @if (errors.displayName) {
+                <small class="text-red-600">{{ errors.displayName }}</small>
+            }
+        </div>
+        <div class="flex flex-col gap-1">
+            <app-input-text label="Tên gửi nhà cung cấp" formControlName="remoteModelName" [required]="true" maxlength="200" [isShowMessageInvalid]="false" />
+            @if (errors.remoteModelName) {
+                <small class="text-red-600">{{ errors.remoteModelName }}</small>
+            } @else {
+                <small class="text-muted-color">Không chứa khoảng trắng</small>
+            }
+        </div>
+
+        <div class="flex flex-col gap-2 md:col-span-2">
+            <label>Khả năng</label>
+            <div class="flex h-9 flex-wrap items-center gap-5">
+                @for (option of capabilityOptions; track option.value) {
+                    <label class="flex items-center gap-2 text-[13px]">
+                        <p-checkbox formControlName="capabilities" [value]="option.value" />
+                        {{ option.label }}
+                    </label>
+                }
+            </div>
+        </div>
+        <div class="flex flex-col gap-1">
+            <app-input-number label="Token đầu ra tối đa" formControlName="maxOutputTokens" [useGrouping]="false" [min]="limits.MAX_OUTPUT_TOKENS_MIN"
+                [max]="limits.MAX_OUTPUT_TOKENS_MAX" />
+            <small class="text-muted-color">{{ limits.MAX_OUTPUT_TOKENS_MIN }} – 200.000</small>
+        </div>
+    </div>
+
+    @if (isCustomHttp) {
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div class="flex flex-col gap-2">
+                <label for="aiModelRequestTemplate">Mẫu request <span class="text-red-600">*</span></label>
+                <textarea pTextarea id="aiModelRequestTemplate" class="w-full font-mono !text-[12.5px]" rows="12" spellcheck="false"
+                    formControlName="requestTemplateJson" [class.ng-invalid]="!!errors.requestTemplateJson" [class.ng-dirty]="!!errors.requestTemplateJson"></textarea>
+                @if (errors.requestTemplateJson) {
+                    <small class="text-red-600">{{ errors.requestTemplateJson }}</small>
+                }
+                <div class="flex flex-wrap items-center gap-1">
+                    <span class="text-xs text-muted-color">Chỉ dùng:</span>
+                    @for (placeholder of placeholders; track placeholder) {
+                        <span class="rounded-full bg-[var(--app-bg)] px-2 py-0.5 font-mono text-xs text-muted-color">{{ placeholder }}</span>
+                    }
+                </div>
+            </div>
+            <div class="flex flex-col gap-4">
+                <div class="flex flex-col gap-2">
+                    <label for="aiModelResponseMapping">Mapping kết quả <span class="text-red-600">*</span></label>
+                    <textarea pTextarea id="aiModelResponseMapping" class="w-full font-mono !text-[12.5px]" rows="5" spellcheck="false"
+                        formControlName="responseMappingJson" [class.ng-invalid]="!!errors.responseMappingJson" [class.ng-dirty]="!!errors.responseMappingJson"></textarea>
+                    @if (errors.responseMappingJson) {
+                        <small class="text-red-600">{{ errors.responseMappingJson }}</small>
+                    } @else {
+                        <small class="text-muted-color">Bắt buộc "text"; tuỳ chọn "inputTokens", "outputTokens". JSONPath dạng $.a.b[0].c</small>
+                    }
+                </div>
+                <ng-container [ngTemplateOutlet]="defaultParams" />
+            </div>
+        </div>
+    } @else {
+        <ng-container [ngTemplateOutlet]="defaultParams" />
+    }
+
+    <ng-template #defaultParams>
+        <div class="flex flex-col gap-2">
+            <label for="aiModelDefaultParams">Tham số mặc định</label>
+            <textarea pTextarea id="aiModelDefaultParams" class="w-full font-mono !text-[12.5px]" rows="3" spellcheck="false" placeholder='{ "temperature": 0 }'
+                [formControl]="form.controls.defaultParamsJson" [class.ng-invalid]="!!errors.defaultParamsJson"
+                [class.ng-dirty]="!!errors.defaultParamsJson"></textarea>
+            @if (errors.defaultParamsJson) {
+                <small class="text-red-600">{{ errors.defaultParamsJson }}</small>
+            } @else {
+                <small class="text-muted-color">JSON object, để trống = {{ '{' }}{{ '}' }}</small>
+            }
+        </div>
+    </ng-template>
+
+    <div class="flex items-center gap-2 border-t border-[var(--app-line)] pt-4">
+        <label class="flex items-center gap-2 text-[13px]"><p-toggleswitch formControlName="isActive" /> {{ form.controls.isActive.value ? 'Đang bật' : 'Đã tắt' }}</label>
+        <span class="flex-1"></span>
+        <p-button type="button" label="Hủy" severity="secondary" [outlined]="true" (onClick)="cancel()" />
+        <p-button type="submit" label="Lưu" [loading]="submitting" [disabled]="loadingDetail" />
+    </div>
+</form>

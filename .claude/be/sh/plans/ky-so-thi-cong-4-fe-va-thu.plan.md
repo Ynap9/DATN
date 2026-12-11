@@ -44,7 +44,7 @@
    - **KS-14**: "Đã ký n / N" ở danh sách dự án, chip "Đã ký" + xem bản ký ở màn nhập liệu; đóng gói SIP theo dự án (dùng bản ký) để sau, chốt 03/12.
    - **KS-15 chẩn đoán**: thêm font Times New Roman có / không, OCSP gọi được, TSA gọi được, CA ghim đã nạp (theo cấu hình), phiên bản plugin hỗ trợ.
    - **KS-16 tài liệu**: `nghiep-vu/09`, `10`, `09-chu-ky-so`; chương báo cáo dùng bảng 5 điều kiện + số đo KS-07.
-9. Build: `npm run build:admin` sạch; BE build sạch; cập nhật `ky-so-local.plan.md` (bước 1 xong) và bộ `.claude/be/sh/ky-so`.
+9. Build: `npm run build:sohoa` sạch; BE build sạch; cập nhật `ky-so-local.plan.md` (bước 1 xong) và bộ `.claude/be/sh/ky-so`.
 
 ## Expected output
 

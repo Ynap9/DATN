@@ -27,7 +27,7 @@ Mục menu xét key trong `app.menu.ts`; có **bất kỳ** key trong mảng là
 
 | Thứ | Chỗ |
 |---|---|
-| Route | `/admin/operation/project-member?projectId=&documentTypeId=`, `permissionGuard` và mục menu cùng [`MENU_OPERATION_PROJECT_MEMBER`, `FUNCTION_PROJECT_MEMBER_MANAGE`] |
+| Route | `/sohoa/operation/project-member?projectId=&documentTypeId=`, `permissionGuard` và mục menu cùng [`MENU_OPERATION_PROJECT_MEMBER`, `FUNCTION_PROJECT_MEMBER_MANAGE`] |
 | Màn | `features/operation/project-member/project-member-list.component.*` |
 | Ô bảng | `project-member-cells.ts`: vòng chữ cái, chip vai trò, giá (Admin / 2 ô riêng của Leader), trạng thái; thao tác ⋯ Sửa / Gỡ khỏi dự án khai trong màn (`visible: row.canEdit`, dòng của chính Leader không có nút) |
 | Dialog | `project-member-add/` (Thêm), `project-member-edit/` (Sửa); Gỡ dùng `ConfirmationService` ngay trong màn |
@@ -47,7 +47,7 @@ Mục menu xét key trong `app.menu.ts`; có **bất kỳ** key trong mảng là
   Sửa chỉ gửi `actualPrice` (gửi `companyPrice` là `809`); chưa có giá công ty vẫn sửa được giá thực nhận.
 - Thêm có khối "Đơn giá" (Task 133, ẩn khi vai Leader): Admin 2 ô, Leader chỉ ô thực nhận; đơn vị theo vai `MEMBER_PRICE_UNIT` ("đ / trường",
   "đ / lượt chấm"), câu "Áp chung cho n người (thêm theo nhóm: mọi người) được thêm"; thực nhận > giá công ty → lỗi tại ô, khoá nút; đổi vai xoá giá;
-  bỏ trống thì không gửi. Bẫy khi kiểm tự động: `sh-input-number` có `max` chỉ nhận số khi phím vừa gõ là phím số, `insertText` bị trả về giá trị cũ.
+  bỏ trống thì không gửi. Bẫy khi kiểm tự động: `app-input-number` có `max` chỉ nhận số khi phím vừa gõ là phím số, `insertText` bị trả về giá trị cũ.
   Giá gửi kèm ngay trong `POST member` (một lời gọi); giá sai → BE `808` cả request, chưa ai được thêm, giữ popup. Lệch spec 136.5 (POST rồi
   PUT `member/price`) đã chốt giữ cách này.
 - Cột và tab gán lại khi đổi cặp, không dùng getter: getter trả mảng mới mỗi lần render làm `DataTable` dựng lại cột.
@@ -67,14 +67,14 @@ Mục menu xét key trong `app.menu.ts`; có **bất kỳ** key trong mảng là
   chiếu DB + `core.AuditLog`. Đạt hết.
 - Lưu ý: Ô nhóm "Không chọn" dùng giá trị giả `0` vì `p-select` coi option có value `null` là chưa chọn. Id nhóm thật là số dương nên
   không trùng; lúc gửi BE đổi lại thành `staffGroupIds: []`.
-- Lưu ý: Ô chọn người tìm qua server (`onFilter` của `sh-multi-select`): mỗi lần tìm thay `options`, nên phải ghép lại người đã chọn kèm nhãn
+- Lưu ý: Ô chọn người tìm qua server (`onFilter` của `app-multi-select`): mỗi lần tìm thay `options`, nên phải ghép lại người đã chọn kèm nhãn
   đã nhớ, nếu không chip hiện GUID.
 
 ## Nhóm nhân viên
 
 | Thứ | Chỗ |
 |---|---|
-| Route | `/admin/operation/staff-group?role=&ownerUserId=&keyword=`, `permissionGuard` [`MENU_OPERATION_STAFF_GROUP`, `FUNCTION_STAFF_GROUP_MANAGE`] |
+| Route | `/sohoa/operation/staff-group?role=&ownerUserId=&keyword=`, `permissionGuard` [`MENU_OPERATION_STAFF_GROUP`, `FUNCTION_STAFF_GROUP_MANAGE`] |
 | Màn | `features/operation/staff-group/staff-group-list.component.*` |
 | Ô bảng | `staff-group-cells.ts`: tên + mô tả, chip vai trò (`getStaffGroupRoleChip`); thao tác ⋯ Sửa / Xoá nhóm khai trong màn |
 | Dialog | `staff-group-form/` dùng chung Tạo / Sửa (có `group` = Sửa); Xoá dùng `ConfirmationService` ngay trong màn |

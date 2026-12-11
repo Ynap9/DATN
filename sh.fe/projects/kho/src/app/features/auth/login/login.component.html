@@ -21,7 +21,7 @@
 
                 <div class="login-field">
                     <label for="username">Tên đăng nhập</label>
-                    <sh-input-text
+                    <app-input-text
                         inputId="username"
                         class="w-full"
                         placeholder="Nhập tên đăng nhập"
@@ -29,7 +29,7 @@
                         formControlName="username"
                         [isShowMessageInvalid]="false"
                         (keydown.enter)="focusPassword()">
-                    </sh-input-text>
+                    </app-input-text>
                     <small *ngIf="getError('username')" class="text-red-600">{{ getError('username') }}</small>
                 </div>
 

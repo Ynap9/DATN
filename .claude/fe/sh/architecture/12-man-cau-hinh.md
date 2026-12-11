@@ -9,7 +9,7 @@ Google, hạn dự án. Nghiệp vụ BE ở [../../be/nghiep-vu/08-cau-hinh-du-
 
 | Thứ | Chỗ |
 |---|---|
-| Route | `/admin/construction/project-config`, `permissionGuard` = `Menu…ProjectConfig` **hoặc** `Function…ProjectConfig.View`, `canDeactivate` inline trong `construction.routes.ts` |
+| Route | `/sohoa/construction/project-config`, `permissionGuard` = `Menu…ProjectConfig` **hoặc** `Function…ProjectConfig.View`, `canDeactivate` inline trong `construction.routes.ts` |
 | Menu | "Cấu hình" (`pi pi-cog`) cuối nhóm Quản trị, key `MENU_PROJECT_CONFIG` |
 | Màn cha | `project-config/project-config.component.*`: tải danh sách, `canDeactivate`, Kết nối Google, đọc `?google=` |
 | Khối | `google-connection-section/` (chỉ hiển thị, phát `connect`), `google-app-section/` (4 ô), `deadline-section/` (báo trước + mail, link sang [màn Hạn dự án](16-man-han-du-an.md) khi có `Project.Deadline`) |

@@ -2,7 +2,7 @@
 
 > **Phần 16/18** · trước: [15-man-bao-cao-tien-do.md](15-man-bao-cao-tien-do.md) · mục lục: [README.md](README.md)
 
-Task 73 (2026-11-28): `/admin/construction/project-deadline` (`features/construction/project-deadline/`). Job hạn dự án chạy 07:00 mỗi ngày, tự
+Task 73 (2026-11-28): `/sohoa/construction/project-deadline` (`features/construction/project-deadline/`). Job hạn dự án chạy 07:00 mỗi ngày, tự
 chuyển Hết hạn và gửi mail cho SuperAdmin / Admin ([BE 15](../../../be/sh/nghiep-vu/15-han-du-an.md)); màn này cho xem job chạy lần cuối lúc nào, dự án nào
 sắp / đã hết hạn, mail nào gửi lỗi, và chạy kiểm hạn ngay. Không sửa BE, không thêm key quyền.
 
@@ -50,7 +50,7 @@ khi được dựng rồi ghi lại khi đổi lọc (`replaceUrl`), nên F5 gi�
 chip (người chỉ có quyền Deadline có thể thiếu `Project.View`, nên không gọi `GET project/{id}` lấy tên); thiếu thì chip hiện `#id`.
 
 Lưu ý: chỉ tab đang mở được dựng (`@if`), nên đừng thêm nơi giữ bộ lọc ở màn cha: tab dựng lại là đọc URL lại. Số trang không ghi lên URL.
-Lưu ý: `sh-select` / `sh-calendar` phát lại giá trị lúc khởi tạo, nên hàm đổi lọc so với giá trị đang giữ rồi mới ghi URL và tải lại.
+Lưu ý: `app-select` / `app-calendar` phát lại giá trị lúc khởi tạo, nên hàm đổi lọc so với giá trị đang giữ rồi mới ghi URL và tải lại.
 
 ## Đã kiểm thực tế (Task 73)
 

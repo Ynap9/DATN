@@ -1,4 +1,4 @@
-import { IBaseRequestPaging } from '@/shared/models/request-paging.base.models';
+import { IBaseRequestPaging } from '@app/ui';
 
 // Lọc danh sách tác vụ; fromDate / toDate dạng yyyy-MM-dd theo ngày tạo
 export interface IFindPagingBackgroundTask extends IBaseRequestPaging {

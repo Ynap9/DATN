@@ -4,11 +4,11 @@
 
 Lưu ý: `PUT api/v1/auth/user` chỉ sửa chính người đang đăng nhập (`UpdateUserDto` không có id), nên màn Người dùng không có nút Sửa.
 
-Mỗi trang đặt tên và breadcrumb bằng `app-page-header` (`shared/components/page-header`), nút chính truyền qua `ng-content`; topbar chỉ hiện ngày.
+Mỗi trang đặt tên và breadcrumb bằng `app-page-header` (`PageHeader` của `@app/ui`, nút trang chủ theo token `APP_HOME_URL`), nút chính truyền qua `ng-content`; topbar chỉ hiện ngày.
 
 Lưu ý: Token màu `--app-*` khai ở `:root` từ Task 64, dùng được cả trong dialog gắn vào `body` và khi JS (chart.js) đọc `getComputedStyle`; riêng kích thước sidebar / topbar vẫn ở `.layout-wrapper` ([05](05-conventions.md)).
 
-Lưu ý: `sh-select` phát `valueChanges` ngay lúc khởi tạo, nên lọc danh sách dùng output `(onChange)` để tránh gọi API hai lần.
+Lưu ý: `app-select` phát `valueChanges` ngay lúc khởi tạo, nên lọc danh sách dùng output `(onChange)` để tránh gọi API hai lần.
 
 Ví dụ dưới: màn hình danh sách vai trò, gọi `GET api/v1/auth/role/paging` của `RoleController`.
 
@@ -21,7 +21,7 @@ Ví dụ dưới: màn hình danh sách vai trò, gọi `GET api/v1/auth/role/pa
 4. **Service**: `services/role.service.ts`, mỗi endpoint một method trả `Observable`.
 5. **Component trang**: `role-list.component.ts` kế thừa `BaseComponent`, dùng `SharedImports`, `DataTable`; form tạo/sửa mở bằng `_dialogService.open`.
 6. **Route**: thêm `{ path: 'role', component: RoleListComponent }` vào `AUTH_ROUTES` trong
-   `features/auth/auth.routes.ts` ⇒ URL `/admin/auth/role`.
+   `features/auth/auth.routes.ts` ⇒ URL `/sohoa/auth/role`.
 7. **Menu**: thêm mục vào `APP_MENU_ITEMS` ở `app/app.menu.ts`, ẩn/hiện theo `permission` = một key quyền BE (`Menu.Auth.Role`…) hoặc mảng key (có một trong số đó là hiện — `AppMenu.canView`).
 8. **Build** (xem [05-conventions.md](05-conventions.md)), chạy BE, thử trên trình duyệt.
 

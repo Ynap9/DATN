@@ -14,9 +14,9 @@
         "experimentalDecorators": true,
         "sourceMap": true,
         "paths": {
-            "@/*": ["./projects/admin/src/app/*"],
-            "@sh/ui": ["./projects/lib-components/src/public-api.ts"],
-            "@env/*": ["./projects/admin/src/environments/*"]
+            "@/*": ["./projects/sohoa/src/app/*"],
+            "@app/ui": ["./projects/lib-components/src/public-api.ts"],
+            "@env/*": ["./projects/sohoa/src/environments/*"]
         },
         "declaration": false,
         "moduleResolution": "bundler",
@@ -36,10 +36,10 @@
     "files": [],
     "references": [
         {
-            "path": "./projects/admin/tsconfig.app.json"
+            "path": "./projects/sohoa/tsconfig.app.json"
         },
         {
-            "path": "./projects/admin/tsconfig.spec.json"
+            "path": "./projects/sohoa/tsconfig.spec.json"
         },
         {
             "path": "./projects/kho/tsconfig.app.json"

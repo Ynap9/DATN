@@ -16,11 +16,11 @@
 | 8 | external: Hangfire, SignalR, S3, Mail, Health | Build 0 lỗi | 2 |
 | 9 | api: Program.cs, controller, attribute, middleware thu hồi, AuthWorker, jobs định kỳ, Swagger, nlog, launchSettings | Build 0 lỗi, 0 warning mới | 5 |
 | 10 | Seeder + user-secrets + migration `InitialCreate` + database update | Đăng nhập `connect/token` được, `/health` Healthy, EF "No changes", đăng xuất rồi token cũ bị 401 | 3 |
-| 11 | FE `projects/kho` ([plan FE](../../../../fe/kho/plans/dung-base-kho-fe/README.md)) | `build:kho` + `build:admin` sạch; đăng nhập, người dùng / vai trò / quyền / nhật ký / tác vụ nền chạy trên 4300 | 8 |
+| 11 | FE `projects/kho` ([plan FE](../../../../fe/kho/plans/dung-base-kho-fe/README.md)) | `build:kho` + `build:sohoa` sạch; đăng nhập, người dùng / vai trò / quyền / nhật ký / tác vụ nền chạy trên 4300 | 8 |
 | 12 | Module thử khung: thu nộp gói SIP (**làm sau khi base được duyệt**) | Tải zip, có bản ghi, tác vụ nền xong, thông báo realtime | 8 |
 | 13 | Dockerfile API + FE, nginx, compose | `docker build` cả hai đạt | 2 |
 | 14 | Tài liệu `.claude/be/kho/architecture/`, `.claude/fe/kho/`, sửa skill `task-workflow` / `write-markdown`, `.gitignore` | Theo checklist write-markdown | 3 |
-| 15 | Chốt: build `kho.be.api.sln`, build `sh.be.api.sln` (không bị đụng), `build:admin`, `build:kho`; báo phần chưa kiểm | Sạch; người dùng duyệt rồi mới commit | 1 |
+| 15 | Chốt: build `kho.be.api.sln`, build `sh.be.api.sln` (không bị đụng), `build:sohoa`, `build:kho`; báo phần chưa kiểm | Sạch; người dùng duyệt rồi mới commit | 1 |
 
 Đợt này: bước 1–11, 13–15, khoảng 47 giờ.
 
@@ -38,10 +38,10 @@
 
 | Mã | Bẫy | Cách chặn |
 |---|---|---|
-| B1 | Cookie trùng tên admin / kho trên localhost → đăng xuất lẫn nhau | Tên cookie riêng; đừng dùng lại hằng sh.be |
+| B1 | Cookie trùng tên sohoa / kho trên localhost → đăng xuất lẫn nhau | Tên cookie riêng; đừng dùng lại hằng sh.be |
 | B2 | Hangfire chung DB với sh.be → tranh job | DB riêng |
-| B3 | Alias `@/*` của tsconfig gốc trỏ admin → IDE gợi ý import nhầm | Kiểm bằng `npm run build:kho`, không tin IDE |
-| B4 | Sửa `lib-components` / `projects/shared/assets` cho kho làm hỏng admin | Build cả hai app trước khi báo xong |
+| B3 | Alias `@/*` của tsconfig gốc trỏ sohoa → IDE gợi ý import nhầm | Kiểm bằng `npm run build:kho`, không tin IDE |
+| B4 | Sửa `lib-components` / `projects/shared/assets` cho kho làm hỏng sohoa | Build cả hai app trước khi báo xong |
 | B5 | Chép nguyên `SeedUser` / `AuthWorker` là chép mật khẩu / secret cứng | Đọc từ cấu hình |
 | B6 | Log ghi vào thư mục trong repo | Ghi ra ngoài repo hoặc `${basedir}/Logs`, thêm vào `.gitignore` |
 | B7 | `EnsureCreatedAsync` xung đột migration | Dùng `MigrateAsync` |

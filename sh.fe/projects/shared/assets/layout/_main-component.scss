@@ -4,7 +4,7 @@ $fieldMarginBottom: 5px;
 %title-page {
     padding-bottom: 0px;
     margin-bottom: 0px;
-    color: var(--sh-text-primary);
+    color: var(--app-text-primary);
 }
 
 %style-list-action {
@@ -24,16 +24,16 @@ $fieldMarginBottom: 5px;
     margin-top: 10px;
 }
 .p-card-container {
-    background-color: var(--sh-bg-surface) !important;
+    background-color: var(--app-bg-surface) !important;
 }
 
 #page-content {
     padding: 18px;
     padding-top: 5px;
     padding-bottom: 5px;
-    background: var(--sh-bg-surface);
+    background: var(--app-bg-surface);
     border-radius: 8px;
-    border: 1px solid var(--sh-border-color);
+    border: 1px solid var(--app-border-color);
     #page-header {
         .header {
             margin-bottom: 24px;
@@ -71,7 +71,7 @@ $fieldMarginBottom: 5px;
         }
     }
 }
-#page-header .header:has(sh-table-filter) {
+#page-header .header:has(app-table-filter) {
     align-items: flex-end;
 
     .action,

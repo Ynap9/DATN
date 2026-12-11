@@ -3,7 +3,7 @@
 > **Phần 18/19** · trước: [17-man-kiem-tra-dong-goi.md](17-man-kiem-tra-dong-goi.md) · mục lục: [README.md](README.md)
 
 Task 95 (2026-12-02): kết nối SignalR một lần cho cả app, chuông + popover ở topbar, toast cho tin cần làm ngay,
-2 dialog (văn bản QA trả lại, chi tiết tác vụ nền) và trang `/admin/core/notification`. Nghiệp vụ phát tin, API và
+2 dialog (văn bản QA trả lại, chi tiết tác vụ nền) và trang `/sohoa/core/notification`. Nghiệp vụ phát tin, API và
 sự kiện ở [BE 37](../../../be/sh/nghiep-vu/37-thong-bao.md); tác vụ nền ở [BE 36](../../../be/sh/nghiep-vu/36-tac-vu-nen.md).
 
 ## File
@@ -80,7 +80,7 @@ Lưu ý: BE gắn `backgroundTaskId` cho dòng của Admin cả khi tác vụ **
 
 - Route `core/notification` không key quyền (đủ `authGuard` của layout), không có trên menu; vào từ "Xem tất cả thông báo".
 - Lọc: pill Tất cả / Chưa đọc n, Loại theo `NOTIFICATION_GROUPS` (gửi `types`), Dự án (`project/dropdown`, ẩn khi không có
-  `Project.View`), Từ ngày / Đến ngày (2 `sh-calendar`; `selectionMode="range"` của thư viện còn `console.log`). Đổi lọc về trang 1.
+  `Project.View`), Từ ngày / Đến ngày (2 `app-calendar`; `selectionMode="range"` của thư viện còn `console.log`). Đổi lọc về trang 1.
 - Bảng server, cỡ trang 25 (khớp `rowsPerPageOptions`); thao tác qua menu chuẩn: Mở / Xem chi tiết.
 - Nạp lại theo `effect` trên `unreadCount` của store: đọc / tin mới ở đâu bảng cũng tự cập nhật. Lượt nạp mới huỷ lượt
   đang chạy, tránh kết quả chưa lọc về sau đè kết quả đã lọc.

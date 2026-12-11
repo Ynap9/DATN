@@ -27,8 +27,8 @@ $table-scrollbar-radius: 3px;
 
 .wrapper-lib-table {
     border-radius: $table-border-radius;
-    border: 1px solid var(--sh-table-border);
-    background: var(--sh-bg-surface) !important;
+    border: 1px solid var(--app-table-border);
+    background: var(--app-bg-surface) !important;
     overflow: hidden;
     position: relative;
 
@@ -76,12 +76,12 @@ $table-scrollbar-radius: 3px;
             position: sticky !important;
             top: 0;
             z-index: 10;
-            background: var(--sh-table-header-bg);
+            background: var(--app-table-header-bg);
         }
 
         th[pFrozenColumn],
         td[pFrozenColumn] {
-            background: var(--sh-bg-surface) !important;
+            background: var(--app-bg-surface) !important;
             z-index: 5 !important;
             position: sticky !important;
         }
@@ -101,31 +101,31 @@ $table-scrollbar-radius: 3px;
         }
 
         .p-datatable-thead > tr > th {
-            background: var(--sh-table-header-bg);
-            color: var(--sh-table-header-color);
+            background: var(--app-table-header-bg);
+            color: var(--app-table-header-color);
             font-weight: $table-header-font-weight;
             font-size: $table-header-font-size;
             text-transform: $table-header-text-transform;
             letter-spacing: $table-header-letter-spacing;
             padding: $table-header-padding;
-            border-bottom: 1px solid var(--sh-table-border);
+            border-bottom: 1px solid var(--app-table-border);
             white-space: nowrap;
 
             .p-sortable-column-icon {
-                color: var(--sh-text-muted);
+                color: var(--app-text-muted);
                 font-size: 12px;
             }
 
             &.p-highlight {
-                color: var(--sh-primary);
+                color: var(--app-primary);
 
                 .p-sortable-column-icon {
-                    color: var(--sh-primary);
+                    color: var(--app-primary);
                 }
             }
 
             &:hover {
-                background: var(--sh-bg-surface-hover);
+                background: var(--app-bg-surface-hover);
             }
         }
 
@@ -134,22 +134,22 @@ $table-scrollbar-radius: 3px;
             transition: background-color 0.15s ease;
 
             &:nth-child(odd) > td {
-                background: var(--sh-table-row-odd) !important;
+                background: var(--app-table-row-odd) !important;
             }
 
             &:nth-child(even) > td {
-                background: var(--sh-table-row-stripe) !important;
+                background: var(--app-table-row-stripe) !important;
             }
 
             &:hover > td {
-                background: var(--sh-table-row-hover) !important;
+                background: var(--app-table-row-hover) !important;
             }
 
             > td {
                 padding: $table-body-padding;
                 font-size: $table-body-font-size;
-                color: var(--sh-table-body-color);
-                border-bottom: 1px solid var(--sh-table-border);
+                color: var(--app-table-body-color);
+                border-bottom: 1px solid var(--app-table-border);
                 vertical-align: middle;
                 transition: background-color 0.15s ease;
                 white-space: normal;
@@ -157,7 +157,7 @@ $table-scrollbar-radius: 3px;
                 overflow-wrap: break-word;
 
                 .link {
-                    color: var(--sh-primary);
+                    color: var(--app-primary);
                     font-weight: $table-link-font-weight;
                     cursor: pointer;
 
@@ -175,7 +175,7 @@ $table-scrollbar-radius: 3px;
         .p-datatable-emptymessage td {
             text-align: center;
             padding: $table-empty-padding;
-            color: var(--sh-text-muted);
+            color: var(--app-text-muted);
             font-size: $table-empty-font-size;
             border-bottom: none;
         }
@@ -184,7 +184,7 @@ $table-scrollbar-radius: 3px;
     .header-action {
         position: relative;
         z-index: 10;
-        background: var(--sh-bg-surface);
+        background: var(--app-bg-surface);
         padding: 6px;
         border-radius: 8px;
         display: flex;
@@ -194,25 +194,25 @@ $table-scrollbar-radius: 3px;
 
         i {
             font-size: $table-action-font-size;
-            color: var(--sh-text-muted);
+            color: var(--app-text-muted);
         }
 
         &:hover {
-            background: var(--sh-bg-surface-hover);
+            background: var(--app-bg-surface-hover);
 
             i {
-                color: var(--sh-text-secondary);
+                color: var(--app-text-secondary);
             }
         }
     }
 
     .p-checkbox .p-checkbox-box {
         border-radius: $table-checkbox-radius;
-        border-color: var(--sh-border-strong);
+        border-color: var(--app-border-strong);
 
         &.p-highlight {
-            background: var(--sh-primary);
-            border-color: var(--sh-primary);
+            background: var(--app-primary);
+            border-color: var(--app-primary);
         }
     }
 
@@ -225,7 +225,7 @@ $table-scrollbar-radius: 3px;
 }
 
 .paginator {
-    border-top: 1px solid var(--sh-table-border);
+    border-top: 1px solid var(--app-table-border);
     padding: 0 8px;
 
     .p-paginator {
@@ -238,22 +238,22 @@ $table-scrollbar-radius: 3px;
             height: $table-paginator-btn-size;
             border-radius: $table-paginator-btn-radius;
             font-size: $table-paginator-font-size;
-            color: var(--sh-text-tertiary);
+            color: var(--app-text-tertiary);
 
             &:hover {
-                background: var(--sh-bg-surface-hover);
-                color: var(--sh-text-secondary);
+                background: var(--app-bg-surface-hover);
+                color: var(--app-text-secondary);
             }
 
             &.p-highlight {
-                background: var(--sh-primary-light);
-                color: var(--sh-primary);
+                background: var(--app-primary-light);
+                color: var(--app-primary);
                 font-weight: 600;
             }
         }
 
         .p-paginator-current {
-            color: var(--sh-text-tertiary);
+            color: var(--app-text-tertiary);
             font-size: $table-paginator-font-size;
         }
     }

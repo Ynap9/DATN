@@ -12,7 +12,7 @@
 | Thu hồi token | Theo e.huce: middleware kiểm token của authorization (`oi_au_id`) đã `Revoked`; khoá / xoá / đổi mật khẩu thu hồi mọi authorization của user |
 | Vai trò seed | Chỉ `SuperAdmin` + `KhoAdmin`; vai trò nghiệp vụ seed khi làm module tương ứng |
 | Hạ tầng dev | DB `KHO_DB` trên SQL Server dev sẵn có; MinIO một bucket `kho`, prefix `sip/`, `aip/`, `dip/`, `backup/` |
-| FE | App `projects/kho` trong workspace `sh.fe`, dùng chung `lib-components`; `core/` + `shared/` chép riêng, không sửa code `admin` ([plan FE](../../../../fe/kho/plans/dung-base-kho-fe/README.md)) |
+| FE | App `projects/kho` trong workspace `sh.fe`, dùng chung `lib-components`; `core/` + `shared/` chép riêng, không sửa code app thi công (nay là `sohoa`) ([plan FE](../../../../fe/kho/plans/dung-base-kho-fe/README.md)) |
 | Phạm vi đợt này | Base trước (bước 1–11, 13–15, khoảng 47 giờ); module thu nộp gói SIP (bước 12) làm sau khi base được duyệt |
 
 PM tự chốt (kỹ thuật): giữ chiều `external → applications` để chép external gần nguyên; giữ `HasQueryFilter(!Deleted)` toàn cục
@@ -51,7 +51,7 @@ Chi tiết: [kiến trúc kho.be](../../architecture/README.md).
 ## Expected output
 
 - `kho.be.api.sln` build 0 lỗi; API chạy cổng 5275, đăng nhập `connect/token` được, `/health` Healthy, EF "No changes".
-- `npm run build:kho` và `npm run build:admin` đều sạch; web kho cổng 4300 đăng nhập, quản lý người dùng / vai trò / quyền, xem nhật ký, tác vụ nền.
+- `npm run build:kho` và `npm run build:sohoa` đều sạch; web kho cổng 4300 đăng nhập, quản lý người dùng / vai trò / quyền, xem nhật ký, tác vụ nền.
 - `sh.be.api.sln` vẫn build sạch (không bị đụng). Bộ tài liệu `.claude/be/kho/architecture/` và `.claude/fe/kho/` viết xong.
 
 ## Điểm cần chú ý
