@@ -1,0 +1,47 @@
+<div class="flex flex-col gap-4">
+    @if (loading) {
+        <div class="flex justify-center py-8"><i class="pi pi-spin pi-spinner text-2xl text-muted-color"></i></div>
+    } @else if (task) {
+        <div>
+            <div class="text-sm font-semibold">{{ task.title }}</div>
+            @if (subtitle) {
+                <div class="text-xs text-muted-color">{{ subtitle }}</div>
+            }
+        </div>
+        <div class="grid grid-cols-[110px_1fr] gap-x-4 gap-y-2 text-[13px]">
+            <span class="text-muted-color">Trạng thái</span>
+            <span><p-tag [value]="status?.label ?? '—'" [severity]="status?.severity" [rounded]="true" /></span>
+            <span class="text-muted-color">Bắt đầu</span>
+            <span>{{ task.startedDate ? (task.startedDate | date: 'dd/MM/yyyy HH:mm:ss') : '—' }}</span>
+            <span class="text-muted-color">Kết thúc</span>
+            <span>{{ task.finishedDate ? (task.finishedDate | date: 'dd/MM/yyyy HH:mm:ss') : '—' }}</span>
+            <span class="text-muted-color">Thử lại</span>
+            <span>{{ task.attempt }} / {{ task.maxAttempts }} lần</span>
+            <span class="text-muted-color">Tiến độ cuối</span>
+            <span>{{ task.progress }}%@if (task.progressText) { · {{ task.progressText }}}</span>
+            @if (isAdmin) {
+                <span class="text-muted-color">Mã job</span>
+                <span>{{ task.hangfireJobId || '—' }}</span>
+            }
+        </div>
+        @if (task.errorMessage) {
+            <div class="rounded-lg border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-3.5 py-2.5 text-[13px] text-[var(--app-red)]">
+                <div class="font-semibold">Cho người dùng</div>
+                {{ task.errorMessage }}
+            </div>
+        }
+        @if (task.errorDetail) {
+            <div class="flex flex-col gap-1.5">
+                <div class="text-[13px] font-semibold">Chi tiết kỹ thuật <span class="text-xs font-normal text-muted-color">chỉ quản trị</span></div>
+                <pre class="m-0 max-h-64 overflow-auto rounded-lg bg-[var(--app-bg)] p-3 text-xs whitespace-pre-wrap">{{ task.errorDetail }}</pre>
+            </div>
+        }
+    }
+
+    <div class="flex justify-end gap-2">
+        @if (canOpenList) {
+            <p-button label="Mở Tiến độ xử lý" icon="pi pi-sync" severity="secondary" [outlined]="true" (onClick)="openList()" />
+        }
+        <p-button label="Đóng" severity="secondary" [outlined]="true" (onClick)="close()" />
+    </div>
+</div>

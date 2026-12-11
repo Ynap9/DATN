@@ -12,7 +12,7 @@
 | Thu hồi token | Theo e.huce: middleware kiểm token của authorization (`oi_au_id`) đã `Revoked`; khoá / xoá / đổi mật khẩu thu hồi mọi authorization của user |
 | Vai trò seed | Chỉ `SuperAdmin` + `KhoAdmin`; vai trò nghiệp vụ seed khi làm module tương ứng |
 | Hạ tầng dev | DB `KHO_DB` trên SQL Server dev sẵn có; MinIO một bucket `kho`, prefix `sip/`, `aip/`, `dip/`, `backup/` |
-| FE | App `projects/kho` trong workspace `sh.fe`, dùng chung `lib-components`; `core/` + `shared/` chép riêng, không sửa code `admin` ([plan FE](../../../../fe/kho/plans/dung-base-kho-fe.plan.md)) |
+| FE | App `projects/kho` trong workspace `sh.fe`, dùng chung `lib-components`; `core/` + `shared/` chép riêng, không sửa code `admin` ([plan FE](../../../../fe/kho/plans/dung-base-kho-fe/README.md)) |
 | Phạm vi đợt này | Base trước (bước 1–11, 13–15, khoảng 47 giờ); module thu nộp gói SIP (bước 12) làm sau khi base được duyệt |
 
 PM tự chốt (kỹ thuật): giữ chiều `external → applications` để chép external gần nguyên; giữ `HasQueryFilter(!Deleted)` toàn cục
@@ -40,7 +40,7 @@ Chi tiết: [kiến trúc kho.be](../../architecture/README.md).
 | [02-chep-tu-sh.md](02-chep-tu-sh.md) | Chép gì từ sh.be theo từng project, sửa gì khi chép, thứ không chép |
 | [03-auth-ha-tang.md](03-auth-ha-tang.md) | OpenIddict, cookie, CORS, thu hồi token, vai trò, cây quyền, DB, cấu hình, Hangfire, cổng |
 | [04-cac-buoc.md](04-cac-buoc.md) | 15 bước thi công kèm tiêu chí xong và giờ, module thu nộp, rủi ro / bẫy, điểm mở |
-| [Plan FE](../../../../fe/kho/plans/dung-base-kho-fe.plan.md) | `projects/kho`: angular.json, alias, environment, chép core / shared, Docker / nginx |
+| [Plan FE](../../../../fe/kho/plans/dung-base-kho-fe/README.md) | `projects/kho`: angular.json, alias, environment, chép core / shared, Docker / nginx |
 
 ## Input
 
@@ -57,7 +57,7 @@ Chi tiết: [kiến trúc kho.be](../../architecture/README.md).
 ## Điểm cần chú ý
 
 - Chép code nghĩa là sau này sửa lỗi ở sh.be **không** tự sang kho; tài liệu kho ghi nguồn gốc từng phần để đối chiếu.
-- Mọi bí mật (chuỗi kết nối, `SecretKey`, mật khẩu admin seed, client secret) chỉ ở user-secrets; sh.be đang để cứng trong `SeedUser.cs`, không chép kiểu đó.
+- Mọi bí mật (chuỗi kết nối, `SecretKey`, mật khẩu admin seed) chỉ ở user-secrets; riêng client secret commit trong `appsettings.json` (trùng environment FE); sh.be đang để cứng trong `SeedUser.cs`, không chép kiểu đó.
 - Không commit khi người dùng chưa duyệt bản build cuối.
 
 > **Tiếp:** [01-khao-sat-cau-truc.md](01-khao-sat-cau-truc.md) — so sánh khuôn và cấu trúc kho.be.

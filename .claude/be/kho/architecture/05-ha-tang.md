@@ -7,12 +7,14 @@
 | Khoá | Ở đâu |
 |---|---|
 | `ConnectionStrings:KHO_DB` (`127.0.0.1,14330`, catalog `KHO_DB`) | user-secrets |
-| `AuthServer:SecretKey` (32 byte), `AuthServer:ClientSecret` | user-secrets |
+| `AuthServer:SecretKey` (32 byte) | user-secrets |
+| `AuthServer:ClientSecret` (trùng `authClientSecret` ở environment app `kho`) | appsettings.json (commit, chấp nhận lộ trên repo public) |
 | `Seed:Admin:UserName / Email / Password` | user-secrets |
 | `Email:Smtp:UserName / Password`, `Email:DefaultFromAddress`, `S3:S3_ACCESS_KEY / S3_SECRET_KEY` | user-secrets |
 | `AllowedOrigins` (`http://localhost:4300`, tách `;`), `AuthServer:Authority / AppUrl`, `S3:S3_URL / S3_BUCKET`, `BackgroundJob:*` | appsettings.json |
 
-`appsettings.json` để trống mọi bí mật, kể cả chuỗi kết nối. UserSecretsId của `kho.be.api` khác sh.be.
+`appsettings.json` để trống mọi bí mật trừ `AuthServer:ClientSecret` (nằm sẵn trong bundle JS của FE nên không giấu được).
+Lưu ý: user-secrets đè `appsettings.json` khi chạy Development; máy nào còn khoá `AuthServer:ClientSecret` trong user-secrets mà khác giá trị commit thì FE đăng nhập lỗi `invalid_client`, xoá khoá đó. UserSecretsId của `kho.be.api` khác sh.be.
 
 ```bash
 dotnet user-secrets list --project kho.be/kho.be.api

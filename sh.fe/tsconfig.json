@@ -42,6 +42,9 @@
             "path": "./projects/admin/tsconfig.spec.json"
         },
         {
+            "path": "./projects/kho/tsconfig.app.json"
+        },
+        {
             "path": "./projects/lib-components/tsconfig.lib.json"
         },
         {

@@ -26,7 +26,7 @@ kho không có Repository / Query / DomainService, nghiệp vụ và truy vấn 
    của thông tư (`tai-lieu/TT05-2025-TT-BNV.txt`) → đọc gói mẫu `goi-mau/` → plan có nguồn từng luật → review rồi
    mới code. Luật không có nguồn ⇒ hỏi người dùng, **cấm tự quyết**.
 5. Phần kho `kho.be` / app `kho` ⇒ [`.claude/be/kho/`](../../be/kho/plans/dung-base-kho/README.md) và
-   [`.claude/fe/kho/`](../../fe/kho/plans/dung-base-kho-fe.plan.md) (khi có `architecture/` của kho thì đọc nó trước plan).
+   [`.claude/fe/kho/`](../../fe/kho/architecture/README.md) (khi có `architecture/` của kho thì đọc nó trước plan).
 
 ## Pha 1 — Hỏi đúng một lượt
 
