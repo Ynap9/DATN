@@ -26,7 +26,7 @@ namespace sh.be.infrastructure.data.Module.Packaging.Queries
                 .FirstOrDefaultAsync();
             if (progress != null)
             {
-                progress.BackgroundTaskId = await FindRunningTaskIdAsync(id);
+                (progress.BackgroundTaskId, progress.BackgroundTaskStatus) = await FindRunningTaskAsync(id);
             }
             return progress;
         }
@@ -101,20 +101,21 @@ namespace sh.be.infrastructure.data.Module.Packaging.Queries
                 .FirstOrDefaultAsync();
             if (progress != null)
             {
-                progress.BackgroundTaskId = await FindRunningTaskIdAsync(id);
+                (progress.BackgroundTaskId, progress.BackgroundTaskStatus) = await FindRunningTaskAsync(id);
             }
             return progress;
         }
 
-        // Id tác vụ nền đang giữ khoá độc quyền của phiên; khoá bị xoá khi tác vụ chốt nên chỉ ra tác vụ chưa xong
-        private Task<int?> FindRunningTaskIdAsync(int sessionId)
+        // Id + trạng thái tác vụ nền đang giữ khoá độc quyền của phiên; khoá bị xoá khi tác vụ chốt nên chỉ ra tác vụ chưa xong
+        private async Task<(int? Id, int? Status)> FindRunningTaskAsync(int sessionId)
         {
             var exclusiveKey = String.Format(BackgroundTaskConst.PACKAGE_SESSION_EXCLUSIVE_KEY_FORMAT, sessionId);
-            return _shDbContext.BackgroundTasks
+            var task = await _shDbContext.BackgroundTasks
                 .AsNoTracking()
                 .Where(t => t.ExclusiveKey == exclusiveKey)
-                .Select(t => (int?)t.Id)
+                .Select(t => new { t.Id, t.Status })
                 .FirstOrDefaultAsync();
+            return (task?.Id, task?.Status);
         }
 
         public Task<List<GetListPackageBuildDto>> GetPackages(int sessionId)

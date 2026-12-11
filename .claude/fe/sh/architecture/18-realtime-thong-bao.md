@@ -30,7 +30,7 @@ và `shared/components`. Đừng chuyển về `features/core/...`: `core` impor
 - `status` (signal): `connected` → topbar "Trực tuyến" chấm xanh; còn lại "Đang kết nối lại" chấm cam (`is-offline`).
 - `on<T>(event)` trả Observable; người nghe giữ theo tên sự kiện nên kết nối tạo mới vẫn gắn lại được.
 - Sự kiện (`REALTIME_EVENT`): `NotificationCreated`, `NotificationRead`; Task 96 thêm `BackgroundTaskUpdated` (màn Tiến độ xử lý, wizard,
-  tab Xuất) và `PairImportChanged` (`PairImportStore`, [19](19-man-tien-do-xu-ly.md)).
+  tab Xuất, màn Kiểm tra & đóng gói [17](17-man-kiem-tra-dong-goi.md)) và `PairImportChanged` (`PairImportStore`, [19](19-man-tien-do-xu-ly.md)).
 
 ## NotificationStore
 
@@ -59,6 +59,7 @@ và `shared/components`. Đừng chuyển về `features/core/...`: `core` impor
 | Lỗi Import / Xuất | Có `backgroundTaskId` (chỉ dòng của Admin): link "Xem chi tiết" mở dialog tác vụ; không có: "Mở Nhập / Xuất" |
 | `TICKET_*` | Danh sách văn bản của cặp |
 | `PROJECT_DEADLINE`, `ACCEPTANCE_*` | Màn dự án |
+| `PACKAGE_*` (nhóm Đóng gói: kiểm / dựng xong, lỗi) | Màn Kiểm tra & đóng gói (tự khôi phục phiên đang nhớ); tin lỗi của Admin có "Xem chi tiết" |
 
 Thiếu id để đi thì chỉ đánh dấu đã đọc. Đánh dấu đã đọc do nơi gọi làm, action service chỉ điều hướng.
 

@@ -37,6 +37,13 @@ Nghiệp vụ và API BE: [../../be/nghiep-vu/32-dong-goi-phien-kiem.md](../../.
 - Start lỗi `704` → toast "Chưa có Excel hoặc file tài liệu hợp lệ"; `211` (task ghi nhầm `210`) → "Máy chủ chạy nền chưa sẵn sàng".
 - Nhớ phiên: `localStorage['packaging.session']` (bọc try/catch). Mở lại: `706` thì quên id; `pending` banner + nút Huỷ; `running` hỏi
   tiếp; đã xong tải kết quả rồi gọi thêm `build-progress` (`progress` không có `buildStatus`), đang dựng thì hỏi tiếp.
+- Đang kiểm / đang dựng (`watchTask`): hỏi `progress` / `build-progress` ngay, rồi mỗi `BackgroundTaskUpdated` có `id` = `backgroundTaskId`
+  hỏi lại một lần (sự kiện chỉ là tín hiệu); nối lại hub hỏi một lần, mất kết nối thì `pollWhileDisconnected`. Không còn hỏi 2 giây khi hub
+  đang nối. Dưới thanh: "Tác vụ nền #id · trạng thái · Xem ở Tiến độ xử lý" khi `backgroundTaskId` khác null; `backgroundTaskStatus` = Đang
+  chờ → "Đang chờ máy chủ nhận việc…" + `p-progressbar` indeterminate, Đang thử lại tô vàng. Phiên gián đoạn hiện như phiên lỗi (banner + Kiểm lại).
+  Lưu ý: tác vụ chốt có thể phát sự kiện trước khi phiên kịp chốt → sau sự kiện Xong / Lỗi hỏi bù một lần sau `JOB_POLL_MS`, đừng bỏ kẻo màn treo
+  "đang kiểm". `PHASE.PENDING` (phiên chưa start) khác "Đang chờ" của tác vụ nền. Dựng gói báo gần mỗi giây nên sự kiện gộp `throttleTime(JOB_POLL_MS)`.
+  Lưu ý: mỗi lần hỏi bọc `catchError → EMPTY`; thiếu nó thì một lần lỗi mạng kết thúc cả luồng (hết nghe sự kiện, hết hỏi khi nối lại), màn treo dù tác vụ đã xong.
 - Huỷ: `705` (job vừa xong) thì hiện kết quả thay vì báo lỗi; `706` coi như đã huỷ.
 - Kết quả tải song song `result` + `documents?status=failed&pageSize=-1` + `build-progress` + `progress`. Thẻ "File không thuộc gói
   nào" lọc ở FE: `dossierId` rỗng và `fileRole` khác `excel` (lỗi Excel đã ở khối báo cáo sheet), phân trang 20 ở FE.

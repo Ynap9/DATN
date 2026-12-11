@@ -20,6 +20,8 @@ dự án · loại văn bản đang import; Task 102 thêm hỏi lại khi hub k
 
 ## Màn Tiến độ xử lý
 
+- Loại (`BACKGROUND_TASK_KINDS`): Import, Xuất Excel, Xuất Google Sheet, OCR cả dự án, Kiểm phiên đóng gói, Dựng gói TT05 (2 loại đóng gói
+  không gắn dự án nên cột Dự án hiện "—").
 - Lọc Loại tác vụ / Trạng thái / Dự án (`project/dropdown`) / Từ ngày – Đến ngày (mặc định hôm qua → hôm nay), đổi lọc về trang 1.
   Lượt nạp mới huỷ lượt đang chạy để kết quả cũ không đè kết quả lọc mới.
 - Cột: Tác vụ (`title` của BE), Dự án · Metadata, Người tạo (Leader thấy "Bạn" cho tác vụ của mình), Trạng thái, Tiến độ (cột `PROGRESS`,
