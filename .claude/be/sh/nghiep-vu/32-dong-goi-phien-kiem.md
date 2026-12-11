@@ -120,5 +120,6 @@ phiên `ExpiredDate < now` → `DeleteByPrefixAsync("packaging/{id}/")` (ZIP Tas
 Lưu ý: `SO_HOA_DB` trong `appsettings.json` (`127.0.0.1,14330`) là tunnel tới **DB chung của nhóm**. Chạy BE là ghi vào đó (seed quyền,
 đăng ký recurring job, làm server Hangfire): server Hangfire của máy đồng đội chưa có code mới sẽ nhận `PackageSessionCleanupJob` rồi
 Failed (`TypeLoadException`). Chỉ `database update` / chạy BE có job mới khi cả nhóm đã có code, hoặc dùng DB riêng.
+2026-12-11: `__EFMigrationsHistory` của DB chung đã có `Init_Packaging`, `Add_PackageSession`, `Add_PackageSession_Archive` (chỉ đọc).
 
 > **Tiếp:** [README.md](README.md) — mục lục nghiệp vụ.

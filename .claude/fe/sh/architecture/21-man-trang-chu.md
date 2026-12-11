@@ -73,7 +73,9 @@ Task 133 (2026-12-06, DB dev chung, BE bản mới): 1440×900 và 1280×720 đ�
 "Còn n" và TB/ngày khớp API.
 Task 139 (2026-12-06, Chrome headless, BE trỏ `SO_HOA_DEMO` + `ZZTEST139` đã xoá): 29 ca K1–K7 đạt — 1440×900 / 1280×720 không cuộn, 6 thẻ khớp
 API ở 7 / 30 / 90 ngày, đổi tab Token không gọi API, 5 dòng Năng suất (dữ liệu chèn vào response) vừa khối ở 720, Cần chú ý 4 dòng cuộn trong
-khối, lỗi 500 + Thử lại, 1100 px thẻ 3 × 2, donut trang Leader / Nhập liệu / QA vẫn chú giải dưới vòng. Chưa kiểm: tài khoản thiếu quyền trang chủ.
+khối, lỗi 500 + Thử lại, 1100 px thẻ 3 × 2, donut trang Leader / Nhập liệu / QA vẫn chú giải dưới vòng.
+2026-12-11 (DB dùng chung, `ZZTEST145` đã xoá): 6 thẻ, không cuộn ở 1440×900 / 1280×720, khối token 2 tab, donut, không lỗi console. Thẻ Token AI
+còn "—" vì FE của Task 141 chưa merge. Tài khoản thiếu quyền: xem [22](22-man-trang-chu-vai.md#đã-kiểm-thực-tế).
 
 Lệch spec Task 139 (đã chốt): giữ cách của Task 133 — "Đã kiểm trong kỳ" lấy số BE `checkedInPeriod` / `averagePerDay` (không cộng `days[]`),
 "Còn n" = `total − checked`, input donut tên `horizontal` (không `legendPosition`).
