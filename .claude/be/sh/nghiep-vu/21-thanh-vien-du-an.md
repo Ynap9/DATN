@@ -174,6 +174,7 @@ Tự gỡ (Task 110, 2026-12-05, API thật DB dev chung, `ZZTEST110` đã dọn
 Lưu ý: ép lỗi bằng trigger không dùng được: EF Core ghi `UPDATE … OUTPUT` không `INTO`, SQL Server từ chối trên bảng có trigger nên hỏng từ dòng đầu.
 Dùng CHECK constraint tạm `WITH NOCHECK` để hỏng đúng dòng muốn.
 
+Leader thật (2026-12-11, DB chung, `ZZTEST145` đã xoá): thêm Data chỉ có ô Giá thực nhận, sửa giá thực nhận được, giá công ty `809`, gỡ dòng Leader `821`, gỡ Data qua ⋯; Tiền công khớp giá màn Thành viên.
 Chưa kiểm thực tế: dữ liệu nhập của văn bản `RETURNED` (seed không có `SubmissionData`; câu thu hồi chỉ xoá `SubmissionUser`).
 
 > **Tiếp:** [22-nghiem-thu-du-an.md](22-nghiem-thu-du-an.md) — nghiệm thu dự án: tự chuyển khi đủ, Admin cho phép khi chưa đủ, khoá import.
