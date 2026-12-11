@@ -106,6 +106,10 @@ namespace sh.be.shared.HttpRequest.Error
         public const int ConstructionErrorQaSamplingHasQaActivity = 360;
         public const int ConstructionErrorQaSampleNotReady = 361;
         public const int ConstructionErrorQaSampleTicketLocked = 362;
+        public const int ConstructionErrorProjectNotReleasable = 370;
+        public const int ConstructionErrorProjectArchivedNotEditable = 371;
+        public const int ConstructionErrorSigningBatchSourceReleased = 372;
+        public const int ConstructionErrorProjectArchivedManual = 373;
         public const int ConstructionErrorExportFileExpired = 352;
 
         public const int DigitalSignatureErrorTemplateNotFound = 601;

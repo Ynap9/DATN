@@ -59,6 +59,8 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
         public string? SignedObjectKey { get; private set; }
         public DateTime? SignedDate { get; private set; }
         public int? SigningBatchId { get; private set; }
+        // Lúc giải phóng kho xoá PDF gốc trên MinIO; khác null thì bản ký (SignedObjectKey) là bản duy nhất còn lại
+        public DateTime? SourceReleasedDate { get; private set; }
         public string? CreatedBy { get; private set; }
         public DateTime? CreatedDate { get; private set; }
         public string? ModifiedBy { get; private set; }

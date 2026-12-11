@@ -1913,6 +1913,9 @@ namespace sh.be.infrastructure.data.Migrations
                     b.Property<int?>("SigningBatchId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("SourceReleasedDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("StatusCheck")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")

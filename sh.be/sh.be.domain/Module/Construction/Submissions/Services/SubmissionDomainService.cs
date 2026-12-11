@@ -41,29 +41,29 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
             _documentFieldRepository = documentFieldRepository;
         }
 
-        public async Task<Project> EnsureImportableProjectAsync(int projectId)
+        public async Task<Project> EnsureImportableProjectAsync(int projectId, bool isAdmin)
         {
             var project = await _projectRepository.FindByIdAsync(projectId)
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
-            project.EnsureImportable();
+            project.EnsureImportable(isAdmin);
             return project;
         }
 
         // Gọi trong transaction sau khi khoá cặp: khoá dòng Project (cùng khoá Bắt đầu nghiệm thu) rồi đọc lại trạng thái, dự án vừa sang nghiệm thu / hết hạn thì không ghi tiếp
-        public async Task EnsureImportableProjectLockedAsync(int projectId)
+        public async Task EnsureImportableProjectLockedAsync(int projectId, bool isAdmin)
         {
             await _projectRepository.LockAsync(projectId);
             var project = await _projectRepository.FindByIdAsNoTrackingAsync(projectId)
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
-            project.EnsureImportable();
+            project.EnsureImportable(isAdmin);
         }
 
         // Gọi trong transaction sau khi khoá cặp và văn bản: khoá dòng Project (cùng khoá Hoàn tất nghiệm thu), nạp lại rồi kiểm lại, dự án vừa Xong / hết hạn thì không ghi tiếp
-        public async Task EnsureEditableProjectLockedAsync(Project project, bool isSuperAdmin)
+        public async Task EnsureEditableProjectLockedAsync(Project project, bool isSuperAdmin, bool isAdmin)
         {
             await _projectRepository.LockAsync(project.Id);
             await _projectRepository.ReloadAsync(project);
-            project.EnsureEditable(isSuperAdmin);
+            project.EnsureEditable(isSuperAdmin, isAdmin);
         }
 
         public async Task<Project> EnsureProjectExistsAsync(int projectId)
@@ -128,10 +128,10 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
             }
         }
 
-        public async Task<Project> EnsureEditableProjectAsync(int projectId, bool isSuperAdmin)
+        public async Task<Project> EnsureEditableProjectAsync(int projectId, bool isSuperAdmin, bool isAdmin)
         {
             var project = await EnsureProjectExistsAsync(projectId);
-            project.EnsureEditable(isSuperAdmin);
+            project.EnsureEditable(isSuperAdmin, isAdmin);
             return project;
         }
 

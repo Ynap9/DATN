@@ -37,6 +37,10 @@ namespace sh.be.applications.Module.Core.Implements
                 NotificationConst.TYPE_PACKAGE_VERIFY_FAILED => (NotificationConst.TITLE_PACKAGE_VERIFY_FAILED, JoinSentences(text.ErrorMessage)),
                 NotificationConst.TYPE_PACKAGE_BUILD_DONE => (NotificationConst.TITLE_PACKAGE_BUILD_DONE, NotificationConst.BODY_PACKAGE_DONE),
                 NotificationConst.TYPE_PACKAGE_BUILD_FAILED => (NotificationConst.TITLE_PACKAGE_BUILD_FAILED, JoinSentences(text.ErrorMessage)),
+                // Chỉ Admin chạy giải phóng kho nên không tách câu theo vai trò; số file nằm ở kết quả tác vụ
+                NotificationConst.TYPE_PROJECT_STORAGE_RELEASE_DONE => (NotificationConst.TITLE_PROJECT_STORAGE_RELEASE_DONE,
+                    JoinSentences(text.PairName, NotificationConst.BODY_PROJECT_STORAGE_RELEASE_DONE)),
+                NotificationConst.TYPE_PROJECT_STORAGE_RELEASE_FAILED => (NotificationConst.TITLE_PROJECT_STORAGE_RELEASE_FAILED, JoinSentences(text.PairName, text.ErrorMessage)),
                 NotificationConst.TYPE_QA_RETURNED => (String.Format(NotificationConst.TITLE_QA_RETURNED_FORMAT, text.SubmissionCount), text.PairName),
                 NotificationConst.TYPE_QA_RETURNED_DAILY => (NotificationConst.TITLE_QA_RETURNED_DAILY,
                     String.Format(NotificationConst.BODY_QA_RETURNED_DAILY_FORMAT, text.ProjectCounts.Sum(p => p.SubmissionCount), text.ProjectCounts.Count,

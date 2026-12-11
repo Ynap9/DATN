@@ -67,6 +67,15 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
         {
             EnsureValidStatus(status);
             EnsureValidPeriod(startedAt, endedAt);
+            // Lưu trữ chỉ đặt khi giải phóng kho (PDF gốc đã xoá) và không mở lại; giữ nguyên Lưu trữ thì vẫn sửa tên / ngày
+            if (status != Status && status == ProjectConst.ARCHIVED)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectArchivedManual);
+            }
+            if (status != Status && Status == ProjectConst.ARCHIVED)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectStatusTransitionInvalid, ProjectStorageReleaseConst.ARCHIVED_STATUS_CHANGE_MESSAGE);
+            }
             // Vào / ra nghiệm thu và vào / ra Xong chỉ qua chức năng nghiệm thu để luôn kiểm điều kiện và ghi audit nghiệm thu
             if (status != Status && (Status == ProjectConst.ACCEPTING || Status == ProjectConst.DONE || status == ProjectConst.ACCEPTING || status == ProjectConst.DONE))
             {
@@ -141,6 +150,12 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
             TransitionStatus([ProjectConst.ACCEPTING], ProjectConst.DOING, modifiedBy, modifiedDate);
         }
 
+        // Giải phóng kho xong mọi file thì dự án Đã xong chuyển Lưu trữ
+        public void Archive(string? modifiedBy, DateTime modifiedDate)
+        {
+            TransitionStatus([ProjectConst.DONE], ProjectConst.ARCHIVED, modifiedBy, modifiedDate);
+        }
+
         // Admin chuyển dự án đang nghiệm thu đã quá ngày kết thúc sang Hết hạn; PUT project vẫn không cho chọn tay Hết hạn
         public void ExpireAccepting(DateTime today, string? modifiedBy, DateTime modifiedDate)
         {
@@ -158,9 +173,10 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
             ModifiedDate = modifiedDate;
         }
 
-        // OCR cả dự án ghi vào dữ liệu văn bản: Đang nghiệm thu / Đã xong đã chốt số liệu nên không cho chạy
-        public void EnsureAiOcrRunnable()
+        // OCR cả dự án ghi vào dữ liệu văn bản: Đang nghiệm thu / Đã xong đã chốt số liệu nên không cho chạy; Lưu trữ chỉ Admin
+        public void EnsureAiOcrRunnable(bool isAdmin)
         {
+            EnsureArchivedAdmin(isAdmin);
             if (Status == ProjectConst.ACCEPTING)
             {
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectAccepting, AiOcrConst.PROJECT_ACCEPTING_MESSAGE);
@@ -171,8 +187,9 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
             }
         }
 
-        public void EnsureImportable()
+        public void EnsureImportable(bool isAdmin)
         {
+            EnsureArchivedAdmin(isAdmin);
             if (Status == ProjectConst.ACCEPTING)
             {
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectAccepting);
@@ -188,12 +205,13 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
         }
 
         // Đang nghiệm thu / đã xong thì số liệu nghiệm thu đã chốt theo danh sách metadata hiện tại, không cho thêm / gỡ
-        public void EnsureDocumentTypesChangeable(List<int> removedDocumentTypeIds, List<int> addedDocumentTypeIds)
+        public void EnsureDocumentTypesChangeable(List<int> removedDocumentTypeIds, List<int> addedDocumentTypeIds, bool isAdmin)
         {
             if (removedDocumentTypeIds.Count == 0 && addedDocumentTypeIds.Count == 0)
             {
                 return;
             }
+            EnsureArchivedAdmin(isAdmin);
             if (Status == ProjectConst.ACCEPTING)
             {
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectAccepting, "Dự án đang nghiệm thu, không đổi được metadata");
@@ -204,8 +222,9 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
             }
         }
 
-        public void EnsureEditable(bool isSuperAdmin)
+        public void EnsureEditable(bool isSuperAdmin, bool isAdmin)
         {
+            EnsureArchivedAdmin(isAdmin);
             if (Status == ProjectConst.DONE && !isSuperAdmin)
             {
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectDoneNotEditable);
@@ -231,13 +250,35 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
             {
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectAccepting);
             }
+            if (Status == ProjectConst.ARCHIVED)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectArchivedNotEditable, ProjectStorageReleaseConst.ARCHIVED_SAMPLE_MESSAGE);
+            }
         }
 
         public void EnsureAcceptanceReportable()
         {
-            if (Status != ProjectConst.ACCEPTING && Status != ProjectConst.DONE)
+            if (Status != ProjectConst.ACCEPTING && Status != ProjectConst.DONE && Status != ProjectConst.ARCHIVED)
             {
-                throw new UserFriendlyException(ErrorCodes.BadRequest, "Chỉ xuất biên bản khi dự án đang nghiệm thu hoặc đã xong");
+                throw new UserFriendlyException(ErrorCodes.BadRequest, "Chỉ xuất biên bản khi dự án đang nghiệm thu, đã xong hoặc lưu trữ");
+            }
+        }
+
+        // Chỉ giải phóng kho dự án Đã xong: số liệu đã chốt, không còn ai sửa văn bản
+        public void EnsureStorageReleasable()
+        {
+            if (Status != ProjectConst.DONE)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotReleasable);
+            }
+        }
+
+        // Dự án Lưu trữ: Admin / SuperAdmin như SuperAdmin ở mọi kiểm trạng thái, người khác bị chặn như Đã xong
+        private void EnsureArchivedAdmin(bool isAdmin)
+        {
+            if (Status == ProjectConst.ARCHIVED && !isAdmin)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectArchivedNotEditable);
             }
         }
 
