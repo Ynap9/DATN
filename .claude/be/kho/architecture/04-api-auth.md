@@ -1,0 +1,76 @@
+# API, phân quyền và đăng nhập
+
+> **Phần 4/6** · trước: [03-applications.md](03-applications.md) · tiếp: [05-ha-tang.md](05-ha-tang.md) · mục lục: [README.md](README.md)
+
+## Controller
+
+```csharp
+[Route("api/v{version:apiVersion}/<module>/<tai-nguyen>")]
+[ApiVersion(ApiVersionConstants.V1)]
+[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+public class XController : BaseController
+{
+    [HttpGet("paging")]
+    [Permission(PermissionConstants.FUNCTION_X_VIEW)]
+    public ApiResponse FindPaging([FromQuery] FindPagingXDto dto)
+    {
+        try { return new(_xService.FindPaging(dto)); }
+        catch (Exception ex) { return OkException(ex); }
+    }
+}
+```
+
+- Namespace `kho.be.api.Controllers.Module.<Module>`: `ModuleGroupConvention` lấy tên module làm nhóm Swagger. Module mới thì thêm
+  tên vào `SwaggerConstants.MODULES`.
+- Mọi lỗi trả HTTP 200 kèm `ApiResponse` `Status = 0`, `Code` lấy từ `ErrorCodes`. Chỉ 401 / 403 của xác thực mới là HTTP thật.
+- `[DevelopmentOnly]`: action bị gỡ khỏi route khi không chạy Development (`dev-delay`, `dev-notify`).
+
+## Quyền
+
+- `[Permission(k1, k2)]` cho qua khi có ít nhất một key, suy theo cây (chọn cha là có mọi con). SuperAdmin luôn qua.
+- Key Auth / Core giữ y chuỗi sh.be. Menu kho (`Menu.ThuNop`, `Menu.BaoQuan`, `Menu.SuDung`, `Menu.Huy`, `Menu.DanhMuc`) mới khai menu.
+- Sửa hồ sơ của chính mình (`PUT auth/user`) và đổi mật khẩu không cần quyền.
+
+## OpenIddict
+
+| Mục | Giá trị |
+|---|---|
+| Endpoint | `connect/token`, `/connect/authorize` (passthrough), `/connect/logout` (controller) |
+| Grant | password + refresh (`client-web`); code + PKCE để sẵn. Không có client_credentials: kho không nhận gọi từ máy chủ khác |
+| Khoá | `AuthServer:SecretKey` đúng 32 byte, vừa ký vừa mã hoá; `DisableAccessTokenEncryption` để JwtBearer đọc được |
+| Issuer | `SetIssuer(AuthServer:Authority)`; JwtBearer `ValidateIssuer = true` |
+| Thời hạn | Access 30 phút, refresh 14 ngày |
+| HTTPS | `DisableTransportSecurityRequirement` chỉ ở Development |
+
+Client tạo trong `AuthWorker` khi khởi động. Chỉ có `client-web`, client confidential như SMS Marketing: gửi kèm `client_secret` (đọc từ `AuthServer:ClientSecret`, user-secrets).
+
+Lưu ý: web thi công KHÔNG gọi sang kho (chốt 11/12). Kho là cơ quan nắm giữ, đội thi công nắm `sh`; gói SIP nghiệm thu xong mới giao
+cho kho, kho tự import gói vào phần mềm. Vì vậy không có client máy chủ, không cần `AuthServer:Clients`.
+
+Bẫy: khoá đối xứng dùng cả làm khoá mã hoá AES-256 nên phải đúng 32 byte. Sai độ dài thì OpenIddict ném "Provided symmetric key was
+incorrect size"; `Program.cs` kiểm trước và báo rõ.
+
+## Cookie
+
+Body của `connect/token` trả đủ `access_token`, `refresh_token`, `expires_in` như SMS Marketing / e.huce (chốt 11/12), đồng thời
+`WebSessionCookies` đặt `kho_access_token` (path `/`) và `kho_refresh_token`
+(path `/connect`), cả hai HttpOnly, `SameSite=Strict`. Khi refresh thì đọc từ cookie. JwtBearer đọc header `Authorization` trước,
+không có thì đọc cookie; riêng hub SignalR đọc query `access_token`.
+
+## Thu hồi token
+
+- Luồng password tạo authorization tường minh (`IOpenIddictAuthorizationManager.CreateAsync`, loại ad-hoc) rồi gắn vào identity.
+  Access token vì thế luôn mang `oi_au_id`. Refresh / code giữ authorization id của token cũ.
+- `TokenRevocationMiddleware` đặt sau `UseAuthentication`. Nó gọi `AuthenticateAsync(JwtBearer)` (scheme mặc định là Cookie nên
+  `context.User` chưa có claim JWT), rồi tra một câu: authorization còn `valid` không. Token không có authorization
+  thì tra theo `oi_tkn_id`. Đã thu hồi thì trả 401 kèm `ApiResponse` "Phiên đăng nhập đã bị thu hồi".
+- Đăng xuất (`POST /connect/logout`): thu hồi authorization của phiên và mọi token của nó, rồi xoá cookie. Không có access token thì
+  giải mã refresh cookie để tìm authorization.
+- Xoá user, đổi mật khẩu, đổi vai trò: thu hồi mọi authorization của user (theo subject) sau commit. Riêng xoá và đổi mật khẩu còn
+  đổi security stamp, nên refresh token cũ bị từ chối.
+
+Lưu ý: mỗi request có token thêm một truy vấn bảng `OpenIddictAuthorizations` theo khoá chính. Kho ít người dùng nên chấp nhận được;
+khi cần mới thêm cache.
+
+Bẫy: luồng password của sh.be không tạo authorization. OpenIddict chỉ tự tạo authorization khi có refresh token (scope
+`offline_access`), nên đăng nhập không xin `offline_access` sẽ ra token không có `oi_au_id`, và middleware không chặn được token đó.

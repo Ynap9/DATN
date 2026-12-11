@@ -1,6 +1,6 @@
 # Plan dựng base web Kho lưu trữ (kho.be + projects/kho)
 
-> Trạng thái: **chờ thi công** (plan đã duyệt 2026-12-11). Agent Opus khảo sát, PM kiểm lại các khẳng định chính trên code thật.
+> Trạng thái: **làm dở: BE bước 1–10 xong, chờ duyệt** (2026-12-11; FE bước 11, thu nộp bước 12 chưa làm). Plan duyệt 2026-12-11. Agent Opus khảo sát, PM kiểm lại các khẳng định chính trên code thật.
 
 ## Đã chốt
 
@@ -17,6 +17,20 @@
 
 PM tự chốt (kỹ thuật): giữ chiều `external → applications` để chép external gần nguyên; giữ `HasQueryFilter(!Deleted)` toàn cục
 (an toàn hơn tự viết `!x.Deleted`); logic trạng thái `BackgroundTask` (Start / Succeed / Fail / Retry) chuyển vào `BackgroundTaskService`.
+
+## Code khác plan
+
+| Chỗ | Plan | Code | Lý do |
+|---|---|---|---|
+| `ISoftDelted` | `kho.be.domain/Interfaces` | `kho.be.shared/Interfaces` | `KhoDbContext` và utils cùng dùng, shared là tầng thấp nhất |
+| Nguồn CORS | `AllowedHosts` | `AllowedOrigins` | `AllowedHosts` còn là bộ lọc Host; đặt URL vào đó thì mọi request trả 400 |
+| Khoá bucket | `S3:BUCKET` | `S3:S3_BUCKET` | Giữ tên khoá của `S3Settings` chép từ sh.be |
+| Thu hồi token | Đếm token `Revoked` của authorization | Xét trạng thái authorization còn `valid` | Đăng xuất / thu hồi đổi trạng thái authorization; một câu tra theo khoá chính |
+| Luồng password | Không nói | Tạo authorization ad-hoc tường minh | Không xin `offline_access` thì OpenIddict không tạo authorization, token thiếu `oi_au_id` |
+| `SecretKey` | Sinh ngẫu nhiên đủ dài | Đúng 32 byte | Khoá vừa ký vừa mã hoá AES-256; 64 byte thì OpenIddict từ chối |
+| Hangfire dashboard | Như sh.be | Chỉ Development | Không có đăng nhập riêng |
+
+Chi tiết: [kiến trúc kho.be](../../architecture/README.md).
 
 ## Mục lục
 
