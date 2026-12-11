@@ -1,6 +1,6 @@
 # Plan dựng base web Kho lưu trữ (kho.be + projects/kho)
 
-> Trạng thái: **làm dở: BE bước 1–10 xong, chờ duyệt** (2026-12-11; FE bước 11, thu nộp bước 12 chưa làm). Plan duyệt 2026-12-11. Agent Opus khảo sát, PM kiểm lại các khẳng định chính trên code thật.
+> Trạng thái: **làm dở: BE bước 1–10 và FE bước 11 xong, đã vào main** (2026-12-11; thu nộp bước 12 chưa làm). Plan duyệt 2026-12-11. Agent Opus khảo sát, PM kiểm lại các khẳng định chính trên code thật.
 
 ## Đã chốt
 
