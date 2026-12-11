@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AutoMapper" Version="16.2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\kho.be.infrastructure.data\kho.be.infrastructure.data.csproj" />
+    <ProjectReference Include="..\kho.be.domain\kho.be.domain.csproj" />
+    <ProjectReference Include="..\kho.be.shared\kho.be.shared.csproj" />
+  </ItemGroup>
+
+</Project>

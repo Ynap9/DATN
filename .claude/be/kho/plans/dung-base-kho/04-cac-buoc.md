@@ -54,6 +54,6 @@
 ## Điểm mở (không chặn base)
 
 - Ký số tại kho (KHO-22).
-- Client `sh-thi-cong` và nút "Nộp vào kho" ở web thi công (KHO-13): đổi code sh.be, hỏi lại khi tới.
+- Bỏ hẳn client `sh-thi-cong` và nút "Nộp vào kho" (KHO-13), chốt 11/12: gói SIP nghiệm thu xong giao cho kho, kho tự import.
 - Quét virus gói nộp (ClamAV, KHO-14).
 - Phạm vi nghiệp vụ kho cho mốc 17/01/2027 (mục M3-G04 của báo cáo tiến độ) vẫn chưa chốt.

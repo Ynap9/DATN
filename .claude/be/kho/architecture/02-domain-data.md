@@ -1,0 +1,65 @@
+# Domain và Data
+
+> **Phần 2/6** · trước: [01-tong-quan.md](01-tong-quan.md) · tiếp: [03-applications.md](03-applications.md) · mục lục: [README.md](README.md)
+
+## Entity
+
+```csharp
+[Table(nameof(GoiNop), Schema = DbSchemas.ThuNop)]
+[Index(nameof(Id), IsUnique = false, Name = $"IX_{nameof(GoiNop)}")]
+public class GoiNop : ISoftDelted
+{
+    [Key][DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    public int Id { get; set; }
+    [MaxLength(250)] public string TenGoi { get; set; } = String.Empty;
+    // ... CreatedBy, CreatedDate, Deleted, DeletedDate, DeletedBy (string? / DateTime? / bool)
+}
+```
+
+- Thuần dữ liệu: setter public, không FK, không navigation, không method nghiệp vụ.
+- `ISoftDelted` nằm ở `kho.be.shared/Interfaces`. `CreatedBy` / `DeletedBy` là `string?` vì `AppUser.Id` là chuỗi.
+- Schema lấy từ `DbSchemas`: `auth`, `core`, `hangfire`; khai sẵn `thunop`, `baoquan`, `sudung`, `huy`, `danhmuc`.
+- Bảng Identity / OpenIddict giữ `dbo` và kiểu khoá mặc định.
+
+| Entity | Ghi chú lệch khuôn |
+|---|---|
+| `AppUser` | Kế thừa `IdentityUser` (Id chuỗi); không query filter để còn tra tên người đã xoá |
+| `Permission` | Khoá chính `Key` (chuỗi) như sh.be: FE và `RolePermission` tham chiếu theo key |
+| `RolePermission`, `UserRole` | Khoá ghép, khai trong `KhoDbContext` |
+| `AuditLog` | Id `long`, không xoá mềm (chỉ ghi thêm) |
+| `BackgroundTask`, `UserNotification` | Không xoá mềm, job dọn xoá cứng sau 30 ngày |
+
+## KhoDbContext
+
+- Kế thừa `IdentityUserContext<AppUser>`, gọi `modelBuilder.UseOpenIddict()`.
+- Entity có xoá mềm: `HasQueryFilter(e => !e.Deleted)`, `Deleted` mặc định `false`, `CreatedDate` mặc định `getdate()`.
+- `BackgroundTask.ExclusiveKey`: unique có lọc `[ExclusiveKey] IS NOT NULL`.
+- Override `SaveChanges(bool)` / `SaveChangesAsync(bool, ct)`: thêm mới thì điền `CreatedBy` / `CreatedDate`; đổi `Deleted = true` thì
+  điền `DeletedBy` / `DeletedDate`. Người làm lấy từ claim của request (`IHttpContextAccessor`), chỉ điền chỗ còn trống.
+
+Bẫy: xoá cứng hay thêm lại dòng khoá ghép (`RolePermission`, `UserRole`) phải dùng `IgnoreQueryFilters()`. Dòng đã xoá mềm vẫn giữ
+khoá, bỏ qua thì lần thêm sau báo trùng khoá chính.
+
+Bẫy: `ExecuteUpdate` / `ExecuteDelete` chạy thẳng xuống DB, không qua `SaveChanges`, nên không được điền audit field.
+
+## Migration
+
+```bash
+dotnet ef migrations add <Ten> --project kho.be/kho.be.infrastructure.data --startup-project kho.be/kho.be.api
+dotnet ef database update --project kho.be/kho.be.infrastructure.data --startup-project kho.be/kho.be.api
+dotnet ef migrations has-pending-model-changes --project kho.be/kho.be.infrastructure.data --startup-project kho.be/kho.be.api
+```
+
+Khởi động API gọi `Database.MigrateAsync()` rồi mới seed. Không dùng `EnsureCreated`.
+
+## Seeder (`Persistence/Seeder`)
+
+| Seeder | Việc |
+|---|---|
+| `SeedRole` | Thêm `SuperAdmin` (Quản trị hệ thống), `KhoAdmin` (Quản trị kho), `IsSystem = 1` |
+| `SeedPermission` | Đồng bộ bảng `Permission` theo danh sách trong code: thêm, sửa, xoá cứng key lỗi thời |
+| `SeedUser` | Tạo admin từ `Seed:Admin:*`, gắn `SuperAdmin`; đã có thì giữ nguyên, không đổi mật khẩu |
+| `SeedRolePermission` | `SuperAdmin` và `KhoAdmin` nhận mọi quyền còn thiếu |
+
+Thêm quyền mới: khai key ở `PermissionConstants`, thêm dòng vào `SeedPermission.DefaultPermissions`. Lần khởi động sau, quyền tự vào
+DB và tự cấp cho hai vai trò quản trị.

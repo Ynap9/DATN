@@ -5,7 +5,7 @@
 ## Input
 
 - Workspace `sh.fe` (Angular 21 standalone, PrimeNG 21, Tailwind 4) có app `admin` và thư viện `lib-components` (`@sh/ui`).
-- API kho chạy `http://localhost:5275`, client `kho-web` (bước 1–10 của plan BE).
+- API kho chạy `http://localhost:5275`, client `client-web` (bước 1–10 của plan BE).
 - Chốt: app `kho` dùng chung `lib-components` và `projects/shared/assets`; `core/` + `shared/` **chép** từ admin, **không sửa** code `admin`.
 
 ## Steps
@@ -17,7 +17,7 @@
 2. `projects/kho/tsconfig.app.json` extends tsconfig gốc, khai lại `paths`: `@/*` → `src/app/*` của kho, `@env/*` → `src/environments/*` của kho,
    `@sh/ui` → `lib-components/src/public-api`; thêm `references` vào tsconfig gốc. **Không sửa** alias `@/*` gốc (đang trỏ admin).
 3. Environment: giữ tên trường như admin (`production`, `baseUrl`, `authGrantType`, `authClientId`, `authScope`, `appUrl`; bỏ `pluginUrl`);
-   `authClientId: 'kho-web'`; dev `baseUrl: 'http://localhost:5275'`; prod `baseUrl: ''` (nginx proxy cùng domain), `production: true`.
+   `authClientId: 'client-web'`, `authClientSecret` (như SMS Marketing); dev `baseUrl: 'http://localhost:5275'`; prod `baseUrl: ''` (nginx proxy cùng domain), `production: true`.
 4. Chép từ `projects/admin/src/app/`:
    - `core/auth`, `core/error`, `core/http`, `core/layout` (đổi tiêu đề, logo; bỏ spec có route thi công), `core/realtime/realtime.service`,
      `core/notification/notification.store` (bỏ phần dự án).
