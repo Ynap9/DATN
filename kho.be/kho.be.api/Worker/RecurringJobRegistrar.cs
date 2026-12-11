@@ -1,0 +1,39 @@
+using kho.be.applications.Base;
+using kho.be.applications.Base.Interfaces.External.BackgroundJob;
+using kho.be.applications.Module.Core.Jobs;
+using kho.be.shared.Constants.Core;
+using kho.be.shared.Settings;
+using Microsoft.Extensions.Options;
+
+namespace kho.be.api.Worker
+{
+    // Đăng ký job định kỳ với Hangfire khi khởi động; IHostedService bắt buộc trả Task nên dùng Task.CompletedTask
+    public class RecurringJobRegistrar : IHostedService
+    {
+        private readonly IServiceProvider _serviceProvider;
+        private readonly BackgroundJobSettings _backgroundJobSettings;
+
+        public RecurringJobRegistrar(IServiceProvider serviceProvider, IOptions<BackgroundJobSettings> backgroundJobSettings)
+        {
+            _serviceProvider = serviceProvider;
+            _backgroundJobSettings = backgroundJobSettings.Value;
+        }
+
+        public Task StartAsync(CancellationToken cancellationToken)
+        {
+            if (!_backgroundJobSettings.Enabled)
+            {
+                return Task.CompletedTask;
+            }
+            using var scope = _serviceProvider.CreateScope();
+            var backgroundJobExternal = scope.ServiceProvider.GetRequiredService<IBackgroundJobExternal>();
+            backgroundJobExternal.AddOrUpdateRecurring<BackgroundTaskWatchdogJob>(BackgroundTaskConst.WATCHDOG_RECURRING_JOB_ID,
+                job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.BackgroundTaskWatchdog, BaseService.VietnamTimeZone);
+            backgroundJobExternal.AddOrUpdateRecurring<BackgroundTaskCleanupJob>(BackgroundTaskConst.CLEANUP_RECURRING_JOB_ID,
+                job => job.Execute(), _backgroundJobSettings.Jobs.BackgroundTaskCleanup, BaseService.VietnamTimeZone);
+            return Task.CompletedTask;
+        }
+
+        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+}

@@ -6,7 +6,7 @@ Nguồn `ĐATN\sh.be\`, đích `ĐATN\kho.be\`. Mọi file đổi namespace `sh.
 
 ## shared
 
-- `Constants\Auth\WebSessionConstants`: client `kho-web`, cookie `kho_access_token` / `kho_refresh_token`. `ProgramExtensions`, `CustomClaimTypes`,
+- `Constants\Auth\WebSessionConstants`: client `client-web`, cookie `kho_access_token` / `kho_refresh_token`. `ProgramExtensions`, `CustomClaimTypes`,
   `CustomLoginParameters`, `UserConstants` giữ nguyên.
 - `RoleConstants`: bộ vai trò kho ([03](03-auth-ha-tang.md#vai-trò-và-cây-quyền)), bỏ `EXCLUSIVE_STAFF_ROLES`. `PermissionConstants`: chỉ giữ phần Auth + Core, thêm cây kho. Bỏ `TokenRevocationConst`.
 - `DbSchemas`, `BackgroundJob\*`, `AuditLogConstants`, `BackgroundTaskConst`, `NotificationConst`, `SystemHealthConst`: bỏ hằng thi công (kind import / export / AI, thông báo dự án, hạn dự án), bỏ queue `ai-ocr`.
@@ -55,8 +55,8 @@ Nguồn `ĐATN\sh.be\`, đích `ĐATN\kho.be\`. Mọi file đổi namespace `sh.
 - `Program.cs`: chuỗi `KHO_DB`, bỏ region redis và DI thi công, DataProtection `SetApplicationName("kho.be")`, `MigrateAsync` trước seeder,
   thêm middleware kiểm token thu hồi, giữ `UseRequestLocalization` ép invariant.
 - `AuthorizationController`: logout thu hồi authorization + token của phiên, xoá cookie. Controller Auth / Core khác giữ, bỏ `FindReturnedSubmissions`.
-- `PermissionAttribute`, `BaseController`, `HttpRequestContext`, `WebSessionCookies` giữ. `AuthWorker` bỏ `EnsureCreatedAsync`, tạo client `kho-web`
-  (PKCE, không secret) và `sh-thi-cong` (client_credentials, secret từ cấu hình).
+- `PermissionAttribute`, `BaseController`, `HttpRequestContext`, `WebSessionCookies` giữ. `AuthWorker` bỏ `EnsureCreatedAsync`, tạo client `client-web`
+  (PKCE, không secret). Bỏ `sh-thi-cong` (chốt 11/12: kho tự import gói SIP, web thi công không gọi sang kho).
 - `RecurringJobRegistrar`: Watchdog + Cleanup. Swagger nhóm Auth, Core. `launchSettings` http 5275 / https 7093. Dockerfile context `kho.be`. `UserSecretsId` mới.
 
 ## Không chép

@@ -1,0 +1,12 @@
+using kho.be.applications.Module.Auth.Dtos.Permission;
+
+namespace kho.be.applications.Module.Auth.Interfaces
+{
+    public interface IPermissionService
+    {
+        List<GetListPermissionDto> GetListPermission();
+        bool HasAnyPermission(string userId, string[] permissionKeys);
+        List<string> GetRoleNames(string userId);
+        bool IsAdmin(string userId);
+    }
+}

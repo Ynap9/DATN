@@ -1,0 +1,74 @@
+# Tầng applications
+
+> **Phần 3/6** · trước: [02-domain-data.md](02-domain-data.md) · tiếp: [04-api-auth.md](04-api-auth.md) · mục lục: [README.md](README.md)
+
+## BaseService
+
+Giữ `_khoDbContext`, `_mapper`, `_logger`, `_requestContext`, `_timeProvider`. Hàm có sẵn:
+
+- `getCurrentUserId()` trả user id từ claim;
+- `GetVietnamTime()` trả giờ Việt Nam theo `TimeProvider`;
+- `AddAuditLog(action, actionType, content, oldData, newData, userId)` chỉ `Add`, ghi xuống cùng `SaveChanges` của thao tác chính.
+
+## Service
+
+```csharp
+public PagingResult<ViewXDto> FindPaging(FindPagingXDto dto)
+{
+    _logger.LogInformation($"{nameof(FindPaging)} dto={JsonSerializer.Serialize(dto)}");
+    var query = from x in _khoDbContext.Xs
+                where string.IsNullOrEmpty(dto.Keyword) || x.Ten.Contains(dto.Keyword)
+                orderby x.Id descending
+                select new ViewXDto { Id = x.Id, Ten = x.Ten };
+    var items = query.Paging(dto).ToList();
+    var total = query.Count();
+    return new PagingResult<ViewXDto> { Items = items, TotalItems = total };
+}
+```
+
+- Truy vấn LINQ `from … select new Dto`, ghép bảng bằng `join` (không navigation).
+- Không ghi log mật khẩu: log từng trường thay vì serialize cả DTO có mật khẩu (`CreateUserDto`, `ChangePasswordDto`).
+- Lỗi nghiệp vụ: `throw new UserFriendlyException(ErrorCodes.X[, "câu"])`.
+
+## Transaction
+
+Mặc định một `SaveChanges()`. Chỉ mở `_khoDbContext.Database.BeginTransaction()` khi nhiều lần ghi phải cùng thành công.
+Ví dụ: `UserManager` tự lưu rồi mới thêm vai trò; `ExecuteDelete` rồi `AddRange`.
+
+Bẫy: không gọi mạng (mail, MinIO, HTTP, SignalR) trong transaction. `UserService.Create` gửi mail sau commit. Mail lỗi thì tài khoản
+vẫn đã tạo, API trả mã 110 để quản trị kiểm cấu hình mail.
+
+## Async
+
+Đồng bộ mặc định: LINQ, `SaveChanges`, `ExecuteUpdate/Delete`. Chỉ async khi thư viện chỉ có async: `UserManager`, OpenIddict manager,
+S3, mail, SignalR, Hangfire handler. Interface bắt buộc trả `Task` (`IHealthCheck`, `IHostedService`) thì dùng `Task.FromResult` /
+`Task.CompletedTask`, ngoài ra không bọc cho có. Job định kỳ có thân đồng bộ khai `void Execute()`, đăng ký qua overload
+`AddOrUpdateRecurring<TJob>(id, Expression<Action<TJob>>, ...)`.
+
+## Auth
+
+| Service | Ghi chú |
+|---|---|
+| `UserService` | Xoá mềm user + vai trò, đổi security stamp; đổi mật khẩu / đổi vai trò / xoá thì thu hồi mọi phiên sau commit |
+| `RoleService` | Vai trò hệ thống (`IsSystem = 1`) không xoá, không đổi tên; tên vai trò không trùng |
+| `PermissionService` | `HasAnyPermission` (SuperAdmin luôn qua), `GetRoleNames`, `IsAdmin` (SuperAdmin hoặc KhoAdmin) |
+| `TokenRevocationService` | Thu hồi theo user hoặc theo authorization; `IsRevoked` cho middleware |
+
+## Tác vụ nền
+
+- `BackgroundTaskService.Enqueue(kind, refType, refId, requestId, parameters, exclusiveKey)`: bấm lại cùng `requestId` trả tác vụ cũ;
+  trùng `exclusiveKey` đang chạy thì lỗi 212.
+- `BackgroundTaskJob` là job Hangfire chung, gọi handler keyed theo `Kind` (`IBackgroundTaskHandler`). Lỗi tạm thời thì hẹn chạy lại
+  theo mốc 30 / 120 / 300 giây; lỗi khác thì chốt Lỗi.
+- Hàm trạng thái `Start`, `ReportProgress`, `ScheduleRetry`, `Succeed`, `Fail` nằm trong `BackgroundTaskService`.
+- Job định kỳ: `BackgroundTaskWatchdogJob` (5 phút) chốt Lỗi tác vụ mất nhịp sống; `BackgroundTaskCleanupJob` (2 giờ sáng) xoá tác vụ
+  và thông báo quá 30 ngày.
+- Quyền xem: quản trị xem hết, người khác chỉ xem tác vụ mình tạo. `ErrorDetail` chỉ trả cho quản trị.
+
+Thêm Kind: hằng `KIND_X` ở `BackgroundTaskConst`, viết handler trong `Module/<X>/Jobs`, đăng ký
+`AddKeyedScoped<IBackgroundTaskHandler, XHandler>(KIND_X)`, thêm tiêu đề vào `BackgroundTaskService.BuildTitle`.
+
+## Thông báo
+
+`NotificationService.NotifyAsync` ghi trong scope riêng (`NotificationWriter`), lỗi thì chỉ ghi log. Người nhận là `UserIds`, cộng mọi
+quản trị khi `IncludeAdmins`. Câu do `NotificationTextBuilder` dựng theo `Type`; Type chưa có mẫu thì dùng `Title` / `Body` truyền vào.
