@@ -1,6 +1,6 @@
 # Plan dựng base FE kho (projects/kho trong sh.fe)
 
-> Trạng thái: **đợt A đã thi công** (đã commit, chưa build image Docker); **đợt B đã thi công B1–B10** (2026-12-11, chưa commit), B11 đồng bộ nhánh do phiên chính làm. Kiến trúc kho đã viết ở
+> Trạng thái: **đợt A đã thi công** (đã commit, chưa build image Docker); **đợt B xong** (2026-12-11, đã vào main PR #233, 3 nhánh đồng bộ); chưa kiểm trên trình duyệt. Kiến trúc kho đã viết ở
 > [architecture/](../../architecture/README.md). Còn điểm quyết khi triển khai ở [08](08-da-chot-va-cho-chot.md).
 > Là bước 11 của [plan base kho](../../../../be/kho/plans/dung-base-kho/README.md).
 
