@@ -42,7 +42,8 @@ public class XController : BaseController
 | Thời hạn | Access 30 phút, refresh 14 ngày |
 | HTTPS | `DisableTransportSecurityRequirement` chỉ ở Development |
 
-Client tạo trong `AuthWorker` khi khởi động. Chỉ có `client-web`, client confidential như SMS Marketing: gửi kèm `client_secret` (đọc từ `AuthServer:ClientSecret`, user-secrets).
+Client tạo trong `AuthWorker` khi khởi động. Chỉ có `client-web`, client confidential như SMS Marketing: gửi kèm `client_secret` ở grant `password` và `refresh_token` (đọc từ `AuthServer:ClientSecret`, commit trong `appsettings.json`, trùng environment app `kho`).
+`AuthWorker` chỉ tạo client khi chưa có: đổi secret thì xoá dòng `client-web` trong DB rồi chạy lại.
 
 Lưu ý: web thi công KHÔNG gọi sang kho (chốt 11/12). Kho là cơ quan nắm giữ, đội thi công nắm `sh`; gói SIP nghiệm thu xong mới giao
 cho kho, kho tự import gói vào phần mềm. Vì vậy không có client máy chủ, không cần `AuthServer:Clients`.

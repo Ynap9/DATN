@@ -1,0 +1,100 @@
+<button type="button" class="app-topbar-bell" [class.is-open]="isOpen()" aria-label="Thông báo" (click)="toggle($event)">
+    <i class="pi pi-bell"></i>
+    @if (unreadCount() > 0) {
+        <span class="app-topbar-bell-count">{{ badgeText() }}</span>
+    }
+</button>
+
+<p-popover #popover appendTo="body" styleClass="app-notification-pop" (onShow)="onShow()" (onHide)="isOpen.set(false)">
+    <div class="flex items-center px-4 pt-3.5">
+        <b class="flex-1 text-[15px] font-semibold text-[var(--app-ink)]">Thông báo</b>
+        @if (unreadCount() > 0) {
+            <button
+                type="button"
+                class="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-[var(--app-accent)] hover:underline"
+                (click)="markAllRead()"
+            >
+                Đánh dấu đã đọc
+            </button>
+        }
+    </div>
+
+    <div class="flex gap-4 border-b border-[var(--app-line)] px-4 pt-2.5" role="tablist">
+        <button
+            type="button"
+            role="tab"
+            class="app-notification-tab"
+            [class.is-active]="activeTab() === 'all'"
+            [attr.aria-selected]="activeTab() === 'all'"
+            (click)="selectTab('all')"
+        >
+            Tất cả
+        </button>
+        <button
+            type="button"
+            role="tab"
+            class="app-notification-tab"
+            [class.is-active]="activeTab() === 'unread'"
+            [attr.aria-selected]="activeTab() === 'unread'"
+            (click)="selectTab('unread')"
+        >
+            Chưa đọc
+            @if (unreadCount() > 0) {
+                <small class="ml-1 rounded-full bg-[var(--app-bg)] px-1.5 text-[11px] font-normal">{{ badgeText() }}</small>
+            }
+        </button>
+    </div>
+
+    <div class="max-h-[60vh] overflow-y-auto">
+        @if (activeTab() === 'unread' && loadingUnread()) {
+            <div class="px-4 py-8 text-center text-[13px] text-[var(--app-muted)]">Đang tải…</div>
+        } @else {
+            @for (group of groups(); track group.label) {
+                <div class="px-4 pt-2.5 pb-0.5 text-xs text-[var(--app-faint)]">{{ group.label }}</div>
+                @for (notification of group.items; track notification.id) {
+                    @let icon = iconOf(notification);
+                    @let linkLabel = linkLabelOf(notification);
+                    <!-- div role=button: trong dòng còn nút link hành động, button lồng button không hợp lệ -->
+                    <div
+                        role="button"
+                        tabindex="0"
+                        class="app-notification-item"
+                        [class.is-unread]="!notification.isRead"
+                        (click)="open(notification)"
+                        (keydown.enter)="open(notification)"
+                    >
+                        <span class="grid size-8 flex-none place-items-center rounded-lg text-sm" [class]="icon.toneClass">
+                            <i [class]="icon.icon"></i>
+                        </span>
+                        <span class="min-w-0 flex-1 text-[13px] leading-[1.45] text-[var(--app-muted)]">
+                            <b class="block text-[13.5px]">{{ notification.title }}</b>
+                            {{ notification.body }}
+                            @if (linkLabel) {
+                                <button
+                                    type="button"
+                                    class="mt-1 block cursor-pointer border-0 bg-transparent p-0 text-[12.5px] text-[var(--app-accent)] hover:underline"
+                                    (click)="runLink(notification, $event)"
+                                >
+                                    {{ linkLabel }}
+                                </button>
+                            }
+                        </span>
+                        <span class="text-xs whitespace-nowrap text-[var(--app-faint)]">{{ timeOf(notification) }}</span>
+                    </div>
+                }
+            } @empty {
+                <div class="px-4 py-8 text-center text-[13px] text-[var(--app-muted)]">Chưa có thông báo</div>
+            }
+        }
+    </div>
+
+    <div class="bg-[var(--app-bg)] p-2.5 text-center">
+        <button
+            type="button"
+            class="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-[var(--app-accent)] hover:underline"
+            (click)="viewAll()"
+        >
+            Xem tất cả thông báo
+        </button>
+    </div>
+</p-popover>

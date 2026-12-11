@@ -56,7 +56,7 @@ Nguồn `ĐATN\sh.be\`, đích `ĐATN\kho.be\`. Mọi file đổi namespace `sh.
   thêm middleware kiểm token thu hồi, giữ `UseRequestLocalization` ép invariant.
 - `AuthorizationController`: logout thu hồi authorization + token của phiên, xoá cookie. Controller Auth / Core khác giữ, bỏ `FindReturnedSubmissions`.
 - `PermissionAttribute`, `BaseController`, `HttpRequestContext`, `WebSessionCookies` giữ. `AuthWorker` bỏ `EnsureCreatedAsync`, tạo client `client-web`
-  (PKCE, không secret). Bỏ `sh-thi-cong` (chốt 11/12: kho tự import gói SIP, web thi công không gọi sang kho).
+  (confidential, có `client_secret`, chỉ tạo khi chưa có). Bỏ `sh-thi-cong` (chốt 11/12: kho tự import gói SIP, web thi công không gọi sang kho).
 - `RecurringJobRegistrar`: Watchdog + Cleanup. Swagger nhóm Auth, Core. `launchSettings` http 5275 / https 7093. Dockerfile context `kho.be`. `UserSecretsId` mới.
 
 ## Không chép

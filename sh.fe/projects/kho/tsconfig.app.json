@@ -1,0 +1,17 @@
+{
+    "extends": "../../tsconfig.json",
+    "compilerOptions": {
+        "strict": false,
+        "strictNullChecks": false,
+        "outDir": "../../out-tsc/kho",
+        "rootDir": "..",
+        "types": [],
+        "paths": {
+            "@/*": ["./src/app/*"],
+            "@sh/ui": ["../lib-components/src/public-api.ts"],
+            "@env/*": ["./src/environments/*"]
+        }
+    },
+    "include": ["src/**/*.ts"],
+    "exclude": ["src/**/*.spec.ts"]
+}

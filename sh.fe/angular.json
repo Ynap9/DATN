@@ -127,6 +127,109 @@
                 }
             }
         },
+        "kho": {
+            "projectType": "application",
+            "schematics": {
+                "@schematics/angular:component": {
+                    "style": "scss",
+                    "skipTests": true
+                }
+            },
+            "root": "projects/kho",
+            "sourceRoot": "projects/kho/src",
+            "prefix": "app",
+            "architect": {
+                "build": {
+                    "builder": "@angular/build:application",
+                    "options": {
+                        "browser": "projects/kho/src/main.ts",
+                        "polyfills": [
+                            "zone.js"
+                        ],
+                        "tsConfig": "projects/kho/tsconfig.app.json",
+                        "inlineStyleLanguage": "scss",
+                        "assets": [
+                            {
+                                "glob": "**/*",
+                                "input": "projects/shared/assets",
+                                "output": "shared/assets"
+                            }
+                        ],
+                        "stylePreprocessorOptions": {
+                            "includePaths": [
+                                "projects/shared/assets",
+                                "projects/shared/assets/layout"
+                            ]
+                        },
+                        "styles": [
+                            "projects/kho/src/tailwind.css",
+                            "projects/kho/src/styles.scss"
+                        ],
+                        "outputPath": "dist/kho"
+                    },
+                    "configurations": {
+                        "production": {
+                            "budgets": [
+                                {
+                                    "type": "initial",
+                                    "maximumWarning": "2mb",
+                                    "maximumError": "3mb"
+                                },
+                                {
+                                    "type": "anyComponentStyle",
+                                    "maximumWarning": "8kB",
+                                    "maximumError": "16kB"
+                                }
+                            ],
+                            "fileReplacements": [
+                                {
+                                    "replace": "projects/kho/src/environments/environment.ts",
+                                    "with": "projects/kho/src/environments/environment.prod.ts"
+                                }
+                            ],
+                            "outputHashing": "all"
+                        },
+                        "staging": {
+                            "fileReplacements": [
+                                {
+                                    "replace": "projects/kho/src/environments/environment.ts",
+                                    "with": "projects/kho/src/environments/environment.staging.ts"
+                                }
+                            ],
+                            "outputHashing": "all"
+                        },
+                        "development": {
+                            "optimization": false,
+                            "extractLicenses": false,
+                            "sourceMap": true
+                        }
+                    },
+                    "defaultConfiguration": "production"
+                },
+                "serve": {
+                    "builder": "@angular/build:dev-server",
+                    "options": {
+                        "host": "0.0.0.0",
+                        "port": 4300
+                    },
+                    "configurations": {
+                        "production": {
+                            "buildTarget": "kho:build:production"
+                        },
+                        "staging": {
+                            "buildTarget": "kho:build:staging"
+                        },
+                        "development": {
+                            "buildTarget": "kho:build:development"
+                        }
+                    },
+                    "defaultConfiguration": "development"
+                },
+                "extract-i18n": {
+                    "builder": "@angular/build:extract-i18n"
+                }
+            }
+        },
         "lib-components": {
             "projectType": "library",
             "root": "projects/lib-components",
