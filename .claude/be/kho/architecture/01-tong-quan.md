@@ -40,7 +40,7 @@ cd kho.be/kho.be.api && dotnet run --launch-profile http
 
 Swagger `http://localhost:5275/swagger`, Scalar `http://localhost:5275/scalar`, Hangfire `http://localhost:5275/hangfire`,
 health `http://localhost:5275/health`. Đăng nhập `POST /connect/token` grant `password`, `client_id=client-web`, tài khoản `admin`
-(mật khẩu trong user-secrets `Seed:Admin:Password`). Client `client-web` nhận token qua cookie, không qua body.
+(mật khẩu trong user-secrets `Seed:Admin:Password`). Client `client-web` confidential (kèm `client_secret`); `connect/token` đặt cookie `kho_access_token` / `kho_refresh_token` và vẫn trả token trong body (FE kho bỏ qua body, chỉ dùng cookie).
 
 Bẫy: gọi `connect/token` không kèm `client_id` sẽ bị từ chối ở luồng password, vì cần client để tạo authorization (xem
 [04-api-auth.md](04-api-auth.md)).

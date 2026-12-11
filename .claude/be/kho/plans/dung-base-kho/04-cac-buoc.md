@@ -16,7 +16,7 @@
 | 8 | external: Hangfire, SignalR, S3, Mail, Health | Build 0 lỗi | 2 |
 | 9 | api: Program.cs, controller, attribute, middleware thu hồi, AuthWorker, jobs định kỳ, Swagger, nlog, launchSettings | Build 0 lỗi, 0 warning mới | 5 |
 | 10 | Seeder + user-secrets + migration `InitialCreate` + database update | Đăng nhập `connect/token` được, `/health` Healthy, EF "No changes", đăng xuất rồi token cũ bị 401 | 3 |
-| 11 | FE `projects/kho` ([plan FE](../../../../fe/kho/plans/dung-base-kho-fe.plan.md)) | `build:kho` + `build:admin` sạch; đăng nhập, người dùng / vai trò / quyền / nhật ký / tác vụ nền chạy trên 4300 | 8 |
+| 11 | FE `projects/kho` ([plan FE](../../../../fe/kho/plans/dung-base-kho-fe/README.md)) | `build:kho` + `build:admin` sạch; đăng nhập, người dùng / vai trò / quyền / nhật ký / tác vụ nền chạy trên 4300 | 8 |
 | 12 | Module thử khung: thu nộp gói SIP (**làm sau khi base được duyệt**) | Tải zip, có bản ghi, tác vụ nền xong, thông báo realtime | 8 |
 | 13 | Dockerfile API + FE, nginx, compose | `docker build` cả hai đạt | 2 |
 | 14 | Tài liệu `.claude/be/kho/architecture/`, `.claude/fe/kho/`, sửa skill `task-workflow` / `write-markdown`, `.gitignore` | Theo checklist write-markdown | 3 |

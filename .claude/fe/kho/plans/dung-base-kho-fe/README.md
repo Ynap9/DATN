@@ -1,8 +1,8 @@
 # Plan dựng base FE kho (projects/kho trong sh.fe)
 
-> Trạng thái: **chờ duyệt** (review 2026-12-11 trên code thật, sửa theo review độc lập và các chốt 2026-12-11). Hết câu chờ chốt; chỉ còn
-> điểm quyết khi triển khai ở [08](08-da-chot-va-cho-chot.md).
-> Là bước 11 của [plan base kho](../../../../be/kho/plans/dung-base-kho/README.md). Chưa sửa code nào.
+> Trạng thái: **đợt A đã thi công, chờ duyệt** (2026-12-11, chưa commit; chưa build image Docker); đợt B chưa làm. Kiến trúc kho đã viết ở
+> [architecture/](../../architecture/README.md). Còn điểm quyết khi triển khai ở [08](08-da-chot-va-cho-chot.md).
+> Là bước 11 của [plan base kho](../../../../be/kho/plans/dung-base-kho/README.md).
 
 ## Đã chốt (tóm tắt, đủ ở 08)
 
