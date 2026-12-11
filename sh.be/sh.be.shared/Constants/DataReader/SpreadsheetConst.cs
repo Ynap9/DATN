@@ -13,6 +13,8 @@ namespace sh.be.shared.Constants.DataReader
         public const int EXCEL_ADJUST_WIDTH_ROW_COUNT = 200;
         public const double EXCEL_MIN_COLUMN_WIDTH = 8;
         public const double EXCEL_MAX_COLUMN_WIDTH = 60;
+        public const string EXCEL_NUMBER_FORMAT = "#,##0";
+        public const string EXCEL_DECIMAL_NUMBER_FORMAT = "#,##0.##";
 
         public const string GOOGLE_SHEET_URL_FORMAT = "https://docs.google.com/spreadsheets/d/{0}/edit";
         public const string GOOGLE_SPREADSHEET_MIME_TYPE = "application/vnd.google-apps.spreadsheet";

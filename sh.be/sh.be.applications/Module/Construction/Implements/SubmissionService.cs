@@ -1373,6 +1373,7 @@ namespace sh.be.applications.Module.Construction.Implements
 
                     await _submissionRepository.BulkUpdateDatasAsync(blankPlan.DatasToUpdate.ToList());
                     await _submissionRepository.BulkInsertDatasAsync(blankPlan.DatasToInsert.ToList());
+                    await _submissionRepository.MarkDataModifiedAsync(blankPlan.DatasToUpdate.Concat(blankPlan.DatasToInsert).Select(data => data.SubmissionId), userId, now);
                     var changedCheckedAudit = SubmissionImportDomainService.BuildChangedCheckedAudit(blankPlan.ChangedCheckedSubmissions);
                     AddAuditLog(AuditLogConstants.ACTION_SUBMISSION_IMPORT_BLANK, AuditLogConstants.ACTION_TYPE_UPDATE,
                         $"Bổ sung {blankPlan.DatasToUpdate.Count} ô trống, thêm {blankPlan.DatasToInsert.Count} dữ liệu vào dự án {source.Project.Name}, loại văn bản Id = {dto.DocumentTypeId}"
@@ -1419,6 +1420,7 @@ namespace sh.be.applications.Module.Construction.Implements
 
                     await _submissionRepository.BulkUpdateDatasAsync(overwritePlan.DatasToUpdate.ToList());
                     await _submissionRepository.BulkInsertDatasAsync(overwritePlan.DatasToInsert.ToList());
+                    await _submissionRepository.MarkDataModifiedAsync(overwritePlan.DatasToUpdate.Concat(overwritePlan.DatasToInsert).Select(data => data.SubmissionId), userId, now);
                     var changedCheckedAudit = SubmissionImportDomainService.BuildChangedCheckedAudit(overwritePlan.ChangedCheckedSubmissions);
                     AddAuditLog(AuditLogConstants.ACTION_SUBMISSION_IMPORT_OVERWRITE, AuditLogConstants.ACTION_TYPE_UPDATE,
                         $"Ghi đè {overwritePlan.DatasToUpdate.Count}, thêm {overwritePlan.DatasToInsert.Count} dữ liệu trường Id = {dto.DocumentFieldId} của dự án {source.Project.Name}, "

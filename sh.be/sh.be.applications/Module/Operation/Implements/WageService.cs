@@ -102,7 +102,7 @@ namespace sh.be.applications.Module.Operation.Implements
                 FormatMoney(summary.CompanyAmount ?? 0m),
             });
 
-            return _excelExternal.CreateTable($"TienCong_{project.Name}_{GetVietnamTime():yyyyMMddHHmm}", "Tiền công", headers, table);
+            return _excelExternal.CreateTable($"TienCong_{project.Name}_{GetVietnamTime():yyyyMMddHHmm}", "Tiền công", headers, table, PriceConst.WAGE_EXCEL_NUMBER_COLUMNS);
         }
 
         private async Task<(Project Project, List<GetListWageDto> Rows)> BuildWageRowsAsync(int projectId, int? documentTypeId, string? role, string? keyword, string currentUserId, bool isAdmin)

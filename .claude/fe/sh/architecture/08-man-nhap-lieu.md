@@ -33,6 +33,9 @@ Task 43, giao diện làm lại ở Task 53 (cập nhật 2026-11-23). Màn làm
   "không được giao".
 - Cặp đang import (Task 96, [19](19-man-tien-do-xu-ly.md)): banner vàng + khoá Lưu (cả Ctrl + Enter), ô vẫn gõ. Xong mà dữ liệu văn bản đổi
   (`isFieldDataChanged`): chưa gõ gì → nạp bản mới + toast "Văn bản vừa được cập nhật"; đang gõ → hỏi "Tải lại văn bản" / "Giữ bản đang gõ".
+- Xung đột khi lưu (Task 122): gửi `versionDate` nguyên chuỗi API trả (đừng qua `Date`, mất chữ số lẻ thì BE luôn báo lệch). Nhận 356 → tải bản mới:
+  trạng thái đổi thì như "Giữ bản đang gõ" + toast "Văn bản vừa được sửa"; không thì gộp ba bên `mergeSubmissionFields` (`submission-fields.ts`), ô tự gộp viền xanh +
+  "Người khác vừa sửa ô này", không xung đột tự lưu lại **một** lần (`submitCheck(true)`), có xung đột mở `submission-merge-dialog` (tên + giờ từ `modifiedUserName` / `modifiedDate`).
 - Cờ `_allowLeave` cho lần điều hướng sau "Rời đi" hoặc sau Lưu đi qua guard, tránh hỏi hai lần. Guard chạy cả khi chỉ đổi `:submissionId`.
 - Dialog Lịch sử: BE trả cũ → mới, FE đảo lại. `changedFields = null` mà `changedDataCount > 0` là log trước Task 43A, hiện
   "Bản ghi cũ…". Lỗi thì toast rồi đóng. Danh sách có mục "Lịch sử" cho mọi vai trò.
@@ -82,13 +85,10 @@ Ngày 2026-11-27, Chrome thật + API thật trên DB dev qua tunnel, dự án t
 MinIO đầy (import Excel báo `209`) và không có Google Sheet.
 
 - Kết quả 21 / 21 bước của bảng 43.3 đạt. Bước 21 (đóng tab khi có sửa chưa lưu) kiểm gián tiếp: điều hướng bị chặn bởi hộp "Leave site?".
-- Bước giao diện đã đổi ở Task 53, kiểm theo tài liệu này: 6 và 8 (hết văn bản thì nút ▶ tắt, không có toast "Đã hết văn bản…"; từ văn bản
-  "Ngoài bộ lọc" bấm ▶ không đi tiếp được, ◀ đi được), 9 (không còn banner đỏ và chip, thay bằng dòng "Còn X / Y trường QA đánh sai" và
-  chú thích dưới ô), 12 (khoá hiện ở dòng tóm tắt, không có khung xanh riêng).
-- Dùng API thay màn: bước 11 (màn QA không đánh dấu được trường ẩn), chuyển dự án sang ACCEPTING / DONE (API nghiệm thu), Q chấm Đạt lại
-  văn bản để dựng bước 14. Bước 19 sửa `fileUrlS3Object` bằng SQL rồi trả về như cũ.
+- Bước đổi ở Task 53 kiểm theo tài liệu này: 6, 8 (hết văn bản thì ▶ tắt, không toast; "Ngoài bộ lọc" ▶ không đi, ◀ đi), 9 (dòng "Còn X / Y…" + chú thích dưới ô), 12 (khoá ở dòng tóm tắt).
+- Dùng API thay màn: bước 11, chuyển dự án ACCEPTING / DONE, Q chấm Đạt lại để dựng bước 14; bước 19 sửa `fileUrlS3Object` bằng SQL rồi trả lại.
 - Chưa kiểm: dòng "Bản ghi cũ…" của log trước Task 43A (dữ liệu tạm không có log cũ).
-- Lệch báo PM, chưa sửa (thuộc BE): Admin sửa hộ văn bản của Data thì dòng QA trong Lịch sử ghi "Người nhập: admin02", không phải người giữ văn bản.
+- Lịch sử ghi đúng người bấm (chốt 2026-12-11): Admin sửa hộ văn bản của Data thì dòng kiểm ghi Admin và dòng QA ghi "Người nhập: admin02", không đổi sang người giữ văn bản ([BE 17](../../be/nghiep-vu/17-thong-ke-qa.md)).
 - Lưu ý: mỗi lần mở văn bản mất 3–10 s do tunnel. Sau F5 màn trắng tới khi tải xong; đừng coi là lỗi khi chụp màn quá sớm.
 - Đã dọn: dự án, metadata, văn bản, log và audit của ZZTEST72 / 72B.
 - Task 74 (2026-11-28, `ZZTEST74*` đã dọn): dự án `ACCEPTING` + văn bản QA đạt, Admin sửa một trường rồi Lưu → không hộp hỏi, toast thường, `StatusQa` vẫn đạt, log "… giữ kết quả QA đạt.",

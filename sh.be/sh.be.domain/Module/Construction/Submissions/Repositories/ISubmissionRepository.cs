@@ -30,5 +30,6 @@ namespace sh.be.domain.Module.Construction.Submissions.Repositories
         Task BulkInsertSubmissionsAsync(IList<Submission> submissions);
         Task BulkInsertDatasAsync(IList<SubmissionData> datas);
         Task BulkUpdateDatasAsync(IList<SubmissionData> datas);
+        Task MarkDataModifiedAsync(IEnumerable<int> submissionIds, string? modifiedBy, DateTime modifiedDate);
     }
 }

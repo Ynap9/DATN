@@ -34,7 +34,7 @@ Trả `ViewRunProjectAiOcrDto`: số văn bản, số đã sửa, số đã ký,
 Một trong ba: `StatusCheck` khác Chưa kiểm (đã kiểm hoặc bị trả lại); đang có người nhập giữ phiếu (`SubmissionUser` vai Data); có dữ liệu khác rỗng ở một trường `IsFieldOcr`.
 
 - `SKIP`: bỏ văn bản đã sửa. Xét lại ngay trước khi gửi model (đỡ tốn token) và lần nữa dưới khoá văn bản ngay trước khi ghi.
-- `OVERWRITE`: ghi đè **chỉ dữ liệu**, giữ nguyên trạng thái kiểm / QA, người giữ phiếu.
+- `OVERWRITE`: ghi đè **chỉ dữ liệu**, giữ nguyên trạng thái kiểm / QA, người giữ phiếu. Văn bản có ô đổi (cả hai chế độ) ghi `ModifiedBy` / `ModifiedDate` = người chạy, lúc ghi (Task 122, hộp gộp FE hiện tên này).
 
 ## Luồng tác vụ (Kind `AI_OCR_PROJECT`, queue Hangfire `ai-ocr`)
 

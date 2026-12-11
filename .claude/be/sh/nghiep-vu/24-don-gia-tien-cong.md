@@ -107,9 +107,9 @@ Gốc `api/v1/operation/project/{projectId}`.
 `wage/export-excel`: kiểm Admin trước mọi luật khác (không phải Admin → `400` "Chỉ Admin được xuất Excel tiền công", trả `ApiResponse`, không trả file).
 Nội dung là các dòng của `wage/paging` của Admin, không phân trang, kể cả thành viên đã gỡ còn khối lượng. Cột: STT, Loại văn bản, Tài khoản,
 Họ tên, Vai trò, Trạng thái (`Đã gỡ` ưu tiên, rồi `Đang tắt`, còn lại `Đang làm`), Số văn bản (Data: `documentCount`; QA: `reviewDocumentCount`),
-Khối lượng, Lượt đạt / Lượt không đạt (chỉ QA), Đơn giá và Thành tiền thực nhận, Đơn giá và Thành tiền công ty. Ô tiền dùng `InvariantCulture`,
-đơn giá chưa đặt để trống. Dòng cuối "Tổng": khối lượng Data / QA, thành tiền thực nhận và công ty theo `summary`; không có dòng nào thì Tổng = 0.
-Excel ghi mọi ô dạng chuỗi nên không SUM được (xem [ExcelExternal](../architecture/05-infrastructure-external.md)).
+Khối lượng, Lượt đạt / không đạt (chỉ QA), Đơn giá và Thành tiền thực nhận / công ty; đơn giá chưa đặt để trống. Dòng cuối "Tổng": khối lượng
+Data / QA (chữ, khác đơn vị), thành tiền theo `summary`; không có dòng thì Tổng = 0. Cột số (`PriceConst.WAGE_EXCEL_NUMBER_COLUMNS`) ghi ô số,
+SUM được, hiện `#,##0` hoặc đủ lẻ `#,##0.##`, ô trống để trống ([ExcelExternal](../architecture/05-infrastructure-external.md)).
 
 Quyền `Price.ManageCompany` là key trong cây quyền để gán menu; API `member/price` không kiểm riêng nó, luật Admin nằm trong service
 (`809`).

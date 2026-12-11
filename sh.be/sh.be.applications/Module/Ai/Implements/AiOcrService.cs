@@ -491,6 +491,10 @@ namespace sh.be.applications.Module.Ai.Implements
                                 var now = GetVietnamTime();
                                 var writePlan = AiOcrBatchDomainService.BuildWritePlan(lockedSubmission, valuesByFieldId, datas, plan.OrderFieldImportByFieldId, userId, now);
                                 _submissionRepository.AddDatas(writePlan.DatasToInsert);
+                                if (writePlan.Changes.Count > 0)
+                                {
+                                    lockedSubmission.MarkDataModified(userId, now);
+                                }
                                 var overwrittenChanges = writePlan.OverwrittenChanges;
                                 if (overwrittenChanges.Count > 0)
                                 {
