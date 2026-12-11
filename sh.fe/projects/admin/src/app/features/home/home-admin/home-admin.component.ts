@@ -9,7 +9,7 @@ import { ASSIGNMENT_URL } from '@/shared/constants/assignment.constants';
 import { BACKGROUND_TASK_URL } from '@/shared/constants/background-task.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { PROJECT_DEADLINE_URL } from '@/shared/constants/project-deadline.constants';
-import { formatDecimal, formatMillions, formatNumber } from '@/shared/utils/number-format';
+import { formatDecimal, formatLarge, formatMillions, formatNumber } from '@/shared/utils/number-format';
 import {
     buildHomeRange,
     buildStatusParts,
@@ -58,6 +58,7 @@ export class HomeAdminComponent extends BaseComponent {
     readonly formatNumber = formatNumber;
     readonly formatDecimal = formatDecimal;
     readonly formatMillions = formatMillions;
+    readonly formatLarge = formatLarge;
     readonly iconTone = HOME_ICON_TONE;
 
     readonly range = signal<HomeRange>(DEFAULT_HOME_RANGE);
@@ -133,6 +134,12 @@ export class HomeAdminComponent extends BaseComponent {
             this.range.set(range);
             this.load();
         });
+    }
+
+    // Số token vào / ra ở dòng phụ thẻ Token AI, cùng cách rút gọn với số chính
+    formatTokenPart(value: number) {
+        const large = formatLarge(value);
+        return large.unit ? `${large.value} ${large.unit}` : large.value;
     }
 
     changeRange(range: HomeRange) {

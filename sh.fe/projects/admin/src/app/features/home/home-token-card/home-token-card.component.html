@@ -19,4 +19,49 @@
         <b>Chưa có dữ liệu</b>
         <small>Chưa ghi nhận lượt gọi API AI nào trong kỳ</small>
     </div>
+} @else {
+    @if (tab() === tabs.BY_DAY) {
+        <div class="token-chart">
+            <app-home-daily-chart
+                ariaLabel="Biểu đồ token vào và ra theo ngày"
+                height="100%"
+                [dates]="dates()"
+                [series]="series()"
+                [groupWeekly]="groupWeekly()"
+                [stacked]="true"
+                [compactAxis]="true"
+            />
+        </div>
+    } @else {
+        <div class="token-models">
+            @for (row of modelRows(); track row.id) {
+                <div class="model-row">
+                    <div class="model-name">
+                        <b [title]="row.name">{{ row.name }}</b>
+                        @if (row.provider) {
+                            <small [title]="row.provider">{{ row.provider }}</small>
+                        }
+                    </div>
+                    <div class="model-track">
+                        <i [style.width.%]="row.inputWidth" [style.background]="'var(' + part.INPUT.color + ')'"></i>
+                        <i [style.width.%]="row.outputWidth" [style.background]="'var(' + part.OUTPUT.color + ')'"></i>
+                    </div>
+                    <div class="model-value">
+                        <b>{{ formatNumber(row.total) }}</b>
+                        <small>{{ formatNumber(row.calls) }} lượt gọi</small>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    <div class="token-foot">
+        <span>
+            <b>{{ formatNumber(data().totalTokens) }}</b> token · <b>{{ formatNumber(data().calls) }}</b> lượt gọi ·
+            <b>{{ formatNumber(data().readCount) }}</b> lượt đọc
+        </span>
+        <span class="token-legend">
+            <span><i [style.background]="'var(' + part.INPUT.color + ')'"></i>{{ part.INPUT.legend }}</span>
+            <span><i [style.background]="'var(' + part.OUTPUT.color + ')'"></i>{{ part.OUTPUT.legend }}</span>
+        </span>
+    </div>
 }
