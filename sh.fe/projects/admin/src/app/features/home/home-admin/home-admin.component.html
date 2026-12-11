@@ -47,8 +47,18 @@
                     Giá công ty <b>{{ formatMillions(data.money.companyAmount) }}</b> triệu
                 }
             </app-home-stat-card>
-            <app-home-stat-card label="Token AI trong kỳ" icon="pi pi-microchip-ai" [iconTone]="iconTone.NEUTRAL" value="—" [placeholder]="true">
-                Chưa có dữ liệu
+            <app-home-stat-card
+                label="Token AI trong kỳ"
+                icon="pi pi-microchip-ai"
+                [iconTone]="iconTone.NEUTRAL"
+                [value]="formatLarge(data.aiTokens.totalTokens).value"
+                [unit]="formatLarge(data.aiTokens.totalTokens).unit"
+            >
+                @if (data.aiTokens.totalTokens === 0) {
+                    Chưa ghi nhận lượt gọi nào
+                } @else {
+                    Vào <b>{{ formatTokenPart(data.aiTokens.inputTokens) }}</b> · ra <b>{{ formatTokenPart(data.aiTokens.outputTokens) }}</b>
+                }
             </app-home-stat-card>
         </div>
 
@@ -72,7 +82,7 @@
             </div>
 
             <div class="admin-row admin-row--bottom">
-                <app-home-token-card />
+                <app-home-token-card [data]="data.aiTokens" [groupWeekly]="isWeekly()" />
                 <section class="admin-card">
                     <h3>Năng suất nhập liệu</h3>
                     <app-home-bar-list [items]="entryUsers()" emptyText="Chưa có văn bản nào được kiểm trong kỳ" [ranked]="true" />

@@ -21,7 +21,7 @@ Lưu ý: Migration 2 cột **chưa** `database update` lên `SO_HOA_DB` (DB chun
 | API | Việc |
 |---|---|
 | `POST {id}/build` | `{fondsCode, archiveCode?, archiveName?}` → trả tiến độ. Lỗi: không có phiên `706`; phiên chưa kiểm xong hoặc không còn gói không lỗi `710`; đang dựng `711`; `fondsCode` trống / > 50 ký tự / ngoài `[A-Za-z0-9_-]` `712`; cơ quan lưu trữ chỉ nhập một nửa hoặc > 100 ký tự `713`; không có server Hangfire queue `default` → `211` (kiểm trước khi đổi gì) |
-| `GET {id}/build-progress` | `buildStatus`, `buildTotal`, `buildDone`, `buildFailReason`, `backgroundTaskId` (như `progress` ở [32](32-dong-goi-phien-kiem.md)) |
+| `GET {id}/build-progress` | `buildStatus`, `buildTotal`, `buildDone`, `buildFailReason`, `backgroundTaskId`, `backgroundTaskStatus` (như `progress` ở [32](32-dong-goi-phien-kiem.md)) |
 | `GET {id}/packages` | Gói đã có ZIP: `packageCode`, `packageObjid`, `packageFileName`, `packageSize`, `downloadUrl` (link ký sẵn 1 giờ) |
 | `GET {id}/result` (Task 65) | Trả thêm `fondsCode`, `archiveCode`, `archiveName` để FE điền sẵn form dựng lại |
 

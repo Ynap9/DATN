@@ -30,7 +30,7 @@ và `shared/components`. Đừng chuyển về `features/core/...`: `core` impor
 - `status` (signal): `connected` → topbar "Trực tuyến" chấm xanh; còn lại "Đang kết nối lại" chấm cam (`is-offline`).
 - `on<T>(event)` trả Observable; người nghe giữ theo tên sự kiện nên kết nối tạo mới vẫn gắn lại được.
 - Sự kiện (`REALTIME_EVENT`): `NotificationCreated`, `NotificationRead`; Task 96 thêm `BackgroundTaskUpdated` (màn Tiến độ xử lý, wizard,
-  tab Xuất) và `PairImportChanged` (`PairImportStore`, [19](19-man-tien-do-xu-ly.md)).
+  tab Xuất, màn Kiểm tra & đóng gói [17](17-man-kiem-tra-dong-goi.md)) và `PairImportChanged` (`PairImportStore`, [19](19-man-tien-do-xu-ly.md)).
 
 ## NotificationStore
 
@@ -46,6 +46,8 @@ và `shared/components`. Đừng chuyển về `features/core/...`: `core` impor
 - Badge đỏ khi có tin chưa đọc, quá 99 hiện `99+`. Popover 400px, `appendTo="body"`.
 - Tab Tất cả (từ store) / Chưa đọc (gọi REST `isRead=false`, 20 tin, không lọc trên 20 tin của store). Nhóm Hôm nay /
   Hôm qua / Trước đó; giờ: dưới 60 phút "n phút", hôm nay / hôm qua `HH:mm`, cũ hơn `dd/MM HH:mm`.
+  Lưu ý: M2-G27 (chưa sửa, 2026-12-11) — chữ "n phút" tính `Date.now()` ngay trong template nên lúc sang phút mới bản dev ném `NG0100`
+  (ExpressionChangedAfterItHasBeenChecked, "8 phút" → "9 phút") ra console. Sửa bằng signal giờ hiện tại tick mỗi phút, đừng tắt cảnh báo.
 - Icon + màu theo Type ở `NOTIFICATION_ICONS` (tone có cả `toneClass` và `severity`, tag cột Loại của trang dùng chung).
 - Dòng là `div role="button"` vì bên trong có nút link hành động (button lồng button không hợp lệ).
 
@@ -59,6 +61,7 @@ và `shared/components`. Đừng chuyển về `features/core/...`: `core` impor
 | Lỗi Import / Xuất | Có `backgroundTaskId` (chỉ dòng của Admin): link "Xem chi tiết" mở dialog tác vụ; không có: "Mở Nhập / Xuất" |
 | `TICKET_*` | Danh sách văn bản của cặp |
 | `PROJECT_DEADLINE`, `ACCEPTANCE_*` | Màn dự án |
+| `PACKAGE_*` (nhóm Đóng gói: kiểm / dựng xong, lỗi) | Màn Kiểm tra & đóng gói (tự khôi phục phiên đang nhớ); tin lỗi của Admin có "Xem chi tiết" |
 
 Thiếu id để đi thì chỉ đánh dấu đã đọc. Đánh dấu đã đọc do nơi gọi làm, action service chỉ điều hướng.
 

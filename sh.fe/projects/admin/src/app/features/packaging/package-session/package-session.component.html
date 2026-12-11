@@ -105,6 +105,18 @@
         </div>
     }
 
+    <!-- Dòng tác vụ nền dưới thanh kiểm / dựng: chỉ khi BE trả id tác vụ đang chạy; Đang thử lại tô vàng -->
+    <ng-template #taskLine>
+        @if (runningTask; as task) {
+            <span class="text-xs text-[var(--app-muted)]">
+                Tác vụ nền #{{ task.id }} ·
+                <span [class.font-medium]="task.status === taskStatuses.RETRYING" [class.text-[var(--app-amber)]]="task.status === taskStatuses.RETRYING">{{
+                    runningTaskStatusLabel
+                }}</span>
+                · <a class="text-[var(--app-blue)] hover:underline" [routerLink]="backgroundTaskUrl">Xem ở Tiến độ xử lý</a>
+            </span>
+        }
+    </ng-template>
     <!-- Thanh theo pha: chưa có phiên → Bắt đầu; đang tải / kiểm → Huỷ phiên; đã xong → Đóng gói + Kiểm lại -->
     <section class="flex flex-col gap-3 rounded-lg border border-[var(--app-line)] bg-[var(--app-surface)] px-4 py-3">
         @switch (phase) {
@@ -130,13 +142,19 @@
             @case (phases.CHECKING) {
                 <div class="flex flex-wrap items-center gap-3">
                     <div class="flex min-w-60 flex-1 flex-col gap-1.5">
-                        <span class="text-[13px]">
-                            Đã kiểm {{ progress?.doneDocument ?? 0 }}/{{ progress?.totalDocument ?? 0 }} · {{ progress?.warningDocument ?? 0 }} cảnh báo ·
-                            {{ progress?.errorDocument ?? 0 }} lỗi
-                        </span>
-                        <div class="h-2 overflow-hidden rounded-full bg-[var(--app-line)]">
-                            <div class="h-full rounded-full bg-[var(--app-accent)] transition-[width]" [style.width.%]="checkPercent"></div>
-                        </div>
+                        @if (isTaskWaiting) {
+                            <span class="text-[13px]">Đang chờ máy chủ nhận việc…</span>
+                            <p-progressbar mode="indeterminate" [style]="{ height: '8px' }" />
+                        } @else {
+                            <span class="text-[13px]">
+                                Đã kiểm {{ progress?.doneDocument ?? 0 }}/{{ progress?.totalDocument ?? 0 }} · {{ progress?.warningDocument ?? 0 }} cảnh báo ·
+                                {{ progress?.errorDocument ?? 0 }} lỗi
+                            </span>
+                            <div class="h-2 overflow-hidden rounded-full bg-[var(--app-line)]">
+                                <div class="h-full rounded-full bg-[var(--app-accent)] transition-[width]" [style.width.%]="checkPercent"></div>
+                            </div>
+                        }
+                        <ng-container *ngTemplateOutlet="taskLine" />
                     </div>
                     <p-button label="Huỷ phiên" severity="danger" [outlined]="true" (onClick)="cancelSession()" />
                 </div>
@@ -147,13 +165,18 @@
             @case (phases.RESULT) {
                 <div class="flex flex-wrap items-center gap-3">
                     <div class="flex min-w-60 flex-1 flex-col gap-1.5">
-                        @if (buildProgress) {
+                        @if (buildProgress && isBuilding && isTaskWaiting) {
+                            <span class="text-[13px]">Đang chờ máy chủ nhận việc…</span>
+                            <p-progressbar mode="indeterminate" [style]="{ height: '8px' }" />
+                            <ng-container *ngTemplateOutlet="taskLine" />
+                        } @else if (buildProgress) {
                             <span class="text-[13px]">
                                 {{ isBuilding ? 'Đang đóng gói' : 'Đã đóng gói' }} {{ buildProgress.buildDone }}/{{ buildProgress.buildTotal }} gói
                             </span>
                             <div class="h-2 overflow-hidden rounded-full bg-[var(--app-line)]">
                                 <div class="h-full rounded-full bg-[var(--app-accent)] transition-[width]" [style.width.%]="buildPercent"></div>
                             </div>
+                            <ng-container *ngTemplateOutlet="taskLine" />
                         } @else {
                             <span class="text-[13px]">
                                 Đã kiểm {{ progress?.doneDocument ?? 0 }}/{{ progress?.totalDocument ?? 0 }} · {{ progress?.warningDocument ?? 0 }} cảnh báo ·

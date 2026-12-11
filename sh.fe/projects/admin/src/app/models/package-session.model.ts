@@ -36,6 +36,9 @@ export interface IPackageSessionProgress {
     startedDate: string | null;
     finishedDate: string | null;
     failReason: string | null;
+    // Tác vụ nền đang giữ phiên (kiểm hoặc dựng) và trạng thái của nó (BACKGROUND_TASK_STATUS); null khi không có tác vụ chạy
+    backgroundTaskId: number | null;
+    backgroundTaskStatus: number | null;
 }
 
 export interface IPackageDossier {
@@ -122,6 +125,8 @@ export interface IPackageBuildProgress {
     buildTotal: number;
     buildDone: number;
     buildFailReason: string | null;
+    backgroundTaskId: number | null;
+    backgroundTaskStatus: number | null;
 }
 
 export interface IPackageBuild {

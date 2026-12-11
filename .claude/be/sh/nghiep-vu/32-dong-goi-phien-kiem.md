@@ -24,7 +24,7 @@ Trạng thái (`PackageSessionConst`): phiên `pending` → `running` → `passe
 | `POST` | `{packageType, metadataTypes[]}`: loại sai `701`; `metadataTypes` phải có `1` + ≥ 1 loại tài liệu, không trùng, nếu sai `702`. Trả `id` + sheet / cột cần có |
 | `POST {id}/files` | multipart `Files` + `RelativePaths` (webkitRelativePath, cùng số lượng, có thư mục gốc, nếu thiếu `709`); 1–200 file / đợt (`708`); phiên phải `pending` (`707`); file trùng đường dẫn đã nhận → `skipped` "Đã tải ở đợt trước". Trả `acceptedCount`, `skipped`, `rejected` |
 | `POST {id}/start` | Phải `pending` + ≥ 1 Excel + ≥ 1 file data (`704`); không có server Hangfire queue `default` → `211`, phiên vẫn `pending`; đặt `running`, lưu, rồi tạo tác vụ nền `PACKAGE_VERIFY` ([mục dưới](#tác-vụ-nền-kiểm-phiên)) |
-| `GET {id}/progress` | `status`, tổng / xong / lỗi / cảnh báo, giờ bắt đầu / kết thúc, `backgroundTaskId` (tác vụ đang giữ khoá của phiên, xong thì `null`; FE nghe `BackgroundTaskUpdated` theo id này). Không có phiên → `706` |
+| `GET {id}/progress` | `status`, tổng / xong / lỗi / cảnh báo, giờ bắt đầu / kết thúc, `backgroundTaskId` + `backgroundTaskStatus` (tác vụ đang giữ khoá của phiên và trạng thái của nó, xong thì `null`; FE nghe `BackgroundTaskUpdated` theo id này, hiện "Đang chờ" ngay lúc mở màn vì lúc xếp hàng BE không phát sự kiện). Không có phiên → `706` |
 | `GET {id}/result` | Danh sách gói + danh sách Excel (lỗi Excel, cột ghép kèm điểm, thiếu, thiếu bắt buộc, không dùng — đọc lại `MatchReport`) |
 | `GET {id}/documents` | Phân trang `pageNumber` / `pageSize`, lọc `dossierId`, `status` |
 | `POST {id}/cancel` | `pending` / `running` → `cancelled`, xoá MinIO `packaging/{id}/`; đã kết thúc → `705`. Tác vụ tự dừng ở lô kế (đọc lại `Status`) và chốt Lỗi "Phiên đóng gói đã bị huỷ" |
@@ -120,5 +120,6 @@ phiên `ExpiredDate < now` → `DeleteByPrefixAsync("packaging/{id}/")` (ZIP Tas
 Lưu ý: `SO_HOA_DB` trong `appsettings.json` (`127.0.0.1,14330`) là tunnel tới **DB chung của nhóm**. Chạy BE là ghi vào đó (seed quyền,
 đăng ký recurring job, làm server Hangfire): server Hangfire của máy đồng đội chưa có code mới sẽ nhận `PackageSessionCleanupJob` rồi
 Failed (`TypeLoadException`). Chỉ `database update` / chạy BE có job mới khi cả nhóm đã có code, hoặc dùng DB riêng.
+2026-12-11: `__EFMigrationsHistory` của DB chung đã có `Init_Packaging`, `Add_PackageSession`, `Add_PackageSession_Archive` (chỉ đọc).
 
 > **Tiếp:** [README.md](README.md) — mục lục nghiệp vụ.

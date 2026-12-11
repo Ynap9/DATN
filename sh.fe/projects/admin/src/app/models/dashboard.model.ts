@@ -85,6 +85,35 @@ export interface IViewAdminDashboard {
     money: IViewDashboardAdminMoney;
     topEntryUsers: IGetListDashboardEntryUser[];
     alerts: IViewAdminDashboardAlerts;
+    aiTokens: IViewDashboardAiTokens;
+}
+
+// Token gọi API AI trong kỳ; days đủ mọi ngày của kỳ (ngày không gọi = 0)
+export interface IViewDashboardAiTokens {
+    inputTokens: number;
+    outputTokens: number;
+    totalTokens: number;
+    calls: number;
+    readCount: number;
+    days: IGetListDashboardAiTokenDay[];
+    models: IGetListDashboardAiTokenModel[];
+}
+
+export interface IGetListDashboardAiTokenDay {
+    date: string;
+    inputTokens: number;
+    outputTokens: number;
+    calls: number;
+}
+
+export interface IGetListDashboardAiTokenModel {
+    aiModelId: number;
+    modelName: string;
+    providerName: string | null;
+    inputTokens: number;
+    outputTokens: number;
+    calls: number;
+    readCount: number;
 }
 
 export interface IFindCostProjects extends IBaseRequestPaging {

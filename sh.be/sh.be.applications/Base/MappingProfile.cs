@@ -69,14 +69,16 @@ namespace sh.be.applications.Base
                 .ForMember(dest => dest.Positions, opt => opt.Ignore());
             CreateMap<TemplatePosition, PdfSigningPositionDto>();
             CreateMap<PackageSession, PackageSessionProgressDto>()
-                .ForMember(d => d.BackgroundTaskId, o => o.Ignore());
+                .ForMember(d => d.BackgroundTaskId, o => o.Ignore())
+                .ForMember(d => d.BackgroundTaskStatus, o => o.Ignore());
             CreateMap<PackageSession, ViewPackageSessionResultDto>()
                 .ForMember(d => d.Dossiers, o => o.Ignore())
                 .ForMember(d => d.Excels, o => o.Ignore());
             CreateMap<PackageDossier, GetListPackageDossierDto>();
             CreateMap<PackageDocument, GetListPackageDocumentDto>();
             CreateMap<PackageSession, PackageBuildProgressDto>()
-                .ForMember(d => d.BackgroundTaskId, o => o.Ignore());
+                .ForMember(d => d.BackgroundTaskId, o => o.Ignore())
+                .ForMember(d => d.BackgroundTaskStatus, o => o.Ignore());
             CreateMap<PackageDossier, GetListPackageBuildDto>()
                 .ForMember(d => d.DownloadUrl, o => o.Ignore());
         }

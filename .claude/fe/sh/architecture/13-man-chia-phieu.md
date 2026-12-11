@@ -88,7 +88,12 @@ metadata không hộp, QA có văn bản `331`, Leader chỉ thấy người mì
 
 Chrome headless trên dự án test riêng (đã xoá), 2026-11-23: đủ 13 ca mục 51.3. 2026-11-25: đủ 11 ca mục 52.3 (16 bước) + 14 ca bổ
 sung: đủ 6 dạng body của 52.7 (bắt request), lỗi thật `815` (phiếu xoá mềm bằng SQL) / `816` / `817` / `818` / `811` / `821` / `331`,
-phân trang 11 phiếu; `812`, `825`, HTTP 400 **giả lập** bằng chặn request. **Chưa kiểm**: trần 1000 nút, `811 / 821` lúc Giao, `warnings`.
+phân trang 11 phiếu; `812`, `825`, HTTP 400 **giả lập** bằng chặn request.
+2026-12-11 (DB dùng chung, `ZZTEST145` đã xoá): `warnings` hiện đủ sau Xem trước; `811` thật lúc Giao (tắt người nhận khi dialog đang mở) →
+toast câu BE, đóng dialog; BE chặn 1001 nút `400`. `821` không còn điều kiện thật lúc Giao (Leader quản lý cả cặp, BE chỉ ném ở màn Thành viên).
+Lưu ý: M2-G26 (chưa sửa) — hộp > 200 hồ sơ: dialog chỉ tải trang đầu `PROFILE_PAGE_SIZE`, nên tick cả hộp rồi bỏ 1 hồ sơ thì hộp đổi thành
+199 hồ sơ đã tải, hồ sơ từ 201 rơi khỏi lựa chọn không báo, cảnh báo trần 1000 không bật (hộp 1005 ra 199 nút). Sửa phải tải đủ hồ sơ của hộp
+trước khi tách, đừng chỉ tăng page size.
 Đo trên DB dev qua tunnel: `qa/transfer` mất ~11 giây, `qa/revoke` ~6 giây (nút xoay suốt lúc chờ, không phải lỗi FE).
 
 > **Tiếp:** [14-man-tien-cong.md](14-man-tien-cong.md) — màn Tiền công: chế độ xem theo vai trò, bảng nhóm cột, dải tổng.

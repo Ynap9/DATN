@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { afterNextRender, Component, DestroyRef, ElementRef, inject, Injector } from '@angular/core';
+import { afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup } from '@angular/forms';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
@@ -34,6 +34,7 @@ import { isOutOfEnum } from '@/shared/utils/enum-value';
 import { IFieldMergeConflict, isFieldDataChanged, mergeSubmissionFields } from './submission-fields';
 import { openSubmissionHistory } from './submission-history-dialog/submission-history-dialog.component';
 import { SubmissionPdfCacheService } from './submission-pdf-viewer/submission-pdf-cache.service';
+import { SubmissionJumpComponent } from './submission-jump/submission-jump.component';
 import { SubmissionMergeDialogComponent } from './submission-merge-dialog/submission-merge-dialog.component';
 import { SubmissionPdfViewerComponent } from './submission-pdf-viewer/submission-pdf-viewer.component';
 import { FONT_SIZE_MAX, FONT_SIZE_MIN, ISubmissionLayout, readSubmissionLayout, writeSubmissionLayout } from './submission-layout';
@@ -71,7 +72,7 @@ interface IWrongFieldNote {
 // Màn Nhập liệu: kiểm tra một văn bản (Task 43)
 @Component({
     selector: 'app-submission-check',
-    imports: [SharedImports, AutoCompleteModule, SplitterModule, TagModule, SubmissionPdfViewerComponent, PairImportBannerComponent, SubmissionMergeDialogComponent],
+    imports: [SharedImports, AutoCompleteModule, SplitterModule, TagModule, SubmissionPdfViewerComponent, PairImportBannerComponent, SubmissionMergeDialogComponent, SubmissionJumpComponent],
     templateUrl: './submission-check.component.html',
     // Phím tắt nghe ở document để vẫn chạy khi focus rơi về body (sau khi đóng hộp hỏi); đóng tab / F5 khi có sửa thì trình duyệt hỏi (43.12)
     host: { '(document:keydown)': 'onKeydown($event)', '(window:beforeunload)': 'onBeforeUnload($event)' },
@@ -86,6 +87,8 @@ export class SubmissionCheckComponent extends BaseComponent {
     private readonly _element = inject(ElementRef<HTMLElement>).nativeElement;
     private readonly _injector = inject(Injector);
     private readonly _destroyRef = inject(DestroyRef);
+    private readonly _jump = viewChild(SubmissionJumpComponent);
+    private _jumpFilter?: { query: SubmissionQuery; filter: ISubmissionFilter };
 
     private readonly _projectId = Number(this._activatedRoute.snapshot.paramMap.get('id'));
     private readonly _documentTypeId = Number(this._activatedRoute.snapshot.paramMap.get('documentTypeId'));
@@ -217,9 +220,17 @@ export class SubmissionCheckComponent extends BaseComponent {
         return this._allowLeave || !this.hasChanges() ? true : this.confirmLeave();
     }
 
-    // Ctrl + Enter lưu, Ctrl + ↑ / ↓ sang văn bản trước / sau; phím gõ trong dialog (hỏi, Lịch sử) thì bỏ qua
+    // Ctrl + Enter lưu, Ctrl + ↑ / ↓ sang văn bản trước / sau, Ctrl + G mở / đóng ô đi tới văn bản (chặn "Tìm tiếp" của trình duyệt);
+    // phím gõ trong dialog (hỏi, Lịch sử) thì bỏ qua, trong popover đi tới chỉ nhận Ctrl + G
     onKeydown(event: KeyboardEvent) {
-        if (!event.ctrlKey || (event.target as HTMLElement).closest('.p-dialog')) return;
+        const target = event.target as HTMLElement;
+        if (!event.ctrlKey || target.closest('.p-dialog')) return;
+        if (event.key.toLowerCase() === 'g') {
+            event.preventDefault();
+            this._jump()?.toggle();
+            return;
+        }
+        if (target.closest('.p-popover')) return;
         if (event.key === 'Enter') {
             event.preventDefault();
             this.save();
@@ -266,6 +277,24 @@ export class SubmissionCheckComponent extends BaseComponent {
                     this.handleProjectError(res);
                 }
             });
+    }
+
+    // Đi tới văn bản chọn trong ô "x / N": như ◀ ▶, có sửa chưa lưu thì hỏi trước
+    async jumpTo(submissionId: number) {
+        if (!this.submission || this.isBusy || submissionId === this.submission.id) return;
+        if (this.hasChanges() && !(await this.confirmLeave())) return;
+        this.openSubmission(submissionId);
+    }
+
+    // Bộ lọc vừa đổi nên không còn văn bản thứ n: chỉ cập nhật tổng, giữ chữ đang gõ
+    updateTotal(total: number) {
+        if (this.submission) this.submission.totalItems = total;
+    }
+
+    // Lọc của màn danh sách mang theo, dùng cho ô đi tới văn bản; giữ cùng object tới khi query đổi để input không đổi mỗi lượt render
+    get jumpFilter() {
+        if (this._jumpFilter?.query !== this.query) this._jumpFilter = { query: this.query, filter: this.buildFilter() };
+        return this._jumpFilter.filter;
     }
 
     // Dự án đang nghiệm thu: sửa văn bản đã QA đạt giữ kết quả QA đạt, không phải QA lại (74.6)

@@ -3,7 +3,7 @@ import { Component, computed, inject, input, LOCALE_ID } from '@angular/core';
 import { ChartData, ChartOptions } from 'chart.js';
 import { ChartModule } from 'primeng/chart';
 import { readCssVar } from '@/shared/utils/css-var';
-import { formatNumber } from '@/shared/utils/number-format';
+import { formatCompact, formatNumber } from '@/shared/utils/number-format';
 import { IHomeChartSeries } from '../home.constants';
 
 const WEEK_DAYS = 7;
@@ -30,6 +30,8 @@ export class HomeDailyChartComponent {
     ariaLabel = input.required<string>();
     // Chiều cao vùng vẽ; '100%' thì lấp theo khối cha, cha phải có chiều cao xác định
     height = input('236px');
+    // Trục Y ghi số gọn (900k, 1,2tr) cho số lớn; tooltip vẫn ghi đủ
+    compactAxis = input(false);
 
     // Gộp tuần tính lùi từ ngày cuối: mỗi nhóm 7 ngày (nhóm đầu có thể ít hơn), nhãn là ngày cuối nhóm
     private readonly _points = computed(() => {
@@ -82,6 +84,7 @@ export class HomeDailyChartComponent {
         const prefix = this.groupWeekly() ? 'Tuần đến ' : '';
         const muted = readCssVar(this._root, '--app-muted');
         const line = readCssVar(this._root, '--app-line');
+        const compactAxis = this.compactAxis();
         return {
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
@@ -97,7 +100,7 @@ export class HomeDailyChartComponent {
             },
             scales: {
                 x: { stacked: this.stacked(), grid: { display: false }, ticks: { color: muted, maxTicksLimit: MAX_X_TICKS, maxRotation: 0 } },
-                y: { stacked: this.stacked(), beginAtZero: true, grid: { color: line }, border: { display: false }, ticks: { color: muted, precision: 0 } },
+                y: { stacked: this.stacked(), beginAtZero: true, grid: { color: line }, border: { display: false }, ticks: { color: muted, precision: 0, ...(compactAxis ? { callback: (value) => formatCompact(Number(value)) } : {}) } },
             },
         };
     });

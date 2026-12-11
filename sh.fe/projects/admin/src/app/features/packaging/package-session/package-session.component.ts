@@ -1,12 +1,15 @@
 import { HttpEventType } from '@angular/common/http';
 import { Component, DestroyRef, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { SelectButtonModule } from 'primeng/selectbutton';
+import { ProgressBarModule } from 'primeng/progressbar';
 import { SkeletonModule } from 'primeng/skeleton';
-import { finalize, forkJoin, Subscription, switchMap, takeWhile, timer } from 'rxjs';
+import { catchError, concat, EMPTY, filter, finalize, forkJoin, merge, mergeMap, Observable, of, Subscription, switchMap, takeWhile, throttleTime, timer } from 'rxjs';
+import { RealtimeService } from '@/core/realtime/realtime.service';
+import { IBackgroundTaskUpdatedEvent } from '@/models/background-task.model';
 import {
     IPackageBuild,
     IPackageBuildProgress,
@@ -17,6 +20,7 @@ import {
 } from '@/models/package-session.model';
 import { PackageSessionService } from '@/services/package-session.service';
 import { BaseComponent } from '@/shared/base/base.component';
+import { BACKGROUND_TASK_STATUS, BACKGROUND_TASK_STATUSES, BACKGROUND_TASK_URL } from '@/shared/constants/background-task.constants';
 import { PageHeader } from '@/shared/components/page-header/page-header.component';
 import {
     PACKAGE_BUILD_STATUS,
@@ -43,9 +47,12 @@ import {
     PACKAGE_UPLOAD_MAX_BYTES,
     PACKAGE_UPLOAD_MAX_FILES,
 } from '@/shared/constants/package-session.constants';
+import { REALTIME_EVENT, REALTIME_STATUS } from '@/shared/constants/realtime.constants';
 import { JOB_POLL_MS } from '@/shared/constants/submission.constants';
+import { IBaseResponseWithData } from '@/shared/models/request-paging.base.models';
 import { IFolderFile, readDroppedFolder } from '@/shared/utils/dropped-folder';
 import { SharedImports } from '@/shared/import.shared';
+import { pollWhileDisconnected } from '@/shared/utils/realtime-poll';
 import { IPackageBuildDialogData, PackageBuildDialogComponent } from './package-build-dialog/package-build-dialog.component';
 import { PackageDossierTableComponent } from './package-dossier-table/package-dossier-table.component';
 import { PackageSheetReportComponent } from './package-sheet-report/package-sheet-report.component';
@@ -78,13 +85,15 @@ const SHOWN_FILE_NAMES = 5;
 
 @Component({
     selector: 'app-package-session',
-    imports: [SharedImports, PageHeader, RouterLink, SelectButtonModule, SkeletonModule, PaginatorModule, PackageSheetReportComponent, PackageDossierTableComponent],
+    imports: [SharedImports, PageHeader, RouterLink, SelectButtonModule, SkeletonModule, ProgressBarModule, PaginatorModule, PackageSheetReportComponent, PackageDossierTableComponent],
     templateUrl: './package-session.component.html',
     host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
 })
 export class PackageSessionComponent extends BaseComponent {
     private readonly _packageSessionService = inject(PackageSessionService);
     private readonly _destroyRef = inject(DestroyRef);
+    private readonly _realtimeService = inject(RealtimeService);
+    private readonly _realtimeStatus$ = toObservable(this._realtimeService.status);
     private _uploadSubscription?: Subscription;
     private _pollSubscription?: Subscription;
 
@@ -97,6 +106,8 @@ export class PackageSessionComponent extends BaseComponent {
     readonly sessionStatuses = PACKAGE_SESSION_STATUS;
     readonly documentPageSize = PACKAGE_DOCUMENT_PAGE_SIZE;
     readonly shownFileNames = SHOWN_FILE_NAMES;
+    readonly backgroundTaskUrl = BACKGROUND_TASK_URL;
+    readonly taskStatuses = BACKGROUND_TASK_STATUS;
 
     packageType: number = PACKAGE_TYPE.SIP_HOSO;
     documentTypes = new Set<number>([PACKAGE_METADATA_TYPE.TEXT]);
@@ -165,6 +176,21 @@ export class PackageSessionComponent extends BaseComponent {
 
     get checkPercent() {
         return this.progress?.totalDocument ? (this.progress.doneDocument / this.progress.totalDocument) * 100 : 0;
+    }
+
+    // Tác vụ nền của lượt kiểm / dựng đang theo dõi: lấy từ lần hỏi tiến độ gần nhất
+    get runningTask(): { id: number; status: number | null } | null {
+        const source = this.phase === PHASE.CHECKING ? this.progress : this.isBuilding ? this.buildProgress : null;
+        return source?.backgroundTaskId ? { id: source.backgroundTaskId, status: source.backgroundTaskStatus } : null;
+    }
+
+    get isTaskWaiting() {
+        return this.runningTask?.status === BACKGROUND_TASK_STATUS.WAITING;
+    }
+
+    get runningTaskStatusLabel() {
+        const status = this.runningTask?.status;
+        return BACKGROUND_TASK_STATUSES.find((item) => item.value === status)?.label ?? '';
     }
 
     get buildPercent() {
@@ -530,14 +556,11 @@ export class PackageSessionComponent extends BaseComponent {
 
     private pollProgress(sessionId: number) {
         this.phase = PHASE.CHECKING;
-        this._pollSubscription?.unsubscribe();
-        this._pollSubscription = timer(0, JOB_POLL_MS)
-            .pipe(
-                switchMap(() => this._packageSessionService.getProgress(sessionId)),
-                takeWhile((res) => this.isResponseSucceed(res, false) && res.data.status === PACKAGE_SESSION_STATUS.RUNNING, true),
-                takeUntilDestroyed(this._destroyRef),
-            )
-            .subscribe((res) => {
+        this.watchTask(
+            () => this._packageSessionService.getProgress(sessionId),
+            () => this.progress?.backgroundTaskId ?? null,
+            (res) => this.isResponseSucceed(res, false) && res.data.status === PACKAGE_SESSION_STATUS.RUNNING,
+            (res) => {
                 if (!this.isResponseSucceed(res, false)) {
                     if (res.code === PACKAGE_SESSION_ERROR_CODE.SESSION_NOT_FOUND) {
                         this.clearStoredSessionId();
@@ -550,7 +573,36 @@ export class PackageSessionComponent extends BaseComponent {
                 if (res.data.status === PACKAGE_SESSION_STATUS.RUNNING) return;
                 if (res.data.status === PACKAGE_SESSION_STATUS.PENDING) this.phase = PHASE.PENDING;
                 else this.loadResult(sessionId);
-            });
+            },
+        );
+    }
+
+    // Hỏi tiến độ ngay, rồi mỗi BackgroundTaskUpdated của đúng tác vụ hỏi lại một lần (sự kiện chỉ là tín hiệu, số liệu lấy từ API).
+    // Tin phát lúc mất kết nối không tới: nối lại thì hỏi một lần, mất kết nối thì hỏi định kỳ. Tác vụ vừa chốt mà phiên chưa kịp chốt
+    // thì hỏi bù một lần sau JOB_POLL_MS kẻo màn treo vì không còn sự kiện nào. Dựng gói báo gần mỗi giây nên sự kiện gộp tối đa một lần / JOB_POLL_MS
+    // (giữ lần cuối). Một lần hỏi lỗi mạng chỉ bỏ lần đó, không dừng theo dõi. Dừng khi isRunning sai (lần cuối vẫn gọi handle)
+    private watchTask<T>(
+        fetch: () => Observable<IBaseResponseWithData<T>>,
+        taskId: () => number | null,
+        isRunning: (res: IBaseResponseWithData<T>) => boolean,
+        handle: (res: IBaseResponseWithData<T>) => void,
+    ) {
+        this._pollSubscription?.unsubscribe();
+        const event$ = this._realtimeService.on<IBackgroundTaskUpdatedEvent>(REALTIME_EVENT.BACKGROUND_TASK_UPDATED).pipe(
+            filter((event) => event.id === taskId()),
+            throttleTime(JOB_POLL_MS, undefined, { leading: true, trailing: true }),
+            mergeMap((event) =>
+                event.status === BACKGROUND_TASK_STATUS.SUCCEEDED || event.status === BACKGROUND_TASK_STATUS.FAILED ? concat(of(0), timer(JOB_POLL_MS)) : of(0),
+            ),
+        );
+        const reconnected$ = this._realtimeStatus$.pipe(filter((status, index) => index > 0 && status === REALTIME_STATUS.CONNECTED));
+        this._pollSubscription = merge(of(0), event$, reconnected$, pollWhileDisconnected(this._realtimeStatus$))
+            .pipe(
+                switchMap(() => fetch().pipe(catchError(() => EMPTY))),
+                takeWhile(isRunning, true),
+                takeUntilDestroyed(this._destroyRef),
+            )
+            .subscribe(handle);
     }
 
     // Kết quả + file lỗi ngoài gói + trạng thái dựng; BE không lọc được dossierId rỗng nên lấy hết file lỗi rồi lọc ở FE
@@ -592,20 +644,18 @@ export class PackageSessionComponent extends BaseComponent {
 
     // Dựng xong (kể cả lỗi) thì tải lại kết quả để cột Ghi chú có lỗi dựng của từng gói
     private pollBuild(sessionId: number) {
-        this._pollSubscription?.unsubscribe();
-        this._pollSubscription = timer(0, JOB_POLL_MS)
-            .pipe(
-                switchMap(() => this._packageSessionService.getBuildProgress(sessionId)),
-                takeWhile((res) => this.isResponseSucceed(res, false) && res.data.buildStatus === PACKAGE_BUILD_STATUS.RUNNING, true),
-                takeUntilDestroyed(this._destroyRef),
-            )
-            .subscribe((res) => {
+        this.watchTask(
+            () => this._packageSessionService.getBuildProgress(sessionId),
+            () => this.buildProgress?.backgroundTaskId ?? null,
+            (res) => this.isResponseSucceed(res, false) && res.data.buildStatus === PACKAGE_BUILD_STATUS.RUNNING,
+            (res) => {
                 if (!this.isResponseSucceed(res)) return;
                 this.buildProgress = res.data;
                 if (res.data.buildStatus === PACKAGE_BUILD_STATUS.RUNNING) return;
                 this.reloadResult(sessionId);
                 if (res.data.buildStatus === PACKAGE_BUILD_STATUS.DONE) this.openTab('packages');
-            });
+            },
+        );
     }
 
     private reloadResult(sessionId: number) {

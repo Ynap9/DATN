@@ -132,8 +132,8 @@ nhập lúc đó có thêm 2 dòng `userName = null` (người nhập của dự
 [31](31-nang-suat-theo-nguoi.md#code)); sau sửa top về đúng 3 người, `progress-stats/users` 6 cặp cộng lại khớp.
 
 Thời gian (366 ngày, lần 2–3, qua tunnel): Admin ~4,2 s (34 câu SQL), Leader ~4,1 s, Data ~2,6 s, QA ~2,4 s. Câu chậm nhất ~0,3 s; phần lớn là
-độ trễ mỗi câu qua tunnel. Chưa kiểm số khác 0 của Data / QA với văn bản đang giữ (tài khoản tạm không giữ được văn bản demo mà không
-chuyển phiếu của người thật).
+độ trễ mỗi câu qua tunnel. 2026-12-11 (DB chung, `ZZTEST145` đã xoá) số khác 0 khi đang giữ văn bản: Data `toCheck.total` 5, QA phụ
+trách `waiting.total` 1 sau khi Data kiểm 1 văn bản.
 
 Lưu ý: `wage/paging` tính cả văn bản **bị trả** người giữ đã kiểm sau khi nhận (K2 của [24](24-don-gia-tien-cong.md)), nên số ô tiền công có thể
 lớn hơn số ô của văn bản đang Đã kiểm (data.binh 35 so với 30). Không phải lỗi trang chủ.
