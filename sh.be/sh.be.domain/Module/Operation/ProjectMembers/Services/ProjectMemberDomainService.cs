@@ -47,6 +47,11 @@ namespace sh.be.domain.Module.Operation.ProjectMembers.Services
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorDocumentTypeNotInProject);
             }
             var isAdmin = PermissionDomainService.IsAdmin(await _roleRepository.GetRoleNamesByUserIdAsync(currentUserId));
+            // Dự án Lưu trữ chỉ Admin thấy: người khác nhận 303 như dự án không tồn tại
+            if (!isAdmin && project.Status == ProjectConst.ARCHIVED)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
+            }
             // Dự án Lưu trữ chỉ Admin thao tác nên Admin vẫn sửa được thành viên
             if (requireOpenProject && !ProjectConst.MEMBER_OPEN_STATUSES.Contains(project.Status) && !(isAdmin && project.Status == ProjectConst.ARCHIVED))
             {

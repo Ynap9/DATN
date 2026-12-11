@@ -24,6 +24,7 @@ import { PairImportBannerComponent } from '@/shared/components/pair-import-banne
 import { DOCUMENT_ENUM_OUT_OF_TEXT } from '@/shared/constants/document-field.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { getProjectReadonlyText, PROJECT_URL } from '@/shared/constants/project.constants';
+import { QA_SAMPLE_ERROR_CODE, QA_TICKET_STATUS } from '@/shared/constants/qa-assignment.constants';
 import {
     QA_QUICK_REASONS,
     QA_REASON_MAX_LENGTH,
@@ -297,6 +298,7 @@ export class SubmissionQaComponent extends BaseComponent {
             )
             .subscribe((res) => {
                 if (!this.isResponseSucceed(res, false)) return this.handleReviewError(res);
+                if (this.query.isSample && this.leaveIfTicketConcluded(res.data.ticketStatus)) return;
                 const detail = isPassed ? `Đã chấm Đạt ${submission.fileName}` : `Đã trả lại ${submission.fileName}`;
                 this._messageService.add({ closable: true, severity: 'success', detail, life: 2000 });
                 this.clearMarks();
@@ -607,6 +609,13 @@ export class SubmissionQaComponent extends BaseComponent {
             this.reloadAfterChanged();
             return;
         }
+        // Văn bản ngoài mẫu (phiếu vừa chốt / bốc lại): không còn chấm ở đây được
+        if (res.code === QA_SAMPLE_ERROR_CODE.NOT_SAMPLE) {
+            this.messageError(res.message);
+            this._allowLeave = true;
+            this.navigateToList();
+            return;
+        }
         this.messageError(res.message);
         if (RELOAD_AFTER_REVIEW_CODES.includes(res.code)) {
             this.reloadProjectAndSubmission();
@@ -667,6 +676,19 @@ export class SubmissionQaComponent extends BaseComponent {
 
     private navigateToList() {
         this.router.navigate([PROJECT_URL, this._projectId, 'metadata', this._documentTypeId], { queryParams: this.query });
+    }
+
+    // Lần chấm làm phiếu chấm mẫu chốt: báo đạt / trượt rồi về danh sách các văn bản của phiếu (không còn mẫu để chấm)
+    private leaveIfTicketConcluded(ticketStatus: string | null) {
+        if (ticketStatus !== QA_TICKET_STATUS.PASSED && ticketStatus !== QA_TICKET_STATUS.REJECTED) return false;
+        const isPassed = ticketStatus === QA_TICKET_STATUS.PASSED;
+        this._messageService.add({ closable: true, severity: isPassed ? 'success' : 'warn', detail: isPassed ? 'Phiếu đạt' : 'Phiếu trượt', life: 4000 });
+        this.clearMarks();
+        this._allowLeave = true;
+        this.router.navigate([PROJECT_URL, this._projectId, 'metadata', this._documentTypeId], {
+            queryParams: { ...this.query, isSample: null, statusCheck: null, statusQa: null },
+        });
+        return true;
     }
 
     // 820 → trạng thái trống; 305 / 319 → về màn danh sách; còn lại xử lý như lỗi dự án (44.17)

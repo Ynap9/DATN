@@ -20,6 +20,8 @@ export interface INotification {
     documentTypeName: string | null;
     // Chỉ có ở dòng của Admin khi tác vụ nền lỗi
     backgroundTaskId: number | null;
+    // Chỉ tin chấm mẫu chốt phiếu: true đạt, false trượt
+    isPassed: boolean | null;
     groupCount: number;
     isRead: boolean;
     readDate: string | null;
@@ -35,6 +37,7 @@ export interface INotificationCreatedEvent {
     projectId: number | null;
     documentTypeId: number | null;
     backgroundTaskId: number | null;
+    isPassed: boolean | null;
     createdDate: string;
     unreadCount: number;
 }

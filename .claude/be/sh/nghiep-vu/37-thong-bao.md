@@ -1,6 +1,6 @@
 # Core — thông báo theo vai trò (UserNotification)
 
-> Cập nhật 2026-12-10. Thông báo trong ứng dụng cho từng người: một dòng `core.UserNotification` mỗi người nhận, câu dựng theo vai trò,
+> Cập nhật 2026-12-11. Thông báo trong ứng dụng cho từng người: một dòng `core.UserNotification` mỗi người nhận, câu dựng theo vai trò,
 > gom tin dồn dập, tổng hợp QA trả lại 17:30 cho Leader, API "của tôi" và SignalR. Phát từ kết thúc [tác vụ nền](36-tac-vu-nen.md), job tổng hợp
 > và các điểm nghiệp vụ (QA trả lại, nghiệm thu, hạn dự án, import bắt đầu, phiếu, thành viên — mục "Nguồn phát").
 
@@ -106,12 +106,15 @@ không tồn tại → `214` "Thông báo không tồn tại".
 
 | Endpoint (`api/v1/core/notification/...`) | Việc |
 |---|---|
-| `GET my/paging` | Lọc `isRead`, `type`, `types` (nhiều Type một lần, FE lọc theo nhóm; gửi cùng `type` thì thoả cả hai), `projectId`, `fromDate` / `toDate` (trọn ngày cuối); mới nhất trước; kèm `projectName`, `documentTypeName`, `backgroundTaskId`, `groupCount` |
+| `GET my/paging` | Lọc `isRead`, `type`, `types` (nhiều Type một lần, FE lọc theo nhóm; gửi cùng `type` thì thoả cả hai), `projectId`, `fromDate` / `toDate` (trọn ngày cuối); mới nhất trước; kèm `projectName`, `documentTypeName`, `backgroundTaskId`, `groupCount`, `isPassed` (chỉ `QA_SAMPLE_CONCLUDED`: đọc lại từ tiêu đề, `false` = trượt; Type khác `null`; sự kiện SignalR `NotificationCreated` cũng có) |
 | `GET my/unread-count` | Số chưa đọc |
 | `POST {id:int}/read` | Đánh dấu đã đọc (đọc lại giữ `ReadDate` cũ); trả số chưa đọc còn lại |
 | `POST my/read-all` | Đọc hết một câu UPDATE; trả `0` |
-| `GET {id:int}/returned-submissions` | Chỉ dòng `QA_RETURNED` (khác → `214`). Mỗi văn bản trong payload lấy lượt QA Không đạt **mới nhất**: `fileName`, `box`, `profileRange`, `reason`, `fieldNames`, `returnedDate`; văn bản đã xoá bỏ qua |
+| `GET {id:int}/returned-submissions` | Dòng `QA_RETURNED` hoặc `QA_SAMPLE_CONCLUDED` có `SubmissionIds` (trượt); khác → `214`. Mỗi văn bản trong payload lấy lượt QA Không đạt **mới nhất**: `fileName`, `box`, `profileRange`, `reason`, `fieldNames`, `returnedDate`; văn bản đã xoá bỏ qua |
 | `POST dev-notify` | Chỉ Development (`[DevelopmentOnly]`, [36](36-tac-vu-nen.md#kind-kiểm-thử-dev_delay)): nhận thẳng `NotifyRequestDto` rồi gọi `NotifyAsync` |
+
+Người nhận không có vai Admin / SuperAdmin **không thấy** tin gắn dự án Lưu trữ ([45](45-giai-phong-kho-luu-tru.md)): ẩn ở danh sách,
+số chưa đọc và đọc theo id (`214`), qua `NotificationScopeExtension.VisibleToReceiver`.
 
 Sau `read` / `read-all` đẩy SignalR `NotificationRead` `{ unreadCount }` tới mọi kết nối của chính người đó để các tab khác đồng bộ.
 

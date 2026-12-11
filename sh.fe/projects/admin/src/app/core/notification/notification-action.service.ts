@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { DialogService } from 'primeng/dynamicdialog';
 import { INotification } from '@/models/notification.model';
 import {
+    isQaSampleRejected,
     NOTIFICATION_FAILED_TYPES,
     NOTIFICATION_GROUP,
     NOTIFICATION_GROUPS,
@@ -11,6 +12,7 @@ import {
 import { PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PROJECT_AI_CONFIG_URL } from '@/shared/constants/project-ai-config.constants';
 import { PROJECT_URL } from '@/shared/constants/project.constants';
+import { SUBMISSION_VIEW } from '@/shared/constants/submission.constants';
 import { openBackgroundTaskDetail } from '@/shared/components/background-task-detail-dialog/background-task-detail-dialog.component';
 import { openReturnedSubmissions } from '@/shared/components/returned-submissions-dialog/returned-submissions-dialog.component';
 
@@ -25,6 +27,7 @@ export class NotificationActionService {
     // Chữ của link hành động dưới nội dung tin; null = không có link
     linkLabel(notification: INotification): string | null {
         if (notification.type === NOTIFICATION_TYPE.QA_RETURNED && this.hasPair(notification)) return 'Xem văn bản';
+        if (isQaSampleRejected(notification) && this.hasPair(notification)) return 'Xem văn bản sai';
         if (this.hasTaskDetail(notification)) return 'Xem chi tiết';
         if (NOTIFICATION_FAILED_TYPES.includes(notification.type) && this.hasPair(notification)) return 'Mở Nhập / Xuất';
         return null;
@@ -41,7 +44,7 @@ export class NotificationActionService {
 
     // Dòng có chỗ để đi tới không (QA trả lại tính popup văn bản)
     canOpen(notification: INotification) {
-        return notification.type === NOTIFICATION_TYPE.QA_RETURNED ? this.hasPair(notification) : !!this.targetOf(notification);
+        return this.opensReturnedSubmissions(notification) ? this.hasPair(notification) : !!this.targetOf(notification);
     }
 
     // Chi tiết tác vụ chỉ cho tin lỗi có backgroundTaskId (BE chỉ gắn id ở dòng của Admin)
@@ -49,9 +52,9 @@ export class NotificationActionService {
         return !!notification.backgroundTaskId && NOTIFICATION_FAILED_TYPES.includes(notification.type);
     }
 
-    // Bấm dòng: QA trả lại mở popup văn bản, các Type khác sang màn của cặp / dự án; thiếu id thì không đi đâu
+    // Bấm dòng: QA trả lại / phiếu chấm mẫu trượt mở popup văn bản, các Type khác sang màn của cặp / dự án; thiếu id thì không đi đâu
     open(notification: INotification) {
-        if (notification.type === NOTIFICATION_TYPE.QA_RETURNED) {
+        if (this.opensReturnedSubmissions(notification)) {
             if (this.hasPair(notification)) openReturnedSubmissions(this._dialogService, notification);
             return;
         }
@@ -59,7 +62,7 @@ export class NotificationActionService {
         if (target) this._router.navigate([target.url], { queryParams: target.queryParams });
     }
 
-    private targetOf(notification: INotification): { url: string; queryParams?: Record<string, number> } | null {
+    private targetOf(notification: INotification): { url: string; queryParams?: Record<string, number | string> } | null {
         const { projectId, documentTypeId } = notification;
         const group = NOTIFICATION_GROUPS.find((item) => item.types.includes(notification.type))?.key;
         switch (group) {
@@ -74,6 +77,11 @@ export class NotificationActionService {
                     : null;
             case NOTIFICATION_GROUP.TICKET:
                 return this.hasPair(notification) ? { url: `${PROJECT_URL}/${projectId}/metadata/${documentTypeId}` } : null;
+            // Phiếu chờ bốc mẫu / đạt: danh sách văn bản của cặp ở chế độ QA (có khối phiếu chấm mẫu)
+            case NOTIFICATION_GROUP.QA_SAMPLE:
+                return this.hasPair(notification)
+                    ? { url: `${PROJECT_URL}/${projectId}/metadata/${documentTypeId}`, queryParams: { view: SUBMISSION_VIEW.QA } }
+                    : null;
             case NOTIFICATION_GROUP.DEADLINE:
             case NOTIFICATION_GROUP.ACCEPTANCE:
                 return projectId ? { url: `${PROJECT_URL}/${projectId}` } : null;
@@ -86,6 +94,10 @@ export class NotificationActionService {
             default:
                 return null;
         }
+    }
+
+    private opensReturnedSubmissions(notification: INotification) {
+        return notification.type === NOTIFICATION_TYPE.QA_RETURNED || isQaSampleRejected(notification);
     }
 
     private hasPair(notification: INotification) {

@@ -13,6 +13,7 @@ namespace sh.be.applications.Module.Operation.Interfaces.Queries
         Task<List<DashboardProjectPairDto>> FindLeaderPairs(string leaderUserId);
         Task<List<DashboardProjectDto>> FindProjects(List<int>? statuses, List<int>? projectIds);
         Task<List<int>> FindMemberProjectIds(string userId, bool includeRemoved);
+        Task<List<SubmissionPairDto>> FindStaffPairs(string userId);
         Task<List<DashboardManagedMemberDto>> FindPairDataMembers(string leaderUserId);
         Task<Dictionary<string, int>> CountHoldingNotChecked(List<SubmissionPairDto> pairs, List<string> userIds);
         Task<List<DashboardHeldReturnedDto>> FindHeldReturned(string userId);

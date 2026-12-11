@@ -102,6 +102,10 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
             {
                 query = query.Where(x => (x.UserName != null && x.UserName.Contains(dto.Keyword)) || (x.FullName != null && x.FullName.Contains(dto.Keyword)));
             }
+            if (dto.IsUnassigned == true)
+            {
+                query = query.Where(x => !assignments.Any(a => a.DataUserId == x.UserId));
+            }
             var totalItems = await query.CountAsync();
             var members = await query
                 .OrderBy(x => x.UserName)
@@ -225,6 +229,7 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
             };
         }
 
+        // Phiếu của người gọi; bỏ dự án Lưu trữ (chỉ Admin thấy, đã thanh toán xong)
         public async Task<BaseResponsePagingDto<GetListMyAssignmentDto>> FindMyAssignments(string userId, FindMyAssignmentDto dto)
         {
             List<GetListMyAssignmentDto> tickets = [];
@@ -234,7 +239,7 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
                     .AsNoTracking()
                     .Where(t => t.AssigneeUserId == userId && t.Role == RoleConstants.ROLE_DATA
                         && (t.Status == AssignmentConst.STATUS_ACTIVE || (dto.IncludeFinished && t.Status == AssignmentConst.STATUS_DONE))
-                        && _shDbContext.Projects.Any(p => p.Id == t.ProjectId));
+                        && _shDbContext.Projects.Any(p => p.Id == t.ProjectId && p.Status != ProjectConst.ARCHIVED));
                 if (dto.ProjectId.HasValue)
                 {
                     dataTickets = dataTickets.Where(t => t.ProjectId == dto.ProjectId);
@@ -273,7 +278,7 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
                     .Where(t => t.QaUserId == userId
                         && (t.Status == QaAssignmentConst.TICKET_STATUS_ACTIVE || t.Status == QaAssignmentConst.TICKET_STATUS_REJECTED
                             || (dto.IncludeFinished && t.Status == QaAssignmentConst.TICKET_STATUS_PASSED))
-                        && _shDbContext.Projects.Any(p => p.Id == t.ProjectId));
+                        && _shDbContext.Projects.Any(p => p.Id == t.ProjectId && p.Status != ProjectConst.ARCHIVED));
                 if (dto.ProjectId.HasValue)
                 {
                     qaBatches = qaBatches.Where(t => t.ProjectId == dto.ProjectId);

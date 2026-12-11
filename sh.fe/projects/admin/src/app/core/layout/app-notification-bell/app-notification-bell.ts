@@ -9,9 +9,8 @@ import { NotificationActionService } from '@/core/notification/notification-acti
 import { INotification } from '@/models/notification.model';
 import { NotificationService } from '@/services/notification.service';
 import {
+    getNotificationIcon,
     NOTIFICATION_BADGE_MAX,
-    NOTIFICATION_DEFAULT_ICON,
-    NOTIFICATION_ICONS,
     NOTIFICATION_LATEST_SIZE,
     NOTIFICATION_PAGE_URL,
 } from '@/shared/constants/notification.constants';
@@ -94,7 +93,7 @@ export class AppNotificationBell {
     }
 
     iconOf(notification: INotification) {
-        return NOTIFICATION_ICONS[notification.type] ?? NOTIFICATION_DEFAULT_ICON;
+        return getNotificationIcon(notification);
     }
 
     // Dưới 60 phút "n phút"; hôm nay / hôm qua "HH:mm"; cũ hơn "dd/MM HH:mm"

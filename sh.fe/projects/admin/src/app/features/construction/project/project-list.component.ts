@@ -29,12 +29,14 @@ import { ProjectCardComponent } from './project-card/project-card.component';
 import { ProjectDeleteDialogComponent } from './project-delete-dialog/project-delete-dialog.component';
 import { ProjectFormComponent } from './project-form/project-form.component';
 import { ProjectStorageReleaseDialogComponent } from './project-storage-release-dialog/project-storage-release-dialog.component';
+import { IQaSamplingConfigDialogData, QaSamplingConfigDialogComponent } from './qa-sampling-config-dialog/qa-sampling-config-dialog.component';
 
 const PROJECT_ACTIONS = {
     REPORT: 'report',
     OPEN_SHEET: 'openSheet',
     SIGN: 'sign',
     EDIT: 'edit',
+    QA_SAMPLING: 'qaSampling',
     RELEASE_STORAGE: 'releaseStorage',
     DELETE: 'delete',
 } as const;
@@ -106,6 +108,17 @@ export class ProjectListComponent extends BaseComponent {
         },
         ...(this._sharedService.isGranted(PermissionConstants.FUNCTION_PROJECT_UPDATE)
             ? [{ type: PROJECT_ACTIONS.EDIT, label: 'Sửa', icon: 'pi pi-pencil' }]
+            : []),
+        // Cấu hình chấm mẫu theo dự án, chỉ dự án có QA
+        ...(this._sharedService.isGranted(PermissionConstants.FUNCTION_PROJECT_CONFIG_UPDATE)
+            ? [
+                  {
+                      type: PROJECT_ACTIONS.QA_SAMPLING,
+                      label: 'Cấu hình chấm mẫu',
+                      icon: 'pi pi-sliders-h',
+                      visible: (row: IViewProjectPair) => row.isQaEnabled,
+                  },
+              ]
             : []),
         // Giải phóng kho: chỉ Admin có quyền sửa dự án, dòng Đã xong (xong thì dự án sang Lưu trữ)
         ...(this._isAdmin && this._sharedService.isGranted(PermissionConstants.FUNCTION_PROJECT_UPDATE)
@@ -260,6 +273,8 @@ export class ProjectListComponent extends BaseComponent {
             this.router.navigate([SIGNING_BATCH_URL], { queryParams: { projectId: event.row!.projectId } });
         } else if (event.type === PROJECT_ACTIONS.EDIT) {
             this.openEditForm(event.row!.projectId);
+        } else if (event.type === PROJECT_ACTIONS.QA_SAMPLING) {
+            this.openQaSamplingConfig(event.row!);
         } else if (event.type === PROJECT_ACTIONS.RELEASE_STORAGE) {
             this.storageReleaseTarget = event.row!;
             this.storageReleaseDialogVisible = true;
@@ -458,6 +473,13 @@ export class ProjectListComponent extends BaseComponent {
                     this.openForm(res.data);
                 }
             });
+    }
+
+    private openQaSamplingConfig(row: IViewProjectPair) {
+        const data: IQaSamplingConfigDialogData = { projectId: row.projectId, projectName: row.projectName };
+        this._dialogService
+            .open(QaSamplingConfigDialogComponent, { header: 'Cấu hình chấm mẫu', width: '32rem', modal: true, closable: true, data })
+            ?.onClose.subscribe((changed) => changed && this.load());
     }
 
     private confirmDeleteProject(project: IViewProjectPair) {

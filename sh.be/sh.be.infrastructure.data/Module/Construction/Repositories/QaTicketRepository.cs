@@ -27,6 +27,12 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
             return _shDbContext.QaTickets.FirstOrDefaultAsync(t => t.Id == id);
         }
 
+        // Dự án đang ở trạng thái Lưu trữ (chỉ Admin thấy)
+        public Task<bool> IsProjectArchivedAsync(int projectId)
+        {
+            return _shDbContext.Projects.AnyAsync(p => p.Id == projectId && p.Status == ProjectConst.ARCHIVED);
+        }
+
         public Task<bool> AnyOpenSampleTicketAsync(int projectId)
         {
             return _shDbContext.QaTickets.AnyAsync(t => t.ProjectId == projectId && t.Mode == QaAssignmentConst.MODE_SAMPLE

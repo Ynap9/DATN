@@ -14,7 +14,8 @@ giữ nó và xoá bản gốc. Đây là thao tác **không hoàn tác** (file 
 | File dùng chung | File của dự án là duy nhất, không dùng chung với dự án khác: chỉ xét văn bản **trong dự án** |
 | Mở lại | Lưu trữ **không mở lại**. `PUT` dự án đổi `status` khỏi `6` → `342` "Dự án đã lưu trữ, không đổi trạng thái được". Gửi lại `status = 6` để sửa tên / ngày thì được |
 | Vào Lưu trữ | Chỉ qua tác vụ giải phóng kho (`Project.Archive`, chỉ từ `DONE`). `PUT` chọn tay `status = 6` → `373` |
-| Quyền ở dự án Lưu trữ | Người có vai Admin (gồm SuperAdmin) được coi như SuperAdmin ở mọi kiểm trạng thái; người khác → `371` |
+| Ai thấy dự án Lưu trữ | **Chỉ Admin** (gồm SuperAdmin). Dự án đã thanh toán xong cho nhân viên nên người khác **không thấy ở đâu cả**: danh sách / dropdown / chi tiết, văn bản, vận hành, tiền công, trang chủ, phiếu, tác vụ nền, thông báo cũ. Gọi thẳng API theo id → `303` như dự án không tồn tại |
+| Quyền ở dự án Lưu trữ | Người có vai Admin (gồm SuperAdmin) được coi như SuperAdmin ở mọi kiểm trạng thái; `371` chỉ còn là chốt chặn phía sau (người khác đã nhận `303` từ trước) |
 | Chấm mẫu | Bốc / chấm mẫu bị chặn với **mọi người**, kể cả Admin (`EnsureSampleReviewable` → `371`) |
 | Dung lượng | Không tính ở bước xem trước; tác vụ đọc dung lượng từng object trước khi xoá, cộng vào kết quả |
 
@@ -25,9 +26,28 @@ giữ nó và xoá bản gốc. Đây là thao tác **không hoàn tác** (file 
 | `ProjectConst.STATUSES` | Có `ARCHIVED`; **không** có trong `DEADLINE_STATUSES`, `NEW_FIELD_STATUSES`, `SIGNABLE_STATUSES`, `MEMBER_OPEN_STATUSES` (job hạn bỏ qua, không ký thêm) |
 | `Project.EnsureEditable(isSuperAdmin, isAdmin)`, `EnsureImportable(isAdmin)`, `EnsureAiOcrRunnable(isAdmin)`, `EnsureDocumentTypesChangeable(.., isAdmin)` | `ARCHIVED` mà không phải Admin → `371`; nhánh `DONE` / `ACCEPTING` / `EXPIRED` giữ nguyên |
 | Kiểm / QA / Xoá văn bản, import, OCR, huỷ phiếu QA | Truyền `isAdmin` của người thao tác (tác vụ nền: người tạo tác vụ). Xoá văn bản đã kiểm (vốn chỉ SuperAdmin): dự án Lưu trữ thì Admin cũng được |
-| Thành viên / chia phiếu (`ProjectMemberDomainService.EnsureCanManageAsync`) | Lưu trữ: Admin qua, Leader → `818`. `DONE` / `EXPIRED` vẫn chặn cả Admin |
-| Biên bản nghiệm thu | Xuất được, dòng "Trạng thái: Lưu trữ" |
-| Trang chủ / Chi phí / Tiền công | Đếm như `DONE` (`COST_PROJECT_STATUSES` có `ARCHIVED`) |
+| Thành viên / chia phiếu (`ProjectMemberDomainService.EnsureCanManageAsync`) | Lưu trữ: Admin qua, người khác → `303`. `DONE` / `EXPIRED` vẫn chặn cả Admin |
+| Biên bản nghiệm thu | Xuất được (chỉ Admin), dòng "Trạng thái: Lưu trữ" |
+| Trang chủ / Chi phí / Tiền công | Admin: đếm như `DONE` (`COST_PROJECT_STATUSES` có `ARCHIVED`). Người khác: bỏ hẳn dự án Lưu trữ |
+
+## Chỗ ẩn dự án Lưu trữ với người không phải Admin
+
+| Chỗ | Cách ẩn |
+|---|---|
+| `ProjectDomainService.EnsureViewableAsync`, `EnsurePairViewableAsync`, `EnsureCanAcceptAsync` | `303` trước khi xét thành viên |
+| `AssignmentDomainService.ResolveRestrictedUserIdAsync` (mọi API văn bản, file, phiếu của văn bản) | `303` |
+| `ProjectMemberDomainService.EnsureCanManageAsync` (thành viên, chia phiếu, phân QA) | `303` |
+| `WageService` tiền công theo dự án | `303` |
+| `ProjectQuery.GetList`, `GetProjectDropDown`, `FindPaging` (cặp) | Lọc `Status != ARCHIVED` |
+| `DocumentTypeQuery` (dropdown / paging / số dự án), `DocumentTypeRepository.IsAssignedToUserAsync` | Chỉ tính cặp của dự án không Lưu trữ |
+| `DashboardQuery.FindLeaderPairs`, `FindMemberProjectIds`, `FindPairDataMembers`, `FindStaffPairs` (phạm vi cặp trang chủ Nhập liệu / QA), `FindHeldReturned`, `FindQaWaiting`, `FindOldestOpenQaBatchDate` | Bỏ dự án Lưu trữ |
+| `AssignmentQuery.FindMyAssignments` (Phiếu của tôi), `QaAssignmentQuery.FindTicketPaging`, `QaAssignmentDomainService.EnsureVisibleTicketAsync` | Bỏ / `303` phiếu của dự án Lưu trữ |
+| `BackgroundTaskQuery` (Leader) | Bỏ tác vụ của dự án Lưu trữ |
+| Thông báo: `NotificationScopeExtension.VisibleToReceiver` ở danh sách, số chưa đọc, đọc theo id | Ẩn tin gắn dự án Lưu trữ khi người nhận không có vai Admin / SuperAdmin |
+| Ký số (`SigningSourceQuery`) | Sẵn không có Lưu trữ (`SIGNABLE_STATUSES`) |
+
+Lưu ý: thêm API mới nhận `projectId` mà không đi qua một trong các hàm gác trên thì phải tự chặn Lưu trữ cho người không phải
+Admin, nếu không Leader / Data / QA cũ vẫn gọi thẳng được theo id.
 
 ## API
 

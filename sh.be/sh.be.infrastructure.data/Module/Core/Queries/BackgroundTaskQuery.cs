@@ -5,6 +5,7 @@ using sh.be.domain.Module.Core.Entities;
 using sh.be.domain.Module.Core.Services;
 using sh.be.infrastructure.data.Persistence.Db;
 using sh.be.shared.Constants.Auth;
+using sh.be.shared.Constants.Construction;
 using sh.be.shared.HttpRequest.BaseRequest;
 
 namespace sh.be.infrastructure.data.Module.Core.Queries
@@ -137,8 +138,11 @@ namespace sh.be.infrastructure.data.Module.Core.Queries
             {
                 return query;
             }
-            return query.Where(t => t.ProjectId != null && _shDbContext.ProjectMembers.Any(m => m.ProjectId == t.ProjectId
-                && m.UserId == leaderUserId && m.Role == RoleConstants.ROLE_LEADER && m.IsActive));
+            // Dự án Lưu trữ chỉ Admin thấy
+            return query.Where(t => t.ProjectId != null
+                && _shDbContext.Projects.Any(p => p.Id == t.ProjectId && p.Status != ProjectConst.ARCHIVED)
+                && _shDbContext.ProjectMembers.Any(m => m.ProjectId == t.ProjectId
+                    && m.UserId == leaderUserId && m.Role == RoleConstants.ROLE_LEADER && m.IsActive));
         }
     }
 }

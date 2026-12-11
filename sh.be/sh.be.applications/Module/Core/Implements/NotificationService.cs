@@ -83,12 +83,13 @@ namespace sh.be.applications.Module.Core.Implements
             return await SendUnreadCountAsync(currentUserId);
         }
 
-        // Văn bản của một thông báo QA trả lại (của mình), đọc lại chi tiết từ lượt QA
+        // Văn bản của một thông báo QA trả lại hoặc phiếu chấm mẫu trượt (của mình), đọc lại chi tiết từ lượt QA
         public async Task<List<ViewReturnedSubmissionDto>> FindReturnedSubmissions(int id)
         {
             _logger.LogInformation($"{nameof(FindReturnedSubmissions)}, id={id}");
             var notification = await FindMyNotificationAsync(id);
-            if (notification.Type != NotificationConst.TYPE_QA_RETURNED || notification.PayloadJson == null)
+            var hasReturnedSubmissions = notification.Type == NotificationConst.TYPE_QA_RETURNED || notification.Type == NotificationConst.TYPE_QA_SAMPLE_CONCLUDED;
+            if (!hasReturnedSubmissions || notification.PayloadJson == null)
             {
                 throw new UserFriendlyException(ErrorCodes.CoreErrorNotificationNotFound);
             }

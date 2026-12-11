@@ -15,6 +15,7 @@ using sh.be.domain.Module.Core.Repositories;
 using sh.be.domain.Module.Operation.ProjectMembers.Repositories;
 using sh.be.domain.Module.Operation.Wages.Services;
 using sh.be.shared.Constants.Auth;
+using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.Operation;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
@@ -113,6 +114,11 @@ namespace sh.be.applications.Module.Operation.Implements
             }
             var project = await _projectMemberRepository.FindProjectAsync(projectId)
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
+            // Dự án Lưu trữ chỉ Admin thấy (đã thanh toán xong cho nhân viên)
+            if (!isAdmin && project.Status == ProjectConst.ARCHIVED)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
+            }
             if (documentTypeId.HasValue && !await _projectMemberRepository.IsDocumentTypeInProjectAsync(projectId, documentTypeId.Value))
             {
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorDocumentTypeNotInProject);
