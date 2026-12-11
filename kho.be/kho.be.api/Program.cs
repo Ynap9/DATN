@@ -1,0 +1,402 @@
+using Asp.Versioning;
+using Asp.Versioning.ApiExplorer;
+using kho.be.api.Attributes;
+using kho.be.api.Middlewares;
+using kho.be.api.Services;
+using kho.be.api.Swagger;
+using kho.be.api.Worker;
+using kho.be.applications.Base;
+using kho.be.applications.Base.Interfaces.Api;
+using kho.be.applications.Base.Interfaces.External.BackgroundJob;
+using kho.be.applications.Base.Interfaces.External.Health;
+using kho.be.applications.Base.Interfaces.External.Mail;
+using kho.be.applications.Base.Interfaces.External.SignalR;
+using kho.be.applications.Base.Interfaces.External.Storage;
+using kho.be.applications.Module.Auth.Implements;
+using kho.be.applications.Module.Auth.Interfaces;
+using kho.be.applications.Module.Core.Implements;
+using kho.be.applications.Module.Core.Interfaces;
+using kho.be.applications.Module.Core.Jobs;
+using kho.be.domain.Module.Auth.Entities;
+using kho.be.infrastructure.data.Base;
+using kho.be.infrastructure.data.Persistence.Db;
+using kho.be.infrastructure.data.Persistence.Seeder;
+using kho.be.infrastructure.external.BackgroundJob.Base;
+using kho.be.infrastructure.external.BackgroundJob.Implements;
+using kho.be.infrastructure.external.Health.Implements;
+using kho.be.infrastructure.external.Mail.Implements;
+using kho.be.infrastructure.external.SignalR.Base;
+using kho.be.infrastructure.external.SignalR.Implements;
+using kho.be.infrastructure.external.Storage.Base;
+using kho.be.infrastructure.external.Storage.Implements;
+using kho.be.shared.Constants.Auth;
+using kho.be.shared.Constants.BackgroundJob;
+using kho.be.shared.Constants.Core;
+using kho.be.shared.Constants.SignalR;
+using kho.be.shared.Constants.Swagger;
+using kho.be.shared.Constants.Versioning;
+using kho.be.shared.Settings;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.IdentityModel.Tokens;
+using NLog;
+using NLog.Web;
+using OpenIddict.Abstractions;
+using Scalar.AspNetCore;
+using System.Globalization;
+using System.Text;
+
+var logger = LogManager.Setup().LoadConfigurationFromAppSettings().GetCurrentClassLogger();
+logger.Info("Starting kho.be.api...");
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Logging.ClearProviders();
+builder.Host.UseNLog();
+
+#region db
+const string connectionStringName = "KHO_DB";
+string connectionString = builder.Configuration.GetConnectionString(connectionStringName) is { Length: > 0 } configuredConnectionString
+    ? configuredConnectionString
+    : throw new InvalidOperationException($"Thiếu ConnectionStrings:{connectionStringName} (đặt trong user-secrets của kho.be.api)");
+builder.Services.AddDbContext<KhoDbContext>(options =>
+{
+    options.UseSqlServer(connectionString, sqlOptions => sqlOptions.CommandTimeout(600));
+});
+#endregion
+
+#region hangfire
+var backgroundJobSettings = builder.Configuration.GetSection(BackgroundJobConst.CONFIG_SECTION).Get<BackgroundJobSettings>() ?? new();
+builder.Services.Configure<BackgroundJobSettings>(builder.Configuration.GetSection(BackgroundJobConst.CONFIG_SECTION));
+builder.Services.AddHangfireBackgroundJob(connectionString, backgroundJobSettings);
+#endregion
+
+#region signalr
+builder.Services.AddSignalRNotification();
+#endregion
+
+#region cors
+// Nguồn được gọi API đọc từ AllowedOrigins (tách bằng ';'), không dùng AllowedHosts vì khoá đó còn là bộ lọc Host của ASP.NET Core
+var origins = (builder.Configuration["AllowedOrigins"] ?? String.Empty)
+    .Split(';')
+    .Where(s => !string.IsNullOrWhiteSpace(s))
+    .ToArray();
+bool isAllowedOrigin(string origin) => origins.Contains(CorsConstants.AnyOrigin) || origins.Contains(origin, StringComparer.OrdinalIgnoreCase);
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(ProgramExtensions.CorsPolicy, policy => policy
+        .SetIsOriginAllowed(isAllowedOrigin)
+        .AllowAnyMethod()
+        .AllowAnyHeader()
+        .AllowCredentials()
+        .WithExposedHeaders("Content-Disposition"));
+    options.AddPolicy(SignalRConst.CORS_POLICY, policy => policy
+        .SetIsOriginAllowed(isAllowedOrigin)
+        .AllowAnyMethod()
+        .AllowAnyHeader()
+        .AllowCredentials());
+});
+#endregion
+
+#region identity
+var dataProtectionBuilder = builder.Services.AddDataProtection().SetApplicationName("kho.be");
+string? dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
+if (!String.IsNullOrWhiteSpace(dataProtectionKeysPath))
+{
+    dataProtectionBuilder.PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
+}
+builder.Services.AddIdentityCore<AppUser>()
+    .AddEntityFrameworkStores<KhoDbContext>()
+    .AddDefaultTokenProviders();
+#endregion
+
+#region mapper
+builder.Services.AddAutoMapper(cfg => { }, typeof(MappingProfile));
+#endregion
+
+#region auth
+var authServerSettings = builder.Configuration.GetSection(AuthServerConstants.CONFIG_SECTION).Get<AuthServerSettings>() ?? new();
+if (Encoding.UTF8.GetByteCount(authServerSettings.SecretKey) != AuthServerConstants.SECRET_KEY_BYTES)
+{
+    throw new InvalidOperationException(AuthServerConstants.SECRET_KEY_MISSING_MESSAGE);
+}
+if (String.IsNullOrWhiteSpace(authServerSettings.ClientSecret))
+{
+    throw new InvalidOperationException(AuthServerConstants.CLIENT_SECRET_MISSING_MESSAGE);
+}
+var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(authServerSettings.SecretKey));
+var issuer = new Uri(authServerSettings.Authority);
+builder.Services.Configure<AuthServerSettings>(builder.Configuration.GetSection(AuthServerConstants.CONFIG_SECTION));
+builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
+builder.Services.Configure<S3Settings>(builder.Configuration.GetSection("S3"));
+builder.Services.Configure<SeedAdminSettings>(builder.Configuration.GetSection(SeedConst.ADMIN_CONFIG_SECTION));
+
+builder.Services.AddOpenIddict()
+    .AddCore(options =>
+    {
+        options.UseEntityFrameworkCore().UseDbContext<KhoDbContext>();
+    })
+    .AddServer(options =>
+    {
+        options.SetIssuer(issuer);
+        options.SetTokenEndpointUris(AuthServerConstants.TOKEN_ENDPOINT)
+            .SetAuthorizationEndpointUris(AuthServerConstants.AUTHORIZATION_ENDPOINT);
+        options//.AllowClientCredentialsFlow()
+            .AllowPasswordFlow()
+            .AllowRefreshTokenFlow()
+            .AllowAuthorizationCodeFlow()
+            .RequireProofKeyForCodeExchange();
+        options.SetAccessTokenLifetime(TimeSpan.FromMinutes(WebSessionConstants.ACCESS_TOKEN_MINUTES))
+            .SetRefreshTokenLifetime(TimeSpan.FromDays(WebSessionConstants.REFRESH_TOKEN_COOKIE_DAYS));
+        //options.AcceptAnonymousClients();
+        // JwtBearer đọc thẳng access token nên không mã hoá access token
+        options.DisableAccessTokenEncryption();
+        options.RegisterScopes(OpenIddictConstants.Scopes.OpenId, OpenIddictConstants.Scopes.OfflineAccess, OpenIddictConstants.Scopes.Profile);
+        options.AddEphemeralEncryptionKey()
+            .AddEphemeralSigningKey();
+        // Khoá đối xứng riêng của kho: token của web thi công không dùng được ở đây
+        options.AddEncryptionKey(signingKey);
+        options.AddSigningKey(signingKey);
+        var aspNetCoreBuilder = options.UseAspNetCore()
+            .EnableAuthorizationEndpointPassthrough()
+            .EnableTokenEndpointPassthrough();
+        if (builder.Environment.IsDevelopment())
+        {
+            aspNetCoreBuilder.DisableTransportSecurityRequirement();
+        }
+        options.AddWebSessionCookies();
+    });
+
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+    options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+    options.DefaultSignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+})
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero,
+            ValidateIssuer = true,
+            ValidIssuer = issuer.AbsoluteUri,
+            ValidateAudience = false,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = signingKey,
+            ValidTypes = ["JWT", "at+jwt"],
+        };
+        options.RequireHttpsMetadata = false;
+        options.Events = new JwtBearerEvents
+        {
+            // Hub SignalR nhận token qua query; web kho-web gửi token qua cookie HttpOnly khi không có header Authorization
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query[SignalRConst.ACCESS_TOKEN_QUERY];
+                if (!string.IsNullOrEmpty(accessToken) && context.Request.Path.StartsWithSegments(SignalRConst.HUB_PATH))
+                {
+                    context.Token = accessToken;
+                }
+                else if (!context.Request.Headers.ContainsKey("Authorization"))
+                {
+                    context.Token = context.Request.Cookies[WebSessionConstants.ACCESS_TOKEN_COOKIE];
+                }
+                return Task.CompletedTask;
+            },
+        };
+    })
+    .AddCookie(CookieAuthenticationDefaults.AuthenticationScheme);
+builder.Services.AddAuthorization();
+builder.Services.AddHostedService<AuthWorker>();
+builder.Services.AddHostedService<RecurringJobRegistrar>();
+#endregion
+
+#region services
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IRequestContext, HttpRequestContext>();
+
+// application services
+builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IRoleService, RoleService>();
+builder.Services.AddScoped<IPermissionService, PermissionService>();
+builder.Services.AddScoped<ITokenRevocationService, TokenRevocationService>();
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
+builder.Services.AddScoped<IBackgroundJobService, BackgroundJobService>();
+builder.Services.AddScoped<IBackgroundTaskService, BackgroundTaskService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<NotificationWriter>();
+builder.Services.AddScoped<ISignalRService, SignalRService>();
+builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
+
+// jobs
+builder.Services.AddScoped<BackgroundTaskJob>();
+builder.Services.AddScoped<BackgroundTaskWatchdogJob>();
+builder.Services.AddScoped<BackgroundTaskCleanupJob>();
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DevDelayBackgroundTaskHandler>(BackgroundTaskConst.KIND_DEV_DELAY);
+}
+
+// third-party services
+builder.Services.AddScoped<IMailExternal, MailExternal>();
+builder.Services.AddScoped<IFileStorageExternal, S3FileStorageExternal>();
+builder.Services.AddScoped<IBackgroundJobExternal, HangfireBackgroundJobExternal>();
+builder.Services.AddSingleton<ISignalRExternal, SignalRExternal>();
+builder.Services.AddSingleton<ISystemHealthExternal, SystemHealthExternal>();
+#endregion
+
+builder.Services.AddControllers(options =>
+{
+    options.Conventions.Add(new ModuleGroupConvention());
+    options.Conventions.Add(new DevelopmentOnlyConvention(builder.Environment.IsDevelopment()));
+});
+
+// DB bắt buộc nên lỗi là Unhealthy (/health trả 503); kho file và tác vụ nền chỉ làm hỏng một phần chức năng nên Degraded
+var checkTimeout = TimeSpan.FromSeconds(SystemHealthConst.CHECK_TIMEOUT_SECONDS);
+builder.Services.AddHealthChecks()
+    .AddCheck<SqlServerHealthCheck>(SystemHealthConst.DATABASE_CHECK_NAME, HealthStatus.Unhealthy, timeout: checkTimeout)
+    .AddCheck<S3HealthCheck>(SystemHealthConst.STORAGE_CHECK_NAME, HealthStatus.Degraded, timeout: checkTimeout)
+    .AddCheck<HangfireHealthCheck>(SystemHealthConst.BACKGROUND_JOB_CHECK_NAME, HealthStatus.Degraded, timeout: checkTimeout);
+
+builder.Services.AddEndpointsApiExplorer();
+
+#region api version
+var apiVersionSettings = builder.Configuration.GetSection(ApiVersionConstants.CONFIG_SECTION).Get<ApiVersionSettings>() ?? new();
+builder.Services.AddApiVersioning(options =>
+{
+    options.DefaultApiVersion = ApiVersionParser.Default.Parse(ApiVersionConstants.DEFAULT_VERSION);
+    options.ReportApiVersions = true;
+    options.ApiVersionReader = new UrlSegmentApiVersionReader();
+    foreach (var sunset in apiVersionSettings.Sunsets)
+    {
+        var sunsetPolicy = options.Policies.Sunset(ApiVersionParser.Default.Parse(sunset.Version)).Effective(sunset.Date);
+        if (!string.IsNullOrWhiteSpace(sunset.Link))
+        {
+            sunsetPolicy.Link(sunset.Link);
+        }
+    }
+})
+.AddMvc()
+.AddApiExplorer(options =>
+{
+    options.GroupNameFormat = ApiVersionConstants.GROUP_NAME_FORMAT;
+    options.FormatGroupName = (module, apiVersionGroupName) => module;
+    options.SubstituteApiVersionInUrl = true;
+});
+builder.Services.ConfigureOptions<ConfigureSwaggerOptions>();
+#endregion
+
+builder.Services.AddSwaggerGen(c =>
+{
+    c.DocInclusionPredicate((docName, apiDesc) =>
+    {
+        if (apiDesc.GetApiVersion() is not ApiVersion apiVersion)
+        {
+            return false;
+        }
+        var apiVersionGroupName = SwaggerDocumentName.BuildApiVersionGroupName(apiVersion);
+        return docName == SwaggerDocumentName.Build(apiVersionGroupName, SwaggerConstants.ALL)
+            || docName == SwaggerDocumentName.Build(apiVersionGroupName, apiDesc.GroupName);
+    });
+    c.DocumentFilter<ModuleTagGroupDocumentFilter>();
+    c.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = Microsoft.OpenApi.Models.SecuritySchemeType.ApiKey,
+        Scheme = "Bearer",
+        BearerFormat = "JWT",
+        In = Microsoft.OpenApi.Models.ParameterLocation.Header,
+        Description = "Nhập 'Bearer' [dấu cách] rồi access token.",
+    });
+    c.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+    {
+        {
+            new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+            {
+                Reference = new Microsoft.OpenApi.Models.OpenApiReference
+                {
+                    Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
+                    Id = "Bearer",
+                },
+            },
+            Array.Empty<string>()
+        },
+    });
+});
+
+var app = builder.Build();
+
+#region migrate + seed
+// Migration chạy trước seeder; không dùng EnsureCreated vì trộn hai cách thì lần migrate sau lỗi trùng bảng
+using (var scope = app.Services.CreateScope())
+{
+    var khoDbContext = scope.ServiceProvider.GetRequiredService<KhoDbContext>();
+    await khoDbContext.Database.MigrateAsync();
+    SeedRole.Seed(khoDbContext);
+    SeedPermission.Seed(khoDbContext);
+    await SeedUser.SeedAsync(khoDbContext, scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>(),
+        builder.Configuration.GetSection(SeedConst.ADMIN_CONFIG_SECTION).Get<SeedAdminSettings>() ?? new());
+    SeedRolePermission.Seed(khoDbContext);
+}
+#endregion
+
+if (app.Environment.IsDevelopment())
+{
+    var apiVersionGroupNames = app.Services.GetRequiredService<IApiVersionDescriptionProvider>().ApiVersionDescriptions
+        .Select(apiVersionDescription => apiVersionDescription.ApiVersion)
+        .Distinct()
+        .OrderByDescending(apiVersion => apiVersion)
+        .Select(SwaggerDocumentName.BuildApiVersionGroupName)
+        .ToList();
+    var defaultDocumentName = SwaggerDocumentName.Build(apiVersionGroupNames.First(), SwaggerConstants.ALL);
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        foreach (var apiVersionGroupName in apiVersionGroupNames)
+        {
+            foreach (var module in SwaggerConstants.DOCUMENTS)
+            {
+                var documentName = SwaggerDocumentName.Build(apiVersionGroupName, module);
+                c.SwaggerEndpoint($"/swagger/{documentName}/swagger.json", documentName.ToUpper());
+            }
+        }
+    });
+    app.MapScalarApiReference(options =>
+    {
+        foreach (var apiVersionGroupName in apiVersionGroupNames)
+        {
+            foreach (var module in SwaggerConstants.DOCUMENTS)
+            {
+                var documentName = SwaggerDocumentName.Build(apiVersionGroupName, module);
+                options.AddDocument(documentName, documentName.ToUpper(),
+                    $"/swagger/{documentName}/swagger.json", isDefault: documentName == defaultDocumentName);
+            }
+        }
+        options.AddPreferredSecuritySchemes("Bearer");
+    });
+}
+
+app.UseRequestLocalization(new RequestLocalizationOptions()
+    .SetDefaultCulture(CultureInfo.InvariantCulture.Name)
+    .AddSupportedCultures(CultureInfo.InvariantCulture.Name)
+    .AddSupportedUICultures(CultureInfo.InvariantCulture.Name));
+app.UseCors(ProgramExtensions.CorsPolicy);
+app.UseAuthentication();
+app.UseMiddleware<TokenRevocationMiddleware>();
+app.UseAuthorization();
+// Dashboard Hangfire không có đăng nhập riêng nên chỉ mở khi chạy Development
+if (app.Environment.IsDevelopment())
+{
+    app.UseHangfireBackgroundJobDashboard(false);
+}
+app.MapControllers();
+app.MapSignalRNotificationHub(JwtBearerDefaults.AuthenticationScheme);
+app.MapHealthChecks(SystemHealthConst.HEALTH_PATH);
+
+app.Run();

@@ -1,0 +1,33 @@
+using kho.be.applications.Module.Core.Dtos.Notification;
+using kho.be.shared.Constants.Core;
+
+namespace kho.be.applications.Module.Core.Implements
+{
+    // Dựng tiêu đề / nội dung thông báo theo Type; Type chưa có mẫu thì dùng câu nơi phát tự đặt
+    public static class NotificationTextBuilder
+    {
+        public static (string Title, string Body) Build(string type, NotificationTextDto text)
+        {
+            var (title, sentences) = type switch
+            {
+                NotificationConst.TYPE_BACKGROUND_TASK_DONE => (NotificationConst.TITLE_BACKGROUND_TASK_DONE,
+                    new[] { text.SubjectName, ActorSentence(text) }),
+                NotificationConst.TYPE_BACKGROUND_TASK_FAILED => (NotificationConst.TITLE_BACKGROUND_TASK_FAILED,
+                    new[] { text.SubjectName, text.ErrorMessage, ActorSentence(text) }),
+                _ => (text.Title ?? type, new[] { text.Body }),
+            };
+            var body = String.Join(NotificationConst.SENTENCE_SEPARATOR, sentences.Where(s => !String.IsNullOrWhiteSpace(s)));
+            return (Truncate(title, NotificationConst.TITLE_MAX_LENGTH), Truncate(body, NotificationConst.BODY_MAX_LENGTH));
+        }
+
+        private static string? ActorSentence(NotificationTextDto text)
+        {
+            return text.ActorName != null ? String.Format(NotificationConst.BODY_ACTOR_FORMAT, text.ActorName) : null;
+        }
+
+        private static string Truncate(string value, int maxLength)
+        {
+            return value.Length > maxLength ? value[..maxLength] : value;
+        }
+    }
+}

@@ -20,8 +20,8 @@ import { formatNumber, toPercent } from '@/shared/utils/number-format';
 import { REPORT_COLORS } from '../project-report.constants';
 
 const ACCEPTANCE_START_STATUSES: number[] = [PROJECT_STATUS.DOING];
-const ACCEPTANCE_REPORT_STATUSES: number[] = [PROJECT_STATUS.ACCEPTING, PROJECT_STATUS.DONE];
-// Dải bước; Hết hạn đứng ở bước đầu (tag ở header đã báo Hết hạn)
+const ACCEPTANCE_REPORT_STATUSES: number[] = [PROJECT_STATUS.ACCEPTING, PROJECT_STATUS.DONE, PROJECT_STATUS.ARCHIVED];
+// Dải bước; Hết hạn đứng ở bước đầu, Lưu trữ ở bước cuối (tag ở header đã báo trạng thái)
 const ACCEPTANCE_STEPS = [PROJECT_STATUS.DOING, PROJECT_STATUS.ACCEPTING, PROJECT_STATUS.DONE].map(
     (status) => PROJECT_STATUSES.find((item) => item.value === status)!,
 );
@@ -30,6 +30,7 @@ const STEP_INDEX_BY_STATUS: Record<number, number> = {
     [PROJECT_STATUS.EXPIRED]: 0,
     [PROJECT_STATUS.ACCEPTING]: 1,
     [PROJECT_STATUS.DONE]: 2,
+    [PROJECT_STATUS.ARCHIVED]: 2,
 };
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -124,7 +125,7 @@ export class ReportAcceptanceComponent extends BaseComponent {
     // Còn N ngày tới hạn / Quá hạn N ngày; dự án đã xong hoặc không có hạn thì không hiện
     get deadlineBadge(): ITableBadge | null {
         const days = this.daysLeft;
-        if (days === null || this.project().status === PROJECT_STATUS.DONE) return null;
+        if (days === null || this.project().status === PROJECT_STATUS.DONE || this.project().status === PROJECT_STATUS.ARCHIVED) return null;
         return days >= 0 ? { label: `Còn ${days} ngày tới hạn`, tone: 'amber' } : { label: `Quá hạn ${-days} ngày`, tone: 'red' };
     }
 

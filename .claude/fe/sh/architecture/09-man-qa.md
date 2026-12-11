@@ -23,7 +23,7 @@ trường không khớp rồi chấm Đạt hoặc Trả lại, xong tự sang v
 
 - Chưa đánh dấu trường nào → thanh (a) "Để sau" + "Đạt". Có trường "Sai" → thanh (b) Trả lại, bắt buộc lý do (đã trim).
   Chip "Thêm nhanh" nối vào cuối lý do rồi focus lại ô. Ctrl + Enter = nút chính của thanh đang hiện.
-- Banner chỉ đọc theo thứ tự: Leader → thiếu `Function.Construction.Submission.Qa` → dự án Xong / Hết hạn (trừ SuperAdmin)
+- Banner chỉ đọc theo thứ tự: Leader → thiếu `Function.Construction.Submission.Qa` → dự án Xong / Hết hạn (trừ SuperAdmin) / Lưu trữ (trừ Admin)
   → chưa kiểm → đang bị trả (đỏ) → đã Đạt (xanh). **Leader xét trước quyền** vì DB dev Leader không có quyền Qa, xét quyền
   trước thì Leader thấy nhầm câu "thiếu quyền". Banner chỉ đọc thắng banner vàng "Lần trước sai".
 - Trường kiểu danh mục (Task 75): ô vẫn chỉ đọc, thêm dòng "Ngoài danh mục" màu `--app-blue` dưới giá trị khi giá trị không thuộc danh mục (cùng hàm `isOutOfEnum` với màn Nhập liệu) để QA dễ đánh sai.

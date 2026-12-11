@@ -24,10 +24,9 @@ import { BaseComponent } from '@/shared/base/base.component';
 import { DataTable } from '@/shared/components/data-table/data-table.component';
 import { PageHeader } from '@/shared/components/page-header/page-header.component';
 import { PairImportBannerComponent } from '@/shared/components/pair-import-banner/pair-import-banner.component';
-import { AuthConstants } from '@/shared/constants/auth.constants';
 import { TableEventTypes } from '@/shared/constants/data-table.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
-import { PROJECT_STATUS, PROJECT_URL } from '@/shared/constants/project.constants';
+import { getProjectReadonlyText, PROJECT_STATUS, PROJECT_URL } from '@/shared/constants/project.constants';
 import {
     LATEST_WORKING_TYPE,
     SUBMISSION_CHECK_STATUS,
@@ -164,12 +163,11 @@ export class SubmissionListComponent extends BaseComponent {
         return this.role === SUBMISSION_ROLE.MANAGER && !!this.project?.isQaEnabled;
     }
 
-    // Chỉ Admin / SuperAdmin có quyền xoá, ở chế độ Nhập liệu; dự án Đã xong / Hết hạn thì chỉ SuperAdmin còn xoá được
+    // Chỉ Admin / SuperAdmin có quyền xoá, ở chế độ Nhập liệu; dự án Đã xong / Hết hạn thì chỉ SuperAdmin còn xoá được, Lưu trữ thì Admin xoá được
     get canDelete() {
-        const isSuperAdmin = this._sharedService.isSuperAdmin();
-        const isAdmin = isSuperAdmin || this._sharedService.roles.includes(AuthConstants.ADMIN_ROLE);
-        const isProjectClosed = this.project!.status === PROJECT_STATUS.DONE || this.project!.status === PROJECT_STATUS.EXPIRED;
-        return isAdmin && this._sharedService.isGranted(PermissionConstants.FUNCTION_SUBMISSION_DELETE) && !this.isQaView && (isSuperAdmin || !isProjectClosed);
+        const isAdmin = this._sharedService.isAdmin();
+        const isProjectClosed = !!getProjectReadonlyText(this.project!.status, isAdmin, this._sharedService.isSuperAdmin());
+        return isAdmin && this._sharedService.isGranted(PermissionConstants.FUNCTION_SUBMISSION_DELETE) && !this.isQaView && !isProjectClosed;
     }
 
     get view(): SubmissionView {
@@ -203,7 +201,9 @@ export class SubmissionListComponent extends BaseComponent {
     readonly deleteDisabledReason = (row: SubmissionRow) => {
         if (this.isPairImporting) return 'Cặp đang import';
         if (row.statusCheck === SUBMISSION_CHECK_STATUS.RETURNED) return 'Trả lại: đang chờ người nhập sửa, không xoá được';
-        if (row.statusCheck === SUBMISSION_CHECK_STATUS.CHECKED && !this._sharedService.isSuperAdmin()) return 'Đã kiểm: chỉ SuperAdmin xoá được';
+        // Dự án Lưu trữ: Admin xoá được cả văn bản đã kiểm (BE 45)
+        const canDeleteChecked = this._sharedService.isSuperAdmin() || (this.project!.status === PROJECT_STATUS.ARCHIVED && this._sharedService.isAdmin());
+        if (row.statusCheck === SUBMISSION_CHECK_STATUS.CHECKED && !canDeleteChecked) return 'Đã kiểm: chỉ SuperAdmin xoá được';
         return null;
     };
 

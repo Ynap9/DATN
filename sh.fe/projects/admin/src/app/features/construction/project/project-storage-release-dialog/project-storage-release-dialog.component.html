@@ -1,0 +1,58 @@
+<p-dialog header="Giải phóng kho" [(visible)]="visible" [modal]="true" [draggable]="false" [closable]="!starting" [closeOnEscape]="!starting"
+    [style]="{ width: '560px' }" [breakpoints]="{ '640px': '95vw' }" (onShow)="onShow()" (onHide)="reset()">
+    <div class="flex flex-col gap-3 text-sm">
+        <div class="font-semibold">{{ projectName() }}</div>
+        @if (loadingPreview || !preview) {
+            <p-skeleton height="3.5rem" />
+            <p-skeleton height="9rem" />
+        } @else {
+            @if (preview.runningBackgroundTaskId === null) {
+                <p-message severity="warn" size="small">
+                    Xoá vĩnh viễn PDF gốc của văn bản đã có bản ký số. Bản ký, dữ liệu nhập, lịch sử, tiền công giữ nguyên. Văn bản chưa ký giữ nguyên
+                    file. Xong, dự án chuyển sang <b>Lưu trữ</b>. Không khôi phục được file gốc.
+                </p-message>
+            }
+            <div class="flex flex-col rounded-lg border border-[var(--app-line)]">
+                @for (row of rows; track row.key) {
+                    <div class="flex items-center justify-between gap-3 border-b border-[var(--app-line)] px-3 py-2 last:border-b-0">
+                        <span [class.font-semibold]="row.isMain">{{ row.label }}</span>
+                        <span class="tabular-nums" [class.font-semibold]="row.isMain" [class.text-[var(--app-red)]]="row.isMain">
+                            {{ formatNumber(preview[row.key]) }}
+                        </span>
+                    </div>
+                }
+            </div>
+            @if (preview.runningBackgroundTaskId !== null) {
+                <div class="flex flex-col gap-1 rounded-lg border border-[var(--app-blue)] bg-[var(--app-blue-soft)] px-3 py-2">
+                    <span class="font-medium">
+                        Đang giải phóng (tác vụ #{{ preview.runningBackgroundTaskId }})
+                        @if (runningProgressText) {
+                            <span class="font-normal text-[var(--app-muted)]">{{ runningProgressText }}</span>
+                        }
+                    </span>
+                    <a class="text-xs text-[var(--app-blue)] hover:underline" [routerLink]="backgroundTaskUrl" (click)="close()">Xem ở Tiến độ xử lý</a>
+                </div>
+            } @else {
+                <span class="text-xs text-[var(--app-muted)]">Dung lượng giải phóng tính khi chạy, xem ở Tiến độ xử lý / Nhật ký hệ thống.</span>
+                @if (preview.releasableFiles > 0) {
+                    <div class="flex flex-col gap-1">
+                        <span class="text-xs text-muted-color">Gõ lại tên dự án để xác nhận</span>
+                        <div class="select-all break-words rounded-lg border border-surface px-3 py-2 font-bold">{{ projectName() }}</div>
+                        <input pInputText class="w-full" autocomplete="off" placeholder="Nhập tên dự án" [(ngModel)]="typedName" [disabled]="starting"
+                            (keydown.enter)="confirm()" />
+                    </div>
+                } @else {
+                    <span class="font-medium">Không có file gốc nào để giải phóng.</span>
+                }
+            }
+        }
+    </div>
+    <ng-template #footer>
+        @if (preview && preview.runningBackgroundTaskId === null && preview.releasableFiles > 0) {
+            <p-button label="Hủy" severity="secondary" [disabled]="starting" (onClick)="close()" />
+            <p-button label="Giải phóng kho" severity="danger" [disabled]="!canStart" [loading]="starting" (onClick)="confirm()" />
+        } @else {
+            <p-button label="Đóng" severity="secondary" (onClick)="close()" />
+        }
+    </ng-template>
+</p-dialog>

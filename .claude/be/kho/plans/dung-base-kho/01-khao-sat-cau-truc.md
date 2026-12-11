@@ -33,7 +33,7 @@ Lưu ý: tài liệu FE admin `01-workspace` ghi environment có field `api`, pr
   kho.be.applications\             Base (BaseService, MappingProfile, Interfaces/External, Dtos); Module\Auth, Module\Core
   kho.be.infrastructure.data\      Persistence\Db\KhoDbContext, Seeder, Migrations, SqlServerHealthCheck
   kho.be.infrastructure.external\  BackgroundJob (Hangfire), SignalR, Storage (S3), Mail, Health
-  kho.be.domain\                   Module\Auth|Core\Entities, Interfaces\ISoftDelted
+  kho.be.domain\                   Module\Auth|Core\Entities (ISoftDelted đặt ở kho.be.shared\Interfaces)
   kho.be.shared\                   Constants, HttpRequest, Settings, Utils
   docker-compose.yml, .gitignore
 ```

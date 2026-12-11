@@ -1,0 +1,20 @@
+namespace kho.be.shared.Constants.Core
+{
+    public static class NotificationConst
+    {
+        public const string TYPE_BACKGROUND_TASK_DONE = "BACKGROUND_TASK_DONE";
+        public const string TYPE_BACKGROUND_TASK_FAILED = "BACKGROUND_TASK_FAILED";
+
+        public const int TYPE_MAX_LENGTH = 50;
+        public const int TITLE_MAX_LENGTH = 200;
+        public const int BODY_MAX_LENGTH = 1000;
+
+        // Thông báo giữ lại ngần này ngày (đã đọc hay chưa) rồi job dọn xoá
+        public const int RETENTION_DAYS = 30;
+
+        public const string SENTENCE_SEPARATOR = ". ";
+        public const string TITLE_BACKGROUND_TASK_DONE = "Tác vụ nền xong";
+        public const string TITLE_BACKGROUND_TASK_FAILED = "Tác vụ nền không thành công";
+        public const string BODY_ACTOR_FORMAT = "Người chạy: {0}";
+    }
+}

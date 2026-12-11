@@ -34,6 +34,11 @@ export class SharedService {
         return this._roles.includes(AuthConstants.SUPER_ADMIN_ROLE);
     } 
 
+    // Có vai Admin hoặc SuperAdmin (BE PermissionDomainService.IsAdmin)
+    public isAdmin(): boolean {
+        return this.isSuperAdmin() || this._roles.includes(AuthConstants.ADMIN_ROLE);
+    }
+
     public setRoles(data: string[]) {
         this._roles = data
     }

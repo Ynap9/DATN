@@ -1,0 +1,46 @@
+# Kiến trúc Backend kho.be
+
+> Web Kho lưu trữ, tách khỏi web thi công (sh.be): DB `KHO_DB`, khoá token, Hangfire, cookie đều riêng. Cập nhật 2026-12-11 (dựng base).
+
+.NET 9, ASP.NET Core Web API, EF Core + SQL Server, ASP.NET Identity, OpenIddict, Hangfire, SignalR, AutoMapper, NLog. Khuôn theo
+SMS Marketing / e.huce: entity thuần dữ liệu, service truy vấn thẳng `KhoDbContext`, không Repository / Query / UnitOfWork / DomainService.
+
+Lưu ý: chạy lần đầu phải có user-secrets của `kho.be.api` (xem [05-ha-tang.md](05-ha-tang.md)); thiếu chuỗi kết nối, `SecretKey`
+hoặc `Seed:Admin:*` thì API dừng ngay khi khởi động kèm câu báo khoá thiếu.
+
+## Sáu project
+
+```text
+kho.be.api                      Program.cs, controller, PermissionAttribute, middleware thu hồi token, AuthWorker, Swagger
+kho.be.applications             BaseService, service (Implements), interface service, DTO, job Hangfire, interface External
+kho.be.domain                   Entity (Module/Auth, Module/Core)
+kho.be.infrastructure.data      KhoDbContext, Migrations, Seeder, SqlServerHealthCheck
+kho.be.infrastructure.external  Hangfire, SignalR, S3/MinIO, Mail, health
+kho.be.shared                   Constants, ApiResponse / ErrorCodes / exception, PagingResult, Settings, Utils, ISoftDelted
+```
+
+## Chiều phụ thuộc
+
+```text
+api            → applications, infrastructure.data, infrastructure.external
+applications   → infrastructure.data, domain, shared      (service dùng thẳng KhoDbContext)
+external       → applications, shared                     (implement interface External khai ở applications)
+data           → domain, shared
+domain         → shared
+```
+
+Khác sh.be: `applications → data` (sh.be ngược lại, data implement Repository / Query của tầng trong).
+
+## Mục lục
+
+| Phần | Nội dung |
+|---|---|
+| [01-tong-quan.md](01-tong-quan.md) | Khác sh.be ở đâu, nguồn gốc file chép, chạy thử |
+| [02-domain-data.md](02-domain-data.md) | Entity, `ISoftDelted`, `KhoDbContext`, migration, seeder |
+| [03-applications.md](03-applications.md) | `BaseService`, service, DTO, transaction, async, tác vụ nền, thông báo |
+| [04-api-auth.md](04-api-auth.md) | Controller, quyền, OpenIddict, cookie, thu hồi token |
+| [05-ha-tang.md](05-ha-tang.md) | Cấu hình, user-secrets, Hangfire, SignalR, MinIO, mail, health, Docker |
+| [06-conventions.md](06-conventions.md) | Quy ước code và cách thêm một chức năng mới |
+
+Plan dựng base: [../plans/dung-base-kho/README.md](../plans/dung-base-kho/README.md). Quy ước chung hai bên:
+[../../../chung/quy-uoc-code-chung.md](../../../chung/quy-uoc-code-chung.md).

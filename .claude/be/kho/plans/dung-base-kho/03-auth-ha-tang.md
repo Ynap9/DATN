@@ -4,8 +4,8 @@
 
 ## OpenIddict
 
-- Endpoint như sh.be: `connect/token`, `/connect/authorize`, `/connect/logout`. Grant password + refresh cho `kho-web`; code + PKCE để sẵn;
-  client credentials cho `sh-thi-cong` (dùng khi làm nút "Nộp vào kho").
+- Endpoint như sh.be: `connect/token`, `/connect/authorize`, `/connect/logout`. Grant password + refresh cho `client-web`; code + PKCE để sẵn;
+  không client credentials (chốt 11/12: bỏ `sh-thi-cong` và nút "Nộp vào kho", kho tự import gói SIP).
 - Khoá đối xứng `AuthServer:SecretKey` riêng của kho. Giữ `DisableAccessTokenEncryption` như sh.be để JwtBearer đọc được.
 - `SetIssuer(AuthServer:Authority)` và JwtBearer `ValidateIssuer = true` (sh.be đang `false` ở `Program.cs` dòng 310): khoá riêng đã chặn token
   sh.be, kiểm issuer là lớp chặn thêm, rẻ.
@@ -15,7 +15,7 @@
 
 - `kho_access_token` (path `/`), `kho_refresh_token` (path `/connect`), HttpOnly, `SameSite=Strict`.
 - Đổi tên vì cookie localhost không tách theo cổng: chạy admin (4200) và kho (4300) cùng lúc mà trùng tên thì đăng xuất lẫn nhau.
-- CORS hai policy như sh.be (API, SignalR), nguồn đọc từ `AllowedHosts` của kho; dev `http://localhost:4300`.
+- CORS hai policy như sh.be (API, SignalR), nguồn đọc từ `AllowedOrigins` của kho (code: không dùng `AllowedHosts`, xem README "Code khác plan"); dev `http://localhost:4300`.
 
 ## Thu hồi token
 
@@ -60,8 +60,8 @@ dotnet ef database update --project kho.be/kho.be.infrastructure.data --startup-
 
 | Khoá | Ở đâu |
 |---|---|
-| `ConnectionStrings:KHO_DB`, `AuthServer:SecretKey`, `AuthServer:Clients:ShThiCong:Secret`, `Seed:Admin:*`, `Email:Smtp:Password`, `S3:ACCESS_KEY`, `S3:SECRET_KEY` | user-secrets |
-| `AllowedHosts`, `AuthServer:Authority` (`http://localhost:5275`), `AuthServer:AppUrl` (`http://localhost:4300`), `S3:S3_URL`, `S3:BUCKET` (`kho`), `BackgroundJob:*`, `ApiVersion:*`, `DataProtection:KeysPath` | appsettings.json (chuỗi kết nối để rỗng) |
+| `ConnectionStrings:KHO_DB`, `AuthServer:SecretKey`, `Seed:Admin:*`, `Email:Smtp:Password`, `S3:ACCESS_KEY`, `S3:SECRET_KEY` | user-secrets |
+| `AllowedOrigins`, `AuthServer:Authority` (`http://localhost:5275`), `AuthServer:AppUrl` (`http://localhost:4300`), `S3:S3_URL`, `S3:S3_BUCKET` (`kho`), `BackgroundJob:*`, `ApiVersion:*`, `DataProtection:KeysPath` | appsettings.json (chuỗi kết nối để rỗng) |
 
 ## Hangfire, SignalR, cổng, MinIO
 

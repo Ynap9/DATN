@@ -51,7 +51,7 @@ Mục menu xét key trong `app.menu.ts`; có **bất kỳ** key trong mảng là
   Giá gửi kèm ngay trong `POST member` (một lời gọi); giá sai → BE `808` cả request, chưa ai được thêm, giữ popup. Lệch spec 136.5 (POST rồi
   PUT `member/price`) đã chốt giữ cách này.
 - Cột và tab gán lại khi đổi cặp, không dùng getter: getter trả mảng mới mỗi lần render làm `DataTable` dựng lại cột.
-- Dự án `DONE` / `EXPIRED` → banner xám chỉ xem, ẩn Thêm và Sửa / Gỡ (BE chặn `818` cả SuperAdmin).
+- Dự án `DONE` / `EXPIRED` → banner xám chỉ xem, ẩn Thêm và Sửa / Gỡ (BE chặn `818` cả SuperAdmin); Lưu trữ chỉ xem với Leader, Admin vẫn thao tác (`isProjectMemberClosed`).
 - Số trên 4 tab = `totalItems` của 4 lần paging `pageSize 1` cùng từ khoá; tải lại khi đổi cặp / từ khoá / sau Thêm, Gỡ.
 - Sửa chỉ gửi phần đã đổi: giá qua `member/price`, rồi Đang làm qua `member/{id}`. Giá lưu được mà bước sau lỗi →
   giữ dialog, lần bấm sau chỉ gửi phần còn lại; đóng bằng Huỷ vẫn tải lại bảng.

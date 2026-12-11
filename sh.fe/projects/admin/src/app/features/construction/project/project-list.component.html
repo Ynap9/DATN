@@ -79,6 +79,11 @@
         [documentTypes]="documentTypes" (deleted)="load()" />
 }
 
+@if (storageReleaseTarget; as target) {
+    <app-project-storage-release-dialog [(visible)]="storageReleaseDialogVisible" [projectId]="target.projectId" [projectName]="target.projectName"
+        (started)="onStorageReleaseStarted($event)" />
+}
+
 <ng-template #emptyState>
     <div class="flex flex-col items-center gap-3 py-8">
         @if (activeFilterCount || filters.status !== undefined) {
