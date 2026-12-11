@@ -1,0 +1,39 @@
+<button #trigger type="button" class="h-8 cursor-pointer border-x border-gray-200 px-2.5 text-[13px] leading-8 text-gray-700 tabular-nums hover:bg-gray-50 disabled:cursor-default"
+    pTooltip="Đi tới văn bản (Ctrl + G)" tooltipPosition="bottom" [disabled]="disabled()" (click)="toggle($event)">
+    {{ position() ?? '—' }} / {{ total() }}
+</button>
+
+<p-popover #popover appendTo="body" (onShow)="onShow()" (onHide)="onHide()">
+    <div class="flex w-[400px] flex-col gap-3 text-[13px]">
+        <div class="flex items-center gap-2" #numberInput>
+            <p-inputnumber class="flex-1" inputStyleClass="h-9 w-full" [formControl]="numberControl" [useGrouping]="false" [min]="1"
+                placeholder="Số thứ tự trong bộ lọc" (keydown.enter)="!$any($event).ctrlKey && go()" />
+            <p-button label="Đi tới" size="small" [disabled]="!canGo" [loading]="isJumping()" (onClick)="go()" />
+        </div>
+        <div class="text-xs text-gray-500">{{ rangeText }}{{ filterText }}</div>
+        <ul class="m-0 flex list-none flex-col p-0" [class.opacity-60]="isLoadingList()">
+            @for (row of rows(); track row.id) {
+                <li>
+                    <button type="button" class="flex w-full cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 text-left hover:bg-gray-50"
+                        [class.bg-[var(--app-accent-soft)]]="row.id === currentId()" [disabled]="disabled()" (click)="selectRow(row)">
+                        <span class="w-9 shrink-0 text-right text-gray-500 tabular-nums">{{ row.ordinal }}</span>
+                        <span class="flex min-w-0 flex-1 flex-col">
+                            <span class="truncate font-medium text-gray-800" [title]="row.fileName">{{ row.fileName }}</span>
+                            @if (row.location) {
+                                <span class="truncate text-xs text-gray-500">{{ row.location }}</span>
+                            }
+                        </span>
+                        @if (row.status; as status) {
+                            <p-tag [value]="status.label" [severity]="status.severity" [rounded]="true" />
+                        }
+                    </button>
+                </li>
+            }
+        </ul>
+        <div class="flex justify-between">
+            <p-button label="‹ 10 trước" size="small" severity="secondary" [text]="true" [disabled]="page() <= 1 || isLoadingList()" (onClick)="turnPage(-1)" />
+            <p-button label="10 sau ›" size="small" severity="secondary" [text]="true" [disabled]="page() >= totalPages || isLoadingList()"
+                (onClick)="turnPage(1)" />
+        </div>
+    </div>
+</p-popover>

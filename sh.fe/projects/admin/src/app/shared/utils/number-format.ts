@@ -26,6 +26,18 @@ export function formatMillions(value: number, fractionDigits: 1 | 2 = 1) {
     return (fractionDigits === 2 ? NUMBER_FORMAT : ONE_DECIMAL_FORMAT).format(value / 1_000_000);
 }
 
+// Số gọn cho trục biểu đồ: 900k, 1,2tr
+export function formatCompact(value: number) {
+    if (Math.abs(value) >= 1_000_000) return `${ONE_DECIMAL_FORMAT.format(value / 1_000_000)}tr`;
+    if (Math.abs(value) >= 1_000) return `${ONE_DECIMAL_FORMAT.format(value / 1_000)}k`;
+    return NUMBER_FORMAT.format(value);
+}
+
+// Số lớn cho thẻ / chân khối: dưới 1 triệu ghi đủ (12.345), từ 1 triệu đổi ra triệu (12,3) kèm đơn vị riêng
+export function formatLarge(value: number) {
+    return value >= 1_000_000 ? { value: formatMillions(value), unit: 'triệu' } : { value: formatNumber(value), unit: '' };
+}
+
 // Tỷ lệ phần trăm part / total; total = 0 thì 0
 export function toPercent(part: number, total: number) {
     return total ? (part / total) * 100 : 0;

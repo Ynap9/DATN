@@ -35,9 +35,8 @@
                     <button pButton type="button" icon="pi pi-chevron-left" severity="secondary" [text]="true" aria-label="Văn bản trước"
                         pTooltip="Văn bản trước (Ctrl + ↑)" tooltipPosition="bottom" class="h-8 w-8.5! rounded-none! [&_.p-button-icon]:text-base"
                         [disabled]="isBusy || isEdge('previous')" (click)="navigate('previous')"></button>
-                    <span class="border-x border-gray-200 px-2.5 text-[13px] leading-8 text-gray-700 tabular-nums">
-                        {{ submission.position ?? '—' }} / {{ submission.totalItems }}
-                    </span>
+                    <app-submission-jump mode="check" [position]="submission.position" [total]="submission.totalItems" [filter]="jumpFilter"
+                        [currentId]="submission.id" [disabled]="isBusy" (jump)="jumpTo($event)" (totalChange)="updateTotal($event)" />
                     <button pButton type="button" icon="pi pi-chevron-right" severity="secondary" [text]="true" aria-label="Văn bản sau"
                         pTooltip="Văn bản sau (Ctrl + ↓)" tooltipPosition="bottom" class="h-8 w-8.5! rounded-none! [&_.p-button-icon]:text-base"
                         [disabled]="isBusy || isEdge('next')" (click)="navigate('next')"></button>
@@ -133,6 +132,7 @@
                                 <span>Ctrl + Enter: Lưu</span>
                             }
                             <span>Ctrl + ↑ / ↓: Văn bản trước / sau</span>
+                            <span>Ctrl + G: Đi tới văn bản</span>
                         </div>
                     </div>
                 </ng-template>

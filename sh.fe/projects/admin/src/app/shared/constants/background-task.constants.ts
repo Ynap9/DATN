@@ -23,6 +23,8 @@ export const BACKGROUND_TASK_KIND = {
     SUBMISSION_EXPORT_EXCEL: 'SUBMISSION_EXPORT_EXCEL',
     SUBMISSION_EXPORT_SHEET: 'SUBMISSION_EXPORT_SHEET',
     AI_OCR_PROJECT: 'AI_OCR_PROJECT',
+    PACKAGE_VERIFY: 'PACKAGE_VERIFY',
+    PACKAGE_BUILD: 'PACKAGE_BUILD',
 } as const;
 
 export const BACKGROUND_TASK_KINDS = [
@@ -30,6 +32,8 @@ export const BACKGROUND_TASK_KINDS = [
     { value: BACKGROUND_TASK_KIND.SUBMISSION_EXPORT_EXCEL, label: 'Xuất Excel' },
     { value: BACKGROUND_TASK_KIND.SUBMISSION_EXPORT_SHEET, label: 'Xuất Google Sheet' },
     { value: BACKGROUND_TASK_KIND.AI_OCR_PROJECT, label: 'OCR cả dự án' },
+    { value: BACKGROUND_TASK_KIND.PACKAGE_VERIFY, label: 'Kiểm phiên đóng gói' },
+    { value: BACKGROUND_TASK_KIND.PACKAGE_BUILD, label: 'Dựng gói TT05' },
 ];
 
 export const BACKGROUND_TASK_URL = '/admin/core/background-task';

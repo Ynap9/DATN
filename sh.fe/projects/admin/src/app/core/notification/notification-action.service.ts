@@ -8,6 +8,7 @@ import {
     NOTIFICATION_GROUPS,
     NOTIFICATION_TYPE,
 } from '@/shared/constants/notification.constants';
+import { PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PROJECT_AI_CONFIG_URL } from '@/shared/constants/project-ai-config.constants';
 import { PROJECT_URL } from '@/shared/constants/project.constants';
 import { openBackgroundTaskDetail } from '@/shared/components/background-task-detail-dialog/background-task-detail-dialog.component';
@@ -78,6 +79,9 @@ export class NotificationActionService {
             // Tin OCR cả dự án không có loại tài liệu: mở Cấu hình OCR của dự án, ô chọn tự lấy loại đầu tiên
             case NOTIFICATION_GROUP.AI_OCR:
                 return projectId ? { url: PROJECT_AI_CONFIG_URL, queryParams: { projectId } } : null;
+            // Tin đóng gói không gắn dự án: mở màn Kiểm tra & đóng gói, màn tự khôi phục phiên đang nhớ
+            case NOTIFICATION_GROUP.PACKAGING:
+                return { url: PACKAGE_SESSION_URL };
             default:
                 return null;
         }
