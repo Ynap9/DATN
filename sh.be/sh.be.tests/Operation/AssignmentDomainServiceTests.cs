@@ -106,5 +106,54 @@ namespace sh.be.tests.Operation
             Assert.Equal(1, plan.DoneDocuments);
             Assert.Equal(ErrorCodes.OperationErrorNothingToAssign, Assert.Single(AssignmentDomainService.ResolveBlockErrors(plan)).ErrorCode);
         }
+
+        // "Hồ sơ 1" dựng sẵn (ồ = U+1ED3, ơ = U+01A1) và tổ hợp (o + mũ U+0302 + huyền U+0300, o + móc U+031B)
+        private const string ProfileComposed = "H\u1ED3 s\u01A1 1";
+        private const string ProfileDecomposed = "Ho\u0302\u0300 so\u031B 1";
+
+        [Fact]
+        public void ToNodeKey_TreatsComposedAndDecomposedVietnameseAsSameNode()
+        {
+            var composed = AssignmentDomainService.ToNodeKey("H-NFD", ProfileComposed);
+
+            Assert.NotEqual(ProfileComposed, ProfileDecomposed);
+            Assert.Equal(composed, AssignmentDomainService.ToNodeKey("H-NFD", ProfileDecomposed));
+            Assert.Equal(composed, AssignmentDomainService.ToNodeKey(" h-nfd ", " " + ProfileDecomposed.ToLowerInvariant() + " "));
+            Assert.NotEqual(AssignmentDomainService.ToNodeKey("HS1", "A"), AssignmentDomainService.ToNodeKey("HS2", "A"));
+        }
+
+        [Fact]
+        public void ToMatchKey_KeepsDifferentAccentsAndDApart()
+        {
+            Assert.NotEqual(AssignmentDomainService.ToMatchKey(ProfileComposed), AssignmentDomainService.ToMatchKey("Ho so 1"));
+            Assert.NotEqual(AssignmentDomainService.ToMatchKey("\u0110\u1EE3t 1"), AssignmentDomainService.ToMatchKey("Dot 1"));
+        }
+
+        [Fact]
+        public void NormalizeItems_MergesUnicodeFormsAndDropsProfilesOfWholeBox()
+        {
+            var items = AssignmentDomainService.NormalizeItems([
+                new AssignmentItem("H-NFD", ProfileComposed),
+                new AssignmentItem("H-NFD", ProfileDecomposed),
+                new AssignmentItem("H\u1ED9p A", null),
+                new AssignmentItem("Ho\u0323\u0302p A", "HS1"),
+            ]);
+
+            Assert.Equal(2, items.Count);
+            Assert.Equal(new AssignmentItem("H-NFD", ProfileComposed), items[0]);
+            Assert.Equal(new AssignmentItem("H\u1ED9p A", null), items[1]);
+        }
+
+        [Fact]
+        public void IsItemNode_MatchesUnicodeFormsWholeBoxAndOnlySameBox()
+        {
+            var item = new AssignmentItem("H-NFD", ProfileComposed);
+
+            Assert.True(AssignmentDomainService.IsItemNode("H-NFD", ProfileDecomposed, item));
+            Assert.True(AssignmentDomainService.IsItemNode("h-nfd", "HS9", new AssignmentItem("H-NFD", null)));
+            Assert.False(AssignmentDomainService.IsItemNode("H10", ProfileDecomposed, item));
+            Assert.False(AssignmentDomainService.IsItemNode("H-NFD", "Ho so 1", item));
+            Assert.False(AssignmentDomainService.IsItemNode("H-NFD", null, item));
+        }
     }
 }

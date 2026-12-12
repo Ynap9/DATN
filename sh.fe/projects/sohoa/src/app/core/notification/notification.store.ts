@@ -83,9 +83,14 @@ export class NotificationStore {
         });
     }
 
-    markAllRead() {
+    // Đọc hết, số lấy theo BE trả; readIds (tin chưa đọc lúc mở chuông) đánh dấu theo id vì số có thể > 0 khi tin mới tới sau câu UPDATE
+    markAllRead(readIds?: ReadonlySet<number>) {
         this._notificationService.markAllRead().subscribe((res) => {
-            if (res.status === 1) this.setUnreadCount(0);
+            if (res.status !== 1) return;
+            if (readIds) {
+                this._latest.update((items) => items.map((item) => (!item.isRead && readIds.has(item.id) ? { ...item, isRead: true } : item)));
+            }
+            this.setUnreadCount(res.data);
         });
     }
 

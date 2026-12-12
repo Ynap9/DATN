@@ -209,9 +209,9 @@ export class ReportAcceptanceComponent extends BaseComponent {
                 takeUntilDestroyed(this._destroyRef),
             )
             .subscribe((res) => {
-                if (this.isResponseSucceed(res, true, successMessage)) {
-                    this.changed.emit();
-                }
+                this.isResponseSucceed(res, true, successMessage);
+                // Lỗi thường do trạng thái đã đổi ở nơi khác, tải lại để thẻ hiện trạng thái thật
+                this.changed.emit();
             });
     }
 }

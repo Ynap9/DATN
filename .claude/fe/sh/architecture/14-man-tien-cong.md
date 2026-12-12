@@ -67,3 +67,5 @@ có thể lẫn dòng của cặp mình chỉ là Data / QA, dòng đó không l
 Màn Chi phí ([23](23-man-chi-phi.md)) mở màn này bằng `?projectId=` từ dialog chi tiết dự án.
 
 > **Tiếp:** [15-man-bao-cao-tien-do.md](15-man-bao-cao-tien-do.md) — màn Báo cáo tiến độ: lọc, các khối, khối Năng suất (Task 71).
+
+Đã kiểm 2026-12-13 trên DB demo: nhãn Chưa đặt giá của Leader mở đúng cặp ở Thành viên dự án; đặt giá xong quay lại bảng cập nhật.
