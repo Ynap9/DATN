@@ -53,7 +53,7 @@ Vì vậy mới có `HomeComponent`; đừng xoá nó khi chưa có trang mặc 
 
 ## Lớp nền
 
-`BaseComponent` (lib `shared/base/base.component.ts`, import từ `@app/ui`) lấy từ SMS, dùng `inject()` nên lớp con **không** cần `constructor` /
+`BaseComponent` (lib `shared/base/base.component.ts`, import từ `@app/ui`) dùng `inject()` nên lớp con **không** cần `constructor` /
 `super(injector)`:
 
 | Thành viên | Dùng để |
