@@ -58,6 +58,7 @@ export class SampleTicketPanelComponent extends BaseComponent {
     showPassed = false;
     sampling = false;
     pageNumber = this.START_PAGE_NUMBER;
+    override totalRecords = 0;
     tickets: SampleTicketRow[] = [];
 
     // Bốc / chấm mẫu: QA của phiếu hoặc Admin (chấm hộ); người khác chỉ xem văn bản
