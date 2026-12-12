@@ -178,3 +178,5 @@ transaction rồi mới đọc trạng thái (Task 77.6): import đang chạy th
 Lưu ý: SuperAdmin vẫn sửa được văn bản QA đạt sau Hoàn tất (`EnsureEditable` cho phép), dự án `DONE` khi đó có văn bản Chờ QA; spec giữ luật này, đừng chặn ở `Check`.
 
 > **Tiếp:** [23-chia-phieu.md](23-chia-phieu.md) — cây Hộp → Hồ sơ, giao phiếu nhập liệu, QA phụ trách nút + đợt QA, phiếu của tôi.
+
+Đã kiểm 2026-12-13 trên DB demo: Leader được cấp quyền Accept hoàn tất thường (hộp xác nhận, log IsForced false), Admin hoàn tất ép không lý do được (Reason null), bắt đầu / hoàn tất / trả về rồi huỷ hộp thoại thì không gọi API.

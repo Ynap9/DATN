@@ -435,7 +435,7 @@ namespace sh.be.infrastructure.data.Module.Operation.Queries
                 return new BaseResponsePagingDto<AssignmentNodeDto> { Items = pageNodes, TotalItems = nodes.Count };
             }
 
-            string ToPageNodeKey(string rowBox, string rowProfileRange) => (box == null ? rowBox : rowProfileRange).Trim().ToUpperInvariant();
+            string ToPageNodeKey(string rowBox, string rowProfileRange) => AssignmentDomainService.ToMatchKey(box == null ? rowBox : rowProfileRange);
             List<string> pageBoxes = box == null ? pageNodes.Select(node => node.Box).ToList() : [box];
 
             var holderCounts = await (from u in _shDbContext.SubmissionUsers.AsNoTracking()

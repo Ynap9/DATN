@@ -109,7 +109,7 @@ không tồn tại → `214` "Thông báo không tồn tại".
 | `GET my/paging` | Lọc `isRead`, `type`, `types` (nhiều Type một lần, FE lọc theo nhóm; gửi cùng `type` thì thoả cả hai), `projectId`, `fromDate` / `toDate` (trọn ngày cuối); mới nhất trước; kèm `projectName`, `documentTypeName`, `backgroundTaskId`, `groupCount`, `isPassed` (chỉ `QA_SAMPLE_CONCLUDED`: đọc lại từ tiêu đề, `false` = trượt, `true` chỉ còn ở tin đạt đã lưu trước khi ngừng gửi; Type khác `null`; sự kiện SignalR `NotificationCreated` cũng có, tin mới luôn `false`) |
 | `GET my/unread-count` | Số chưa đọc |
 | `POST {id:int}/read` | Đánh dấu đã đọc (đọc lại giữ `ReadDate` cũ); trả số chưa đọc còn lại |
-| `POST my/read-all` | Đọc hết một câu UPDATE; trả `0` |
+| `POST my/read-all` | Đọc hết một câu UPDATE; trả số chưa đọc còn lại (đếm lại sau UPDATE). FE gọi khi mở chuông |
 | `GET {id:int}/returned-submissions` | Dòng `QA_RETURNED` hoặc `QA_SAMPLE_CONCLUDED` có `SubmissionIds` (trượt); khác → `214`. Mỗi văn bản trong payload lấy lượt QA Không đạt **mới nhất**: `fileName`, `box`, `profileRange`, `reason`, `fieldNames`, `returnedDate`; văn bản đã xoá bỏ qua |
 | `POST dev-notify` | Chỉ Development (`[DevelopmentOnly]`, [36](36-tac-vu-nen.md#kind-kiểm-thử-dev_delay)): nhận thẳng `NotifyRequestDto` rồi gọi `NotifyAsync` |
 
@@ -166,3 +166,5 @@ Lưu ý: queue `import` trên DB dev chung có cả server Hangfire của máy �
 lỗi "sự cố hệ thống" như vậy). Đọc `ServerId` ở trạng thái `Processing` trong `hangfire.State` trước khi kết luận, lệch máy thì chạy lại.
 
 > **Tiếp:** [38-kiem-tron-luong-demo.md](38-kiem-tron-luong-demo.md) — kết quả kiểm trọn luồng 4 vai trò trên DB demo.
+
+Đã kiểm 2026-12-13 trên DB demo: mở chuông đánh dấu đã đọc một lần, nút Đánh dấu đã đọc và trang Thông báo đều đọc hết, tin realtime đến khi chuông mở không bị đọc ngầm.

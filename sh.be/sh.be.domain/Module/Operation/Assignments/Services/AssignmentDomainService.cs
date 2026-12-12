@@ -226,7 +226,20 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
 
         public static (string Box, string ProfileRange) ToNodeKey(string box, string profileRange)
         {
-            return (box.Trim().ToUpperInvariant(), profileRange.Trim().ToUpperInvariant());
+            return (ToMatchKey(box), ToMatchKey(profileRange));
+        }
+
+        // Chữ Việt dựng sẵn và tổ hợp là cùng một tên, như cây gộp theo collation DB; khác dấu vẫn là tên khác
+        public static string ToMatchKey(string value)
+        {
+            return value.Trim().Normalize(NormalizationForm.FormC).ToUpperInvariant();
+        }
+
+        // Dòng (hộp, hồ sơ) thuộc item: cùng hộp, và item cả hộp hoặc cùng hồ sơ
+        public static bool IsItemNode(string box, string? profileRange, AssignmentItem item)
+        {
+            return ToMatchKey(box) == ToMatchKey(item.Box)
+                && (item.ProfileRange == null || (profileRange != null && ToMatchKey(profileRange) == ToMatchKey(item.ProfileRange)));
         }
 
         public static int CompareNatural(string? left, string? right)
@@ -276,7 +289,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
         {
             var wholeBoxKeys = items
                 .Where(item => item.ProfileRange == null)
-                .Select(item => item.Box.Trim().ToUpperInvariant())
+                .Select(item => ToMatchKey(item.Box))
                 .ToHashSet();
             HashSet<(string, string?)> seenKeys = [];
             List<AssignmentItem> normalizedItems = [];
@@ -284,11 +297,11 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             {
                 var box = item.Box.Trim();
                 var profileRange = item.ProfileRange?.Trim();
-                if (profileRange != null && wholeBoxKeys.Contains(box.ToUpperInvariant()))
+                if (profileRange != null && wholeBoxKeys.Contains(ToMatchKey(box)))
                 {
                     continue;
                 }
-                if (seenKeys.Add((box.ToUpperInvariant(), profileRange?.ToUpperInvariant())))
+                if (seenKeys.Add((ToMatchKey(box), profileRange == null ? null : ToMatchKey(profileRange))))
                 {
                     normalizedItems.Add(new AssignmentItem(box, profileRange));
                 }
@@ -453,8 +466,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
             foreach (var item in normalizedItems)
             {
                 var itemRows = boxRows
-                    .Where(row => string.Equals(row.Box, item.Box, StringComparison.OrdinalIgnoreCase)
-                        && (item.ProfileRange == null || string.Equals(row.ProfileRange, item.ProfileRange, StringComparison.OrdinalIgnoreCase)))
+                    .Where(row => IsItemNode(row.Box, row.ProfileRange, item))
                     .ToList();
                 if (itemRows.Count == 0)
                 {
@@ -525,7 +537,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                 CandidateRows = candidateRows,
                 CanUseBox = pairRows.Any(row => row.Box.Trim().Length > 0),
                 CanUseProfile = pairRows.Any(row => row.ProfileRange.Trim().Length > 0),
-                AvailableBoxes = candidateRows.Where(row => row.Box.Trim().Length > 0).Select(row => row.Box.Trim().ToUpperInvariant()).Distinct().Count(),
+                AvailableBoxes = candidateRows.Where(row => row.Box.Trim().Length > 0).Select(row => ToMatchKey(row.Box)).Distinct().Count(),
                 AvailableProfiles = candidateRows.Where(row => row.ProfileRange.Trim().Length > 0).Select(row => ToNodeKey(row.Box, row.ProfileRange)).Distinct().Count(),
                 InPoolDocuments = role == RoleConstants.ROLE_DATA ? candidateRows.Count(row => row.StatusCheck == SubmissionConst.RETURNED) : 0,
                 DoneDocuments = doneDocuments,
@@ -1043,8 +1055,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                 foreach (var item in NormalizeItems(items))
                 {
                     var matchedItems = ownedItems
-                        .Where(owned => string.Equals(owned.Box, item.Box, StringComparison.OrdinalIgnoreCase)
-                            && (item.ProfileRange == null || string.Equals(owned.ProfileRange, item.ProfileRange, StringComparison.OrdinalIgnoreCase)))
+                        .Where(owned => IsItemNode(owned.Box, owned.ProfileRange, item))
                         .ToList();
                     if (matchedItems.Count == 0)
                     {

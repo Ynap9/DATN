@@ -178,3 +178,5 @@ Leader thật (2026-12-11, DB chung, `ZZTEST145` đã xoá): thêm Data chỉ c�
 Chưa kiểm thực tế: dữ liệu nhập của văn bản `RETURNED` (seed không có `SubmissionData`; câu thu hồi chỉ xoá `SubmissionUser`).
 
 > **Tiếp:** [22-nghiem-thu-du-an.md](22-nghiem-thu-du-an.md) — nghiệm thu dự án: tự chuyển khi đủ, Admin cho phép khi chưa đủ, khoá import.
+
+Đã kiểm 2026-12-13 trên DB demo: sửa thành viên đã bị gỡ trả 806, Leader đã bị gỡ trả 805, thêm vào dự án xong trả 818, thêm lại thành viên đã gỡ ghi đè giá mới.

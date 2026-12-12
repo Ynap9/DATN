@@ -3,7 +3,7 @@ import { Component, computed, DestroyRef, inject, LOCALE_ID, signal, viewChild }
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Popover, PopoverModule } from 'primeng/popover';
-import { Subscription } from 'rxjs';
+import { interval, Subscription } from 'rxjs';
 import { NotificationStore } from '@/core/notification/notification.store';
 import { NotificationActionService } from '@/core/notification/notification-action.service';
 import { INotification } from '@/models/notification.model';
@@ -48,21 +48,47 @@ export class AppNotificationBell {
     readonly loadingUnread = signal(false);
     private readonly _unreadItems = signal<INotification[]>([]);
     private _unreadSubscription: Subscription | undefined;
+    // Giờ đứng yên giữa hai lần kiểm template để chữ "n phút" không đổi giữa chừng
+    private readonly _now = signal(Date.now());
+    // Tin chưa đọc lúc mở chuông (null = lần mở này không đọc hết): vẫn tô và giữ tab Chưa đọc tới khi đóng
+    private readonly _openedUnreadIds = signal<ReadonlySet<number> | null>(null);
 
     readonly groups = computed(() => this.groupByDay(this.activeTab() === 'all' ? this._notificationStore.latest() : this._unreadItems()));
+
+    constructor() {
+        interval(MINUTE_MS)
+            .pipe(takeUntilDestroyed())
+            .subscribe(() => this._now.set(Date.now()));
+    }
 
     toggle(event: Event) {
         this._popover().toggle(event);
     }
 
+    // Mở chuông là đọc hết mọi tin chưa đọc
     onShow() {
+        this._now.set(Date.now());
         this.isOpen.set(true);
-        if (this.activeTab() === 'unread') this.loadUnread();
+        if (this.unreadCount() > 0) {
+            this.readAllOnOpen();
+        } else if (this.activeTab() === 'unread') {
+            this.loadUnread();
+        }
     }
 
+    onHide() {
+        this.isOpen.set(false);
+        this._openedUnreadIds.set(null);
+    }
+
+    // Lần mở đã đọc hết thì tab Chưa đọc giữ danh sách lúc mở, không tải lại
     selectTab(tab: PopoverTab) {
         this.activeTab.set(tab);
-        if (tab === 'unread') this.loadUnread();
+        if (tab === 'unread' && !this._openedUnreadIds()) this.loadUnread();
+    }
+
+    isUnread(notification: INotification) {
+        return !notification.isRead || !!this._openedUnreadIds()?.has(notification.id);
     }
 
     // Bấm dòng: đánh dấu đã đọc rồi đi theo loại tin
@@ -99,7 +125,7 @@ export class AppNotificationBell {
     // Dưới 60 phút "n phút"; hôm nay / hôm qua "HH:mm"; cũ hơn "dd/MM HH:mm"
     timeOf(notification: INotification) {
         const created = new Date(notification.createdDate);
-        const minutes = Math.floor((Date.now() - created.getTime()) / MINUTE_MS);
+        const minutes = Math.floor((this._now() - created.getTime()) / MINUTE_MS);
         if (minutes < 60) return `${Math.max(minutes, 1)} phút`;
         return formatDate(created, this.daysAgo(created) <= 1 ? 'HH:mm' : 'dd/MM HH:mm', this._locale);
     }
@@ -111,6 +137,24 @@ export class AppNotificationBell {
             this._unreadItems.update((items) => items.map((item) => (item.id === notification.id ? { ...item, isRead: true } : item)));
         }
         this._popover().hide();
+    }
+
+    // Lấy tin chưa đọc trước để còn tô và hiện ở tab Chưa đọc, có tập id rồi mới gọi đọc hết; đóng trước khi xong thì vẫn đọc hết, chỉ không tô
+    private readAllOnOpen() {
+        this._unreadSubscription?.unsubscribe();
+        this._openedUnreadIds.set(new Set());
+        this.loadingUnread.set(true);
+        this._unreadSubscription = this._notificationService
+            .findMyPaging({ pageNumber: 1, pageSize: NOTIFICATION_LATEST_SIZE, isRead: false })
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                this.loadingUnread.set(false);
+                if (res.status !== 1) return;
+                const unreadIds = new Set([...res.data.items, ...this._notificationStore.latest().filter((item) => !item.isRead)].map((item) => item.id));
+                if (this._openedUnreadIds()) this._openedUnreadIds.set(unreadIds);
+                this._unreadItems.set(res.data.items.map((item) => ({ ...item, isRead: true })));
+                this._notificationStore.markAllRead(unreadIds);
+            });
     }
 
     private loadUnread() {
@@ -143,7 +187,7 @@ export class AppNotificationBell {
 
     // Số ngày lịch tính từ hôm nay (0 = hôm nay)
     private daysAgo(date: Date) {
-        const today = new Date();
+        const today = new Date(this._now());
         today.setHours(0, 0, 0, 0);
         const day = new Date(date);
         day.setHours(0, 0, 0, 0);
