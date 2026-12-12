@@ -302,21 +302,19 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
         // Văn bản một người đang giữ theo vai trò trong các hộp / hồ sơ đã chọn (hồ sơ null = cả hộp), kèm trạng thái kiểm / QA
         public async Task<List<AssignmentHolderRow>> GetHolderRowsAsync(int projectId, int documentTypeId, string role, string userId, List<AssignmentItem> items)
         {
-            // So hộp / hồ sơ dựa collation CI của DB; hồ sơ so theo khoá ghép "hộp + ký tự nối + hồ sơ" vì EF không dịch được Contains trên cặp
-            var separator = SubmissionConst.KEY_SEPARATOR.ToString();
-            List<AssignmentHolderRow> holderRows = [];
-            foreach (var itemChunk in items.Chunk(AssignmentConst.ID_CHUNK_SIZE))
-            {
-                var wholeBoxes = itemChunk.Where(item => item.ProfileRange == null).Select(item => item.Box).ToList();
-                var profileKeys = itemChunk.Where(item => item.ProfileRange != null).Select(item => item.Box + separator + item.ProfileRange).ToList();
-                holderRows.AddRange(await (from u in _shDbContext.SubmissionUsers.AsNoTracking()
-                                           where u.ProjectId == projectId && u.DocumentTypeId == documentTypeId && u.Role == role && u.UserId == userId
-                                           join s in _shDbContext.Submissions on u.SubmissionId equals s.Id
-                                           where wholeBoxes.Contains(s.Box) || profileKeys.Contains(s.Box + separator + s.ProfileRange)
-                                           select new AssignmentHolderRow(s.Id, u.TicketId, s.Box, s.ProfileRange, s.StatusCheck, s.StatusQa))
-                    .ToListAsync());
-            }
-            return holderRows;
+            // Lấy mọi văn bản người này giữ trong cặp rồi so nút ở C# bằng khoá ToMatchKey: SQL không coi dạng chữ Việt dựng sẵn và tổ hợp là một
+            var holderRows = await (from u in _shDbContext.SubmissionUsers.AsNoTracking()
+                                    where u.ProjectId == projectId && u.DocumentTypeId == documentTypeId && u.Role == role && u.UserId == userId
+                                    join s in _shDbContext.Submissions on u.SubmissionId equals s.Id
+                                    select new AssignmentHolderRow(s.Id, u.TicketId, s.Box, s.ProfileRange, s.StatusCheck, s.StatusQa))
+                .ToListAsync();
+            var wholeBoxKeys = items.Where(item => item.ProfileRange == null).Select(item => AssignmentDomainService.ToMatchKey(item.Box)).ToHashSet();
+            var profileKeys = items.Where(item => item.ProfileRange != null)
+                .Select(item => AssignmentDomainService.ToNodeKey(item.Box, item.ProfileRange!)).ToHashSet();
+            return holderRows
+                .Where(row => wholeBoxKeys.Contains(AssignmentDomainService.ToMatchKey(row.Box))
+                    || profileKeys.Contains(AssignmentDomainService.ToNodeKey(row.Box, row.ProfileRange ?? "")))
+                .ToList();
         }
 
         // Xoá cứng dòng người giữ chưa xong việc (Data: chưa kiểm, QA: chưa đạt), điều kiện xét lại lúc xoá; trả số dòng xoá thật

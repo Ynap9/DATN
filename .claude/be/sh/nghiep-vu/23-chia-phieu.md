@@ -11,8 +11,16 @@ chỉ dùng khi Admin xoá dự án ([25](25-xoa-du-an-danh-sach-cap.md)); về 
 
 - Nút = cặp `(Submission.Box, Submission.ProfileRange)`; cùng tên hồ sơ ở 2 hộp là 2 nút. Văn bản **thiếu hộp hoặc hồ sơ** (`""`) vẫn
   là nút, vẫn giao được (FE hiện "(Không có hộp)" / "(Không có hồ sơ)").
-- So khớp hộp / hồ sơ **không phân biệt hoa thường** ở mọi chỗ: SQL dựa collation CI của DB, C# dùng `AssignmentDomainService.ToNodeKey`
-  (trim + `ToUpperInvariant`). Tên hiển thị của nút gộp = giá trị nhỏ nhất theo collation nhị phân (`H1` thắng `h1`).
+- So khớp hộp / hồ sơ: tên khác nhau dù chỉ một dấu là hai hộp / hồ sơ khác nhau; đ khác d; hoa thường và khoảng trắng đầu cuối như nhau
+  (chốt 2026-12-12). SQL dựa collation của DB; C# so qua `AssignmentDomainService.ToMatchKey` (trim + chuẩn hoá NFC + `ToUpperInvariant`,
+  không bỏ dấu): `ToNodeKey` gom nút, `IsItemNode` lọc dòng theo item ở `PlanAsync` và thu hồi / chuyển theo nút, đếm hộp của chia nhiều
+  người và ghép người giữ vào nút cũng qua `ToMatchKey`. Tên hiển thị của nút gộp = giá trị nhỏ nhất theo collation nhị phân (`H1` thắng `h1`).
+- Không chuẩn hoá Unicode khi lưu: Box / ProfileRange giữ đúng chuỗi nhập; chỉ chuẩn hoá lúc so khớp ở BE (chốt 2026-12-12).
+- Lưu ý: collation `SO_HOA_DB` và `SO_HOA_DEMO` là `SQL_Latin1_General_CP1_CI_AS`: phân biệt dấu, đ khác d, nhưng SQL có thể coi hai dạng Unicode
+  của một tên là hai giá trị (đo trên DB demo: dòng dạng tổ hợp và dạng dựng sẵn của "Hồ sơ 1" hiện hai dòng ở cây) trong khi C# Ordinal cũ
+  lại coi chúng khác nhau ở chỗ khác → giao / thu hồi sót văn bản. Vì vậy mọi so khớp nút ở C# đi qua `ToMatchKey` (NFC), kể cả
+  `AssignmentRepository.GetHolderRowsAsync`: lấy mọi văn bản người giữ trong cặp rồi lọc nút ở C#, không lọc bằng SQL (lọc SQL làm thu hồi /
+  chuyển theo nút bỏ sót dạng Unicode kia). Tên khác dấu ("Hồ sơ 1" / "Ho so 1", "Đợt 1" / "Dot 1") vẫn là nút khác, không cần đổi collation.
 - Sắp tự nhiên `AssignmentDomainService.CompareNatural`: đoạn số so theo giá trị, đoạn chữ không phân biệt hoa thường
   (`"" < 2 < 10 < A2 < A10 < B2`). Sắp và phân trang trong bộ nhớ trên danh sách nút đã gộp ở SQL, rồi mới lấy người giữ cho trang đó.
 - Cấp Hộp `pageSize` 1–200 bắt buộc; cấp Hồ sơ mặc định 200. Lọc: `keyword` (chứa trong hộp hoặc hồ sơ), `onlyUnassigned`, `holderUserId`.
@@ -178,3 +186,5 @@ Hai dòng chuyển / thu hồi đo 2026-12-02 trên LocalDB ZZTEST80P (đã xoá
 trước đó đo qua tunnel, bỏ). Lưu ý: DB local trễ ~130 ms **mỗi** lượt gọi DB (`auth/role/dropdown` 2 câu SQL mất 260–330 ms) — đo lại trên DB thật trước khi kết luận chậm.
 
 > **Tiếp:** [24-don-gia-tien-cong.md](24-don-gia-tien-cong.md) — đơn giá và thống kê tiền công (Task 12). Kiến trúc và quy ước code ở [../architecture/README.md](../architecture/README.md).
+
+Đã kiểm 2026-12-13 trên DB demo (đối chiếu Unicode dựng sẵn / tổ hợp): giao, thu hồi và chuyển theo nút gộp đúng cả hai dạng (đã sửa `GetHolderRowsAsync`); Hồ sơ 1 / Ho so 1, Đợt / Dot, Hộp A / Hop A giữ riêng nên không cần đổi collation hay migration.

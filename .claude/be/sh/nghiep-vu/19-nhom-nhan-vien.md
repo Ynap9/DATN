@@ -90,3 +90,5 @@ Dùng user `t10_la` / `t10_lb` / `t10_d1`, xoá các nhóm test sau khi xong.
 Bẫy khi viết script kiểm thử PowerShell: biến không phân biệt hoa thường — `$LA` (userId) đè `$la` (token) làm mọi lời gọi thành 401.
 
 > **Tiếp:** [20-ai-nha-cung-cap.md](20-ai-nha-cung-cap.md) — module Ai: nhà cung cấp AI và bảo mật API key.
+
+Đã kiểm 2026-12-13 trên DB demo: chủ nhóm là Leader tạo, Leader khác không thấy, xoá là xoá mềm, trùng tên trả 802, thêm người sai vai trò trả 804, một thao tác ghi một dòng log.
