@@ -25,16 +25,18 @@ Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md)
   tải trước để picker và URL cùng báo đổi chỉ tải một lần; đổi lọc → trang 1.
 - Mục Chia phiếu khoá kèm lý do (`disabledReason`) khi người đã tắt hoặc dự án `DONE` / `EXPIRED`, Lưu trữ với người không phải Admin (BE `818`).
 - **Tick lưu trong `Map`**, khoá = hộp thường hoá chữ thường + `*` (cả hộp, `profileRange: null`) hoặc `=` + hồ sơ: tick giữ qua đổi
-  trang / lọc. Tick hộp xoá tick hồ sơ con; bỏ một hồ sơ của hộp đang tick → tick các hồ sơ **đã tải** còn lại. Hộp "–" khi có hồ sơ
+  trang / lọc. Tick hộp xoá tick hồ sơ con; bỏ một hồ sơ của hộp đang tick → tick mọi hồ sơ còn lại của hộp (danh sách đã đủ). Hộp "–" khi có hồ sơ
   con được tick. "Chưa giao trong nút đã chọn" cộng `unassigned` lúc tick. Vượt 1000 → toast cảnh báo, không tick.
 - Chế độ Data: nút có văn bản về pool thì ô Chưa giao hiện "4 · 2 về pool" (`inPool`, phần sau chữ xám); QA không hiện.
-- Hồ sơ của một hộp tải một lần khi mở (`pageSize 200` = trần BE), giữ qua đổi trang. `box ""` vẫn gửi lên (service không lọc bỏ).
+- Hồ sơ của một hộp tải một lần khi mở: tuần tự đủ mọi trang 200 (trần BE) rồi mới gán; trang nào lỗi thì không gán dở, thu hộp lại.
+  Thu rồi mở lại lúc đang tải không tải chuỗi thứ hai. Giữ qua đổi trang. `box ""` vẫn gửi lên (service không lọc bỏ).
+- Luật nút (chốt 2026-12-12): cây Hộp → Hồ sơ, không hiện văn bản, khung 380px; nút = (hộp, hồ sơ); hoa thường và khoảng trắng đầu cuối
+  như nhau; khác dù một dấu là hai hồ sơ, đ khác d; chọn hộp = mọi hồ sơ hiện có của hộp; cây và lúc giao khớp nhau, không sót, không lặp
+  ([BE 23](../../../be/sh/nghiep-vu/23-chia-phieu.md)).
 - Mọi đổi tick xoá kết quả xem trước; Giao chỉ bật khi đã xem trước và `canSave`. Lỗi khi Giao: `812 813 331 824 825 329` → tự xem
   trước lại; `818 805` → đóng, `reload()` picker; `811 821` → đóng, tải lại bảng. Toast lỗi là câu BE (`isResponseSucceed`).
 - Lưu ý: Ô tick gốc (`<input type="checkbox">`) tự đảo trạng thái khi bấm; tick bị chặn (vượt 1000) thì binding không đổi nên Angular không
   đặt lại DOM → `syncCheckbox` gán tay `checked` / `indeterminate`. Đừng bỏ bước đó.
-- Lưu ý: Hộp > 200 hồ sơ: chỉ tải 200 hồ sơ đầu, nên bỏ một hồ sơ của hộp đang tick sẽ chỉ tick lại phần đã tải. Chưa gặp trên dữ liệu
-  thật; nếu cần thì phân trang hồ sơ.
 - Sau lỗi `812` lúc Giao chỉ xem trước lại (đúng CASE 51.14), **không** tải lại cây: số "Chưa giao" của nút vừa bị giao còn cũ tới
   khi đổi trang / lọc.
 
@@ -91,9 +93,9 @@ sung: đủ 6 dạng body của 52.7 (bắt request), lỗi thật `815` (phiế
 phân trang 11 phiếu; `812`, `825`, HTTP 400 **giả lập** bằng chặn request.
 2026-12-11 (DB dùng chung, `ZZTEST145` đã xoá): `warnings` hiện đủ sau Xem trước; `811` thật lúc Giao (tắt người nhận khi dialog đang mở) →
 toast câu BE, đóng dialog; BE chặn 1001 nút `400`. `821` không còn điều kiện thật lúc Giao (Leader quản lý cả cặp, BE chỉ ném ở màn Thành viên).
-Lưu ý: M2-G26 (chưa sửa) — hộp > 200 hồ sơ: dialog chỉ tải trang đầu `PROFILE_PAGE_SIZE`, nên tick cả hộp rồi bỏ 1 hồ sơ thì hộp đổi thành
-199 hồ sơ đã tải, hồ sơ từ 201 rơi khỏi lựa chọn không báo, cảnh báo trần 1000 không bật (hộp 1005 ra 199 nút). Sửa phải tải đủ hồ sơ của hộp
-trước khi tách, đừng chỉ tăng page size.
+M2-G26 đã sửa: hộp > 200 hồ sơ tải đủ mọi trang trước khi tách (hộp 1005 bỏ 1 hồ sơ → 1004 nút > 1000 → toast trần, giữ tick cả hộp).
 Đo trên DB dev qua tunnel: `qa/transfer` mất ~11 giây, `qa/revoke` ~6 giây (nút xoay suốt lúc chờ, không phải lỗi FE).
 
 > **Tiếp:** [14-man-tien-cong.md](14-man-tien-cong.md) — màn Tiền công: chế độ xem theo vai trò, bảng nhóm cột, dải tổng.
+
+Đã kiểm 2026-12-13 trên DB demo: cây Hộp → Hồ sơ tải đủ trang (250 hồ sơ 2 trang, 1005 hồ sơ 6 trang), mở / đóng nhanh chỉ một chuỗi request, trang lỗi giữa chừng thì hộp co lại và mở lại tải đủ; giao nguyên hộp trừ một nút, giới hạn 1000 / 825 / 812 đúng.

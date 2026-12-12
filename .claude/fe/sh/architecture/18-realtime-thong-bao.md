@@ -39,15 +39,20 @@ và `shared/components`. Đừng chuyển về `features/core/...`: `core` impor
 - `NotificationCreated`: tin mới (hoặc tin gom cùng id) lên đầu, giữ tên dự án / loại văn bản của dòng cũ (sự kiện không
   mang), số chưa đọc lấy theo sự kiện. Type `IMPORT_STARTED`, `QA_RETURNED`, `TICKET_ASSIGNED` hiện toast `info`.
 - `NotificationRead` (đọc ở tab khác): đặt lại số; về 0 thì đánh dấu đã đọc cả danh sách đang giữ.
-- `markRead` / `markAllRead` lấy số chưa đọc theo BE trả về, không tự trừ.
+- `markRead` / `markAllRead` lấy số chưa đọc theo BE trả về, không tự trừ. `markAllRead(readIds)` đánh dấu đã đọc đúng các id đó trong danh
+  sách đang giữ (không dựa vào số, vì tin mới tới sau câu UPDATE làm số > 0).
 
 ## Chuông, popover
 
 - Badge đỏ khi có tin chưa đọc, quá 99 hiện `99+`. Popover 400px, `appendTo="body"`.
 - Tab Tất cả (từ store) / Chưa đọc (gọi REST `isRead=false`, 20 tin, không lọc trên 20 tin của store). Nhóm Hôm nay /
   Hôm qua / Trước đó; giờ: dưới 60 phút "n phút", hôm nay / hôm qua `HH:mm`, cũ hơn `dd/MM HH:mm`.
-  Lưu ý: M2-G27 (chưa sửa, 2026-12-11) — chữ "n phút" tính `Date.now()` ngay trong template nên lúc sang phút mới bản dev ném `NG0100`
-  (ExpressionChangedAfterItHasBeenChecked, "8 phút" → "9 phút") ra console. Sửa bằng signal giờ hiện tại tick mỗi phút, đừng tắt cảnh báo.
+  Giờ hiện tại là signal `_now` cập nhật mỗi phút và khi mở popover; chữ "n phút" và nhóm ngày tính theo nó. Lưu ý: đừng gọi `Date.now()`
+  / `new Date()` trong đường tính chữ của template: lúc sang phút mới bản dev ném `NG0100`.
+- Mở chuông là đọc hết (chốt 2026-12-12, sohoa và kho giống nhau): còn tin chưa đọc thì lấy REST `isRead=false` trước, có tập id rồi mới
+  gọi `read-all` (một lần mỗi lần mở), số về theo BE trả. Trong lần mở đó các dòng vừa đọc vẫn tô, tab Chưa đọc giữ danh sách lúc mở, không
+  gọi lại REST; đóng popover thì bỏ tô. Tin mới tới khi đang mở không tự đánh dấu (tô, số tăng); lần mở sau mới đọc. Hai nút "Đánh dấu
+  đã đọc" (popover, trang Thông báo) giữ nguyên.
 - Icon + màu theo Type ở `NOTIFICATION_ICONS` (tone có cả `toneClass` và `severity`, tag cột Loại của trang dùng chung).
 - Dòng là `div role="button"` vì bên trong có nút link hành động (button lồng button không hợp lệ).
 
@@ -94,3 +99,5 @@ Lưu ý: Hangfire trên DB dev chung có cả server máy khác; job bị máy k
 trình duyệt nối vào server mình không thấy badge nhảy. Không phải lỗi FE; khi demo / test thì dùng DB riêng hoặc tạo lại tác vụ.
 
 > **Tiếp:** [19-man-tien-do-xu-ly.md](19-man-tien-do-xu-ly.md) — màn Tiến độ xử lý và khoá nút khi cặp đang import.
+
+Đã kiểm 2026-12-13 trên DB demo (sohoa) và DB kho cục bộ (kho, đã xoá): nhãn giờ chạy theo phút, mở chuông gọi `my/paging?isRead=false` rồi `my/read-all` đúng một lần, tab Chưa đọc là bản chụp lúc mở (không nhận tin realtime, có từ trước), hai tab đồng bộ badge qua SignalR. Kho: chưa kiểm được tin đẩy realtime vì kho chưa có tác vụ nào sinh tin.

@@ -5,7 +5,7 @@ import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
-import { debounceTime, finalize } from 'rxjs';
+import { debounceTime, EMPTY, expand, finalize, map, toArray } from 'rxjs';
 import { IAssignmentConflict, IAssignmentItem, IAssignmentNode, IAssignmentPreview, IAssignmentRequest } from '@/models/assignment.model';
 import { PairImportStore } from '@/core/realtime/pair-import.store';
 import { AssignmentService } from '@/services/assignment.service';
@@ -15,7 +15,7 @@ import { withLocationPrefix } from '@/shared/utils/location-label';
 import { ASSIGN_DIALOG_RESULT, IAssignDialogData, watchPairImporting } from '../assignment-cells';
 
 const SEARCH_DEBOUNCE_MS = 400;
-// Hồ sơ của một hộp tải một lần, tối đa BE cho phép
+// Một trang hồ sơ tối đa BE cho phép; hồ sơ của hộp tải đủ mọi trang
 const PROFILE_PAGE_SIZE = 200;
 
 // Khoá tick: hộp / hồ sơ so khớp không phân biệt hoa thường như BE; "*" = cả hộp, "=" + tên = một hồ sơ
@@ -166,7 +166,7 @@ export class AssignDialogComponent extends BaseComponent {
         const boxKey = toBoxKey(node.box);
         if (this.expandedBoxes.delete(boxKey)) return;
         this.expandedBoxes.add(boxKey);
-        if (!this.profilesByBox.has(boxKey)) {
+        if (!this.profilesByBox.has(boxKey) && !this.loadingProfiles.has(boxKey)) {
             this.loadProfiles(node.box);
         }
     }
@@ -198,7 +198,7 @@ export class AssignDialogComponent extends BaseComponent {
         this.syncCheckbox(checkbox, this.getBoxState(node.box));
     }
 
-    // Hộp đang tick mà bỏ một hồ sơ → thành tick các hồ sơ còn lại (hồ sơ đang hiện nên đã tải)
+    // Hộp đang tick mà bỏ một hồ sơ → thành tick các hồ sơ còn lại (danh sách hồ sơ của hộp đã tải đủ khi mở hộp)
     toggleProfile(boxNode: IAssignmentNode, profile: IAssignmentNode, checkbox: HTMLInputElement) {
         const boxItemKey = toBoxItemKey(boxNode.box);
         const profileKey = toProfileKey(boxNode.box, profile.profileRange ?? '');
@@ -357,21 +357,34 @@ export class AssignDialogComponent extends BaseComponent {
             });
     }
 
+    // Tải tuần tự mọi trang hồ sơ của hộp rồi mới gán một lần: tick cả hộp rồi bỏ một hồ sơ phải tách đủ mọi hồ sơ, không chỉ trang đầu
     private loadProfiles(box: string) {
         const boxKey = toBoxKey(box);
+        const findPage = (pageNumber: number) =>
+            this._assignmentService
+                .findProfiles(this.pair.projectId, this.pair.documentTypeId, { role: this.role, box, pageNumber, pageSize: PROFILE_PAGE_SIZE })
+                .pipe(map((res) => ({ pageNumber, res })));
         this.loadingProfiles.add(boxKey);
-        this._assignmentService
-            .findProfiles(this.pair.projectId, this.pair.documentTypeId, { role: this.role, box, pageNumber: 1, pageSize: PROFILE_PAGE_SIZE })
+        findPage(1)
             .pipe(
+                expand(({ pageNumber, res }) =>
+                    res.status === 1 && res.data.items.length && pageNumber * PROFILE_PAGE_SIZE < res.data.totalItems ? findPage(pageNumber + 1) : EMPTY,
+                ),
+                toArray(),
                 finalize(() => this.loadingProfiles.delete(boxKey)),
                 takeUntilDestroyed(this._destroyRef),
             )
-            .subscribe((res) => {
-                if (!this.isResponseSucceed(res)) {
+            .subscribe((pages) => {
+                // Trang lỗi luôn là trang cuối vì không tải tiếp sau nó
+                const lastResponse = pages[pages.length - 1].res;
+                if (!this.isResponseSucceed(lastResponse)) {
                     this.expandedBoxes.delete(boxKey);
-                    return this.handleError(res, false);
+                    return this.handleError(lastResponse, false);
                 }
-                this.profilesByBox.set(boxKey, res.data.items);
+                this.profilesByBox.set(
+                    boxKey,
+                    pages.flatMap((page) => page.res.data.items),
+                );
             });
     }
 }

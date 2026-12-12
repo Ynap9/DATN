@@ -350,7 +350,7 @@ namespace sh.be.applications.Module.Operation.Implements
                         UserId = person.UserId,
                         FullName = fullNames.GetValueOrDefault(person.UserId),
                         Documents = person.Rows.Count,
-                        Boxes = person.Rows.Where(row => row.Box.Trim().Length > 0).Select(row => row.Box.Trim().ToUpperInvariant()).Distinct().Count(),
+                        Boxes = person.Rows.Where(row => row.Box.Trim().Length > 0).Select(row => AssignmentDomainService.ToMatchKey(row.Box)).Distinct().Count(),
                         Profiles = person.Rows.Where(row => row.ProfileRange.Trim().Length > 0)
                             .Select(row => AssignmentDomainService.ToNodeKey(row.Box, row.ProfileRange)).Distinct().Count(),
                         Units = person.Units,

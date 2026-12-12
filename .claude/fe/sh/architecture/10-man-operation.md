@@ -98,3 +98,5 @@ Mục menu xét key trong `app.menu.ts`; có **bất kỳ** key trong mảng là
   nhóm mình, không gọi `owners`; Leader đụng nhóm người khác `801`; thêm QA vào nhóm Nhập liệu `804`. Đạt hết.
 
 > **Tiếp:** [11-man-nhap-xuat.md](11-man-nhap-xuat.md) — màn Nhập / Xuất dữ liệu (wizard import, xuất Excel chạy nền).
+
+Đã kiểm 2026-12-13 trên DB demo: màn Thành viên và Nhóm nhân viên theo các ca VH01 / VH02 / VH04: lỗi 806 / 808 / 802 / 804 / 805 / 818 hiện toast và giữ hộp thoại; dự án DONE chỉ xem; không quyền quản lý nhóm thì không gọi API nhóm. Chưa bấm qua UI: xác nhận xoá nhóm, hộp thoại khi thêm sai vai trò (BE đã trả 804). Nút Back / Forward của bộ lọc rời trang vì dùng replaceUrl; chip QA ở Sửa nhóm màu xanh (tài liệu ghi vàng).
