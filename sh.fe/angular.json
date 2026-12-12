@@ -151,6 +151,10 @@
                         "assets": [
                             {
                                 "glob": "**/*",
+                                "input": "projects/kho/public"
+                            },
+                            {
+                                "glob": "**/*",
                                 "input": "projects/shared/assets",
                                 "output": "shared/assets"
                             }
