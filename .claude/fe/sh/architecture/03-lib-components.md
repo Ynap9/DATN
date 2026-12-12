@@ -74,10 +74,10 @@ như mẫu ở [06-them-man-hinh.md](06-them-man-hinh.md) cho tới khi sửa h�
 |---|---|
 | `shared/const/base.consts.ts` | `BaseConsts` (đuôi file, thông điệp), enum định dạng ngày, `EIconConfirm`, `DefaultImage`, `SuccessMessage`, `ErrorMessage` |
 | `shared/interfaces/base.interface.ts` | `IDialogConfirmConfig`, `IType`, `IEventSubmitForm`… |
-| `utils.ts` | `Utils` duy nhất của FE, ưu tiên bản SMS: storage, token (`getAccessToken`, `getRefreshToken`, `getDecodedJwtPayload`), PKCE, tải file, định dạng tiền / ngày, so sánh / clone dữ liệu, `mapDTO`, `setParamGetList`, `log` |
+| `utils.ts` | `Utils` duy nhất của FE: storage, token (`getAccessToken`, `getRefreshToken`, `getDecodedJwtPayload`), PKCE, tải file, định dạng tiền / ngày, so sánh / clone dữ liệu, `mapDTO`, `setParamGetList`, `log` |
 
 Lưu ý: `getSessionStorage` / `setSessionStorage` đọc ghi chuỗi thô, muốn lưu object thì tự `JSON.stringify` / `JSON.parse`. `getLocalStorage` trả `{}` khi chưa có key, không trả `null`.
-Lưu ý: Hàm token trong `Utils` là ngoại lệ của luật "lib không biết token", giữ theo khuôn SMS để cả app dùng một `Utils`.
+Lưu ý: Hàm token trong `Utils` là ngoại lệ của luật "lib không biết token", giữ để cả app dùng một `Utils`.
 
 Lưu ý: `base.consts.ts` và `utils.ts` còn nhiều hằng / hàm của dự án cũ (`LOGO_EPIC`, `StatusResonse`…); dọn theo danh
 sách được duyệt, không xoá đại trà.

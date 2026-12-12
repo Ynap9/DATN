@@ -61,7 +61,10 @@ catch (Exception ex)
 - **Được:** nạp aggregate, gọi method entity / domain service, mở transaction, ghi audit, log, gọi cổng ra `I...External`.
 - **Không được:** `if` nghiệp vụ, gán thẳng thuộc tính entity, tự viết luật quyền, truy vấn LINQ trên DB.
 - Lệnh ghi nhiều bước (xoá + thêm, tạo user + gán role) hoặc cần khoá dòng **phải** nằm trong transaction như trên; ghi một lần thì
-  chỉ `SaveChangesAsync`, không mở transaction ([luật Transaction](../../../chung/quy-uoc-code-chung.md#transaction-be-cả-shbe-và-khobe)).
+  chỉ `SaveChanges`, không mở transaction ([luật Transaction](../../../chung/quy-uoc-code-chung.md#transaction-be-cả-shbe-và-khobe)).
+- Lưu ý: mẫu trên là lệnh **nhiều bước**, và `sh.be` cũ viết async. Code mới làm đồng bộ được thì viết đồng bộ (`SaveChanges()`,
+  `BeginTransaction()`), chỉ `async` khi thư viện chỉ có async ([luật Async](../../../chung/quy-uoc-code-chung.md#async--await-be)); đừng chép mẫu này cho
+  use case sửa một bản ghi.
 - `SubmissionService.Check` từ Task 25 cũng theo mẫu trên: lưu kiểm tra → `ISubmissionAssignmentService.AssignCheckedToQaAsync`
   → lưu → commit, để lỗi phân việc rollback cả dữ liệu kiểm tra.
 

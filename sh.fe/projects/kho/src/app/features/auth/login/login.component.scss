@@ -35,24 +35,21 @@
 }
 
 .login-brand__name {
-    font-size: 15px;
-    font-weight: 600;
-    color: #111827;
+    font-family: 'Be Vietnam Pro', Roboto, sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #0a4f42;
+
+    em {
+        font-style: normal;
+        color: #c8860c;
+    }
 }
 
 .login-logo {
     width: 36px;
     height: 36px;
-    border-radius: 9px;
-    background: #0e7c66;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    svg {
-        width: 22px;
-        height: 22px;
-    }
 }
 
 .login-card {

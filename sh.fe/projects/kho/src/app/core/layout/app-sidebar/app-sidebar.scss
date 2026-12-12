@@ -1,3 +1,20 @@
+.app-brand-logo {
+    width: 34px;
+    height: 34px;
+    flex: none;
+}
+
+.app-brand .app-brand-text h1 {
+    font-family: 'Be Vietnam Pro', Roboto, sans-serif;
+    font-weight: 700;
+    color: #0a4f42;
+
+    em {
+        font-style: normal;
+        color: #c8860c;
+    }
+}
+
 .app-side-footer {
     display: flex;
     align-items: center;
