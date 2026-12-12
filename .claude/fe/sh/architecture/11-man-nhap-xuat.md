@@ -74,7 +74,8 @@ Ngày 2026-11-28, Chrome thật + API thật, dự án tạm ZZTEST72B (không Q
   dự án tạm ZZTEST72 (có QA, có Sheet) / ZZTEST72B / ZZTEST72C, user tạm, 2 file Sheet đã xoá khỏi Drive, DB đã drop. Upload tiêm file vào ô upload bằng JS (không mở được hộp chọn file thật).
   Thêm mới: chạy thử 5 văn bản / 25 ô / 8 đang có / 6 dòng / 5 có số trang, import ghi đúng, số văn bản 8 → 13. Bổ sung: chạy thử 14 ô, import ghi 14. Ghi đè (Trích yếu): chạy thử 3 ô, 0 bị bỏ qua,
   import ghi 3 (DB đúng). Xuất Excel: "Sẽ xuất 13", file 14 dòng gồm tiêu đề, 20 cột, mở được, "Tải về" mở tab tải. File sai (thiếu cột Tên file): khung đỏ "Không tìm thấy cột: Tên file" ở bước 3, không tới bước job.
-  Chưa kiểm: dòng job "Lỗi" thật (FE luôn chạy thử trước nên lỗi này bị chặn ở bước 3). Hộp chọn file thật + MinIO thật: Task 98 bên dưới.
+  Dòng job "Lỗi" thật đã kiểm 2026-12-13 (Task 146, gọi API bỏ qua chạy thử): file thiếu cột Tên file → Tiến độ xử lý "Lỗi", Chi tiết có lý do,
+  không thử lại; Leader và Admin nhận tin "Import không thành công"; Data gọi API upload → `403`. Hộp chọn file thật + MinIO thật: Task 98 bên dưới.
 - Task 98 (2026-12-04, LocalDB `ZZTEST98` + MinIO thật, Chrome thật, hộp chọn file thật qua CDP; Google trên DB dev chung): A1 3 kiểu chạy thử = DB
   (Bổ sung không ghi ô có sẵn); A2 rời màn quay lại thấy "Tác vụ #id", xong về bước 1 + thông báo; Leader thứ hai tự theo tác vụ đang chạy (nút "Đang chạy…"
   khoá), `212` chỉ qua API; A3 Leader bị gỡ khi tác vụ chờ → khung đỏ `337`, Tiến độ xử lý "Lỗi" + Chi tiết; A4 banner ngoài danh mục 3 kiểu trùng API
