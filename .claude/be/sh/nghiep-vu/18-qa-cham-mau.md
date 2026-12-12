@@ -22,7 +22,8 @@ API `reviewer-mode` và bảng `QaReviewerMode` không còn dùng (bảng giữ 
 | `POST construction/qa-assignment/ticket/{id}/sample` | `...Submission.Qa` | Bốc mẫu phiếu chờ (R4), trả chi tiết phiếu |
 | `GET construction/qa-assignment/ticket/paging` | `AssignQa`, `Qa` hoặc `Check` | Thêm lọc `dataTicketId`, `statuses` (danh sách trạng thái, vd chỉ phiếu chưa xong); mỗi dòng thêm `dataTicketId`, `dataUserId` / `dataUserName` / `dataFullName`, `failThreshold` (k) |
 
-Quyền cấu hình / phân QA: Admin mọi dự án, Leader của cặp. Dự án không QA: `PUT config`, `PUT qa-reviewer` → `345`.
+Quyền cấu hình chấm mẫu: chỉ Admin (key `ProjectConfig.Update`, Leader không có theo seeder). Phân QA theo người nhập: Admin mọi dự án,
+Leader của cặp (key `Assignment.Manage`). Dự án không QA: `PUT config`, `PUT qa-reviewer` → `345`.
 Danh sách phiếu: QA thấy phiếu của mình, Leader phiếu của cặp, người nhập thấy phiếu chấm mẫu của phiếu nhập liệu **mình giữ**.
 Lọc văn bản ([bộ lọc chung](12-ho-so-kiem-tra.md#bộ-lọc-chung)) thêm `isSample` (đi kèm `qaTicketId`): màn QA mở "chỉ mẫu", ◀ ▶ đi trong mẫu.
 
@@ -82,7 +83,7 @@ Không có khoá chống tạo trùng: mỗi phiếu nhập liệu chỉ một n
   Đổi trạng thái bằng `UPDATE ... WHERE Status = 'ACTIVE'` nên chỉ một lượt chốt thắng.
 - **Đạt:** văn bản ngoài mẫu đang `CHECKED` + chưa QA → Đạt, `QaBy` = QA của phiếu, mỗi văn bản một `SubmissionQaLog` `IsAutoPassed = true`,
   mô tả `Tự đạt theo mẫu phiếu QA #{id} ({ok}/{n} mẫu đạt)` (khúc `UPDATE_CHUNK_SIZE`). Mẫu sai → người nhập sửa → QA chấm lại tới khi Đạt.
-  Xét DONE phiếu Data, tự vào nghiệm thu như chấm Đạt thường. Báo `QA_SAMPLE_CONCLUDED` (đạt) cho người nhập.
+  Xét DONE phiếu Data, tự vào nghiệm thu như chấm Đạt thường. Đạt không gửi tin cho ai (audit vẫn ghi).
 - **Trượt:** mọi văn bản còn thuộc phiếu → `RETURNED`; mẫu sai giữ `QA_FAILED` + lý do riêng; văn bản khác (cả mẫu đã đạt) → `StatusQa = 0`,
   lý do `Phiếu QA #{id} không đạt ({failed}/{n} mẫu sai, ngưỡng {t}%), rà lại toàn bộ`. Mỗi văn bản +1 lần trả **trừ** mẫu đã bị chấm
   Không đạt trong vòng (đã +1 lúc chấm); quá 2 lần → về pool như luật cũ, bỏ dòng QA, giảm `DocumentCount`. `REJECTED`, `RejectedCount + 1`.

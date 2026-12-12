@@ -44,6 +44,7 @@ export class QaReviewerListComponent extends BaseComponent {
     readonly keyword = new FormControl('', { nonNullable: true });
     unassignedFilter: string = UNASSIGNED_FILTER.ALL;
     pageNumber = this.START_PAGE_NUMBER;
+    override totalRecords = 0;
     rows: QaReviewerRow[] = [];
     selectedRows: QaReviewerRow[] = [];
     unassignedCount = 0;

@@ -27,7 +27,7 @@ export const NOTIFICATION_TYPE = {
     PROJECT_STORAGE_RELEASE_DONE: 'PROJECT_STORAGE_RELEASE_DONE',
     PROJECT_STORAGE_RELEASE_FAILED: 'PROJECT_STORAGE_RELEASE_FAILED',
     QA_SAMPLE_READY: 'QA_SAMPLE_READY',
-    // Phiếu chấm mẫu chốt; đạt / trượt theo isPassed của tin
+    // Phiếu chấm mẫu chốt: tin mới chỉ có trượt, tin đạt cũ vẫn hiện theo isPassed
     QA_SAMPLE_CONCLUDED: 'QA_SAMPLE_CONCLUDED',
 } as const;
 

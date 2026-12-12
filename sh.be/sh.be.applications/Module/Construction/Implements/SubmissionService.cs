@@ -1714,7 +1714,8 @@ namespace sh.be.applications.Module.Construction.Implements
         }
 
         // Cập nhật phiếu chấm mẫu sau một lượt chấm; chốt ĐẠT: văn bản ngoài mẫu đã kiểm, chưa QA tự đạt (lượt tự đạt tính tiền công cho QA của phiếu);
-        // chốt TRƯỢT: mọi văn bản của phiếu về Trả lại (mẫu sai giữ lý do riêng), +1 lần trả trừ mẫu sai, quá lần thì về pool. Trả tin cần báo sau commit
+        // chốt TRƯỢT: mọi văn bản của phiếu về Trả lại (mẫu sai giữ lý do riêng), +1 lần trả trừ mẫu sai, quá lần thì về pool. Chỉ chốt trượt trả tin báo sau commit,
+        // chốt đạt không báo ai
         private async Task<NotifyRequestDto?> ConcludeSampleTicketAsync(QaTicket ticket, Project project, string currentUserId, DateTime now)
         {
             var result = await _qaAssignmentDomainService.EvaluateSampleTicketAsync(ticket, currentUserId, now);
@@ -1725,7 +1726,6 @@ namespace sh.be.applications.Module.Construction.Implements
             }
             var source = await _submissionAssignmentService.FindSampleSourceAsync(ticket.DataTicketId!.Value)
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorQaTicketNotFound);
-            var entryUserName = (await _userRepository.FindByIdAsync(source.EntryUserId))?.FullName;
             var sourceIds = source.Documents.Select(document => document.SubmissionId).ToHashSet();
 
             if (result == QaAssignmentConst.TICKET_STATUS_PASSED)
@@ -1754,8 +1754,7 @@ namespace sh.be.applications.Module.Construction.Implements
                     new { ticket.Id, Status = QaAssignmentConst.TICKET_STATUS_ACTIVE },
                     new { ticket.Id, ticket.Status, ticket.ReviewedCount, ticket.FailedCount, AutoPassedCount = autoPassedCount, ticket.ConcludedDate });
                 await _unitOfWork.SaveChangesAsync();
-                return QaSampleNotification.Concluded(ticket.ProjectId, ticket.DocumentTypeId, source.EntryUserId, entryUserName, true,
-                    ticket.DocumentCount, ticket.SampleSize, [], currentUserId);
+                return null;
             }
 
             var failedSampleIds = await _qaAssignmentDomainService.GetFailedSampleIdsAsync(ticket);
@@ -1785,7 +1784,8 @@ namespace sh.be.applications.Module.Construction.Implements
                     new { ticket.Id, Status = QaAssignmentConst.TICKET_STATUS_REJECTED }, new { ticket.Id, ticket.Status });
             }
             await _unitOfWork.SaveChangesAsync();
-            return QaSampleNotification.Concluded(ticket.ProjectId, ticket.DocumentTypeId, source.EntryUserId, entryUserName, false,
+            var entryUserName = (await _userRepository.FindByIdAsync(source.EntryUserId))?.FullName;
+            return QaSampleNotification.Rejected(ticket.ProjectId, ticket.DocumentTypeId, source.EntryUserId, entryUserName,
                 sourceIds.Count, ticket.SampleSize, failedSampleIds, currentUserId);
         }
 

@@ -65,5 +65,7 @@ và ZZTEST72B (không QA). Văn bản chèn bằng SQL vì MinIO đầy.
   theo Task 68). Không phải lỗi màn.
 - Bước 21: Dọc + A+ ở màn QA, mở màn Nhập liệu thì cùng bố cục (khoá localStorage chung).
 - Đã dọn: dự án, metadata, văn bản, log và audit của ZZTEST72 / 72B / 72G.
+- Đã kiểm 2026-12-13 (Task 146, DB demo): Admin tắt `isShowListView` của một trường → QA mở văn bản không thấy trường đó ("3 trường");
+  văn bản bị đánh sai trường đó lần trước vẫn hiện nó kèm nhãn "Lần trước sai"; người nhập vẫn thấy trường ẩn ở màn Nhập liệu.
 
 > **Tiếp:** [10-man-operation.md](10-man-operation.md) — màn module Operation: Thành viên dự án.

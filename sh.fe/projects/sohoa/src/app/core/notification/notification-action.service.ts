@@ -77,7 +77,7 @@ export class NotificationActionService {
                     : null;
             case NOTIFICATION_GROUP.TICKET:
                 return this.hasPair(notification) ? { url: `${PROJECT_URL}/${projectId}/metadata/${documentTypeId}` } : null;
-            // Phiếu chờ bốc mẫu / đạt: danh sách văn bản của cặp ở chế độ QA (có khối phiếu chấm mẫu)
+            // Phiếu chờ bốc mẫu / đạt (chỉ còn ở tin cũ): danh sách văn bản của cặp ở chế độ QA (có khối phiếu chấm mẫu)
             case NOTIFICATION_GROUP.QA_SAMPLE:
                 return this.hasPair(notification)
                     ? { url: `${PROJECT_URL}/${projectId}/metadata/${documentTypeId}`, queryParams: { view: SUBMISSION_VIEW.QA } }
