@@ -103,7 +103,7 @@ namespace sh.be.infrastructure.data.Module.Core.Queries
                     DocumentTypeId = n.DocumentTypeId,
                     DocumentTypeName = _shDbContext.DocumentTypes.Where(d => d.Id == n.DocumentTypeId).Select(d => d.Name).FirstOrDefault(),
                     BackgroundTaskId = n.BackgroundTaskId,
-                    // Đạt / trượt không lưu riêng: tiêu đề do NotificationTextBuilder chọn theo kết quả nên đọc lại từ tiêu đề
+                    // Đạt / trượt không lưu riêng nên đọc lại từ tiêu đề; tin mới chỉ có trượt, tin đạt là dữ liệu đã lưu trước khi ngừng gửi
                     IsPassed = n.Type == NotificationConst.TYPE_QA_SAMPLE_CONCLUDED ? n.Title == NotificationConst.TITLE_QA_SAMPLE_PASSED : (bool?)null,
                     GroupCount = n.GroupCount,
                     IsRead = n.IsRead,

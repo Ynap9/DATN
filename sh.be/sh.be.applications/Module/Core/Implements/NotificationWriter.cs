@@ -74,7 +74,6 @@ namespace sh.be.applications.Module.Core.Implements
                 DocumentCount = dto.DocumentCount,
                 SampleSize = dto.SampleSize,
                 FailedCount = dto.FailedCount,
-                IsPassed = dto.IsPassed,
                 IsNextRound = dto.IsNextRound,
             };
 

@@ -26,8 +26,8 @@ namespace sh.be.applications.Module.Construction.Implements
             };
         }
 
-        // Báo người nhập (câu nghiệp vụ) và khi trượt thêm Leader của cặp (câu quản lý kèm tên người nhập); trượt gửi kèm Id các mẫu sai
-        public static NotifyRequestDto Concluded(int projectId, int documentTypeId, string entryUserId, string? entryUserName, bool isPassed,
+        // Phiếu chấm mẫu trượt: báo người nhập (câu nghiệp vụ) và Leader của cặp (câu quản lý kèm tên người nhập), kèm Id các mẫu sai
+        public static NotifyRequestDto Rejected(int projectId, int documentTypeId, string entryUserId, string? entryUserName,
             int documentCount, int sampleSize, List<int> failedSubmissionIds, string? actorUserId)
         {
             return new NotifyRequestDto
@@ -36,11 +36,11 @@ namespace sh.be.applications.Module.Construction.Implements
                 ProjectId = projectId,
                 DocumentTypeId = documentTypeId,
                 UserIds = [entryUserId],
-                MemberRoles = isPassed ? [] : [RoleConstants.ROLE_LEADER],
+                MemberRoles = [RoleConstants.ROLE_LEADER],
                 ActorUserId = actorUserId,
                 ExcludeActor = true,
                 EntryUserName = entryUserName,
-                IsPassed = isPassed,
+                IsPassed = false,
                 DocumentCount = documentCount,
                 SampleSize = sampleSize,
                 FailedCount = failedSubmissionIds.Count,

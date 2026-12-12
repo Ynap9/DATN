@@ -104,9 +104,9 @@ namespace sh.be.shared.Constants.Core
         public const string TITLE_QA_SAMPLE_READY = "Phiếu nhập liệu sẵn sàng bốc mẫu";
         public const string TITLE_QA_SAMPLE_NEXT_ROUND = "Phiếu đã rà lại, mẫu mới sẵn sàng";
         public const string BODY_QA_SAMPLE_READY_FORMAT = "Người nhập: {0}, {1} văn bản";
+        // Chốt đạt không còn gửi tin; giữ tiêu đề để nhận ra tin đạt đã lưu
         public const string TITLE_QA_SAMPLE_PASSED = "Phiếu nhập liệu đạt QA";
         public const string TITLE_QA_SAMPLE_REJECTED = "Phiếu nhập liệu bị trả cả phiếu";
-        public const string BODY_QA_SAMPLE_PASSED_FORMAT = "{0} văn bản đạt";
         public const string BODY_QA_SAMPLE_REJECTED_FORMAT = "{0}/{1} mẫu sai, rà lại {2} văn bản";
         public const string BODY_ENTRY_USER_FORMAT = "Người nhập: {0}";
     }

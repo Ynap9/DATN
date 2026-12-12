@@ -87,7 +87,10 @@ MinIO đầy (import Excel báo `209`) và không có Google Sheet.
 - Kết quả 21 / 21 bước của bảng 43.3 đạt. Bước 21 (đóng tab khi có sửa chưa lưu) kiểm gián tiếp: điều hướng bị chặn bởi hộp "Leave site?".
 - Bước đổi ở Task 53 kiểm theo tài liệu này: 6, 8 (hết văn bản thì ▶ tắt, không toast; "Ngoài bộ lọc" ▶ không đi, ◀ đi), 9 (dòng "Còn X / Y…" + chú thích dưới ô), 12 (khoá ở dòng tóm tắt).
 - Dùng API thay màn: bước 11, chuyển dự án ACCEPTING / DONE, Q chấm Đạt lại để dựng bước 14; bước 19 sửa `fileUrlS3Object` bằng SQL rồi trả lại.
-- Chưa kiểm: dòng "Bản ghi cũ…" của log trước Task 43A (dữ liệu tạm không có log cũ).
+- Đã kiểm 2026-12-13 (Task 146, DB demo, dữ liệu ZZTEST146 đã dọn): dòng "Bản ghi cũ, không lưu chi tiết trường đã sửa" hiện đúng, không lỗi
+  (DB demo không có log cũ nên đặt `ChangedDatas = NULL` cho một log thử). Mạng chậm (trễ 3 s mỗi request): Ctrl + Enter rồi bấm Lưu 2 lần chỉ
+  gửi 1 PUT, form + ◀ ▶ khoá tới khi sang văn bản kế; bấm ▶ 2 lần nhanh chỉ đi 1 bước, không mở nhầm; `356` khi trạng thái không đổi tự lưu
+  lại đúng 1 lần (dòng "Người khác vừa sửa ô này"), khi lần sửa kia đổi trạng thái thì chỉ áp bản mới, không tự lưu.
 - Lịch sử ghi đúng người bấm (chốt 2026-12-11): Admin sửa hộ văn bản của Data thì dòng kiểm ghi Admin và dòng QA ghi "Người nhập: admin02", không đổi sang người giữ văn bản ([BE 17](../../../be/sh/nghiep-vu/17-thong-ke-qa.md)).
 - Lưu ý: mỗi lần mở văn bản mất 3–10 s do tunnel. Sau F5 màn trắng tới khi tải xong; đừng coi là lỗi khi chụp màn quá sớm.
 - Đã dọn: dự án, metadata, văn bản, log và audit của ZZTEST72 / 72B.
