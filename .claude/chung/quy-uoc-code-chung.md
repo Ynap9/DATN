@@ -1,6 +1,6 @@
 # Quy ước code chung: comment, hằng, hàm, base code
 
-> Luật chung cho `sh.be` và `sh.fe`, áp cho người và mọi agent. Vi phạm coi như chưa xong việc. Cập nhật 2026-12-02.
+> Luật chung cho `sh.be` và `sh.fe`, áp cho người và mọi agent. Vi phạm coi như chưa xong việc. Cập nhật 2026-12-12.
 
 ## Comment: khi nào được viết
 
@@ -71,22 +71,37 @@ Viết tiếng Việt có dấu, câu khẳng định, không kể lể.
 
 - **Mặc định chỉ `SaveChanges`**: một lần lưu (sửa một bản ghi, thêm một dòng kèm con của nó) đã tự chạy trong transaction ngầm của EF,
   không mở transaction tay.
-- **Chỉ mở transaction** (`BeginTransactionAsync` + `CommitAsync` / `RollbackAsync`) khi:
+- **Update DB nhỏ chỉ `SaveChanges()`, không transaction**: tạo / sửa / xoá mềm một bản ghi, đổi một trạng thái, thêm hoặc bỏ một dòng
+  gán (thành viên, vai trò), đổi cờ, ghi một dòng audit kèm theo.
+- **Chỉ mở transaction** (`BeginTransaction()` đồng bộ + `Commit()` / `Rollback()`; `...Async` chỉ khi method đã async vì lý do khác) khi:
   1. có **nhiều lần** `SaveChanges` hoặc `ExecuteUpdate` / `ExecuteDelete` / SQL tay phải cùng thành công hoặc cùng huỷ;
   2. cần **khoá dòng** (`UPDLOCK`, khoá cặp, khoá dự án) để chống đua: khoá chỉ giữ tới hết transaction, bỏ transaction là mất khoá.
+- Task / code review phải nêu **lý do** cho mỗi transaction mở mới (thuộc ý 1 hay ý 2); không nêu được thì bỏ.
 - Transaction tay giữ khoá tới lúc commit nên làm request khác chờ: giữ ngắn, **không** gọi mạng (mail, MinIO, HTTP) bên trong.
 - Lưu ý: đừng "dọn" transaction ở luồng đang khoá dòng (vd. `SubmissionService.Check` / `ReviewQa` khoá cặp rồi mới ghi) chỉ vì nó trông
   như sửa một văn bản: bỏ đi là hai người lưu cùng lúc ghi đè nhau hoặc cùng đẩy dự án sang nghiệm thu.
 
+## Audit (BE)
+
+- **Gán trường audit theo cặp**: đã tự gán `CreatedBy` / `ModifiedBy` / `DeletedBy` thì gán luôn ngày tương ứng, không gán lẻ một nửa. `kho.be`
+  tự điền từng cột độc lập khi `SaveChanges` (`CreatedBy ??= ...`, `CreatedDate ??= ...`), nên service không gán tay; `sh.be` gán qua `Create` của entity.
+- **Nhật ký cùng lần lưu**: `AddAuditLog` đặt **trước** `SaveChanges` để dữ liệu và dòng nhật ký cùng một lần lưu, không mở transaction chỉ vì
+  nhật ký. Nội dung nhật ký lấy tên / mã từ **entity đã nạp hoặc vừa tạo**, không lấy từ DTO đầu vào chưa kiểm.
+
 ## Async / await (BE)
 
-- **Hạn chế async** (như e.huce): làm được đồng bộ thì viết đồng bộ — LINQ `ToList()` / `FirstOrDefault()` / `Count()`, `SaveChanges()`,
+- **Hạn chế async**: làm được đồng bộ thì viết đồng bộ — LINQ `ToList()` / `FirstOrDefault()` / `Count()`, `SaveChanges()`,
   tính toán, map DTO. Method không có việc chờ I/O thật thì trả `void` / kiểu thường, không bọc `Task`.
 - Chỉ `async` khi thư viện **chỉ có** bản async hoặc phải chờ I/O dài: `UserManager`, OpenIddict manager, MinIO / S3, `HttpClient`, mail,
   SignalR, đọc / ghi stream file lớn. Khi đó method gọi nó cũng `async` theo.
 - Cấm: `async` mà không `await`, bọc code đồng bộ bằng `Task.FromResult` / `Task.Run` cho "đúng kiểu", và ép đồng bộ bằng `.Result` /
   `.Wait()` / `GetAwaiter().GetResult()` (dễ treo luồng).
-- Code `sh.be` cũ đang async thì giữ nguyên, không đổi hàng loạt; áp cho code mới (đặc biệt `kho.be`).
+- **Không để async lan**: API đồng bộ được thì service, controller action (`ApiResponse`) và hàm private bên dưới đều đồng bộ. Một lời gọi
+  async cần thiết (gửi mail, MinIO, `UserManager`) chỉ làm **method chứa nó** thành async, không kéo cả chuỗi hàm không liên quan sang async.
+  Hậu tố `Async` và `CancellationToken` chỉ đặt cho method thật sự async.
+- Code `sh.be` cũ đang async (188 file, 57 chỗ transaction, đo 12/12) thì giữ nguyên, không đổi hàng loạt; áp cho code mới (đặc biệt `kho.be`).
+  Ví dụ async + transaction ở [be/architecture/02-applications.md](../be/sh/architecture/02-applications.md) là mẫu cho lệnh **nhiều bước**, không phải
+  khuôn cho mọi use case.
 
 ## Base code là gì
 

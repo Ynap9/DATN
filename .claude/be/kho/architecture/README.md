@@ -2,8 +2,7 @@
 
 > Web Kho lưu trữ, tách khỏi web thi công (sh.be): DB `KHO_DB`, khoá token, Hangfire, cookie đều riêng. Cập nhật 2026-12-11 (dựng base).
 
-.NET 9, ASP.NET Core Web API, EF Core + SQL Server, ASP.NET Identity, OpenIddict, Hangfire, SignalR, AutoMapper, NLog. Khuôn theo
-SMS Marketing / e.huce: entity thuần dữ liệu, service truy vấn thẳng `KhoDbContext`, không Repository / Query / UnitOfWork / DomainService.
+.NET 9, ASP.NET Core Web API, EF Core + SQL Server, ASP.NET Identity, OpenIddict, Hangfire, SignalR, AutoMapper, NLog. Khuôn gọn: entity thuần dữ liệu, service truy vấn thẳng `KhoDbContext`, không Repository / Query / UnitOfWork / DomainService.
 
 Lưu ý: chạy lần đầu phải có user-secrets của `kho.be.api` (xem [05-ha-tang.md](05-ha-tang.md)); thiếu chuỗi kết nối, `SecretKey`
 hoặc `Seed:Admin:*` thì API dừng ngay khi khởi động kèm câu báo khoá thiếu.

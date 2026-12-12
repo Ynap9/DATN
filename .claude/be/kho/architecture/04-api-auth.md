@@ -42,7 +42,7 @@ public class XController : BaseController
 | Thời hạn | Access 30 phút, refresh 14 ngày |
 | HTTPS | `DisableTransportSecurityRequirement` chỉ ở Development |
 
-Client tạo trong `AuthWorker` khi khởi động. Chỉ có `client-web`, client confidential như SMS Marketing: gửi kèm `client_secret` ở grant `password` và `refresh_token` (đọc từ `AuthServer:ClientSecret`, commit trong `appsettings.json`, trùng environment app `kho`).
+Client tạo trong `AuthWorker` khi khởi động. Chỉ có `client-web`, client confidential: gửi kèm `client_secret` ở grant `password` và `refresh_token` (đọc từ `AuthServer:ClientSecret`, commit trong `appsettings.json`, trùng environment app `kho`).
 `AuthWorker` chỉ tạo client khi chưa có: đổi secret thì xoá dòng `client-web` trong DB rồi chạy lại.
 
 Lưu ý: web thi công KHÔNG gọi sang kho (chốt 11/12). Kho là cơ quan nắm giữ, đội thi công nắm `sh`; gói SIP nghiệm thu xong mới giao
@@ -53,7 +53,7 @@ incorrect size"; `Program.cs` kiểm trước và báo rõ.
 
 ## Cookie
 
-Body của `connect/token` trả đủ `access_token`, `refresh_token`, `expires_in` như SMS Marketing / e.huce (chốt 11/12), đồng thời
+Body của `connect/token` trả đủ `access_token`, `refresh_token`, `expires_in` (chốt 11/12), đồng thời
 `WebSessionCookies` đặt `kho_access_token` (path `/`) và `kho_refresh_token`
 (path `/connect`), cả hai HttpOnly, `SameSite=Strict`. Khi refresh thì đọc từ cookie. JwtBearer đọc header `Authorization` trước,
 không có thì đọc cookie; riêng hub SignalR đọc query `access_token`.
