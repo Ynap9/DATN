@@ -68,7 +68,8 @@ Lưu ý: nội dung chiếu vào `app-home-state` vẫn được tạo ở phía
 
 Chrome headless qua CDP, DB demo `SO_HOA_DEMO`: 1366 / 1920 / 1100 px; 7 / 30 / 90 ngày; hai chế độ biểu đồ; dòng Cần chú ý bấm đúng màn;
 `?range` sai tự về 30; Làm mới; chặn API ra lỗi 500 → "Chưa tải được trang chủ" + Thử lại; vai khác chỉ có lời chào; DB trống (LocalDB). Đạt.
-Chưa kiểm trình duyệt: nhãn chênh lệch bằng 0 của thẻ (demo không có delta 0).
+Nhãn chênh lệch bằng 0 đã kiểm 2026-12-13 (Task 148, giả lập response): hiện "0 điểm", lớp `is-flat`, không mũi tên.
+Đã kiểm 2026-12-13 (Task 148, DB demo, Admin): khối Token AI khớp SQL (thẻ 4.300, vào 4.000, ra 300, chân khối "3 lượt gọi · 2 lượt đọc"); tab Theo mô hình hai dòng, nhiều token hơn ở trên, thanh dài nhất đầy, tên nhà cung cấp dưới tên model; kỳ không có token hiện "Chưa có dữ liệu" cả hai tab và thẻ "0"; kỳ 90 ngày gộp cột theo tuần; 1.154.000 token hiện "1,2 triệu", dòng phụ "Vào 1,2 triệu · ra 50.300"; không có chữ "tiền" hay "đ" trong khối. Chưa kiểm: cỡ 1280 × 720 (không đổi được cỡ cửa sổ trình duyệt công cụ).
 Task 133 (2026-12-06, DB dev chung, BE bản mới): 1440×900 và 1280×720 đủ 6 thẻ, trang không cuộn, không khối tràn đáy, chữ trong thẻ không bị cắt,
 "Còn n" và TB/ngày khớp API.
 Task 139 (2026-12-06, Chrome headless, BE trỏ `SO_HOA_DEMO` + `ZZTEST139` đã xoá): 29 ca K1–K7 đạt — 1440×900 / 1280×720 không cuộn, 6 thẻ khớp

@@ -29,7 +29,7 @@ Google, hạn dự án. Nghiệp vụ BE ở [../../be/nghiep-vu/08-cau-hinh-du-
 - Redirect URI thiếu `GOOGLE_CALLBACK_PATH` → chữ vàng cảnh báo, **vẫn cho lưu**.
 - Báo trước: trống hợp lệ (BE dùng 3), chỉ nhận số nguyên ≥ 0. Mail bật trừ khi giá trị là `false` (không phân biệt hoa thường).
 - Quyền: thiếu `Update` → mọi ô chỉ đọc, ẩn Lưu / Huỷ / Đổi / Kết nối; ô secret che cũng xám và bỏ vế "Bấm Đổi…" của
-  gợi ý (không còn nút Đổi). Dòng chưa có mà thiếu `Create` → ô đó chỉ đọc.
+  gợi ý (không còn nút Đổi). Code chỉ xét `Update`: thiếu `Create` mà có `Update` vẫn sửa và lưu được (BE tạo dòng mới).
 - Kết nối: khối Ứng dụng **hoặc** Hạn dự án có sửa → hỏi "Có thay đổi chưa lưu. Rời trang để kết nối Google?" (spec
   chỉ nói khối Ứng dụng, người dùng chốt hỏi cả hai); lấy link rồi `window.location.href` (cùng tab). Thiếu cấu hình →
   BE `304`, toast câu BE.
@@ -57,7 +57,7 @@ ngầm rồi `PUT`) → toast câu BE; hỏi khi rời màn và khi Kết nối 
 
 - Ca 7, 8, 13: bấm Kết nối thật sang Google, Huỷ trên Google, tạo dự án sau khi kết nối (cần Gmail sở hữu thư mục;
   luồng 302 về màn đã kiểm ở Task 50A). Ca 9 mới kiểm bằng URL `?google=success` dựng tay.
-- Thiếu `Create` nhưng có `Update` (chỉ đọc code).
-- Ô secret trống chỉ viền đỏ, dòng "Không được để trống" hiện khi rời ô hoặc bấm Lưu.
+- Thiếu `Create` nhưng có `Update`: đã kiểm 2026-12-13 (Task 148, DB demo): ô vẫn sửa được, lưu Hạn dự án thành công.
+- Ô secret trống chỉ viền đỏ, dòng "Không được để trống" hiện khi rời ô hoặc bấm Lưu. Task 148 (DB demo) không kiểm được: demo chưa có Client secret nên không có nút Đổi secret.
 
 > **Tiếp:** [13-man-chia-phieu.md](13-man-chia-phieu.md) — màn Chia phiếu: giao phiếu, phiếu của một người, chuyển / thu hồi.

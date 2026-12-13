@@ -103,7 +103,7 @@ Luật `DONE` theo `CountDataNotDoneAsync(ticketId, isQaEnabled)`: có QA đếm
 | 2026-11-13 | Q2 đã có phụ trách | Gộp vào phiếu đó (một phụ trách / QA / cặp như Task 13) |
 | 2026-11-13 | Xét `DONE` phiếu Data | Gọi `TryMarkDoneAsync` có sẵn, không viết hàm thứ hai |
 
-Chưa kiểm thực tế: trần `329` (cần > 5000 văn bản chưa đạt). Gỡ thành viên dùng cùng khoá `UPDLOCK` ([21](21-thanh-vien-du-an.md)).
+Đã kiểm 2026-12-13 (Task 148, DB demo, 5.001 văn bản Đã kiểm chưa QA cùng một nút): chuyển phụ trách QA sang người khác → `329`, DB không đổi; giao thẳng 5.001 cũng `329`; thu hồi cùng nút thành công (5.000 văn bản, phiếu về Đã thu hồi), không bị trần. Gỡ thành viên dùng cùng khoá `UPDLOCK` ([21](21-thanh-vien-du-an.md)).
 
 | Tầng | File |
 |---|---|
