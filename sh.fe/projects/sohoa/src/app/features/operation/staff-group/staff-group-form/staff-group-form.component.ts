@@ -101,9 +101,9 @@ export class StaffGroupFormComponent extends BaseComponent {
         return dataCount > qaCount ? MEMBER_ROLE.DATA : MEMBER_ROLE.QA;
     }
 
-    // Nhóm lệch hoà mà bỏ hết người thì không còn vai trò để khoá → mở cho chọn
+    // Nhóm đã có người thì khoá vai trò, kể cả lệch hoà; bỏ hết người mới chọn lại được
     get isRoleLocked() {
-        return this.roleLocked && !!this.currentRole;
+        return this.roleLocked && (!!this.currentRole || this.members.length > 0);
     }
 
     get roleHint() {
@@ -141,7 +141,7 @@ export class StaffGroupFormComponent extends BaseComponent {
     selectRole(role: string) {
         if (this.isRoleLocked || role === this.role) return;
         this.role = role;
-        // Đổi vai trò → bỏ hết người đã chọn (không hỏi); chỉ xảy ra khi chưa có ai đã lưu
+        // Đổi vai trò → bỏ hết người đã chọn (không hỏi); chỉ bấm được khi nhóm chưa có người
         this.members = [];
         this.suggestions = [];
     }

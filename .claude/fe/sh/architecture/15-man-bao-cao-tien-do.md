@@ -76,4 +76,4 @@ tạm; đã dọn sạch:
 
 > **Tiếp:** [16-man-han-du-an.md](16-man-han-du-an.md) — màn Hạn dự án.
 
-Đã kiểm 2026-12-13 trên DB demo: bấm Hoàn tất khi trạng thái đã đổi ở tab khác thì thẻ nghiệm thu vẫn tải lại; Leader chưa đủ điều kiện thấy nút Hoàn tất khoá kèm tooltip, không có nút Trả về / Chuyển Hết hạn; dự án không QA hiện thanh Văn bản đã kiểm; dự án rỗng khoá Bắt đầu; nhãn hạn tính theo giờ hiện tại nên có thể lệch 1 ngày so với mốc nửa đêm.
+Đã kiểm 2026-12-13 trên DB demo: bấm Hoàn tất khi trạng thái đã đổi ở tab khác thì thẻ nghiệm thu vẫn tải lại; Leader chưa đủ điều kiện thấy nút Hoàn tất khoá kèm tooltip, không có nút Trả về / Chuyển Hết hạn; dự án không QA hiện thanh Văn bản đã kiểm; dự án rỗng khoá Bắt đầu; nhãn hạn tính theo ngày (ngày kết thúc và hôm nay đều chuẩn hoá về 00:00 rồi làm tròn) nên không lệch theo giờ. Chặn XHR giả lập mất mạng: khối "Chưa tải được tiến độ theo ngày" + Thử lại, bật lại tải được (Task 148). Đã kiểm 2026-12-13 (Task 148, DB demo, một lượt ban ngày): hạn là hôm nay hiện "Còn 0 ngày tới hạn", hạn hôm qua hiện "Quá hạn 1 ngày".
