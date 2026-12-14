@@ -21,7 +21,7 @@ Chọn phạm vi **chỉ theo phiếu hoặc theo hộp / hồ sơ**, không ch�
 |---|---|---|
 | Đầu vào | `ticketId`, **hoặc** `assigneeUserId` + `items`; gửi cả hai / không gửi gì → `400` | `fromUserId`, `toUserId`, `ticketId` hoặc `items`; A = B → `400` |
 | Phiếu | Không có / sai cặp / Role QA → `815`; không `ACTIVE` → `816`. Theo nút: mọi phiếu Data `ACTIVE` của người đó, không có → `816` | Như thu hồi; phiếu không phải của A → `815` |
-| Văn bản lấy | **Chỉ** `NOT_CHECKED` của người đó trong phạm vi; không có → `817` | Như thu hồi; > 1000 → `825` |
+| Văn bản lấy | **Chỉ** `NOT_CHECKED` của người đó trong phạm vi; không có → `817` | Như thu hồi; > 10.000 → `825` |
 | Người nhận | — | Thành viên Data đang hoạt động của cặp (`811`) |
 | Lưu | Xoá dòng `SubmissionUser` Data có điều kiện → mỗi phiếu `DecreaseDocuments(số xoá thật)` (về 0 → `CANCELLED`) → còn `ACTIVE` thì `TryMarkDoneAsync` | Phiếu mới của B (`SourceTicketId` = phiếu gốc khi chuyển theo phiếu, theo nút thì `null`) + nút → xoá dòng A → số xoá ≠ số chọn → `812` rollback → dòng B (`ReturnCount` 0) → phiếu cũ như thu hồi |
 | Audit | `Thu hồi phiếu`: "Thu hồi {n} văn bản nhập liệu chưa kiểm của {tên}, phiếu #{id}" | `Chuyển phiếu`: "Chuyển {n} văn bản chưa kiểm từ {A} sang {B}, phiếu #{cũ} → #{mới}" |

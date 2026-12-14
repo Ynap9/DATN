@@ -13,6 +13,7 @@ using sh.be.shared.Constants.Construction;
 using sh.be.shared.Constants.Operation;
 using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
+using sh.be.shared.Utils;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -586,11 +587,78 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                     .Where(row => row.DataHolderUserId != null)
                     .Select(row => (row.SubmissionId, row.DataHolderUserId!)));
             }
-            return BuildBulkPlan(pool, unit, mode, assignees, sameAsEntryKeys);
+
+            Dictionary<string, AssigneeSpeed>? speeds = null;
+            HashSet<(int SubmissionId, string UserId)> previousHolderKeys = [];
+            if (mode == AssignmentConst.BULK_MODE_BY_PROGRESS)
+            {
+                if (role != RoleConstants.ROLE_DATA)
+                {
+                    throw new UserFriendlyException(ErrorCodes.BadRequest, AssignmentConst.BY_PROGRESS_DATA_ONLY_MESSAGE);
+                }
+                var userIds = assignees.Select(assignee => assignee.UserId).ToList();
+                // Đầu vào chốt theo ngày (năng suất tới hết hôm qua, tồn lúc 0 giờ) để lúc lưu tính lại ra đúng phương án đã xem trước
+                var dayStart = DateTimeUtils.GetVietnamTime().Date;
+                var days = _assignmentRepository.GetProductivityDays(userIds, dayStart.AddDays(-AssignmentConst.PRODUCTIVITY_WINDOW_DAYS), dayStart);
+                var backlogs = _assignmentRepository.GetDataBacklogs(userIds, dayStart);
+                speeds = ResolveSpeeds(userIds, dayStart, days, backlogs);
+                previousHolderKeys = await _assignmentRepository.GetSubmissionCheckersAsync(
+                    pool.CandidateRows.Where(row => row.StatusCheck == SubmissionConst.RETURNED).Select(row => row.SubmissionId).ToList(), userIds);
+            }
+            return BuildBulkPlan(pool, unit, mode, assignees, sameAsEntryKeys, speeds, previousHolderKeys);
+        }
+
+        // Năng suất (văn bản / ngày, mọi dự án) và tồn (ngày) của từng người nhận; chưa đủ dữ liệu thì dùng trung vị của nhóm được chia,
+        // cả nhóm chưa có thì coi mọi người bằng nhau
+        public static Dictionary<string, AssigneeSpeed> ResolveSpeeds(List<string> userIds, DateTime dayStart,
+            List<ProductivityDayRow> days, List<DataBacklogRow> backlogs)
+        {
+            // Nhập liệu làm mọi ngày: ngày không có lượt kiểm là 0, chuỗi tính từ ngày đầu có ghi nhận tới hết hôm qua
+            double? OwnSpeed(string userId)
+            {
+                var perDay = days.Where(day => day.UserId == userId).ToDictionary(day => day.Day.Date, day => day.Documents);
+                if (perDay.Count == 0)
+                {
+                    return null;
+                }
+                var firstDay = perDay.Keys.Min();
+                if ((dayStart - firstDay).Days < AssignmentConst.PRODUCTIVITY_MIN_DAYS)
+                {
+                    return null;
+                }
+                double speed = perDay[firstDay];
+                for (var day = firstDay.AddDays(1); day < dayStart; day = day.AddDays(1))
+                {
+                    speed = AssignmentConst.PRODUCTIVITY_EWMA_ALPHA * perDay.GetValueOrDefault(day) + (1 - AssignmentConst.PRODUCTIVITY_EWMA_ALPHA) * speed;
+                }
+                return speed;
+            }
+
+            var ownSpeeds = userIds.ToDictionary(userId => userId, OwnSpeed);
+            var knownSpeeds = ownSpeeds.Values.Where(speed => speed != null).Select(speed => speed!.Value).Order().ToList();
+            double? median = knownSpeeds.Count == 0
+                ? null
+                : knownSpeeds.Count % 2 == 1
+                    ? knownSpeeds[knownSpeeds.Count / 2]
+                    : (knownSpeeds[knownSpeeds.Count / 2 - 1] + knownSpeeds[knownSpeeds.Count / 2]) / 2;
+            var backlogByUser = backlogs.ToDictionary(backlog => backlog.UserId, backlog => backlog.Documents);
+
+            return userIds.ToDictionary(userId => userId, userId =>
+            {
+                var ownSpeed = ownSpeeds[userId];
+                // Cả nhóm chưa ai có năng suất thì mọi người bằng nhau, chỉ để so sánh, màn hình không hiện số này
+                var (speed, source) = ownSpeed != null
+                    ? (ownSpeed.Value, AssignmentConst.SPEED_SOURCE_SELF)
+                    : median != null
+                        ? (median.Value, AssignmentConst.SPEED_SOURCE_GROUP_MEDIAN)
+                        : (AssignmentConst.PRODUCTIVITY_UNKNOWN_DOCUMENTS_PER_DAY, AssignmentConst.SPEED_SOURCE_NONE);
+                return new AssigneeSpeed(userId, speed, source, backlogByUser.GetValueOrDefault(userId) / speed);
+            });
         }
 
         public static BulkAssignmentPlan BuildBulkPlan(BulkAssignmentPool pool, string unit, string mode, List<BulkAssignee> assignees,
-            HashSet<(int SubmissionId, string UserId)> sameAsEntryKeys)
+            HashSet<(int SubmissionId, string UserId)> sameAsEntryKeys, Dictionary<string, AssigneeSpeed>? speeds = null,
+            HashSet<(int SubmissionId, string UserId)>? previousHolderKeys = null)
         {
             var rows = pool.CandidateRows;
             var personCount = assignees.Count;
@@ -670,6 +738,61 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                         unitOwners[unitIndex] = unitIndex % personCount;
                     }
                     break;
+                case AssignmentConst.BULK_MODE_BY_PROGRESS:
+                {
+                    var loads = new int[personCount];
+                    var boxesByPerson = Enumerable.Range(0, personCount).Select(_ => new HashSet<string>()).ToList();
+                    HashSet<(int SubmissionId, string UserId)> previousKeys = previousHolderKeys ?? [];
+                    double Finish(int person, int documents)
+                    {
+                        var speed = speeds![assignees[person].UserId];
+                        return speed.BacklogDays + (loads[person] + documents) / speed.DocumentsPerDay;
+                    }
+
+                    // LPT theo năng suất: đơn vị lớn trước (OrderByDescending ổn định nên bằng nhau giữ thứ tự Hộp → Hồ sơ của pool),
+                    // giao người xong sớm nhất còn dưới trần
+                    foreach (var unitIndex in Enumerable.Range(0, units.Count).OrderByDescending(index => units[index].Count).ToList())
+                    {
+                        var documents = units[unitIndex].Count;
+                        var candidates = Enumerable.Range(0, personCount).Where(person => loads[person] + documents <= cap).ToList();
+                        if (candidates.Count == 0)
+                        {
+                            // Như Tuần tự: đơn vị một mình đã vượt trần vẫn giao người chưa nhận gì để báo vượt trần; còn lại là hết chỗ, để chưa giao
+                            if (documents <= cap)
+                            {
+                                continue;
+                            }
+                            candidates = Enumerable.Range(0, personCount).Where(person => loads[person] == 0).ToList();
+                            if (candidates.Count == 0)
+                            {
+                                continue;
+                            }
+                        }
+
+                        // Văn bản về pool tránh người từng kiểm nó, chỉ giao lại họ khi không còn ai
+                        var notPrevious = candidates
+                            .Where(person => !units[unitIndex].Any(position => previousKeys.Contains((rows[position].SubmissionId, assignees[person].UserId))))
+                            .ToList();
+                        if (notPrevious.Count > 0)
+                        {
+                            candidates = notPrevious;
+                        }
+
+                        // Xong gần bằng nhau thì ưu tiên người đã nhận cùng hộp, để ít phải chuyền hộp giấy giữa hai người;
+                        // MinBy lấy phần tử đầu khi bằng nhau nên kết quả tất định theo thứ tự danh sách gửi lên
+                        var boxKey = ToMatchKey(rows[units[unitIndex][0]].Box);
+                        var earliest = candidates.Min(person => Finish(person, documents));
+                        var near = candidates
+                            .Where(person => Finish(person, documents) - earliest <= AssignmentConst.BY_PROGRESS_SAME_BOX_EPSILON_DAYS)
+                            .ToList();
+                        var sameBox = boxKey.Length == 0 ? new List<int>() : near.Where(person => boxesByPerson[person].Contains(boxKey)).ToList();
+                        var chosen = (sameBox.Count > 0 ? sameBox : near).MinBy(person => Finish(person, documents));
+                        unitOwners[unitIndex] = chosen;
+                        loads[chosen] += documents;
+                        boxesByPerson[chosen].Add(boxKey);
+                    }
+                    break;
+                }
                 default:
                 {
                     if (assignees.Any(assignee => assignee.Quantity is null or < 0))
@@ -754,6 +877,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                             : unit == AssignmentConst.BULK_UNIT_DOCUMENT
                                 ? string.Format(AssignmentConst.BULK_RANGE_DOCUMENT_FORMAT, positions[0] + 1, positions[^1] + 1)
                                 : string.Format(AssignmentConst.BULK_RANGE_NODE_FORMAT, FormatNode(personRows[0]), FormatNode(personRows[^1])),
+                        Speed = speeds?.GetValueOrDefault(assignee.UserId),
                     };
                 })
                 .ToList();
@@ -1213,6 +1337,12 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
 
     public record BulkAssignee(string UserId, int? Quantity);
 
+    public record ProductivityDayRow(string UserId, DateTime Day, int Documents);
+
+    public record DataBacklogRow(string UserId, int Documents);
+
+    public record AssigneeSpeed(string UserId, double DocumentsPerDay, string Source, double BacklogDays);
+
     public record BulkAssignmentPool
     {
         public string Role { get; init; } = String.Empty;
@@ -1232,6 +1362,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
         public int Units { get; init; }
         public bool OverLimit { get; init; }
         public string? RangeLabel { get; init; }
+        public AssigneeSpeed? Speed { get; init; }
     }
 
     public record BulkAssignmentPlan

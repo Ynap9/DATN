@@ -335,6 +335,11 @@ namespace sh.be.applications.Module.Operation.Implements
             {
                 warnings.Add(string.Format(AssignmentConst.DONE_DOCUMENTS_WARNING_FORMAT, plan.Pool.DoneDocuments));
             }
+            var estimatedSpeedPersons = plan.Persons.Count(person => person.Speed != null && AssignmentConst.ESTIMATED_SPEED_SOURCES.Contains(person.Speed.Source));
+            if (estimatedSpeedPersons > 0)
+            {
+                warnings.Add(string.Format(AssignmentConst.BY_PROGRESS_ESTIMATED_WARNING_FORMAT, estimatedSpeedPersons));
+            }
             return new BulkAssignmentPreviewDto
             {
                 Role = plan.Pool.Role,
@@ -358,6 +363,14 @@ namespace sh.be.applications.Module.Operation.Implements
                         ExistingActiveTicketId = activeTicketIds.TryGetValue(person.UserId, out var ticketId) ? ticketId : null,
                         QaBatchLabel = qaBatchLabels.GetValueOrDefault(person.UserId),
                         OverLimit = person.OverLimit,
+                        // Năng suất NONE chỉ để so sánh nội bộ, không trả số cho màn hình
+                        DocumentsPerDay = person.Speed == null || person.Speed.Source == AssignmentConst.SPEED_SOURCE_NONE
+                            ? null
+                            : Math.Round(person.Speed.DocumentsPerDay, 1),
+                        SpeedSource = person.Speed?.Source,
+                        ExpectedFinishDays = person.Speed == null || person.Speed.Source == AssignmentConst.SPEED_SOURCE_NONE
+                            ? null
+                            : Math.Round(person.Speed.BacklogDays + person.Rows.Count / person.Speed.DocumentsPerDay, 1),
                     })
                     .ToList(),
                 UnassignedDocuments = plan.UnassignedDocuments,
