@@ -43,6 +43,7 @@ export const BULK_UNIT_OPTIONS: { value: BulkUnit; label: string; hint: string }
 ];
 
 export const BULK_MODE = {
+    BY_PROGRESS: 'BY_PROGRESS',
     EVEN: 'EVEN',
     SEQUENTIAL: 'SEQUENTIAL',
     ROUND_ROBIN: 'ROUND_ROBIN',
@@ -52,6 +53,11 @@ export const BULK_MODE = {
 export type BulkMode = (typeof BULK_MODE)[keyof typeof BULK_MODE];
 
 export const BULK_MODE_OPTIONS: { value: BulkMode; label: string; hint: string }[] = [
+    {
+        value: BULK_MODE.BY_PROGRESS,
+        label: 'Theo tiến độ',
+        hint: 'Người làm nhanh nhận nhiều hơn để cả nhóm xong gần cùng lúc; tính theo năng suất 14 ngày gần nhất và việc đang giữ ở mọi dự án.',
+    },
     { value: BULK_MODE.EVEN, label: 'Chia đều', hint: 'Cân bằng số văn bản giữa mọi người.' },
     { value: BULK_MODE.SEQUENTIAL, label: 'Tuần tự', hint: 'Giao người đầu tới trần phiếu rồi mới sang người sau.' },
     { value: BULK_MODE.ROUND_ROBIN, label: 'Xoay vòng', hint: 'Lần lượt xoay vòng từng {unit} qua mỗi người.' },
@@ -65,9 +71,19 @@ export const BULK_UNIT_NAMES: Record<BulkUnit, string> = {
     [BULK_UNIT.PROFILE]: 'hồ sơ',
 };
 
-// Khớp BE: ≤ 50 người mỗi lượt, phiếu Data ≤ 1000 văn bản mới
+// Nguồn năng suất của cách chia Theo tiến độ, khớp AssignmentConst.SPEED_SOURCE_* của BE
+export const BULK_SPEED_SOURCE = {
+    SELF: 'SELF',
+    GROUP_MEDIAN: 'GROUP_MEDIAN',
+    NONE: 'NONE',
+} as const;
+
+export const BULK_SPEED_MEDIAN_TITLE = 'Trung vị năng suất của những người cùng được chia';
+export const BULK_SPEED_ESTIMATED_LABEL = 'Ước lượng';
+
+// Khớp BE: ≤ 50 người mỗi lượt, phiếu Data ≤ 10.000 văn bản mới
 export const BULK_ASSIGNEES_MAX = 50;
-export const BULK_DATA_TICKET_MAX_DOCUMENTS = 1000;
+export const BULK_DATA_TICKET_MAX_DOCUMENTS = 10000;
 export const BULK_PREVIEW_DEBOUNCE_MS = 400;
 // Danh sách người chọn và nhóm: trần pageSize của BE
 export const BULK_LIST_PAGE_SIZE = 200;

@@ -30,8 +30,18 @@
                 <app-multi-select placeholder="Gõ tài khoản / họ tên…" display="chip" [formControl]="userIds" [options]="members" optionLabel="label"
                     optionValue="userId" [filter]="true" [showToggleAll]="false" [selectionLimit]="assigneesMax"
                     emptyFilterMessage="Không có người phù hợp" emptyMessage="Không có thành viên đang hoạt động" />
+                @if (canPickGroup || addAllState !== 'none') {
+                    <div class="mt-2.5 flex items-center justify-between gap-2 text-xs text-[var(--app-muted)]">
+                        <span>{{ canPickGroup ? 'hoặc thêm nhanh cả nhóm' : '' }}</span>
+                        @if (addAllState === 'add') {
+                            <p-button [label]="'Thêm tất cả (' + members.length + ' người)'" [link]="true" size="small" styleClass="p-0 text-xs"
+                                ariaLabel="Thêm tất cả thành viên" (onClick)="addAllMembers()" />
+                        } @else if (addAllState === 'done') {
+                            <span class="text-[var(--app-faint)]">Đã chọn tất cả</span>
+                        }
+                    </div>
+                }
                 @if (canPickGroup) {
-                    <div class="mt-2.5 text-xs text-[var(--app-muted)]">hoặc thêm nhanh cả nhóm</div>
                     <app-select placeholder="Chọn nhóm" [formControl]="staffGroupId" [options]="staffGroups" optionLabel="label" optionValue="id" />
                 }
             </section>
@@ -104,17 +114,21 @@
                             <table class="w-full border-collapse text-[13px]">
                                 <thead class="sticky top-0 z-[1] bg-[var(--app-bg)] text-xs whitespace-nowrap text-[var(--app-muted)]">
                                     <tr>
-                                        <th class="px-3 py-2 text-left font-semibold">Người nhận</th>
+                                        <th class="px-[9px] py-2 text-left font-semibold">Người nhận</th>
                                         @if (!isQa) {
-                                            <th class="px-3 py-2 text-left font-semibold">{{ unit === UNIT.DOCUMENT ? 'Khoảng văn bản' : 'Hồ sơ được giao' }}</th>
-                                            <th class="w-20 px-3 py-2 text-right font-semibold">{{ isManual && unit === UNIT.BOX ? 'Số hộp' : 'Hộp' }}</th>
-                                            <th class="w-20 px-3 py-2 text-right font-semibold">{{ unit === UNIT.PROFILE ? 'Số hồ sơ' : 'Hồ sơ' }}</th>
+                                            <th class="px-[9px] py-2 text-left font-semibold">{{ unit === UNIT.DOCUMENT ? 'Khoảng văn bản' : 'Hồ sơ được giao' }}</th>
+                                            <th class="w-20 px-[9px] py-2 text-right font-semibold">{{ isManual && unit === UNIT.BOX ? 'Số hộp' : 'Hộp' }}</th>
+                                            <th class="w-20 px-[9px] py-2 text-right font-semibold">{{ unit === UNIT.PROFILE ? 'Số hồ sơ' : 'Hồ sơ' }}</th>
                                         } @else if (isManual && unit !== UNIT.DOCUMENT) {
-                                            <th class="w-24 px-3 py-2 text-right font-semibold">Số {{ unitName }}</th>
+                                            <th class="w-24 px-[9px] py-2 text-right font-semibold">Số {{ unitName }}</th>
                                         }
-                                        <th class="w-24 px-3 py-2 text-right font-semibold">Số văn bản</th>
+                                        <th class="w-24 px-[9px] py-2 text-right font-semibold">Số văn bản</th>
+                                        @if (isByProgress) {
+                                            <th class="w-28 px-[9px] py-2 text-right font-semibold">Năng suất</th>
+                                            <th class="w-28 px-[9px] py-2 text-right font-semibold">Dự kiến xong</th>
+                                        }
                                         @if (isQa) {
-                                            <th class="px-3 py-2 text-left font-semibold">Vào đợt QA</th>
+                                            <th class="px-[9px] py-2 text-left font-semibold">Vào đợt QA</th>
                                         }
                                         <th class="w-10"></th>
                                     </tr>
@@ -122,22 +136,22 @@
                                 <tbody>
                                     @for (row of rows; track row.userId) {
                                         <tr class="border-t border-[var(--app-line)]">
-                                            <td class="px-3 py-2">
+                                            <td class="px-[9px] py-2">
                                                 <span class="flex items-center whitespace-nowrap">
                                                     <span class="bulk-avatar" [class]="row.colorClass">{{ toInitial(row.name) }}</span>
                                                     {{ row.name }}
                                                 </span>
                                             </td>
                                             @if (!isQa) {
-                                                <td class="px-3 py-2 whitespace-nowrap text-[var(--app-muted)]">{{ row.person?.rangeLabel || '—' }}</td>
-                                                <td class="px-3 py-2 text-right">
+                                                <td class="px-[9px] py-2 whitespace-nowrap text-[var(--app-muted)]">{{ row.person?.rangeLabel || '—' }}</td>
+                                                <td class="px-[9px] py-2 text-right">
                                                     @if (isManual && unit === UNIT.BOX) {
                                                         <ng-container *ngTemplateOutlet="quantityInput; context: { $implicit: row }" />
                                                     } @else {
                                                         {{ row.person ? formatNumber(row.person.boxes) : '—' }}
                                                     }
                                                 </td>
-                                                <td class="px-3 py-2 text-right">
+                                                <td class="px-[9px] py-2 text-right">
                                                     @if (isManual && unit === UNIT.PROFILE) {
                                                         <ng-container *ngTemplateOutlet="quantityInput; context: { $implicit: row }" />
                                                     } @else {
@@ -145,19 +159,44 @@
                                                     }
                                                 </td>
                                             } @else if (isManual && unit !== UNIT.DOCUMENT) {
-                                                <td class="px-3 py-2 text-right">
+                                                <td class="px-[9px] py-2 text-right">
                                                     <ng-container *ngTemplateOutlet="quantityInput; context: { $implicit: row }" />
                                                 </td>
                                             }
-                                            <td class="px-3 py-2 text-right" [ngClass]="{ 'font-semibold text-[var(--app-red)]': row.person?.overLimit }">
+                                            <td class="px-[9px] py-2 text-right" [ngClass]="{ 'font-semibold text-[var(--app-red)]': row.person?.overLimit }">
                                                 @if (isManual && unit === UNIT.DOCUMENT) {
                                                     <ng-container *ngTemplateOutlet="quantityInput; context: { $implicit: row }" />
                                                 } @else {
                                                     {{ row.person ? formatNumber(row.person.documents) : '—' }}
                                                 }
                                             </td>
+                                            @if (isByProgress) {
+                                                <td class="px-[9px] py-2 text-right whitespace-nowrap">
+                                                    @switch (row.person?.speedSource) {
+                                                        @case (SPEED_SOURCE.SELF) {
+                                                            {{ formatDecimal(row.person!.documentsPerDay!) }} / ngày
+                                                        }
+                                                        @case (SPEED_SOURCE.GROUP_MEDIAN) {
+                                                            <span [title]="speedMedianTitle">
+                                                                ≈ {{ formatDecimal(row.person!.documentsPerDay!) }} / ngày
+                                                                <small class="block text-[11.5px] text-[var(--app-amber)]">{{ speedEstimatedLabel }}</small>
+                                                            </span>
+                                                        }
+                                                        @default {
+                                                            <span class="text-[var(--app-faint)]">—</span>
+                                                        }
+                                                    }
+                                                </td>
+                                                <td class="px-[9px] py-2 text-right whitespace-nowrap">
+                                                    @if (row.person?.expectedFinishDays != null) {
+                                                        {{ formatDecimal(row.person!.expectedFinishDays!) }} ngày
+                                                    } @else {
+                                                        <span class="text-[var(--app-faint)]">—</span>
+                                                    }
+                                                </td>
+                                            }
                                             @if (isQa) {
-                                                <td class="px-3 py-2 text-[var(--app-muted)]">{{ row.person?.documents ? row.person?.qaBatchLabel : '—' }}</td>
+                                                <td class="px-[9px] py-2 text-[var(--app-muted)]">{{ row.person?.documents ? row.person?.qaBatchLabel : '—' }}</td>
                                             }
                                             <td class="px-1 py-2 text-right">
                                                 <p-button icon="pi pi-times" [text]="true" [rounded]="true" size="small" severity="secondary"

@@ -21,6 +21,9 @@ import {
     BULK_MODE_OPTIONS,
     BULK_PERSON_COLOR_COUNT,
     BULK_PREVIEW_DEBOUNCE_MS,
+    BULK_SPEED_ESTIMATED_LABEL,
+    BULK_SPEED_MEDIAN_TITLE,
+    BULK_SPEED_SOURCE,
     BULK_SPLIT_LABEL_MIN_PERCENT,
     BULK_UNIT,
     BULK_UNIT_NAMES,
@@ -77,11 +80,16 @@ export class BulkAssignDialogComponent extends BaseComponent {
     readonly UNIT = BULK_UNIT;
     readonly SPLIT_LABEL_MIN_PERCENT = BULK_SPLIT_LABEL_MIN_PERCENT;
     readonly unitOptions = BULK_UNIT_OPTIONS;
-    readonly modeOptions = BULK_MODE_OPTIONS;
+    // BE chỉ nhận Theo tiến độ cho Nhập liệu
+    readonly modeOptions = this.isQa ? BULK_MODE_OPTIONS.filter((option) => option.value !== BULK_MODE.BY_PROGRESS) : BULK_MODE_OPTIONS;
     readonly assigneesMax = BULK_ASSIGNEES_MAX;
     readonly ticketMax = BULK_DATA_TICKET_MAX_DOCUMENTS;
+    readonly SPEED_SOURCE = BULK_SPEED_SOURCE;
+    readonly speedMedianTitle = BULK_SPEED_MEDIAN_TITLE;
+    readonly speedEstimatedLabel = BULK_SPEED_ESTIMATED_LABEL;
     readonly toInitial = toInitial;
     readonly formatNumber = (value: number) => value.toLocaleString('vi-VN');
+    readonly formatDecimal = (value: number) => value.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
     readonly canPickGroup = inject(SharedService).isGranted(PermissionConstants.FUNCTION_STAFF_GROUP_MANAGE);
     readonly userIds = new FormControl<string[]>([], { nonNullable: true });
     readonly staffGroupId = new FormControl<number | null>(null);
@@ -90,7 +98,7 @@ export class BulkAssignDialogComponent extends BaseComponent {
     members: IMemberOption[] = [];
     staffGroups: { id: number; label: string }[] = [];
     unit: BulkUnit = BULK_UNIT.DOCUMENT;
-    mode: BulkMode = BULK_MODE.EVEN;
+    mode: BulkMode = this.isQa ? BULK_MODE.EVEN : BULK_MODE.BY_PROGRESS;
     // Nhập tay: số đơn vị theo người, giữ khi đổi người / đổi cách chia
     quantities: Record<string, number> = {};
     rows: IBulkRow[] = [];
@@ -103,6 +111,19 @@ export class BulkAssignDialogComponent extends BaseComponent {
 
     get isManual() {
         return this.mode === BULK_MODE.MANUAL;
+    }
+
+    // Bảng thêm 2 cột Năng suất / Dự kiến xong
+    get isByProgress() {
+        return this.mode === BULK_MODE.BY_PROGRESS && !this.isQa;
+    }
+
+    // Link Thêm tất cả: ẩn khi chưa tải được ai, xong khi đã chọn hết hoặc đã đủ trần người mỗi lượt
+    get addAllState(): 'none' | 'done' | 'add' {
+        if (!this.members.length) return 'none';
+        const selected = this.userIds.value;
+        if (selected.length >= this.assigneesMax || this.members.every((member) => selected.includes(member.userId))) return 'done';
+        return 'add';
     }
 
     get unitName() {
@@ -252,6 +273,17 @@ export class BulkAssignDialogComponent extends BaseComponent {
     onQuantityChange(userId: string, value: number | null) {
         this.quantities[userId] = Math.max(0, Math.floor(value ?? 0));
         this.schedulePreview();
+    }
+
+    // Thêm mọi thành viên chưa chọn theo thứ tự danh sách, giữ người đã chọn ở đầu, không quá 50 người
+    addAllMembers() {
+        const selected = this.userIds.value;
+        const added = this.members.map((member) => member.userId).filter((userId) => !selected.includes(userId));
+        const room = this.assigneesMax - selected.length;
+        if (added.length > room) {
+            this.messageWarning(`Tối đa ${this.assigneesMax} người mỗi lượt, chỉ thêm ${room} người đầu`);
+        }
+        this.userIds.setValue([...selected, ...added.slice(0, room)]);
     }
 
     removePerson(userId: string) {
