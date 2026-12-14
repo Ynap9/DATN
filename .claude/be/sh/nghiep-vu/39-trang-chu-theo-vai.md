@@ -135,5 +135,7 @@ Thời gian (366 ngày, lần 2–3, qua tunnel): Admin ~4,2 s (34 câu SQL), Le
 độ trễ mỗi câu qua tunnel. 2026-12-11 (DB chung, `ZZTEST145` đã xoá) số khác 0 khi đang giữ văn bản: Data `toCheck.total` 5, QA phụ
 trách `waiting.total` 1 sau khi Data kiểm 1 văn bản.
 
+Đã kiểm 2026-12-13 (Task 148, DB demo, `aiTokens` của Admin, dòng thử trong `ai.AiUsageLog` đã xoá): thêm 1 dòng hôm nay (vào 1.000, ra 200, 2 lượt) tăng đúng 1.000 / 200 / 1.200 / `calls` 2 / `readCount` 1; kỳ 30 ngày `days[]` đủ 30 phần tử tăng dần, tổng bằng `aiTokens`; hai model thì `models[]` xếp tổng giảm dần, có `providerName`; xoá mềm model vẫn hiện tên; kỳ không có dòng: tổng 0, `days[]` đủ ngày, `models[]` rỗng; Data / QA / Leader gọi `admin` → `403`.
+
 Lưu ý: `wage/paging` tính cả văn bản **bị trả** người giữ đã kiểm sau khi nhận (K2 của [24](24-don-gia-tien-cong.md)), nên số ô tiền công có thể
 lớn hơn số ô của văn bản đang Đã kiểm (data.binh 35 so với 30). Không phải lỗi trang chủ.

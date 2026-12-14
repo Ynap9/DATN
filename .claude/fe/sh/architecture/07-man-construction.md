@@ -73,7 +73,7 @@ Task 42, `/sohoa/construction/project/:id/metadata/:documentTypeId` (`features/c
   khớp BE `ENTRY_RETURNS_BEFORE_POOL + 1`). Quản lý có cột "Người giữ" (`holderUserName`, trống mà `isInPool` → tag cam "Về pool", còn lại
   "—") và ô chọn "Về pool – chưa giao" (`inPool=true` trên URL, chỉ chế độ Nhập liệu; "Xoá lọc" và bật "Xem theo QA" bỏ lọc). Cột chỉ có
   ở một tab phải `locked`, không thì bộ cột đổi làm DataTable bỏ cấu hình đã lưu của `tableKey`; cột "Người giữ" không khoá.
-  Đã test trình duyệt 2026-12-02 (ZZTEST82, đã dọn): 27/27 ca, gồm cả màn Nhập liệu và dialog Chia phiếu.
+  Đã test trình duyệt 2026-12-02 (ZZTEST82, đã dọn): 27/27 ca, gồm cả màn Nhập liệu và dialog Chia phiếu. Đã kiểm 2026-12-13 (Task 148, DB demo): lọc về pool đúng văn bản, tag cam, URL `inPool=true`, F5 giữ lọc, bật Xem theo QA bỏ ô lọc, giao lại phần còn trống thì văn bản rời lọc. Màn Dự án: tab trạng thái lọc đúng, dạng thẻ nhớ sau F5; Đã kiểm đủ 4 vai: Leader chỉ có "Báo cáo tiến độ" ở ⋯, Data / QA không nút Tạo / menu, cột Vai trò đúng, tooltip tiến độ theo vai; Admin tạo / sửa / lọc / cấu hình cột đúng. Chưa kiểm cỡ 1366 / 1920 / 375 px.
 - Mở văn bản: Nhập liệu sang màn ở [08-man-nhap-lieu.md](08-man-nhap-lieu.md) (mang bộ lọc + tab, `state.fromList` để nút ← quay
   lại bằng `location.back()`); QA sang màn ở [09-man-qa.md](09-man-qa.md), cũng mang bộ lọc; Lịch sử mở dialog. Đường dẫn ở hằng `WORK_PATHS`.
 - Lưu ý: `p-autocomplete` không khai `optionValue` thì model phát `option.value` khi gợi ý có trường `value` (DTO `field-values` có) —

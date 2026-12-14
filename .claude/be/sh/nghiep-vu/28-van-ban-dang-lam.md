@@ -49,7 +49,7 @@ Data A / B, QA Q, người ngoài Z), kiểm xong đã dọn về 0:
 - 27/27 lần đầu: null khi chưa làm; Check rồi tái kiểm đổi văn bản; đổi người giữ / Admin xoá văn bản thì lùi về văn bản trước hoặc null; QA chấm
   Không đạt; QA gọi `CHECK` → null; Admin Check thì nhận văn bản của mình; `type` sai / rỗng / thiếu → `400`, `' check '` chạy như `CHECK`;
   `820`, `312`; dự án đang nghiệm thu vẫn trả. Lọc trống: `paging`, `count`, `{id}` + `next` / `previous`, `qa/paging`, `export-excel`,
-  `export-excel/job` (dừng ở `211`), `field-values`, `tree`; kết hợp với cặp giá trị; `isEmpty=false`. Chưa thử `{id}/qa` với lọc trống.
+  `export-excel/job` (dừng ở `211`), `field-values`, `tree`; kết hợp với cặp giá trị; `isEmpty=false` (không lọc, chỉ `true` có tác dụng). Đã kiểm 2026-12-13 (Task 148, DB demo): `{id}/qa` + `includePosition` với lọc trống trả đúng số văn bản trống, next / previous cùng bộ lọc báo `317` khi hết.
 - 30/30 sau tự review: thêm trường ngoài cấu hình → `311` (paging, count) và `400` xét trước `311`.
 
 Lệch kịch bản spec: API chuyển phiếu chỉ chuyển văn bản chưa làm (`817`) nên bước đổi người giữ làm bằng SQL; QA Không đạt bắt buộc có trường sai;

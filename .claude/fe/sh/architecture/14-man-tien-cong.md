@@ -68,4 +68,4 @@ Màn Chi phí ([23](23-man-chi-phi.md)) mở màn này bằng `?projectId=` từ
 
 > **Tiếp:** [15-man-bao-cao-tien-do.md](15-man-bao-cao-tien-do.md) — màn Báo cáo tiến độ: lọc, các khối, khối Năng suất (Task 71).
 
-Đã kiểm 2026-12-13 trên DB demo: nhãn Chưa đặt giá của Leader mở đúng cặp ở Thành viên dự án; đặt giá xong quay lại bảng cập nhật.
+Đã kiểm 2026-12-13 trên DB demo: nhãn Chưa đặt giá của Leader mở đúng cặp ở Thành viên dự án; đặt giá xong quay lại bảng cập nhật. Đã kiểm 2026-12-13 (Task 148, DB demo): tắt Tính tiền một trường ở metadata thì số ô trên bảng Tiền công của dự án đang triển khai giảm sau tối đa 60 giây, dự án Đang nghiệm thu không đổi; bật lại thì cả hai tăng.

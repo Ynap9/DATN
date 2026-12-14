@@ -149,10 +149,10 @@ Bắt đầu nghiệm thu chờ 11 giây rồi đếm đủ 5.000 hồ sơ, impo
 (chỉ `812` / `310` do chờ khoá), văn bản cuối vẫn tự vào nghiệm thu; Check giữa lúc import Bổ sung 5.000 dòng chờ 9 giây rồi lưu, ô 'USER' không bị ghi đè.
 Giao diện Task 77 đã kiểm ở Task 99 (2026-12-04, Chrome thật, 16/16), biên bản ở FE [11](../../../fe/sh/architecture/11-man-nhap-xuat.md#đã-kiểm-thực-tế-task-72-task-99).
 
-Lưu ý: **Chưa kiểm sống:** `337` ở job Excel (77.10: MinIO dùng chung đầy ổ, và queue `import` dùng chung với máy đồng đội nên job có thể bị server khác nhận), mới đọc code.
+Đã kiểm sống `337` ở job Excel (Task 98, MinIO thật: Leader bị gỡ trước khi job chạy → tác vụ Lỗi `337`) và khi Leader dự án khác gọi thẳng `import/excel/append` (Task 148, DB demo: `337`, không tạo tác vụ, DB không đổi).
 Lưu ý: Test tự viết phải xoá **cả cột** `A:Z` của tab trước khi ghi lại sheet; xoá theo dải dòng cũ để sót hàng của lần ghi 5.000 dòng trước, import ra thêm hàng nghìn văn bản lạ.
 
-Lưu ý: **Chưa kiểm:** import Excel (MinIO dùng chung đầy ổ, `209`; Excel dùng chung `Load*SheetAsync` / `ResolveImportMappingAsync` nên cùng luật), thiếu quyền Leader dự án khác (`337`).
+Import Excel đã chạy thật ở Task 98 / 102 (MinIO thật); Excel dùng chung `Load*SheetAsync` / `ResolveImportMappingAsync` nên cùng luật với Google Sheet.
 Lưu ý: Chạy thử Excel / Google bằng body cũ (thiếu `startColumn`) vẫn đúng vì mặc định 1; `PUT field-mapping` không gửi `headers` bị `400` "Sheet chỉ có 0 cột".
 Lưu ý: `GET sheet-headers` với `url` rỗng bị model binding chặn `400` (HTTP) trước khi tới kiểm của service; kiểm `400` "Chưa nhập link Google Sheet" chỉ chạy với body POST.
 

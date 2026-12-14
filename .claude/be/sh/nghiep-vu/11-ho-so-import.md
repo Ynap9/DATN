@@ -167,7 +167,7 @@ proxy: Data giữ → PDF, Data khác → `820`, Leader của cặp / Admin → 
 
 ## Giới hạn
 
-Lưu ý: Chưa kiểm: thiếu quyền → `403`. Rollback đã kiểm bằng cách dừng API giữa lúc bulk insert (đã chèn 20.000 hồ sơ + 396.000 dữ liệu
+Lưu ý: đã kiểm 2026-12-13 (Task 148, DB demo): Data thiếu quyền gọi `import/append/job` → `403`, không token → `401`. Rollback đã kiểm bằng cách dừng API giữa lúc bulk insert (đã chèn 20.000 hồ sơ + 396.000 dữ liệu
 trong transaction): DB không còn hồ sơ, dữ liệu, audit nào của lần import đó. Lỗi `308` / `314` liệt kê **mọi** dòng lỗi (message rất dài).
 
 Lưu ý: Sheet dự án do tài khoản OAuth tạo trong thư mục `GoogleFolderId`; reader dùng **service account**, nên thư mục / sheet phải share cho
