@@ -85,9 +85,10 @@ Mục menu xét key trong `app.menu.ts`; có **bất kỳ** key trong mảng là
   không có hai thứ đó, chân bảng thêm "· Bạn chỉ thấy nhóm mình tạo". Không có `FUNCTION_STAFF_GROUP_MANAGE` → không gọi API, bảng
   trống "Bạn không có quyền quản lý nhóm", ẩn nút; có quyền mà không có nhóm → "Không có dữ liệu" (luôn chiếu `tableEmpty`).
 - Giao diện ghi **"Trưởng nhóm"** thay "Chủ nhóm" của bảng CASE / BE (người dùng đổi 2026-11-23); field BE vẫn là `ownerUserId`.
-- Lọc ghi lên URL, `queryParamMap` đổi thì đọc lại và về trang 1. Chip `role`: `null` "Chưa có người", có dấu phẩy "Lệch vai trò".
-- Dialog Sửa: nhóm đã có người thì khoá vai trò, bỏ hết người vẫn khoá (quyết định 2026-11-23). Nhóm lệch: vai trò = bên đông
-  người hơn, hoà thì không chọn; người lệch có chip vàng, ô Thêm người khoá tới khi còn một vai trò (BE `804`).
+- Lọc ghi lên URL bằng `replaceUrl` như mọi màn lọc (Back rời màn, không đọc lại lọc); `queryParamMap` đổi thì đọc lại và về trang 1. Chip `role`: `null` "Chưa có người", có dấu phẩy "Lệch vai trò".
+- Dialog Sửa: nhóm đã có người thì khoá vai trò, kể cả lệch hoà; bỏ hết người mới chọn lại được (nhóm mở ra có bên đông hơn thì vai cũ giữ tới khi đóng).
+  Nhóm lệch: vai trò = bên đông người hơn, hoà thì không chọn. Có bên đông hơn thì người khác vai có chip vàng "Đang là … — lệch vai trò";
+  hoà thì mỗi người chip màu vai trò của mình (QA xanh lá, Nhập liệu xanh dương). Ô Thêm người khoá tới khi còn một vai trò (BE `804`).
 - Lưu Sửa chỉ gửi phần đổi: `PUT {id}` → `DELETE {id}/members` → `POST {id}/members` (bỏ trước thêm sau). Bước giữa lỗi giữ dialog,
   lần sau chỉ gửi phần còn lại. `802` → lỗi tại ô Tên; `801` → toast, đóng, tải lại bảng.
 - Lưu ý: HTTP 400 của `[ApiController]` bị `httpErrorInterceptor` báo câu chung. Bốn API ghi (`create`, `update`, `addMembers`,
@@ -97,6 +98,7 @@ Mục menu xét key trong `app.menu.ts`; có **bất kỳ** key trong mảng là
   `ownerUserId` lên URL; Admin tạo / thêm người / bỏ người (vai trò khoá) / xoá có xác nhận, DB + audit đúng từng bước; Leader chỉ thấy
   nhóm mình, không gọi `owners`; Leader đụng nhóm người khác `801`; thêm QA vào nhóm Nhập liệu `804`. Đạt hết.
 
-> **Tiếp:** [11-man-nhap-xuat.md](11-man-nhap-xuat.md) — màn Nhập / Xuất dữ liệu (wizard import, xuất Excel chạy nền).
+Đã kiểm 2026-12-13 (Task 147, DB demo): màn Thành viên và Nhóm nhân viên theo VH01 / VH02 / VH04: lỗi 806 / 808 / 802 / 804 / 805 / 818 hiện toast và giữ hộp thoại; dự án DONE chỉ xem; không quyền quản lý nhóm thì không gọi API nhóm.
+Đã kiểm 2026-12-13 (Task 148, DB demo): chip Sửa nhóm đúng như trên, không có chip xám; nhóm hoà hai nút Vai trò khoá và bấm không đổi gì; Leader xoá nhóm để lại 1 dòng audit. Thành viên dự án thêm sai vai (đổi vai giữa chừng, hoặc theo nhóm) là toast "Bỏ qua n người" kèm lý do, không có 804 (804 chỉ ở Nhóm nhân viên). Sửa nhóm: PUT tên đã lưu rồi POST thêm người đã đổi vai trả 804. Bấm qua UI (Admin / Leader): toast vàng "Bỏ qua n người" khi sai vai, Thêm theo nhóm cho từng người đúng vai hệ thống hiện tại, toast 804 trong hộp Sửa (hộp giữ, bỏ người rồi Lưu không PUT tên lần 2), hộp xoá của Leader (Huỷ không request, xoá xong lùi trang), lỗi giữa chừng khi Sửa thành viên, số 4 tab theo từ khoá, chip giữ tên, URL cặp sai về cặp đầu, người vừa bỏ chưa Lưu không hiện lại. Chưa chạy: Huỷ ở lần lỗi vẫn tải lại bảng. M2-G28 (Thấp): nhóm mở ra có bên đông hơn thì bỏ hết người vẫn không đổi được vai trò. M2-G29 (Thấp): câu gợi ý của nhóm hoà còn vế "Chỉ gợi ý người cùng vai trò" dù ô Thêm người đang khoá.
 
-Đã kiểm 2026-12-13 trên DB demo: màn Thành viên và Nhóm nhân viên theo các ca VH01 / VH02 / VH04: lỗi 806 / 808 / 802 / 804 / 805 / 818 hiện toast và giữ hộp thoại; dự án DONE chỉ xem; không quyền quản lý nhóm thì không gọi API nhóm. Chưa bấm qua UI: xác nhận xoá nhóm, hộp thoại khi thêm sai vai trò (BE đã trả 804). Nút Back / Forward của bộ lọc rời trang vì dùng replaceUrl; chip QA ở Sửa nhóm màu xanh (tài liệu ghi vàng).
+> **Tiếp:** [11-man-nhap-xuat.md](11-man-nhap-xuat.md) — màn Nhập / Xuất dữ liệu (wizard import, xuất Excel chạy nền).

@@ -179,4 +179,4 @@ Data kiểm 3 văn bản, giá thực nhận 250; dự án không QA kiểm hế
 
 > **Tiếp:** [25-xoa-du-an-danh-sach-cap.md](25-xoa-du-an-danh-sach-cap.md) — xoá dự án kèm dữ liệu và danh sách cặp dự án – loại văn bản.
 
-Đã kiểm 2026-12-13 trên DB demo: giá thực nhận không vượt giá công ty (808), trần 100.000.000, giá công ty trống vẫn lưu được giá thực nhận, gửi giá null nghĩa là giữ nguyên.
+Đã kiểm 2026-12-13 trên DB demo: giá thực nhận không vượt giá công ty (808), trần 100.000.000, giá công ty trống vẫn lưu được giá thực nhận, gửi giá null nghĩa là giữ nguyên. Đã kiểm 2026-12-13 (Task 148, DB demo): gỡ Data rồi thêm lại không kèm giá thì giữ giá cũ; tắt Tính tiền một trường ở metadata thì Tiền công dự án đang triển khai giảm đúng số ô (sau tối đa 60 giây do cache `WageQuery.FindQuantities`), dự án Đang nghiệm thu không đổi; Admin trả về đang triển khai thì cờ đồng bộ theo trường; biên bản nghiệm thu "Số ô có dữ liệu" khớp cờ của dự án ở từng bước.

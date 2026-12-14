@@ -81,7 +81,7 @@ tạm). Mỗi lần ghi đè F01 chạy khoảng 22 s nên đủ cửa sổ quan
   tự chạy import 5 dòng → "Import xong", đúng một tác vụ.
 - Nhập liệu 12/12, QA 6/6, Danh sách 4/4, Chia phiếu 4/4 theo bảng trên; Xuất Google Sheet 5/5 (bấm đôi một tác vụ, ≤ 3 lượt GET job).
 
-Chưa kiểm: Excel (MinIO dev đầy), `212` qua giao diện. Dữ liệu ZZTEST96 và 4 Sheet trên Drive đã dọn.
+Excel đã chạy thật ở Task 98 / 102 (MinIO thật). Chưa kiểm: `212` qua giao diện. Dữ liệu ZZTEST96 và 4 Sheet trên Drive đã dọn.
 
 2026-12-04 (Task 102), LocalDB riêng + BE Release + s3rver, Chrome headless: watchdog chốt Lỗi import (mất nhịp / Chờ quá lâu) thì
 Nhập liệu + QA đang mở tự mất banner, mở Lưu / Đạt, Tiến độ xử lý tự sang Lỗi, không tải lại (19/19). Chặn cả `/hubs/`, import Excel
