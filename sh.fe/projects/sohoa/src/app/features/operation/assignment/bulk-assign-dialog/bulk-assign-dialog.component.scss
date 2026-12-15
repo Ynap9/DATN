@@ -35,6 +35,8 @@
         color: var(--app-muted);
         font-size: 13px;
         font-weight: 600;
+        // 5 cách chia trên một hàng: nhãn không xuống dòng
+        white-space: nowrap;
         cursor: pointer;
 
         & + button {

@@ -164,6 +164,7 @@ export interface IBulkAssignmentRequest {
 }
 
 // rangeLabel null = người không nhận gì; existingActiveTicketId (Data) / qaBatchLabel (QA)
+// 3 trường năng suất chỉ có giá trị ở cách chia Theo tiến độ; NONE thì documentsPerDay / expectedFinishDays null
 export interface IBulkAssignmentPerson {
     userId: string;
     fullName: string | null;
@@ -175,6 +176,9 @@ export interface IBulkAssignmentPerson {
     existingActiveTicketId: number | null;
     qaBatchLabel: string | null;
     overLimit: boolean;
+    documentsPerDay: number | null;
+    speedSource: string | null;
+    expectedFinishDays: number | null;
 }
 
 export interface IBulkAssignmentPreview extends IBulkAssignmentSummary {

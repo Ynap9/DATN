@@ -120,6 +120,31 @@ namespace sh.be.infrastructure.data.Module.Operation.Repositories
             return checkers;
         }
 
+        // Số văn bản mỗi người kiểm lần đầu theo từng ngày, mọi dự án, trong [fromDate, toDate)
+        public List<ProductivityDayRow> GetProductivityDays(List<string> userIds, DateTime fromDate, DateTime toDate)
+        {
+            return _shDbContext.SubmissionLogs
+                .AsNoTracking()
+                .Where(l => userIds.Contains(l.UserId) && l.OldStatus == SubmissionConst.NOT_CHECKED && l.CreatedDate >= fromDate && l.CreatedDate < toDate)
+                .GroupBy(l => new { l.UserId, Day = l.CreatedDate!.Value.Date })
+                .Select(g => new ProductivityDayRow(g.Key.UserId, g.Key.Day, g.Count()))
+                .ToList();
+        }
+
+        // Số văn bản Data mỗi người đang giữ lúc 0 giờ ở mọi dự án: nhận trước 0 giờ và còn chưa kiểm, hoặc mới kiểm trong hôm nay
+        public List<DataBacklogRow> GetDataBacklogs(List<string> userIds, DateTime dayStart)
+        {
+            return (from u in _shDbContext.SubmissionUsers.AsNoTracking()
+                    join s in _shDbContext.Submissions.AsNoTracking() on u.SubmissionId equals s.Id
+                    where u.Role == RoleConstants.ROLE_DATA && userIds.Contains(u.UserId) && u.CreatedDate < dayStart
+                        && (s.StatusCheck != SubmissionConst.CHECKED
+                            || _shDbContext.SubmissionLogs.Any(l => l.SubmissionId == s.Id && l.UserId == u.UserId && l.CreatedDate >= dayStart
+                                && l.OldStatus != SubmissionConst.CHECKED))
+                    group u by u.UserId into g
+                    select new DataBacklogRow(g.Key, g.Count()))
+                .ToList();
+        }
+
         public Task<List<QaOwnership>> GetActiveQaOwnershipsAsync(int projectId, int documentTypeId)
         {
             return (from t in _shDbContext.AssignmentTickets.AsNoTracking()

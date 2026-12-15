@@ -12,5 +12,8 @@ namespace sh.be.applications.Module.Operation.Dtos.Assignment
         public int? ExistingActiveTicketId { get; set; }
         public string? QaBatchLabel { get; set; }
         public bool OverLimit { get; set; }
+        public double? DocumentsPerDay { get; set; }
+        public string? SpeedSource { get; set; }
+        public double? ExpectedFinishDays { get; set; }
     }
 }

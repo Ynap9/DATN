@@ -48,7 +48,7 @@ việc giao thật lưu **từng văn bản** (`SubmissionUser`). Hồ sơ impor
 
 Preview không ghi DB, không ném lỗi kế hoạch: trả số liệu + `CanSave`, `BlockReasons`, `Warnings`. Lưu thì ném lỗi đầu tiên theo
 thứ tự: nút không có văn bản `813` → xung đột `812` → QA trùng người nhập `331` → dự án chấm mẫu (Role QA) `359` → không có gì để giao `824`
-→ quá trần `825` (Data 1000) / `TicketTooLarge` Construction (QA 5000).
+→ quá trần `825` (Data 10.000) / `TicketTooLarge` Construction (QA 5000).
 
 ### Data
 
@@ -125,7 +125,7 @@ huỷ luôn ẩn, phiếu của dự án đã xoá không hiện, phiếu phụ 
 | — | GET / POST | `assignment/bulk/summary`, `/bulk/preview`, `/bulk` | `Assignment.Manage` | Chia nhiều người một lượt ([36](36-chia-nhieu-nguoi.md)) |
 
 Phiếu QA trong API 24 đếm văn bản QA đó đang giữ thuộc các nút phụ trách. Mã mới: `824` không có văn bản mới để giao, `825` phiếu
-nhập liệu quá 1000 văn bản.
+nhập liệu quá 10.000 văn bản.
 
 ## Case đã chốt
 
