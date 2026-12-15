@@ -40,7 +40,7 @@ Luật:
   Task 40: đọc văn bản `WITH (UPDLOCK, ROWLOCK)` (`GetByIdsForUpdateAsync`), nên Check / QA đang ghi dở thì chờ nó commit rồi mới xét
   `325` / `336` trên trạng thái mới — hết hở xoá nhầm văn bản vừa kiểm. Thứ tự khoá cặp → văn bản; Check / QA cũng theo thứ tự này để không deadlock ([12](12-ho-so-kiem-tra.md)).
 - Xoá mềm hồ sơ (`Deleted`, `DeletedBy`, `DeletedDate`) và toàn bộ `SubmissionData` của chúng. `SubmissionLog` và `SubmissionQaLog` giữ nguyên.
-- Ghi `AuditLog` action `Xóa hồ sơ`, type `Delete`, mô tả `Xóa N hồ sơ của dự án …, loại văn bản Id = …`. Giá trị cũ là danh sách
+- Ghi `AuditLog` action `Xóa văn bản`, type `Delete`, mô tả `Xóa N văn bản của dự án …, loại văn bản Id = …`. Giá trị cũ là danh sách
   `Id, FileName, ProfileRange, Box, StatusCheck, StatusQa` của từng hồ sơ.
 - Cùng transaction, sau khi lưu xoá (Task 32): gỡ người giữ, trừ phiếu nhập liệu, xét `DONE` qua `ReleaseDeletedSubmissionsAsync`
   ([23](23-chia-phieu.md#nối-vào-luồng-kiểm-tra--qa)); rồi dự án đủ điều kiện thì tự vào nghiệm thu ([22](22-nghiem-thu-du-an.md#tự-chuyển-trong-reviewqa--check--delete)).

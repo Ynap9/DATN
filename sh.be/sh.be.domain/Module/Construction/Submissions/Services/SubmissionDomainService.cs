@@ -90,11 +90,11 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
             var distinctIds = ids.Distinct().ToList();
             if (distinctIds.Count == 0)
             {
-                throw new UserFriendlyException(ErrorCodes.BadRequest, "Chưa chọn hồ sơ");
+                throw new UserFriendlyException(ErrorCodes.BadRequest, "Chưa chọn văn bản");
             }
             if (distinctIds.Count > SubmissionConst.DELETE_MAX_ITEMS)
             {
-                throw new UserFriendlyException(ErrorCodes.BadRequest, $"Tối đa {SubmissionConst.DELETE_MAX_ITEMS} hồ sơ mỗi lần");
+                throw new UserFriendlyException(ErrorCodes.BadRequest, $"Tối đa {SubmissionConst.DELETE_MAX_ITEMS} văn bản mỗi lần");
             }
 
             var submissions = await _submissionRepository.GetByIdsForUpdateAsync(distinctIds);
@@ -114,7 +114,7 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
         {
             if (!isAdmin)
             {
-                throw new UserFriendlyException(ErrorCodes.BadRequest, "Chỉ Admin được xoá hồ sơ");
+                throw new UserFriendlyException(ErrorCodes.BadRequest, "Chỉ Admin được xoá văn bản");
             }
         }
 
@@ -124,7 +124,7 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
             if (!isSuperAdmin && checkedIds.Count > 0)
             {
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorSubmissionCheckedNotDeletable,
-                    $"Không được xoá hồ sơ đã kiểm tra: Id = {string.Join(", ", checkedIds)}");
+                    $"Không được xoá văn bản đã kiểm tra: Id = {string.Join(", ", checkedIds)}");
             }
         }
 

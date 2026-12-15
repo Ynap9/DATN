@@ -346,7 +346,7 @@ namespace sh.be.applications.Module.Construction.Implements
             var exporter = await _userRepository.FindByIdAsync(currentUserId);
             var now = GetVietnamTime();
 
-            var documentTypeHeaders = new List<string> { "Loại văn bản", "Số hồ sơ", "Đã kiểm", "Số ô có dữ liệu" };
+            var documentTypeHeaders = new List<string> { "Loại văn bản", "Số văn bản", "Đã kiểm", "Số ô có dữ liệu" };
             if (project.IsQaEnabled)
             {
                 documentTypeHeaders.AddRange(["QA đạt", "QA không đạt", "Tỷ lệ QA đạt (%)"]);

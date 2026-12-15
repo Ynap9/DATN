@@ -23,7 +23,7 @@ using sh.be.shared.HttpRequest.Exception;
 
 namespace sh.be.applications.Module.Operation.Implements
 {
-    // Luật phân việc chen vào luồng xem / kiểm / QA hồ sơ
+    // Luật phân việc chen vào luồng xem / kiểm / QA văn bản
     public class SubmissionAssignmentService : BaseService, ISubmissionAssignmentService
     {
         private readonly IAssignmentRepository _assignmentRepository;
@@ -92,7 +92,7 @@ namespace sh.be.applications.Module.Operation.Implements
             _logger.LogInformation($"{nameof(AssignCheckedToQaAsync)}, submissionId={submission.Id}, userId={userId}");
             var project = await _projectMemberRepository.FindProjectAsync(submission.ProjectId)
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
-            // Kiểm lại người giữ sau khi Check đã ghi hồ sơ trong transaction: văn bản vừa bị thu hồi / chuyển / gỡ thành viên giữa chừng thì 820, Check rollback
+            // Kiểm lại người giữ sau khi Check đã ghi văn bản trong transaction: văn bản vừa bị thu hồi / chuyển / gỡ thành viên giữa chừng thì 820, Check rollback
             await _assignmentDomainService.EnsureCanCheckAsync(submission, userId);
             // Dự án không QA: kiểm xong là xong — không giao QA, phiếu nhập liệu của người giữ DONE khi mọi văn bản của phiếu đã kiểm
             if (!project.IsQaEnabled)

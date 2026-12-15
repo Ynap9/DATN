@@ -50,14 +50,14 @@ Menu.Construction                  Menu nghiệp vụ xây dựng
 │   ├── Function.Construction.ProjectConfig.Create
 │   ├── Function.Construction.ProjectConfig.Update   (gồm lấy link xác thực Google, sửa cấu hình chấm mẫu, đặt chế độ chấm QA)
 │   └── Function.Construction.ProjectConfig.Delete
-└── Menu.Construction.Submission   Menu quản lý hồ sơ
+└── Menu.Construction.Submission   Menu quản lý văn bản
     ├── Function.Construction.Submission.View     (danh sách, chi tiết, đếm, lịch sử, xem file PDF qua proxy, màn QA, lịch sử QA)
     ├── Function.Construction.Submission.Import   (6 API verify / import)
-    ├── Function.Construction.Submission.Check    (kiểm tra và sửa dữ liệu hồ sơ)
+    ├── Function.Construction.Submission.Check    (kiểm tra và sửa dữ liệu văn bản)
     ├── Function.Construction.Submission.Qa       (đánh giá QA Đạt / Không đạt)
     ├── Function.Construction.Submission.QaStats  (thống kê QA theo trường, người nhập)
     ├── Function.Construction.Submission.ProgressStats (tiến độ kiểm / QA đạt theo ngày — Task 46A; năng suất theo người — Task 70)
-    ├── Function.Construction.Submission.Delete   (xoá mềm hồ sơ)
+    ├── Function.Construction.Submission.Delete   (xoá mềm văn bản)
     ├── Function.Construction.Submission.Export   (xuất Excel / Google Sheet theo bộ lọc)
     └── Function.Construction.Submission.AssignQa (giao phiếu QA — Task 18C)
 
