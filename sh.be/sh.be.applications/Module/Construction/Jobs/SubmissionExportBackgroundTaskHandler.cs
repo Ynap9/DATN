@@ -8,7 +8,7 @@ using System.Text.Json;
 
 namespace sh.be.applications.Module.Construction.Jobs
 {
-    // Kind SUBMISSION_EXPORT_EXCEL / SUBMISSION_EXPORT_SHEET: xuất hồ sơ theo bộ lọc của tác vụ, quyền kiểm lại theo người tạo tác vụ
+    // Kind SUBMISSION_EXPORT_EXCEL / SUBMISSION_EXPORT_SHEET: xuất văn bản theo bộ lọc của tác vụ, quyền kiểm lại theo người tạo tác vụ
     public class SubmissionExportBackgroundTaskHandler : IBackgroundTaskHandler
     {
         private readonly ISubmissionService _submissionService;

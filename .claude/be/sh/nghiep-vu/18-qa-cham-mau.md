@@ -101,7 +101,7 @@ phiếu QA`, báo QA `QA_SAMPLE_READY` câu "vòng sau". Không giới hạn s�
   `WAITING` → huỷ phiếu chấm mẫu, phần còn lại kiểm xong thì tạo phiếu chờ mới (R3).
 - Phiếu chấm mẫu không còn văn bản (về pool / thu hồi / xoá / phiếu nhập liệu huỷ) → tự `CANCELLED` trong cùng transaction, audit `Huỷ phiếu QA` lý do "phiếu không còn văn bản".
 - Admin chuyển trạng thái dự án (nghiệm thu, hoàn tất có force) **không** bị chặn bởi phiếu chấm mẫu mở; phiếu giữ trạng thái, dự án mở lại thì làm tiếp.
-- Tái kiểm văn bản đã QA Đạt ở dự án chấm mẫu (kể cả tự đạt): sửa ô vẫn **giữ Đạt**, log "đã tái kiểm tra hồ sơ" thường. Dự án chấm toàn bộ giữ luật cũ (về Chờ QA).
+- Tái kiểm văn bản đã QA Đạt ở dự án chấm mẫu (kể cả tự đạt): sửa ô vẫn **giữ Đạt**, log "đã tái kiểm tra văn bản" thường. Dự án chấm toàn bộ giữ luật cũ (về Chờ QA).
 - Tiền công QA ([24](24-don-gia-tien-cong.md)) **tính** lượt tự đạt; thống kê chất lượng / năng suất QA và `FindLastQaPassedDays` **bỏ** lượt
   tự đạt. Lịch sử văn bản vẫn hiện lượt tự đạt.
 

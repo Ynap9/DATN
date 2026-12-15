@@ -62,13 +62,13 @@ namespace sh.be.shared.Constants.Core
         public const string ACTION_PROJECT_CONFIG_DELETE = "Xóa cấu hình dự án";
         public const string ACTION_PROJECT_CONFIG_AUTHORIZE_GOOGLE = "Xác thực tài khoản Google cho cấu hình dự án";
 
-        public const string ACTION_SUBMISSION_IMPORT_APPEND = "Import thêm mới hồ sơ từ Google Sheet";
+        public const string ACTION_SUBMISSION_IMPORT_APPEND = "Import thêm mới văn bản từ Google Sheet";
         public const string ACTION_SUBMISSION_IMPORT_BLANK = "Import bổ sung dữ liệu trống từ Google Sheet";
         public const string ACTION_SUBMISSION_IMPORT_OVERWRITE = "Import ghi đè trường dữ liệu từ Google Sheet";
         public const string ACTION_SUBMISSION_IMPORT_FIELD_MAPPING = "Ghép cột import cho dự án";
-        public const string ACTION_SUBMISSION_CHECK = "Kiểm tra hồ sơ";
-        public const string ACTION_SUBMISSION_QA = "QA hồ sơ";
-        public const string ACTION_SUBMISSION_DELETE = "Xóa hồ sơ";
+        public const string ACTION_SUBMISSION_CHECK = "Kiểm tra văn bản";
+        public const string ACTION_SUBMISSION_QA = "QA văn bản";
+        public const string ACTION_SUBMISSION_DELETE = "Xóa văn bản";
 
         public const string ACTION_QA_SAMPLING_CONFIG_UPDATE = "Cập nhật cấu hình chấm mẫu";
         public const string ACTION_QA_TICKET_CREATE = "Giao phiếu QA";
