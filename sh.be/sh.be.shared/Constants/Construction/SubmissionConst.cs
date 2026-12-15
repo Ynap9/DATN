@@ -37,12 +37,12 @@ namespace sh.be.shared.Constants.Construction
         public const int FIELD_DATA_MAX_LENGTH = 4000;
         public const int FIELD_DATA_TOO_LONG_CELLS_SHOWN = 20;
         public const int DELETE_MAX_ITEMS = 500;
-        // Trần số hồ sơ mỗi lần xuất: Excel hạ thấp vì cả bảng và workbook nằm trong RAM; Google Sheet giữ giới hạn dòng của Excel
+        // Trần số văn bản mỗi lần xuất: Excel hạ thấp vì cả bảng và workbook nằm trong RAM; Google Sheet giữ giới hạn dòng của Excel
         public const int EXPORT_EXCEL_MAX_ROWS = 500_000;
-        public const string EXPORT_EXCEL_TOO_MANY_ROWS_MESSAGE = "Số hồ sơ cần xuất vượt 500.000, hãy lọc bớt hoặc xuất ra Google Sheet";
+        public const string EXPORT_EXCEL_TOO_MANY_ROWS_MESSAGE = "Số văn bản cần xuất vượt 500.000, hãy lọc bớt hoặc xuất ra Google Sheet";
         public const string EXPORT_EXCEL_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
         public const int EXPORT_SHEET_MAX_ROWS = 1_048_575;
-        public const string EXPORT_SHEET_TOO_MANY_ROWS_MESSAGE = "Số hồ sơ cần xuất vượt quá 1048575, hãy lọc bớt";
+        public const string EXPORT_SHEET_TOO_MANY_ROWS_MESSAGE = "Số văn bản cần xuất vượt quá 1048575, hãy lọc bớt";
         public const string EXPORT_OBJECT_KEY_PREFIX = "construction/submission-export";
         public const int EXPORT_DOWNLOAD_URL_MINUTES = 15;
         public const int SIGNED_FILE_URL_MINUTES = 15;

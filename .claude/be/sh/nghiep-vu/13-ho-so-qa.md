@@ -74,7 +74,7 @@ Thống kê QA theo trường, theo người nhập và dòng thời gian một 
 - Lỗi khác: hồ sơ không có `305`; sai dự án / loại văn bản `319`; dự án không có `303`; dự án `DONE` `316`, hết hạn `323` (**trừ SuperAdmin**).
 - Mỗi lần chấm: **một** `SubmissionQaLog` (trạng thái QA và kiểm tra cũ / mới, `Reason`, mô tả `Người dùng: {UserName} đánh giá
   hồ sơ ĐẠT.` / `... KHÔNG ĐẠT và trả lại.`), các dòng `SubmissionQaLogField (SubmissionQaLogId, DocumentFieldId)` khi Không đạt
-  (migration `Add_SubmissionQaLogField`), **một** `AuditLog` `QA hồ sơ`, `Update` (có `WrongDocumentFieldIds`).
+  (migration `Add_SubmissionQaLogField`), **một** `AuditLog` `QA văn bản`, `Update` (có `WrongDocumentFieldIds`).
 - Hai lần `SaveChanges` trong **một** transaction: lưu log lấy `Id` rồi mới dựng trường sai (`SubmissionQaLog.CreateWrongFields`),
   vì entity không có navigation; lỗi ở bất kỳ bước nào → rollback cả hồ sơ, log, trường sai, audit.
 - Task 40: transaction mở **trước** mọi luật, đọc văn bản `WITH (UPDLOCK, ROWLOCK)` như Check — 2 lượt chấm / Xoá cùng văn bản chạy
@@ -100,7 +100,7 @@ Ngày 2026-10-21, gọi API thật trên dữ liệu `.claude/be/sh/db/test-data
 - Không token `401`; `qa/paging` chờ QA đúng 4 hồ sơ `CHECKED`, `customData` đúng trước và sau khi chấm; `pageSize = 0` → `400`.
 - `320` (chưa kiểm tra, đang trả lại); `result` 0 / 3 → `400`; thiếu lý do / toàn khoảng trắng → `321`; lý do 1001 ký tự → `400`; các lỗi không ghi gì.
 - Đạt → 1/1, `QaReason` null, 1 QaLog + 1 AuditLog; Không đạt → 2/2, lý do đã trim; Đạt → Không đạt được, log `OldStatusQa = 1`.
-- `check` hồ sơ trả lại → 1/0, mô tả "kiểm tra lại hồ sơ bị trả lại", `QaBy` giữ; tái kiểm tra hồ sơ đã Đạt → `StatusQa` vẫn 1 (luật cũ;
+- `check` hồ sơ trả lại → 1/0, mô tả "kiểm tra lại văn bản bị trả lại", `QaBy` giữ; tái kiểm tra hồ sơ đã Đạt → `StatusQa` vẫn 1 (luật cũ;
   từ 18C chặng 2 chỉ giữ khi không đổi ô nào).
 - `319`, `305`; lọc `statusQa` 0 / 1 / 2 khớp `count.total`; `count` có `totalReturned`; `next` / `previous` với `statusQa=0`, hết → `317`.
 - `{id}/qa` có người kiểm, người QA, 4 trường, `position` / `totalItems`; `qa-logs` mới nhất trước, `totalItems` thật.

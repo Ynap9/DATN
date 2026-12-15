@@ -39,8 +39,8 @@ Mọi thao tác ghi nghiệp vụ để lại một `AuditLog`. Module `Core` ch
 | Đăng nhập thành công | Login | `AuthorizationController.Exchange` |
 | Đăng nhập thất bại (sai tên hoặc sai mật khẩu) | Login | `AuthorizationController.Exchange` |
 | Import thêm mới / bổ sung ô trống / ghi đè trường hồ sơ từ Google Sheet (chỉ khi có thay đổi; ghi đè lưu giá trị cũ / mới) | Create / Update / Update | `SubmissionService` |
-| Kiểm tra hồ sơ (mỗi lần bấm, kể cả không sửa ô nào; lưu trạng thái và giá trị cũ / mới từng trường) | Update | `SubmissionService.Check` |
-| QA hồ sơ (mỗi lần chấm; lưu `StatusCheck`, `StatusQa` cũ / mới, lý do và trường sai) | Update | `SubmissionService.ReviewQa` |
+| Kiểm tra văn bản (mỗi lần bấm, kể cả không sửa ô nào; lưu trạng thái và giá trị cũ / mới từng trường) | Update | `SubmissionService.Check` |
+| QA văn bản (mỗi lần chấm; lưu `StatusCheck`, `StatusQa` cũ / mới, lý do và trường sai) | Update | `SubmissionService.ReviewQa` |
 | Khởi tạo vai trò / quyền / tài khoản mặc định, đồng bộ danh sách quyền | Create / Update | Các seeder khi khởi động |
 
 ## Cách ghi và cùng transaction
