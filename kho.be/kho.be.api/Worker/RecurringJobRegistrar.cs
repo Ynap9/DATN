@@ -1,7 +1,11 @@
 using kho.be.applications.Base;
 using kho.be.applications.Base.Interfaces.External.BackgroundJob;
 using kho.be.applications.Module.Core.Jobs;
+using kho.be.applications.Module.DigitalSignature.Jobs;
+using kho.be.applications.Module.Packaging.Jobs;
 using kho.be.shared.Constants.Core;
+using kho.be.shared.Constants.DigitalSignature;
+using kho.be.shared.Constants.Packaging;
 using kho.be.shared.Settings;
 using Microsoft.Extensions.Options;
 
@@ -31,6 +35,10 @@ namespace kho.be.api.Worker
                 job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.BackgroundTaskWatchdog, BaseService.VietnamTimeZone);
             backgroundJobExternal.AddOrUpdateRecurring<BackgroundTaskCleanupJob>(BackgroundTaskConst.CLEANUP_RECURRING_JOB_ID,
                 job => job.Execute(), _backgroundJobSettings.Jobs.BackgroundTaskCleanup, BaseService.VietnamTimeZone);
+            backgroundJobExternal.AddOrUpdateRecurring<SigningBatchCleanupJob>(SigningBatchConst.CLEANUP_RECURRING_JOB_ID,
+                job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.SigningBatchCleanup, BaseService.VietnamTimeZone);
+            backgroundJobExternal.AddOrUpdateRecurring<PackageSessionCleanupJob>(PackageSessionConst.CLEANUP_RECURRING_JOB_ID,
+                job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.PackageSessionCleanup, BaseService.VietnamTimeZone);
             return Task.CompletedTask;
         }
 

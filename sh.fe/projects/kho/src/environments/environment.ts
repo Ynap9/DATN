@@ -9,4 +9,5 @@ export const environment: IEnvironment = {
     authClientSecret: 'WLXNfPgkQb5sv6txCqKpPdfzwPkxrlEs',
     authScope: 'openid offline_access',
     appUrl: 'http://localhost:4300',
+    pluginUrl: 'http://127.0.0.1:17739',
 };

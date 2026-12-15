@@ -259,11 +259,21 @@ namespace kho.be.applications.Module.Core.Implements
             }
         }
 
-        // Tác vụ đã chốt: báo người tạo theo Type của handler; lỗi (hoặc thành công khi handler khai) thì mọi quản trị nhận thêm dòng có BackgroundTaskId
-        public Task NotifyFinishedAsync(BackgroundTask backgroundTask, IBackgroundTaskHandler handler)
+        // Tác vụ đã chốt: báo handler (lỗi chỉ ghi log, không làm hỏng tác vụ), rồi báo người tạo theo Type của handler;
+        // lỗi (hoặc thành công khi handler khai) thì mọi quản trị nhận thêm dòng có BackgroundTaskId
+        public async Task NotifyFinishedAsync(BackgroundTask backgroundTask, IBackgroundTaskHandler handler)
         {
+            try
+            {
+                await handler.OnFinishedAsync(backgroundTask);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, $"{nameof(NotifyFinishedAsync)} taskId={backgroundTask.Id}");
+            }
+
             var isSucceeded = backgroundTask.Status == BackgroundTaskConst.STATUS_SUCCEEDED;
-            return _notificationService.NotifyAsync(new NotifyRequestDto
+            await _notificationService.NotifyAsync(new NotifyRequestDto
             {
                 Type = isSucceeded ? handler.SucceededNotificationType : handler.FailedNotificationType,
                 RefType = backgroundTask.RefType,
@@ -334,6 +344,9 @@ namespace kho.be.applications.Module.Core.Implements
             return kind switch
             {
                 BackgroundTaskConst.KIND_DEV_DELAY => BackgroundTaskConst.TITLE_DEV_DELAY,
+                BackgroundTaskConst.KIND_SIGNING_BATCH_ZIP => BackgroundTaskConst.TITLE_SIGNING_BATCH_ZIP,
+                BackgroundTaskConst.KIND_PACKAGE_VERIFY => BackgroundTaskConst.TITLE_PACKAGE_VERIFY,
+                BackgroundTaskConst.KIND_PACKAGE_BUILD => BackgroundTaskConst.TITLE_PACKAGE_BUILD,
                 _ => kind,
             };
         }

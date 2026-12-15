@@ -29,3 +29,7 @@ secrets.json
 ## Log (nlog ghi vào thư mục Logs cạnh file chạy)
 *.log
 [Ll]ogs/
+
+# Bộ cài plugin ký số và font chữ ký, chép tay theo máy như web thi công
+kho.be.api/Plugins/*.exe
+kho.be.api/Fonts/*.ttf

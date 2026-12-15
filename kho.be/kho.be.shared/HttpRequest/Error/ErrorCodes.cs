@@ -1,7 +1,8 @@
 namespace kho.be.shared.HttpRequest.Error
 {
     // Dải mã: căn bản 1–99 và 400–500, Auth 101–199, Core 201–299; nghiệp vụ kho: thu nộp 1001–1999, bảo quản 2001–2999,
-    // sử dụng 3001–3999, huỷ / danh mục / báo cáo 4001–4999
+    // sử dụng 3001–3999, huỷ / danh mục / báo cáo 4001–4999, ký số 5001–5999, đóng gói 6001–6999.
+    // Ký số / đóng gói giữ số đuôi như web thi công (601 → 5601, 701 → 6701) để đối chiếu
     public static class ErrorCodes
     {
         public const int System = 1;
@@ -24,6 +25,7 @@ namespace kho.be.shared.HttpRequest.Error
         public const int AuthErrorSendAccountMailFailed = 110;
 
         public const int CoreErrorAuditLogNotFound = 201;
+        public const int CoreErrorSheetNotFound = 204;
         public const int CoreErrorStorageNotConfigured = 208;
         public const int CoreErrorUploadFileFailed = 209;
         public const int CoreErrorDownloadFileFailed = 210;
@@ -32,5 +34,68 @@ namespace kho.be.shared.HttpRequest.Error
         public const int CoreErrorBackgroundTaskNotFound = 213;
         public const int CoreErrorNotificationNotFound = 214;
         public const int CoreErrorBackgroundTaskClosed = 215;
+        public const int CoreErrorExcelFileInvalid = 216;
+
+        public const int DigitalSignatureErrorTemplateNotFound = 5601;
+        public const int DigitalSignatureErrorInvalidTemplatePositionKind = 5602;
+        public const int DigitalSignatureErrorTemplatePositionOutOfPage = 5603;
+        public const int DigitalSignatureErrorSigningBatchNotFound = 5604;
+        public const int DigitalSignatureErrorSignedFolderNameRequired = 5605;
+        public const int DigitalSignatureErrorSigningBatchStarted = 5607;
+        public const int DigitalSignatureErrorSigningBatchRunning = 5608;
+        public const int DigitalSignatureErrorCertificateRequired = 5609;
+        public const int DigitalSignatureErrorSigningBatchFileNotFound = 5610;
+        public const int DigitalSignatureErrorSigningBatchFileNotDeletable = 5611;
+        public const int DigitalSignatureErrorInvalidTemplateImage = 5612;
+        public const int DigitalSignatureErrorPluginSetupMissing = 5613;
+        public const int DigitalSignatureErrorInvalidCertificate = 5614;
+        public const int DigitalSignatureErrorUntrustedCertificate = 5615;
+        public const int DigitalSignatureErrorSigningBatchNotOwned = 5616;
+        public const int DigitalSignatureErrorTooManyUploadFiles = 5617;
+        public const int DigitalSignatureErrorSigningBatchNotSignable = 5618;
+        public const int DigitalSignatureErrorSigningSessionNotOpen = 5619;
+        public const int DigitalSignatureErrorSigningCertificateMismatch = 5620;
+        public const int DigitalSignatureErrorSigningBatchEmpty = 5621;
+        public const int DigitalSignatureErrorSigningBatchNotRunning = 5622;
+        public const int DigitalSignatureErrorSigningBatchFinished = 5623;
+        public const int DigitalSignatureErrorSignedFileNotReady = 5624;
+        public const int DigitalSignatureErrorPdfUnsupported = 5625;
+        public const int DigitalSignatureErrorPdfEncrypted = 5626;
+        public const int DigitalSignatureErrorPdfLocked = 5627;
+        public const int DigitalSignatureErrorPdfAlreadySigned = 5628;
+        public const int DigitalSignatureErrorSignatureTooLarge = 5629;
+        public const int DigitalSignatureErrorTimestampFailed = 5630;
+        public const int DigitalSignatureErrorSignatureInvalid = 5631;
+        public const int DigitalSignatureErrorSignatureRejected = 5632;
+        public const int DigitalSignatureErrorTemplateImageUnreadable = 5633;
+        public const int DigitalSignatureErrorSigningRequestTimeout = 5634;
+        public const int DigitalSignatureErrorAppearanceBuildFailed = 5635;
+        public const int DigitalSignatureErrorCertificateRevoked = 5636;
+        public const int DigitalSignatureErrorCertificateStatusUnavailable = 5637;
+        public const int DigitalSignatureErrorInvalidTemplateKind = 5638;
+        public const int DigitalSignatureErrorOtherBatchSigning = 5640;
+        public const int DigitalSignatureErrorCertificateNotRsa = 5641;
+        public const int DigitalSignatureErrorCertificatePolicyNotAllowed = 5642;
+        public const int DigitalSignatureErrorTemplatePageNotFound = 5643;
+        public const int DigitalSignatureErrorVerifyFileInvalid = 5644;
+        public const int DigitalSignatureErrorZipNoSignedFile = 5645;
+        public const int DigitalSignatureErrorSigningBatchNotDeletable = 5647;
+        public const int DigitalSignatureErrorOwnerNotConfirmed = 5651;
+        public const int DigitalSignatureErrorTemplateNotConfigured = 5652;
+        public const int DigitalSignatureErrorCertificateKeyTooShort = 5653;
+
+        public const int PackagingErrorPackageTypeInvalid = 6701;
+        public const int PackagingErrorMetadataTypeInvalid = 6702;
+        public const int PackagingErrorSchemaFieldNotFound = 6703;
+        public const int PackagingErrorSessionStartInvalid = 6704;
+        public const int PackagingErrorSessionFinished = 6705;
+        public const int PackagingErrorSessionNotFound = 6706;
+        public const int PackagingErrorSessionNotPending = 6707;
+        public const int PackagingErrorUploadFileCountInvalid = 6708;
+        public const int PackagingErrorRelativePathsRequired = 6709;
+        public const int PackagingErrorBuildInvalid = 6710;
+        public const int PackagingErrorBuildRunning = 6711;
+        public const int PackagingErrorFondsCodeInvalid = 6712;
+        public const int PackagingErrorArchiveInvalid = 6713;
     }
 }

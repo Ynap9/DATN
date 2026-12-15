@@ -14,5 +14,8 @@ namespace kho.be.shared.Constants.Db
         public const string SuDung = "sudung";
         public const string Huy = "huy";
         public const string DanhMuc = "danhmuc";
+
+        public const string KySo = "kyso";
+        public const string DongGoi = "donggoi";
     }
 }

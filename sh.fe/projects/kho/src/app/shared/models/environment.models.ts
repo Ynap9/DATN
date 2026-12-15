@@ -6,4 +6,6 @@ export interface IEnvironment {
     authClientSecret: string;
     authScope: string;
     appUrl: string;
+    // Địa chỉ plugin ký số chạy trên máy người ký
+    pluginUrl: string;
 }

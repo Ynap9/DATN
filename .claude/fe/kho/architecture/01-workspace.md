@@ -26,7 +26,7 @@ pdf.js: worker đã chép sẵn vào `shared/assets`; màn đầu tiên dùng pd
 | `authClientId` / `authClientSecret` | `client-web` / trùng `AuthServer:ClientSecret` trong `kho.be.api/appsettings.json` (commit, chấp nhận lộ) |
 | `authGrantType`, `authScope`, `appUrl` | `password`, `openid offline_access`, `http://localhost:4300` |
 
-Không có `pluginUrl` (kho không dùng plugin ký số).
+`pluginUrl` = `http://127.0.0.1:17739` (plugin ký số trên máy người ký), như sohoa. Plugin phải có origin `localhost:4300` (từ 3.2.0).
 
 ## Docker, nginx
 

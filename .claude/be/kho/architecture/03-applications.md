@@ -68,7 +68,47 @@ S3, mail, SignalR, Hangfire handler. Interface bắt buộc trả `Task` (`IHeal
 Thêm Kind: hằng `KIND_X` ở `BackgroundTaskConst`, viết handler trong `Module/<X>/Jobs`, đăng ký
 `AddKeyedScoped<IBackgroundTaskHandler, XHandler>(KIND_X)`, thêm tiêu đề vào `BackgroundTaskService.BuildTitle`.
 
+- Kind đang có: `DEV_DELAY`, `SIGNING_BATCH_ZIP` (`RefType = SIGNING_BATCH`), `PACKAGE_VERIFY`, `PACKAGE_BUILD`
+  (`RefType = PACKAGE_SESSION`).
+- `IBackgroundTaskHandler.OnFinishedAsync(task)` (mặc định không làm gì): gọi khi tác vụ chốt Xong / Lỗi, trước khi gửi thông báo;
+  lỗi trong hook chỉ ghi log. Handler đóng gói dùng nó để chốt Lỗi phiên còn treo khi tác vụ chết giữa chừng (thay
+  `OnRunningChangedAsync(false)` của sh).
+
+Bẫy: job định kỳ và handler chạy không có request nên `SaveChanges` không điền được `DeletedBy`; job xoá mềm tự gán
+`DeletedBy = AuditLogConstants.SYSTEM_USER`.
+
 ## Thông báo
 
 `NotificationService.NotifyAsync` ghi trong scope riêng (`NotificationWriter`), lỗi thì chỉ ghi log. Người nhận là `UserIds`, cộng mọi
 quản trị khi `IncludeAdmins`. Câu do `NotificationTextBuilder` dựng theo `Type`; Type chưa có mẫu thì dùng `Title` / `Body` truyền vào.
+
+## Ký số (`Module/DigitalSignature`)
+
+| Service | Việc |
+|---|---|
+| `TemplateService` | Mẫu chữ ký, ảnh dấu / chữ ký tay lên MinIO, vị trí theo tỉ lệ trang; mẫu TT05 khoá vị trí |
+| `SigningBatchService` | Lô ký PDF tải lên (phẳng: chỉ giữ tên file, trùng tên bỏ qua), mở / đóng phiên chứng thư, xem file đã ký, ZIP |
+| `SigningRunner` (singleton) | Vòng ký nền: lấy file, gửi hash cho plugin qua long-poll, nhận chữ ký, nhúng TSA / OCSP; `RecoverAsync` khi khởi động trả lô dở về tạm dừng |
+| `PluginService`, `SignatureToolService` | Phát bộ cài plugin, đối chiếu phiên bản; Kiểm tra chữ ký PDF bất kỳ |
+
+- Quyền xem lô: người tạo và quản trị. ZIP chạy tác vụ nền `SIGNING_BATCH_ZIP` nhưng giữ route / DTO của sh: `jobId` là id tác vụ,
+  trạng thái đổi về 0–3 (`SigningBatchConst.ZIP_STATUS_*`).
+- `SigningRunner` ghi bằng scope `KhoDbContext` riêng và `ExecuteUpdate` có điều kiện trạng thái, đếm file đã ký / lỗi trong cùng
+  transaction với lần đổi trạng thái file.
+- `SigningBatchCleanupJob` (2:30 sáng): lô còn Mới quá hạn bỏ dở thì xoá mềm và xoá thư mục MinIO của lô.
+
+## Đóng gói (`Module/Packaging`)
+
+Luật TT05 giữ y sh, nguồn ở [../../sh/dong-goi/README.md](../../sh/dong-goi/README.md). Không đổi luật nào khi chưa có nguồn.
+
+| Service | Việc |
+|---|---|
+| `PackageConfigService` | Loại gói, trường theo lược đồ, xuất Excel mẫu, cấu hình kiểm |
+| `PackageSessionService` | Tạo phiên, tải thư mục, chạy kiểm (`PACKAGE_VERIFY`), kết quả và danh sách văn bản, huỷ |
+| `PackageBuildService` | Dựng gói (`PACKAGE_BUILD`), tiến độ, danh sách ZIP kèm link tải |
+
+- Logic thuần của `PackageSessionDomainService` (sh) nằm trong service dạng `public static` (`MatchSheetColumns`, `FindDocumentRow`,
+  `GetCell`...), dùng chung giữa kiểm và dựng.
+- Trạng thái cuối của phiên ghi bằng `ExecuteUpdate` có điều kiện `Status == RUNNING` / `BuildStatus == RUNNING`: người dùng huỷ giữa
+  chừng thì job không đè lại.
+- `PackageSessionCleanupJob` (2 giờ sáng) dọn phiên hết hạn và file trên MinIO.
