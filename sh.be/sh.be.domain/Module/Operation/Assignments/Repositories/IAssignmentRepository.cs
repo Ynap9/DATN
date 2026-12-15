@@ -18,6 +18,10 @@ namespace sh.be.domain.Module.Operation.Assignments.Repositories
         Task<List<AssignmentSubmissionRow>> GetSubmissionRowsAsync(int projectId, int documentTypeId, List<string>? boxes);
         Task<HashSet<int>> GetSubmissionIdsCheckedByAsync(List<int> submissionIds, string userId);
         Task<HashSet<(int SubmissionId, string UserId)>> GetSubmissionCheckersAsync(List<int> submissionIds, List<string> userIds);
+        // Số văn bản mỗi người kiểm lần đầu theo từng ngày, mọi dự án, trong [fromDate, toDate)
+        List<ProductivityDayRow> GetProductivityDays(List<string> userIds, DateTime fromDate, DateTime toDate);
+        // Số văn bản Data mỗi người đang giữ lúc 0 giờ ở mọi dự án: nhận trước 0 giờ và còn chưa kiểm, hoặc mới kiểm trong hôm nay
+        List<DataBacklogRow> GetDataBacklogs(List<string> userIds, DateTime dayStart);
         Task<List<QaOwnership>> GetActiveQaOwnershipsAsync(int projectId, int documentTypeId);
         Task<List<Submission>> GetWaitingQaSubmissionsInOwnedNodesAsync(int projectId, int documentTypeId, string qaUserId);
         // Dự án đã bật chấm mẫu (QaSamplingConfig.IsEnabled)
