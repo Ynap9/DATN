@@ -143,11 +143,11 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
             var needsQaAgain = isEditedAfterQa && !keepsQaPassed && !keepsQaPassedBySampling;
             var description = oldStatus switch
             {
-                SubmissionConst.CHECKED when keepsQaPassed => $"Người dùng: {userName} đã tái kiểm tra hồ sơ, sửa {changedDataCount} trường khi dự án đang nghiệm thu, giữ kết quả QA đạt.",
-                SubmissionConst.CHECKED when needsQaAgain => $"Người dùng: {userName} đã tái kiểm tra hồ sơ, sửa {changedDataCount} trường sau QA — cần QA lại.",
-                SubmissionConst.CHECKED => $"Người dùng: {userName} đã tái kiểm tra hồ sơ.",
-                SubmissionConst.RETURNED => $"Người dùng: {userName} đã kiểm tra lại hồ sơ bị trả lại.",
-                _ => $"Người dùng: {userName} đã kiểm tra hồ sơ.",
+                SubmissionConst.CHECKED when keepsQaPassed => $"Người dùng: {userName} đã tái kiểm tra văn bản, sửa {changedDataCount} trường khi dự án đang nghiệm thu, giữ kết quả QA đạt.",
+                SubmissionConst.CHECKED when needsQaAgain => $"Người dùng: {userName} đã tái kiểm tra văn bản, sửa {changedDataCount} trường sau QA — cần QA lại.",
+                SubmissionConst.CHECKED => $"Người dùng: {userName} đã tái kiểm tra văn bản.",
+                SubmissionConst.RETURNED => $"Người dùng: {userName} đã kiểm tra lại văn bản bị trả lại.",
+                _ => $"Người dùng: {userName} đã kiểm tra văn bản.",
             };
 
             if (oldStatus == SubmissionConst.RETURNED || needsQaAgain)
@@ -245,14 +245,14 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
             {
                 StatusQa = SubmissionConst.QA_PASSED;
                 QaReason = null;
-                description = $"Người dùng: {userName} đánh giá hồ sơ ĐẠT.";
+                description = $"Người dùng: {userName} đánh giá văn bản ĐẠT.";
             }
             else
             {
                 StatusQa = SubmissionConst.QA_FAILED;
                 QaReason = trimmedReason;
                 StatusCheck = SubmissionConst.RETURNED;
-                description = $"Người dùng: {userName} đánh giá hồ sơ KHÔNG ĐẠT và trả lại.";
+                description = $"Người dùng: {userName} đánh giá văn bản KHÔNG ĐẠT và trả lại.";
             }
 
             QaBy = reviewedBy;

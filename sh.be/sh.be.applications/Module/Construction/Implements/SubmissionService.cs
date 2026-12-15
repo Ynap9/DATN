@@ -92,7 +92,7 @@ namespace sh.be.applications.Module.Construction.Implements
         // Import đang chạy trong tác vụ nền: id tác vụ để chốt Thành công trước Commit, và nơi báo tiến độ
         private record ImportTaskContext(int BackgroundTaskId, IBackgroundTaskProgress Progress);
 
-        // Chạy thử import nối thêm hồ sơ mới từ link Google Sheet gửi lên, không ghi DB
+        // Chạy thử import nối thêm văn bản mới từ link Google Sheet gửi lên, không ghi DB
         public async Task<ViewVerifyImportAppendSubmissionDto> VerifyImportAppend(ImportSheetSubmissionDto dto)
         {
             _logger.LogInformation($"{nameof(VerifyImportAppend)}, dto={JsonSerializer.Serialize(dto)}");
@@ -101,7 +101,7 @@ namespace sh.be.applications.Module.Construction.Implements
             return await VerifyAppendAsync(dto, _ => ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
         }
 
-        // Import nối thêm hồ sơ mới từ link Google Sheet gửi lên
+        // Import nối thêm văn bản mới từ link Google Sheet gửi lên
         public async Task<ViewImportSubmissionResultDto> ImportAppend(ImportSheetSubmissionDto dto)
         {
             _logger.LogInformation($"{nameof(ImportAppend)}, dto={JsonSerializer.Serialize(dto)}");
@@ -120,7 +120,7 @@ namespace sh.be.applications.Module.Construction.Implements
             return await VerifyBlankAsync(dto, _ => ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
         }
 
-        // Import điền ô còn trống của hồ sơ đã có từ link Google Sheet gửi lên
+        // Import điền ô còn trống của văn bản đã có từ link Google Sheet gửi lên
         public async Task<ViewImportSubmissionResultDto> ImportBlank(ImportSheetSubmissionDto dto)
         {
             _logger.LogInformation($"{nameof(ImportBlank)}, dto={JsonSerializer.Serialize(dto)}");
@@ -139,7 +139,7 @@ namespace sh.be.applications.Module.Construction.Implements
             return await VerifyOverwriteAsync(dto, ReadImportGoogleSheetAsync(dto.Url, dto.SheetName));
         }
 
-        // Import ghi đè một trường của hồ sơ đã có từ sheet chỉ định
+        // Import ghi đè một trường của văn bản đã có từ sheet chỉ định
         public async Task<ViewImportSubmissionResultDto> ImportOverwrite(ImportOverwriteSubmissionDto dto)
         {
             _logger.LogInformation($"{nameof(ImportOverwrite)}, dto={JsonSerializer.Serialize(dto)}");
@@ -446,7 +446,7 @@ namespace sh.be.applications.Module.Construction.Implements
             await ImportOverwriteAsync(dto, source, userId, ToExcelAuditSource(dto), new ImportTaskContext(backgroundTaskId, progress));
         }
 
-        // Phân trang hồ sơ theo bộ lọc, chỉ văn bản mình giữ nếu bị giới hạn phân việc
+        // Phân trang văn bản theo bộ lọc, chỉ văn bản mình giữ nếu bị giới hạn phân việc
         public async Task<BaseResponsePagingDto<GetListSubmissionDto>> FindPaging(FindPagingSubmissionDto dto)
         {
             _logger.LogInformation($"{nameof(FindPaging)}, dto={JsonSerializer.Serialize(dto)}");
@@ -470,7 +470,7 @@ namespace sh.be.applications.Module.Construction.Implements
             return _fileStorageExternal.GetTemporaryUrl(submission.GetSignedObjectKey(), submission.FileName, TimeSpan.FromMinutes(SubmissionConst.SIGNED_FILE_URL_MINUTES), isInline: true);
         }
 
-        // Chi tiết hồ sơ kèm vị trí trong danh sách đã lọc
+        // Chi tiết văn bản kèm vị trí trong danh sách đã lọc
         public async Task<ViewSubmissionDetailDto> FindById(int id, FindSubmissionDetailDto dto)
         {
             _logger.LogInformation($"{nameof(FindById)}, id={id}, dto={JsonSerializer.Serialize(dto)}");
@@ -517,7 +517,7 @@ namespace sh.be.applications.Module.Construction.Implements
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorSubmissionNotFound);
         }
 
-        // Đếm hồ sơ theo trạng thái kiểm tra trong danh sách đã lọc
+        // Đếm văn bản theo trạng thái kiểm tra trong danh sách đã lọc
         public async Task<ViewCountSubmissionDto> Count(SubmissionFilterDto dto)
         {
             _logger.LogInformation($"{nameof(Count)}, dto={JsonSerializer.Serialize(dto)}");
@@ -544,7 +544,7 @@ namespace sh.be.applications.Module.Construction.Implements
                 type, currentUserId, restrictedUserId);
         }
 
-        // Kiểm tra hồ sơ: lưu dữ liệu sửa + log (kèm cũ → mới từng ô) + audit, chuyển văn bản vừa kiểm cho QA phụ trách; dự án không QA thì tự vào nghiệm thu
+        // Kiểm tra văn bản: lưu dữ liệu sửa + log (kèm cũ → mới từng ô) + audit, chuyển văn bản vừa kiểm cho QA phụ trách; dự án không QA thì tự vào nghiệm thu
         public async Task<ViewCheckSubmissionResultDto> Check(CheckSubmissionDto dto)
         {
             _logger.LogInformation($"{nameof(Check)}, dto={JsonSerializer.Serialize(dto)}");
@@ -585,7 +585,7 @@ namespace sh.be.applications.Module.Construction.Implements
                 _submissionRepository.AddDatas(plan.DatasToInsert);
                 _submissionRepository.AddLog(log);
                 AddAuditLog(AuditLogConstants.ACTION_SUBMISSION_CHECK, AuditLogConstants.ACTION_TYPE_UPDATE,
-                    $"Kiểm tra hồ sơ {submission.FileName} (Id = {dto.Id}) của dự án {project.Name}, sửa {plan.ChangedDataCount} trường",
+                    $"Kiểm tra văn bản {submission.FileName} (Id = {dto.Id}) của dự án {project.Name}, sửa {plan.ChangedDataCount} trường",
                     new { StatusCheck = log.OldStatus, Datas = plan.Changes.Select(change => new { change.DocumentFieldId, Data = change.OldData }) },
                     new { StatusCheck = log.NewStatus, Datas = plan.Changes.Select(change => new { change.DocumentFieldId, Data = change.NewData }), log.Note });
                 await _unitOfWork.SaveChangesAsync();
@@ -632,7 +632,7 @@ namespace sh.be.applications.Module.Construction.Implements
             }
         }
 
-        // Phân trang lịch sử kiểm tra của một hồ sơ
+        // Phân trang lịch sử kiểm tra của một văn bản
         public async Task<BaseResponsePagingDto<GetListSubmissionLogDto>> FindLogPaging(int id, FindPagingSubmissionLogDto dto)
         {
             _logger.LogInformation($"{nameof(FindLogPaging)}, id={id}, dto={JsonSerializer.Serialize(dto)}");
@@ -640,7 +640,7 @@ namespace sh.be.applications.Module.Construction.Implements
             return await _submissionQuery.FindLogPaging(id, dto);
         }
 
-        // Phân trang hồ sơ màn QA kèm số đếm theo trạng thái QA
+        // Phân trang văn bản màn QA kèm số đếm theo trạng thái QA
         public async Task<BaseResponsePagingDto<GetListQaSubmissionDto>> FindQaPaging(FindPagingQaSubmissionDto dto)
         {
             _logger.LogInformation($"{nameof(FindQaPaging)}, dto={JsonSerializer.Serialize(dto)}");
@@ -655,7 +655,7 @@ namespace sh.be.applications.Module.Construction.Implements
             return await _submissionQuery.FindQaPaging(dto, restrictedUserId);
         }
 
-        // Chi tiết hồ sơ màn QA kèm vị trí trong danh sách đã lọc
+        // Chi tiết văn bản màn QA kèm vị trí trong danh sách đã lọc
         public async Task<ViewQaSubmissionDetailDto> FindQaById(int id, FindQaSubmissionDetailDto dto)
         {
             _logger.LogInformation($"{nameof(FindQaById)}, id={id}, dto={JsonSerializer.Serialize(dto)}");
@@ -718,7 +718,7 @@ namespace sh.be.applications.Module.Construction.Implements
                 var wrongFields = qaLog.CreateWrongFields(dto.WrongDocumentFieldIds, currentUserId, now);
                 _submissionRepository.AddQaLogFields(wrongFields);
                 AddAuditLog(AuditLogConstants.ACTION_SUBMISSION_QA, AuditLogConstants.ACTION_TYPE_UPDATE,
-                    $"QA hồ sơ {submission.FileName} (Id = {dto.Id}) của dự án {project.Name}: {(qaLog.NewStatusQa == SubmissionConst.QA_PASSED ? "Đạt" : "Không đạt")}",
+                    $"QA văn bản {submission.FileName} (Id = {dto.Id}) của dự án {project.Name}: {(qaLog.NewStatusQa == SubmissionConst.QA_PASSED ? "Đạt" : "Không đạt")}",
                     new { qaLog.OldStatusCheck, qaLog.OldStatusQa },
                     new { qaLog.NewStatusCheck, qaLog.NewStatusQa, qaLog.Reason, WrongDocumentFieldIds = wrongFields.Select(field => field.DocumentFieldId) });
                 await _unitOfWork.SaveChangesAsync();
@@ -790,7 +790,7 @@ namespace sh.be.applications.Module.Construction.Implements
             }
         }
 
-        // Phân trang lịch sử QA của một hồ sơ
+        // Phân trang lịch sử QA của một văn bản
         public async Task<BaseResponsePagingDto<GetListSubmissionQaLogDto>> FindQaLogPaging(int id, FindPagingSubmissionQaLogDto dto)
         {
             _logger.LogInformation($"{nameof(FindQaLogPaging)}, id={id}, dto={JsonSerializer.Serialize(dto)}");
@@ -907,7 +907,7 @@ namespace sh.be.applications.Module.Construction.Implements
             return await _submissionQuery.FindQaEntryUserStatsPaging(dto, fromDate, toDate.AddDays(1), restrictedUserId);
         }
 
-        // Trục thời gian gộp các lần kiểm tra và QA của một hồ sơ
+        // Trục thời gian gộp các lần kiểm tra và QA của một văn bản
         public async Task<List<GetListSubmissionTimelineDto>> FindTimeline(int id)
         {
             _logger.LogInformation($"{nameof(FindTimeline)}, id={id}");
@@ -915,7 +915,7 @@ namespace sh.be.applications.Module.Construction.Implements
             return await _submissionQuery.FindTimeline(id);
         }
 
-        // Admin xoá mềm nhiều hồ sơ kèm dữ liệu (đã kiểm tra chỉ SuperAdmin), khoá cặp như import, gỡ người giữ, dự án đủ điều kiện thì tự vào nghiệm thu
+        // Admin xoá mềm nhiều văn bản kèm dữ liệu (đã kiểm tra chỉ SuperAdmin), khoá cặp như import, gỡ người giữ, dự án đủ điều kiện thì tự vào nghiệm thu
         public async Task<ViewDeleteSubmissionResultDto> Delete(DeleteSubmissionDto dto)
         {
             _logger.LogInformation($"{nameof(Delete)}, dto={JsonSerializer.Serialize(dto)}");
@@ -943,7 +943,7 @@ namespace sh.be.applications.Module.Construction.Implements
                 var deletedDataCount = await _submissionRepository.SoftDeleteDatasBySubmissionIdsAsync(
                     submissions.Select(submission => submission.Id).ToList(), currentUserId, now);
                 AddAuditLog(AuditLogConstants.ACTION_SUBMISSION_DELETE, AuditLogConstants.ACTION_TYPE_DELETE,
-                    $"Xóa {submissions.Count} hồ sơ của dự án {project.Name}, loại văn bản Id = {dto.DocumentTypeId}",
+                    $"Xóa {submissions.Count} văn bản của dự án {project.Name}, loại văn bản Id = {dto.DocumentTypeId}",
                     submissions.Select(submission => new { submission.Id, submission.FileName, submission.ProfileRange, submission.Box, submission.StatusCheck, submission.StatusQa }));
                 await _unitOfWork.SaveChangesAsync();
 
@@ -975,7 +975,7 @@ namespace sh.be.applications.Module.Construction.Implements
             }
         }
 
-        // Xuất Excel hồ sơ theo bộ lọc, trả file ngay; Leader thiếu quyền xem mọi văn bản chỉ xuất văn bản mình giữ
+        // Xuất Excel văn bản theo bộ lọc, trả file ngay; Leader thiếu quyền xem mọi văn bản chỉ xuất văn bản mình giữ
         public async Task<ExportFileDto> ExportExcel(ExportSubmissionDto dto)
         {
             _logger.LogInformation($"{nameof(ExportExcel)}, dto={JsonSerializer.Serialize(dto)}");
@@ -989,7 +989,7 @@ namespace sh.be.applications.Module.Construction.Implements
                 table.Headers, table.Rows);
         }
 
-        // Tạo tác vụ nền xuất Excel hồ sơ theo bộ lọc, trả jobId (id tác vụ); objectKey sinh một lần để chạy lại ghi đè đúng file
+        // Tạo tác vụ nền xuất Excel văn bản theo bộ lọc, trả jobId (id tác vụ); objectKey sinh một lần để chạy lại ghi đè đúng file
         public async Task<ViewSubmissionExportJobDto> CreateExportJob(ExportSubmissionDto dto)
         {
             _logger.LogInformation($"{nameof(CreateExportJob)}, dto={JsonSerializer.Serialize(dto)}");
@@ -1095,7 +1095,7 @@ namespace sh.be.applications.Module.Construction.Implements
             return await ReadExportSheetNamesAsync(dto.Url);
         }
 
-        // Tạo tác vụ nền xuất hồ sơ ra Google Sheet theo bộ lọc; kiểm tài khoản Google, link, tab ngay để báo lỗi trước khi tạo tác vụ.
+        // Tạo tác vụ nền xuất văn bản ra Google Sheet theo bộ lọc; kiểm tài khoản Google, link, tab ngay để báo lỗi trước khi tạo tác vụ.
         // Khoá theo tab: người khác đang ghi cùng tab → 212
         public async Task<ViewSubmissionExportSheetJobDto> CreateExportSheetJob(ExportSheetSubmissionDto dto)
         {
@@ -1143,7 +1143,7 @@ namespace sh.be.applications.Module.Construction.Implements
             };
         }
 
-        // Tác vụ nền ghi hồ sơ ra Google Sheet; kiểm lại quyền, bộ lọc và trần theo người tạo. Chạy lại ghi đúng vùng cũ (ghi trước, xoá dòng dư sau)
+        // Tác vụ nền ghi văn bản ra Google Sheet; kiểm lại quyền, bộ lọc và trần theo người tạo. Chạy lại ghi đúng vùng cũ (ghi trước, xoá dòng dư sau)
         public async Task ExportSheetFromJob(ExportSheetSubmissionDto dto, string userId, string? restrictedUserId, IBackgroundTaskProgress progress)
         {
             _logger.LogInformation($"{nameof(ExportSheetFromJob)}, userId={userId}, dto={JsonSerializer.Serialize(dto)}");
@@ -1330,7 +1330,7 @@ namespace sh.be.applications.Module.Construction.Implements
                     await _submissionRepository.BulkInsertSubmissionsAsync(appendPlan.NewSubmissions.Select(draft => draft.Submission).ToList());
                     await _submissionRepository.BulkInsertDatasAsync(appendPlan.NewSubmissions.SelectMany(draft => draft.AssignDatasToSubmission()).ToList());
                     AddAuditLog(AuditLogConstants.ACTION_SUBMISSION_IMPORT_APPEND, AuditLogConstants.ACTION_TYPE_CREATE,
-                        $"Import thêm mới {appendPlan.NewSubmissions.Count} hồ sơ, {appendPlan.NewDataCount} dữ liệu vào dự án {source.Project.Name}, loại văn bản Id = {dto.DocumentTypeId}"
+                        $"Import thêm mới {appendPlan.NewSubmissions.Count} văn bản, {appendPlan.NewDataCount} dữ liệu vào dự án {source.Project.Name}, loại văn bản Id = {dto.DocumentTypeId}"
                             + auditSource.Description,
                         null, new
                         {

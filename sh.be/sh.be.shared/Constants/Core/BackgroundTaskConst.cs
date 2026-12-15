@@ -8,9 +8,9 @@ namespace sh.be.shared.Constants.Core
         public const int STATUS_SUCCEEDED = 3;
         public const int STATUS_FAILED = 4;
 
-        // Import hồ sơ từ Google Sheet / Excel, mỗi cặp dự án · loại văn bản một import
+        // Import văn bản từ Google Sheet / Excel, mỗi cặp dự án · loại văn bản một import
         public const string KIND_SUBMISSION_IMPORT = "SUBMISSION_IMPORT";
-        // Xuất hồ sơ ra file Excel tải về / ra tab Google Sheet
+        // Xuất văn bản ra file Excel tải về / ra tab Google Sheet
         public const string KIND_SUBMISSION_EXPORT_EXCEL = "SUBMISSION_EXPORT_EXCEL";
         public const string KIND_SUBMISSION_EXPORT_SHEET = "SUBMISSION_EXPORT_SHEET";
         // OCR mọi văn bản của một dự án, ghi kết quả vào dữ liệu văn bản

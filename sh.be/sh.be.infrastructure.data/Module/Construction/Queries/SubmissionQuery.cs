@@ -1128,7 +1128,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                 .ToList();
         }
 
-        // Số hồ sơ sẽ xuất, cùng tập văn bản với FindExportTable để kiểm trần trước khi đọc dữ liệu
+        // Số văn bản sẽ xuất, cùng tập văn bản với FindExportTable để kiểm trần trước khi đọc dữ liệu
         public Task<int> CountExport(ExportSubmissionDto filter, string? restrictedUserId)
         {
             return ApplyFilter(filter, filter.StatusCheck, filter.StatusQa, restrictedUserId).CountAsync();
@@ -1158,7 +1158,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
                 })
                 .ToListAsync();
 
-            // Lần kiểm tra gần nhất chỉ đọc khi chọn cột người / thời gian kiểm tra, tránh subquery SubmissionLog trên toàn bộ hồ sơ
+            // Lần kiểm tra gần nhất chỉ đọc khi chọn cột người / thời gian kiểm tra, tránh subquery SubmissionLog trên toàn bộ văn bản
             var lastLogBySubmissionId = new Dictionary<int, (string? UserId, DateTime? CreatedDate)>();
             if (columns.Contains(SubmissionConst.EXPORT_COLUMN_CHECKED_BY) || columns.Contains(SubmissionConst.EXPORT_COLUMN_CHECKED_DATE))
             {
@@ -1594,7 +1594,7 @@ namespace sh.be.infrastructure.data.Module.Construction.Queries
             }
         }
 
-        // Lọc hồ sơ của cặp theo bộ lọc chung; restrictedUserId khác null thì chỉ giữ văn bản người đó đang giữ
+        // Lọc văn bản của cặp theo bộ lọc chung; restrictedUserId khác null thì chỉ giữ văn bản người đó đang giữ
         private IQueryable<Submission> ApplyFilter(ISubmissionFilter filter, int? statusCheck, int? statusQa, string? restrictedUserId, bool includeKeyword = true,
             int? excludedDocumentFieldId = null)
         {
