@@ -198,7 +198,7 @@ namespace sh.be.shared.HttpRequest.Error
             { ErrorCodes.OperationErrorLeaderForbiddenTarget, "Leader chỉ thao tác trên nhân viên Nhập liệu / QA của cặp mình quản lý" },
             { ErrorCodes.OperationErrorLeaderNotMember, "Leader quản lý phải là Leader của cùng dự án / loại văn bản" },
             { ErrorCodes.OperationErrorNothingToAssign, "Không có văn bản mới để giao" },
-            { ErrorCodes.OperationErrorTicketTooLarge, "Một phiếu nhập liệu tối đa 1000 văn bản, hãy tạo thêm phiếu" },
+            { ErrorCodes.OperationErrorTicketTooLarge, "Một phiếu nhập liệu tối đa 10.000 văn bản, hãy tạo thêm phiếu" },
             { ErrorCodes.OperationErrorSubmissionQaPassedLocked, "Văn bản đã QA đạt, chỉ Admin / Leader được sửa" },
             { ErrorCodes.OperationErrorBulkPlanChanged, "Dữ liệu chia phiếu vừa thay đổi, bấm Xem trước lại" },
             { ErrorCodes.AiErrorProviderNotFound, "Nhà cung cấp AI không tồn tại" },

@@ -11,9 +11,9 @@ Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md)
 | Route | `/sohoa/operation/assignment?projectId=&documentTypeId=&role=&isActive=&keyword=`, `permissionGuard` [`MENU_OPERATION_ASSIGNMENT`, `FUNCTION_ASSIGNMENT_MANAGE`]; menu đổi chữ "Chia phiếu" |
 | Màn | `features/operation/assignment/assignment-member-list.component.*` (bảng người = `member/paging` của Thành viên dự án) |
 | Ô bảng | `assignment-cells.ts`: tên, trạng thái, `PAIR_IMPORTING_REASON`; kiểu data / kết quả của 3 dialog. Thao tác ⋯ Xem phiếu / Chia phiếu khai trong màn |
-| Dialog | `assign-dialog/` (860px, cây 2 cấp), `ticket-dialog/` (860px, phiếu của một người), `move-dialog/` (520px, chuyển / thu hồi), `bulk-assign-dialog/` (1120px, chia nhiều người) |
+| Dialog | `assign-dialog/` (860px, cây 2 cấp), `ticket-dialog/` (860px, phiếu của một người), `move-dialog/` (520px, chuyển / thu hồi), `bulk-assign-dialog/` (1340px, dưới 1400px là 96vw, chia nhiều người) |
 | Service / model | `services/assignment.service.ts` (cây, xem trước, giao, phiếu, 4 API chuyển / thu hồi, 3 API `bulk`), `models/assignment.model.ts` |
-| Hằng | `shared/constants/assignment.constants.ts` (vai trò, trần 1000 nút, trạng thái phiếu, mã lỗi, `BULK_*`) |
+| Hằng | `shared/constants/assignment.constants.ts` (vai trò, trần 1000 nút mỗi lần giao, trạng thái phiếu, mã lỗi, `BULK_*` gồm trần phiếu Data 10.000 văn bản và `BULK_SPEED_SOURCE`) |
 
 ## Bảng người và giao phiếu (Task 51)
 
@@ -72,10 +72,29 @@ Picker cặp dùng chung mô tả ở [10-man-operation.md](10-man-operation.md)
 - Mọi đổi (người, đơn vị, cách chia, số nhập tay) đẩy vào `_previewTrigger` → debounce 400 ms + `switchMap` gọi `bulk/preview`, không có
   nút Xem trước. Lỗi xem trước hiện câu BE trong hộp đỏ dưới bảng (không toast); `818 805` → đóng, `reload()` picker; `811 821` → đóng, tải lại bảng.
 - Bảng xếp theo thứ tự chip, màu `bulk-person-{(i % 8) + 1}` → token `--app-person-1..8` (khai ở `:root`). Sang Nhập tay thì điền sẵn số từ
-  phương án đang xem; đổi đơn vị xoá số nhập tay. Ô nhập đỏ khi phiếu Data > 1000 văn bản. Đoạn thanh tỉ lệ < 12% chỉ để `title`.
+  phương án đang xem; đổi đơn vị xoá số nhập tay. Ô nhập đỏ theo `overLimit` của BE (phiếu Data > 10.000 văn bản), góc phải "Vượt 10.000 văn bản / phiếu" theo hằng. Đoạn thanh tỉ lệ < 12% chỉ để `title`.
 - Giao gửi kèm `previewToken`; `827` (dữ liệu đổi giữa lúc xem và lúc giao) → toast cảnh báo câu BE, giữ dialog, tự xem trước lại.
   Thành công → "Đã giao {k} phiếu", bảng người + summary tải lại.
 - Lệch thiết kế: gợi ý của Hộp / Tuần tự tự viết (thiết kế chưa có); màu người dùng token thay mã màu cứng.
+
+## Chia Theo tiến độ và Thêm tất cả (Task 150)
+
+BE ở [36-chia-nhieu-nguoi.md](../../../be/sh/nghiep-vu/36-chia-nhieu-nguoi.md) mục Theo tiến độ.
+
+- Bước 3 vai Nhập liệu có 5 cách: Theo tiến độ · Chia đều · Tuần tự · Xoay vòng · Nhập tay, mở dialog chọn sẵn **Theo tiến độ**. Vai QA lọc bỏ
+  `BY_PROGRESS` (BE trả 400), giữ 4 cách, mặc định Chia đều. "Chia theo" vẫn mặc định Văn bản, đổi cách chia không đổi đơn vị.
+- Chỉ khi `isByProgress` (Theo tiến độ và không phải QA) bảng thêm 2 cột sau "Số văn bản":
+  - **Năng suất** theo `speedSource`: `SELF` → "120 / ngày"; `GROUP_MEDIAN` → "≈ 80 / ngày" + dòng nhỏ cam "Ước lượng", `title` "Trung vị năng
+    suất của những người cùng được chia"; `NONE` / chưa có phương án → "—" màu `--app-faint`.
+  - **Dự kiến xong**: `expectedFinishDays` dạng "4,5 ngày" (số ngày, không đổi ra ngày lịch); null → "—".
+  - Số định dạng `formatDecimal` (vi-VN, tối đa 1 chữ số thập phân). Câu "n người đang dùng năng suất ước lượng…" là `warnings` của BE, hiện ở
+    khối cam có sẵn, FE không tự sinh.
+- Sang Nhập tay vẫn điền sẵn số đơn vị của phương án Theo tiến độ đang xem.
+- Link **Thêm tất cả (n người)** bước 1, căn phải cùng dòng "hoặc thêm nhanh cả nhóm" (không có quyền nhóm: dòng chỉ có link). n = số thành
+  viên đã tải (`members`), cả Nhập liệu và QA. Bấm: thêm người chưa chọn theo thứ tự danh sách, giữ người đã chọn ở đầu; quá 50 → toast
+  "Tối đa 50 người mỗi lượt, chỉ thêm {room} người đầu". Chọn hết hoặc đủ 50 → chữ xám "Đã chọn tất cả"; `members` rỗng → không hiện.
+- Bố cục: dialog 1340px; ô bảng phương án `px-[9px]` ở mọi cách chia (theo thiết kế); nút chọn bước 2 / 3 thêm `white-space: nowrap`, giữ cỡ
+  chữ 13px và padding cũ (chốt 2026-12-15, khác thiết kế 12.5px / 4px).
 - Lưu ý: Lần đầu chạy `npm install` thiếu gói thì dev server 4200 đang mở hiện lớp lỗi Vite che mọi cú bấm tới khi nạp lại trang.
 
 ## Đã kiểm
@@ -95,6 +114,17 @@ phân trang 11 phiếu; `812`, `825`, HTTP 400 **giả lập** bằng chặn req
 toast câu BE, đóng dialog; BE chặn 1001 nút `400`. `821` không còn điều kiện thật lúc Giao (Leader quản lý cả cặp, BE chỉ ném ở màn Thành viên).
 M2-G26 đã sửa: hộp > 200 hồ sơ tải đủ mọi trang trước khi tách (hộp 1005 bỏ 1 hồ sơ → 1004 nút > 1000 → toast trần, giữ tick cả hộp).
 Đo trên DB dev qua tunnel: `qa/transfer` mất ~11 giây, `qa/revoke` ~6 giây (nút xoay suốt lúc chờ, không phải lỗi FE).
+
+Task 150, 2026-12-15, Chrome trên DB dùng chung (dự án `ZZTEST150` 300 văn bản / 4 hộp / 14 hồ sơ, 4 Nhập liệu + 2 QA, đã xoá):
+- Đạt thật: 5 cách chia một hàng, Theo tiến độ chọn sẵn, đơn vị Văn bản; 2 cột + "—" khi cả nhóm NONE và câu cảnh báo của BE;
+  Hồ sơ / Hộp không tách; sang Chia đều mất 2 cột; Nhập tay điền sẵn số của phương án Theo tiến độ; Thêm tất cả → "Đã chọn tất cả",
+  bỏ chip → link hiện lại; giao chen một hồ sơ → `827` rồi tự xem lại (260 văn bản), Giao ra 4 phiếu khớp xem trước 80 / 54 / 64 / 62;
+  tab QA 4 cách, mặc định Chia đều, không có 2 cột. Console không lỗi.
+- Mô phỏng trên giao diện (gán số vào phương án, không qua BE): SELF "120,4 / ngày", GROUP_MEDIAN "≈ 80 / ngày" + "Ước lượng" + title,
+  "4,5 ngày"; không quyền nhóm (dòng chỉ còn link căn phải); 55 người → thêm đủ 50 + toast; `overLimit` → "Vượt 10.000 văn bản / phiếu".
+  Dữ liệu thật không có ai đủ 3 ngày kiểm lần đầu trong 14 ngày, không có cặp > 50 người hay > 10.000 văn bản.
+- Bề rộng: đo bằng cách đặt bề rộng dialog (cửa sổ không thu nhỏ được). Theo tiến độ + Hồ sơ, bảng tối thiểu ~707px: vừa ở 1340px,
+  tràn ~4px ở 1311px (màn 1366) và ~52px ở 1229px (màn 1280) → hiện cuộn ngang trong bảng, không vỡ khung. Chốt 2026-12-15 giữ nguyên (không thu chữ nút, không cho cột hồ sơ xuống dòng).
 
 > **Tiếp:** [14-man-tien-cong.md](14-man-tien-cong.md) — màn Tiền công: chế độ xem theo vai trò, bảng nhóm cột, dải tổng.
 

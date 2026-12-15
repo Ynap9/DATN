@@ -1,5 +1,7 @@
 using sh.be.domain.Module.Operation.Assignments.Services;
+using sh.be.shared.Constants.Auth;
 using sh.be.shared.Constants.Construction;
+using sh.be.shared.Constants.Operation;
 using sh.be.shared.HttpRequest.Error;
 
 namespace sh.be.tests.Operation
@@ -154,6 +156,171 @@ namespace sh.be.tests.Operation
             Assert.False(AssignmentDomainService.IsItemNode("H10", ProfileDecomposed, item));
             Assert.False(AssignmentDomainService.IsItemNode("H-NFD", "Ho so 1", item));
             Assert.False(AssignmentDomainService.IsItemNode("H-NFD", null, item));
+        }
+
+        private static readonly DateTime DayStart = new(2026, 12, 14);
+
+        // 4 hộp, 14 hồ sơ, 1.000 văn bản; Id tăng theo đúng thứ tự Hộp → Hồ sơ của pool
+        private static readonly (string Box, string Profile, int Documents)[] SampleProfiles =
+        [
+            ("H01", "HS-01", 120), ("H01", "HS-02", 95), ("H01", "HS-03", 60), ("H01", "HS-04", 40),
+            ("H02", "HS-05", 150), ("H02", "HS-06", 80), ("H02", "HS-07", 75),
+            ("H03", "HS-08", 110), ("H03", "HS-09", 65), ("H03", "HS-10", 30), ("H03", "HS-11", 20),
+            ("H04", "HS-12", 90), ("H04", "HS-13", 45), ("H04", "HS-14", 20),
+        ];
+
+        private static List<AssignmentSubmissionRow> ProfileRows(params (string Box, string Profile, int Documents)[] profiles)
+        {
+            List<AssignmentSubmissionRow> rows = [];
+            foreach (var (box, profile, documents) in profiles)
+            {
+                for (var index = 0; index < documents; index++)
+                {
+                    rows.Add(new(rows.Count + 1, box, profile, SubmissionConst.NOT_CHECKED, SubmissionConst.QA_NOT_REVIEWED, null, null));
+                }
+            }
+            return rows;
+        }
+
+        private static BulkAssignmentPool DataPool(List<AssignmentSubmissionRow> rows) =>
+            new() { Role = RoleConstants.ROLE_DATA, CandidateRows = rows, CanUseBox = true, CanUseProfile = true };
+
+        // Năng suất dựng tay, nguồn SELF; tồn tính ra ngày bằng tồn / năng suất
+        private static Dictionary<string, AssigneeSpeed> SelfSpeeds((string UserId, double PerDay, int Backlog)[] people) =>
+            people.ToDictionary(person => person.UserId,
+                person => new AssigneeSpeed(person.UserId, person.PerDay, AssignmentConst.SPEED_SOURCE_SELF, person.Backlog / person.PerDay));
+
+        private static BulkAssignmentPlan ByProgress(List<AssignmentSubmissionRow> rows, HashSet<(int SubmissionId, string UserId)> previousHolderKeys,
+            params (string UserId, double PerDay, int Backlog)[] people) =>
+            AssignmentDomainService.BuildBulkPlan(DataPool(rows), AssignmentConst.BULK_UNIT_PROFILE, AssignmentConst.BULK_MODE_BY_PROGRESS,
+                people.Select(person => new BulkAssignee(person.UserId, null)).ToList(), [], SelfSpeeds(people), previousHolderKeys);
+
+        private static List<string> ProfilesOf(BulkAssignmentPlan plan, string userId) =>
+            plan.Persons.Single(person => person.UserId == userId).Rows.Select(row => row.ProfileRange).Distinct().ToList();
+
+        private static int[] DocumentCounts(BulkAssignmentPlan plan) => plan.Persons.Select(person => person.Rows.Count).ToArray();
+
+        private static List<ProductivityDayRow> DaysBefore(string userId, params int[] documentsPerDay) =>
+            documentsPerDay.Select((documents, index) => new ProductivityDayRow(userId, DayStart.AddDays(index - documentsPerDay.Length), documents)).ToList();
+
+        [Fact]
+        public void BuildBulkPlan_ByProgress_GivesFasterPeopleMoreAndKeepsSameBoxWhenFinishIsNear()
+        {
+            var plan = ByProgress(ProfileRows(SampleProfiles), [], ("an", 120, 100), ("binh", 80, 0), ("cuong", 50, 50));
+
+            Assert.Equal(new[] { 445, 380, 175 }, DocumentCounts(plan));
+            Assert.Equal(0, plan.UnassignedDocuments);
+            // HS-13 và HS-14: an xong sớm hơn chưa tới 0,2 ngày nên về binh, người đã giữ HS-12 cùng hộp H04
+            Assert.Contains("HS-13", ProfilesOf(plan, "binh"));
+            Assert.Contains("HS-14", ProfilesOf(plan, "binh"));
+            Assert.Contains("HS-02", ProfilesOf(plan, "cuong"));
+            Assert.All(plan.Persons, person => Assert.Equal(AssignmentConst.SPEED_SOURCE_SELF, person.Speed!.Source));
+        }
+
+        [Fact]
+        public void BuildBulkPlan_ByProgress_IsDeterministicAndBreaksTiesByPoolOrder()
+        {
+            var first = ByProgress(ProfileRows(SampleProfiles), [], ("an", 120, 100), ("binh", 80, 0), ("cuong", 50, 50));
+            var second = ByProgress(ProfileRows(SampleProfiles), [], ("an", 120, 100), ("binh", 80, 0), ("cuong", 50, 50));
+            Assert.Equal(first.PreviewToken, second.PreviewToken);
+
+            // Hai hồ sơ cùng cỡ, hai người như nhau: hồ sơ đứng trước trong pool về người đứng trước, không xáo ngẫu nhiên
+            var original = ByProgress(ProfileRows(("H01", "HS-A", 10), ("H02", "HS-B", 10)), [], ("an", 10, 0), ("binh", 10, 0));
+            var swapped = ByProgress(ProfileRows(("H02", "HS-B", 10), ("H01", "HS-A", 10)), [], ("an", 10, 0), ("binh", 10, 0));
+            Assert.Equal(["HS-A"], ProfilesOf(original, "an"));
+            Assert.Equal(["HS-B"], ProfilesOf(swapped, "an"));
+        }
+
+        [Fact]
+        public void BuildBulkPlan_ByProgress_GivesOversizedUnitToEmptyPersonAndLeavesUnitWithoutRoomUnassigned()
+        {
+            var cap = AssignmentConst.DATA_TICKET_MAX_DOCUMENTS;
+
+            var oversized = ByProgress(ProfileRows(("H01", "HS-01", cap + 1)), [], ("an", 100, 0), ("binh", 100, 0));
+            Assert.Equal(new[] { cap + 1, 0 }, DocumentCounts(oversized));
+            Assert.True(oversized.Persons[0].OverLimit);
+            Assert.Contains(AssignmentDomainService.ResolveBulkBlockErrors(oversized), error => error.ErrorCode == ErrorCodes.OperationErrorTicketTooLarge);
+
+            var full = ByProgress(ProfileRows(("H01", "HS-01", cap), ("H01", "HS-02", cap), ("H01", "HS-03", cap)), [], ("an", 100, 0), ("binh", 100, 0));
+            Assert.Equal(cap, full.UnassignedDocuments);
+            Assert.DoesNotContain(full.Persons, person => person.OverLimit);
+            Assert.Empty(AssignmentDomainService.ResolveBulkBlockErrors(full));
+        }
+
+        [Fact]
+        public void BuildBulkPlan_ByProgress_AvoidsPreviousCheckerUnlessNoOneElse()
+        {
+            var rows = ProfileRows(("H01", "HS-01", 5));
+            rows[0] = rows[0] with { StatusCheck = SubmissionConst.RETURNED };
+            HashSet<(int SubmissionId, string UserId)> previousHolderKeys = [(rows[0].SubmissionId, "an")];
+
+            // an nhanh hơn nhiều, vẫn không nhận lại hồ sơ có văn bản về pool mà an từng kiểm
+            var plan = ByProgress(rows, previousHolderKeys, ("an", 100, 0), ("binh", 10, 0));
+            Assert.Equal(new[] { 0, 5 }, DocumentCounts(plan));
+
+            var onlyPrevious = ByProgress(rows, previousHolderKeys, ("an", 100, 0));
+            Assert.Equal(new[] { 5 }, DocumentCounts(onlyPrevious));
+        }
+
+        [Fact]
+        public void ResolveSpeeds_UsesEwmaWithZeroForDaysWithoutChecks()
+        {
+            // Ngày thứ 3 và thứ 7 không có lượt kiểm nên không có dòng, vẫn tính là 0
+            var days = DaysBefore("an", 55, 60, 0, 52, 58, 30, 0, 50, 48, 55).Where(day => day.Documents > 0).ToList();
+
+            var speed = AssignmentDomainService.ResolveSpeeds(["an"], DayStart, days, [])["an"];
+
+            Assert.Equal(44.1, speed.DocumentsPerDay, 0.05);
+            Assert.Equal(AssignmentConst.SPEED_SOURCE_SELF, speed.Source);
+        }
+
+        [Fact]
+        public void ResolveSpeeds_FallsBackToGroupMedianThenToEqualSpeeds()
+        {
+            List<ProductivityDayRow> days = [.. DaysBefore("an", 120, 120, 120), .. DaysBefore("binh", 80, 80, 80), .. DaysBefore("dung", 100, 100)];
+
+            var speeds = AssignmentDomainService.ResolveSpeeds(["an", "binh", "cuong", "dung"], DayStart, days, []);
+
+            Assert.Equal(120, speeds["an"].DocumentsPerDay, 0.001);
+            Assert.Equal(AssignmentConst.SPEED_SOURCE_GROUP_MEDIAN, speeds["cuong"].Source);
+            Assert.Equal(100, speeds["cuong"].DocumentsPerDay, 0.001);
+            // Chuỗi mới 2 ngày chưa đủ tối thiểu nên cũng dùng trung vị của nhóm
+            Assert.Equal(AssignmentConst.SPEED_SOURCE_GROUP_MEDIAN, speeds["dung"].Source);
+
+            var unknown = AssignmentDomainService.ResolveSpeeds(["an", "binh"], DayStart, [], []);
+            Assert.All(unknown.Values, speed =>
+            {
+                Assert.Equal(AssignmentConst.SPEED_SOURCE_NONE, speed.Source);
+                Assert.Equal(AssignmentConst.PRODUCTIVITY_UNKNOWN_DOCUMENTS_PER_DAY, speed.DocumentsPerDay);
+            });
+        }
+
+        [Fact]
+        public void ResolveSpeeds_ConvertsBacklogToDaysAndBacklogReducesNewDocuments()
+        {
+            var speeds = AssignmentDomainService.ResolveSpeeds(["an"], DayStart, DaysBefore("an", 120, 120, 120), [new DataBacklogRow("an", 240)]);
+            Assert.Equal(2, speeds["an"].BacklogDays, 0.001);
+
+            var idle = ByProgress(ProfileRows(SampleProfiles), [], ("an", 120, 0), ("binh", 80, 0), ("cuong", 50, 50));
+            var busy = ByProgress(ProfileRows(SampleProfiles), [], ("an", 120, 240), ("binh", 80, 0), ("cuong", 50, 50));
+            Assert.True(busy.Persons[0].Rows.Count < idle.Persons[0].Rows.Count);
+        }
+
+        [Fact]
+        public void BuildBulkPlan_EvenIgnoresSpeedsButStillAttachesThem()
+        {
+            var rows = ProfileRows(SampleProfiles);
+            (string UserId, double PerDay, int Backlog)[] people = [("an", 120, 100), ("binh", 80, 0), ("cuong", 50, 50)];
+            var assignees = people.Select(person => new BulkAssignee(person.UserId, null)).ToList();
+
+            var withoutSpeeds = AssignmentDomainService.BuildBulkPlan(DataPool(rows), AssignmentConst.BULK_UNIT_PROFILE, AssignmentConst.BULK_MODE_EVEN, assignees, []);
+            var withSpeeds = AssignmentDomainService.BuildBulkPlan(DataPool(rows), AssignmentConst.BULK_UNIT_PROFILE, AssignmentConst.BULK_MODE_EVEN, assignees, [],
+                SelfSpeeds(people), []);
+
+            Assert.Equal(withoutSpeeds.PreviewToken, withSpeeds.PreviewToken);
+            Assert.Equal(DocumentCounts(withoutSpeeds), DocumentCounts(withSpeeds));
+            Assert.All(withoutSpeeds.Persons, person => Assert.Null(person.Speed));
+            Assert.All(withSpeeds.Persons, person => Assert.NotNull(person.Speed));
         }
     }
 }

@@ -157,8 +157,8 @@ export class AssignmentMemberListComponent extends BaseComponent {
         const data: IBulkAssignDialogData = { pair: this.pair!, role: this.role, summary: this.bulkSummary! };
         this._dialogService
             .open(BulkAssignDialogComponent, {
-                width: '1120px',
-                breakpoints: { '1199px': '96vw' },
+                width: '1340px',
+                breakpoints: { '1399px': '96vw' },
                 modal: true,
                 showHeader: false,
                 closable: false,
