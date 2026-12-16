@@ -49,6 +49,11 @@ const FILE_ACTIONS = {
 } as const;
 type BatchSource = 'file' | 'project';
 
+// Tên đợt ký gợi ý theo ngày tạo lô, người dùng sửa được
+function defaultSignedFolderName() {
+    return `Đợt ký ${new Date().toLocaleDateString('vi-VN')}`;
+}
+
 @Component({
     selector: 'app-signing-batch',
     imports: [
@@ -115,7 +120,7 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     templates: IViewTemplate[] = [];
     templateId: number | null = null;
     // Tên thư mục chứa file đã ký, bắt buộc với nguồn Từ máy; Từ dự án máy chủ lấy tên dự án
-    signedFolderName = `Đợt ký ${new Date().toLocaleDateString('vi-VN')}`;
+    signedFolderName = defaultSignedFolderName();
     creating = false;
 
     batch: IViewSigningBatch | null = null;
@@ -582,7 +587,7 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
         this.skipped = [];
         this.thumbprint = null;
         this.isOwnerConfirmed = false;
-        this.signedFolderName = '';
+        this.signedFolderName = defaultSignedFolderName();
         this.filter = 'all';
         this.page = 1;
         this.stage = 2;

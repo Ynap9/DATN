@@ -17,5 +17,7 @@ namespace kho.be.applications.Module.Core.Interfaces
         bool SucceedsInOwnTransaction => false;
         // Chạy tác vụ (chỉ đọc backgroundTask, không tự lưu); giá trị trả về được ghi thành ResultJson
         Task<object?> ExecuteAsync(BackgroundTask backgroundTask, IBackgroundTaskProgress progress);
+        // Gọi khi tác vụ đã chốt Thành công / Lỗi (kể cả watchdog chốt Lỗi), để handler đưa dữ liệu nghiệp vụ còn dở về trạng thái cuối
+        Task OnFinishedAsync(BackgroundTask backgroundTask) => Task.CompletedTask;
     }
 }

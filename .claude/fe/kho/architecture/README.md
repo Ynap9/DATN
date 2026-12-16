@@ -1,7 +1,8 @@
 # Kiến trúc FE app kho (projects/kho trong sh.fe)
 
 > Web "Kho lưu trữ số", app thứ hai của workspace `sh.fe`, gọi API `kho.be`. Đối chiếu code 2026-12-11 (đợt A và B của
-> [plan dựng base](../plans/dung-base-kho-fe/README.md) đã thi công).
+> [plan dựng base](../plans/dung-base-kho-fe/README.md) đã thi công); 2026-12-15 thêm ký số, đóng gói theo
+> [plan bê từ sh](../../../be/kho/plans/ky-so-dong-goi/README.md).
 
 Angular 21 standalone, zone.js, PrimeNG 21 Aura, Tailwind 4, dùng chung `lib-components` (`@app/ui`) và `projects/shared/assets` với app
 `sohoa`. Khuôn code theo màn mẫu user / role / audit-log của sohoa: service + model phẳng, `api = apiUrl(...)`, `http = inject(HttpClient)`,
@@ -29,10 +30,10 @@ Sửa `lib-components` hoặc `projects/shared/assets` thì build **cả** `buil
 
 | Thư mục | Nội dung |
 |---|---|
-| `core/` | `auth` (service, guard), `http` (3 interceptor, `http-context`), `error`, `layout`, `notification`, `realtime` |
+| `core/` | `auth` (service, guard), `http` (3 interceptor, `http-context`, `download.service`), `error`, `layout`, `notification`, `realtime` |
 | `shared/` | `components/background-task-detail-dialog`, `constants`, `models/environment.models.ts`, `utils` |
-| `models/`, `services/` | user, role, audit-log, background-task, notification, shared |
-| `features/` | `auth` (login, access, error, user, role), `core` (audit-log, background-task, notification), `home` |
+| `models/`, `services/` | user, role, audit-log, background-task, notification, shared; template, signing-batch, plugin, plugin-agent, signature-tool, package-config, package-session |
+| `features/` | `auth` (login, access, error, user, role), `core` (audit-log, background-task, notification), `digital-signature`, `packaging`, `home` |
 
 Lưu ý: `tsconfig.app.json` có `include: src/**/*.ts`, nên mọi file trong `src` đều được biên dịch dù chưa ai import; không để file
 chép thừa nằm trong `src`.

@@ -1,0 +1,69 @@
+<div class="flex flex-col gap-3">
+    @for (excel of views(); track excel.excelDocumentId) {
+        <details class="rounded-lg border border-[var(--app-line)] bg-[var(--app-surface)]" [open]="excel.hasError || views().length === 1">
+            <summary class="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-semibold">
+                <i class="pi pi-file-excel text-[var(--app-accent)]"></i>
+                <span class="min-w-0 truncate font-mono text-[13px]">{{ excel.relativePath }}</span>
+                @if (excel.hasError) {
+                    <span class="ml-auto rounded-full bg-[var(--app-red-soft)] px-2 py-[2px] text-xs font-semibold text-[var(--app-red)]">Có lỗi</span>
+                }
+            </summary>
+            <div class="flex flex-col gap-3 border-t border-[var(--app-line)] px-4 py-3">
+                @for (error of excel.errors; track $index) {
+                    <div class="rounded-md border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-3 py-2 text-[13px] text-[var(--app-red)]">{{ error }}</div>
+                }
+                @for (sheet of excel.sheetViews; track sheet.sheetName) {
+                    <div class="flex flex-col gap-2 rounded-md border border-[var(--app-line)] px-3 py-2.5">
+                        <div class="flex flex-wrap items-center gap-2 text-[13px]">
+                            <span class="font-semibold">Sheet {{ sheet.sheetName }}</span>
+                            @if (sheet.missingRequired.length) {
+                                <span class="rounded-full bg-[var(--app-red-soft)] px-2 py-[2px] text-xs font-semibold text-[var(--app-red)]">Thiếu trường bắt buộc</span>
+                            } @else {
+                                <span class="rounded-full bg-[var(--app-accent-soft)] px-2 py-[2px] text-xs font-semibold text-[var(--app-accent)]">Đủ trường bắt buộc</span>
+                            }
+                            <span class="text-[var(--app-muted)]">Đã ghép {{ sheet.matched.length }} trường</span>
+                        </div>
+                        @if (sheet.missingRequired.length) {
+                            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                                <span class="text-[var(--app-muted)]">Thiếu bắt buộc</span>
+                                @for (name of sheet.missingRequired; track name) {
+                                    <span class="rounded-md bg-[var(--app-red-soft)] px-2 py-[2px] text-[var(--app-red)]">{{ name }}</span>
+                                }
+                            </div>
+                        }
+                        @if (sheet.optionalMissing.length) {
+                            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                                <span class="text-[var(--app-muted)]">Chưa ghép (tuỳ chọn)</span>
+                                @for (name of sheet.optionalMissing; track name) {
+                                    <span class="rounded-md bg-[var(--app-bg)] px-2 py-[2px] text-[var(--app-muted)]">{{ name }}</span>
+                                }
+                            </div>
+                        }
+                        @if (sheet.unused.length) {
+                            <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                                <span class="text-[var(--app-muted)]">Cột không dùng</span>
+                                @for (header of sheet.unused; track $index) {
+                                    <span class="rounded-md border border-[var(--app-line)] px-2 py-[2px] text-[var(--app-faint)]">{{ header }}</span>
+                                }
+                            </div>
+                        }
+                        @if (sheet.matched.length) {
+                            <details class="text-xs">
+                                <summary class="cursor-pointer text-[var(--app-accent)]">Xem cặp đã ghép</summary>
+                                <div class="mt-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+                                    @for (pair of sheet.matched; track pair.elementName) {
+                                        <span class="truncate">{{ pair.displayName }}</span>
+                                        <i class="pi pi-arrow-right text-[10px] text-[var(--app-faint)]"></i>
+                                        <span class="truncate text-[var(--app-muted)]">{{ pair.header }}</span>
+                                        <span class="text-right font-semibold"
+                                            [ngClass]="toScore(pair.score) < scoreWarning ? 'text-[var(--app-amber)]' : 'text-[var(--app-muted)]'">{{ toScore(pair.score) }}</span>
+                                    }
+                                </div>
+                            </details>
+                        }
+                    </div>
+                }
+            </div>
+        </details>
+    }
+</div>

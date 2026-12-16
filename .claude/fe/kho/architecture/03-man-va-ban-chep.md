@@ -12,6 +12,11 @@
 | `/kho/core/audit-log` | Nhật ký hệ thống | `Function.Core.AuditLog.View` |
 | `/kho/core/background-task` | Tiến độ xử lý | `Function.Core.BackgroundTask.View` |
 | `/kho/core/notification` | Thông báo (không có trên menu, mở từ chuông) | Đăng nhập |
+| `/kho/digital-signature/template`, `template/:id` | Mẫu chữ ký, cấu hình mẫu | `Menu.DigitalSignature.Template` hoặc `Function.DigitalSignature.Template.View` |
+| `/kho/digital-signature/signing-batch`, `signing-batch-list` | Ký số (tạo lô, ký), Lịch sử ký số | `Menu.DigitalSignature.SigningBatch` hoặc `Function.DigitalSignature.SigningBatch.View` |
+| `/kho/digital-signature/signature-check` | Kiểm tra chữ ký | `Function.DigitalSignature.Verify` |
+| `/kho/packaging/config` | Cấu hình đóng gói | `Menu.Packaging.Config` hoặc `Function.Packaging.Config.View` |
+| `/kho/packaging/package` | Kiểm tra & đóng gói | `Menu.Packaging.Package` hoặc `Function.Packaging.Package.Build` |
 | `**` | `AppNotFoundComponent` (404) | Không |
 
 Menu (`app.menu.ts`, token `APP_MENU`) lọc theo `permission`; nhóm nghiệp vụ (`Menu.ThuNop`, `Menu.BaoQuan`, `Menu.SuDung`, `Menu.Huy`,
@@ -27,12 +32,36 @@ lấy từ `@app/ui`, không còn bản chép trong kho. Nút trang chủ của 
 | Phần | Khác sohoa |
 |---|---|
 | `core/layout` | Tên "Kho lưu trữ số", logo về `/kho`; bỏ khung breadcrumb trên topbar (luôn trống), bỏ thành phần chết (`AppFooter`, các signal không ai đọc) |
-| `core/auth`, `core/http` | Thêm `client_secret`; bỏ `postConnectAuthorize` (PKCE) và dòng code bị comment; không chép `download.service` (chưa màn nào tải file) |
+| `core/auth`, `core/http` | Thêm `client_secret`; bỏ `postConnectAuthorize` (PKCE) và dòng code bị comment; `download.service` chép nguyên (ký số, đóng gói tải file) |
 | `core/realtime`, `core/notification` | Không chép `pair-import.store`; store bỏ toast và tên dự án; action service viết lại: có `backgroundTaskId` thì mở chi tiết tác vụ nền |
-| `shared/constants` | `ADMIN_ROLE = KhoAdmin`; quyền chỉ 3 key đang dùng; loại tác vụ chỉ `DEV_DELAY`; loại nhật ký bỏ `Export`; URL `/kho/...`; bỏ hằng PKCE, `PAIR_IMPORT_CHANGED`, `REALTIME_POLL_INTERVAL_MS` |
+| `shared/constants` | `ADMIN_ROLE = KhoAdmin`; quyền chỉ key Auth / Core đang dùng cùng key ký số, đóng gói; loại tác vụ `DEV_DELAY`, `SIGNING_BATCH_ZIP`, `PACKAGE_VERIFY`, `PACKAGE_BUILD`; loại nhật ký bỏ `Export`; URL `/kho/...`; bỏ hằng PKCE, `PAIR_IMPORT_CHANGED` |
+| `digital-signature.constants`, `package-session.constants` | Mã lỗi theo số của kho.be (`5619`, `6704`...); thêm `ZIP_JOB_STATUS` (0–3) và `JOB_POLL_MS` thay phần lấy từ `submission.constants` của sohoa |
+| `features/digital-signature` | Bỏ nguồn "Từ dự án" ở màn Ký số (chọn dự án, `?projectId=`, lô của dự án, ước thời gian lô dự án); model / service bỏ `projectId`, `projectName`, `findSignableProjects`, `createFromProject` |
+| `features/packaging` | Chép nguyên, chỉ đổi chỗ lấy `JOB_POLL_MS` |
 | `models`, `services` | Bỏ trường dự án / loại văn bản, `isPassed`, `findReturnedSubmissions`, `changePassword`, `update` (sửa mình), `sort`; `ICreateRole` không có `id` (khớp `CreateRoleDto`) |
 | `features/auth/login` | Chữ và khối giới thiệu theo kho ("từ nộp lưu đến khai thác": Nộp lưu, Bảo quản, Khai thác, Hủy tài liệu); bỏ hàm đăng nhập Google / PKCE và field không dùng |
 | `features/core` | Tiến độ xử lý: bỏ lọc và cột dự án, người không phải quản trị chỉ thấy tác vụ mình tạo; Thông báo: bỏ lọc và cột dự án, một thao tác "Xem chi tiết" |
 
-Không chép: màn thi công (`construction`, `operation`, `digital-signature`, `packaging`, `ai`, `home/*`), `callback.ts`, `plugin-agent.service`,
-`*.spec.ts`, các util không ai import.
+Không chép: màn thi công (`construction`, `operation`, `ai`, `home/*`), `callback.ts`, `*.spec.ts`, các util không ai import.
+
+Lưu ý: mã lỗi BE của kho khác sh ở ký số / đóng gói (thêm 5000 / 6000). Chép thêm màn nào so `code` của API thì đổi hằng theo
+`kho.be.shared/HttpRequest/Error/ErrorCodes.cs`, không giữ số của sohoa.
+
+## Đã kiểm ký số, đóng gói
+
+Ngày 15/12/2026, chạy Chrome ẩn điều khiển qua CDP; FE chạy cổng 4300, kho.be chạy trên `KHO_DB` đã áp `AddKySo` / `AddDongGoi`; tài khoản admin.
+
+- Mở được 8 màn, không lỗi console hay HTTP: Mẫu chữ ký, cấu hình mẫu TT05 (file PDF mẫu, khối khoá góc phải), Ký số (chỉ còn nguồn
+  tải từ máy, popup cài plugin khi plugin chưa chạy), Lịch sử ký số, Kiểm tra chữ ký, Cấu hình đóng gói, Kiểm tra & đóng gói,
+  Tiến độ xử lý.
+- Gọi API: tạo / xoá lô, kiểm tra chữ ký một PDF, tải Excel mẫu, tạo / huỷ phiên đóng gói. Bắt đầu kiểm khi phiên chưa có file
+  trả `6704`, phiên không tồn tại trả `6706`; hai mã khớp hằng FE.
+
+- MinIO (bucket `kho` tạo cùng ngày): tải PDF vào lô (bỏ file trùng tên / không phải PDF), đọc lại file nguồn khớp byte, xoá file;
+  ZIP khi lô chưa có file ký trả `5645`. Phiên SIP hồ sơ thư mục thử H49.64.33.2001.160 (Excel điền 1 hồ sơ + 1 văn bản, 1 PDF): kiểm
+  chạy nền ra Cảnh báo (PDF chưa ký số, không phải PDF/A), dựng gói xong, tải ZIP qua link ký sẵn; cấu trúc ZIP khớp gói mẫu thông tư
+  (`METS.xml`, `EAD.xml`, `rep1/METS.xml`, `data/<docId>.pdf`, `EAD_DOC_<docId>.xml`, 8 file `schemas/*.xsd`).
+- Lỗi tìm được khi kiểm: danh sách Lịch sử ký số ra cả lô đã xoá (BE, xem bẫy `IgnoreQueryFilters` ở
+  [../../../be/kho/architecture/02-domain-data.md](../../../be/kho/architecture/02-domain-data.md)); đã sửa và gọi lại.
+
+Chưa kiểm: ký thật bằng token (cần plugin 3.2.0), ZIP lô đã ký, ảnh dấu / chữ ký tay của mẫu, kéo thả thư mục thật từ Explorer.

@@ -1,5 +1,7 @@
 using kho.be.domain.Module.Auth.Entities;
 using kho.be.domain.Module.Core.Entities;
+using kho.be.domain.Module.DigitalSignature.Entities;
+using kho.be.domain.Module.Packaging.Entities;
 using kho.be.shared.Interfaces;
 using kho.be.shared.Utils;
 using Microsoft.AspNetCore.Http;
@@ -26,6 +28,16 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<AuditLog> AuditLogs { get; set; }
         public DbSet<BackgroundTask> BackgroundTasks { get; set; }
         public DbSet<UserNotification> UserNotifications { get; set; }
+        public DbSet<Template> Templates { get; set; }
+        public DbSet<TemplatePosition> TemplatePositions { get; set; }
+        public DbSet<SigningBatch> SigningBatches { get; set; }
+        public DbSet<SigningBatchFile> SigningBatchFiles { get; set; }
+        public DbSet<PackageSchema> PackageSchemas { get; set; }
+        public DbSet<PackageSchemaField> PackageSchemaFields { get; set; }
+        public DbSet<PackageCodeValue> PackageCodeValues { get; set; }
+        public DbSet<PackageSession> PackageSessions { get; set; }
+        public DbSet<PackageDossier> PackageDossiers { get; set; }
+        public DbSet<PackageDocument> PackageDocuments { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -64,6 +76,72 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 // Khoá độc quyền chỉ giữ khi tác vụ chưa xong; xong / lỗi đặt null để cặp chạy tác vụ mới
                 entity.HasIndex([nameof(BackgroundTask.ExclusiveKey)], BackgroundTask.UniqueExclusiveKeyIndexName)
                     .HasFilter("[ExclusiveKey] IS NOT NULL");
+            });
+            modelBuilder.Entity<Template>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<TemplatePosition>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<SigningBatch>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<SigningBatchFile>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<PackageSchema>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(PackageSchema.PackageType), nameof(PackageSchema.MetadataType)], PackageSchema.UniqueTypeIndexName)
+                    .HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<PackageSchemaField>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(PackageSchemaField.PackageSchemaId), nameof(PackageSchemaField.ElementName)], PackageSchemaField.UniqueElementIndexName)
+                    .HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<PackageCodeValue>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(PackageCodeValue.CodeGroup), nameof(PackageCodeValue.Code)], PackageCodeValue.UniqueCodeIndexName)
+                    .HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<PackageSession>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<PackageDossier>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<PackageDocument>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
             });
         }
 

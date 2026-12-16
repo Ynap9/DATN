@@ -236,7 +236,7 @@ export class SigningRunService {
     private releaseOnPageHide() {
         if (!this.running || !this.batch) return;
         // keepalive để request còn đi được khi tab đóng; lỗi bị bỏ vì máy chủ tự tạm dừng khi quá hạn chờ chữ ký
-        fetch(`${environment.baseUrl}/api/v1/digital-signature/signing-batch/${this.batch.id}/pause`, { method: 'POST', keepalive: true, credentials: 'include' }).catch(() => undefined);
+        fetch(`${environment.baseUrl}${this._batchService.api}/${this.batch.id}/pause`, { method: 'POST', keepalive: true, credentials: 'include' }).catch(() => undefined);
         fetch(`${environment.pluginUrl}/api/plugin/ky-so/dong-phien`, {
             method: 'POST',
             keepalive: true,

@@ -17,6 +17,8 @@ export const routes: Routes = [
             { path: '', loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent) },
             { path: 'auth', loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES) },
             { path: 'core', loadChildren: () => import('./features/core/core.routes').then((m) => m.CORE_ROUTES) },
+            { path: 'digital-signature', loadChildren: () => import('./features/digital-signature/digital-signature.routes').then((m) => m.DIGITAL_SIGNATURE_ROUTES) },
+            { path: 'packaging', loadChildren: () => import('./features/packaging/packaging.routes').then((m) => m.PACKAGING_ROUTES) },
         ],
     },
     { path: '**', component: AppNotFoundComponent },
