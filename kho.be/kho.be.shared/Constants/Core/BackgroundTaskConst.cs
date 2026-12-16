@@ -17,6 +17,14 @@ namespace kho.be.shared.Constants.Core
         // Kind kiểm thử, chỉ đăng ký khi chạy Development
         public const string KIND_DEV_DELAY = "DEV_DELAY";
         public const int DEV_DELAY_MAX_SECONDS = 600;
+
+        public const string KIND_SIGNING_BATCH_ZIP = "SIGNING_BATCH_ZIP";
+        public const string KIND_PACKAGE_VERIFY = "PACKAGE_VERIFY";
+        public const string KIND_PACKAGE_BUILD = "PACKAGE_BUILD";
+        public const string REF_TYPE_SIGNING_BATCH = "SIGNING_BATCH";
+        public const string REF_TYPE_PACKAGE_SESSION = "PACKAGE_SESSION";
+        public const string SIGNING_BATCH_EXCLUSIVE_KEY_FORMAT = "SIGNING_BATCH:{0}";
+        public const string PACKAGE_SESSION_EXCLUSIVE_KEY_FORMAT = "PACKAGE_SESSION:{0}";
         public const string DEV_DELAY_FAIL_MESSAGE = "Giả lỗi tạm thời lần {0}";
         public const string DEV_DELAY_PROGRESS_FORMAT = "Đã chạy {0}/{1} giây";
 
@@ -39,6 +47,9 @@ namespace kho.be.shared.Constants.Core
         public const int RETENTION_DAYS = 30;
 
         public const string TITLE_DEV_DELAY = "Tác vụ kiểm thử";
+        public const string TITLE_SIGNING_BATCH_ZIP = "Nén file đã ký";
+        public const string TITLE_PACKAGE_VERIFY = "Kiểm phiên đóng gói";
+        public const string TITLE_PACKAGE_BUILD = "Dựng gói TT05";
 
         public const string FAILED_MESSAGE = "Tác vụ lỗi do sự cố hệ thống, vui lòng chạy lại";
         public const string INTERRUPTED_MESSAGE = "Tác vụ bị gián đoạn, vui lòng chạy lại";

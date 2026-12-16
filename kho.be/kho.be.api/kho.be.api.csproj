@@ -33,4 +33,13 @@
     <ProjectReference Include="..\kho.be.infrastructure.external\kho.be.infrastructure.external.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="Plugins\*.exe">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Cert\*.crt">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
 </Project>

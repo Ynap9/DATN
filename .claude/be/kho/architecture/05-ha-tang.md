@@ -12,6 +12,7 @@
 | `Seed:Admin:UserName / Email / Password` | user-secrets |
 | `Email:Smtp:UserName / Password`, `Email:DefaultFromAddress`, `S3:S3_ACCESS_KEY / S3_SECRET_KEY` | user-secrets |
 | `AllowedOrigins` (`http://localhost:4300`, tách `;`), `AuthServer:Authority / AppUrl`, `S3:S3_URL / S3_BUCKET`, `BackgroundJob:*` | appsettings.json |
+| `Plugin:SupportedVersions`, `DigitalSignature:*` (TSA, chứng thư tin cậy, OCSP / CRL), `Packaging:*` | appsettings.json |
 
 `appsettings.json` để trống mọi bí mật trừ `AuthServer:ClientSecret` (nằm sẵn trong bundle JS của FE nên không giấu được).
 Lưu ý: user-secrets đè `appsettings.json` khi chạy Development; máy nào còn khoá `AuthServer:ClientSecret` trong user-secrets mà khác giá trị commit thì FE đăng nhập lỗi `invalid_client`, xoá khoá đó. UserSecretsId của `kho.be.api` khác sh.be.
@@ -39,7 +40,8 @@ Hub `/hubs/notification`, xác thực JwtBearer, policy CORS riêng. Sự kiện
 
 ## MinIO / S3
 
-Bucket `kho`, thư mục `sip/`, `aip/`, `dip/`, `backup/` (`StorageConst`). Upload dùng `UseChunkEncoding = false` vì MinIO nằm sau
+Bucket `kho`, thư mục `sip/`, `aip/`, `dip/`, `backup/` (`StorageConst`); ký số ghi `digital-signature/template`,
+`digital-signature/signing-batch/<lô>/{source,signed,zip}`; đóng gói ghi `packaging/<phiên>/{source,packages}`. Upload dùng `UseChunkEncoding = false` vì MinIO nằm sau
 Cloudflare. Code không tự tạo bucket (sh.be cũng không tạo); chưa có bucket thì health báo `minio` Degraded.
 
 ## Mail
@@ -57,3 +59,9 @@ Không kiểm Redis, không kiểm AI.
 - NLog ghi ra console và `${basedir}/Logs` (thư mục chạy, đã ignore). Không ghi vào thư mục mã nguồn.
 - `docker build -f kho.be.api/Dockerfile -t kho.be.api .` chạy trong thư mục `kho.be`. Image không chứa bí mật; khi chạy thì truyền
   chúng bằng biến môi trường (`ConnectionStrings__KHO_DB`, `AuthServer__SecretKey`...).
+
+## File đi kèm API
+
+`Cert/` (chứng thư CA Ban Cơ yếu), `Plugins/Ký số plugin.exe` (bộ cài plugin, sinh bằng `dong-goi.ps1` của repo plugin), `Fonts/`
+(Times New Roman cho chữ ký TT05). Plugin chỉ nhận origin trong danh sách của nó: kho cần plugin từ 3.2.0 (thêm `localhost:4300`);
+domain thật của kho thêm vào plugin khi deploy.

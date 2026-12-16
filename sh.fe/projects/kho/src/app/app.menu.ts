@@ -1,11 +1,44 @@
+import { IsActiveMatchOptions } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { BACKGROUND_TASK_URL } from '@/shared/constants/background-task.constants';
+import { SIGNATURE_CHECK_URL, SIGNING_BATCH_LIST_URL, SIGNING_BATCH_URL, TEMPLATE_URL } from '@/shared/constants/digital-signature.constants';
+import { PACKAGE_CONFIG_URL, PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
+
+// Mục có màn con (chi tiết mẫu chữ ký) vẫn sáng khi đang ở màn con; mặc định của menu là khớp đúng đường dẫn
+const ACTIVE_WITH_CHILD_ROUTES: IsActiveMatchOptions = {
+    paths: 'subset',
+    queryParams: 'ignored',
+    matrixParams: 'ignored',
+    fragment: 'ignored',
+};
 
 export const APP_MENU_ITEMS: MenuItem[] = [
     {
         label: 'Tổng quan',
         items: [{ label: 'Trang chủ', icon: 'pi pi-home', routerLink: ['/kho'] }],
+    },
+    {
+        label: 'Ký số',
+        items: [
+            {
+                label: 'Mẫu chữ ký',
+                icon: 'pi pi-pen-to-square',
+                routerLink: [TEMPLATE_URL],
+                routerLinkActiveOptions: ACTIVE_WITH_CHILD_ROUTES,
+                permission: [PermissionConstants.MENU_TEMPLATE, PermissionConstants.FUNCTION_TEMPLATE_VIEW],
+            },
+            { label: 'Ký số', icon: 'pi pi-signature', routerLink: [SIGNING_BATCH_URL], permission: PermissionConstants.MENU_SIGNING_BATCH },
+            { label: 'Lịch sử ký số', icon: 'pi pi-history', routerLink: [SIGNING_BATCH_LIST_URL], permission: PermissionConstants.MENU_SIGNING_BATCH },
+            { label: 'Kiểm tra chữ ký', icon: 'pi pi-shield', routerLink: [SIGNATURE_CHECK_URL], permission: PermissionConstants.FUNCTION_DIGITAL_SIGNATURE_VERIFY },
+        ],
+    },
+    {
+        label: 'Đóng gói',
+        items: [
+            { label: 'Cấu hình đóng gói', icon: 'pi pi-box', routerLink: [PACKAGE_CONFIG_URL], permission: PermissionConstants.FUNCTION_PACKAGE_CONFIG_VIEW },
+            { label: 'Kiểm tra & đóng gói', icon: 'pi pi-check-square', routerLink: [PACKAGE_SESSION_URL], permission: [PermissionConstants.MENU_PACKAGE_BUILD, PermissionConstants.FUNCTION_PACKAGE_BUILD] },
+        ],
     },
     {
         label: 'Quản trị',

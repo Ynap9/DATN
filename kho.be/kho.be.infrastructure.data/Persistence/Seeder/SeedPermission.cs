@@ -41,6 +41,30 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.MENU_SU_DUNG, "Menu sử dụng tài liệu", null, PermissionConstants.MODULE_SU_DUNG),
             (PermissionConstants.MENU_HUY, "Menu huỷ tài liệu hết giá trị", null, PermissionConstants.MODULE_HUY),
             (PermissionConstants.MENU_DANH_MUC, "Menu danh mục", null, PermissionConstants.MODULE_DANH_MUC),
+
+            (PermissionConstants.MENU_DIGITAL_SIGNATURE, "Menu ký số", null, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
+
+            (PermissionConstants.MENU_TEMPLATE, "Menu quản lý mẫu chữ ký", PermissionConstants.MENU_DIGITAL_SIGNATURE, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
+            (PermissionConstants.FUNCTION_TEMPLATE_VIEW, "Xem danh sách và chi tiết mẫu chữ ký", PermissionConstants.MENU_TEMPLATE, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
+            (PermissionConstants.FUNCTION_TEMPLATE_CREATE, "Tạo mới mẫu chữ ký", PermissionConstants.MENU_TEMPLATE, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
+            (PermissionConstants.FUNCTION_TEMPLATE_UPDATE, "Cập nhật mẫu chữ ký và cấu hình ký", PermissionConstants.MENU_TEMPLATE, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
+            (PermissionConstants.FUNCTION_TEMPLATE_DELETE, "Xóa mẫu chữ ký", PermissionConstants.MENU_TEMPLATE, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
+
+            (PermissionConstants.MENU_SIGNING_BATCH, "Menu lô ký số", PermissionConstants.MENU_DIGITAL_SIGNATURE, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
+            (PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW, "Xem lô ký và danh sách file", PermissionConstants.MENU_SIGNING_BATCH, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
+            (PermissionConstants.FUNCTION_SIGNING_BATCH_CREATE, "Tạo lô ký và tải file lên", PermissionConstants.MENU_SIGNING_BATCH, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
+            (PermissionConstants.FUNCTION_SIGNING_BATCH_SIGN, "Ký số lô (mở / đóng phiên, bắt đầu, tạm dừng, huỷ)", PermissionConstants.MENU_SIGNING_BATCH, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
+            (PermissionConstants.FUNCTION_SIGNING_BATCH_DELETE, "Xóa lô ký và file khỏi lô ký", PermissionConstants.MENU_SIGNING_BATCH, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
+
+            (PermissionConstants.FUNCTION_DIGITAL_SIGNATURE_VERIFY, "Kiểm tra chữ ký số của một file PDF và chẩn đoán dịch vụ ký", PermissionConstants.MENU_DIGITAL_SIGNATURE, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
+
+            (PermissionConstants.MENU_PACKAGING, "Menu đóng gói", null, PermissionConstants.MODULE_PACKAGING),
+
+            (PermissionConstants.MENU_PACKAGE_CONFIG, "Menu cấu hình metadata đóng gói", PermissionConstants.MENU_PACKAGING, PermissionConstants.MODULE_PACKAGING),
+            (PermissionConstants.FUNCTION_PACKAGE_CONFIG_VIEW, "Xem cấu hình metadata và tải Excel mẫu", PermissionConstants.MENU_PACKAGE_CONFIG, PermissionConstants.MODULE_PACKAGING),
+
+            (PermissionConstants.MENU_PACKAGE_BUILD, "Menu đóng gói tài liệu", PermissionConstants.MENU_PACKAGING, PermissionConstants.MODULE_PACKAGING),
+            (PermissionConstants.FUNCTION_PACKAGE_BUILD, "Tải thư mục lên, kiểm tra và dựng gói", PermissionConstants.MENU_PACKAGE_BUILD, PermissionConstants.MODULE_PACKAGING),
         ];
 
         // Xoá cứng quyền không còn trong danh sách (kèm dòng cấp quyền đó), thêm quyền mới, cập nhật mô tả / cha / module quyền đã có
