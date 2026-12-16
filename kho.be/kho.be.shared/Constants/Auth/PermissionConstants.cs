@@ -46,5 +46,33 @@ namespace kho.be.shared.Constants.Auth
 
         public const string MODULE_DANH_MUC = "DanhMuc";
         public const string MENU_DANH_MUC = "Menu.DanhMuc";
+
+        public const string MODULE_DIGITAL_SIGNATURE = "DigitalSignature";
+
+        public const string MENU_DIGITAL_SIGNATURE = "Menu.DigitalSignature";
+
+        public const string MENU_TEMPLATE = "Menu.DigitalSignature.Template";
+        public const string FUNCTION_TEMPLATE_VIEW = "Function.DigitalSignature.Template.View";
+        public const string FUNCTION_TEMPLATE_CREATE = "Function.DigitalSignature.Template.Create";
+        public const string FUNCTION_TEMPLATE_UPDATE = "Function.DigitalSignature.Template.Update";
+        public const string FUNCTION_TEMPLATE_DELETE = "Function.DigitalSignature.Template.Delete";
+
+        public const string MENU_SIGNING_BATCH = "Menu.DigitalSignature.SigningBatch";
+        public const string FUNCTION_SIGNING_BATCH_VIEW = "Function.DigitalSignature.SigningBatch.View";
+        public const string FUNCTION_SIGNING_BATCH_CREATE = "Function.DigitalSignature.SigningBatch.Create";
+        public const string FUNCTION_SIGNING_BATCH_SIGN = "Function.DigitalSignature.SigningBatch.Sign";
+        public const string FUNCTION_SIGNING_BATCH_DELETE = "Function.DigitalSignature.SigningBatch.Delete";
+
+        public const string FUNCTION_DIGITAL_SIGNATURE_VERIFY = "Function.DigitalSignature.Verify";
+
+        public const string MODULE_PACKAGING = "Packaging";
+
+        public const string MENU_PACKAGING = "Menu.Packaging";
+
+        public const string MENU_PACKAGE_CONFIG = "Menu.Packaging.Config";
+        public const string FUNCTION_PACKAGE_CONFIG_VIEW = "Function.Packaging.Config.View";
+
+        public const string MENU_PACKAGE_BUILD = "Menu.Packaging.Package";
+        public const string FUNCTION_PACKAGE_BUILD = "Function.Packaging.Package.Build";
     }
 }

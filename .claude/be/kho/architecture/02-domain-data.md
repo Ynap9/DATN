@@ -18,7 +18,8 @@ public class GoiNop : ISoftDelted
 
 - Thuần dữ liệu: setter public, không FK, không navigation, không method nghiệp vụ.
 - `ISoftDelted` nằm ở `kho.be.shared/Interfaces`. `CreatedBy` / `DeletedBy` là `string?` vì `AppUser.Id` là chuỗi.
-- Schema lấy từ `DbSchemas`: `auth`, `core`, `hangfire`; khai sẵn `thunop`, `baoquan`, `sudung`, `huy`, `danhmuc`.
+- Schema lấy từ `DbSchemas`: `auth`, `core`, `hangfire`, `kyso` (ký số), `donggoi` (đóng gói); khai sẵn `thunop`, `baoquan`, `sudung`,
+  `huy`, `danhmuc`.
 - Bảng Identity / OpenIddict giữ `dbo` và kiểu khoá mặc định.
 
 | Entity | Ghi chú lệch khuôn |
@@ -28,6 +29,9 @@ public class GoiNop : ISoftDelted
 | `RolePermission`, `UserRole` | Khoá ghép, khai trong `KhoDbContext` |
 | `AuditLog` | Id `long`, không xoá mềm (chỉ ghi thêm) |
 | `BackgroundTask`, `UserNotification` | Không xoá mềm, job dọn xoá cứng sau 30 ngày |
+| `Template`, `TemplatePosition`, `SigningBatch`, `SigningBatchFile` (`kyso`) | `SigningBatchFile` không có `DocumentId` (chỉ lô dự án của sh dùng) |
+| `PackageSchema`, `PackageSchemaField`, `PackageCodeValue` (`donggoi`) | Unique có lọc `[Deleted] = 0`, tên index khai trên entity |
+| `PackageSession`, `PackageDossier`, `PackageDocument` (`donggoi`) | Phiên kiểm / dựng gói, dọn theo `PackageSessionCleanupJob` |
 
 ## KhoDbContext
 
@@ -39,6 +43,9 @@ public class GoiNop : ISoftDelted
 
 Bẫy: xoá cứng hay thêm lại dòng khoá ghép (`RolePermission`, `UserRole`) phải dùng `IgnoreQueryFilters()`. Dòng đã xoá mềm vẫn giữ
 khoá, bỏ qua thì lần thêm sau báo trùng khoá chính.
+
+Bẫy: `IgnoreQueryFilters()` bỏ lọc của **cả câu truy vấn**, không chỉ bảng gọi nó. Gắn vào một bảng join thì bảng chính cũng hiện
+lại dòng đã xoá mềm (danh sách lô ký từng ra lô đã xoá). Cần đọc dòng đã xoá của bảng phụ thì tách truy vấn riêng.
 
 Bẫy: `ExecuteUpdate` / `ExecuteDelete` chạy thẳng xuống DB, không qua `SaveChanges`, nên không được điền audit field.
 
@@ -60,6 +67,8 @@ Khởi động API gọi `Database.MigrateAsync()` rồi mới seed. Không dùn
 | `SeedPermission` | Đồng bộ bảng `Permission` theo danh sách trong code: thêm, sửa, xoá cứng key lỗi thời |
 | `SeedUser` | Tạo admin từ `Seed:Admin:*`, gắn `SuperAdmin`; đã có thì giữ nguyên, không đổi mật khẩu |
 | `SeedRolePermission` | `SuperAdmin` và `KhoAdmin` nhận mọi quyền còn thiếu |
+| `SeedSigningTemplate` | Tạo mẫu chữ ký TT05 khi chưa có, đồng bộ lại vị trí mẫu TT05 |
+| `SeedPackaging` | Nạp lược đồ trường và bảng mã đóng gói từ `PackagingSeedData` |
 
 Thêm quyền mới: khai key ở `PermissionConstants`, thêm dòng vào `SeedPermission.DefaultPermissions`. Lần khởi động sau, quyền tự vào
 DB và tự cấp cho hai vai trò quản trị.

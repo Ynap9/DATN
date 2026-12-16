@@ -29,7 +29,10 @@
 | `api`: Swagger, `DevelopmentOnly*`, `WebSessionCookies`, `BaseController` | `AuthorizationController`, `AuthWorker`, `Program.cs` |
 | `Dockerfile`, `nlog.config` (đổi đường log) | Seeder (đọc admin từ cấu hình), DTO Core (Ref thay Project) |
 
-Không chép: Google OAuth (`AuthorizationStateProtector`), Redis, AI, ký số, đóng gói, Plugins / Cert / Fonts.
+Không chép: Google OAuth (`AuthorizationStateProtector`), Redis, AI.
+
+Ký số và đóng gói bê sau (2026-12-15) theo [plan](../plans/ky-so-dong-goi/README.md): external, hằng, DTO chép gần nguyên; entity viết
+lại thuần dữ liệu; Repository / Query / DomainService của sh gộp vào service. Chưa bê lô ký theo dự án (chờ thiết kế dự án của kho).
 
 ## Chạy thử
 

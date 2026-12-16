@@ -8,6 +8,8 @@ using kho.be.api.Worker;
 using kho.be.applications.Base;
 using kho.be.applications.Base.Interfaces.Api;
 using kho.be.applications.Base.Interfaces.External.BackgroundJob;
+using kho.be.applications.Base.Interfaces.External.DataReader;
+using kho.be.applications.Base.Interfaces.External.DigitalSignature;
 using kho.be.applications.Base.Interfaces.External.Health;
 using kho.be.applications.Base.Interfaces.External.Mail;
 using kho.be.applications.Base.Interfaces.External.SignalR;
@@ -17,12 +19,20 @@ using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Core.Implements;
 using kho.be.applications.Module.Core.Interfaces;
 using kho.be.applications.Module.Core.Jobs;
+using kho.be.applications.Module.DigitalSignature.Implements;
+using kho.be.applications.Module.DigitalSignature.Interfaces;
+using kho.be.applications.Module.DigitalSignature.Jobs;
+using kho.be.applications.Module.Packaging.Implements;
+using kho.be.applications.Module.Packaging.Interfaces;
+using kho.be.applications.Module.Packaging.Jobs;
 using kho.be.domain.Module.Auth.Entities;
 using kho.be.infrastructure.data.Base;
 using kho.be.infrastructure.data.Persistence.Db;
 using kho.be.infrastructure.data.Persistence.Seeder;
 using kho.be.infrastructure.external.BackgroundJob.Base;
 using kho.be.infrastructure.external.BackgroundJob.Implements;
+using kho.be.infrastructure.external.DataReader.Implements;
+using kho.be.infrastructure.external.DigitalSignature.Implements;
 using kho.be.infrastructure.external.Health.Implements;
 using kho.be.infrastructure.external.Mail.Implements;
 using kho.be.infrastructure.external.SignalR.Base;
@@ -32,6 +42,8 @@ using kho.be.infrastructure.external.Storage.Implements;
 using kho.be.shared.Constants.Auth;
 using kho.be.shared.Constants.BackgroundJob;
 using kho.be.shared.Constants.Core;
+using kho.be.shared.Constants.DigitalSignature;
+using kho.be.shared.Constants.Packaging;
 using kho.be.shared.Constants.SignalR;
 using kho.be.shared.Constants.Swagger;
 using kho.be.shared.Constants.Versioning;
@@ -135,6 +147,9 @@ builder.Services.Configure<AuthServerSettings>(builder.Configuration.GetSection(
 builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
 builder.Services.Configure<S3Settings>(builder.Configuration.GetSection("S3"));
 builder.Services.Configure<SeedAdminSettings>(builder.Configuration.GetSection(SeedConst.ADMIN_CONFIG_SECTION));
+builder.Services.Configure<PluginSettings>(builder.Configuration.GetSection(PluginConst.CONFIG_SECTION));
+builder.Services.Configure<DigitalSignatureSettings>(builder.Configuration.GetSection(DigitalSignatureConst.CONFIG_SECTION));
+builder.Services.Configure<PackagingSettings>(builder.Configuration.GetSection(PackageBuildConst.CONFIG_SECTION));
 
 builder.Services.AddOpenIddict()
     .AddCore(options =>
@@ -233,11 +248,25 @@ builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<NotificationWriter>();
 builder.Services.AddScoped<ISignalRService, SignalRService>();
 builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
+builder.Services.AddScoped<ITemplateService, TemplateService>();
+builder.Services.AddScoped<ISigningBatchService, SigningBatchService>();
+builder.Services.AddScoped<IPluginService, PluginService>();
+builder.Services.AddScoped<ISignatureToolService, SignatureToolService>();
+// Runner giữ lô đang ký trong RAM nên phải một bản cho cả tiến trình
+builder.Services.AddSingleton<ISigningRunner, SigningRunner>();
+builder.Services.AddScoped<IPackageConfigService, PackageConfigService>();
+builder.Services.AddScoped<IPackageSessionService, PackageSessionService>();
+builder.Services.AddScoped<IPackageBuildService, PackageBuildService>();
 
 // jobs
 builder.Services.AddScoped<BackgroundTaskJob>();
 builder.Services.AddScoped<BackgroundTaskWatchdogJob>();
 builder.Services.AddScoped<BackgroundTaskCleanupJob>();
+builder.Services.AddScoped<SigningBatchCleanupJob>();
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SigningBatchZipBackgroundTaskHandler>(BackgroundTaskConst.KIND_SIGNING_BATCH_ZIP);
+builder.Services.AddScoped<PackageSessionCleanupJob>();
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageVerifyBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_VERIFY);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_BUILD);
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DevDelayBackgroundTaskHandler>(BackgroundTaskConst.KIND_DEV_DELAY);
@@ -249,6 +278,21 @@ builder.Services.AddScoped<IFileStorageExternal, S3FileStorageExternal>();
 builder.Services.AddScoped<IBackgroundJobExternal, HangfireBackgroundJobExternal>();
 builder.Services.AddSingleton<ISignalRExternal, SignalRExternal>();
 builder.Services.AddSingleton<ISystemHealthExternal, SystemHealthExternal>();
+builder.Services.AddScoped<ISampleFileExternal, SampleFileExternal>();
+builder.Services.AddScoped<IPluginSetupExternal, PluginSetupExternal>();
+builder.Services.AddScoped<IExcelExternal, ExcelExternal>();
+builder.Services.AddScoped<IExcelReaderExternal, ExcelReaderExternal>();
+builder.Services.AddScoped<IPackageFileInspectExternal, PackageFileInspectExternal>();
+builder.Services.AddScoped<IPackageArchiveExternal, PackageArchiveExternal>();
+builder.Services.AddSingleton<IRevocationExternal, RevocationExternal>();
+builder.Services.AddSingleton<ISignatureValidatorExternal, SignatureValidatorExternal>();
+builder.Services.AddSingleton<ICertificateValidatorExternal, CertificateValidatorExternal>();
+builder.Services.AddSingleton<ISigningQueueExternal, SigningQueueExternal>();
+builder.Services.AddSingleton<IPdfSignerExternal, PdfSignerExternal>();
+builder.Services.AddSingleton<ITimestampExternal, TimestampExternal>();
+builder.Services.AddSingleton<ISigningEvidenceExternal, SigningEvidenceExternal>();
+builder.Services.AddHttpClient(TimestampConst.HTTP_CLIENT_NAME, client => client.Timeout = TimeSpan.FromSeconds(TimestampConst.TIMEOUT_SECONDS));
+builder.Services.AddHttpClient(RevocationConst.HTTP_CLIENT_NAME, client => client.Timeout = TimeSpan.FromSeconds(RevocationConst.TIMEOUT_SECONDS));
 #endregion
 
 builder.Services.AddControllers(options =>
@@ -343,7 +387,11 @@ using (var scope = app.Services.CreateScope())
     await SeedUser.SeedAsync(khoDbContext, scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>(),
         builder.Configuration.GetSection(SeedConst.ADMIN_CONFIG_SECTION).Get<SeedAdminSettings>() ?? new());
     SeedRolePermission.Seed(khoDbContext);
+    SeedSigningTemplate.Seed(khoDbContext);
+    SeedPackaging.Seed(khoDbContext);
 }
+// Lô đang ký lúc máy chủ tắt không còn runner: đưa về tạm dừng để người dùng ký tiếp
+await app.Services.GetRequiredService<ISigningRunner>().RecoverAsync();
 #endregion
 
 if (app.Environment.IsDevelopment())

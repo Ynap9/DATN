@@ -30,6 +30,22 @@ namespace kho.be.infrastructure.external.Storage.Implements
             return PutAsync(content, objectKey, contentType, S3CannedACL.Private, cancellationToken);
         }
 
+        public async Task<byte[]> DownloadAsync(string objectKey, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                using var response = await _client.Value.GetObjectAsync(_s3Settings.Bucket, objectKey, cancellationToken);
+                using var buffer = new MemoryStream(response.ContentLength > 0 ? (int)response.ContentLength : 0);
+                await response.ResponseStream.CopyToAsync(buffer, cancellationToken);
+                return buffer.ToArray();
+            }
+            catch (AmazonS3Exception ex)
+            {
+                _logger.LogError(ex, $"{nameof(DownloadAsync)}, objectKey={objectKey}");
+                throw new UserFriendlyException(ErrorCodes.CoreErrorDownloadFileFailed);
+            }
+        }
+
         public async Task DownloadToAsync(string objectKey, Stream destination, CancellationToken cancellationToken = default)
         {
             try
