@@ -14,6 +14,8 @@ using kho.be.applications.Base.Interfaces.External.Health;
 using kho.be.applications.Base.Interfaces.External.Mail;
 using kho.be.applications.Base.Interfaces.External.SignalR;
 using kho.be.applications.Base.Interfaces.External.Storage;
+using kho.be.applications.Module.Archive.Implements;
+using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.applications.Module.Auth.Implements;
 using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Category.Implements;
@@ -27,8 +29,6 @@ using kho.be.applications.Module.DigitalSignature.Jobs;
 using kho.be.applications.Module.Packaging.Implements;
 using kho.be.applications.Module.Packaging.Interfaces;
 using kho.be.applications.Module.Packaging.Jobs;
-using kho.be.applications.Module.Category.Implements;
-using kho.be.applications.Module.Category.Interfaces;
 using kho.be.domain.Module.Auth.Entities;
 using kho.be.infrastructure.data.Base;
 using kho.be.infrastructure.data.Persistence.Db;
@@ -262,7 +262,9 @@ builder.Services.AddScoped<IPackageConfigService, PackageConfigService>();
 builder.Services.AddScoped<IPackageSessionService, PackageSessionService>();
 builder.Services.AddScoped<IPackageBuildService, PackageBuildService>();
 builder.Services.AddScoped<IAgencyService, AgencyService>();
+builder.Services.AddScoped<IPreservationEventService, PreservationEventService>();
 builder.Services.AddScoped<IDocumentTypeService, DocumentTypeService>();
+builder.Services.AddScoped<IFondsService, FondsService>();
 
 // jobs
 builder.Services.AddScoped<BackgroundTaskJob>();

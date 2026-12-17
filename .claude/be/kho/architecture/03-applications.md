@@ -1,6 +1,6 @@
 # Tầng applications
 
-> **Phần 3/6** · trước: [02-domain-data.md](02-domain-data.md) · tiếp: [04-api-auth.md](04-api-auth.md) · mục lục: [README.md](README.md)
+> **Phần 3/7** · trước: [02-domain-data.md](02-domain-data.md) · tiếp: [04-api-auth.md](04-api-auth.md) · mục lục: [README.md](README.md)
 
 ## BaseService
 
@@ -82,47 +82,4 @@ Bẫy: job định kỳ và handler chạy không có request nên `SaveChanges`
 `NotificationService.NotifyAsync` ghi trong scope riêng (`NotificationWriter`), lỗi thì chỉ ghi log. Người nhận là `UserIds`, cộng mọi
 quản trị khi `IncludeAdmins`. Câu do `NotificationTextBuilder` dựng theo `Type`; Type chưa có mẫu thì dùng `Title` / `Body` truyền vào.
 
-## Ký số (`Module/DigitalSignature`)
-
-| Service | Việc |
-|---|---|
-| `TemplateService` | Mẫu chữ ký, ảnh dấu / chữ ký tay lên MinIO, vị trí theo tỉ lệ trang; mẫu TT05 khoá vị trí |
-| `SigningBatchService` | Lô ký PDF tải lên (phẳng: chỉ giữ tên file, trùng tên bỏ qua), mở / đóng phiên chứng thư, xem file đã ký, ZIP |
-| `SigningRunner` (singleton) | Vòng ký nền: lấy file, gửi hash cho plugin qua long-poll, nhận chữ ký, nhúng TSA / OCSP; `RecoverAsync` khi khởi động trả lô dở về tạm dừng |
-| `PluginService`, `SignatureToolService` | Phát bộ cài plugin, đối chiếu phiên bản; Kiểm tra chữ ký PDF bất kỳ |
-
-- Quyền xem lô: người tạo và quản trị. ZIP chạy tác vụ nền `SIGNING_BATCH_ZIP` nhưng giữ route / DTO của sh: `jobId` là id tác vụ,
-  trạng thái đổi về 0–3 (`SigningBatchConst.ZIP_STATUS_*`).
-- `SigningRunner` ghi bằng scope `KhoDbContext` riêng và `ExecuteUpdate` có điều kiện trạng thái, đếm file đã ký / lỗi trong cùng
-  transaction với lần đổi trạng thái file.
-- `SigningBatchCleanupJob` (2:30 sáng): lô còn Mới quá hạn bỏ dở thì xoá mềm và xoá thư mục MinIO của lô.
-
-## Danh mục (`Module/Category`)
-
-`DocumentTypeService`: danh sách / chi tiết loại văn bản, lưu cả bảng trường một lần (tên hiển thị, thứ tự, 3 cờ Cho sửa / Hiện trên
-bảng / Tìm kiếm), thêm / sửa / xoá mềm trường nội bộ, chép cấu hình từ loại khác (ghi đè phần hiển thị trường TT05, thêm trường nội bộ
-còn thiếu, không xoá). Mỗi thao tác ghi một `SaveChanges` kèm nhật ký `ACTION_DOCUMENT_TYPE_UPDATE`.
-
-- `FindFields(documentTypeId)` và `FindCommonFields()` (21 trường TT05, tên của loại 01, lọc được khi ít nhất một loại bật Tìm kiếm) để
-  module nạp gói / sửa văn bản dùng, không có route riêng.
-- `docId`, `typeName` không bật được "Cho sửa" (`DocumentTypeConst.LOCKED_ALLOW_EDIT_FIELDS`, mã `4105`).
-- Chỗ chờ module văn bản lưu trữ: `DocumentCount` ở danh sách trả 0, `FieldHasData` trả `false` (mã / kiểu trường nội bộ đổi được, xoá được).
-  Khi có bảng giá trị văn bản thì điền hai chỗ này.
-
-Lưu ý: so trùng mã trường không phân biệt hoa thường (khớp collation của DB), nên `docid` cũng trùng `docId` và trả `4103`.
-
-## Đóng gói (`Module/Packaging`)
-
-Luật TT05 giữ y sh, nguồn ở [../../sh/dong-goi/README.md](../../sh/dong-goi/README.md). Không đổi luật nào khi chưa có nguồn.
-
-| Service | Việc |
-|---|---|
-| `PackageConfigService` | Loại gói, trường theo lược đồ, xuất Excel mẫu, cấu hình kiểm |
-| `PackageSessionService` | Tạo phiên, tải thư mục, chạy kiểm (`PACKAGE_VERIFY`), kết quả và danh sách văn bản, huỷ |
-| `PackageBuildService` | Dựng gói (`PACKAGE_BUILD`), tiến độ, danh sách ZIP kèm link tải |
-
-- Logic thuần của `PackageSessionDomainService` (sh) nằm trong service dạng `public static` (`MatchSheetColumns`, `FindDocumentRow`,
-  `GetCell`...), dùng chung giữa kiểm và dựng.
-- Trạng thái cuối của phiên ghi bằng `ExecuteUpdate` có điều kiện `Status == RUNNING` / `BuildStatus == RUNNING`: người dùng huỷ giữa
-  chừng thì job không đè lại.
-- `PackageSessionCleanupJob` (2 giờ sáng) dọn phiên hết hạn và file trên MinIO.
+Service từng module nghiệp vụ (ký số, danh mục, đóng gói, bảo quản): [07-module-nghiep-vu.md](07-module-nghiep-vu.md).

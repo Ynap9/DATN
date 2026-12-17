@@ -1,6 +1,6 @@
 # API, phân quyền và đăng nhập
 
-> **Phần 4/6** · trước: [03-applications.md](03-applications.md) · tiếp: [05-ha-tang.md](05-ha-tang.md) · mục lục: [README.md](README.md)
+> **Phần 4/7** · trước: [03-applications.md](03-applications.md) · tiếp: [05-ha-tang.md](05-ha-tang.md) · mục lục: [README.md](README.md)
 
 ## Controller
 
@@ -31,6 +31,8 @@ public class XController : BaseController
 - Key Auth / Core giữ y chuỗi sh.be. Menu kho (`Menu.ThuNop`, `Menu.BaoQuan`, `Menu.SuDung`, `Menu.Huy`, `Menu.DanhMuc`) là gốc cây nghiệp vụ.
 - Danh mục: `Menu.DanhMuc.Agency` → `Function.DanhMuc.Agency.View` / `.Update` cho `api/v1/category/agency`;
   `Menu.DanhMuc.DocumentType` → `Function.DanhMuc.DocumentType.View` (GET), `.Update` (mọi thao tác ghi) cho `api/v1/category/document-type`.
+- Bảo quản: `Menu.BaoQuan.Fonds` → `Function.BaoQuan.Fonds.View` (GET), `.Update` (thêm / sửa / đóng phông, sửa cây nhóm) cho
+  `api/v1/archive/fonds`; `open-for-import` mở thêm cho `Archive.Import`, `{id}/groups` mở thêm cho `Archive.View`.
 - Vai trò nghiệp vụ (`RoleConstants`): Viên chức lưu trữ, Viên chức phục vụ độc giả, Lãnh đạo lưu trữ lịch sử, Cơ quan nộp, Độc giả,
   Cơ quan quản lý nhà nước về lưu trữ. Quyền mặc định ở `SeedRolePermission.BusinessRoleRules`, chỉ gồm key `Function.*`: Viên chức
   lưu trữ có mọi `Function` của Bảo quản trừ `Archive.Import`, các `View` của Danh mục và `Core.BackgroundTask.View`; Phục vụ độc giả
