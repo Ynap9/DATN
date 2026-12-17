@@ -49,7 +49,7 @@ S3, mail, SignalR, Hangfire handler. Interface bắt buộc trả `Task` (`IHeal
 
 | Service | Ghi chú |
 |---|---|
-| `UserService` | Xoá mềm user + vai trò, đổi security stamp; đổi mật khẩu / đổi vai trò / xoá thì thu hồi mọi phiên sau commit |
+| `UserService` | `Create` trả Id tài khoản (`AgencyService.CreateAccount` dùng để gắn cơ quan); xoá mềm user + vai trò, đổi security stamp; đổi mật khẩu / đổi vai trò / xoá thì thu hồi mọi phiên sau commit |
 | `RoleService` | Vai trò hệ thống (`IsSystem = 1`) không xoá, không đổi tên; tên vai trò không trùng |
 | `PermissionService` | `HasAnyPermission` (SuperAdmin luôn qua), `GetRoleNames`, `IsAdmin` (SuperAdmin hoặc KhoAdmin) |
 | `TokenRevocationService` | Thu hồi theo user hoặc theo authorization; `IsRevoked` cho middleware |

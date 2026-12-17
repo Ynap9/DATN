@@ -36,6 +36,13 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.CoreErrorSheetNotFound, "Không tìm thấy sheet trong nguồn dữ liệu" },
             { ErrorCodes.CoreErrorExcelFileInvalid, "File Excel không hợp lệ" },
 
+            { ErrorCodes.CategoryErrorAgencyCodeExists, "Mã cơ quan đã tồn tại" },
+            { ErrorCodes.CategoryErrorAgencyHasAccession, "Cơ quan đã có lần nộp, không đổi mã định danh / ký hiệu viết tắt" },
+            { ErrorCodes.CategoryErrorAgencyInactive, "Cơ quan đã ngừng nộp, không cấp thêm tài khoản" },
+            { ErrorCodes.CategoryErrorAgencyNotFound, "Không tìm thấy cơ quan nộp" },
+            { ErrorCodes.CategoryErrorAgencyCodeInvalid, "Mã định danh không đúng dạng" },
+            { ErrorCodes.CategoryErrorAgencyShortNameRequired, "Thiếu ký hiệu viết tắt" },
+
             { ErrorCodes.DigitalSignatureErrorTemplateNotFound, "Mẫu chữ ký không tồn tại" },
             { ErrorCodes.DigitalSignatureErrorInvalidTemplatePositionKind, "Loại khối chữ ký không hợp lệ" },
             { ErrorCodes.DigitalSignatureErrorTemplatePositionOutOfPage, "Tọa độ khối chữ ký nằm ngoài trang hoặc có kích thước bằng 0" },
