@@ -51,6 +51,10 @@ Luật TT05 giữ y sh, nguồn ở [../../sh/dong-goi/README.md](../../sh/dong-
 
 ## Bảo quản (`Module/Archive`)
 
+`PreservationEventService.Add` chỉ `Add` vào `KhoDbContext`, không `SaveChanges`: người gọi lưu sự kiện cùng lần lưu / transaction của
+việc gây ra nó, việc lỗi thì sự kiện cũng không có. Loại sự kiện (mã PREMIS + nhãn) ở `PreservationEventConst`; thêm loại mới, không sửa
+loại cũ. `FindByDossier` gom sự kiện của hồ sơ và văn bản của nó, mới → cũ; nhãn đối tượng văn bản chờ bảng văn bản lưu trữ để ghi số thứ tự.
+
 `FondsService`: phông / công trình / sưu tập (TT05 Đ4.1a) và phương án phân loại. Mọi thao tác ghi một `SaveChanges` kèm nhật ký
 `ACTION_FONDS_UPDATE`, đóng phông ghi `ACTION_FONDS_CLOSE`.
 
