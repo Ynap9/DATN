@@ -3,6 +3,9 @@ namespace kho.be.shared.Constants.Auth
     // Key Auth / Core giữ y chuỗi của web thi công để màn phân quyền FE dùng lại không phải đổi
     public static class PermissionConstants
     {
+        public const string FUNCTION_KEY_PREFIX = "Function.";
+        public const string VIEW_KEY_SUFFIX = ".View";
+
         public const string MODULE_AUTH = "Auth";
 
         public const string MENU_AUTH = "Menu.Auth";
@@ -38,6 +41,11 @@ namespace kho.be.shared.Constants.Auth
         public const string MODULE_BAO_QUAN = "BaoQuan";
         public const string MENU_BAO_QUAN = "Menu.BaoQuan";
 
+        public const string FUNCTION_FONDS_VIEW = "Function.BaoQuan.Fonds.View";
+        public const string FUNCTION_ARCHIVE_VIEW = "Function.BaoQuan.Archive.View";
+        public const string FUNCTION_ARCHIVE_IMPORT = "Function.BaoQuan.Archive.Import";
+        public const string FUNCTION_TOPIC_VIEW = "Function.BaoQuan.Topic.View";
+
         public const string MODULE_SU_DUNG = "SuDung";
         public const string MENU_SU_DUNG = "Menu.SuDung";
 
@@ -47,6 +55,9 @@ namespace kho.be.shared.Constants.Auth
         public const string MODULE_DANH_MUC = "DanhMuc";
         public const string MENU_DANH_MUC = "Menu.DanhMuc";
 
+        public const string MENU_AGENCY = "Menu.DanhMuc.Agency";
+        public const string FUNCTION_AGENCY_VIEW = "Function.DanhMuc.Agency.View";
+        public const string FUNCTION_AGENCY_UPDATE = "Function.DanhMuc.Agency.Update";
         public const string MENU_DOCUMENT_TYPE = "Menu.DanhMuc.DocumentType";
         public const string FUNCTION_DOCUMENT_TYPE_VIEW = "Function.DanhMuc.DocumentType.View";
         public const string FUNCTION_DOCUMENT_TYPE_UPDATE = "Function.DanhMuc.DocumentType.Update";

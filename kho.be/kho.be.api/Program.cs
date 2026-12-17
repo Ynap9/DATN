@@ -27,6 +27,8 @@ using kho.be.applications.Module.DigitalSignature.Jobs;
 using kho.be.applications.Module.Packaging.Implements;
 using kho.be.applications.Module.Packaging.Interfaces;
 using kho.be.applications.Module.Packaging.Jobs;
+using kho.be.applications.Module.Category.Implements;
+using kho.be.applications.Module.Category.Interfaces;
 using kho.be.domain.Module.Auth.Entities;
 using kho.be.infrastructure.data.Base;
 using kho.be.infrastructure.data.Persistence.Db;
@@ -259,6 +261,7 @@ builder.Services.AddSingleton<ISigningRunner, SigningRunner>();
 builder.Services.AddScoped<IPackageConfigService, PackageConfigService>();
 builder.Services.AddScoped<IPackageSessionService, PackageSessionService>();
 builder.Services.AddScoped<IPackageBuildService, PackageBuildService>();
+builder.Services.AddScoped<IAgencyService, AgencyService>();
 builder.Services.AddScoped<IDocumentTypeService, DocumentTypeService>();
 
 // jobs
@@ -385,11 +388,11 @@ using (var scope = app.Services.CreateScope())
 {
     var khoDbContext = scope.ServiceProvider.GetRequiredService<KhoDbContext>();
     await khoDbContext.Database.MigrateAsync();
-    SeedRole.Seed(khoDbContext);
-    SeedPermission.Seed(khoDbContext);
+    var addedRoleNames = SeedRole.Seed(khoDbContext);
+    var addedPermissionKeys = SeedPermission.Seed(khoDbContext);
     await SeedUser.SeedAsync(khoDbContext, scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>(),
         builder.Configuration.GetSection(SeedConst.ADMIN_CONFIG_SECTION).Get<SeedAdminSettings>() ?? new());
-    SeedRolePermission.Seed(khoDbContext);
+    SeedRolePermission.Seed(khoDbContext, addedRoleNames, addedPermissionKeys);
     SeedSigningTemplate.Seed(khoDbContext);
     SeedPackaging.Seed(khoDbContext);
     SeedDocumentType.Seed(khoDbContext);
