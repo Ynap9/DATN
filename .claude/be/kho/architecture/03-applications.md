@@ -97,6 +97,20 @@ quản trị khi `IncludeAdmins`. Câu do `NotificationTextBuilder` dựng theo 
   transaction với lần đổi trạng thái file.
 - `SigningBatchCleanupJob` (2:30 sáng): lô còn Mới quá hạn bỏ dở thì xoá mềm và xoá thư mục MinIO của lô.
 
+## Danh mục (`Module/Category`)
+
+`DocumentTypeService`: danh sách / chi tiết loại văn bản, lưu cả bảng trường một lần (tên hiển thị, thứ tự, 3 cờ Cho sửa / Hiện trên
+bảng / Tìm kiếm), thêm / sửa / xoá mềm trường nội bộ, chép cấu hình từ loại khác (ghi đè phần hiển thị trường TT05, thêm trường nội bộ
+còn thiếu, không xoá). Mỗi thao tác ghi một `SaveChanges` kèm nhật ký `ACTION_DOCUMENT_TYPE_UPDATE`.
+
+- `FindFields(documentTypeId)` và `FindCommonFields()` (21 trường TT05, tên của loại 01, lọc được khi ít nhất một loại bật Tìm kiếm) để
+  module nạp gói / sửa văn bản dùng, không có route riêng.
+- `docId`, `typeName` không bật được "Cho sửa" (`DocumentTypeConst.LOCKED_ALLOW_EDIT_FIELDS`, mã `4105`).
+- Chỗ chờ module văn bản lưu trữ: `DocumentCount` ở danh sách trả 0, `FieldHasData` trả `false` (mã / kiểu trường nội bộ đổi được, xoá được).
+  Khi có bảng giá trị văn bản thì điền hai chỗ này.
+
+Lưu ý: so trùng mã trường không phân biệt hoa thường (khớp collation của DB), nên `docid` cũng trùng `docId` và trả `4103`.
+
 ## Đóng gói (`Module/Packaging`)
 
 Luật TT05 giữ y sh, nguồn ở [../../sh/dong-goi/README.md](../../sh/dong-goi/README.md). Không đổi luật nào khi chưa có nguồn.
