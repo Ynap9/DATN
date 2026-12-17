@@ -84,6 +84,17 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.DigitalSignatureErrorTemplateNotConfigured, "Mẫu chữ ký chưa có khối chữ ký nhìn thấy được: hãy mở cấu hình mẫu, đặt khối chữ ký số có bật hiển thị hoặc đặt chữ ký số vào ảnh dấu / chữ ký tay, rồi bấm lưu" },
             { ErrorCodes.DigitalSignatureErrorCertificateKeyTooShort, "Chứng thư số dùng khoá RSA ngắn hơn 3072 bit, không đủ điều kiện ký theo QCVN 16:2025/BQP" },
 
+            { ErrorCodes.CategoryErrorDocumentTypeNotFound, "Không tìm thấy loại văn bản" },
+            { ErrorCodes.CategoryErrorFieldCodeInvalid, "Mã trường phải là chữ Latin không dấu dạng camelCase, bắt đầu bằng chữ thường, tối đa 50 ký tự" },
+            { ErrorCodes.CategoryErrorFieldCodeExists, "Mã trường đã có trong loại này" },
+            { ErrorCodes.CategoryErrorFieldHasData, "Trường đã có dữ liệu, không đổi mã / kiểu, không xoá" },
+            { ErrorCodes.CategoryErrorFieldAllowEditLocked, "Trường này không cho bật \"Cho sửa\"" },
+            { ErrorCodes.CategoryErrorFieldNotInternal, "Không sửa / xoá trường TT05 theo cách của trường nội bộ" },
+            { ErrorCodes.CategoryErrorFieldMaxLengthRequired, "Thiếu độ dài tối đa cho trường Chuỗi (từ 1 đến 4000)" },
+            { ErrorCodes.CategoryErrorFieldDataTypeInvalid, "Kiểu trường không hợp lệ" },
+            { ErrorCodes.CategoryErrorFieldNotFound, "Không tìm thấy trường" },
+            { ErrorCodes.CategoryErrorCopyFromSelf, "Không chép từ chính loại này" },
+
             { ErrorCodes.PackagingErrorPackageTypeInvalid, "Loại gói không hợp lệ" },
             { ErrorCodes.PackagingErrorMetadataTypeInvalid, "Loại metadata không hợp lệ" },
             { ErrorCodes.PackagingErrorSchemaFieldNotFound, "Loại gói và loại metadata đã chọn chưa có cấu hình trường" },

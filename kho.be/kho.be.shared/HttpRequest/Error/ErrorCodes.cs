@@ -52,6 +52,17 @@ namespace kho.be.shared.HttpRequest.Error
         public const int DigitalSignatureErrorUntrustedCertificate = 5615;
         public const int DigitalSignatureErrorSigningBatchNotOwned = 5616;
         public const int DigitalSignatureErrorTooManyUploadFiles = 5617;
+        public const int CategoryErrorDocumentTypeNotFound = 4101;
+        public const int CategoryErrorFieldCodeInvalid = 4102;
+        public const int CategoryErrorFieldCodeExists = 4103;
+        public const int CategoryErrorFieldHasData = 4104;
+        public const int CategoryErrorFieldAllowEditLocked = 4105;
+        public const int CategoryErrorFieldNotInternal = 4106;
+        public const int CategoryErrorFieldMaxLengthRequired = 4107;
+        public const int CategoryErrorFieldDataTypeInvalid = 4108;
+        public const int CategoryErrorFieldNotFound = 4109;
+        public const int CategoryErrorCopyFromSelf = 4110;
+
         public const int DigitalSignatureErrorSigningBatchNotSignable = 5618;
         public const int DigitalSignatureErrorSigningSessionNotOpen = 5619;
         public const int DigitalSignatureErrorSigningCertificateMismatch = 5620;

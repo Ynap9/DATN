@@ -28,7 +28,9 @@ public class XController : BaseController
 ## Quyền
 
 - `[Permission(k1, k2)]` cho qua khi có ít nhất một key, suy theo cây (chọn cha là có mọi con). SuperAdmin luôn qua.
-- Key Auth / Core giữ y chuỗi sh.be. Menu kho (`Menu.ThuNop`, `Menu.BaoQuan`, `Menu.SuDung`, `Menu.Huy`, `Menu.DanhMuc`) mới khai menu.
+- Key Auth / Core giữ y chuỗi sh.be. Menu kho (`Menu.ThuNop`, `Menu.BaoQuan`, `Menu.SuDung`, `Menu.Huy`, `Menu.DanhMuc`) là gốc cây nghiệp vụ.
+- Danh mục: `Menu.DanhMuc.DocumentType` → `Function.DanhMuc.DocumentType.View` (GET), `.Update` (mọi thao tác ghi) cho
+  `api/v1/category/document-type`. Hiện chỉ SuperAdmin và Quản trị kho nhận tự động; quyền mặc định của vai trò nghiệp vụ chưa có.
 - Sửa hồ sơ của chính mình (`PUT auth/user`) và đổi mật khẩu không cần quyền.
 
 ## OpenIddict

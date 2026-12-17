@@ -42,6 +42,10 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.MENU_HUY, "Menu huỷ tài liệu hết giá trị", null, PermissionConstants.MODULE_HUY),
             (PermissionConstants.MENU_DANH_MUC, "Menu danh mục", null, PermissionConstants.MODULE_DANH_MUC),
 
+            (PermissionConstants.MENU_DOCUMENT_TYPE, "Menu loại tài liệu", PermissionConstants.MENU_DANH_MUC, PermissionConstants.MODULE_DANH_MUC),
+            (PermissionConstants.FUNCTION_DOCUMENT_TYPE_VIEW, "Xem loại văn bản và trường của từng loại", PermissionConstants.MENU_DOCUMENT_TYPE, PermissionConstants.MODULE_DANH_MUC),
+            (PermissionConstants.FUNCTION_DOCUMENT_TYPE_UPDATE, "Sửa trường của loại văn bản, thêm / sửa / xoá trường nội bộ, chép cấu hình", PermissionConstants.MENU_DOCUMENT_TYPE, PermissionConstants.MODULE_DANH_MUC),
+
             (PermissionConstants.MENU_DIGITAL_SIGNATURE, "Menu ký số", null, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
 
             (PermissionConstants.MENU_TEMPLATE, "Menu quản lý mẫu chữ ký", PermissionConstants.MENU_DIGITAL_SIGNATURE, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
