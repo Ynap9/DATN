@@ -16,6 +16,8 @@ using kho.be.applications.Base.Interfaces.External.SignalR;
 using kho.be.applications.Base.Interfaces.External.Storage;
 using kho.be.applications.Module.Auth.Implements;
 using kho.be.applications.Module.Auth.Interfaces;
+using kho.be.applications.Module.Category.Implements;
+using kho.be.applications.Module.Category.Interfaces;
 using kho.be.applications.Module.Core.Implements;
 using kho.be.applications.Module.Core.Interfaces;
 using kho.be.applications.Module.Core.Jobs;
@@ -260,6 +262,7 @@ builder.Services.AddScoped<IPackageConfigService, PackageConfigService>();
 builder.Services.AddScoped<IPackageSessionService, PackageSessionService>();
 builder.Services.AddScoped<IPackageBuildService, PackageBuildService>();
 builder.Services.AddScoped<IAgencyService, AgencyService>();
+builder.Services.AddScoped<IDocumentTypeService, DocumentTypeService>();
 
 // jobs
 builder.Services.AddScoped<BackgroundTaskJob>();
@@ -392,6 +395,7 @@ using (var scope = app.Services.CreateScope())
     SeedRolePermission.Seed(khoDbContext, addedRoleNames, addedPermissionKeys);
     SeedSigningTemplate.Seed(khoDbContext);
     SeedPackaging.Seed(khoDbContext);
+    SeedDocumentType.Seed(khoDbContext);
 }
 // Lô đang ký lúc máy chủ tắt không còn runner: đưa về tạm dừng để người dùng ký tiếp
 await app.Services.GetRequiredService<ISigningRunner>().RecoverAsync();

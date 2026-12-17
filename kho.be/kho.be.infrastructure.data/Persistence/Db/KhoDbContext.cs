@@ -41,6 +41,8 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<PackageDocument> PackageDocuments { get; set; }
         public DbSet<Agency> Agencies { get; set; }
         public DbSet<AgencyUser> AgencyUsers { get; set; }
+        public DbSet<DocumentType> DocumentTypes { get; set; }
+        public DbSet<DocumentField> DocumentFields { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -126,6 +128,22 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.Property(e => e.Deleted).HasDefaultValue(false);
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
                 entity.HasIndex([nameof(PackageCodeValue.CodeGroup), nameof(PackageCodeValue.Code)], PackageCodeValue.UniqueCodeIndexName)
+                    .HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<DocumentType>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(DocumentType.Code)], DocumentType.UniqueCodeIndexName)
+                    .HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<DocumentField>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(DocumentField.DocumentTypeId), nameof(DocumentField.Code)], DocumentField.UniqueCodeIndexName)
                     .HasFilter("[Deleted] = 0");
             });
             modelBuilder.Entity<PackageSession>(entity =>

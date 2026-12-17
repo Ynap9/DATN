@@ -12,7 +12,7 @@ hoặc `Seed:Admin:*` thì API dừng ngay khi khởi động kèm câu báo kho
 ```text
 kho.be.api                      Program.cs, controller, PermissionAttribute, middleware thu hồi token, AuthWorker, Swagger
 kho.be.applications             BaseService, service (Implements), interface service, DTO, job Hangfire, interface External
-kho.be.domain                   Entity (Module/Auth, Module/Core, Module/DigitalSignature, Module/Packaging)
+kho.be.domain                   Entity (Module/Auth, Module/Core, Module/DigitalSignature, Module/Packaging, Module/Category)
 kho.be.infrastructure.data      KhoDbContext, Migrations, Seeder, SqlServerHealthCheck
 kho.be.infrastructure.external  Hangfire, SignalR, S3/MinIO, Mail, health, ký PDF / TSA / OCSP, đọc Excel, dựng gói TT05
 kho.be.shared                   Constants, ApiResponse / ErrorCodes / exception, PagingResult, Settings, Utils, ISoftDelted

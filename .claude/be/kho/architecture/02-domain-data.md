@@ -33,6 +33,7 @@ public class GoiNop : ISoftDelted
 | `PackageSchema`, `PackageSchemaField`, `PackageCodeValue` (`donggoi`) | Unique có lọc `[Deleted] = 0`, tên index khai trên entity |
 | `PackageSession`, `PackageDossier`, `PackageDocument` (`donggoi`) | Phiên kiểm / dựng gói, dọn theo `PackageSessionCleanupJob` |
 | `Agency`, `AgencyUser` (`danhmuc`) | Cơ quan nộp và tài khoản gắn cơ quan; unique có lọc trên `Code` và `UserId`. Không có API xoá cơ quan |
+| `DocumentType`, `DocumentField` (`danhmuc`) | 32 loại văn bản theo bảng mã typeName, trường động của từng loại. Trường TT05 (`Source = 1`) chỉ giữ tên hiển thị, thứ tự, 3 cờ; kiểu / độ dài / nhóm mã / bắt buộc đọc từ `PackageSchemaField` SIP_hoso văn bản lúc trả API. `DataType`, `MaxLength` chỉ có ở trường nội bộ (`Source = 2`). Unique có lọc `[Deleted] = 0` |
 
 ## KhoDbContext
 
@@ -70,6 +71,7 @@ Khởi động API gọi `Database.MigrateAsync()` rồi mới seed. Không dùn
 | `SeedRolePermission` | `SuperAdmin` và `KhoAdmin` nhận mọi quyền còn thiếu; vai trò nghiệp vụ nhận quyền mặc định theo luật |
 | `SeedSigningTemplate` | Tạo mẫu chữ ký TT05 khi chưa có, đồng bộ lại vị trí mẫu TT05 |
 | `SeedPackaging` | Nạp lược đồ trường và bảng mã đóng gói từ `PackagingSeedData` |
+| `SeedDocumentType` | Chạy sau `SeedPackaging`: thêm loại văn bản còn thiếu theo bảng mã typeName, mỗi loại đủ 21 trường văn bản SIP_hoso, thứ tự / cờ mặc định ở `DocumentTypeConst`; không sửa cái quản trị đã đổi |
 
 Thêm quyền mới: khai key ở `PermissionConstants`, thêm dòng vào `SeedPermission.DefaultPermissions`. Lần khởi động sau, quyền tự vào
 DB, tự cấp cho hai vai trò quản trị, và cấp cho vai trò nghiệp vụ nào có luật khớp key đó.

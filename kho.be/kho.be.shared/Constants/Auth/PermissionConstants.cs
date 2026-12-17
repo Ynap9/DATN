@@ -58,6 +58,9 @@ namespace kho.be.shared.Constants.Auth
         public const string MENU_AGENCY = "Menu.DanhMuc.Agency";
         public const string FUNCTION_AGENCY_VIEW = "Function.DanhMuc.Agency.View";
         public const string FUNCTION_AGENCY_UPDATE = "Function.DanhMuc.Agency.Update";
+        public const string MENU_DOCUMENT_TYPE = "Menu.DanhMuc.DocumentType";
+        public const string FUNCTION_DOCUMENT_TYPE_VIEW = "Function.DanhMuc.DocumentType.View";
+        public const string FUNCTION_DOCUMENT_TYPE_UPDATE = "Function.DanhMuc.DocumentType.Update";
 
         public const string MODULE_DIGITAL_SIGNATURE = "DigitalSignature";
 
