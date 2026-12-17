@@ -18,8 +18,8 @@ public class GoiNop : ISoftDelted
 
 - Thuần dữ liệu: setter public, không FK, không navigation, không method nghiệp vụ.
 - `ISoftDelted` nằm ở `kho.be.shared/Interfaces`. `CreatedBy` / `DeletedBy` là `string?` vì `AppUser.Id` là chuỗi.
-- Schema lấy từ `DbSchemas`: `auth`, `core`, `hangfire`, `kyso` (ký số), `donggoi` (đóng gói); khai sẵn `thunop`, `baoquan`, `sudung`,
-  `huy`, `danhmuc`.
+- Schema lấy từ `DbSchemas`: `auth`, `core`, `hangfire`, `kyso` (ký số), `donggoi` (đóng gói), `danhmuc` (danh mục); khai sẵn `thunop`,
+  `baoquan`, `sudung`, `huy`.
 - Bảng Identity / OpenIddict giữ `dbo` và kiểu khoá mặc định.
 
 | Entity | Ghi chú lệch khuôn |
@@ -32,6 +32,7 @@ public class GoiNop : ISoftDelted
 | `Template`, `TemplatePosition`, `SigningBatch`, `SigningBatchFile` (`kyso`) | `SigningBatchFile` không có `DocumentId` (chỉ lô dự án của sh dùng) |
 | `PackageSchema`, `PackageSchemaField`, `PackageCodeValue` (`donggoi`) | Unique có lọc `[Deleted] = 0`, tên index khai trên entity |
 | `PackageSession`, `PackageDossier`, `PackageDocument` (`donggoi`) | Phiên kiểm / dựng gói, dọn theo `PackageSessionCleanupJob` |
+| `DocumentType`, `DocumentField` (`danhmuc`) | 32 loại văn bản theo bảng mã typeName, trường động của từng loại. Trường TT05 (`Source = 1`) chỉ giữ tên hiển thị, thứ tự, 3 cờ; kiểu / độ dài / nhóm mã / bắt buộc đọc từ `PackageSchemaField` SIP_hoso văn bản lúc trả API. `DataType`, `MaxLength` chỉ có ở trường nội bộ (`Source = 2`). Unique có lọc `[Deleted] = 0` |
 
 ## KhoDbContext
 
@@ -69,6 +70,7 @@ Khởi động API gọi `Database.MigrateAsync()` rồi mới seed. Không dùn
 | `SeedRolePermission` | `SuperAdmin` và `KhoAdmin` nhận mọi quyền còn thiếu |
 | `SeedSigningTemplate` | Tạo mẫu chữ ký TT05 khi chưa có, đồng bộ lại vị trí mẫu TT05 |
 | `SeedPackaging` | Nạp lược đồ trường và bảng mã đóng gói từ `PackagingSeedData` |
+| `SeedDocumentType` | Chạy sau `SeedPackaging`: thêm loại văn bản còn thiếu theo bảng mã typeName, mỗi loại đủ 21 trường văn bản SIP_hoso, thứ tự / cờ mặc định ở `DocumentTypeConst`; không sửa cái quản trị đã đổi |
 
 Thêm quyền mới: khai key ở `PermissionConstants`, thêm dòng vào `SeedPermission.DefaultPermissions`. Lần khởi động sau, quyền tự vào
 DB và tự cấp cho hai vai trò quản trị.

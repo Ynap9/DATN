@@ -1,0 +1,41 @@
+using kho.be.shared.Constants.Packaging;
+
+namespace kho.be.shared.Constants.Category
+{
+    public static class DocumentTypeConst
+    {
+        public const int SOURCE_TT05 = 1;
+        public const int SOURCE_INTERNAL = 2;
+
+        public const int CODE_MAX_LENGTH = 10;
+        public const int NAME_MAX_LENGTH = 200;
+        public const int FIELD_CODE_MAX_LENGTH = 50;
+        public const int FIELD_LABEL_MAX_LENGTH = 200;
+        public const int FIELD_TEXT_MAX_LENGTH = 4000;
+
+        // Mã trường nội bộ: chữ Latin không dấu dạng camelCase, bắt đầu bằng chữ thường
+        public const string FIELD_CODE_PATTERN = "^[a-z][A-Za-z0-9]{0,49}$";
+
+        public static readonly IReadOnlyList<int> INTERNAL_DATA_TYPES =
+            [PackageSchemaFieldConst.DATA_TYPE_TEXT, PackageSchemaFieldConst.DATA_TYPE_NUMBER, PackageSchemaFieldConst.DATA_TYPE_DATE];
+
+        // Mã định danh và tên loại do gói quyết định nên không cho viên chức sửa
+        public static readonly IReadOnlyList<string> LOCKED_ALLOW_EDIT_FIELDS = ["docId", "typeName"];
+
+        public static readonly IReadOnlyList<string> DEFAULT_ALLOW_EDIT_FIELDS =
+            ["codeNumber", "codeNotation", "issuedDate", "organName", "subject", "inforSign", "keyword", "maintenance", "description"];
+
+        public static readonly IReadOnlyList<string> DEFAULT_SEARCHABLE_FIELDS =
+            ["issuedDate", "organName", "subject", "keyword", "maintenance", "mode"];
+
+        public static readonly IReadOnlyList<string> DEFAULT_SHOW_ON_TABLE_FIELDS =
+            ["docId", "codeNumber", "codeNotation", "issuedDate", "subject", "organName", "typeName"];
+
+        // Các trường còn lại xếp sau theo thứ tự trong lược đồ đóng gói
+        public static readonly IReadOnlyList<string> DEFAULT_FIELD_ORDERS =
+        [
+            "docId", "typeName", "codeNumber", "codeNotation", "issuedDate", "organName", "subject", "inforSign", "keyword",
+            "numberOfPage", "maintenance", "mode", "description",
+        ];
+    }
+}
