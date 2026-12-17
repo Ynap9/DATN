@@ -12,7 +12,7 @@ hoặc `Seed:Admin:*` thì API dừng ngay khi khởi động kèm câu báo kho
 ```text
 kho.be.api                      Program.cs, controller, PermissionAttribute, middleware thu hồi token, AuthWorker, Swagger
 kho.be.applications             BaseService, service (Implements), interface service, DTO, job Hangfire, interface External
-kho.be.domain                   Entity (Module/Auth, Module/Core, Module/DigitalSignature, Module/Packaging, Module/Category)
+kho.be.domain                   Entity (Module/Auth, Module/Core, Module/DigitalSignature, Module/Packaging, Module/Category, Module/Archive)
 kho.be.infrastructure.data      KhoDbContext, Migrations, Seeder, SqlServerHealthCheck
 kho.be.infrastructure.external  Hangfire, SignalR, S3/MinIO, Mail, health, ký PDF / TSA / OCSP, đọc Excel, dựng gói TT05
 kho.be.shared                   Constants, ApiResponse / ErrorCodes / exception, PagingResult, Settings, Utils, ISoftDelted
@@ -36,10 +36,11 @@ Khác sh.be: `applications → data` (sh.be ngược lại, data implement Repos
 |---|---|
 | [01-tong-quan.md](01-tong-quan.md) | Khác sh.be ở đâu, nguồn gốc file chép, chạy thử |
 | [02-domain-data.md](02-domain-data.md) | Entity, `ISoftDelted`, `KhoDbContext`, migration, seeder |
-| [03-applications.md](03-applications.md) | `BaseService`, service, DTO, transaction, async, tác vụ nền, thông báo, ký số, đóng gói |
+| [03-applications.md](03-applications.md) | `BaseService`, service, DTO, transaction, async, tác vụ nền, thông báo |
 | [04-api-auth.md](04-api-auth.md) | Controller, quyền, OpenIddict, cookie, thu hồi token |
 | [05-ha-tang.md](05-ha-tang.md) | Cấu hình, user-secrets, Hangfire, SignalR, MinIO, mail, health, Docker |
 | [06-conventions.md](06-conventions.md) | Quy ước code và cách thêm một chức năng mới |
+| [07-module-nghiep-vu.md](07-module-nghiep-vu.md) | Service từng module: ký số, danh mục, đóng gói, bảo quản (phông, cây nhóm) |
 
 Plan dựng base: [../plans/dung-base-kho/README.md](../plans/dung-base-kho/README.md). Plan bê ký số + đóng gói từ sh:
 [../plans/ky-so-dong-goi/README.md](../plans/ky-so-dong-goi/README.md). Quy ước chung hai bên:

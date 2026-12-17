@@ -36,6 +36,20 @@ namespace kho.be.shared.HttpRequest.Error
         public const int CoreErrorBackgroundTaskClosed = 215;
         public const int CoreErrorExcelFileInvalid = 216;
 
+        public const int ArchiveErrorFondsNotFound = 2001;
+        public const int ArchiveErrorFondsCodeExists = 2002;
+        public const int ArchiveErrorFondsCodeInvalid = 2003;
+        public const int ArchiveErrorFondsAgencyRequired = 2004;
+        public const int ArchiveErrorFondsHasAccession = 2005;
+        public const int ArchiveErrorFondsClosed = 2006;
+        public const int ArchiveErrorGroupMaxLevel = 2007;
+        public const int ArchiveErrorGroupHasDossier = 2008;
+        public const int ArchiveErrorGroupNotDeletable = 2009;
+        public const int ArchiveErrorGroupSystem = 2010;
+        public const int ArchiveErrorGroupNotFound = 2011;
+        public const int ArchiveErrorFondsCloseReasonRequired = 2012;
+        public const int ArchiveErrorFondsValueInvalid = 2013;
+
         public const int CategoryErrorAgencyCodeExists = 4001;
         public const int CategoryErrorAgencyHasAccession = 4002;
         public const int CategoryErrorAgencyInactive = 4003;

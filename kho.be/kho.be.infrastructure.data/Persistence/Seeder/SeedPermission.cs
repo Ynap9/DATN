@@ -42,6 +42,10 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.MENU_HUY, "Menu huỷ tài liệu hết giá trị", null, PermissionConstants.MODULE_HUY),
             (PermissionConstants.MENU_DANH_MUC, "Menu danh mục", null, PermissionConstants.MODULE_DANH_MUC),
 
+            (PermissionConstants.MENU_FONDS, "Menu phông lưu trữ", PermissionConstants.MENU_BAO_QUAN, PermissionConstants.MODULE_BAO_QUAN),
+            (PermissionConstants.FUNCTION_FONDS_VIEW, "Xem danh sách, chi tiết và phương án phân loại của phông", PermissionConstants.MENU_FONDS, PermissionConstants.MODULE_BAO_QUAN),
+            (PermissionConstants.FUNCTION_FONDS_UPDATE, "Thêm, sửa, đóng phông và sửa cây nhóm phân loại", PermissionConstants.MENU_FONDS, PermissionConstants.MODULE_BAO_QUAN),
+
             (PermissionConstants.MENU_AGENCY, "Menu cơ quan nộp", PermissionConstants.MENU_DANH_MUC, PermissionConstants.MODULE_DANH_MUC),
             (PermissionConstants.FUNCTION_AGENCY_VIEW, "Xem danh sách, chi tiết và tài khoản của cơ quan nộp", PermissionConstants.MENU_AGENCY, PermissionConstants.MODULE_DANH_MUC),
             (PermissionConstants.FUNCTION_AGENCY_UPDATE, "Thêm, sửa, đổi trạng thái cơ quan nộp và cấp tài khoản cơ quan nộp", PermissionConstants.MENU_AGENCY, PermissionConstants.MODULE_DANH_MUC),
