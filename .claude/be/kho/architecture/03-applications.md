@@ -111,6 +111,12 @@ còn thiếu, không xoá). Mỗi thao tác ghi một `SaveChanges` kèm nhật 
 
 Lưu ý: so trùng mã trường không phân biệt hoa thường (khớp collation của DB), nên `docid` cũng trùng `docId` và trả `4103`.
 
+## Bảo quản (`Module/Archive`)
+
+`PreservationEventService.Add` chỉ `Add` vào `KhoDbContext`, không `SaveChanges`: người gọi lưu sự kiện cùng lần lưu / transaction của
+việc gây ra nó, việc lỗi thì sự kiện cũng không có. Loại sự kiện (mã PREMIS + nhãn) ở `PreservationEventConst`; thêm loại mới, không sửa
+loại cũ. `FindByDossier` gom sự kiện của hồ sơ và văn bản của nó, mới → cũ; nhãn đối tượng văn bản chờ bảng văn bản lưu trữ để ghi số thứ tự.
+
 ## Đóng gói (`Module/Packaging`)
 
 Luật TT05 giữ y sh, nguồn ở [../../sh/dong-goi/README.md](../../sh/dong-goi/README.md). Không đổi luật nào khi chưa có nguồn.

@@ -1,3 +1,4 @@
+using kho.be.domain.Module.Archive.Entities;
 using kho.be.domain.Module.Auth.Entities;
 using kho.be.domain.Module.Category.Entities;
 using kho.be.domain.Module.Core.Entities;
@@ -39,6 +40,7 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<PackageSession> PackageSessions { get; set; }
         public DbSet<PackageDossier> PackageDossiers { get; set; }
         public DbSet<PackageDocument> PackageDocuments { get; set; }
+        public DbSet<PreservationEvent> PreservationEvents { get; set; }
         public DbSet<Agency> Agencies { get; set; }
         public DbSet<AgencyUser> AgencyUsers { get; set; }
         public DbSet<DocumentType> DocumentTypes { get; set; }

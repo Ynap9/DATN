@@ -18,8 +18,8 @@ public class GoiNop : ISoftDelted
 
 - Thuần dữ liệu: setter public, không FK, không navigation, không method nghiệp vụ.
 - `ISoftDelted` nằm ở `kho.be.shared/Interfaces`. `CreatedBy` / `DeletedBy` là `string?` vì `AppUser.Id` là chuỗi.
-- Schema lấy từ `DbSchemas`: `auth`, `core`, `hangfire`, `kyso` (ký số), `donggoi` (đóng gói), `danhmuc` (danh mục); khai sẵn `thunop`,
-  `baoquan`, `sudung`, `huy`.
+- Schema lấy từ `DbSchemas`: `auth`, `core`, `hangfire`, `kyso` (ký số), `donggoi` (đóng gói), `danhmuc` (danh mục), `baoquan` (bảo quản);
+  khai sẵn `thunop`, `sudung`, `huy`.
 - Bảng Identity / OpenIddict giữ `dbo` và kiểu khoá mặc định.
 
 | Entity | Ghi chú lệch khuôn |
@@ -28,6 +28,7 @@ public class GoiNop : ISoftDelted
 | `Permission` | Khoá chính `Key` (chuỗi) như sh.be: FE và `RolePermission` tham chiếu theo key |
 | `RolePermission`, `UserRole` | Khoá ghép, khai trong `KhoDbContext` |
 | `AuditLog` | Id `long`, không xoá mềm (chỉ ghi thêm) |
+| `PreservationEvent` (`baoquan`) | Sự kiện PREMIS của hồ sơ / văn bản: Id `long`, chỉ ghi thêm, không xoá mềm, `AgentUserId` null = hệ thống |
 | `BackgroundTask`, `UserNotification` | Không xoá mềm, job dọn xoá cứng sau 30 ngày |
 | `Template`, `TemplatePosition`, `SigningBatch`, `SigningBatchFile` (`kyso`) | `SigningBatchFile` không có `DocumentId` (chỉ lô dự án của sh dùng) |
 | `PackageSchema`, `PackageSchemaField`, `PackageCodeValue` (`donggoi`) | Unique có lọc `[Deleted] = 0`, tên index khai trên entity |
