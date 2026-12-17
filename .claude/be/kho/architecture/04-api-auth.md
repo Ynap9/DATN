@@ -28,7 +28,15 @@ public class XController : BaseController
 ## Quyền
 
 - `[Permission(k1, k2)]` cho qua khi có ít nhất một key, suy theo cây (chọn cha là có mọi con). SuperAdmin luôn qua.
-- Key Auth / Core giữ y chuỗi sh.be. Menu kho (`Menu.ThuNop`, `Menu.BaoQuan`, `Menu.SuDung`, `Menu.Huy`, `Menu.DanhMuc`) mới khai menu.
+- Key Auth / Core giữ y chuỗi sh.be. Menu kho: `Menu.ThuNop`, `Menu.BaoQuan`, `Menu.SuDung`, `Menu.Huy`, `Menu.DanhMuc`; dưới
+  `Menu.DanhMuc` có `Menu.DanhMuc.Agency` với `Function.DanhMuc.Agency.View` / `.Update`.
+- Vai trò nghiệp vụ (`RoleConstants`): Viên chức lưu trữ, Viên chức phục vụ độc giả, Lãnh đạo lưu trữ lịch sử, Cơ quan nộp, Độc giả,
+  Cơ quan quản lý nhà nước về lưu trữ. Quyền mặc định ở `SeedRolePermission.BusinessRoleRules`, chỉ gồm key `Function.*`: Viên chức
+  lưu trữ có mọi `Function` của Bảo quản trừ `Archive.Import`, các `View` của Danh mục và `Core.BackgroundTask.View`; Phục vụ độc giả
+  có `Archive.View`, `Topic.View`; Lãnh đạo có các `View` của Bảo quản và Danh mục; ba vai trò còn lại chưa có quyền.
+
+Bẫy: đừng cấp key `Menu.*` làm quyền mặc định. Cây quyền coi chọn cha là có mọi con, nên cấp `Menu.DanhMuc.Agency` là cấp luôn
+`Agency.Update`. Mục menu FE vì vậy khai `[MENU_X, FUNCTION_X_VIEW]` để người chỉ có key `View` vẫn thấy mục.
 - Sửa hồ sơ của chính mình (`PUT auth/user`) và đổi mật khẩu không cần quyền.
 
 ## OpenIddict

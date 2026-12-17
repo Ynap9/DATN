@@ -12,25 +12,59 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
     {
         private static readonly string[] FullPermissionRoles = [RoleConstants.ROLE_SUPER_ADMIN, RoleConstants.ROLE_KHO_ADMIN];
 
-        // SuperAdmin và Quản trị kho nhận mọi quyền còn thiếu (kể cả quyền mới thêm); không gỡ quyền đã cấp
-        public static void Seed(KhoDbContext dbContext)
+        // Quyền mặc định của vai trò nghiệp vụ chỉ gồm key Function: cây quyền coi chọn cha là có mọi con, cấp một key Menu là cấp luôn
+        // quyền sửa / nạp gói nằm dưới nó. Luật theo module và đuôi key để key thêm về sau tự có quyền mặc định
+        private static readonly Dictionary<string, Func<Permission, bool>> BusinessRoleRules = new()
         {
-            var roles = dbContext.Roles.Where(r => FullPermissionRoles.Contains(r.Name)).ToList();
+            [RoleConstants.ROLE_ARCHIVIST] = p => IsFunction(p)
+                && ((p.Module == PermissionConstants.MODULE_BAO_QUAN && p.Key != PermissionConstants.FUNCTION_ARCHIVE_IMPORT)
+                    || (p.Module == PermissionConstants.MODULE_DANH_MUC && IsView(p))
+                    || p.Key == PermissionConstants.FUNCTION_BACKGROUND_TASK_VIEW),
+            [RoleConstants.ROLE_READER_SERVICE] = p => p.Key == PermissionConstants.FUNCTION_ARCHIVE_VIEW
+                || p.Key == PermissionConstants.FUNCTION_TOPIC_VIEW,
+            [RoleConstants.ROLE_ARCHIVE_LEADER] = p => IsFunction(p) && IsView(p)
+                && (p.Module == PermissionConstants.MODULE_BAO_QUAN || p.Module == PermissionConstants.MODULE_DANH_MUC),
+        };
+
+        // SuperAdmin và Quản trị kho nhận mọi quyền còn thiếu (kể cả quyền mới thêm); không gỡ quyền đã cấp.
+        // Vai trò nghiệp vụ chỉ nhận quyền mặc định một lần: khi vai trò vừa tạo hoặc key vừa thêm, nên quyền quản trị đã gỡ không bị cấp lại
+        public static void Seed(KhoDbContext dbContext, List<string> addedRoleNames, List<string> addedPermissionKeys)
+        {
             var permissions = dbContext.Permissions.ToList();
-            var addedCount = 0;
+            var seededRoleNames = FullPermissionRoles.Concat(BusinessRoleRules.Keys).ToList();
+            var roles = dbContext.Roles.Where(r => seededRoleNames.Contains(r.Name)).ToList();
+            var adminAddedCount = 0;
+            var businessGranted = new Dictionary<string, List<string>>();
             foreach (var role in roles)
             {
                 // Dòng đã xoá mềm vẫn giữ khoá ghép nên phải tính cả nó, không thì thêm lại sẽ trùng khoá
                 var grantedRows = dbContext.RolePermissions.IgnoreQueryFilters().Where(rp => rp.RoleId == role.Id).ToList();
-                foreach (var row in grantedRows.Where(rp => rp.Deleted))
-                {
-                    row.Deleted = false;
-                    row.DeletedBy = null;
-                    row.DeletedDate = null;
-                    addedCount++;
-                }
                 var grantedKeys = grantedRows.Select(rp => rp.PermissionKey).ToHashSet();
-                var missingPermissions = permissions.Where(p => !grantedKeys.Contains(p.Key)).ToList();
+                List<Permission> missingPermissions;
+                if (FullPermissionRoles.Contains(role.Name))
+                {
+                    foreach (var row in grantedRows.Where(rp => rp.Deleted))
+                    {
+                        row.Deleted = false;
+                        row.DeletedBy = null;
+                        row.DeletedDate = null;
+                        adminAddedCount++;
+                    }
+                    missingPermissions = permissions.Where(p => !grantedKeys.Contains(p.Key)).ToList();
+                    adminAddedCount += missingPermissions.Count;
+                }
+                else
+                {
+                    var rule = BusinessRoleRules[role.Name];
+                    var isNewRole = addedRoleNames.Contains(role.Name);
+                    missingPermissions = permissions
+                        .Where(p => rule(p) && (isNewRole || addedPermissionKeys.Contains(p.Key)) && !grantedKeys.Contains(p.Key))
+                        .ToList();
+                    if (missingPermissions.Count > 0)
+                    {
+                        businessGranted[role.Name] = missingPermissions.Select(p => p.Key).ToList();
+                    }
+                }
                 dbContext.RolePermissions.AddRange(missingPermissions.Select(p => new RolePermission
                 {
                     RoleId = role.Id,
@@ -38,21 +72,45 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
                     PermissionParentKey = p.ParentKey ?? String.Empty,
                     CreatedBy = AuditLogConstants.SYSTEM_USER,
                 }));
-                addedCount += missingPermissions.Count;
             }
-            if (addedCount == 0)
+            if (adminAddedCount == 0 && businessGranted.Count == 0)
             {
                 return;
             }
-            dbContext.AuditLogs.Add(new AuditLog
+            if (adminAddedCount > 0)
             {
-                Action = AuditLogConstants.ACTION_SEED_ROLE_PERMISSION,
-                ActionType = AuditLogConstants.ACTION_TYPE_CREATE,
-                Content = $"Cấp {addedCount} quyền còn thiếu cho vai trò {String.Join(", ", roles.Select(r => r.Name))}",
-                Source = nameof(SeedRolePermission),
-                CreatedDate = DateTimeUtils.GetVietnamTime(),
-            });
+                dbContext.AuditLogs.Add(new AuditLog
+                {
+                    Action = AuditLogConstants.ACTION_SEED_ROLE_PERMISSION,
+                    ActionType = AuditLogConstants.ACTION_TYPE_CREATE,
+                    Content = $"Cấp {adminAddedCount} quyền còn thiếu cho vai trò {String.Join(", ", FullPermissionRoles)}",
+                    Source = nameof(SeedRolePermission),
+                    CreatedDate = DateTimeUtils.GetVietnamTime(),
+                });
+            }
+            if (businessGranted.Count > 0)
+            {
+                dbContext.AuditLogs.Add(new AuditLog
+                {
+                    Action = AuditLogConstants.ACTION_SEED_ROLE_PERMISSION,
+                    ActionType = AuditLogConstants.ACTION_TYPE_CREATE,
+                    Content = $"Cấp quyền mặc định cho vai trò nghiệp vụ {String.Join(", ", businessGranted.Keys)}",
+                    NewData = AuditLogUtils.ToJson(businessGranted),
+                    Source = nameof(SeedRolePermission),
+                    CreatedDate = DateTimeUtils.GetVietnamTime(),
+                });
+            }
             dbContext.SaveChanges();
+        }
+
+        private static bool IsFunction(Permission permission)
+        {
+            return permission.Key.StartsWith(PermissionConstants.FUNCTION_KEY_PREFIX, StringComparison.Ordinal);
+        }
+
+        private static bool IsView(Permission permission)
+        {
+            return permission.Key.EndsWith(PermissionConstants.VIEW_KEY_SUFFIX, StringComparison.Ordinal);
         }
     }
 }

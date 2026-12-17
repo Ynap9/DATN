@@ -1,0 +1,78 @@
+@if (agency) {
+    <app-page-header [title]="agency.name" [breadcrumbs]="breadcrumbs">
+        @if (canUpdate) {
+            <p-button label="Sửa thông tin" icon="pi pi-pencil" [outlined]="true" (onClick)="openEditForm()" />
+        }
+    </app-page-header>
+
+    <div class="grid grid-cols-1 gap-x-8 gap-y-3 rounded-xl border border-[var(--app-line)] bg-white p-5 mb-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Mã định danh</span>
+            <b>{{ agency.code }}</b>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Ký hiệu viết tắt</span>
+            <b>{{ agency.shortName }}</b>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Cấp trên</span>
+            <b>{{ agency.parentName || '—' }}</b>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Địa chỉ</span>
+            <b>{{ agency.address || '—' }}</b>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Người liên hệ</span>
+            <b>
+                @if (agency.contactName || agency.phone) {
+                    {{ agency.contactName || '—' }}@if (agency.phone) { · {{ agency.phone }} }
+                } @else {
+                    —
+                }
+            </b>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Email</span>
+            <b>{{ agency.email || '—' }}</b>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Trạng thái</span>
+            @if (statusBadge) {
+                <span><app-status-badge [badge]="statusBadge" /></span>
+            }
+        </div>
+        @if (agency.note) {
+            <div class="flex flex-col gap-1 sm:col-span-2 lg:col-span-3">
+                <span class="text-xs text-muted-color">Ghi chú</span>
+                <span class="whitespace-pre-line">{{ agency.note }}</span>
+            </div>
+        }
+    </div>
+
+    <p-tabs [value]="activeTab" (valueChange)="onTabChange($event)">
+        <p-tablist>
+            <p-tab [value]="tabs.ACCOUNTS">Tài khoản <span class="ml-1 text-xs text-muted-color">{{ accounts.length }}</span></p-tab>
+            <p-tab [value]="tabs.FONDS">Phông</p-tab>
+            <p-tab [value]="tabs.REGISTRATIONS">Đăng ký nộp</p-tab>
+        </p-tablist>
+        <p-tabpanels>
+            <p-tabpanel [value]="tabs.ACCOUNTS">
+                <div class="flex flex-wrap items-center gap-3 mb-4">
+                    <span class="flex-1 text-sm text-muted-color">Tài khoản cơ quan nộp chỉ thấy đăng ký, gói và kết quả của cơ quan mình.</span>
+                    @if (canUpdate && agency.status === activeStatus) {
+                        <p-button icon="pi pi-plus" label="Cấp tài khoản" (onClick)="openAccountForm()" />
+                    }
+                </div>
+                <app-data-table [columns]="accountColumns" [data]="accounts" dataKey="userId" [loading]="loadingAccounts" [paginator]="false"
+                    (action)="onAccountAction($event)" />
+            </p-tabpanel>
+            <p-tabpanel [value]="tabs.FONDS">
+                <p class="py-8 text-center text-muted-color">Chưa có phông</p>
+            </p-tabpanel>
+            <p-tabpanel [value]="tabs.REGISTRATIONS">
+                <p class="py-8 text-center text-muted-color">Chưa có đăng ký nộp — có khi làm luồng thu nộp</p>
+            </p-tabpanel>
+        </p-tabpanels>
+    </p-tabs>
+}

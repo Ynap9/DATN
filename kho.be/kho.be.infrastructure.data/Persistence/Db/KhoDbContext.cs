@@ -1,4 +1,5 @@
 using kho.be.domain.Module.Auth.Entities;
+using kho.be.domain.Module.Category.Entities;
 using kho.be.domain.Module.Core.Entities;
 using kho.be.domain.Module.DigitalSignature.Entities;
 using kho.be.domain.Module.Packaging.Entities;
@@ -38,6 +39,8 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<PackageSession> PackageSessions { get; set; }
         public DbSet<PackageDossier> PackageDossiers { get; set; }
         public DbSet<PackageDocument> PackageDocuments { get; set; }
+        public DbSet<Agency> Agencies { get; set; }
+        public DbSet<AgencyUser> AgencyUsers { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -142,6 +145,20 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.HasQueryFilter(e => !e.Deleted);
                 entity.Property(e => e.Deleted).HasDefaultValue(false);
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<Agency>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(Agency.Code)], Agency.UniqueCodeIndexName).HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<AgencyUser>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(AgencyUser.UserId)], AgencyUser.UniqueUserIndexName).HasFilter("[Deleted] = 0");
             });
         }
 

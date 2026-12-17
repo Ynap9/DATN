@@ -13,7 +13,7 @@
 | Audit field | Gán qua factory | `KhoDbContext.SaveChanges` tự điền Created* / Deleted* |
 | Async | Async gần hết | Đồng bộ mặc định; async chỉ khi thư viện chỉ có async |
 | Thu hồi token | Redis + bản sao RAM | Bảng token OpenIddict + `TokenRevocationMiddleware` |
-| Vai trò seed | Nhiều vai trò thi công | `SuperAdmin`, `KhoAdmin` |
+| Vai trò seed | Nhiều vai trò thi công | `SuperAdmin`, `KhoAdmin` + 6 vai trò nghiệp vụ TT05 (xem [04-api-auth.md](04-api-auth.md#quyền)) |
 | Tác vụ nền / thông báo | `ProjectId`, `DocumentTypeId` | `RefType`, `RefId` (chuỗi, tuỳ chọn) |
 | Cổng | 5265 / 7083 | 5275 / 7093; FE 4300 |
 | Cookie | `access_token`... | `kho_access_token`, `kho_refresh_token` |

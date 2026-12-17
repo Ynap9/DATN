@@ -33,7 +33,8 @@ Lưu ý: middleware chỉ chặn được khi token mang `oi_au_id`, tức token
 ## Vai trò và cây quyền
 
 - Seed: `SuperAdmin` (Quản trị hệ thống, bỏ qua kiểm quyền như sh.be) và `KhoAdmin` (Quản trị kho: người dùng, vai trò, danh mục).
-- Vai trò nghiệp vụ seed khi làm module: Viên chức nghiệp vụ, Lãnh đạo phê duyệt, Cơ quan nộp, Người sử dụng, Chủ đầu tư, Hội đồng xét huỷ.
+- Vai trò nghiệp vụ theo TT05 (seed từ đợt nền kho): Viên chức lưu trữ, Viên chức phục vụ độc giả, Lãnh đạo lưu trữ lịch sử, Cơ quan nộp,
+  Độc giả, Cơ quan quản lý nhà nước về lưu trữ. Quyền mặc định xem [../../architecture/04-api-auth.md](../../architecture/04-api-auth.md#quyền).
 - Tài khoản khởi tạo đọc `Seed:Admin:UserName / Email / Password` từ user-secrets, thiếu thì seeder báo lỗi rõ ràng.
 
 ```text

@@ -21,6 +21,10 @@ namespace kho.be.shared.Constants.Core
         public const string ACTION_ROLE_DELETE = "Xóa vai trò";
         public const string ACTION_ROLE_UPDATE_PERMISSION = "Cập nhật quyền của vai trò";
 
+        public const string ACTION_AGENCY_CREATE = "Thêm cơ quan nộp";
+        public const string ACTION_AGENCY_UPDATE = "Cập nhật cơ quan nộp";
+        public const string ACTION_AGENCY_CHANGE_STATUS = "Đổi trạng thái cơ quan nộp";
+
         public const string ACTION_TEMPLATE_CREATE = "Tạo mẫu chữ ký";
         public const string ACTION_TEMPLATE_UPDATE = "Cập nhật mẫu chữ ký";
         public const string ACTION_TEMPLATE_UPDATE_CONFIG = "Cập nhật cấu hình mẫu chữ ký";

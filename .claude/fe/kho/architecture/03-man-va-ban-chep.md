@@ -17,10 +17,15 @@
 | `/kho/digital-signature/signature-check` | Kiểm tra chữ ký | `Function.DigitalSignature.Verify` |
 | `/kho/packaging/config` | Cấu hình đóng gói | `Menu.Packaging.Config` hoặc `Function.Packaging.Config.View` |
 | `/kho/packaging/package` | Kiểm tra & đóng gói | `Menu.Packaging.Package` hoặc `Function.Packaging.Package.Build` |
+| `/kho/category/agency`, `agency/:id` | Cơ quan nộp: danh sách, chi tiết, tab Tài khoản (cấp / xoá tài khoản cơ quan nộp) | `Menu.DanhMuc.Agency` hoặc `Function.DanhMuc.Agency.View` |
 | `**` | `AppNotFoundComponent` (404) | Không |
 
-Menu (`app.menu.ts`, token `APP_MENU`) lọc theo `permission`; nhóm nghiệp vụ (`Menu.ThuNop`, `Menu.BaoQuan`, `Menu.SuDung`, `Menu.Huy`,
-`Menu.DanhMuc`) chưa có màn nên chưa có trên menu và chưa có trong `permission.constants.ts`.
+Menu (`app.menu.ts`, token `APP_MENU`) lọc theo `permission`. Nhóm "Danh mục" (sau "Đóng gói") có mục Cơ quan nộp; nhóm nghiệp vụ còn
+lại (`Menu.ThuNop`, `Menu.BaoQuan`, `Menu.SuDung`, `Menu.Huy`) chưa có màn nên chưa có trên menu. Nút sửa / thêm / cấp tài khoản ẩn
+theo `isGranted` của key `Update`; nút xoá tài khoản theo `Function.Auth.User.Delete` (gọi API xoá người dùng).
+
+Lưu ý: `isGranted` so key thô, không suy theo cây như BE. Vai trò nghiệp vụ chỉ được cấp key `Function.*`, nên mục menu và route
+khai cả `[MENU_X, FUNCTION_X_VIEW]`; khai mỗi `MENU_X` thì người chỉ có quyền xem không thấy mục.
 
 ## Phần dùng chung qua lib
 

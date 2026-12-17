@@ -42,6 +42,10 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.MENU_HUY, "Menu huỷ tài liệu hết giá trị", null, PermissionConstants.MODULE_HUY),
             (PermissionConstants.MENU_DANH_MUC, "Menu danh mục", null, PermissionConstants.MODULE_DANH_MUC),
 
+            (PermissionConstants.MENU_AGENCY, "Menu cơ quan nộp", PermissionConstants.MENU_DANH_MUC, PermissionConstants.MODULE_DANH_MUC),
+            (PermissionConstants.FUNCTION_AGENCY_VIEW, "Xem danh sách, chi tiết và tài khoản của cơ quan nộp", PermissionConstants.MENU_AGENCY, PermissionConstants.MODULE_DANH_MUC),
+            (PermissionConstants.FUNCTION_AGENCY_UPDATE, "Thêm, sửa, đổi trạng thái cơ quan nộp và cấp tài khoản cơ quan nộp", PermissionConstants.MENU_AGENCY, PermissionConstants.MODULE_DANH_MUC),
+
             (PermissionConstants.MENU_DIGITAL_SIGNATURE, "Menu ký số", null, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
 
             (PermissionConstants.MENU_TEMPLATE, "Menu quản lý mẫu chữ ký", PermissionConstants.MENU_DIGITAL_SIGNATURE, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
@@ -67,8 +71,9 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.FUNCTION_PACKAGE_BUILD, "Tải thư mục lên, kiểm tra và dựng gói", PermissionConstants.MENU_PACKAGE_BUILD, PermissionConstants.MODULE_PACKAGING),
         ];
 
-        // Xoá cứng quyền không còn trong danh sách (kèm dòng cấp quyền đó), thêm quyền mới, cập nhật mô tả / cha / module quyền đã có
-        public static void Seed(KhoDbContext dbContext)
+        // Xoá cứng quyền không còn trong danh sách (kèm dòng cấp quyền đó), thêm quyền mới, cập nhật mô tả / cha / module quyền đã có;
+        // trả key vừa thêm để cấp quyền mặc định cho vai trò nghiệp vụ
+        public static List<string> Seed(KhoDbContext dbContext)
         {
             var defaultKeys = DefaultPermissions.Select(p => p.Key).ToHashSet();
             var existingPermissions = dbContext.Permissions.IgnoreQueryFilters().ToDictionary(p => p.Key);
@@ -109,7 +114,7 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             }
             if (obsoleteKeys.Count == 0 && addedKeys.Count == 0 && modifiedKeys.Count == 0)
             {
-                return;
+                return addedKeys;
             }
             dbContext.AuditLogs.Add(new AuditLog
             {
@@ -122,6 +127,7 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
                 CreatedDate = DateTimeUtils.GetVietnamTime(),
             });
             dbContext.SaveChanges();
+            return addedKeys;
         }
     }
 }
