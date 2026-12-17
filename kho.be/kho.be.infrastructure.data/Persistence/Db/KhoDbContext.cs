@@ -45,6 +45,8 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<AgencyUser> AgencyUsers { get; set; }
         public DbSet<DocumentType> DocumentTypes { get; set; }
         public DbSet<DocumentField> DocumentFields { get; set; }
+        public DbSet<kho.be.domain.Module.Archive.Entities.Fonds> Fonds { get; set; }
+        public DbSet<FondsGroup> FondsGroups { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -147,6 +149,20 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
                 entity.HasIndex([nameof(DocumentField.DocumentTypeId), nameof(DocumentField.Code)], DocumentField.UniqueCodeIndexName)
                     .HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<kho.be.domain.Module.Archive.Entities.Fonds>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(kho.be.domain.Module.Archive.Entities.Fonds.Code)], kho.be.domain.Module.Archive.Entities.Fonds.UniqueCodeIndexName)
+                    .HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<FondsGroup>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
             });
             modelBuilder.Entity<PackageSession>(entity =>
             {

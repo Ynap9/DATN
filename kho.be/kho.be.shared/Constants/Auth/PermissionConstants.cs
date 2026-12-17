@@ -41,7 +41,9 @@ namespace kho.be.shared.Constants.Auth
         public const string MODULE_BAO_QUAN = "BaoQuan";
         public const string MENU_BAO_QUAN = "Menu.BaoQuan";
 
+        public const string MENU_FONDS = "Menu.BaoQuan.Fonds";
         public const string FUNCTION_FONDS_VIEW = "Function.BaoQuan.Fonds.View";
+        public const string FUNCTION_FONDS_UPDATE = "Function.BaoQuan.Fonds.Update";
         public const string FUNCTION_ARCHIVE_VIEW = "Function.BaoQuan.Archive.View";
         public const string FUNCTION_ARCHIVE_IMPORT = "Function.BaoQuan.Archive.Import";
         public const string FUNCTION_TOPIC_VIEW = "Function.BaoQuan.Topic.View";

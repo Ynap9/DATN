@@ -1,6 +1,6 @@
 # Domain và Data
 
-> **Phần 2/6** · trước: [01-tong-quan.md](01-tong-quan.md) · tiếp: [03-applications.md](03-applications.md) · mục lục: [README.md](README.md)
+> **Phần 2/7** · trước: [01-tong-quan.md](01-tong-quan.md) · tiếp: [03-applications.md](03-applications.md) · mục lục: [README.md](README.md)
 
 ## Entity
 
@@ -18,8 +18,8 @@ public class GoiNop : ISoftDelted
 
 - Thuần dữ liệu: setter public, không FK, không navigation, không method nghiệp vụ.
 - `ISoftDelted` nằm ở `kho.be.shared/Interfaces`. `CreatedBy` / `DeletedBy` là `string?` vì `AppUser.Id` là chuỗi.
-- Schema lấy từ `DbSchemas`: `auth`, `core`, `hangfire`, `kyso` (ký số), `donggoi` (đóng gói), `danhmuc` (danh mục), `baoquan` (bảo quản);
-  khai sẵn `thunop`, `sudung`, `huy`.
+- Schema lấy từ `DbSchemas`: `auth`, `core`, `hangfire`, `kyso` (ký số), `donggoi` (đóng gói), `danhmuc` (danh mục), `baoquan` (bảo quản); khai sẵn
+  `thunop`, `sudung`, `huy`.
 - Bảng Identity / OpenIddict giữ `dbo` và kiểu khoá mặc định.
 
 | Entity | Ghi chú lệch khuôn |
@@ -34,6 +34,7 @@ public class GoiNop : ISoftDelted
 | `PackageSchema`, `PackageSchemaField`, `PackageCodeValue` (`donggoi`) | Unique có lọc `[Deleted] = 0`, tên index khai trên entity |
 | `PackageSession`, `PackageDossier`, `PackageDocument` (`donggoi`) | Phiên kiểm / dựng gói, dọn theo `PackageSessionCleanupJob` |
 | `Agency`, `AgencyUser` (`danhmuc`) | Cơ quan nộp và tài khoản gắn cơ quan; unique có lọc trên `Code` và `UserId`. Không có API xoá cơ quan |
+| `Fonds`, `FondsGroup` (`baoquan`) | Phông / công trình / sưu tập và cây nhóm phân loại 3 cấp (`ParentId`, `Level`, `SortOrder`); nhóm "Chưa phân loại" `IsSystem`. Số thứ tự nhóm không lưu. Unique `Fonds.Code` có lọc `[Deleted] = 0` |
 | `DocumentType`, `DocumentField` (`danhmuc`) | 32 loại văn bản theo bảng mã typeName, trường động của từng loại. Trường TT05 (`Source = 1`) chỉ giữ tên hiển thị, thứ tự, 3 cờ; kiểu / độ dài / nhóm mã / bắt buộc đọc từ `PackageSchemaField` SIP_hoso văn bản lúc trả API. `DataType`, `MaxLength` chỉ có ở trường nội bộ (`Source = 2`). Unique có lọc `[Deleted] = 0` |
 
 ## KhoDbContext

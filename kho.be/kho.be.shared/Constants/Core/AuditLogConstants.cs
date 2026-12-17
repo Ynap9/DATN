@@ -54,6 +54,9 @@ namespace kho.be.shared.Constants.Core
 
         public const string ACTION_DOCUMENT_TYPE_UPDATE = "Cập nhật loại văn bản";
 
+        public const string ACTION_FONDS_UPDATE = "Cập nhật phông lưu trữ";
+        public const string ACTION_FONDS_CLOSE = "Đóng phông lưu trữ";
+
         public const string SOURCE_SYSTEM = "System";
         public const string SYSTEM_USER = "system";
     }

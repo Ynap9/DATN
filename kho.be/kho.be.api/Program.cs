@@ -14,12 +14,12 @@ using kho.be.applications.Base.Interfaces.External.Health;
 using kho.be.applications.Base.Interfaces.External.Mail;
 using kho.be.applications.Base.Interfaces.External.SignalR;
 using kho.be.applications.Base.Interfaces.External.Storage;
+using kho.be.applications.Module.Archive.Implements;
+using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.applications.Module.Auth.Implements;
 using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Category.Implements;
 using kho.be.applications.Module.Category.Interfaces;
-using kho.be.applications.Module.Archive.Implements;
-using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.applications.Module.Core.Implements;
 using kho.be.applications.Module.Core.Interfaces;
 using kho.be.applications.Module.Core.Jobs;
@@ -264,6 +264,7 @@ builder.Services.AddScoped<IPackageBuildService, PackageBuildService>();
 builder.Services.AddScoped<IAgencyService, AgencyService>();
 builder.Services.AddScoped<IPreservationEventService, PreservationEventService>();
 builder.Services.AddScoped<IDocumentTypeService, DocumentTypeService>();
+builder.Services.AddScoped<IFondsService, FondsService>();
 
 // jobs
 builder.Services.AddScoped<BackgroundTaskJob>();
