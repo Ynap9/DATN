@@ -1,5 +1,6 @@
 export const PermissionConstants = {
     MENU_AUTH: 'Menu.Auth',
+    FUNCTION_USER_DELETE: 'Function.Auth.User.Delete',
     FUNCTION_AUDIT_LOG_VIEW: 'Function.Core.AuditLog.View',
     FUNCTION_BACKGROUND_TASK_VIEW: 'Function.Core.BackgroundTask.View',
     MENU_TEMPLATE: 'Menu.DigitalSignature.Template',
@@ -17,4 +18,7 @@ export const PermissionConstants = {
     FUNCTION_PACKAGE_CONFIG_VIEW: 'Function.Packaging.Config.View',
     MENU_PACKAGE_BUILD: 'Menu.Packaging.Package',
     FUNCTION_PACKAGE_BUILD: 'Function.Packaging.Package.Build',
+    MENU_AGENCY: 'Menu.DanhMuc.Agency',
+    FUNCTION_AGENCY_VIEW: 'Function.DanhMuc.Agency.View',
+    FUNCTION_AGENCY_UPDATE: 'Function.DanhMuc.Agency.Update',
 } as const;

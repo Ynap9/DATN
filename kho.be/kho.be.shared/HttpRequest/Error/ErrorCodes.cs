@@ -36,6 +36,13 @@ namespace kho.be.shared.HttpRequest.Error
         public const int CoreErrorBackgroundTaskClosed = 215;
         public const int CoreErrorExcelFileInvalid = 216;
 
+        public const int CategoryErrorAgencyCodeExists = 4001;
+        public const int CategoryErrorAgencyHasAccession = 4002;
+        public const int CategoryErrorAgencyInactive = 4003;
+        public const int CategoryErrorAgencyNotFound = 4004;
+        public const int CategoryErrorAgencyCodeInvalid = 4005;
+        public const int CategoryErrorAgencyShortNameRequired = 4006;
+
         public const int DigitalSignatureErrorTemplateNotFound = 5601;
         public const int DigitalSignatureErrorInvalidTemplatePositionKind = 5602;
         public const int DigitalSignatureErrorTemplatePositionOutOfPage = 5603;

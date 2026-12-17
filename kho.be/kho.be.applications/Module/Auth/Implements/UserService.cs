@@ -111,8 +111,8 @@ namespace kho.be.applications.Module.Auth.Implements
         }
 
         // Tạo tài khoản kèm vai trò rồi gửi mail mật khẩu. Tạo user (UserManager tự lưu) và gắn vai trò là hai lần ghi nên cần transaction;
-        // mail gửi sau commit để không giữ transaction trong lúc chờ mạng
-        public async Task Create(CreateUserDto dto)
+        // mail gửi sau commit để không giữ transaction trong lúc chờ mạng; trả Id tài khoản vừa tạo
+        public async Task<string> Create(CreateUserDto dto)
         {
             _logger.LogInformation($"{nameof(Create)} userName={dto.UserName}, email={dto.Email}, roleIds={string.Join(",", dto.RoleId)}, isRandomPassword={dto.IsRandomPassword}");
             var password = dto.IsRandomPassword
@@ -154,6 +154,7 @@ namespace kho.be.applications.Module.Auth.Implements
                 _logger.LogError(ex, $"{nameof(Create)} gửi mail tài khoản lỗi, userName={dto.UserName}");
                 throw new UserFriendlyException(ErrorCodes.AuthErrorSendAccountMailFailed);
             }
+            return user.Id;
         }
 
         // Người dùng sửa thông tin của chính mình; tài khoản đã xoá báo không tìm thấy
