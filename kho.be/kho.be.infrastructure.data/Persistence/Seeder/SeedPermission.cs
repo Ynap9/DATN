@@ -58,6 +58,9 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.MENU_DOCUMENT_TYPE, "Menu loại tài liệu", PermissionConstants.MENU_DANH_MUC, PermissionConstants.MODULE_DANH_MUC),
             (PermissionConstants.FUNCTION_DOCUMENT_TYPE_VIEW, "Xem loại văn bản và trường của từng loại", PermissionConstants.MENU_DOCUMENT_TYPE, PermissionConstants.MODULE_DANH_MUC),
             (PermissionConstants.FUNCTION_DOCUMENT_TYPE_UPDATE, "Sửa trường của loại văn bản, thêm / sửa / xoá trường nội bộ, chép cấu hình", PermissionConstants.MENU_DOCUMENT_TYPE, PermissionConstants.MODULE_DANH_MUC),
+            (PermissionConstants.MENU_RULE, "Menu quy tắc nghiệp vụ", PermissionConstants.MENU_DANH_MUC, PermissionConstants.MODULE_DANH_MUC),
+            (PermissionConstants.FUNCTION_RULE_VIEW, "Xem quy tắc nghiệp vụ, lịch nghỉ và quy tắc ngày lễ", PermissionConstants.MENU_RULE, PermissionConstants.MODULE_DANH_MUC),
+            (PermissionConstants.FUNCTION_RULE_UPDATE, "Sửa giá trị quy tắc, sinh / sửa / xác nhận lịch nghỉ, sửa quy tắc ngày lễ và cài đặt sinh lịch", PermissionConstants.MENU_RULE, PermissionConstants.MODULE_DANH_MUC),
 
             (PermissionConstants.MENU_DIGITAL_SIGNATURE, "Menu ký số", null, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
 

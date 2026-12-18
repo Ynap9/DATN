@@ -7,6 +7,7 @@ namespace kho.be.shared.Constants.Core
         public const string TYPE_ARCHIVE_DUPLICATE_PENDING = "ARCHIVE_DUPLICATE_PENDING";
         public const string TYPE_ARCHIVE_DISPOSAL_REVIEW = "ARCHIVE_DISPOSAL_REVIEW";
         public const string TYPE_ARCHIVE_AIP_FAILED = "ARCHIVE_AIP_FAILED";
+        public const string TYPE_HOLIDAY_GENERATED = "HOLIDAY_GENERATED";
 
         public const int TYPE_MAX_LENGTH = 50;
         public const int TITLE_MAX_LENGTH = 200;
@@ -25,5 +26,7 @@ namespace kho.be.shared.Constants.Core
         public const string BODY_ARCHIVE_DUPLICATE_PENDING_FORMAT = "Hồ sơ {0} trùng mã với hồ sơ đang lưu";
         public const string BODY_ARCHIVE_DISPOSAL_REVIEW_FORMAT = "Hồ sơ {0} chuyển Xem xét hủy do trùng lặp";
         public const string BODY_ARCHIVE_AIP_FAILED_FORMAT = "Hồ sơ {0}";
+        public const string TITLE_HOLIDAY_GENERATED = "Đã tự sinh lịch nghỉ năm sau";
+        public const string BODY_HOLIDAY_GENERATED = "Đối chiếu thông báo lịch nghỉ của Bộ Nội vụ, sửa ngày lệch rồi bấm Xác nhận";
     }
 }

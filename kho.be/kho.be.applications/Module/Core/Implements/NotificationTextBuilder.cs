@@ -20,6 +20,8 @@ namespace kho.be.applications.Module.Core.Implements
                     new[] { String.Format(NotificationConst.BODY_ARCHIVE_DISPOSAL_REVIEW_FORMAT, text.SubjectName), ActorSentence(text) }),
                 NotificationConst.TYPE_ARCHIVE_AIP_FAILED => (NotificationConst.TITLE_ARCHIVE_AIP_FAILED,
                     new[] { String.Format(NotificationConst.BODY_ARCHIVE_AIP_FAILED_FORMAT, text.SubjectName), text.ErrorMessage }),
+                NotificationConst.TYPE_HOLIDAY_GENERATED => (NotificationConst.TITLE_HOLIDAY_GENERATED,
+                    new[] { text.SubjectName, NotificationConst.BODY_HOLIDAY_GENERATED }),
                 _ => (text.Title ?? type, new[] { text.Body }),
             };
             var body = String.Join(NotificationConst.SENTENCE_SEPARATOR, sentences.Where(s => !String.IsNullOrWhiteSpace(s)));
