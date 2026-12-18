@@ -134,6 +134,11 @@ namespace kho.be.shared.HttpRequest.Error
         public const int CategoryErrorHolidayDayCount = 4208;
         public const int CategoryErrorCompensatoryWorkNotWeekend = 4209;
         public const int CategoryErrorHolidayYearNotFound = 4210;
+        public const int CategoryErrorFormTemplateNotFound = 4301;
+        public const int CategoryErrorFormTextKeyInvalid = 4302;
+        public const int CategoryErrorFormTextRequired = 4303;
+        public const int CategoryErrorFormTextTooLong = 4304;
+        public const int CategoryErrorFormPdfRenderFailed = 4305;
 
         public const int DigitalSignatureErrorSigningBatchNotSignable = 5618;
         public const int DigitalSignatureErrorSigningSessionNotOpen = 5619;

@@ -163,6 +163,11 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.CategoryErrorHolidayDayCount, "Số ngày phải từ 1 đến 30" },
             { ErrorCodes.CategoryErrorCompensatoryWorkNotWeekend, "Ngày làm bù phải là Thứ Bảy hoặc Chủ nhật" },
             { ErrorCodes.CategoryErrorHolidayYearNotFound, "Năm chưa có lịch nghỉ" },
+            { ErrorCodes.CategoryErrorFormTemplateNotFound, "Không tìm thấy biểu mẫu" },
+            { ErrorCodes.CategoryErrorFormTextKeyInvalid, "Ô chữ không có trong mẫu" },
+            { ErrorCodes.CategoryErrorFormTextRequired, "Ô chữ không được để trống" },
+            { ErrorCodes.CategoryErrorFormTextTooLong, "Ô chữ quá 200 ký tự" },
+            { ErrorCodes.CategoryErrorFormPdfRenderFailed, "Không dựng được PDF" },
 
             { ErrorCodes.PackagingErrorPackageTypeInvalid, "Loại gói không hợp lệ" },
             { ErrorCodes.PackagingErrorMetadataTypeInvalid, "Loại metadata không hợp lệ" },

@@ -52,6 +52,17 @@ namespace kho.be.shared.Constants.DigitalSignature
         public static readonly IReadOnlyList<string> FONT_SEARCH_DIRECTORIES = ["/usr/share/fonts", "/usr/local/share/fonts"];
         // TT05 Điều 8.1.c đòi đúng Times New Roman nên không liệt kê font thay thế: thiếu file thì phải báo lỗi font
         public static readonly IReadOnlyList<string> TIMES_NEW_ROMAN_FILES = ["times.ttf", "Times_New_Roman.ttf"];
+        // File kiểu đậm / nghiêng thật theo (đậm, nghiêng); không có thì PDFsharp giả kiểu từ file thường
+        public static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<(bool Bold, bool Italic), IReadOnlyList<string>>> STYLED_FONT_FILES =
+            new Dictionary<string, IReadOnlyDictionary<(bool Bold, bool Italic), IReadOnlyList<string>>>(StringComparer.OrdinalIgnoreCase)
+            {
+                [TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT] = new Dictionary<(bool Bold, bool Italic), IReadOnlyList<string>>
+                {
+                    [(true, false)] = ["timesbd.ttf", "Times_New_Roman_Bold.ttf"],
+                    [(false, true)] = ["timesi.ttf", "Times_New_Roman_Italic.ttf"],
+                    [(true, true)] = ["timesbi.ttf", "Times_New_Roman_Bold_Italic.ttf"],
+                },
+            };
         public static readonly IReadOnlyList<string> SERIF_REGULAR_FILES = ["times.ttf", "Times_New_Roman.ttf", "LiberationSerif-Regular.ttf", "Tinos-Regular.ttf", "DejaVuSerif.ttf", "NotoSerif-Regular.ttf", "FreeSerif.ttf"];
         public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> FONT_FILES =
             new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase)

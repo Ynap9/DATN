@@ -42,6 +42,7 @@ public class GoiNop : ISoftDelted
 | `Topic`, `TopicDossier` (`baoquan`) | Chuyên đề và tham chiếu hồ sơ (một hồ sơ thuộc nhiều chuyên đề). Unique có lọc `[Deleted] = 0` trên `Topic.Name` và (`TopicId`, `DossierId`); `TopicDossier` không có cột Modified* (chỉ thêm / xoá mềm) |
 | `DocumentFileLink` (`baoquan`) | Hồ sơ gốc của một tệp (`FondsId`, `Sha256`) có ở nhiều hồ sơ cùng phông: `OriginalDossierId`, `OriginalDocumentId`, `Reason`. Unique có lọc `[Deleted] = 0` trên (`FondsId`, `Sha256`); đổi gốc thì xoá mềm dòng cũ, thêm dòng mới (giữ lịch sử) |
 | `BusinessRule`, `HolidayRule`, `HolidayYear`, `Holiday` (`danhmuc`) | Quy tắc hạn / giới hạn (`Value` số; dòng `IsSystemSetting` nhóm `HOLIDAY` giữ cài đặt sinh lịch ở `TextValue`), quy tắc ngày lễ dương / âm, trạng thái lịch từng năm, dòng Lễ / Nghỉ bù / Làm bù (`FromDate`, `ToDate` kiểu `date`). Unique có lọc trên `BusinessRule.Code`, `HolidayYear.Year` |
+| `FormTemplate` (`danhmuc`) | 11 biểu mẫu in (4 mẫu TT05 PL VII, 7 mẫu kho soạn). Chỉ lưu ô chữ sửa được ở `TextValuesJson` (khoá theo nguồn, `FormTemplateConst.TextKeysOf`); bố cục, trường số liệu, căn cứ nằm trong code. Unique có lọc trên `Code` |
 | `DocumentType`, `DocumentField` (`danhmuc`) | 32 loại văn bản theo bảng mã typeName, trường động của từng loại. Trường TT05 (`Source = 1`) chỉ giữ tên hiển thị, thứ tự, 3 cờ; kiểu / độ dài / nhóm mã / bắt buộc đọc từ `PackageSchemaField` SIP_hoso văn bản lúc trả API. `DataType`, `MaxLength` chỉ có ở trường nội bộ (`Source = 2`). Unique có lọc `[Deleted] = 0` |
 
 ## KhoDbContext
@@ -82,6 +83,7 @@ Khởi động API gọi `Database.MigrateAsync()` rồi mới seed. Không dùn
 | `SeedSigningTemplate` | Tạo mẫu chữ ký TT05 khi chưa có, đồng bộ lại vị trí mẫu TT05 |
 | `SeedPackaging` | Nạp lược đồ trường và bảng mã đóng gói từ `PackagingSeedData` |
 | `SeedDocumentType` | Chạy sau `SeedPackaging`: thêm loại văn bản còn thiếu theo bảng mã typeName, mỗi loại đủ 21 trường văn bản SIP_hoso, thứ tự / cờ mặc định ở `DocumentTypeConst`; không sửa cái quản trị đã đổi |
+| `SeedFormTemplate` | Thêm mẫu còn thiếu theo `FormTemplateConst.DEFINITIONS`, ô chữ lấy `TEXT_DEFAULTS` (họ tên người ký để trống); không sửa mẫu quản trị đã đổi |
 | `SeedBusinessRule` | 12 quy tắc + 3 cài đặt sinh lịch thêm theo mã còn thiếu; 8 quy tắc ngày lễ chỉ nạp khi bảng còn trống (quản trị đổi tên thì không còn khoá để so) |
 
 Thêm quyền mới: khai key ở `PermissionConstants`, thêm dòng vào `SeedPermission.DefaultPermissions`. Lần khởi động sau, quyền tự vào
