@@ -117,7 +117,8 @@ namespace kho.be.applications.Module.Archive.Implements
             var query = from td in _khoDbContext.TopicDossiers
                         join d in _khoDbContext.ArchiveDossiers on td.DossierId equals d.Id
                         join f in _khoDbContext.Fonds.IgnoreQueryFilters() on d.FondsId equals f.Id
-                        where td.TopicId == topicId
+                        // IgnoreQueryFilters bỏ lọc xoá mềm của cả câu truy vấn nên phải lọc tường minh tham chiếu và hồ sơ
+                        where td.TopicId == topicId && !td.Deleted && !d.Deleted
                             && (string.IsNullOrEmpty(dto.Keyword) || d.FileCode.Contains(dto.Keyword) || d.Title.Contains(dto.Keyword))
                         orderby d.FileCode, d.Id
                         select new GetListTopicDossierDto

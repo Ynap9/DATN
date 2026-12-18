@@ -54,7 +54,8 @@ Bẫy: xoá cứng hay thêm lại dòng khoá ghép (`RolePermission`, `UserRol
 khoá, bỏ qua thì lần thêm sau báo trùng khoá chính.
 
 Bẫy: `IgnoreQueryFilters()` bỏ lọc của **cả câu truy vấn**, không chỉ bảng gọi nó. Gắn vào một bảng join thì bảng chính cũng hiện
-lại dòng đã xoá mềm (danh sách lô ký từng ra lô đã xoá). Cần đọc dòng đã xoá của bảng phụ thì tách truy vấn riêng.
+lại dòng đã xoá mềm (danh sách lô ký từng ra lô đã xoá, bảng hồ sơ của chuyên đề từng ra tham chiếu đã bỏ). Cần đọc dòng đã xoá
+của bảng phụ thì tách truy vấn riêng, hoặc lọc tường minh `!x.Deleted` cho mọi bảng còn lại trong câu.
 
 Bẫy: `ExecuteUpdate` / `ExecuteDelete` chạy thẳng xuống DB, không qua `SaveChanges`, nên không được điền audit field.
 
