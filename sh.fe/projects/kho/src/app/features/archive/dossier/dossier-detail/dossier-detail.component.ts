@@ -8,6 +8,9 @@ import { ArchiveDossierService } from '@/services/archive-dossier.service';
 import { ARCHIVE_DOSSIER_STATUS, ARCHIVE_DOSSIER_STATUSES, ARCHIVE_DOSSIER_URL, ARCHIVE_BOOLEAN_TRUE, ARCHIVE_FIELD_DATA_TYPE, codeWithName, findBadge } from '@/shared/constants/archive.constants';
 import { DossierDocumentsComponent } from '../dossier-documents/dossier-documents.component';
 import { DossierEventTabComponent } from '../dossier-event-tab/dossier-event-tab.component';
+import { SharedService } from '@/services/shared.service';
+import { PermissionConstants } from '@/shared/constants/permission.constants';
+import { DossierTopicDialogComponent } from '../../topic/dossier-topic-dialog/dossier-topic-dialog.component';
 
 export const DOSSIER_TABS = {
     SPEC: 'spec',
@@ -23,10 +26,12 @@ export const DOSSIER_TABS = {
 })
 export class DossierDetailComponent extends BaseComponent {
     private readonly _archiveDossierService = inject(ArchiveDossierService);
+    private readonly _sharedService = inject(SharedService);
     private readonly _destroyRef = inject(DestroyRef);
 
     readonly tabs = DOSSIER_TABS;
     readonly activeStatus = ARCHIVE_DOSSIER_STATUS.ACTIVE;
+    readonly canUpdateTopic = this._sharedService.isGranted(PermissionConstants.FUNCTION_TOPIC_UPDATE);
 
     dossier: IArchiveDossierDetail | null = null;
     breadcrumbs: MenuItem[] = [];
@@ -56,6 +61,17 @@ export class DossierDetailComponent extends BaseComponent {
         if (field.codeGroup) return codeWithName(field.value, field.valueName);
         if (field.dataType === ARCHIVE_FIELD_DATA_TYPE.BOOLEAN) return field.value === ARCHIVE_BOOLEAN_TRUE ? 'Có' : 'Không';
         return field.value;
+    }
+
+    // Hồ sơ không Đang lưu chỉ được bỏ khỏi chuyên đề, không gắn mới
+    openTopics() {
+        this._dialogService.open(DossierTopicDialogComponent, {
+            header: `Chuyên đề của hồ sơ ${this.dossier!.fileCode}`,
+            width: '32rem',
+            modal: true,
+            closable: true,
+            data: { dossierId: this.dossier!.id, canAdd: this.dossier!.status === ARCHIVE_DOSSIER_STATUS.ACTIVE },
+        });
     }
 
     onTabChange(value: string | number | undefined) {

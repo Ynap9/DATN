@@ -56,6 +56,8 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<Holiday> Holidays { get; set; }
         public DbSet<kho.be.domain.Module.Archive.Entities.Fonds> Fonds { get; set; }
         public DbSet<FondsGroup> FondsGroups { get; set; }
+        public DbSet<Topic> Topics { get; set; }
+        public DbSet<TopicDossier> TopicDossiers { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -198,6 +200,21 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.HasQueryFilter(e => !e.Deleted);
                 entity.Property(e => e.Deleted).HasDefaultValue(false);
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<Topic>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(Topic.Name)], Topic.UniqueNameIndexName).HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<TopicDossier>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(TopicDossier.TopicId), nameof(TopicDossier.DossierId)], TopicDossier.UniqueTopicDossierIndexName)
+                    .HasFilter("[Deleted] = 0");
             });
             modelBuilder.Entity<Accession>(entity =>
             {

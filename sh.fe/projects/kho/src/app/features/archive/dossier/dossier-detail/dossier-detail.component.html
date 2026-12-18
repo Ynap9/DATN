@@ -1,5 +1,9 @@
 @if (dossier) {
-    <app-page-header [title]="dossier.fileCode" [breadcrumbs]="breadcrumbs" />
+    <app-page-header [title]="dossier.fileCode" [breadcrumbs]="breadcrumbs">
+        @if (canUpdateTopic) {
+            <p-button icon="pi pi-bookmark" label="Thêm vào chuyên đề" [outlined]="true" (onClick)="openTopics()" />
+        }
+    </app-page-header>
 
     <div class="mb-5 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5">
         <div class="mb-2 flex flex-wrap items-center gap-2">
