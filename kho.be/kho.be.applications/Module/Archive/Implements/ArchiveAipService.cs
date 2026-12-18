@@ -77,7 +77,7 @@ namespace kho.be.applications.Module.Archive.Implements
 
             var missing = packageSchema.Fields
                 .Where(f => f.Requirement == PackageSchemaFieldConst.REQUIRED && dossierValues.GetValueOrDefault(f.ElementName, String.Empty).Length == 0)
-                .Select(f => $"{f.DisplayName} ({f.ElementName})")
+                .Select(f => String.Format(ArchiveConst.AIP_MISSING_FIELD_FORMAT, f.DisplayName, f.ElementName))
                 .ToList();
             var files = new List<PackageArchiveFileDto>();
             foreach (var document in documents)
@@ -87,7 +87,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 values[PackageSessionConst.DOC_ORDINAL] = document.OrderNo.ToString(CultureInfo.InvariantCulture);
                 missing.AddRange(textSchema.Fields
                     .Where(f => f.Requirement == PackageSchemaFieldConst.REQUIRED && values.GetValueOrDefault(f.ElementName, String.Empty).Length == 0)
-                    .Select(f => $"{f.DisplayName} ({f.ElementName}) của văn bản {document.DocId}"));
+                    .Select(f => String.Format(ArchiveConst.AIP_MISSING_DOCUMENT_FIELD_FORMAT, f.DisplayName, f.ElementName, document.DocId)));
                 files.Add(new PackageArchiveFileDto
                 {
                     MetadataType = PackageSchemaConst.METADATA_TEXT,

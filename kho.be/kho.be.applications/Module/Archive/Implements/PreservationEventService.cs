@@ -3,6 +3,7 @@ using kho.be.applications.Base;
 using kho.be.applications.Base.Interfaces.Api;
 using kho.be.applications.Module.Archive.Dtos.PreservationEvent;
 using kho.be.applications.Module.Archive.Interfaces;
+using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.domain.Module.Archive.Entities;
 using kho.be.infrastructure.data.Persistence.Db;
 using kho.be.shared.Constants.Archive;
@@ -15,9 +16,13 @@ namespace kho.be.applications.Module.Archive.Implements
 {
     public class PreservationEventService : BaseService, IPreservationEventService
     {
-        public PreservationEventService(KhoDbContext khoDbContext, IMapper mapper, ILogger<PreservationEventService> logger, IRequestContext requestContext, TimeProvider timeProvider)
+        private readonly IPermissionService _permissionService;
+
+        public PreservationEventService(KhoDbContext khoDbContext, IMapper mapper, ILogger<PreservationEventService> logger, IRequestContext requestContext, TimeProvider timeProvider,
+            IPermissionService permissionService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
+            _permissionService = permissionService;
         }
 
         // Thêm một sự kiện; không SaveChanges, người gọi lưu cùng việc của mình để việc lỗi thì sự kiện cũng không có
@@ -40,6 +45,7 @@ namespace kho.be.applications.Module.Archive.Implements
         public PagingResult<ViewPreservationEventDto> FindByDossier(FindPagingPreservationEventDto dto)
         {
             _logger.LogInformation($"{nameof(FindByDossier)} dto={JsonSerializer.Serialize(dto)}");
+            ArchiveQueryHelper.EnsureDossierVisible(_khoDbContext, _permissionService, getCurrentUserId(), dto.DossierId);
             var query = from e in _khoDbContext.PreservationEvents
                         join u in _khoDbContext.Users on e.AgentUserId equals u.Id into agents
                         from u in agents.DefaultIfEmpty()

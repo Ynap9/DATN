@@ -1,4 +1,7 @@
 using kho.be.applications.Module.Archive.Dtos.ArchiveDossier;
+using kho.be.applications.Module.Auth.Interfaces;
+using kho.be.shared.Constants.Archive;
+using kho.be.shared.Constants.Auth;
 using kho.be.infrastructure.data.Persistence.Db;
 using Microsoft.EntityFrameworkCore;
 using kho.be.shared.HttpRequest.Error;
@@ -8,6 +11,31 @@ namespace kho.be.applications.Module.Archive.Implements
 {
     public static class ArchiveQueryHelper
     {
+        // Người phục vụ độc giả chỉ thấy hồ sơ Đang lưu; hồ sơ chờ xử lý trùng / xem xét hủy / không tiếp nhận và gói AIP cần quyền riêng
+        public static bool CanViewInternal(IPermissionService permissionService, string userId)
+        {
+            return permissionService.HasAnyPermission(userId, [PermissionConstants.FUNCTION_ARCHIVE_INTERNAL_VIEW]);
+        }
+
+        // Hồ sơ không Đang lưu mà người xem thiếu quyền thì báo như không có hồ sơ
+        public static void EnsureDossierVisible(KhoDbContext khoDbContext, IPermissionService permissionService, string userId, int dossierId)
+        {
+            var status = khoDbContext.ArchiveDossiers.Where(d => d.Id == dossierId).Select(d => (int?)d.Status).FirstOrDefault()
+                ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
+            if (status != ArchiveConst.STATUS_ACTIVE && !CanViewInternal(permissionService, userId))
+            {
+                throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
+            }
+        }
+
+        // Như EnsureDossierVisible, theo hồ sơ chứa văn bản
+        public static void EnsureDocumentVisible(KhoDbContext khoDbContext, IPermissionService permissionService, string userId, int documentId)
+        {
+            var dossierId = khoDbContext.ArchiveDocuments.Where(d => d.Id == documentId).Select(d => (int?)d.DossierId).FirstOrDefault()
+                ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
+            EnsureDossierVisible(khoDbContext, permissionService, userId, dossierId);
+        }
+
         // Nhóm và mọi nhóm con cháu của nó (lọc hồ sơ / văn bản theo nhóm gồm cả nhóm con)
         public static List<int> FindGroupWithDescendantIds(KhoDbContext khoDbContext, int groupId)
         {

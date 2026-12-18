@@ -156,21 +156,24 @@ namespace kho.be.applications.Module.Archive.Implements
                 IsSystem = true,
             });
             AddAuditLog(AuditLogConstants.ACTION_FONDS_UPDATE, AuditLogConstants.ACTION_TYPE_CREATE,
-                $"Thêm phông {fonds.Code} · {fonds.Name}", null,
+                String.Format(FondsConst.AUDIT_CREATE_FORMAT, fonds.Code, fonds.Name), null,
                 new { fonds.Id, fonds.Code, fonds.Name, fonds.Type, fonds.AgencyId, fonds.ClassificationType, fonds.Language, fonds.RiskRecovery, fonds.Note });
             _khoDbContext.SaveChanges();
             transaction.Commit();
             return fonds.Id;
         }
 
-        // Sửa đặc tả phông (kể cả phông đã đóng); mã khoá khi phông đã có lần nộp
+        // Sửa đặc tả phông (kể cả phông đã đóng); mã, loại phông và cơ quan hình thành khoá khi phông đã có lần nộp,
+        // vì các lần nộp đã ghi phải giữ đúng cơ quan nộp là cơ quan hình thành
         public void Update(int id, UpdateFondsDto dto)
         {
             _logger.LogInformation($"{nameof(Update)} id={id} dto={JsonSerializer.Serialize(dto)}");
             var fonds = _khoDbContext.Fonds.FirstOrDefault(f => f.Id == id)
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorFondsNotFound);
             var oldData = new { fonds.Code, fonds.Name, fonds.Type, fonds.AgencyId, fonds.Language, fonds.RiskRecovery, fonds.Note };
-            if (dto.Code.Trim() != fonds.Code && HasAccession(id))
+            var lockedChanged = dto.Code.Trim() != fonds.Code || dto.Type != fonds.Type
+                || (dto.Type != FondsConst.TYPE_COLLECTION && dto.AgencyId != fonds.AgencyId);
+            if (lockedChanged && HasAccession(id))
             {
                 throw new UserFriendlyException(ErrorCodes.ArchiveErrorFondsHasAccession);
             }
@@ -178,12 +181,13 @@ namespace kho.be.applications.Module.Archive.Implements
             fonds.ModifiedBy = getCurrentUserId();
             fonds.ModifiedDate = GetVietnamTime();
             AddAuditLog(AuditLogConstants.ACTION_FONDS_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                $"Sửa phông {fonds.Code} · {fonds.Name}", oldData,
+                String.Format(FondsConst.AUDIT_UPDATE_FORMAT, fonds.Code, fonds.Name), oldData,
                 new { fonds.Code, fonds.Name, fonds.Type, fonds.AgencyId, fonds.Language, fonds.RiskRecovery, fonds.Note });
             _khoDbContext.SaveChanges();
         }
 
-        // Đóng phông: trạng thái cuối, không mở lại; phông đóng không nhận lần nộp mới nhưng vẫn sửa đặc tả và chuyển nhóm được
+        // Đóng phông: trạng thái cuối, không mở lại; phông đóng không nhận lần nộp mới nhưng vẫn sửa đặc tả và chuyển nhóm được.
+        // Lần nộp đang xử lý không kiểm lại trạng thái phông nên phải chờ nó xong mới đóng
         public void Close(int id, CloseFondsDto dto)
         {
             _logger.LogInformation($"{nameof(Close)} id={id} dto={JsonSerializer.Serialize(dto)}");
@@ -195,7 +199,7 @@ namespace kho.be.applications.Module.Archive.Implements
             }
             if (dto.ClosedDate == null)
             {
-                throw new UserFriendlyException(ErrorCodes.BadRequest, "Thiếu ngày đóng phông");
+                throw new UserFriendlyException(ErrorCodes.BadRequest, FondsConst.CLOSED_DATE_REQUIRED_MESSAGE);
             }
             var reason = dto.Reason?.Trim();
             if (string.IsNullOrEmpty(reason))
@@ -206,7 +210,15 @@ namespace kho.be.applications.Module.Archive.Implements
             if (reason.Length > FondsConst.CLOSE_REASON_MAX_LENGTH || basis?.Length > FondsConst.CLOSE_BASIS_MAX_LENGTH)
             {
                 throw new UserFriendlyException(ErrorCodes.BadRequest,
-                    $"Lý do tối đa {FondsConst.CLOSE_REASON_MAX_LENGTH} ký tự, căn cứ tối đa {FondsConst.CLOSE_BASIS_MAX_LENGTH} ký tự");
+                    String.Format(FondsConst.CLOSE_TEXT_TOO_LONG_FORMAT, FondsConst.CLOSE_REASON_MAX_LENGTH, FondsConst.CLOSE_BASIS_MAX_LENGTH));
+            }
+            var runningTaskId = _khoDbContext.Accessions
+                .Where(a => a.FondsId == id && a.Status == AccessionConst.STATUS_PROCESSING)
+                .Select(a => a.BackgroundTaskId)
+                .FirstOrDefault();
+            if (runningTaskId != null)
+            {
+                throw new UserFriendlyException(ErrorCodes.CoreErrorBackgroundTaskRunning, String.Format(BackgroundTaskConst.RUNNING_MESSAGE_FORMAT, runningTaskId));
             }
             var currentUserId = getCurrentUserId();
             var now = GetVietnamTime();
@@ -218,7 +230,7 @@ namespace kho.be.applications.Module.Archive.Implements
             fonds.ModifiedBy = currentUserId;
             fonds.ModifiedDate = now;
             AddAuditLog(AuditLogConstants.ACTION_FONDS_CLOSE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                $"Đóng phông {fonds.Code} · {fonds.Name}", new { Status = FondsConst.STATUS_OPEN },
+                String.Format(FondsConst.AUDIT_CLOSE_FORMAT, fonds.Code, fonds.Name), new { Status = FondsConst.STATUS_OPEN },
                 new { fonds.Status, fonds.ClosedDate, fonds.CloseBasis, fonds.CloseReason });
             _khoDbContext.SaveChanges();
         }
@@ -238,7 +250,7 @@ namespace kho.be.applications.Module.Archive.Implements
             fonds.ModifiedBy = getCurrentUserId();
             fonds.ModifiedDate = GetVietnamTime();
             AddAuditLog(AuditLogConstants.ACTION_FONDS_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                $"Đổi kiểu phân loại của phông {fonds.Code} · {fonds.Name}",
+                String.Format(FondsConst.AUDIT_CLASSIFICATION_FORMAT, fonds.Code, fonds.Name),
                 new { ClassificationType = oldType }, new { fonds.ClassificationType });
             _khoDbContext.SaveChanges();
         }
@@ -338,7 +350,7 @@ namespace kho.be.applications.Module.Archive.Implements
             };
             _khoDbContext.FondsGroups.Add(group);
             AddAuditLog(AuditLogConstants.ACTION_FONDS_UPDATE, AuditLogConstants.ACTION_TYPE_CREATE,
-                $"Thêm nhóm {group.Name} vào phương án phân loại của phông {fonds.Code} · {fonds.Name}", null,
+                String.Format(FondsConst.AUDIT_GROUP_CREATE_FORMAT, group.Name, fonds.Code, fonds.Name), null,
                 new { group.ParentId, group.Level, group.Name });
             _khoDbContext.SaveChanges();
         }
@@ -358,7 +370,7 @@ namespace kho.be.applications.Module.Archive.Implements
             group.ModifiedBy = getCurrentUserId();
             group.ModifiedDate = GetVietnamTime();
             AddAuditLog(AuditLogConstants.ACTION_FONDS_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                $"Đổi tên nhóm {oldName} của phông có Id = {group.FondsId}", new { Name = oldName }, new { group.Name });
+                String.Format(FondsConst.AUDIT_GROUP_RENAME_FORMAT, oldName, group.Name, FindFondsCode(group.FondsId)), new { Name = oldName }, new { group.Name });
             _khoDbContext.SaveChanges();
         }
 
@@ -378,7 +390,7 @@ namespace kho.be.applications.Module.Archive.Implements
             }
             group.Deleted = true;
             AddAuditLog(AuditLogConstants.ACTION_FONDS_UPDATE, AuditLogConstants.ACTION_TYPE_DELETE,
-                $"Xóa nhóm {group.Name} của phông có Id = {group.FondsId}", new { group.ParentId, group.Level, group.Name }, null);
+                String.Format(FondsConst.AUDIT_GROUP_DELETE_FORMAT, group.Name, FindFondsCode(group.FondsId)), new { group.ParentId, group.Level, group.Name }, null);
             _khoDbContext.SaveChanges();
         }
 
@@ -389,7 +401,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _logger.LogInformation($"{nameof(MoveGroup)} groupId={groupId} dto={JsonSerializer.Serialize(dto)}");
             if (dto.Direction != FondsConst.MOVE_UP && dto.Direction != FondsConst.MOVE_DOWN)
             {
-                throw new UserFriendlyException(ErrorCodes.BadRequest, "Hướng chuyển nhóm không hợp lệ");
+                throw new UserFriendlyException(ErrorCodes.BadRequest, FondsConst.MOVE_DIRECTION_INVALID_MESSAGE);
             }
             var group = _khoDbContext.FondsGroups.FirstOrDefault(g => g.Id == groupId)
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorGroupNotFound);
@@ -420,7 +432,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 }
             }
             AddAuditLog(AuditLogConstants.ACTION_FONDS_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                $"Đưa nhóm {group.Name} {(dto.Direction == FondsConst.MOVE_UP ? "lên" : "xuống")} trong phương án phân loại của phông có Id = {group.FondsId}",
+                String.Format(FondsConst.AUDIT_GROUP_MOVE_FORMAT, group.Name, FondsConst.MOVE_DIRECTION_NAMES[dto.Direction], FindFondsCode(group.FondsId)),
                 null, siblings.Select(g => new { g.Id, g.Name, g.SortOrder }).ToList());
             _khoDbContext.SaveChanges();
         }
@@ -443,11 +455,11 @@ namespace kho.be.applications.Module.Archive.Implements
             if (name.Length == 0 || name.Length > FondsConst.NAME_MAX_LENGTH || note?.Length > FondsConst.NOTE_MAX_LENGTH)
             {
                 throw new UserFriendlyException(ErrorCodes.BadRequest,
-                    $"Tên phông bắt buộc, tối đa {FondsConst.NAME_MAX_LENGTH} ký tự; ghi chú tối đa {FondsConst.NOTE_MAX_LENGTH} ký tự");
+                    String.Format(FondsConst.NAME_NOTE_INVALID_FORMAT, FondsConst.NAME_MAX_LENGTH, FondsConst.NOTE_MAX_LENGTH));
             }
             if (!FondsConst.TYPE_NAMES.ContainsKey(type))
             {
-                throw new UserFriendlyException(ErrorCodes.BadRequest, "Loại phông không hợp lệ");
+                throw new UserFriendlyException(ErrorCodes.BadRequest, FondsConst.TYPE_INVALID_MESSAGE);
             }
             if (type == FondsConst.TYPE_COLLECTION)
             {
@@ -464,7 +476,7 @@ namespace kho.be.applications.Module.Archive.Implements
                     ?? throw new UserFriendlyException(ErrorCodes.CategoryErrorAgencyNotFound);
                 if (agencyStatus != AgencyConst.STATUS_ACTIVE)
                 {
-                    throw new UserFriendlyException(ErrorCodes.CategoryErrorAgencyInactive, "Cơ quan đã ngừng nộp, không chọn làm cơ quan hình thành");
+                    throw new UserFriendlyException(ErrorCodes.CategoryErrorAgencyInactive, FondsConst.AGENCY_INACTIVE_MESSAGE);
                 }
             }
             var languageCodes = SplitLanguage(language);
@@ -502,12 +514,18 @@ namespace kho.be.applications.Module.Archive.Implements
             name = name.Trim();
             if (name.Length == 0 || name.Length > FondsConst.GROUP_NAME_MAX_LENGTH)
             {
-                throw new UserFriendlyException(ErrorCodes.BadRequest, $"Tên nhóm bắt buộc, tối đa {FondsConst.GROUP_NAME_MAX_LENGTH} ký tự");
+                throw new UserFriendlyException(ErrorCodes.BadRequest, String.Format(FondsConst.GROUP_NAME_INVALID_FORMAT, FondsConst.GROUP_NAME_MAX_LENGTH));
             }
             return name;
         }
 
-        // Phông đã có lần nộp (lần được cấp số; lần mà mọi gói lỗi không tính) thì khoá mã
+        // Mã phông cho nội dung nhật ký của thao tác trên nhóm
+        private string FindFondsCode(int fondsId)
+        {
+            return _khoDbContext.Fonds.Where(f => f.Id == fondsId).Select(f => f.Code).First();
+        }
+
+        // Phông đã có lần nộp (lần được cấp số; lần mà mọi gói lỗi không tính) thì khoá mã, loại phông và cơ quan hình thành
         private bool HasAccession(int fondsId)
         {
             return _khoDbContext.Accessions.Any(a => a.FondsId == fondsId && a.AccessionNo != null);

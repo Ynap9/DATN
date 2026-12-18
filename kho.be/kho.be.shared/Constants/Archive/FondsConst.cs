@@ -60,5 +60,28 @@ namespace kho.be.shared.Constants.Archive
 
         public const int MOVE_UP = 1;
         public const int MOVE_DOWN = 2;
+
+        public static readonly IReadOnlyDictionary<int, string> MOVE_DIRECTION_NAMES = new Dictionary<int, string>
+        {
+            [MOVE_UP] = "lên",
+            [MOVE_DOWN] = "xuống",
+        };
+
+        public const string CLOSED_DATE_REQUIRED_MESSAGE = "Thiếu ngày đóng phông";
+        public const string CLOSE_TEXT_TOO_LONG_FORMAT = "Lý do tối đa {0} ký tự, căn cứ tối đa {1} ký tự";
+        public const string NAME_NOTE_INVALID_FORMAT = "Tên phông bắt buộc, tối đa {0} ký tự; ghi chú tối đa {1} ký tự";
+        public const string TYPE_INVALID_MESSAGE = "Loại phông không hợp lệ";
+        public const string AGENCY_INACTIVE_MESSAGE = "Cơ quan đã ngừng nộp, không chọn làm cơ quan hình thành";
+        public const string GROUP_NAME_INVALID_FORMAT = "Tên nhóm bắt buộc, tối đa {0} ký tự";
+        public const string MOVE_DIRECTION_INVALID_MESSAGE = "Hướng chuyển nhóm không hợp lệ";
+
+        public const string AUDIT_CREATE_FORMAT = "Thêm phông {0} · {1}";
+        public const string AUDIT_UPDATE_FORMAT = "Sửa phông {0} · {1}";
+        public const string AUDIT_CLOSE_FORMAT = "Đóng phông {0} · {1}";
+        public const string AUDIT_CLASSIFICATION_FORMAT = "Đổi kiểu phân loại của phông {0} · {1}";
+        public const string AUDIT_GROUP_CREATE_FORMAT = "Thêm nhóm {0} vào phương án phân loại của phông {1} · {2}";
+        public const string AUDIT_GROUP_RENAME_FORMAT = "Đổi tên nhóm {0} thành {1} của phông {2}";
+        public const string AUDIT_GROUP_DELETE_FORMAT = "Xóa nhóm {0} của phông {1}";
+        public const string AUDIT_GROUP_MOVE_FORMAT = "Đưa nhóm {0} {1} trong phương án phân loại của phông {2}";
     }
 }

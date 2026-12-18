@@ -38,10 +38,13 @@ public class XController : BaseController
   `Menu.BaoQuan.Topic` → `Function.BaoQuan.Topic.View` (GET), `.Update` (ghi) cho `api/v1/archive/topic`.
   `Menu.BaoQuan.Dossier` / `.Document` → `Function.BaoQuan.Archive.View` (xem hồ sơ, văn bản, tìm kiếm), `.Import` (nạp gói
   `api/v1/archive/import`, mặc định chỉ Quản trị kho), `.Duplicate` (so trùng), `.Update` (sửa đặc tả hồ sơ / văn bản, khôi phục `archive/edit-log/{id}/restore`, `dossier/{id}/rebuild-aip`, `dossier/move-group`, đặt hồ sơ gốc `POST archive/file-link/document/{id}`); hai `GET archive/file-link/...` theo `.View`.
+  `Function.BaoQuan.ArchiveInternal.View`: xem hồ sơ Chờ xử lý trùng / Xem xét hủy / Không tiếp nhận (danh sách, chi tiết, văn bản, PDF,
+  lịch sử sửa, sự kiện bảo quản) và tải AIP (`GET dossier/{id}/aip-url`). Thiếu key này thì chỉ thấy hồ sơ Đang lưu, mở hồ sơ khác trả
+  `2101` như không có (`ArchiveQueryHelper.EnsureDossierVisible`).
 - Vai trò nghiệp vụ (`RoleConstants`): Viên chức lưu trữ, Viên chức phục vụ độc giả, Lãnh đạo lưu trữ lịch sử, Cơ quan nộp, Độc giả,
   Cơ quan quản lý nhà nước về lưu trữ. Quyền mặc định ở `SeedRolePermission.BusinessRoleRules`, chỉ gồm key `Function.*`: Viên chức
   lưu trữ có mọi `Function` của Bảo quản trừ `Archive.Import`, các `View` của Danh mục và `Core.BackgroundTask.View`; Phục vụ độc giả
-  có `Archive.View`, `Topic.View`; Lãnh đạo có các `View` của Bảo quản và Danh mục; ba vai trò còn lại chưa có quyền.
+  có `Archive.View`, `Topic.View` (không có `ArchiveInternal.View`); Lãnh đạo có các `View` của Bảo quản và Danh mục; ba vai trò còn lại chưa có quyền.
 
 Bẫy: đừng cấp key `Menu.*` làm quyền mặc định. Cây quyền coi chọn cha là có mọi con, nên cấp `Menu.DanhMuc.Agency` là cấp luôn
 `Agency.Update`. Mục menu FE vì vậy khai `[MENU_X, FUNCTION_X_VIEW]` để người chỉ có key `View` vẫn thấy mục.

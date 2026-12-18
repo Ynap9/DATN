@@ -114,7 +114,7 @@ namespace kho.be.applications.Module.Category.Implements
             var agency = new Agency { Status = AgencyConst.STATUS_ACTIVE };
             Apply(agency, dto);
             _khoDbContext.Agencies.Add(agency);
-            AddAuditLog(AuditLogConstants.ACTION_AGENCY_CREATE, AuditLogConstants.ACTION_TYPE_CREATE, $"Thêm cơ quan nộp {agency.Code}",
+            AddAuditLog(AuditLogConstants.ACTION_AGENCY_CREATE, AuditLogConstants.ACTION_TYPE_CREATE, String.Format(AgencyConst.AUDIT_CREATE_FORMAT, agency.Code),
                 null, ToAuditData(agency));
             _khoDbContext.SaveChanges();
         }
@@ -139,7 +139,7 @@ namespace kho.be.applications.Module.Category.Implements
             Apply(agency, dto);
             agency.ModifiedBy = getCurrentUserId();
             agency.ModifiedDate = GetVietnamTime();
-            AddAuditLog(AuditLogConstants.ACTION_AGENCY_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE, $"Cập nhật cơ quan nộp {agency.Code}",
+            AddAuditLog(AuditLogConstants.ACTION_AGENCY_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE, String.Format(AgencyConst.AUDIT_UPDATE_FORMAT, agency.Code),
                 oldData, ToAuditData(agency));
             _khoDbContext.SaveChanges();
         }
@@ -162,7 +162,7 @@ namespace kho.be.applications.Module.Category.Implements
             agency.ModifiedBy = getCurrentUserId();
             agency.ModifiedDate = GetVietnamTime();
             AddAuditLog(AuditLogConstants.ACTION_AGENCY_CHANGE_STATUS, AuditLogConstants.ACTION_TYPE_UPDATE,
-                $"Đổi trạng thái cơ quan nộp {agency.Code} sang {AgencyConst.STATUS_NAMES[status]}",
+                String.Format(AgencyConst.AUDIT_STATUS_FORMAT, agency.Code, AgencyConst.STATUS_NAMES[status]),
                 new { agency.Id, Status = oldStatus }, new { agency.Id, agency.Status });
             _khoDbContext.SaveChanges();
         }
@@ -336,7 +336,7 @@ namespace kho.be.applications.Module.Category.Implements
         {
             if (value != null && value.Length > maxLength)
             {
-                throw new UserFriendlyException(ErrorCodes.BadRequest, $"{label} dài quá {maxLength} ký tự");
+                throw new UserFriendlyException(ErrorCodes.BadRequest, String.Format(AgencyConst.TOO_LONG_FORMAT, label, maxLength));
             }
         }
 

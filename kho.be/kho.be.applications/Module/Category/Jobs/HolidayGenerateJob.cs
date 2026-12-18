@@ -55,7 +55,7 @@ namespace kho.be.applications.Module.Category.Jobs
                 RefType = HolidayConst.NOTIFY_REF_TYPE,
                 RefId = nextYear.ToString(),
                 UserIds = userIds,
-                SubjectName = $"Lịch nghỉ năm {nextYear} ({HolidayConst.YEAR_STATUS_NAMES[HolidayConst.YEAR_DRAFT]})",
+                SubjectName = String.Format(HolidayConst.NOTIFY_SUBJECT_FORMAT, nextYear, HolidayConst.YEAR_STATUS_NAMES[HolidayConst.YEAR_DRAFT]),
             });
         }
     }

@@ -9,6 +9,7 @@ using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Core;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
@@ -137,7 +138,15 @@ namespace kho.be.applications.Module.Archive.Implements
                 String.Format(FileLinkConst.AUDIT_SET_ORIGINAL_FORMAT, original.FileCode, originalFileName),
                 oldLink == null ? null : new { oldLink.OriginalDossierId, oldLink.OriginalDocumentId },
                 new { original.DossierId, original.DocumentId, Reason = reason });
-            _khoDbContext.SaveChanges();
+            try
+            {
+                _khoDbContext.SaveChanges();
+            }
+            // Hai người đặt gốc cùng tệp một lúc: unique index (phông, SHA-256) chặn người sau
+            catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: ExternalErrorCodes.SqlUniqueIndexViolation or ExternalErrorCodes.SqlUniqueConstraintViolation })
+            {
+                throw new UserFriendlyException(ErrorCodes.ConcurrencyConflict);
+            }
         }
 
         // Hồ sơ gốc chuyển Xem xét hủy: gỡ mọi liên kết nó là gốc, ghi sự kiện cho văn bản cùng tệp ở các hồ sơ Đang lưu còn lại.
