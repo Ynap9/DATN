@@ -204,7 +204,7 @@ export class DossierListComponent extends BaseComponent {
             });
     }
 
-    // Xong thì bỏ chọn, tải lại cây (số hồ sơ mỗi nhóm) và bảng
+    // Xong thì bỏ chọn, tải lại cây (số hồ sơ mỗi nhóm) và bảng từ trang đầu: hồ sơ vừa chuyển có thể rời nhóm đang xem, trang cũ có thể trống
     openMoveGroup() {
         const node = this.selectedNode;
         if (!node || !this.selectedRows.length) return;
@@ -215,7 +215,7 @@ export class DossierListComponent extends BaseComponent {
                 if (!moved) return;
                 this.selectedRows = [];
                 this.loadTree();
-                this.load();
+                this.search();
             });
     }
 
