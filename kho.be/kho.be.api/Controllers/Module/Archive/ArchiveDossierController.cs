@@ -171,6 +171,20 @@ namespace kho.be.api.Controllers.Module.Archive
             }
         }
 
+        [HttpPost("move-group")]
+        [Permission(PermissionConstants.FUNCTION_ARCHIVE_UPDATE)]
+        public ApiResponse MoveGroup([FromBody] MoveArchiveDossierGroupDto dto)
+        {
+            try
+            {
+                return new(_archiveEditService.MoveGroup(dto));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
         [HttpPost("{id}/rebuild-aip")]
         [Permission(PermissionConstants.FUNCTION_ARCHIVE_UPDATE)]
         public ApiResponse RebuildAip([FromRoute] int id)

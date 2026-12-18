@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { BaseComponent, PageHeader, SharedImports, StatusBadge } from '@app/ui';
 import { MenuItem } from 'primeng/api';
@@ -19,6 +19,7 @@ import { DossierDocumentsComponent } from '../dossier-documents/dossier-document
 import { DossierEditDialogComponent } from '../dossier-edit-dialog/dossier-edit-dialog.component';
 import { DossierEditLogComponent } from '../dossier-edit-log/dossier-edit-log.component';
 import { DossierEventTabComponent } from '../dossier-event-tab/dossier-event-tab.component';
+import { DossierMoveGroupDialogComponent, IDossierMoveGroupDialogData } from '../dossier-move-group-dialog/dossier-move-group-dialog.component';
 
 export const DOSSIER_TABS = {
     SPEC: 'spec',
@@ -27,7 +28,7 @@ export const DOSSIER_TABS = {
     EDIT_LOGS: 'edit-logs',
 } as const;
 
-// Chi tiết hồ sơ: phần đầu (mã, chế độ, thời hạn, dấu AIP / Xem xét hủy, nút Cập nhật AIP) + tab Đặc tả (Sửa đặc tả), Tài liệu, Lịch sử xử lý,
+// Chi tiết hồ sơ: phần đầu (mã, chế độ, thời hạn, dấu AIP / Xem xét hủy, nút Chuyển nhóm, Cập nhật AIP) + tab Đặc tả (Sửa đặc tả), Tài liệu, Lịch sử xử lý,
 // Lịch sử sửa; tab chọn theo query ?tab=
 @Component({
     selector: 'app-dossier-detail',
@@ -41,6 +42,7 @@ export class DossierDetailComponent extends BaseComponent {
     private readonly _realtimeService = inject(RealtimeService);
     private readonly _realtimeStatus$ = toObservable(this._realtimeService.status);
     private readonly _destroyRef = inject(DestroyRef);
+    private readonly _editLog = viewChild(DossierEditLogComponent);
     private _aipTaskSubscription?: Subscription;
 
     readonly tabs = DOSSIER_TABS;
@@ -61,7 +63,7 @@ export class DossierDetailComponent extends BaseComponent {
         this._activatedRoute.paramMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe((params) => this.load(Number(params.get('id'))));
     }
 
-    // Sửa / khôi phục / cập nhật AIP chỉ khi có quyền và hồ sơ Đang lưu
+    // Sửa / khôi phục / chuyển nhóm / cập nhật AIP chỉ khi có quyền và hồ sơ Đang lưu
     get canEdit() {
         return this.canUpdate && this.dossier?.status === ARCHIVE_DOSSIER_STATUS.ACTIVE;
     }
@@ -91,6 +93,18 @@ export class DossierDetailComponent extends BaseComponent {
             .open(DossierEditDialogComponent, { header: 'Sửa đặc tả hồ sơ', width: '52rem', modal: true, closable: true, data: { dossier: this.dossier } })
             ?.onClose.subscribe((saved) => {
                 if (saved) this.reload();
+            });
+    }
+
+    // Chuyển nhóm riêng hồ sơ này; xong tải lại phần đầu (đường dẫn nhóm, số lần sửa) và tab Lịch sử sửa nếu đang mở
+    openMoveGroup() {
+        const data: IDossierMoveGroupDialogData = { fondsId: this.dossier!.fondsId, dossiers: [{ id: this.dossier!.id, groupId: this.dossier!.groupId }] };
+        this._dialogService
+            .open(DossierMoveGroupDialogComponent, { header: 'Chuyển nhóm phân loại', width: '40rem', modal: true, closable: true, data })
+            ?.onClose.subscribe((moved) => {
+                if (!moved) return;
+                this.reload();
+                this._editLog()?.load();
             });
     }
 

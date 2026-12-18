@@ -32,6 +32,13 @@ export interface IArchiveEditChange {
     newText: string | null;
 }
 
+// Hồ sơ Đang lưu cùng phông; nhóm đích là nhóm nhỏ nhất hoặc Chưa phân loại của phông đó
+export interface IMoveArchiveDossierGroup {
+    dossierIds: number[];
+    targetGroupId: number;
+    reason: string;
+}
+
 export interface IArchiveEditLog {
     // 0 với dòng Giá trị ban đầu
     id: number;

@@ -21,9 +21,10 @@ theo `Function.BaoQuan.Archive.Duplicate`. Sửa đặc tả, Khôi phục, Cậ
 
 | File | Việc |
 |---|---|
-| `features/archive/dossier/dossier-list.component` | Cây trải phẳng (mở / đóng theo `expanded`), chọn nhóm cha lấy cả nhóm con (BE lọc); cột Trạng thái chỉ hiện khi lọc khác Đang lưu |
+| `features/archive/dossier/dossier-list.component` | Cây trải phẳng (mở / đóng theo `expanded`), chọn nhóm cha lấy cả nhóm con (BE lọc); cột Trạng thái chỉ hiện khi lọc khác Đang lưu; có quyền sửa và đứng ở một phông thì có ô chọn (giữ qua trang nhờ `selectionPageOnly`, chỉ hồ sơ Đang lưu, đổi nút cây thì bỏ chọn) + nút "Chuyển nhóm (n)" |
+| `dossier-move-group-dialog` | Chuyển nhóm phân loại: cây nhóm của phông kèm số hồ sơ, nhóm còn nhóm con không chọn được, mọi hồ sơ đã ở nhóm đích thì khoá Chuyển; lý do bắt buộc; xong nơi mở tải lại |
 | `dossier-import-dialog` | Chọn phông Mở, cơ quan tự điền + khoá theo phông (sưu tập thì chọn); nhiều ZIP; tải lên có % → theo dõi tác vụ qua SignalR (mất kết nối thì `pollWhileDisconnected`) → bảng kết quả từng ZIP, chi tiết lỗi tách cột Tệp \| Lỗi, khối cảnh báo vàng |
-| `dossier-detail` | Phần đầu + 4 tab; Đặc tả lưới 2 cột, danh mục "mã · tên", rỗng "Trống", dòng "Sửa lần cuối … · n lần sửa"; nút Cập nhật AIP khi `aipOutdated` → hỏi → theo dõi tác vụ (SignalR, mất kết nối thì hỏi lại) → xong tải lại phần đầu |
+| `dossier-detail` | Phần đầu + 4 tab; Đặc tả lưới 2 cột, danh mục "mã · tên", rỗng "Trống", dòng "Sửa lần cuối … · n lần sửa"; nút Chuyển nhóm (cùng hộp, xong tải lại cả tab Lịch sử sửa); nút Cập nhật AIP khi `aipOutdated` → hỏi → theo dõi tác vụ (SignalR, mất kết nối thì hỏi lại) → xong tải lại phần đầu |
 | `dossier-documents` | Danh sách 50 / lần, cuộn gần đáy tải tiếp; văn bản chọn sẵn chưa có thì tải tiếp tới khi gặp; URL PDF tạm lấy mới mỗi lần chọn |
 | `dossier-event-tab` | Sự kiện PREMIS (N07): lọc loại, phạm vi; chân ghi "chỉ thêm" + số sự kiện |
 | `dossier-edit-dialog` | Sửa đặc tả hồ sơ: 13 ô theo `ARCHIVE_DOSSIER_EDIT_FIELDS`, 6 ô sao bắt buộc; năm hết hạn tính lại ngay theo `ARCHIVE_MAINTENANCE_YEARS`; lý do bắt buộc; mã 2143 hiện khối đỏ "Không lưu được" trong hộp, 2142 toast vàng |
@@ -42,6 +43,8 @@ Bẫy: ô chọn / lịch của PrimeNG chặn lan Enter và ↑ / ↓, nên ph�
 Màn sửa văn bản gắn `keydown` ở pha capture của `document` (gỡ khi huỷ component); đừng đổi lại thành host listener.
 
 Lưu ý: ô chọn trống phải mang `null`; chuỗi rỗng bị PrimeNG coi là đã chọn nên vẫn hiện nút xoá.
+
+Lưu ý: số nhóm BE trả đã có dấu chấm cuối ("II.", "2.1."); ghép tên bằng `archiveGroupLabel`, đừng thêm ". " (từng hiện "II.. Tư pháp").
 
 Lưu ý: `BaseComponent` đã có thuộc tính `form`; component con khai `form` riêng sẽ lỗi TS4114, nên form trường đặt tên `fieldsForm`.
 
@@ -65,5 +68,10 @@ phục; Cập nhật AIP → tác vụ xong tag và nút tự mất; tài khoả
 Kiểm bổ sung (Viên chức lưu trữ): ô bắt buộc trống / toàn dấu cách khoá Lưu; lịch chọn ngày, ngôn ngữ nhiều mã, số tờ gửi đúng dạng;
 năm hết hạn theo ngày kết thúc; hồ sơ Xem xét hủy ẩn mọi nút sửa; lỗi 212 ra toast; trường nội bộ chữ dài / ngày / số; có / không;
 sửa docCode đúng dạng thì mất cảnh báo, khôi phục thì cảnh báo hiện lại; phím tắt khi focus ở ô chọn.
+
+Chuyển nhóm (KHO-N04, Viên chức lưu trữ): chọn 2 hồ sơ → hộp "đang ở 2.1.1. …", bấm nhóm cha không chọn được, chọn nhóm đang ở thì khoá
+Chuyển, lý do toàn dấu cách khoá Chuyển; chuyển xong cây đổi số, bảng bỏ chọn; tick cả trang → "đang ở nhiều nhóm"; đổi nút cây bỏ chọn;
+lọc Xem xét hủy khoá ô chọn; chuyển từ chi tiết hồ sơ → đường dẫn nhóm và Lịch sử sửa cập nhật, dòng không có Khôi phục. Chưa kiểm chọn
+qua nhiều trang trên trình duyệt (DB thử chỉ 3 hồ sơ Đang lưu, trang nhỏ nhất 10).
 
 Chưa kiểm: vẽ PDF (bẫy trên).

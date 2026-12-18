@@ -12,5 +12,6 @@ namespace kho.be.applications.Module.Archive.Interfaces
         void Restore(int logId, RestoreArchiveEditLogDto dto);
         ViewArchiveRebuildAipDto RebuildAip(int dossierId);
         FindArchiveDocumentForEditDto FindDocumentForEdit(int documentId);
+        int MoveGroup(MoveArchiveDossierGroupDto dto);
     }
 }

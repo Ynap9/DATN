@@ -74,6 +74,12 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorEditLogNotRestorable = 2149;
         public const int ArchiveErrorStartAfterEnd = 2150;
         public const int ArchiveErrorAipUpToDate = 2151;
+        public const int ArchiveErrorMoveDossierNotActive = 2161;
+        public const int ArchiveErrorMoveDossierFondsMismatch = 2162;
+        public const int ArchiveErrorMoveDossierSameGroup = 2163;
+        public const int ArchiveErrorMoveGroupFondsMismatch = 2164;
+        public const int ArchiveErrorMoveReasonRequired = 2165;
+        public const int ArchiveErrorMoveGroupHasChildren = 2166;
 
         public const int CategoryErrorAgencyCodeExists = 4001;
         public const int CategoryErrorAgencyHasAccession = 4002;

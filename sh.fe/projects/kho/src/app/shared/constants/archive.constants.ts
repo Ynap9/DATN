@@ -153,6 +153,11 @@ export const ARCHIVE_MODES = [
     { value: '03', label: '03 · Mật' },
 ];
 
+// Tên nhóm kèm số thứ tự như cây phông ("II. Tư pháp", "2.1.1. Đăng ký kết hôn"); BE trả số đã có dấu chấm cuối, nhóm hệ thống không có số
+export function archiveGroupLabel(group: { number: string | null; name: string }) {
+    return group.number ? `${group.number} ${group.name}` : group.name;
+}
+
 // Giá trị mã kèm tên kiểu "01 · Vĩnh viễn"; không có tên thì chỉ mã
 export function codeWithName(code: string | null | undefined, name: string | null | undefined) {
     if (!code) return null;
