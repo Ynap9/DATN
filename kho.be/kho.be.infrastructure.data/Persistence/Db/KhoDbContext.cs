@@ -60,6 +60,7 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<FondsGroup> FondsGroups { get; set; }
         public DbSet<Topic> Topics { get; set; }
         public DbSet<TopicDossier> TopicDossiers { get; set; }
+        public DbSet<DocumentFileLink> DocumentFileLinks { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -224,6 +225,14 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
                 entity.HasIndex([nameof(TopicDossier.TopicId), nameof(TopicDossier.DossierId)], TopicDossier.UniqueTopicDossierIndexName)
                     .HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<DocumentFileLink>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(DocumentFileLink.FondsId), nameof(DocumentFileLink.Sha256)], DocumentFileLink.UniqueFileIndexName)
+                    .IsUnique().HasFilter("[Deleted] = 0");
             });
             modelBuilder.Entity<Accession>(entity =>
             {

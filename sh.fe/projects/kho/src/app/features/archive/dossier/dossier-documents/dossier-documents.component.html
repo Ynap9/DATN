@@ -10,6 +10,14 @@
                         <span class="block text-xs text-muted-color">
                             {{ document.issuedDate || 'Không rõ ngày' }}@if (document.numberOfPage) { · {{ document.numberOfPage }} trang }
                         </span>
+                        @if (fileFlags.get(document.id); as flag) {
+                            <span class="mt-1 flex flex-wrap gap-1">
+                                <app-status-badge [badge]="{ label: 'Tệp có ở nhiều hồ sơ', tone: 'blue' }" />
+                                @if (flag.isOriginal) {
+                                    <app-status-badge [badge]="{ label: 'Hồ sơ gốc', tone: 'green' }" />
+                                }
+                            </span>
+                        }
                     </span>
                     @if (document.warning) {
                         <span class="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-[var(--app-amber)]" [pTooltip]="document.warning" tooltipPosition="right"></span>
@@ -42,6 +50,14 @@
                 }
                 <span>· {{ formatFileSize(selected.fileSize) }}</span>
                 <span [pTooltip]="selected.sha256">· SHA-256 {{ shortSha(selected.sha256) }}</span>
+                @if (fileFlags.get(selected.id); as flag) {
+                    <button type="button" class="cursor-pointer border-0 bg-transparent p-0" (click)="openFileLink()">
+                        <app-status-badge [badge]="{ label: 'Tệp có ở nhiều hồ sơ', tone: 'blue' }" />
+                    </button>
+                    @if (flag.isOriginal) {
+                        <app-status-badge [badge]="{ label: 'Hồ sơ gốc', tone: 'green' }" />
+                    }
+                }
                 <p-button class="ml-auto" [label]="canEdit() ? 'Sửa đặc tả' : 'Xem đặc tả'" [icon]="canEdit() ? 'pi pi-pencil' : 'pi pi-eye'" severity="secondary"
                     [outlined]="true" size="small" (onClick)="openEdit()" />
             </div>
