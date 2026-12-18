@@ -57,6 +57,8 @@ export class DataTable implements OnInit, AfterViewInit {
     reorderable = input(false);
     selectable = input(false);
     selection = model<any[]>([]);
+    // Tick cả trang chỉ thêm / bỏ dòng của trang đang xem, giữ dòng đã chọn ở trang khác
+    selectionPageOnly = input(false);
     columnSettings = input(false);
     filterValues = input<IColumnFilterValue>({});
     // Class gắn lên <tr> của từng dòng (vd tô mép dòng theo dữ liệu)

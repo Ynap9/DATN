@@ -39,5 +39,11 @@ namespace kho.be.shared.Constants.Archive
         public const string FIELD_SEPARATOR = ", ";
         public const string ERROR_SEPARATOR = "; ";
         public const string AUDIT_EDIT_FORMAT = "{0}: {1}";
+
+        public const string MOVE_GROUP_FIELD = "group";
+        public const string MOVE_GROUP_LABEL = "Nhóm";
+        // Tên nhóm kèm số thứ tự đầy đủ như cây phông: "2.1.1. Đăng ký kết hôn"
+        public const string GROUP_TEXT_FORMAT = "{0} {1}";
+        public const string AUDIT_MOVE_GROUP_FORMAT = "{0} hồ sơ sang {1}: {2}";
     }
 }

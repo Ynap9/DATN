@@ -273,6 +273,7 @@ namespace kho.be.applications.Module.Archive.Implements
                             Title = d.Title,
                             FondsId = d.FondsId,
                             FondsCode = f.Code,
+                            GroupId = d.GroupId,
                             FromYear = d.StartDate != null ? d.StartDate.Value.Year : null,
                             ToYear = d.EndDate != null ? d.EndDate.Value.Year : null,
                             DocumentCount = _khoDbContext.ArchiveDocuments.Count(x => x.DossierId == d.Id),

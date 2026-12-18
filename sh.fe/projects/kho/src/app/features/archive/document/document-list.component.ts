@@ -9,7 +9,7 @@ import { IArchiveTreeFonds } from '@/models/archive-dossier.model';
 import { IArchiveDocumentCondition, IArchiveDocumentType, IArchiveFilterField } from '@/models/archive-document.model';
 import { ArchiveDocumentService } from '@/services/archive-document.service';
 import { ArchiveDossierService } from '@/services/archive-dossier.service';
-import { ARCHIVE_DOSSIER_URL, ARCHIVE_FIELD_DATA_TYPE, ARCHIVE_OPERATOR, ARCHIVE_OPERATOR_LABELS } from '@/shared/constants/archive.constants';
+import { ARCHIVE_DOSSIER_URL, ARCHIVE_FIELD_DATA_TYPE, ARCHIVE_OPERATOR, ARCHIVE_OPERATOR_LABELS, archiveGroupLabel } from '@/shared/constants/archive.constants';
 import { DOSSIER_TABS } from '../dossier/dossier-detail/dossier-detail.component';
 import { DocumentFilterDialogComponent } from './document-filter-dialog.component';
 
@@ -106,7 +106,7 @@ export class DocumentListComponent extends BaseComponent {
         this.group.setValue(null);
         this.groupOptions = (fonds?.groups ?? []).map((group) => ({
             value: group.id,
-            label: `${'\u00a0'.repeat((group.level - 1) * 3)}${group.number ? group.number + '. ' : ''}${group.name}`,
+            label: `${'\u00a0'.repeat((group.level - 1) * 3)}${archiveGroupLabel(group)}`,
         }));
         this.search();
     }

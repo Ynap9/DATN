@@ -47,9 +47,19 @@
                 </button>
             }
             <span class="text-sm text-muted-color">{{ selectedNode?.label ?? 'Mọi phông' }} · {{ totalRecords }} hồ sơ</span>
+            @if (canSelect && selectedRows.length) {
+                <p-button class="ml-auto" icon="pi pi-arrow-right-arrow-left" [label]="'Chuyển nhóm (' + selectedRows.length + ')'" (onClick)="openMoveGroup()" />
+            }
         </div>
 
         <app-data-table [columns]="columns" [data]="dossiers" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize"
-            [total]="totalRecords" (pageChange)="onPageChange($event)" (action)="onAction($event)" />
+            [total]="totalRecords" [selectable]="canSelect" [selectionPageOnly]="true" [(selection)]="selectedRows" [rowDisabledReason]="moveDisabledReason"
+            (pageChange)="onPageChange($event)" (action)="onAction($event)" />
+        @if (canSelect && selectedRows.length) {
+            <div class="mt-2 flex items-center gap-2 text-sm">
+                <span>Đã chọn <b>{{ selectedRows.length }}</b> hồ sơ</span>
+                <p-button label="Bỏ chọn" [text]="true" size="small" (onClick)="selectedRows = []" />
+            </div>
+        }
     </section>
 </div>
