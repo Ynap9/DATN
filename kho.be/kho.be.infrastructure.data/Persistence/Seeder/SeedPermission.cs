@@ -59,6 +59,11 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.FUNCTION_INTEGRITY_VIEW, "Xem kế hoạch, đợt kiểm tra tài liệu, lỗi và tải biên bản", PermissionConstants.MENU_INTEGRITY, PermissionConstants.MODULE_BAO_QUAN),
             (PermissionConstants.FUNCTION_INTEGRITY_UPDATE, "Lập kế hoạch, chạy đợt kiểm, đánh dấu khắc phục và ghi đề xuất biên bản", PermissionConstants.MENU_INTEGRITY, PermissionConstants.MODULE_BAO_QUAN),
 
+            (PermissionConstants.MENU_PUBLISH, "Menu công bố tài liệu", PermissionConstants.MENU_SU_DUNG, PermissionConstants.MODULE_SU_DUNG),
+            (PermissionConstants.FUNCTION_PUBLISH_VIEW, "Xem đề xuất công bố và hồ sơ của đề xuất", PermissionConstants.MENU_PUBLISH, PermissionConstants.MODULE_SU_DUNG),
+            (PermissionConstants.FUNCTION_PUBLISH_PROPOSE, "Đề xuất mức công bố, khoanh vùng cho hồ sơ", PermissionConstants.MENU_PUBLISH, PermissionConstants.MODULE_SU_DUNG),
+            (PermissionConstants.FUNCTION_PUBLISH_APPROVE, "Duyệt, từ chối đề xuất công bố, hạ mức công bố và bật trưng bày chuyên đề", PermissionConstants.MENU_PUBLISH, PermissionConstants.MODULE_SU_DUNG),
+
             (PermissionConstants.MENU_AGENCY, "Menu cơ quan nộp", PermissionConstants.MENU_DANH_MUC, PermissionConstants.MODULE_DANH_MUC),
             (PermissionConstants.FUNCTION_AGENCY_VIEW, "Xem danh sách, chi tiết và tài khoản của cơ quan nộp", PermissionConstants.MENU_AGENCY, PermissionConstants.MODULE_DANH_MUC),
             (PermissionConstants.FUNCTION_AGENCY_UPDATE, "Thêm, sửa, đổi trạng thái cơ quan nộp và cấp tài khoản cơ quan nộp", PermissionConstants.MENU_AGENCY, PermissionConstants.MODULE_DANH_MUC),

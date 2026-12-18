@@ -46,4 +46,8 @@ export const PermissionConstants = {
     MENU_INTEGRITY: 'Menu.BaoQuan.Integrity',
     FUNCTION_INTEGRITY_VIEW: 'Function.BaoQuan.Integrity.View',
     FUNCTION_INTEGRITY_UPDATE: 'Function.BaoQuan.Integrity.Update',
+    MENU_PUBLISH: 'Menu.SuDung.Publish',
+    FUNCTION_PUBLISH_VIEW: 'Function.SuDung.Publish.View',
+    FUNCTION_PUBLISH_PROPOSE: 'Function.SuDung.Publish.Propose',
+    FUNCTION_PUBLISH_APPROVE: 'Function.SuDung.Publish.Approve',
 } as const;

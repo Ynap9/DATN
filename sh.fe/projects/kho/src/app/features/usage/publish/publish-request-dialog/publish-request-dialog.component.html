@@ -1,0 +1,33 @@
+@if (request) {
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+        <span class="text-base font-semibold">{{ request.code }}</span>
+        @if (statusBadge) {
+            <app-status-badge [badge]="statusBadge" />
+        }
+    </div>
+    <p class="mt-0 mb-2 text-sm break-words">{{ headerText }}</p>
+    @if (decidedText) {
+        <p class="mt-0 mb-4 text-sm text-muted-color break-words">Xử lý: {{ decidedText }}</p>
+    }
+
+    <app-data-table [columns]="columns" [data]="rows" [paginator]="false" (action)="onAction($event)" />
+
+    @if (canDecide) {
+        <div class="mt-4">
+            <app-input-text label="Ý kiến" [formControl]="note" [textarea]="true" [rows]="2" [maxlength]="'' + noteMaxLength"
+                placeholder="Bắt buộc khi từ chối" />
+        </div>
+    }
+    <div class="mt-6 flex items-center justify-end gap-2">
+        @if (canDecide && request.isMine) {
+            <span class="mr-auto text-sm text-muted-color">Người đề xuất không tự duyệt đề xuất của mình</span>
+        }
+        <p-button label="Đóng" severity="secondary" [outlined]="true" (onClick)="close()" />
+        @if (canDecide) {
+            <p-button icon="pi pi-times" label="Từ chối" severity="danger" [outlined]="true" [loading]="saving" (onClick)="reject()" />
+            <p-button icon="pi pi-check" label="Duyệt" [loading]="saving" [disabled]="request.isMine" (onClick)="approve()" />
+        }
+    </div>
+} @else {
+    <div class="py-6 text-sm text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tải</div>
+}

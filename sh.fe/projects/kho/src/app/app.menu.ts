@@ -6,6 +6,7 @@ import { AGENCY_URL, BUSINESS_RULE_URL, DOCUMENT_TYPE_URL, FORM_TEMPLATE_URL } f
 import { SIGNATURE_CHECK_URL, SIGNING_BATCH_LIST_URL, SIGNING_BATCH_URL, TEMPLATE_URL } from '@/shared/constants/digital-signature.constants';
 import { PACKAGE_CONFIG_URL, PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
+import { USAGE_PUBLISH_URL } from '@/shared/constants/usage.constants';
 
 // Mục có màn con (chi tiết mẫu chữ ký) vẫn sáng khi đang ở màn con; mặc định của menu là khớp đúng đường dẫn
 const ACTIVE_WITH_CHILD_ROUTES: IsActiveMatchOptions = {
@@ -55,6 +56,17 @@ export const APP_MENU_ITEMS: MenuItem[] = [
                 routerLink: [ARCHIVE_INTEGRITY_URL],
                 routerLinkActiveOptions: ACTIVE_WITH_CHILD_ROUTES,
                 permission: [PermissionConstants.MENU_INTEGRITY, PermissionConstants.FUNCTION_INTEGRITY_VIEW],
+            },
+        ],
+    },
+    {
+        label: 'Khai thác',
+        items: [
+            {
+                label: 'Công bố',
+                icon: 'pi pi-megaphone',
+                routerLink: [USAGE_PUBLISH_URL],
+                permission: [PermissionConstants.MENU_PUBLISH, PermissionConstants.FUNCTION_PUBLISH_VIEW],
             },
         ],
     },

@@ -17,6 +17,7 @@ Angular 21 standalone, zone.js, PrimeNG 21 Aura, Tailwind 4, dùng chung `lib-co
 | [03-man-va-ban-chep.md](03-man-va-ban-chep.md) | Route, menu, màn; phần chép từ sohoa và chỗ khác bản gốc |
 | [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md) | Hồ sơ lưu trữ, nạp gói, chi tiết hồ sơ, so trùng, văn bản lưu trữ, sửa đặc tả + Lịch sử sửa, `pdf-viewer` |
 | [05-kiem-tra-tai-lieu.md](05-kiem-tra-tai-lieu.md) | Kiểm tra tài liệu: kế hoạch năm, đợt kiểm, bảng lỗi, biên bản PL7_01 |
+| [06-khai-thac.md](06-khai-thac.md) | Khai thác: màn Công bố, hộp đề xuất / hạ mức, trưng bày chuyên đề |
 
 ## Lệnh (chạy trong `sh.fe`)
 

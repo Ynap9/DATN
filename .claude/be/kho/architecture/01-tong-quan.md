@@ -1,6 +1,6 @@
 # Tổng quan và khác biệt với sh.be
 
-> **Phần 1/8** · tiếp: [02-domain-data.md](02-domain-data.md) · mục lục: [README.md](README.md)
+> **Phần 1/9** · tiếp: [02-domain-data.md](02-domain-data.md) · mục lục: [README.md](README.md)
 
 ## Khác sh.be ở đâu
 

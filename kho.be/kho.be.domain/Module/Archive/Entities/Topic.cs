@@ -21,6 +21,10 @@ namespace kho.be.domain.Module.Archive.Entities
         public string Name { get; set; } = String.Empty;
         [MaxLength(TopicConst.DESCRIPTION_MAX_LENGTH)]
         public string? Description { get; set; }
+        // Trưng bày cho độc giả: chỉ hiện hồ sơ của chuyên đề đã công bố từ mục lục trở lên; khoanh vùng null = cả hai
+        public bool IsPublic { get; set; }
+        public int? NationalityScope { get; set; }
+        public int? OrganizationScope { get; set; }
         [MaxLength(450)]
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }

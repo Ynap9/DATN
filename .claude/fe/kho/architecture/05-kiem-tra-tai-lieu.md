@@ -1,6 +1,6 @@
 # Màn Kiểm tra tài liệu (TT05 Đ29)
 
-> **Phần 5/5** · trước: [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-19 (KHO-BQ-A).
+> **Phần 5/6** · trước: [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md) · mục lục: [README.md](README.md) · tiếp: [06-khai-thac.md](06-khai-thac.md). Đối chiếu code 2026-12-19 (KHO-BQ-A).
 
 ## Route, menu, quyền
 
@@ -35,3 +35,5 @@ Bẫy: lỗi của API biên bản vẫn về dạng JSON ApiResponse (HTTP 200)
 
 `npm run build:kho` sạch. Service BE chạy thử 49 case trên DB LocalDB riêng (MinIO giả). Chưa kiểm: giao diện trên trình duyệt, API qua
 HTTP, PDF biên bản thật, chạy với MinIO thật (migration `Add_IntegrityCheck` chưa áp KHO_DB).
+
+> **Tiếp:** [06-khai-thac.md](06-khai-thac.md) — nhóm Khai thác: đề xuất, duyệt, hạ mức công bố, trưng bày chuyên đề.

@@ -5,6 +5,7 @@ import { INotification } from '@/models/notification.model';
 import { openBackgroundTaskDetail } from '@/shared/components/background-task-detail-dialog/background-task-detail-dialog.component';
 import { ARCHIVE_DOSSIER_URL, archiveDuplicateUrl, archiveIntegrityRunUrl } from '@/shared/constants/archive.constants';
 import { NOTIFICATION_TYPE } from '@/shared/constants/notification.constants';
+import { USAGE_PUBLISH_URL } from '@/shared/constants/usage.constants';
 
 // Bấm một thông báo đi đâu: dùng chung cho popover chuông và trang Thông báo (đánh dấu đã đọc do nơi gọi làm)
 @Injectable({ providedIn: 'root' })
@@ -16,6 +17,7 @@ export class NotificationActionService {
     linkLabel(notification: INotification): string | null {
         if (this.refUrl(notification)) {
             if (notification.type === NOTIFICATION_TYPE.INTEGRITY_CHECK_ERRORS) return 'Xem đợt kiểm';
+            if (notification.type === NOTIFICATION_TYPE.PUBLISH_REQUEST_CREATED || notification.type === NOTIFICATION_TYPE.PUBLISH_REQUEST_DECIDED) return 'Xem đề xuất';
             return notification.type === NOTIFICATION_TYPE.ARCHIVE_DUPLICATE_PENDING ? 'Xử lý trùng' : 'Xem hồ sơ';
         }
         return this.hasTaskDetail(notification) ? 'Xem chi tiết' : null;
@@ -32,7 +34,8 @@ export class NotificationActionService {
         else if (this.hasTaskDetail(notification)) openBackgroundTaskDetail(this._dialogService, notification.backgroundTaskId!);
     }
 
-    // Tin hồ sơ lưu trữ: chờ xử lý trùng → màn so trùng; Xem xét hủy / dựng AIP lỗi → chi tiết hồ sơ; đợt kiểm có lỗi → màn đợt kiểm
+    // Tin hồ sơ lưu trữ: chờ xử lý trùng → màn so trùng; Xem xét hủy / dựng AIP lỗi → chi tiết hồ sơ; đợt kiểm có lỗi → màn đợt kiểm;
+    // đề xuất công bố → màn Công bố mở đề xuất
     private refUrl(notification: INotification): string | null {
         const refId = Number(notification.refId);
         if (!refId) return null;
@@ -44,6 +47,9 @@ export class NotificationActionService {
                 return `${ARCHIVE_DOSSIER_URL}/${refId}`;
             case NOTIFICATION_TYPE.INTEGRITY_CHECK_ERRORS:
                 return archiveIntegrityRunUrl(refId);
+            case NOTIFICATION_TYPE.PUBLISH_REQUEST_CREATED:
+            case NOTIFICATION_TYPE.PUBLISH_REQUEST_DECIDED:
+                return `${USAGE_PUBLISH_URL}?id=${refId}`;
             default:
                 return null;
         }

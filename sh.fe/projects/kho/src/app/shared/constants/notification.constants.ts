@@ -9,6 +9,8 @@ export const NOTIFICATION_TYPE = {
     ARCHIVE_AIP_FAILED: 'ARCHIVE_AIP_FAILED',
     HOLIDAY_GENERATED: 'HOLIDAY_GENERATED',
     INTEGRITY_CHECK_ERRORS: 'INTEGRITY_CHECK_ERRORS',
+    PUBLISH_REQUEST_CREATED: 'PUBLISH_REQUEST_CREATED',
+    PUBLISH_REQUEST_DECIDED: 'PUBLISH_REQUEST_DECIDED',
 } as const;
 
 // Nhóm Type: dùng cho ô lọc Loại / tag ở trang Thông báo
@@ -34,6 +36,8 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroup; label: string; types
             NOTIFICATION_TYPE.ARCHIVE_DISPOSAL_REVIEW,
             NOTIFICATION_TYPE.ARCHIVE_AIP_FAILED,
             NOTIFICATION_TYPE.INTEGRITY_CHECK_ERRORS,
+            NOTIFICATION_TYPE.PUBLISH_REQUEST_CREATED,
+            NOTIFICATION_TYPE.PUBLISH_REQUEST_DECIDED,
         ],
     },
     {
@@ -69,6 +73,8 @@ export const NOTIFICATION_ICONS: Record<string, INotificationIcon> = {
     [NOTIFICATION_TYPE.ARCHIVE_DISPOSAL_REVIEW]: { icon: 'pi pi-trash', ...TONE_RED },
     [NOTIFICATION_TYPE.ARCHIVE_AIP_FAILED]: { icon: 'pi pi-exclamation-triangle', ...TONE_RED },
     [NOTIFICATION_TYPE.INTEGRITY_CHECK_ERRORS]: { icon: 'pi pi-shield', ...TONE_RED },
+    [NOTIFICATION_TYPE.PUBLISH_REQUEST_CREATED]: { icon: 'pi pi-megaphone', ...TONE_AMBER },
+    [NOTIFICATION_TYPE.PUBLISH_REQUEST_DECIDED]: { icon: 'pi pi-megaphone', ...TONE_GREEN },
     [NOTIFICATION_TYPE.HOLIDAY_GENERATED]: { icon: 'pi pi-calendar', ...TONE_BLUE },
 };
 

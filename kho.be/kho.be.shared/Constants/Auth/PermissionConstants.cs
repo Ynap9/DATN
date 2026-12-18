@@ -60,6 +60,10 @@ namespace kho.be.shared.Constants.Auth
 
         public const string MODULE_SU_DUNG = "SuDung";
         public const string MENU_SU_DUNG = "Menu.SuDung";
+        public const string MENU_PUBLISH = "Menu.SuDung.Publish";
+        public const string FUNCTION_PUBLISH_VIEW = "Function.SuDung.Publish.View";
+        public const string FUNCTION_PUBLISH_PROPOSE = "Function.SuDung.Publish.Propose";
+        public const string FUNCTION_PUBLISH_APPROVE = "Function.SuDung.Publish.Approve";
 
         public const string MODULE_HUY = "Huy";
         public const string MENU_HUY = "Menu.Huy";

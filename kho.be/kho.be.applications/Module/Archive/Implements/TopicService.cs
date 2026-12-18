@@ -7,6 +7,7 @@ using kho.be.domain.Module.Archive.Entities;
 using kho.be.infrastructure.data.Persistence.Db;
 using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Core;
+using kho.be.shared.Constants.Usage;
 using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
@@ -39,6 +40,13 @@ namespace kho.be.applications.Module.Archive.Implements
                                         join d in _khoDbContext.ArchiveDossiers on td.DossierId equals d.Id
                                         where td.TopicId == t.Id
                                         select td.Id).Count(),
+                        PublishedDossierCount = (from td in _khoDbContext.TopicDossiers
+                                                 join d in _khoDbContext.ArchiveDossiers on td.DossierId equals d.Id
+                                                 where td.TopicId == t.Id && d.Status == ArchiveConst.STATUS_ACTIVE && d.PublishLevel >= PublishConst.LEVEL_CATALOG
+                                                 select td.Id).Count(),
+                        IsPublic = t.IsPublic,
+                        NationalityScope = t.NationalityScope,
+                        OrganizationScope = t.OrganizationScope,
                     }).ToList();
         }
 
@@ -57,6 +65,13 @@ namespace kho.be.applications.Module.Archive.Implements
                                         join d in _khoDbContext.ArchiveDossiers on td.DossierId equals d.Id
                                         where td.TopicId == t.Id
                                         select td.Id).Count(),
+                        PublishedDossierCount = (from td in _khoDbContext.TopicDossiers
+                                                 join d in _khoDbContext.ArchiveDossiers on td.DossierId equals d.Id
+                                                 where td.TopicId == t.Id && d.Status == ArchiveConst.STATUS_ACTIVE && d.PublishLevel >= PublishConst.LEVEL_CATALOG
+                                                 select td.Id).Count(),
+                        IsPublic = t.IsPublic,
+                        NationalityScope = t.NationalityScope,
+                        OrganizationScope = t.OrganizationScope,
                     }).FirstOrDefault()
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorTopicNotFound);
         }
@@ -86,6 +101,30 @@ namespace kho.be.applications.Module.Archive.Implements
             topic.ModifiedDate = GetVietnamTime();
             AddAuditLog(AuditLogConstants.ACTION_TOPIC_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
                 String.Format(TopicConst.AUDIT_UPDATE_FORMAT, topic.Name), oldData, new { topic.Name, topic.Description });
+            _khoDbContext.SaveChanges();
+        }
+
+        // Bật / tắt trưng bày chuyên đề cho độc giả kèm khoanh vùng; người duyệt công bố bật thẳng, không qua đề xuất
+        public void UpdatePublic(int id, UpdateTopicPublicDto dto)
+        {
+            _logger.LogInformation($"{nameof(UpdatePublic)} id={id} dto={JsonSerializer.Serialize(dto)}");
+            if ((dto.NationalityScope != null && !ReaderConst.NATIONALITY_NAMES.ContainsKey(dto.NationalityScope.Value))
+                || (dto.OrganizationScope != null && !ReaderConst.ORGANIZATION_NAMES.ContainsKey(dto.OrganizationScope.Value)))
+            {
+                throw new UserFriendlyException(ErrorCodes.UsageErrorPublishInvalid);
+            }
+            var topic = _khoDbContext.Topics.FirstOrDefault(t => t.Id == id)
+                ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorTopicNotFound);
+            var oldData = new { topic.IsPublic, topic.NationalityScope, topic.OrganizationScope };
+            topic.IsPublic = dto.IsPublic;
+            // Không trưng bày thì khoanh vùng không còn nghĩa
+            topic.NationalityScope = dto.IsPublic ? dto.NationalityScope : null;
+            topic.OrganizationScope = dto.IsPublic ? dto.OrganizationScope : null;
+            topic.ModifiedBy = getCurrentUserId();
+            topic.ModifiedDate = GetVietnamTime();
+            AddAuditLog(AuditLogConstants.ACTION_TOPIC_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
+                String.Format(PublishConst.AUDIT_TOPIC_PUBLIC_FORMAT, topic.Name, topic.IsPublic ? PublishConst.TOPIC_PUBLIC_ON : PublishConst.TOPIC_PUBLIC_OFF),
+                oldData, new { topic.IsPublic, topic.NationalityScope, topic.OrganizationScope });
             _khoDbContext.SaveChanges();
         }
 
@@ -131,12 +170,14 @@ namespace kho.be.applications.Module.Archive.Implements
                             FromYear = d.StartDate != null ? d.StartDate.Value.Year : null,
                             ToYear = d.EndDate != null ? d.EndDate.Value.Year : null,
                             Status = d.Status,
+                            PublishLevel = d.PublishLevel,
                         };
             var items = query.Paging(dto).ToList();
             var total = query.Count();
             foreach (var item in items)
             {
                 item.StatusName = ArchiveConst.STATUS_NAMES.GetValueOrDefault(item.Status, String.Empty);
+                item.PublishLevelName = PublishConst.LEVEL_NAMES.GetValueOrDefault(item.PublishLevel, String.Empty);
             }
             return new PagingResult<GetListTopicDossierDto> { Items = items, TotalItems = total };
         }

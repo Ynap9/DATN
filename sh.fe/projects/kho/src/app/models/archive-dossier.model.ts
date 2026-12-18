@@ -34,6 +34,7 @@ export interface IFindPagingArchiveDossier extends IBaseRequestPaging {
     maintenance?: string;
     // Không gửi thì BE lấy Đang lưu
     status?: number;
+    publishLevel?: number;
 }
 
 export interface IArchiveDossier {
@@ -55,6 +56,8 @@ export interface IArchiveDossier {
     status: number;
     statusName: string;
     aipOutdated: boolean;
+    publishLevel: number;
+    publishLevelName: string;
 }
 
 export interface IArchiveDossierDetail {
@@ -74,6 +77,8 @@ export interface IArchiveDossierDetail {
     status: number;
     statusName: string;
     aipOutdated: boolean;
+    publishLevel: number;
+    publishLevelName: string;
     aipBuiltDate: string | null;
     duplicateOfId: number | null;
     decisionNote: string | null;

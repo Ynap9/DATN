@@ -1,6 +1,6 @@
 # Module nghiệp vụ
 
-> **Phần 7/8** · trước: [06-conventions.md](06-conventions.md) · tiếp: [08-module-luu-tru.md](08-module-luu-tru.md) · mục lục: [README.md](README.md)
+> **Phần 7/9** · trước: [06-conventions.md](06-conventions.md) · tiếp: [08-module-luu-tru.md](08-module-luu-tru.md) · mục lục: [README.md](README.md)
 
 Service của từng module nghiệp vụ kho, nằm trên khuôn chung ở [03-applications.md](03-applications.md).
 

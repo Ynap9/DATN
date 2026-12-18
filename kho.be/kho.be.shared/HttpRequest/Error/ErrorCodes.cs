@@ -100,6 +100,17 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorIntegrityPlanFondsRequired = 2408;
         public const int ArchiveErrorIntegrityDeviceRequired = 2409;
 
+        public const int UsageErrorPublishRequestNotFound = 3001;
+        public const int UsageErrorPublishDossierPending = 3002;
+        public const int UsageErrorPublishConditionalFullText = 3003;
+        public const int UsageErrorPublishNoChange = 3004;
+        public const int UsageErrorPublishSelfApprove = 3005;
+        public const int UsageErrorPublishRequestDecided = 3006;
+        public const int UsageErrorPublishReasonRequired = 3007;
+        public const int UsageErrorPublishDossierNotActive = 3008;
+        public const int UsageErrorPublishSecret = 3009;
+        public const int UsageErrorPublishInvalid = 3010;
+
         public const int CategoryErrorAgencyCodeExists = 4001;
         public const int CategoryErrorAgencyHasAccession = 4002;
         public const int CategoryErrorAgencyInactive = 4003;

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { ISaveTopic, ITopic, ITopicDetail, ITopicDossier } from '@/models/topic.model';
+import { ISaveTopic, ITopic, ITopicDetail, ITopicDossier, IUpdateTopicPublic } from '@/models/topic.model';
 import { IBaseRequestPaging, IBaseResponse, IBaseResponsePaging, IBaseResponseWithData } from '@app/ui';
 import { apiUrl } from '@/shared/utils/api-url';
 
@@ -33,6 +33,10 @@ export class TopicService {
 
     findDossiers(id: number, query: IBaseRequestPaging) {
         return this.http.get<IBaseResponsePaging<ITopicDossier>>(`${this.api}/${id}/dossiers`, { params: { ...query } });
+    }
+
+    updatePublic(id: number, body: IUpdateTopicPublic) {
+        return this.http.put<IBaseResponse>(`${this.api}/${id}/public`, body);
     }
 
     addDossiers(id: number, dossierIds: number[]) {

@@ -2,6 +2,10 @@ export interface ITopic {
     id: number;
     name: string;
     dossierCount: number;
+    publishedDossierCount: number;
+    isPublic: boolean;
+    nationalityScope: number | null;
+    organizationScope: number | null;
 }
 
 export interface ITopicDetail {
@@ -9,6 +13,10 @@ export interface ITopicDetail {
     name: string;
     description: string | null;
     dossierCount: number;
+    publishedDossierCount: number;
+    isPublic: boolean;
+    nationalityScope: number | null;
+    organizationScope: number | null;
 }
 
 export interface ISaveTopic {
@@ -26,4 +34,12 @@ export interface ITopicDossier {
     toYear: number | null;
     status: number;
     statusName: string;
+    publishLevel: number;
+    publishLevelName: string;
+}
+
+export interface IUpdateTopicPublic {
+    isPublic: boolean;
+    nationalityScope: number | null;
+    organizationScope: number | null;
 }

@@ -32,6 +32,8 @@ using kho.be.applications.Module.DigitalSignature.Jobs;
 using kho.be.applications.Module.Packaging.Implements;
 using kho.be.applications.Module.Packaging.Interfaces;
 using kho.be.applications.Module.Packaging.Jobs;
+using kho.be.applications.Module.Usage.Implements;
+using kho.be.applications.Module.Usage.Interfaces;
 using kho.be.domain.Module.Auth.Entities;
 using kho.be.infrastructure.data.Base;
 using kho.be.infrastructure.data.Persistence.Db;
@@ -282,6 +284,7 @@ builder.Services.AddScoped<IWorkingDayService, WorkingDayService>();
 builder.Services.AddScoped<IFondsService, FondsService>();
 builder.Services.AddScoped<ITopicService, TopicService>();
 builder.Services.AddScoped<IIntegrityCheckService, IntegrityCheckService>();
+builder.Services.AddScoped<IPublishRequestService, PublishRequestService>();
 builder.Services.AddScoped<IDocumentFileLinkService, DocumentFileLinkService>();
 
 // jobs

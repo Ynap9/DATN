@@ -1,6 +1,6 @@
 # Module lưu trữ
 
-> **Phần 8/8** · trước: [07-module-nghiep-vu.md](07-module-nghiep-vu.md) · mục lục: [README.md](README.md)
+> **Phần 8/9** · trước: [07-module-nghiep-vu.md](07-module-nghiep-vu.md) · tiếp: [09-module-su-dung.md](09-module-su-dung.md) · mục lục: [README.md](README.md)
 
 Service của module `Module/Archive` (bảo quản, nạp gói, hồ sơ, kiểm tra), nằm trên khuôn chung ở [03-applications.md](03-applications.md).
 
@@ -82,3 +82,5 @@ Tác vụ chốt Lỗi (kể cả watchdog) thì `OnFinishedAsync` → `FailInte
 
 Bẫy: sau mỗi hồ sơ phải detach mọi entity đã lưu trừ đợt kiểm, không thì phông hàng nghìn hồ sơ làm ChangeTracker phình và `SaveChanges`
 chậm dần. Đừng bỏ vòng detach để "gọn code".
+
+> **Tiếp:** [09-module-su-dung.md](09-module-su-dung.md) — module sử dụng: công bố hồ sơ, trưng bày chuyên đề.
