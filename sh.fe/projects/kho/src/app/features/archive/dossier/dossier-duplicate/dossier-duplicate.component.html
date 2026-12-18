@@ -1,0 +1,79 @@
+<app-page-header [title]="duplicate?.new?.fileCode ?? 'So trùng hồ sơ'" [breadcrumbs]="breadcrumbs">
+    @if (duplicate && canDecide && isPending) {
+        <p-button label="Không tiếp nhận" severity="danger" [outlined]="true" [disabled]="!hasReason || deciding" (onClick)="reject()" />
+        <p-button label="Tiếp nhận" icon="pi pi-check" [disabled]="!hasReason || deciding" [loading]="deciding" (onClick)="accept()" />
+    }
+</app-page-header>
+
+@if (duplicate) {
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+        <app-status-badge [badge]="statusBadge" />
+        <span class="text-sm">{{ duplicate.new.title }}</span>
+    </div>
+
+    <div class="mb-4 rounded-md border border-[var(--app-amber-line)] bg-[var(--app-amber-soft)] px-3 py-2 text-sm">
+        <span class="font-semibold">Hồ sơ trong gói nạp trùng mã với hồ sơ đã có.</span>
+        Các hồ sơ khác của gói đã vào kho. Hồ sơ này chưa vào kho cho tới khi viên chức quyết định.
+    </div>
+
+    <div class="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+        @for (side of [duplicate.old, duplicate.new]; track $index; let isNew = $last) {
+            <div class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)]">
+                <div class="border-b border-[var(--app-line)] px-4 py-3">
+                    <div class="font-semibold">{{ isNew ? 'Trong gói mới' : 'Đã có trong kho' }}</div>
+                    @if (side) {
+                        <div class="text-sm text-muted-color">{{ sideInfo(side) }}</div>
+                    }
+                </div>
+                @if (side) {
+                    <div class="max-h-[55vh] overflow-auto">
+                        <table class="w-full text-sm">
+                            <thead class="sticky top-0 bg-[var(--app-surface)]">
+                                <tr class="border-b border-[var(--app-line)] text-left text-muted-color">
+                                    <th class="px-4 py-2 font-semibold">Mã</th>
+                                    <th class="py-2 pr-3 font-semibold">Trích yếu</th>
+                                    <th class="py-2 pr-3 font-semibold">Ngày</th>
+                                    <th class="py-2 pr-4 text-right font-semibold">Trang</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (document of side.documents; track document.id) {
+                                    <tr class="border-b border-[var(--app-line)] align-top" [ngClass]="{ 'bg-[var(--app-amber-soft)]': isNew && document.isDifferent }">
+                                        <td class="px-4 py-2 font-semibold whitespace-nowrap">{{ document.docIdSuffix }}</td>
+                                        <td class="py-2 pr-3">{{ document.subject }}</td>
+                                        <td class="py-2 pr-3 whitespace-nowrap">{{ document.issuedDate }}</td>
+                                        <td class="py-2 pr-4 text-right">{{ document.numberOfPage }}</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    @if (isNew) {
+                        <div class="px-4 py-2 text-xs text-muted-color">tô màu: khác với bản trong kho</div>
+                    }
+                } @else {
+                    <div class="px-4 py-6 text-center text-sm text-muted-color">Hồ sơ đang lưu cùng mã không còn</div>
+                }
+            </div>
+        }
+    </div>
+
+    @if (canDecide && isPending) {
+        <div class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-4">
+            <div class="mb-2 font-semibold">Quyết định</div>
+            <label class="mb-1 block text-sm">Lý do <span class="text-[var(--app-red)]">*</span></label>
+            <textarea pTextarea class="w-full" rows="3" [maxlength]="reasonMaxLength" [formControl]="reason"></textarea>
+            <div class="mt-2 text-sm text-muted-color">
+                Tiếp nhận: hồ sơ mới vào kho và được dựng AIP, hồ sơ cũ chuyển trạng thái Xem xét hủy và gửi thông báo. Không tiếp nhận: hồ sơ mới bị bỏ,
+                ghi lý do vào kết quả lần nộp.
+            </div>
+        </div>
+    } @else if (!isPending) {
+        <div class="flex items-center gap-3 text-sm text-muted-color">
+            Hồ sơ này đã được quyết định.
+            <p-button label="Về danh sách" severity="secondary" [outlined]="true" size="small" (onClick)="back()" />
+        </div>
+    }
+} @else if (loading) {
+    <div class="py-10 text-center text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tải</div>
+}

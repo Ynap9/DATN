@@ -495,29 +495,60 @@ namespace kho.be.applications.Module.Archive.Implements
             return name;
         }
 
-        // Phông đã có lần nộp thì khoá mã. Bảng lần nộp chưa có; khi có thì tính theo lần nộp của phông
+        // Phông đã có lần nộp (lần được cấp số; lần mà mọi gói lỗi không tính) thì khoá mã
         private bool HasAccession(int fondsId)
         {
-            return false;
+            return _khoDbContext.Accessions.Any(a => a.FondsId == fondsId && a.AccessionNo != null);
         }
 
-        // Thời gian tài liệu (năm sớm / muộn nhất), số hồ sơ Đang lưu, tổng số văn bản của hồ sơ Đang lưu, số lần nộp của từng phông.
-        // Bảng hồ sơ / lần nộp chưa có; khi có thì tính theo đó, phông chưa có hồ sơ thì không có trong kết quả
+        // Thời gian tài liệu (năm sớm / muộn nhất), số hồ sơ Đang lưu, tổng số văn bản của hồ sơ Đang lưu, số lần nộp của từng phông;
+        // phông chưa có hồ sơ và lần nộp thì không có trong kết quả
         private Dictionary<int, FondsStatistic> FindFondsStatistics(List<int> fondsIds)
         {
-            return [];
+            var dossiers = _khoDbContext.ArchiveDossiers
+                .Where(d => fondsIds.Contains(d.FondsId) && d.Status == ArchiveConst.STATUS_ACTIVE)
+                .GroupBy(d => d.FondsId)
+                .Select(g => new
+                {
+                    FondsId = g.Key,
+                    FromYear = g.Min(d => d.StartDate != null ? (int?)d.StartDate.Value.Year : null),
+                    ToYear = g.Max(d => d.EndDate != null ? (int?)d.EndDate.Value.Year : null),
+                    DossierCount = g.Count(),
+                })
+                .ToDictionary(g => g.FondsId);
+            var documentCounts = (from x in _khoDbContext.ArchiveDocuments
+                                  join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
+                                  where fondsIds.Contains(d.FondsId) && d.Status == ArchiveConst.STATUS_ACTIVE
+                                  group x by d.FondsId into g
+                                  select new { FondsId = g.Key, Count = g.Count() })
+                                 .ToDictionary(g => g.FondsId, g => g.Count);
+            var accessionCounts = _khoDbContext.Accessions
+                .Where(a => fondsIds.Contains(a.FondsId) && a.AccessionNo != null)
+                .GroupBy(a => a.FondsId)
+                .Select(g => new { FondsId = g.Key, Count = g.Count() })
+                .ToDictionary(g => g.FondsId, g => g.Count);
+            return dossiers.Keys.Union(accessionCounts.Keys).ToDictionary(id => id, id =>
+            {
+                var dossier = dossiers.GetValueOrDefault(id);
+                return new FondsStatistic(dossier?.FromYear, dossier?.ToYear, dossier?.DossierCount ?? 0,
+                    documentCounts.GetValueOrDefault(id), accessionCounts.GetValueOrDefault(id));
+            });
         }
 
-        // Số hồ sơ đang nằm ở từng nhóm của phông. Bảng hồ sơ chưa có; khi có thì đếm theo nhóm
+        // Số hồ sơ Đang lưu ở từng nhóm của phông (chỉ hồ sơ nằm thẳng trong nhóm)
         private Dictionary<int, int> FindGroupDossierCounts(int fondsId)
         {
-            return [];
+            return _khoDbContext.ArchiveDossiers
+                .Where(d => d.FondsId == fondsId && d.Status == ArchiveConst.STATUS_ACTIVE)
+                .GroupBy(d => d.GroupId)
+                .Select(g => new { GroupId = g.Key, Count = g.Count() })
+                .ToDictionary(g => g.GroupId, g => g.Count);
         }
 
-        // Số hồ sơ đang nằm ở một nhóm, chặn thêm nhóm con và xoá nhóm. Bảng hồ sơ chưa có; khi có thì đếm theo nhóm
+        // Số hồ sơ đang nằm ở một nhóm, mọi trạng thái (hồ sơ Xem xét hủy vẫn thuộc nhóm), để chặn thêm nhóm con và xoá nhóm
         private int CountGroupDossiers(int groupId)
         {
-            return 0;
+            return _khoDbContext.ArchiveDossiers.Count(d => d.GroupId == groupId);
         }
     }
 }

@@ -7,6 +7,7 @@ using kho.be.applications.Module.Category.Dtos.Agency;
 using kho.be.applications.Module.Category.Interfaces;
 using kho.be.domain.Module.Category.Entities;
 using kho.be.infrastructure.data.Persistence.Db;
+using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Auth;
 using kho.be.shared.Constants.Category;
 using kho.be.shared.Constants.Core;
@@ -50,6 +51,7 @@ namespace kho.be.applications.Module.Category.Implements
                             ShortName = a.ShortName,
                             ParentName = a.ParentName,
                             Status = a.Status,
+                            FondsCodes = _khoDbContext.Fonds.Where(f => f.AgencyId == a.Id).OrderBy(f => f.Code).Select(f => f.Code).ToList(),
                             AccountCount = (from au in _khoDbContext.AgencyUsers
                                             join u in _khoDbContext.Users on au.UserId equals u.Id
                                             where au.AgencyId == a.Id && !u.Deleted
@@ -79,8 +81,7 @@ namespace kho.be.applications.Module.Category.Implements
                 Note = agency.Note,
                 Status = agency.Status,
                 AccountCount = CountAccounts(agency.Id),
-                // Chưa có bảng lần nộp; khi có luồng thu nộp thì tính theo đó
-                HasAccession = false,
+                HasAccession = HasAccession(agency.Id),
             };
         }
 
@@ -125,7 +126,11 @@ namespace kho.be.applications.Module.Category.Implements
             Normalize(dto);
             ValidateAgency(dto);
             var agency = FindAgency(dto.Id);
-            // Chưa có bảng lần nộp nên luôn cho đổi; khi có luồng thu nộp thì chặn đổi Code / ShortName bằng CategoryErrorAgencyHasAccession
+            // Mã định danh và ký hiệu viết tắt đã in vào lần nộp nên khoá khi cơ quan đã có lần nộp
+            if ((agency.Code != dto.Code || agency.ShortName != dto.ShortName) && HasAccession(agency.Id))
+            {
+                throw new UserFriendlyException(ErrorCodes.CategoryErrorAgencyHasAccession);
+            }
             if (_khoDbContext.Agencies.Any(a => a.Id != dto.Id && a.Code == dto.Code))
             {
                 throw new UserFriendlyException(ErrorCodes.CategoryErrorAgencyCodeExists);
@@ -239,6 +244,35 @@ namespace kho.be.applications.Module.Category.Implements
             {
                 throw mailException;
             }
+        }
+
+        // Phông có cơ quan là cơ quan hình thành (tab Phông của cơ quan), kèm số hồ sơ Đang lưu
+        public List<GetListAgencyFondsDto> FindFonds(int agencyId)
+        {
+            _logger.LogInformation($"{nameof(FindFonds)} agencyId={agencyId}");
+            FindAgency(agencyId);
+            var items = _khoDbContext.Fonds.Where(f => f.AgencyId == agencyId).OrderBy(f => f.Code)
+                .Select(f => new GetListAgencyFondsDto
+                {
+                    Id = f.Id,
+                    Code = f.Code,
+                    Name = f.Name,
+                    Type = f.Type,
+                    Status = f.Status,
+                    DossierCount = _khoDbContext.ArchiveDossiers.Count(d => d.FondsId == f.Id && d.Status == ArchiveConst.STATUS_ACTIVE),
+                }).ToList();
+            foreach (var item in items)
+            {
+                item.TypeName = FondsConst.TYPE_NAMES.GetValueOrDefault(item.Type, String.Empty);
+                item.StatusName = FondsConst.STATUS_NAMES.GetValueOrDefault(item.Status, String.Empty);
+            }
+            return items;
+        }
+
+        // Cơ quan đã có lần nộp (lần được cấp số; lần mà mọi gói lỗi không tính)
+        private bool HasAccession(int agencyId)
+        {
+            return _khoDbContext.Accessions.Any(a => a.AgencyId == agencyId && a.AccessionNo != null);
         }
 
         private Agency FindAgency(int id)

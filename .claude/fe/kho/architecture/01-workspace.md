@@ -1,6 +1,6 @@
 # Workspace, build, triển khai
 
-> **Phần 1/3** · mục lục: [README.md](README.md) · tiếp: [02-auth-http-realtime.md](02-auth-http-realtime.md)
+> **Phần 1/4** · mục lục: [README.md](README.md) · tiếp: [02-auth-http-realtime.md](02-auth-http-realtime.md)
 
 ## angular.json, tsconfig, scripts
 

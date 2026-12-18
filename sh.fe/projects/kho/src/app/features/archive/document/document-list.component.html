@@ -1,0 +1,27 @@
+<app-page-header title="Văn bản lưu trữ" [breadcrumbs]="breadcrumbs" />
+
+<div class="mb-3 flex flex-wrap items-center gap-3">
+    <input pInputText class="w-full sm:w-72" placeholder="Tìm theo mã, số ký hiệu, trích yếu" [formControl]="keyword" />
+    <app-select class="w-full sm:w-56" placeholder="Mọi phông" [formControl]="fonds" [options]="fondsOptions" optionLabel="label" optionValue="value"
+        [showClear]="true" [filter]="true" (onChange)="onFondsChange()" />
+    <app-select class="w-full sm:w-56" placeholder="Mọi nhóm" [formControl]="group" [options]="groupOptions" optionLabel="label" optionValue="value"
+        [showClear]="true" [filter]="true" [readonly]="!fonds.value" (onChange)="search()" />
+    <app-select class="w-full sm:w-56" placeholder="Mọi loại văn bản" [formControl]="documentType" [options]="documentTypeOptions" optionLabel="label"
+        optionValue="id" [showClear]="true" [filter]="true" (onChange)="onDocumentTypeChange()" />
+    <p-button label="Lọc theo trường" icon="pi pi-filter" severity="secondary" [outlined]="true" (onClick)="openFilter()" />
+</div>
+
+@if (conditions.length || hasFilter) {
+    <div class="mb-3 flex flex-wrap items-center gap-2">
+        @for (condition of conditions; track $index; let i = $index) {
+            <span class="inline-flex items-center gap-1 rounded-full border border-[var(--app-line)] bg-[var(--app-surface)] py-1 pl-3 pr-1 text-sm">
+                {{ conditionText(condition) }}
+                <p-button icon="pi pi-times" severity="secondary" [text]="true" [rounded]="true" size="small" (onClick)="removeCondition(i)" />
+            </span>
+        }
+        <p-button label="Xoá lọc" severity="secondary" [text]="true" size="small" (onClick)="clearFilter()" />
+    </div>
+}
+
+<app-data-table [columns]="columns" [data]="rows" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize" [total]="totalRecords"
+    (pageChange)="onPageChange($event)" (action)="onAction($event)" />

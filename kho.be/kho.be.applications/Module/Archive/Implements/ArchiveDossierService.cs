@@ -1,0 +1,519 @@
+using AutoMapper;
+using kho.be.applications.Base;
+using kho.be.applications.Base.Interfaces.Api;
+using kho.be.applications.Base.Interfaces.External.Storage;
+using kho.be.applications.Module.Archive.Dtos.ArchiveDossier;
+using kho.be.applications.Module.Archive.Interfaces;
+using kho.be.applications.Module.Core.Dtos.Notification;
+using kho.be.applications.Module.Core.Interfaces;
+using kho.be.domain.Module.Archive.Entities;
+using kho.be.infrastructure.data.Persistence.Db;
+using kho.be.shared.HttpRequest.BaseRequest;
+using kho.be.shared.Constants.Packaging;
+using kho.be.domain.Module.Packaging.Entities;
+using kho.be.applications.Module.Packaging.Interfaces;
+using kho.be.shared.Constants.Archive;
+using kho.be.shared.Constants.Auth;
+using kho.be.shared.Constants.Core;
+using kho.be.shared.HttpRequest.Error;
+using kho.be.shared.HttpRequest.Exception;
+using kho.be.shared.Utils;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using System.Globalization;
+using System.Text.Json;
+
+namespace kho.be.applications.Module.Archive.Implements
+{
+    public class ArchiveDossierService : BaseService, IArchiveDossierService
+    {
+        private readonly IPreservationEventService _preservationEventService;
+        private readonly IArchiveAipService _archiveAipService;
+        private readonly INotificationService _notificationService;
+        private readonly IFileStorageExternal _fileStorageExternal;
+        private readonly IFondsService _fondsService;
+        private readonly IPackageConfigService _packageConfigService;
+
+        public ArchiveDossierService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveDossierService> logger, IRequestContext requestContext, TimeProvider timeProvider,
+            IPreservationEventService preservationEventService, IArchiveAipService archiveAipService, INotificationService notificationService,
+            IFileStorageExternal fileStorageExternal, IFondsService fondsService, IPackageConfigService packageConfigService)
+            : base(khoDbContext, mapper, logger, requestContext, timeProvider)
+        {
+            _preservationEventService = preservationEventService;
+            _archiveAipService = archiveAipService;
+            _notificationService = notificationService;
+            _fileStorageExternal = fileStorageExternal;
+            _fondsService = fondsService;
+            _packageConfigService = packageConfigService;
+        }
+
+        // Hai mục lục cạnh nhau của hồ sơ chờ xử lý trùng và hồ sơ đang lưu cùng mã, đánh dấu văn bản khác nhau theo số thứ tự
+        public FindArchiveDuplicateDto FindDuplicate(int dossierId)
+        {
+            _logger.LogInformation($"{nameof(FindDuplicate)} dossierId={dossierId}");
+            var newDossier = _khoDbContext.ArchiveDossiers.FirstOrDefault(d => d.Id == dossierId)
+                ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
+            if (newDossier.DuplicateOfId == null)
+            {
+                throw new UserFriendlyException(ErrorCodes.ArchiveErrorNotPendingDuplicate);
+            }
+            // Hồ sơ cũ lấy theo mã đang lưu lúc xem; không còn thì lấy hồ sơ ghi lúc nạp
+            var oldDossierId = _khoDbContext.ArchiveDossiers
+                .Where(d => d.FileCode == newDossier.FileCode && d.Status == ArchiveConst.STATUS_ACTIVE && d.Id != newDossier.Id)
+                .Select(d => (int?)d.Id)
+                .FirstOrDefault() ?? newDossier.DuplicateOfId;
+            var result = new FindArchiveDuplicateDto
+            {
+                New = BuildDuplicateSide(newDossier.Id),
+                Old = oldDossierId != null ? BuildDuplicateSide(oldDossierId.Value) : null,
+            };
+            if (result.Old != null)
+            {
+                MarkDifferences(result.New, result.Old);
+                MarkDifferences(result.Old, result.New);
+            }
+            return result;
+        }
+
+        // Quyết hồ sơ chờ xử lý trùng: Tiếp nhận (hồ sơ mới vào kho, hồ sơ cũ sang Xem xét hủy) hoặc Không tiếp nhận (xoá PDF đã tách)
+        public async Task Decide(int dossierId, DecideArchiveDuplicateDto dto)
+        {
+            var currentUserId = getCurrentUserId();
+            _logger.LogInformation($"{nameof(Decide)} dossierId={dossierId}, accept={dto.Accept}, userId={currentUserId}");
+            var reason = (dto.Reason ?? String.Empty).Trim();
+            if (reason.Length == 0)
+            {
+                throw new UserFriendlyException(ErrorCodes.ArchiveErrorReasonRequired);
+            }
+            if (reason.Length > ArchiveConst.DECISION_NOTE_MAX_LENGTH)
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, String.Format(ArchiveConst.REASON_TOO_LONG_FORMAT, ArchiveConst.DECISION_NOTE_MAX_LENGTH));
+            }
+            // Lần nạp đang chạy có thể đang ghi hồ sơ cùng mã: quyết lúc này dễ ra hai hồ sơ Đang lưu cùng mã
+            var runningImportId = _khoDbContext.BackgroundTasks.Where(t => t.ExclusiveKey == ArchiveConst.IMPORT_EXCLUSIVE_KEY).Select(t => (int?)t.Id).FirstOrDefault();
+            if (runningImportId != null)
+            {
+                throw new UserFriendlyException(ErrorCodes.CoreErrorBackgroundTaskRunning, String.Format(BackgroundTaskConst.RUNNING_MESSAGE_FORMAT, runningImportId));
+            }
+
+            ArchiveDossier newDossier;
+            ArchiveDossier? oldDossier = null;
+            // Khoá dòng hồ sơ mới để hai người bấm cùng lúc không quyết hai lần
+            using (var transaction = _khoDbContext.Database.BeginTransaction())
+            {
+                newDossier = _khoDbContext.ArchiveDossiers
+                    .FromSqlInterpolated($"SELECT * FROM [baoquan].[ArchiveDossier] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {dossierId}")
+                    .FirstOrDefault()
+                    ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
+                if (newDossier.Status != ArchiveConst.STATUS_PENDING_DUPLICATE)
+                {
+                    throw new UserFriendlyException(ErrorCodes.ArchiveErrorNotPendingDuplicate);
+                }
+                var now = GetVietnamTime();
+                newDossier.DecisionNote = reason;
+                newDossier.DecidedBy = currentUserId;
+                newDossier.DecidedDate = now;
+                newDossier.ModifiedBy = currentUserId;
+                newDossier.ModifiedDate = now;
+                if (dto.Accept)
+                {
+                    // Hồ sơ cũ lấy lại theo mã lúc quyết (không tin DuplicateOfId: hai hồ sơ có thể cùng chờ trùng một hồ sơ cũ)
+                    oldDossier = _khoDbContext.ArchiveDossiers
+                        .FirstOrDefault(d => d.FileCode == newDossier.FileCode && d.Status == ArchiveConst.STATUS_ACTIVE && d.Id != newDossier.Id);
+                    newDossier.Status = ArchiveConst.STATUS_ACTIVE;
+                    newDossier.AipOutdated = true;
+                    _preservationEventService.Add(newDossier.Id, PreservationEventConst.OBJECT_DOSSIER, newDossier.Id, PreservationEventConst.TYPE_ACCESSION,
+                        String.Format(ArchiveConst.EVENT_DECISION_FORMAT, reason), PreservationEventConst.OUTCOME_SUCCESS, currentUserId);
+                    if (oldDossier != null)
+                    {
+                        // TT05 Đ48.2: hồ sơ trùng lặp chuyển Xem xét hủy, vẫn xem được, không sửa được; chuyên đề giữ tham chiếu.
+                        // Hồ sơ cũ đang là hồ sơ gốc của liên kết tệp (DocumentFileLink) thì gỡ các liên kết đó tại đây khi có bảng liên kết
+                        oldDossier.Status = ArchiveConst.STATUS_DISPOSAL_REVIEW;
+                        oldDossier.ModifiedBy = currentUserId;
+                        oldDossier.ModifiedDate = now;
+                        _preservationEventService.Add(oldDossier.Id, PreservationEventConst.OBJECT_DOSSIER, oldDossier.Id, PreservationEventConst.TYPE_APPRAISAL,
+                            String.Format(ArchiveConst.EVENT_DISPOSAL_FORMAT, newDossier.FileCode, reason), PreservationEventConst.OUTCOME_SUCCESS, currentUserId);
+                    }
+                }
+                else
+                {
+                    newDossier.Status = ArchiveConst.STATUS_REJECTED;
+                    _preservationEventService.Add(newDossier.Id, PreservationEventConst.OBJECT_DOSSIER, newDossier.Id, PreservationEventConst.TYPE_DEACCESSION,
+                        String.Format(ArchiveConst.EVENT_DECISION_FORMAT, reason), PreservationEventConst.OUTCOME_SUCCESS, currentUserId);
+                }
+                AddAuditLog(AuditLogConstants.ACTION_ARCHIVE_DUPLICATE_DECIDE, AuditLogConstants.ACTION_TYPE_UPDATE,
+                    $"{newDossier.FileCode}: {(dto.Accept ? PreservationEventConst.TYPE_LABELS[PreservationEventConst.TYPE_ACCESSION] : PreservationEventConst.TYPE_LABELS[PreservationEventConst.TYPE_DEACCESSION])}",
+                    null, new { newDossier.Id, newDossier.Status, OldDossierId = oldDossier?.Id, Reason = reason });
+                _khoDbContext.SaveChanges();
+                transaction.Commit();
+            }
+
+            // Ngoài transaction: tác vụ nền, MinIO và thông báo không được làm hỏng quyết định đã lưu
+            if (dto.Accept)
+            {
+                try
+                {
+                    _archiveAipService.EnqueueBuild(newDossier.Id, Guid.NewGuid());
+                }
+                catch (Exception ex)
+                {
+                    // Hồ sơ còn AipOutdated nên viên chức bấm Cập nhật AIP sau được
+                    _logger.LogError(ex, $"{nameof(Decide)} enqueue AIP dossierId={newDossier.Id}");
+                }
+                if (oldDossier != null)
+                {
+                    await _notificationService.NotifyAsync(new NotifyRequestDto
+                    {
+                        Type = NotificationConst.TYPE_ARCHIVE_DISPOSAL_REVIEW,
+                        RefType = ArchiveConst.REF_TYPE_DOSSIER,
+                        RefId = oldDossier.Id.ToString(CultureInfo.InvariantCulture),
+                        UserIds = FindDuplicateHandlerUserIds(),
+                        IncludeAdmins = true,
+                        ActorUserId = currentUserId,
+                        SubjectName = oldDossier.FileCode,
+                    });
+                }
+            }
+            else
+            {
+                try
+                {
+                    await _fileStorageExternal.DeleteByPrefixAsync(String.Format(ArchiveConst.ACCESSION_DOSSIER_FILES_PREFIX_FORMAT, newDossier.AccessionId, newDossier.FileCode));
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, $"{nameof(Decide)} delete files dossierId={newDossier.Id}");
+                }
+            }
+        }
+
+        // Người có quyền quyết hồ sơ trùng (kể cả được cấp qua key cha), không gồm SuperAdmin (gửi bằng IncludeAdmins)
+        public List<string> FindDuplicateHandlerUserIds()
+        {
+            var permissions = _khoDbContext.Permissions.Select(p => new { p.Key, p.ParentKey }).AsEnumerable().Select(p => (p.Key, p.ParentKey)).ToList();
+            var grants = (from r in _khoDbContext.Roles
+                          join rp in _khoDbContext.RolePermissions on r.Id equals rp.RoleId
+                          select new { RoleId = r.Id, rp.PermissionKey }).ToList();
+            var roleIds = grants.GroupBy(g => g.RoleId)
+                .Where(g => PermissionTreeUtils.ResolveGrantedKeys(permissions, g.Select(x => x.PermissionKey)).Contains(PermissionConstants.FUNCTION_ARCHIVE_DUPLICATE))
+                .Select(g => g.Key)
+                .ToList();
+            return _khoDbContext.UserRoles.Where(ur => roleIds.Contains(ur.RoleId)).Select(ur => ur.UserId).Distinct().ToList();
+        }
+
+        // Cây kho: phông (số hồ sơ Đang lưu) → nhóm (số hồ sơ Đang lưu cộng dồn nhóm con), kèm số hồ sơ Chờ xử lý trùng toàn kho
+        public ViewArchiveTreeDto FindTree()
+        {
+            _logger.LogInformation($"{nameof(FindTree)}");
+            var fondsList = _khoDbContext.Fonds.OrderBy(f => f.Code).Select(f => new { f.Id, f.Code, f.Name, f.Status }).ToList();
+            var countsByGroup = _khoDbContext.ArchiveDossiers.Where(d => d.Status == ArchiveConst.STATUS_ACTIVE)
+                .GroupBy(d => d.GroupId).Select(g => new { GroupId = g.Key, Count = g.Count() })
+                .ToDictionary(g => g.GroupId, g => g.Count);
+            var result = new ViewArchiveTreeDto
+            {
+                PendingDuplicateCount = _khoDbContext.ArchiveDossiers.Count(d => d.Status == ArchiveConst.STATUS_PENDING_DUPLICATE),
+            };
+            foreach (var fonds in fondsList)
+            {
+                // Dùng cây nhóm của phông để giữ đúng số thứ tự nhóm như màn Phông; số hồ sơ tính lại theo cộng dồn
+                var groups = _fondsService.FindGroupTree(fonds.Id).Select(g => new ViewArchiveTreeGroupDto
+                {
+                    Id = g.Id,
+                    ParentId = g.ParentId,
+                    Level = g.Level,
+                    Number = g.Number,
+                    Name = g.Name,
+                    IsSystem = g.IsSystem,
+                    HasChildren = g.HasChildren,
+                    DossierCount = countsByGroup.GetValueOrDefault(g.Id),
+                }).ToList();
+                var byId = groups.ToDictionary(g => g.Id);
+                // Danh sách theo thứ tự cha trước con: đi ngược để cộng con vào cha
+                for (var i = groups.Count - 1; i >= 0; i--)
+                {
+                    if (groups[i].ParentId is int parentId && byId.TryGetValue(parentId, out var parent))
+                    {
+                        parent.DossierCount += groups[i].DossierCount;
+                    }
+                }
+                result.Fonds.Add(new ViewArchiveTreeFondsDto
+                {
+                    Id = fonds.Id,
+                    Code = fonds.Code,
+                    Name = fonds.Name,
+                    Status = fonds.Status,
+                    DossierCount = groups.Where(g => g.ParentId == null).Sum(g => g.DossierCount),
+                    Groups = groups,
+                });
+            }
+            return result;
+        }
+
+        // Phân trang hồ sơ theo phông / nhóm (gồm nhóm con), từ khoá mã / tiêu đề / từ khoá, chế độ, thời hạn, trạng thái (mặc định Đang lưu)
+        public PagingResult<GetListArchiveDossierDto> FindPaging(FindPagingArchiveDossierDto dto)
+        {
+            _logger.LogInformation($"{nameof(FindPaging)} dto={JsonSerializer.Serialize(dto)}");
+            var status = dto.Status ?? ArchiveConst.STATUS_ACTIVE;
+            var groupIds = dto.GroupId != null ? ArchiveQueryHelper.FindGroupWithDescendantIds(_khoDbContext, dto.GroupId.Value) : null;
+            var query = from d in _khoDbContext.ArchiveDossiers
+                        join f in _khoDbContext.Fonds.IgnoreQueryFilters() on d.FondsId equals f.Id
+                        where d.Status == status
+                            && (dto.FondsId == null || d.FondsId == dto.FondsId)
+                            && (groupIds == null || groupIds.Contains(d.GroupId))
+                            && (string.IsNullOrEmpty(dto.Keyword) || d.FileCode.Contains(dto.Keyword) || d.Title.Contains(dto.Keyword)
+                                || (d.Keyword != null && d.Keyword.Contains(dto.Keyword)))
+                            && (string.IsNullOrEmpty(dto.Mode) || d.Mode == dto.Mode)
+                            && (string.IsNullOrEmpty(dto.Maintenance) || d.Maintenance == dto.Maintenance)
+                        orderby d.FileCode, d.Id
+                        select new GetListArchiveDossierDto
+                        {
+                            Id = d.Id,
+                            FileCode = d.FileCode,
+                            Title = d.Title,
+                            FondsId = d.FondsId,
+                            FondsCode = f.Code,
+                            FromYear = d.StartDate != null ? d.StartDate.Value.Year : null,
+                            ToYear = d.EndDate != null ? d.EndDate.Value.Year : null,
+                            DocumentCount = _khoDbContext.ArchiveDocuments.Count(x => x.DossierId == d.Id),
+                            NumberOfPage = d.NumberOfPage,
+                            Maintenance = d.Maintenance,
+                            ExpiryYear = d.ExpiryYear,
+                            Mode = d.Mode,
+                            Status = d.Status,
+                            AipOutdated = d.AipOutdated,
+                        };
+            var items = query.Paging(dto).ToList();
+            var total = query.Count();
+            var codeGroups = FindDossierSchemaFields().Where(f => f.CodeGroup != null).ToDictionary(f => f.ElementName, f => f.CodeGroup!);
+            var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, codeGroups.Values.ToList());
+            foreach (var item in items)
+            {
+                item.MaintenanceName = ArchiveQueryHelper.FindCodeName(codeNames, codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_MAINTENANCE), item.Maintenance);
+                item.ModeName = ArchiveQueryHelper.FindCodeName(codeNames, codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_MODE), item.Mode);
+                item.StatusName = ArchiveConst.STATUS_NAMES.GetValueOrDefault(item.Status, String.Empty);
+            }
+            return new PagingResult<GetListArchiveDossierDto> { Items = items, TotalItems = total };
+        }
+
+        // Chi tiết hồ sơ: đường dẫn phông › nhóm, trạng thái, AIP, 18 trường kèm tên mã, số văn bản; số lần sửa do luồng sửa đặc tả điền
+        public FindArchiveDossierByIdDto FindById(int id)
+        {
+            _logger.LogInformation($"{nameof(FindById)} id={id}");
+            var item = (from d in _khoDbContext.ArchiveDossiers
+                        join f in _khoDbContext.Fonds.IgnoreQueryFilters() on d.FondsId equals f.Id
+                        join a in _khoDbContext.Accessions.IgnoreQueryFilters() on d.AccessionId equals a.Id
+                        join g in _khoDbContext.Agencies.IgnoreQueryFilters() on d.AgencyId equals g.Id
+                        where d.Id == id
+                        select new { Dossier = d, FondsCode = f.Code, FondsName = f.Name, a.AccessionNo, AgencyName = g.Name })
+                       .FirstOrDefault()
+                       ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
+            var dossier = item.Dossier;
+            var schemaFields = FindDossierSchemaFields();
+            var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, schemaFields.Where(f => f.CodeGroup != null).Select(f => f.CodeGroup!).Distinct().ToList());
+            var values = ArchiveDossierValues.Build(dossier);
+            values[ArchiveConst.ELEMENT_FILE_CODE] = dossier.FileCode;
+            var codeGroups = schemaFields.Where(f => f.CodeGroup != null).ToDictionary(f => f.ElementName, f => f.CodeGroup!);
+            // Đường dẫn nhóm từ nhóm gốc tới nhóm chứa hồ sơ
+            var groups = _khoDbContext.FondsGroups.IgnoreQueryFilters().Where(g => g.FondsId == dossier.FondsId)
+                .Select(g => new { g.Id, g.ParentId, g.Name }).ToDictionary(g => g.Id);
+            var groupPath = new List<ArchiveDossierGroupPathDto>();
+            int? currentGroupId = dossier.GroupId;
+            while (currentGroupId is int groupId && groups.TryGetValue(groupId, out var group) && groupPath.Count <= groups.Count)
+            {
+                groupPath.Insert(0, new ArchiveDossierGroupPathDto { Id = group.Id, Name = group.Name });
+                currentGroupId = group.ParentId;
+            }
+            return new FindArchiveDossierByIdDto
+            {
+                Id = dossier.Id,
+                FondsId = dossier.FondsId,
+                FondsCode = item.FondsCode,
+                FondsName = item.FondsName,
+                GroupId = dossier.GroupId,
+                GroupPath = groupPath,
+                FileCode = dossier.FileCode,
+                Title = dossier.Title,
+                Mode = dossier.Mode,
+                ModeName = ArchiveQueryHelper.FindCodeName(codeNames, codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_MODE), dossier.Mode),
+                Maintenance = dossier.Maintenance,
+                MaintenanceName = ArchiveQueryHelper.FindCodeName(codeNames, codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_MAINTENANCE), dossier.Maintenance),
+                ExpiryYear = dossier.ExpiryYear,
+                Status = dossier.Status,
+                StatusName = ArchiveConst.STATUS_NAMES.GetValueOrDefault(dossier.Status, String.Empty),
+                AipOutdated = dossier.AipOutdated,
+                AipBuiltDate = dossier.AipBuiltDate,
+                DuplicateOfId = dossier.DuplicateOfId,
+                DecisionNote = dossier.DecisionNote,
+                AccessionId = dossier.AccessionId,
+                AccessionNo = item.AccessionNo,
+                AgencyName = item.AgencyName,
+                DocumentCount = _khoDbContext.ArchiveDocuments.Count(x => x.DossierId == dossier.Id),
+                // Lịch sử sửa đặc tả chưa có; luồng sửa đặc tả đếm theo bảng lịch sử của nó
+                EditCount = 0,
+                Fields = schemaFields.Select(f =>
+                {
+                    var value = values.GetValueOrDefault(f.ElementName);
+                    return new ArchiveDossierFieldDto
+                    {
+                        Code = f.ElementName,
+                        Label = f.DisplayName,
+                        DataType = f.DataType,
+                        CodeGroup = f.CodeGroup,
+                        Value = String.IsNullOrEmpty(value) ? null : value,
+                        ValueName = f.CodeGroup != null && !String.IsNullOrEmpty(value)
+                            ? String.Join(", ", (f.AllowMultipleValues ? value.Split(',', StringSplitOptions.TrimEntries) : [value])
+                                .Select(code => ArchiveQueryHelper.FindCodeName(codeNames, f.CodeGroup, code) ?? code))
+                            : null,
+                    };
+                }).ToList(),
+            };
+        }
+
+        // Văn bản của hồ sơ theo số thứ tự, mỗi trang 50: trích yếu, ngày, số trang đọc từ giá trị trường cùng mã
+        public PagingResult<GetListArchiveDossierDocumentDto> FindDocuments(int dossierId, FindPagingArchiveDossierDocumentDto dto)
+        {
+            _logger.LogInformation($"{nameof(FindDocuments)} dossierId={dossierId}, dto={JsonSerializer.Serialize(dto)}");
+            if (!_khoDbContext.ArchiveDossiers.Any(d => d.Id == dossierId))
+            {
+                throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
+            }
+            if (dto.PageSize <= 0)
+            {
+                dto.PageSize = ArchiveConst.DOCUMENT_PAGE_SIZE;
+            }
+            var query = _khoDbContext.ArchiveDocuments.Where(x => x.DossierId == dossierId).OrderBy(x => x.OrderNo).ThenBy(x => x.Id)
+                .Select(x => new GetListArchiveDossierDocumentDto
+                {
+                    Id = x.Id,
+                    DocId = x.DocId,
+                    OrderNo = x.OrderNo,
+                    FileName = x.FileName,
+                    FileSize = x.FileSize,
+                    Sha256 = x.Sha256,
+                    Warning = x.Warning,
+                });
+            var items = query.Paging(dto).ToList();
+            var total = query.Count();
+            var values = FindDocumentValues(items.Select(i => i.Id).ToList(),
+                [ArchiveConst.ELEMENT_SUBJECT, ArchiveConst.ELEMENT_ISSUED_DATE, ArchiveConst.ELEMENT_NUMBER_OF_PAGE]);
+            foreach (var item in items)
+            {
+                var documentValues = values.GetValueOrDefault(item.Id);
+                item.Subject = documentValues?.GetValueOrDefault(ArchiveConst.ELEMENT_SUBJECT);
+                item.IssuedDate = documentValues?.GetValueOrDefault(ArchiveConst.ELEMENT_ISSUED_DATE);
+                item.NumberOfPage = documentValues?.GetValueOrDefault(ArchiveConst.ELEMENT_NUMBER_OF_PAGE);
+            }
+            return new PagingResult<GetListArchiveDossierDocumentDto> { Items = items, TotalItems = total };
+        }
+
+        // URL tạm 10 phút mở PDF của văn bản ngay trên trình duyệt; hồ sơ Không tiếp nhận đã xoá tệp nên không có
+        public ViewArchiveFileUrlDto FindDocumentFileUrl(int documentId)
+        {
+            _logger.LogInformation($"{nameof(FindDocumentFileUrl)} documentId={documentId}");
+            var document = (from x in _khoDbContext.ArchiveDocuments
+                            join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
+                            where x.Id == documentId && d.Status != ArchiveConst.STATUS_REJECTED
+                            select new { x.ObjectKey, x.FileName })
+                           .FirstOrDefault()
+                           ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
+            return new ViewArchiveFileUrlDto
+            {
+                Url = _fileStorageExternal.GetTemporaryUrl(document.ObjectKey, document.FileName,
+                    TimeSpan.FromMinutes(ArchiveConst.FILE_URL_LIFETIME_MINUTES), true),
+                FileName = document.FileName,
+            };
+        }
+
+        // URL tạm tải gói AIP mới nhất của hồ sơ
+        public ViewArchiveFileUrlDto FindAipUrl(int dossierId)
+        {
+            _logger.LogInformation($"{nameof(FindAipUrl)} dossierId={dossierId}");
+            var dossier = _khoDbContext.ArchiveDossiers.Where(d => d.Id == dossierId).Select(d => new { d.FileCode, d.AipObjectKey }).FirstOrDefault()
+                ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
+            if (dossier.AipObjectKey == null)
+            {
+                throw new UserFriendlyException(ErrorCodes.ArchiveErrorAipNotBuilt);
+            }
+            var fileName = String.Format(ArchiveConst.AIP_DOWNLOAD_NAME_FORMAT, dossier.FileCode);
+            return new ViewArchiveFileUrlDto
+            {
+                Url = _fileStorageExternal.GetTemporaryUrl(dossier.AipObjectKey, fileName, TimeSpan.FromMinutes(ArchiveConst.FILE_URL_LIFETIME_MINUTES)),
+                FileName = fileName,
+            };
+        }
+
+        // 18 trường hồ sơ theo cấu hình SIP_hoso (nhãn, kiểu, nhóm mã), đúng thứ tự cấu hình
+        private List<PackageSchemaField> FindDossierSchemaFields()
+        {
+            return _packageConfigService.GetVerifyConfig(PackageConst.SIP_HOSO, [PackageSchemaConst.METADATA_PACKAGE])
+                .Schemas.First().Fields.OrderBy(f => f.SortOrder).ToList();
+        }
+
+        // Mục lục một bên: lần nộp, số văn bản, tổng trang, văn bản theo số thứ tự kèm trích yếu / ngày / số trang
+        private ArchiveDuplicateSideDto BuildDuplicateSide(int dossierId)
+        {
+            var side = (from d in _khoDbContext.ArchiveDossiers
+                        join a in _khoDbContext.Accessions.IgnoreQueryFilters() on d.AccessionId equals a.Id
+                        join f in _khoDbContext.Fonds.IgnoreQueryFilters() on d.FondsId equals f.Id
+                        where d.Id == dossierId
+                        select new ArchiveDuplicateSideDto
+                        {
+                            DossierId = d.Id,
+                            FileCode = d.FileCode,
+                            Title = d.Title,
+                            Status = d.Status,
+                            FondsCode = f.Code,
+                            AccessionNo = a.AccessionNo,
+                            AccessionDate = a.CreatedDate,
+                        }).First();
+            side.StatusName = ArchiveConst.STATUS_NAMES.GetValueOrDefault(side.Status, String.Empty);
+            var documents = _khoDbContext.ArchiveDocuments.Where(d => d.DossierId == dossierId).OrderBy(d => d.OrderNo)
+                .Select(d => new { d.Id, d.OrderNo, d.Sha256 }).ToList();
+            var values = FindDocumentValues(documents.Select(d => d.Id).ToList(),
+                [ArchiveConst.ELEMENT_SUBJECT, ArchiveConst.ELEMENT_ISSUED_DATE, ArchiveConst.ELEMENT_NUMBER_OF_PAGE]);
+            side.Documents = documents.Select(d =>
+            {
+                var documentValues = values.GetValueOrDefault(d.Id) ?? new Dictionary<string, string>();
+                return new ArchiveDuplicateDocumentDto
+                {
+                    Id = d.Id,
+                    OrderNo = d.OrderNo,
+                    DocIdSuffix = $".{d.OrderNo}",
+                    Subject = documentValues.GetValueOrDefault(ArchiveConst.ELEMENT_SUBJECT),
+                    IssuedDate = documentValues.GetValueOrDefault(ArchiveConst.ELEMENT_ISSUED_DATE),
+                    NumberOfPage = documentValues.GetValueOrDefault(ArchiveConst.ELEMENT_NUMBER_OF_PAGE),
+                    Sha256 = d.Sha256,
+                };
+            }).ToList();
+            side.DocumentCount = side.Documents.Count;
+            side.TotalPage = side.Documents.Sum(d => int.TryParse(d.NumberOfPage, out var page) ? page : 0);
+            return side;
+        }
+
+        // Văn bản của bên này khác bên kia: bên kia thiếu số thứ tự đó, hoặc khác trích yếu / ngày / số trang / SHA-256
+        private static void MarkDifferences(ArchiveDuplicateSideDto side, ArchiveDuplicateSideDto other)
+        {
+            var otherDocuments = other.Documents.GroupBy(d => d.OrderNo).ToDictionary(g => g.Key, g => g.First());
+            foreach (var document in side.Documents)
+            {
+                document.IsDifferent = !otherDocuments.TryGetValue(document.OrderNo, out var otherDocument)
+                    || document.Subject != otherDocument.Subject
+                    || document.IssuedDate != otherDocument.IssuedDate
+                    || document.NumberOfPage != otherDocument.NumberOfPage
+                    || !string.Equals(document.Sha256, otherDocument.Sha256, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        // Giá trị một số thẻ TT05 của các văn bản: văn bản → (mã trường → giá trị)
+        private Dictionary<int, Dictionary<string, string>> FindDocumentValues(List<int> documentIds, List<string> fieldCodes)
+        {
+            return (from v in _khoDbContext.ArchiveDocumentDatas
+                    join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
+                    where documentIds.Contains(v.DocumentId) && fieldCodes.Contains(f.Code)
+                    select new { v.DocumentId, f.Code, v.Value })
+                   .AsEnumerable()
+                   .GroupBy(v => v.DocumentId)
+                   .ToDictionary(g => g.Key, g => g.GroupBy(v => v.Code).ToDictionary(c => c.Key, c => c.First().Value));
+        }
+    }
+}

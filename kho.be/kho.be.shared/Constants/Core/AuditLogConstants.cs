@@ -63,6 +63,9 @@ namespace kho.be.shared.Constants.Core
 
         public const string ACTION_FONDS_UPDATE = "Cập nhật phông lưu trữ";
         public const string ACTION_FONDS_CLOSE = "Đóng phông lưu trữ";
+        public const string ACTION_ARCHIVE_IMPORT = "Nạp gói vào kho";
+        public const string ACTION_ARCHIVE_DUPLICATE_DECIDE = "Quyết hồ sơ trùng";
+        public const string ACTION_ARCHIVE_ACCESSION_DELETE = "Xoá lần nộp lỗi";
 
         public const string SOURCE_SYSTEM = "System";
         public const string SYSTEM_USER = "system";

@@ -1,0 +1,79 @@
+using Microsoft.EntityFrameworkCore;
+using kho.be.shared.Constants.Archive;
+using kho.be.shared.Constants.Db;
+using kho.be.shared.Interfaces;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace kho.be.domain.Module.Archive.Entities
+{
+    [Table(nameof(ArchiveDossier), Schema = DbSchemas.BaoQuan)]
+    [Index(nameof(Id), IsUnique = false, Name = $"IX_{nameof(ArchiveDossier)}")]
+    [Index(nameof(FondsId), nameof(GroupId), IsUnique = false, Name = $"IX_{nameof(ArchiveDossier)}_{nameof(FondsId)}_{nameof(GroupId)}")]
+    [Index(nameof(FileCode), IsUnique = false, Name = $"IX_{nameof(ArchiveDossier)}_{nameof(FileCode)}")]
+    [Index(nameof(AccessionId), IsUnique = false, Name = $"IX_{nameof(ArchiveDossier)}_{nameof(AccessionId)}")]
+    public class ArchiveDossier : ISoftDelted
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public int FondsId { get; set; }
+        public int GroupId { get; set; }
+        public int AccessionId { get; set; }
+        public int AgencyId { get; set; }
+        public int Status { get; set; }
+        // Mã hồ sơ không unique: hồ sơ trùng mã cùng nằm trong bảng khi chờ xử lý trùng / xem xét hủy
+        [MaxLength(ArchiveConst.FILE_CODE_MAX_LENGTH)]
+        public string FileCode { get; set; } = String.Empty;
+        [MaxLength(ArchiveConst.TITLE_MAX_LENGTH)]
+        public string Title { get; set; } = String.Empty;
+        [MaxLength(ArchiveConst.MAINTENANCE_MAX_LENGTH)]
+        public string Maintenance { get; set; } = String.Empty;
+        [MaxLength(ArchiveConst.MODE_MAX_LENGTH)]
+        public string Mode { get; set; } = String.Empty;
+        [MaxLength(ArchiveConst.LANGUAGE_MAX_LENGTH)]
+        public string Language { get; set; } = String.Empty;
+        [Column(TypeName = "date")]
+        public DateTime? StartDate { get; set; }
+        [Column(TypeName = "date")]
+        public DateTime? EndDate { get; set; }
+        [MaxLength(ArchiveConst.KEYWORD_MAX_LENGTH)]
+        public string? Keyword { get; set; }
+        public int TotalDoc { get; set; }
+        public int? NumberOfPaper { get; set; }
+        public int NumberOfPage { get; set; }
+        [MaxLength(ArchiveConst.FORMAT_MAX_LENGTH)]
+        public string? Format { get; set; }
+        [MaxLength(ArchiveConst.INFOR_SIGN_MAX_LENGTH)]
+        public string? InforSign { get; set; }
+        [MaxLength(ArchiveConst.CONFIDENCE_LEVEL_MAX_LENGTH)]
+        public string? ConfidenceLevel { get; set; }
+        [MaxLength(ArchiveConst.PAPER_FILE_CODE_MAX_LENGTH)]
+        public string? PaperFileCode { get; set; }
+        public bool RiskRecovery { get; set; }
+        [MaxLength(ArchiveConst.RISK_RECOVERY_STATUS_MAX_LENGTH)]
+        public string? RiskRecoveryStatus { get; set; }
+        [MaxLength(ArchiveConst.DESCRIPTION_MAX_LENGTH)]
+        public string? Description { get; set; }
+        public int? ExpiryYear { get; set; }
+        public int? DuplicateOfId { get; set; }
+        [MaxLength(ArchiveConst.DECISION_NOTE_MAX_LENGTH)]
+        public string? DecisionNote { get; set; }
+        public string? DecidedBy { get; set; }
+        public DateTime? DecidedDate { get; set; }
+        [MaxLength(ArchiveConst.OBJECT_KEY_MAX_LENGTH)]
+        public string? AipObjectKey { get; set; }
+        [MaxLength(ArchiveConst.AIP_OBJID_MAX_LENGTH)]
+        public string? AipObjid { get; set; }
+        public DateTime? AipBuiltDate { get; set; }
+        // Bật ngay khi thêm hồ sơ, dựng AIP xong mới tắt: tiến trình chết giữa chừng vẫn còn cờ để dựng lại
+        public bool AipOutdated { get; set; }
+        public string? CreatedBy { get; set; }
+        public DateTime? CreatedDate { get; set; }
+        public string? ModifiedBy { get; set; }
+        public DateTime? ModifiedDate { get; set; }
+        public DateTime? DeletedDate { get; set; }
+        public bool Deleted { get; set; }
+        public string? DeletedBy { get; set; }
+    }
+}

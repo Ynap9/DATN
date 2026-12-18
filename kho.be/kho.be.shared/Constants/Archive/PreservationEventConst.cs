@@ -34,6 +34,7 @@ namespace kho.be.shared.Constants.Archive
 
         public const string OBJECT_LABEL_DOSSIER = "Hồ sơ";
         public const string OBJECT_LABEL_DOCUMENT = "Văn bản";
+        public const string OBJECT_LABEL_DOCUMENT_ORDER_PREFIX = "Văn bản .";
         public const string AGENT_SYSTEM = "Hệ thống";
 
         public const int EVENT_TYPE_MAX_LENGTH = 100;
