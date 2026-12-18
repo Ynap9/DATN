@@ -116,4 +116,12 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveEdit
         public string? Value { get; set; }
         public List<ArchiveFilterCodeDto> Codes { get; set; } = [];
     }
+
+    // Chuyển một hoặc nhiều hồ sơ cùng phông sang nhóm nhỏ nhất (hoặc Chưa phân loại) của phông đó
+    public class MoveArchiveDossierGroupDto
+    {
+        public List<int> DossierIds { get; set; } = [];
+        public int TargetGroupId { get; set; }
+        public string? Reason { get; set; }
+    }
 }

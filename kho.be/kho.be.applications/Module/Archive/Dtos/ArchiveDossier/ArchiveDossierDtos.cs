@@ -53,6 +53,7 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveDossier
         public string Title { get; set; } = String.Empty;
         public int FondsId { get; set; }
         public string FondsCode { get; set; } = String.Empty;
+        public int GroupId { get; set; }
         public int? FromYear { get; set; }
         public int? ToYear { get; set; }
         public int DocumentCount { get; set; }

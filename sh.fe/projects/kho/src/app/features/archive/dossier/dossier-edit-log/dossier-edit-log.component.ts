@@ -63,7 +63,8 @@ export class DossierEditLogComponent extends BaseComponent {
             });
     }
 
-    private load() {
+    // Tải lại danh sách lần sửa; chi tiết hồ sơ gọi sau khi chuyển nhóm
+    load() {
         this.loading = true;
         this._archiveDossierService
             .findEditLogs(this.dossierId())

@@ -42,6 +42,7 @@ export interface IArchiveDossier {
     title: string;
     fondsId: number;
     fondsCode: string;
+    groupId: number;
     fromYear: number | null;
     toYear: number | null;
     documentCount: number;

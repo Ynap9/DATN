@@ -1,0 +1,47 @@
+<div class="flex flex-col gap-4">
+    <div class="text-sm text-muted-color">
+        {{ data.dossiers.length }} hồ sơ · Phông {{ fonds?.code }}@if (currentText) { · {{ currentText }} }
+    </div>
+
+    <div class="flex flex-col gap-1">
+        <span class="text-xs font-medium text-muted-color">Nhóm đích <span class="text-[var(--app-red)]">*</span></span>
+        <div class="max-h-[22rem] overflow-auto rounded-md border border-[var(--app-line)] py-1" role="listbox" aria-label="Nhóm đích">
+            @if (loading) {
+                <div class="px-3 py-2 text-sm text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tải</div>
+            } @else if (!fonds) {
+                <div class="px-3 py-2 text-sm text-muted-color">Không tìm thấy phông</div>
+            }
+            @for (group of fonds?.groups ?? []; track group.id) {
+                <button type="button" role="option" [attr.aria-selected]="group.id === targetId" [disabled]="group.hasChildren"
+                    class="flex w-full items-center gap-2 border-0 py-1.5 pr-3 text-left text-sm"
+                    [ngClass]="
+                        group.id === targetId
+                            ? 'cursor-pointer bg-[var(--app-accent-soft)] font-semibold text-[var(--app-accent)]'
+                            : group.hasChildren
+                              ? 'cursor-default bg-transparent text-muted-color'
+                              : 'cursor-pointer bg-transparent hover:bg-[var(--app-bg)]'
+                    "
+                    [style.padding-left.px]="12 + (group.level - 1) * 16" (click)="select(group)">
+                    <i class="pi w-4 text-xs" [class.pi-check]="group.id === targetId"></i>
+                    <span class="min-w-0 flex-1 truncate">{{ groupLabel(group) }}</span>
+                    <span class="text-xs text-muted-color">{{ group.dossierCount }}</span>
+                </button>
+            }
+        </div>
+        @if (allInTarget) {
+            <span class="text-xs text-[var(--app-amber)]">Hồ sơ đã ở nhóm này</span>
+        }
+    </div>
+
+    <div class="flex flex-col gap-1">
+        <label class="text-xs font-medium text-muted-color" for="dossier-move-reason">Lý do <span class="text-[var(--app-red)]">*</span></label>
+        <textarea pTextarea id="dossier-move-reason" [formControl]="reason" [attr.maxlength]="reasonMaxLength" rows="2" [autoResize]="true" class="w-full"></textarea>
+    </div>
+
+    <div class="text-xs text-muted-color">Chỉ chuyển trong cùng phông. Ghi vào Lịch sử sửa của hồ sơ (nhóm cũ → mới), không ghi sự kiện PREMIS.</div>
+
+    <div class="flex justify-end gap-2">
+        <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="cancel()" />
+        <p-button label="Chuyển" icon="pi pi-arrow-right" [loading]="saving" [disabled]="!canMove" (onClick)="move()" />
+    </div>
+</div>

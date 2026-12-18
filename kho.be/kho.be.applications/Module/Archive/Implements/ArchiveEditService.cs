@@ -31,16 +31,18 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IPreservationEventService _preservationEventService;
         private readonly IArchiveAipService _archiveAipService;
         private readonly IFileStorageExternal _fileStorageExternal;
+        private readonly IFondsService _fondsService;
 
         public ArchiveEditService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveEditService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IPackageConfigService packageConfigService, IPreservationEventService preservationEventService, IArchiveAipService archiveAipService,
-            IFileStorageExternal fileStorageExternal)
+            IFileStorageExternal fileStorageExternal, IFondsService fondsService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _packageConfigService = packageConfigService;
             _preservationEventService = preservationEventService;
             _archiveAipService = archiveAipService;
             _fileStorageExternal = fileStorageExternal;
+            _fondsService = fondsService;
         }
 
         // Sửa các trường hồ sơ viên chức được sửa; lý do bắt buộc
@@ -626,6 +628,90 @@ namespace kho.be.applications.Module.Archive.Implements
                 CreatedDate = createdDate,
             });
             return logs;
+        }
+
+        // Chuyển hồ sơ Đang lưu cùng phông sang nhóm nhỏ nhất của phông; hồ sơ đã ở nhóm đích bỏ qua. Mỗi hồ sơ một dòng lịch sử sửa,
+        // không ghi sự kiện PREMIS, không bật AipOutdated vì nhóm không có trong AIP; phông đã đóng vẫn chuyển được. Trả số hồ sơ đã chuyển
+        public int MoveGroup(MoveArchiveDossierGroupDto dto)
+        {
+            var currentUserId = getCurrentUserId();
+            _logger.LogInformation($"{nameof(MoveGroup)} dto={JsonSerializer.Serialize(dto)}, userId={currentUserId}");
+            var reason = (dto.Reason ?? String.Empty).Trim();
+            if (reason.Length == 0)
+            {
+                throw new UserFriendlyException(ErrorCodes.ArchiveErrorMoveReasonRequired);
+            }
+            if (reason.Length > ArchiveConst.DECISION_NOTE_MAX_LENGTH)
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, String.Format(ArchiveConst.REASON_TOO_LONG_FORMAT, ArchiveConst.DECISION_NOTE_MAX_LENGTH));
+            }
+            var dossierIds = (dto.DossierIds ?? []).Distinct().ToList();
+            var dossiers = _khoDbContext.ArchiveDossiers.Where(d => dossierIds.Contains(d.Id)).ToList();
+            if (dossierIds.Count == 0 || dossiers.Count != dossierIds.Count)
+            {
+                throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
+            }
+            if (dossiers.Any(d => d.Status != ArchiveConst.STATUS_ACTIVE))
+            {
+                throw new UserFriendlyException(ErrorCodes.ArchiveErrorMoveDossierNotActive);
+            }
+            var fondsId = dossiers[0].FondsId;
+            if (dossiers.Any(d => d.FondsId != fondsId))
+            {
+                throw new UserFriendlyException(ErrorCodes.ArchiveErrorMoveDossierFondsMismatch);
+            }
+            var target = _khoDbContext.FondsGroups.FirstOrDefault(g => g.Id == dto.TargetGroupId)
+                ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorGroupNotFound);
+            if (target.FondsId != fondsId)
+            {
+                throw new UserFriendlyException(ErrorCodes.ArchiveErrorMoveGroupFondsMismatch);
+            }
+            if (_khoDbContext.FondsGroups.Any(g => g.ParentId == target.Id))
+            {
+                throw new UserFriendlyException(ErrorCodes.ArchiveErrorMoveGroupHasChildren);
+            }
+            var moving = dossiers.Where(d => d.GroupId != target.Id).OrderBy(d => d.FileCode).ToList();
+            if (moving.Count == 0)
+            {
+                throw new UserFriendlyException(ErrorCodes.ArchiveErrorMoveDossierSameGroup);
+            }
+            var groupTexts = _fondsService.FindGroupTree(fondsId).ToDictionary(g => g.Id,
+                g => g.Number != null ? String.Format(ArchiveEditLogConst.GROUP_TEXT_FORMAT, g.Number, g.Name) : g.Name);
+            var targetText = groupTexts.GetValueOrDefault(target.Id, target.Name);
+            var now = GetVietnamTime();
+            foreach (var dossier in moving)
+            {
+                var change = new ArchiveEditChangeDto
+                {
+                    Field = ArchiveEditLogConst.MOVE_GROUP_FIELD,
+                    Label = ArchiveEditLogConst.MOVE_GROUP_LABEL,
+                    OldValue = dossier.GroupId.ToString(CultureInfo.InvariantCulture),
+                    NewValue = target.Id.ToString(CultureInfo.InvariantCulture),
+                    OldText = groupTexts.GetValueOrDefault(dossier.GroupId),
+                    NewText = targetText,
+                };
+                _khoDbContext.ArchiveEditLogs.Add(new ArchiveEditLog
+                {
+                    TargetType = ArchiveEditLogConst.TARGET_DOSSIER,
+                    TargetId = dossier.Id,
+                    DossierId = dossier.Id,
+                    Kind = ArchiveEditLogConst.KIND_MOVE_GROUP,
+                    ChangesJson = JsonSerializer.Serialize(new List<ArchiveEditChangeDto> { change }),
+                    Reason = reason,
+                    CreatedBy = currentUserId,
+                    CreatedDate = now,
+                });
+            }
+            AddAuditLog(AuditLogConstants.ACTION_ARCHIVE_DOSSIER_MOVE_GROUP, AuditLogConstants.ACTION_TYPE_UPDATE,
+                String.Format(ArchiveEditLogConst.AUDIT_MOVE_GROUP_FORMAT, moving.Count, targetText,
+                    String.Join(ArchiveEditLogConst.FIELD_SEPARATOR, moving.Select(d => d.FileCode))),
+                moving.ToDictionary(d => d.FileCode, d => d.GroupId), moving.ToDictionary(d => d.FileCode, _ => target.Id));
+            foreach (var dossier in moving)
+            {
+                dossier.GroupId = target.Id;
+            }
+            _khoDbContext.SaveChanges();
+            return moving.Count;
         }
 
         // Thứ hạng thời hạn từ dài tới ngắn; mã ngoài bảng (07 Khác) là -1, không so

@@ -15,11 +15,13 @@ import {
     ARCHIVE_MAINTENANCES,
     ARCHIVE_MODES,
     archiveDuplicateUrl,
+    archiveGroupLabel,
     findBadge,
 } from '@/shared/constants/archive.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { DossierCodeCellComponent } from './dossier-code-cell.component';
 import { DossierImportDialogComponent } from './dossier-import-dialog/dossier-import-dialog.component';
+import { DossierMoveGroupDialogComponent, IDossierMoveGroupDialogData } from './dossier-move-group-dialog/dossier-move-group-dialog.component';
 
 const RIGHT = 'text-align: right';
 
@@ -48,6 +50,7 @@ export class DossierListComponent extends BaseComponent {
     private readonly _destroyRef = inject(DestroyRef);
 
     readonly canImport = this._sharedService.isGranted(PermissionConstants.FUNCTION_ARCHIVE_IMPORT);
+    readonly canUpdate = this._sharedService.isGranted(PermissionConstants.FUNCTION_ARCHIVE_UPDATE);
     readonly breadcrumbs: MenuItem[] = [{ label: 'Tài liệu lưu trữ' }, { label: 'Hồ sơ lưu trữ' }];
     readonly modes = ARCHIVE_MODES;
     readonly maintenances = ARCHIVE_MAINTENANCES;
@@ -69,6 +72,8 @@ export class DossierListComponent extends BaseComponent {
     pageSize = 25;
     override totalRecords = 0;
     columns: IColumn<DossierRow>[] = this.buildColumns();
+    // Hồ sơ chọn để chuyển nhóm, giữ qua các trang của cùng nút cây
+    selectedRows: DossierRow[] = [];
 
     override ngOnInit(): void {
         this.keyword.valueChanges
@@ -151,11 +156,21 @@ export class DossierListComponent extends BaseComponent {
     // Chip Chờ xử lý trùng: lọc trạng thái này trên mọi phông
     showPendingDuplicates() {
         this.selectedKey = null;
+        this.selectedRows = [];
         this.status.setValue(ARCHIVE_DOSSIER_STATUS.PENDING_DUPLICATE);
         this.onStatusChange();
     }
 
+    // Ô chọn chuyển nhóm chỉ khi có quyền sửa và đang đứng ở một phông (bảng chỉ một phông nên hồ sơ chọn luôn cùng phông)
+    get canSelect() {
+        return this.canUpdate && !!this.selectedNode;
+    }
+
+    // Chỉ chuyển nhóm hồ sơ Đang lưu
+    readonly moveDisabledReason = (row: DossierRow) => (row.status === ARCHIVE_DOSSIER_STATUS.ACTIVE ? null : 'Chỉ chuyển nhóm hồ sơ Đang lưu');
+
     selectNode(node: ITreeNode) {
+        if (node.key !== this.selectedKey) this.selectedRows = [];
         this.selectedKey = node.key;
         this.search();
     }
@@ -189,6 +204,21 @@ export class DossierListComponent extends BaseComponent {
             });
     }
 
+    // Xong thì bỏ chọn, tải lại cây (số hồ sơ mỗi nhóm) và bảng
+    openMoveGroup() {
+        const node = this.selectedNode;
+        if (!node || !this.selectedRows.length) return;
+        const data: IDossierMoveGroupDialogData = { fondsId: node.fondsId, dossiers: this.selectedRows.map((row) => ({ id: row.id, groupId: row.groupId })) };
+        this._dialogService
+            .open(DossierMoveGroupDialogComponent, { header: 'Chuyển nhóm phân loại', width: '40rem', modal: true, closable: true, data })
+            ?.onClose.subscribe((moved) => {
+                if (!moved) return;
+                this.selectedRows = [];
+                this.loadTree();
+                this.load();
+            });
+    }
+
     private isVisible(node: ITreeNode): boolean {
         if (!node.parentKey) return true;
         const parent = this.nodes.find((item) => item.key === node.parentKey);
@@ -217,7 +247,7 @@ export class DossierListComponent extends BaseComponent {
                         key,
                         fondsId: fonds.id,
                         groupId: group.id,
-                        label: group.number ? `${group.number}. ${group.name}` : group.name,
+                        label: archiveGroupLabel(group),
                         count: group.dossierCount,
                         depth,
                         hasChildren: group.hasChildren,
