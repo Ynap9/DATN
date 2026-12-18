@@ -55,8 +55,8 @@ Nghiệp vụ và API BE: [../../be/nghiep-vu/32-dong-goi-phien-kiem.md](../../.
   `710`–`713` hiện dưới form, lỗi khác toast. Dựng xong (kể cả lỗi) tải lại `result` để cột Ghi chú có "Dựng gói lỗi"; xong thì mở tab gói.
 - Tab "Gói đã đóng": mỗi lần mở gọi lại `packages` vì link ký sẵn sống 1 giờ; "Tải ZIP" = `window.open(downloadUrl, '_blank')`.
 
-Bẫy: `app-input-text` là OnPush, chỉ vẽ lại khi chính ô đó có thao tác. Lỗi cặp "Mã + Tên cơ quan lưu trữ" đặt lên ô chưa chạm thì
-form đã invalid nhưng ô không hiện chữ. Dialog dùng `pInputText` + `<small>` tự vẽ; đừng quay lại `app-input-text` cho validator chéo ô.
+Dialog dùng `pInputText` + `<small>` tự vẽ cho lỗi cặp "Mã + Tên cơ quan lưu trữ". Trước đây `app-input-text` (OnPush) không vẽ lại khi
+lỗi đặt từ ngoài; nay `AppBaseControl` đã tự vẽ lại theo `control.events` nên dùng lại được, nhưng chưa cần đổi.
 
 ## Đã kiểm (2026-12-02, Playwright + Chrome, FE 4200, BE trên LocalDB riêng)
 

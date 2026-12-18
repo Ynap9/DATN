@@ -6,7 +6,6 @@ import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { finalize } from 'rxjs';
 import { FondsService } from '@/services/fonds.service';
 import { FONDS_MAX_LENGTH } from '@/shared/constants/archive.constants';
-import { refreshInvalidControls } from '../fonds-form.utils';
 
 const API_DATE_FORMAT = 'YYYY-MM-DD';
 
@@ -39,10 +38,7 @@ export class FondsCloseDialogComponent extends BaseComponent {
     }
 
     onSubmit() {
-        if (this.isFormInvalid()) {
-            refreshInvalidControls(this.form);
-            return;
-        }
+        if (this.isFormInvalid()) return;
         const value = this.form.getRawValue();
         this.confirmDelete(
             { header: `Đóng phông ${this.fondsCode}?`, message: 'Đóng rồi không mở lại được. Phông sẽ không nhận thêm lần nộp.', acceptLabel: 'Đóng phông' },

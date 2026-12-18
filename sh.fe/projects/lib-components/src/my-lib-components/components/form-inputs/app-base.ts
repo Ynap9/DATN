@@ -1,5 +1,7 @@
-import { ChangeDetectorRef, Directive, DoCheck, InjectionToken, Input, NgZone, OnChanges, OnDestroy, OnInit, Optional, Self, SimpleChanges } from "@angular/core";
-import { AbstractControl, ControlValueAccessor, NgControl } from "@angular/forms";
+import { ChangeDetectorRef, DestroyRef, Directive, DoCheck, inject, InjectionToken, Input, NgZone, OnChanges, OnDestroy, OnInit, Optional, Self, SimpleChanges } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { AbstractControl, ControlValueAccessor, NgControl, StatusChangeEvent, TouchedChangeEvent } from "@angular/forms";
+import { filter } from "rxjs";
 import { v4 as uuidv4 } from 'uuid';
 
 export const APP_NG_VALUE_ACCESSOR = new InjectionToken<ReadonlyArray<ControlValueAccessor>>('LibNgValueAccessor');
@@ -39,6 +41,7 @@ export abstract class AppBaseControl implements OnInit, DoCheck, OnDestroy, Cont
 	}
 
 	changeDetectionCount: number = 0;
+	private readonly _destroyRef = inject(DestroyRef);
 
 	_onChange = (value: any) => { };
 	onTouched = () => { };
@@ -58,6 +61,17 @@ export abstract class AppBaseControl implements OnInit, DoCheck, OnDestroy, Cont
 		const index = (this.index || this.index === 0) ? `-${this.index}` : '';
         this.inputId = (this.inputId || this.controlDir?.name || uuidv4()) + index;
 		this.setValidators();
+		this.watchControlState();
+	}
+
+	// Ô chạy OnPush: form gọi markAllAsTouched / đổi hợp lệ từ ngoài không qua writeValue nên phải tự đánh dấu vẽ lại để hiện lỗi
+	private watchControlState() {
+		this.control?.events
+			.pipe(
+				filter((event) => event instanceof TouchedChangeEvent || event instanceof StatusChangeEvent),
+				takeUntilDestroyed(this._destroyRef),
+			)
+			.subscribe(() => this.cd.markForCheck());
 	}
 
 	setPlaceHolder() {

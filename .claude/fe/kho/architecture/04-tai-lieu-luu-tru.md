@@ -66,9 +66,6 @@ Bẫy: ô chọn tất cả ở đầu `DataTable` (p-table không lazy) thay c�
 mà gắn thẳng `[(selection)]` thì mất các trang trước. Hộp thêm hồ sơ vào chuyên đề giữ `Map` riêng và chỉ cập nhật dòng của trang đang
 xem; đừng "sửa" bằng cách gắn thẳng `[(selection)]`.
 
-Bẫy: ô nhập chung (`app-input-text`, `app-select`…) chạy OnPush nên `isFormInvalid()` đánh dấu chạm mà ô không vẽ lại lỗi tới khi nhận giá trị;
-các hộp phông gọi `refreshInvalidControls(form)` (`fonds-form.utils.ts`) gán lại giá trị ô lỗi để lỗi hiện ngay khi bấm Lưu.
-
 Bẫy: pdf.js 6.5 (worker `shared/assets/pdf.worker.min.js`) gọi `Uint8Array.prototype.toHex`, Chrome dưới 140 chưa có nên mọi PDF báo
 "Không mở được" (lỗi `toHex is not a function`). Màn mẫu chữ ký dùng cùng worker nên cũng vậy. Đừng sửa bằng cách đổi sang iframe;
 dùng trình duyệt mới hoặc đổi sang bản `legacy` của pdf.js nếu phải chạy trên trình duyệt cũ.

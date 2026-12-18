@@ -16,7 +16,6 @@ import {
     FONDS_TYPE,
     FONDS_TYPES,
 } from '@/shared/constants/archive.constants';
-import { refreshInvalidControls } from '../fonds-form.utils';
 
 // Ô nhập chung chỉ hiện câu ở lỗi errorMessage nên lỗi mẫu mã phải mang câu theo
 function fondsCodeValidator(control: AbstractControl<string>): ValidationErrors | null {
@@ -105,10 +104,7 @@ export class FondsFormDialogComponent extends BaseComponent {
     }
 
     onSubmit() {
-        if (this.isFormInvalid()) {
-            refreshInvalidControls(this.form);
-            return;
-        }
+        if (this.isFormInvalid()) return;
 
         const value = this.form.getRawValue();
         const body: ISaveFonds = {

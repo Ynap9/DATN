@@ -6,7 +6,6 @@ import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { finalize } from 'rxjs';
 import { FondsService } from '@/services/fonds.service';
 import { FONDS_MAX_LENGTH } from '@/shared/constants/archive.constants';
-import { refreshInvalidControls } from '../fonds-form.utils';
 
 // Thêm nhóm (lớn khi không có nhóm cha, con khi có) hoặc đổi tên nhóm; số nhóm BE tự đánh theo thứ tự
 @Component({
@@ -49,10 +48,7 @@ export class FondsGroupFormDialogComponent extends BaseComponent {
     }
 
     onSubmit() {
-        if (this.isFormInvalid()) {
-            refreshInvalidControls(this.form);
-            return;
-        }
+        if (this.isFormInvalid()) return;
         const name = this.form.getRawValue().name.trim();
         const request = this.groupId ? this._fondsService.updateGroup(this.groupId, name) : this._fondsService.createGroup(this.fondsId, this.parentId, name);
 
