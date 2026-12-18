@@ -1,0 +1,8 @@
+namespace kho.be.applications.Module.Archive.Dtos.Fonds
+{
+    public class ViewFondsLanguageDto
+    {
+        public string Code { get; set; } = String.Empty;
+        public string Name { get; set; } = String.Empty;
+    }
+}

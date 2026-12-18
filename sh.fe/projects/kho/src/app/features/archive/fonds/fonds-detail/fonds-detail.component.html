@@ -1,0 +1,117 @@
+@if (fonds) {
+    <app-page-header [title]="fonds.name" [breadcrumbs]="breadcrumbs">
+        @if (canUpdate) {
+            @if (isOpen) {
+                <p-button label="Đóng phông" icon="pi pi-lock" severity="danger" [outlined]="true" (onClick)="openClose()" />
+            }
+            <p-button label="Sửa" icon="pi pi-pencil" [outlined]="true" (onClick)="openEdit()" />
+        }
+    </app-page-header>
+
+    <div class="mb-3 -mt-2">
+        @if (statusBadge) {
+            <app-status-badge [badge]="statusBadge" />
+        }
+    </div>
+
+    <div class="grid grid-cols-1 gap-x-8 gap-y-3 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5 mb-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Mã phông</span>
+            <b>{{ fonds.code }}</b>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Loại</span>
+            <b>{{ typeText }}</b>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Cơ quan hình thành</span>
+            <b>{{ fonds.agencyName || '—' }}</b>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Thời gian tài liệu</span>
+            <span>
+                @if (yearText) {
+                    <b>{{ yearText }}</b>
+                } @else {
+                    <span class="text-muted-color">Chưa có hồ sơ</span>
+                }
+                <span class="ml-1 text-xs text-muted-color">(tự tính)</span>
+            </span>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Số hồ sơ</span>
+            <span><b>{{ fonds.dossierCount }}</b><span class="ml-1 text-xs text-muted-color">(tự tính)</span></span>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Tổng số tài liệu</span>
+            <span><b>{{ fonds.totalDocumentCount }}</b><span class="ml-1 text-xs text-muted-color">(tự tính)</span></span>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Số lần nộp</span>
+            <b>{{ fonds.accessionCount }}</b>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Ngôn ngữ</span>
+            <b>{{ languageText || '—' }}</b>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Chế độ dự phòng</span>
+            <b>{{ fonds.riskRecovery ? 'Có' : 'Không' }}</b>
+        </div>
+        <div class="flex flex-col gap-1 sm:col-span-2 lg:col-span-3">
+            <span class="text-xs text-muted-color">Ghi chú</span>
+            @if (fonds.note) {
+                <span class="whitespace-pre-line">{{ fonds.note }}</span>
+            } @else {
+                <span class="text-muted-color">Trống</span>
+            }
+        </div>
+        @if (!isOpen) {
+            <div class="flex flex-col gap-1 sm:col-span-2 lg:col-span-3">
+                <span class="text-xs text-muted-color">Đóng phông</span>
+                <span>
+                    Ngày <b>{{ closedDateText }}</b>
+                    @if (fonds.closedByName) {
+                        · {{ fonds.closedByName }}
+                    }
+                    @if (fonds.closeBasis) {
+                        · Căn cứ: {{ fonds.closeBasis }}
+                    }
+                </span>
+                <span class="whitespace-pre-line">Lý do: {{ fonds.closeReason }}</span>
+            </div>
+        }
+    </div>
+
+    <p-tabs [value]="activeTab" (valueChange)="onTabChange($event)">
+        <p-tablist>
+            <p-tab [value]="tabs.AGENCY_HISTORY">Lịch sử đơn vị hình thành phông</p-tab>
+            <p-tab [value]="tabs.FONDS_HISTORY">Lịch sử phông</p-tab>
+            <p-tab [value]="tabs.CLASSIFICATION">Phương án phân loại <span class="ml-1 text-xs text-muted-color">{{ groupCount }}</span></p-tab>
+            <p-tab [value]="tabs.VALUATION_GUIDE">Hướng dẫn xác định giá trị</p-tab>
+            <p-tab [value]="tabs.ACCESSIONS">Các lần nộp <span class="ml-1 text-xs text-muted-color">{{ fonds.accessionCount }}</span></p-tab>
+        </p-tablist>
+        <p-tabpanels>
+            <p-tabpanel [value]="tabs.AGENCY_HISTORY">
+                <app-fonds-empty-tab subject="lịch sử đơn vị hình thành phông" />
+            </p-tabpanel>
+            <p-tabpanel [value]="tabs.FONDS_HISTORY">
+                <app-fonds-empty-tab subject="lịch sử phông" />
+            </p-tabpanel>
+            <p-tabpanel [value]="tabs.CLASSIFICATION">
+                @if (activeTab === tabs.CLASSIFICATION) {
+                    <app-fonds-group-tree [fondsId]="fonds.id" [initialClassificationType]="fonds.classificationType" [canUpdate]="canUpdate"
+                        (groupCountChange)="groupCount = $event" />
+                }
+            </p-tabpanel>
+            <p-tabpanel [value]="tabs.VALUATION_GUIDE">
+                <app-fonds-empty-tab subject="hướng dẫn xác định giá trị" />
+            </p-tabpanel>
+            <p-tabpanel [value]="tabs.ACCESSIONS">
+                @if (activeTab === tabs.ACCESSIONS) {
+                    <app-fonds-accession-tab [fondsId]="fonds.id" />
+                }
+            </p-tabpanel>
+        </p-tabpanels>
+    </p-tabs>
+}

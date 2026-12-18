@@ -1,0 +1,14 @@
+<div class="flex flex-wrap items-end gap-3 mb-4">
+    <app-select class="w-full sm:w-72" label="Kiểu phân loại" [formControl]="classificationType" [options]="classificationTypes" optionLabel="label"
+        optionValue="value" (onChange)="onClassificationTypeChange()" />
+    <span class="pb-2 text-sm text-muted-color">6 kiểu: cơ cấu tổ chức / mặt hoạt động / vấn đề, ghép với thời gian theo hai chiều</span>
+    @if (canUpdate()) {
+        <p-button class="ml-auto" label="Thêm nhóm lớn" icon="pi pi-plus" [disabled]="working" (onClick)="openGroupForm()" />
+    }
+</div>
+
+<app-data-table [columns]="tableColumns" [data]="groups" [loading]="loading || working" [paginator]="false" (action)="onAction($event)" />
+<div class="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-color">
+    <span>Tối đa 3 cấp; hồ sơ nằm ở nhóm nhỏ nhất · xoá nhóm chỉ khi không còn hồ sơ và nhóm con</span>
+    <span class="ml-auto">{{ groupCount }} nhóm</span>
+</div>
