@@ -77,7 +77,7 @@ namespace kho.be.applications.Module.Category.Implements
             }
             var oldValues = ReadTextValues(template);
             var changes = keys.Where(k => oldValues.GetValueOrDefault(k) != newValues[k])
-                .Select(k => $"{FormTemplateConst.TEXT_LABELS[k]}: {oldValues.GetValueOrDefault(k)} → {newValues[k]}")
+                .Select(k => String.Format(FormTemplateConst.AUDIT_TEXT_CHANGE_FORMAT, FormTemplateConst.TEXT_LABELS[k], oldValues.GetValueOrDefault(k), newValues[k]))
                 .ToList();
             // Không đổi ô nào thì không ghi gì, tránh dòng nhật ký rỗng
             if (changes.Count == 0)
@@ -88,7 +88,7 @@ namespace kho.be.applications.Module.Category.Implements
             template.ModifiedBy = getCurrentUserId();
             template.ModifiedDate = GetVietnamTime();
             AddAuditLog(AuditLogConstants.ACTION_FORM_TEMPLATE_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                $"Sửa ô chữ biểu mẫu {template.Code}: {string.Join("; ", changes)}",
+                String.Format(FormTemplateConst.AUDIT_UPDATE_TEXTS_FORMAT, template.Code, String.Join(FormTemplateConst.AUDIT_CHANGE_SEPARATOR, changes)),
                 new { template.Code, TextValues = oldValues }, new { template.Code, TextValues = newValues });
             _khoDbContext.SaveChanges();
         }
@@ -130,7 +130,7 @@ namespace kho.be.applications.Module.Category.Implements
                 : JsonSerializer.Deserialize<Dictionary<string, string>>(template.TextValuesJson) ?? [];
         }
 
-        // Cắt khoảng trắng hai đầu; ô không thuộc mẫu trả 4302, quá 200 ký tự trả 4304
+        // Cắt khoảng trắng hai đầu; ô không thuộc mẫu hoặc dài quá giới hạn thì từ chối cả lượt
         private static Dictionary<string, string> NormalizeTexts(IReadOnlyList<string> keys, Dictionary<string, string> textValues)
         {
             var result = new Dictionary<string, string>();

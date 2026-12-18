@@ -36,5 +36,11 @@ namespace kho.be.shared.Constants.Category
         public const string LABEL_PHONE = "Số điện thoại";
         public const string LABEL_EMAIL = "Email";
         public const string LABEL_NOTE = "Ghi chú";
+
+        
+        public const string TOO_LONG_FORMAT = "{0} dài quá {1} ký tự";
+        public const string AUDIT_CREATE_FORMAT = "Thêm cơ quan nộp {0}";
+        public const string AUDIT_UPDATE_FORMAT = "Cập nhật cơ quan nộp {0}";
+        public const string AUDIT_STATUS_FORMAT = "Đổi trạng thái cơ quan nộp {0} sang {1}";
     }
 }

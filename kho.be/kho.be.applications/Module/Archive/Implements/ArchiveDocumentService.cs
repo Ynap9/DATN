@@ -37,6 +37,7 @@ namespace kho.be.applications.Module.Archive.Implements
             var pageSize = dto.PageSize > 0 ? dto.PageSize : ArchiveConst.DOCUMENT_PAGE_SIZE;
             var pageNumber = dto.PageNumber > 0 ? dto.PageNumber : 1;
             var filterFields = FindFilterFields(new FindArchiveFilterFieldDto { DocumentTypeId = dto.DocumentTypeId }).ToDictionary(f => f.Code);
+            var multipleValueCodes = FindTextSchemaFields().Where(f => f.AllowMultipleValues).Select(f => f.ElementName).ToHashSet();
             var groupIds = dto.GroupId != null ? ArchiveQueryHelper.FindGroupWithDescendantIds(_khoDbContext, dto.GroupId.Value) : null;
 
             // Văn bản của hồ sơ Xem xét hủy vẫn xem được trong chi tiết hồ sơ nhưng không ra ở tìm kiếm
@@ -78,7 +79,17 @@ namespace kho.be.applications.Module.Archive.Implements
                 if (field.CodeGroup != null || field.DataType == PackageSchemaFieldConst.DATA_TYPE_BOOLEAN)
                 {
                     RequireCondition(condition.Operator == ArchiveConst.OPERATOR_EQUALS && !String.IsNullOrEmpty(value));
-                    query = query.Where(x => datas.Any(v => v.DocumentId == x.Id && v.Code == code && v.ShortValue == value));
+                    if (multipleValueCodes.Contains(code))
+                    {
+                        // Trường nhiều giá trị lưu "01,02": khớp từng mã trong chuỗi
+                        var wrappedValue = ArchiveConst.MULTIPLE_VALUE_SEPARATOR + value + ArchiveConst.MULTIPLE_VALUE_SEPARATOR;
+                        query = query.Where(x => datas.Any(v => v.DocumentId == x.Id && v.Code == code
+                            && (ArchiveConst.MULTIPLE_VALUE_SEPARATOR + v.ShortValue!.Replace(" ", String.Empty) + ArchiveConst.MULTIPLE_VALUE_SEPARATOR).Contains(wrappedValue)));
+                    }
+                    else
+                    {
+                        query = query.Where(x => datas.Any(v => v.DocumentId == x.Id && v.Code == code && v.ShortValue == value));
+                    }
                 }
                 else if (field.DataType == PackageSchemaFieldConst.DATA_TYPE_DATE)
                 {

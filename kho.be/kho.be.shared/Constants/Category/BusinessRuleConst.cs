@@ -58,5 +58,8 @@ namespace kho.be.shared.Constants.Category
 
         public const string DEFAULT_HOLIDAY_RUN_DATE = "01/10";
         public const string RUN_DATE_FORMAT = "dd/MM";
+
+        
+        public const string AUDIT_UPDATE_FORMAT = "Sửa quy tắc {0}: {1:0.####} → {2:0.####}";
     }
 }

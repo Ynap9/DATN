@@ -18,7 +18,7 @@
 
 Nhóm menu "Tài liệu lưu trữ" đứng sau "Tổng quan", mục Phông lưu trữ đầu nhóm, Chuyên đề cuối nhóm. Thêm / sửa / đóng phông, đổi kiểu phân loại, sửa
 cây nhóm theo `Function.BaoQuan.Fonds.Update`. Nút Nạp gói theo `Function.BaoQuan.Archive.Import`; nút Tiếp nhận / Không tiếp nhận
-theo `Function.BaoQuan.Archive.Duplicate`. Sửa đặc tả, Khôi phục, Cập nhật AIP theo `Function.BaoQuan.Archive.Update` và hồ sơ
+theo `Function.BaoQuan.Archive.Duplicate`. Ô lọc trạng thái hồ sơ chỉ hiện khi có `Function.BaoQuan.ArchiveInternal.View`; thiếu thì chỉ xem hồ sơ Đang lưu. Sửa đặc tả, Khôi phục, Cập nhật AIP theo `Function.BaoQuan.Archive.Update` và hồ sơ
 Đang lưu; thiếu một trong hai thì ẩn nút, màn văn bản chỉ đọc. Thêm / sửa / xoá chuyên đề, gắn / bỏ hồ sơ và nút "Thêm vào
 chuyên đề" ở phần đầu chi tiết hồ sơ theo `Function.BaoQuan.Topic.Update`. Hằng, URL, trạng thái, toán tử ở `shared/constants/archive.constants.ts`.
 
@@ -27,7 +27,7 @@ chuyên đề" ở phần đầu chi tiết hồ sơ theo `Function.BaoQuan.Topi
 | File | Việc |
 |---|---|
 | `features/archive/fonds/fonds-list.component` | Cột Thời gian tài liệu là `fonds-year-cell` (chưa có hồ sơ thì chữ mờ); bộ lọc cơ quan tải cả cơ quan Ngừng nộp; thêm xong mở chi tiết phông mới |
-| `fonds-form-dialog` | Thêm / sửa: Sưu tập tắt ô cơ quan; thêm chỉ cơ quan Đang hoạt động, sửa tải cả Ngừng nộp; Kiểu phân loại chọn khi thêm, khi sửa khoá; Mã khoá khi `hasAccession`; Ngôn ngữ chọn nhiều từ `GET archive/fonds/languages`, gửi chuỗi mã cách dấu phẩy |
+| `fonds-form-dialog` | Thêm / sửa: Sưu tập tắt ô cơ quan; thêm chỉ cơ quan Đang hoạt động, sửa tải cả Ngừng nộp; Kiểu phân loại chọn khi thêm, khi sửa khoá; Mã, Loại, Cơ quan hình thành khoá khi `hasAccession`; Ngôn ngữ chọn nhiều từ `GET archive/fonds/languages`, gửi chuỗi mã cách dấu phẩy |
 | `fonds-detail` | Phần đầu (đặc tả, số "(tự tính)", khối Đóng phông khi đã đóng) + 5 tab; 3 tab mô tả dùng `fonds-empty-tab` (đợt nền chưa có thu nộp) |
 | `fonds-group-tree` | Kiểu phân loại lưu ngay khi đổi (lỗi thì trả ô về cũ); cây trải phẳng thụt lề theo cấp (`fonds-group-name-cell`), menu Thêm nhóm con (ẩn ở cấp 3) / Sửa tên / Lên / Xuống / Xoá, nhóm hệ thống không có thao tác; số nhóm không tính Chưa phân loại (như BE `groupCount`) |
 | `fonds-close-dialog`, `fonds-group-form-dialog`, `fonds-accession-tab` | Đóng phông (ngày mặc định hôm nay, lý do bắt buộc, hỏi lại "Đóng rồi không mở lại được"); thêm / đổi tên nhóm; bảng Các lần nộp từ `archive/import/by-fonds/{id}` |
@@ -97,7 +97,7 @@ bấm → toast 2305, hộp tải lại; Lãnh đạo chỉ xem; hồ sơ Xem x�
 
 Phông (KHO-N06, LocalDB, Viên chức lưu trữ): thêm Sưu tập không cơ quan + 2 ngôn ngữ + dự phòng Có; thêm Phông (chỉ thấy cơ quan Đang
 hoạt động); bấm Lưu khi trống → 4 ô báo lỗi, mã sai mẫu báo lỗi; cây 3 cấp (cấp 3 không có Thêm nhóm con), Lên kéo cả nhánh con và đánh
-lại số, xoá nhóm còn con → toast BE, xoá nhóm lá; đổi kiểu phân loại; phông có lần nộp khoá Mã; đóng phông (lý do trống báo lỗi, hỏi
+lại số, xoá nhóm còn con → toast BE, xoá nhóm lá; đổi kiểu phân loại; phông có lần nộp khoá Mã, Loại, Cơ quan; đóng phông (lý do trống báo lỗi, hỏi
 lại) → ẩn nút Đóng, hiện ngày · người · căn cứ · lý do; tab Các lần nộp 8 dòng, tab mô tả trống; bỏ quyền Update → không nút ghi,
 không cột Thao tác, ô kiểu khoá; lọc từ khoá, loại.
 

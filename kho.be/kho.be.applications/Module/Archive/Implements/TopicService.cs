@@ -69,7 +69,7 @@ namespace kho.be.applications.Module.Archive.Implements
             ApplyTopicInfo(topic, dto.Name, dto.Description);
             _khoDbContext.Topics.Add(topic);
             AddAuditLog(AuditLogConstants.ACTION_TOPIC_UPDATE, AuditLogConstants.ACTION_TYPE_CREATE,
-                $"Thêm chuyên đề {topic.Name}", null, new { topic.Name, topic.Description });
+                String.Format(TopicConst.AUDIT_CREATE_FORMAT, topic.Name), null, new { topic.Name, topic.Description });
             _khoDbContext.SaveChanges();
             return topic.Id;
         }
@@ -85,7 +85,7 @@ namespace kho.be.applications.Module.Archive.Implements
             topic.ModifiedBy = getCurrentUserId();
             topic.ModifiedDate = GetVietnamTime();
             AddAuditLog(AuditLogConstants.ACTION_TOPIC_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                $"Sửa chuyên đề {topic.Name}", oldData, new { topic.Name, topic.Description });
+                String.Format(TopicConst.AUDIT_UPDATE_FORMAT, topic.Name), oldData, new { topic.Name, topic.Description });
             _khoDbContext.SaveChanges();
         }
 
@@ -102,7 +102,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 link.Deleted = true;
             }
             AddAuditLog(AuditLogConstants.ACTION_TOPIC_UPDATE, AuditLogConstants.ACTION_TYPE_DELETE,
-                $"Xoá chuyên đề {topic.Name}", new { topic.Name, topic.Description, DossierIds = links.Select(l => l.DossierId).ToList() }, null);
+                String.Format(TopicConst.AUDIT_DELETE_FORMAT, topic.Name), new { topic.Name, topic.Description, DossierIds = links.Select(l => l.DossierId).ToList() }, null);
             _khoDbContext.SaveChanges();
         }
 
@@ -166,7 +166,7 @@ namespace kho.be.applications.Module.Archive.Implements
             }
             _khoDbContext.TopicDossiers.AddRange(addedIds.Select(dossierId => new TopicDossier { TopicId = topicId, DossierId = dossierId }));
             AddAuditLog(AuditLogConstants.ACTION_TOPIC_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                $"Thêm {addedIds.Count} hồ sơ vào chuyên đề {topic.Name}", null, new { DossierIds = addedIds });
+                String.Format(TopicConst.AUDIT_ADD_DOSSIERS_FORMAT, addedIds.Count, topic.Name), null, new { DossierIds = addedIds });
             _khoDbContext.SaveChanges();
         }
 
@@ -179,8 +179,9 @@ namespace kho.be.applications.Module.Archive.Implements
             var link = _khoDbContext.TopicDossiers.FirstOrDefault(td => td.TopicId == topicId && td.DossierId == dossierId)
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
             link.Deleted = true;
+            var fileCode = _khoDbContext.ArchiveDossiers.Where(d => d.Id == dossierId).Select(d => d.FileCode).First();
             AddAuditLog(AuditLogConstants.ACTION_TOPIC_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                $"Bỏ hồ sơ có Id = {dossierId} khỏi chuyên đề {topic.Name}", new { DossierId = dossierId }, null);
+                String.Format(TopicConst.AUDIT_REMOVE_DOSSIER_FORMAT, fileCode, topic.Name), new { DossierId = dossierId }, null);
             _khoDbContext.SaveChanges();
         }
 
@@ -230,7 +231,7 @@ namespace kho.be.applications.Module.Archive.Implements
             }
             _khoDbContext.TopicDossiers.AddRange(addedIds.Select(topicId => new TopicDossier { TopicId = topicId, DossierId = dossierId }));
             AddAuditLog(AuditLogConstants.ACTION_TOPIC_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                $"Đặt chuyên đề cho hồ sơ {dossier.FileCode}", new { TopicIds = oldTopicIds }, new { TopicIds = topicIds });
+                String.Format(TopicConst.AUDIT_SET_DOSSIER_TOPICS_FORMAT, dossier.FileCode), new { TopicIds = oldTopicIds }, new { TopicIds = topicIds });
             _khoDbContext.SaveChanges();
         }
 
@@ -246,7 +247,7 @@ namespace kho.be.applications.Module.Archive.Implements
             if (name.Length > TopicConst.NAME_MAX_LENGTH || description?.Length > TopicConst.DESCRIPTION_MAX_LENGTH)
             {
                 throw new UserFriendlyException(ErrorCodes.BadRequest,
-                    $"Tên chuyên đề tối đa {TopicConst.NAME_MAX_LENGTH} ký tự, mô tả tối đa {TopicConst.DESCRIPTION_MAX_LENGTH} ký tự");
+                    String.Format(TopicConst.TEXT_TOO_LONG_FORMAT, TopicConst.NAME_MAX_LENGTH, TopicConst.DESCRIPTION_MAX_LENGTH));
             }
             if (_khoDbContext.Topics.Any(t => t.Name == name && t.Id != topic.Id))
             {

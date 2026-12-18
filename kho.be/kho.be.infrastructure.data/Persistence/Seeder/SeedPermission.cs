@@ -51,6 +51,7 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.FUNCTION_ARCHIVE_UPDATE, "Sửa đặc tả, khôi phục, chuyển nhóm, cập nhật AIP và hồ sơ gốc", PermissionConstants.MENU_DOSSIER, PermissionConstants.MODULE_BAO_QUAN),
             (PermissionConstants.FUNCTION_ARCHIVE_DUPLICATE, "Quyết hồ sơ trùng (tiếp nhận / không tiếp nhận)", PermissionConstants.MENU_DOSSIER, PermissionConstants.MODULE_BAO_QUAN),
             (PermissionConstants.FUNCTION_ARCHIVE_IMPORT, "Nạp gói SIP vào kho", PermissionConstants.MENU_DOSSIER, PermissionConstants.MODULE_BAO_QUAN),
+            (PermissionConstants.FUNCTION_ARCHIVE_INTERNAL_VIEW, "Xem hồ sơ chờ xử lý trùng, xem xét hủy, không tiếp nhận và tải gói AIP", PermissionConstants.MENU_DOSSIER, PermissionConstants.MODULE_BAO_QUAN),
             (PermissionConstants.MENU_TOPIC, "Menu chuyên đề", PermissionConstants.MENU_BAO_QUAN, PermissionConstants.MODULE_BAO_QUAN),
             (PermissionConstants.FUNCTION_TOPIC_VIEW, "Xem chuyên đề và hồ sơ thuộc chuyên đề", PermissionConstants.MENU_TOPIC, PermissionConstants.MODULE_BAO_QUAN),
             (PermissionConstants.FUNCTION_TOPIC_UPDATE, "Thêm, sửa, xoá chuyên đề và gắn, bỏ hồ sơ", PermissionConstants.MENU_TOPIC, PermissionConstants.MODULE_BAO_QUAN),

@@ -4,6 +4,7 @@ using kho.be.domain.Module.Category.Entities;
 using kho.be.domain.Module.Core.Entities;
 using kho.be.domain.Module.DigitalSignature.Entities;
 using kho.be.domain.Module.Packaging.Entities;
+using kho.be.shared.Constants.Archive;
 using kho.be.shared.Interfaces;
 using kho.be.shared.Utils;
 using Microsoft.AspNetCore.Http;
@@ -253,6 +254,8 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.HasQueryFilter(e => !e.Deleted);
                 entity.Property(e => e.Deleted).HasDefaultValue(false);
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(ArchiveDossier.FileCode)], ArchiveDossier.UniqueActiveFileCodeIndexName)
+                    .IsUnique().HasFilter($"[{nameof(ArchiveDossier.Status)}] = {ArchiveConst.STATUS_ACTIVE} AND [Deleted] = 0");
             });
             modelBuilder.Entity<ArchiveDocument>(entity =>
             {
