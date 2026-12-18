@@ -35,13 +35,15 @@
             }
         </div>
         @if (selected) {
-            <div class="flex shrink-0 flex-wrap gap-x-2 border-t border-[var(--app-line)] px-3 py-2 text-xs text-muted-color">
+            <div class="flex shrink-0 flex-wrap items-center gap-x-2 border-t border-[var(--app-line)] px-3 py-2 text-xs text-muted-color">
                 <span class="font-semibold text-[var(--app-ink)]">{{ selected.fileName }}</span>
                 @if (selected.numberOfPage) {
                     <span>· {{ selected.numberOfPage }} trang</span>
                 }
                 <span>· {{ formatFileSize(selected.fileSize) }}</span>
                 <span [pTooltip]="selected.sha256">· SHA-256 {{ shortSha(selected.sha256) }}</span>
+                <p-button class="ml-auto" [label]="canEdit() ? 'Sửa đặc tả' : 'Xem đặc tả'" [icon]="canEdit() ? 'pi pi-pencil' : 'pi pi-eye'" severity="secondary"
+                    [outlined]="true" size="small" (onClick)="openEdit()" />
             </div>
         }
     </div>

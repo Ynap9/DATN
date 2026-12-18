@@ -2,6 +2,7 @@ import { BadgeTone } from '@app/ui';
 
 export const ARCHIVE_DOSSIER_URL = '/kho/archive/dossier';
 export const ARCHIVE_DOCUMENT_URL = '/kho/archive/document';
+export const ARCHIVE_TOPIC_URL = '/kho/archive/topic';
 
 // Đường dẫn màn so trùng của một hồ sơ chờ xử lý trùng
 export function archiveDuplicateUrl(dossierId: number) {
@@ -67,6 +68,12 @@ export const ARCHIVE_FIELD_DATA_TYPE = {
     DATE: 3,
     BOOLEAN: 4,
 } as const;
+
+// Trường có / không lưu "1" / "0" như EAD
+export const ARCHIVE_BOOLEAN_OPTIONS = [
+    { value: '1', label: 'Có' },
+    { value: '0', label: 'Không' },
+];
 
 // Giá trị đúng của trường có / không trong gói: khớp ArchiveConst.BOOLEAN_TRUE của BE
 export const ARCHIVE_BOOLEAN_TRUE = '1';
@@ -162,4 +169,47 @@ export function formatFilterDate(date: Date | null) {
 export function parseFilterDate(value: string | null | undefined) {
     const match = value ? /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value) : null;
     return match ? new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1])) : null;
+}
+
+export function archiveDocumentEditUrl(documentId: number) {
+    return `${ARCHIVE_DOCUMENT_URL}/${documentId}`;
+}
+
+// Loại dòng Lịch sử sửa
+export const ARCHIVE_EDIT_LOG_KIND = {
+    EDIT: 1,
+    RESTORE: 2,
+    MOVE_GROUP: 3,
+} as const;
+
+// Mã lỗi BE của luồng sửa đặc tả cần xử lý riêng trên màn
+export const ARCHIVE_EDIT_ERROR = {
+    NO_CHANGE: 2142,
+    DOSSIER_MAINTENANCE_TOO_SHORT: 2143,
+} as const;
+
+// Thẻ hồ sơ sửa được, theo thứ tự ô của hộp Sửa đặc tả; (*) bắt buộc như BE
+export const ARCHIVE_DOSSIER_EDIT_FIELDS = [
+    'title', 'startDate', 'endDate', 'language', 'keyword', 'numberOfPaper', 'maintenance', 'mode', 'format', 'inforSign', 'confidenceLevel',
+    'paperFileCode', 'description',
+] as const;
+
+export const ARCHIVE_DOSSIER_REQUIRED_FIELDS: readonly string[] = ['title', 'startDate', 'endDate', 'language', 'maintenance', 'mode'];
+
+// Số năm của mã thời hạn để tính năm hết hạn (năm kết thúc + số năm); 01 Vĩnh viễn và 07 Khác không có, cùng bảng với BE
+export const ARCHIVE_MAINTENANCE_YEARS: Record<string, number> = { '02': 70, '03': 50, '04': 30, '05': 20, '06': 10 };
+
+export const ARCHIVE_FIELD_SOURCE_INTERNAL = 2;
+
+// Ô chữ dài hơn mức này dùng textarea
+export const ARCHIVE_LONG_TEXT_LENGTH = 255;
+// Độ dài tối đa của chuyên đề: khớp TopicConst của BE
+export const TOPIC_MAX_LENGTH = {
+    NAME: 300,
+    DESCRIPTION: 2000,
+} as const;
+
+// Thời gian hồ sơ theo năm: một năm thì ghi một số, khác năm thì "từ–đến"
+export function dossierYearText(fromYear: number | null, toYear: number | null) {
+    return fromYear && toYear && fromYear !== toYear ? `${fromYear}–${toYear}` : String(fromYear ?? toYear ?? '');
 }

@@ -50,7 +50,9 @@ namespace kho.be.shared.Constants.Auth
         public const string FUNCTION_ARCHIVE_UPDATE = "Function.BaoQuan.Archive.Update";
         public const string FUNCTION_ARCHIVE_DUPLICATE = "Function.BaoQuan.Archive.Duplicate";
         public const string FUNCTION_ARCHIVE_IMPORT = "Function.BaoQuan.Archive.Import";
+        public const string MENU_TOPIC = "Menu.BaoQuan.Topic";
         public const string FUNCTION_TOPIC_VIEW = "Function.BaoQuan.Topic.View";
+        public const string FUNCTION_TOPIC_UPDATE = "Function.BaoQuan.Topic.Update";
 
         public const string MODULE_SU_DUNG = "SuDung";
         public const string MENU_SU_DUNG = "Menu.SuDung";

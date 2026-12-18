@@ -1,5 +1,12 @@
 @if (dossier) {
-    <app-page-header [title]="dossier.fileCode" [breadcrumbs]="breadcrumbs" />
+    <app-page-header [title]="dossier.fileCode" [breadcrumbs]="breadcrumbs">
+        @if (dossier.aipOutdated && canEdit) {
+            <p-button label="Cập nhật AIP" icon="pi pi-refresh" (onClick)="rebuildAip()" />
+        }
+        @if (canUpdateTopic) {
+            <p-button icon="pi pi-bookmark" label="Thêm vào chuyên đề" [outlined]="true" (onClick)="openTopics()" />
+        }
+    </app-page-header>
 
     <div class="mb-5 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5">
         <div class="mb-2 flex flex-wrap items-center gap-2">
@@ -34,10 +41,22 @@
             <p-tab [value]="tabs.SPEC">Đặc tả</p-tab>
             <p-tab [value]="tabs.DOCUMENTS">Tài liệu <span class="ml-1 text-xs text-muted-color">{{ dossier.documentCount }}</span></p-tab>
             <p-tab [value]="tabs.EVENTS">Lịch sử xử lý</p-tab>
+            <p-tab [value]="tabs.EDIT_LOGS">Lịch sử sửa <span class="ml-1 text-xs text-muted-color">{{ dossier.editLogCount }}</span></p-tab>
         </p-tablist>
         <p-tabpanels>
             <p-tabpanel [value]="tabs.SPEC">
-                <div class="mb-3 text-sm font-semibold">Đặc tả hồ sơ</div>
+                <div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span class="text-sm font-semibold">Đặc tả hồ sơ</span>
+                    @if (dossier.editCount) {
+                        <span class="text-xs text-muted-color">
+                            Sửa lần cuối {{ dossier.lastEditDate | date: 'dd/MM/yyyy' }}@if (dossier.lastEditByName) { bởi {{ dossier.lastEditByName }} } ·
+                            {{ dossier.editCount }} lần sửa
+                        </span>
+                    }
+                    @if (canEdit) {
+                        <p-button class="ml-auto" label="Sửa đặc tả" icon="pi pi-pencil" severity="secondary" [outlined]="true" size="small" (onClick)="openEdit()" />
+                    }
+                </div>
                 <div class="grid grid-cols-1 gap-x-8 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] px-5 py-2 md:grid-cols-2">
                     @for (field of dossier.fields; track field.code) {
                         <div class="flex gap-3 border-b border-[var(--app-line)] py-2 text-sm">
@@ -53,12 +72,17 @@
             </p-tabpanel>
             <p-tabpanel [value]="tabs.DOCUMENTS">
                 @if (activeTab === tabs.DOCUMENTS) {
-                    <app-dossier-documents [dossierId]="dossier.id" [documentId]="documentId" />
+                    <app-dossier-documents [dossierId]="dossier.id" [documentId]="documentId" [canEdit]="canEdit" />
                 }
             </p-tabpanel>
             <p-tabpanel [value]="tabs.EVENTS">
                 @if (activeTab === tabs.EVENTS) {
                     <app-dossier-event-tab [dossierId]="dossier.id" />
+                }
+            </p-tabpanel>
+            <p-tabpanel [value]="tabs.EDIT_LOGS">
+                @if (activeTab === tabs.EDIT_LOGS) {
+                    <app-dossier-edit-log [dossierId]="dossier.id" [canRestore]="canEdit" (restored)="reload()" />
                 }
             </p-tabpanel>
         </p-tabpanels>

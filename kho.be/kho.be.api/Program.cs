@@ -271,11 +271,13 @@ builder.Services.AddScoped<IArchiveAipService, ArchiveAipService>();
 builder.Services.AddScoped<IArchiveDossierService, ArchiveDossierService>();
 builder.Services.AddScoped<IArchiveDocumentService, ArchiveDocumentService>();
 builder.Services.AddScoped<IArchiveImportService, ArchiveImportService>();
+builder.Services.AddScoped<IArchiveEditService, ArchiveEditService>();
 builder.Services.AddScoped<IDocumentTypeService, DocumentTypeService>();
 builder.Services.AddScoped<IBusinessRuleService, BusinessRuleService>();
 builder.Services.AddScoped<IHolidayService, HolidayService>();
 builder.Services.AddScoped<IWorkingDayService, WorkingDayService>();
 builder.Services.AddScoped<IFondsService, FondsService>();
+builder.Services.AddScoped<ITopicService, TopicService>();
 
 // jobs
 builder.Services.AddScoped<BackgroundTaskJob>();

@@ -1,0 +1,13 @@
+<div class="mb-4 flex flex-wrap items-center gap-3">
+    <input pInputText class="w-full sm:w-80" placeholder="Tìm theo mã, tiêu đề, từ khoá trên mọi phông" [formControl]="keyword" />
+    <span class="text-sm text-muted-color">Chỉ hồ sơ Đang lưu · {{ totalRecords }} hồ sơ</span>
+</div>
+
+<app-data-table [columns]="columns" [data]="dossiers" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize" [total]="totalRecords"
+    [selectable]="true" [selection]="pageSelection" (selectionChange)="onSelectionChange($event)" (pageChange)="onPageChange($event)" />
+
+<div class="mt-6 flex items-center justify-end gap-2">
+    <span class="mr-auto text-sm text-muted-color">Đã chọn {{ selected.size }} hồ sơ</span>
+    <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="close()" />
+    <p-button label="Thêm vào chuyên đề" [loading]="submitting" [disabled]="!selected.size" (onClick)="submit()" />
+</div>
