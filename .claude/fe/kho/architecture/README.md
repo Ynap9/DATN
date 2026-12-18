@@ -15,7 +15,7 @@ Angular 21 standalone, zone.js, PrimeNG 21 Aura, Tailwind 4, dùng chung `lib-co
 | [01-workspace.md](01-workspace.md) | angular.json, tsconfig, environment, scripts, Docker / nginx |
 | [02-auth-http-realtime.md](02-auth-http-realtime.md) | Đăng nhập chỉ cookie, `client_secret`, interceptor, guard, SignalR, chuông |
 | [03-man-va-ban-chep.md](03-man-va-ban-chep.md) | Route, menu, màn; phần chép từ sohoa và chỗ khác bản gốc |
-| [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md) | Hồ sơ lưu trữ, nạp gói, chi tiết hồ sơ, so trùng, văn bản lưu trữ, `pdf-viewer` |
+| [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md) | Hồ sơ lưu trữ, nạp gói, chi tiết hồ sơ, so trùng, văn bản lưu trữ, sửa đặc tả + Lịch sử sửa, `pdf-viewer` |
 
 ## Lệnh (chạy trong `sh.fe`)
 

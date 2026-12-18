@@ -63,6 +63,17 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorReasonRequired = 2122;
         public const int ArchiveErrorFieldNotFilterable = 2131;
         public const int ArchiveErrorConditionInvalid = 2132;
+        public const int ArchiveErrorDossierNotActive = 2141;
+        public const int ArchiveErrorNoChange = 2142;
+        public const int ArchiveErrorDossierMaintenanceTooShort = 2143;
+        public const int ArchiveErrorDocumentMaintenanceTooLong = 2144;
+        public const int ArchiveErrorFieldNotEditable = 2145;
+        public const int ArchiveErrorFieldValueInvalid = 2146;
+        public const int ArchiveErrorEditReasonRequired = 2147;
+        public const int ArchiveErrorEditLogNotFound = 2148;
+        public const int ArchiveErrorEditLogNotRestorable = 2149;
+        public const int ArchiveErrorStartAfterEnd = 2150;
+        public const int ArchiveErrorAipUpToDate = 2151;
 
         public const int ArchiveErrorTopicNotFound = 2201;
         public const int ArchiveErrorTopicNameExists = 2202;

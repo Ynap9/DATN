@@ -10,6 +10,7 @@ import {
     IDecideArchiveDuplicate,
     IFindPagingArchiveDossier,
 } from '@/models/archive-dossier.model';
+import { IArchiveEditLog, IArchiveRebuildAip, IUpdateArchiveDossier } from '@/models/archive-edit.model';
 import { IBaseRequestPaging, IBaseResponse, IBaseResponsePaging, IBaseResponseWithData } from '@app/ui';
 import { apiUrl } from '@/shared/utils/api-url';
 
@@ -51,5 +52,17 @@ export class ArchiveDossierService {
 
     decideDuplicate(id: number, body: IDecideArchiveDuplicate) {
         return this.http.post<IBaseResponse>(`${this.api}/${id}/duplicate-decision`, body);
+    }
+
+    update(id: number, body: IUpdateArchiveDossier) {
+        return this.http.put<IBaseResponse>(`${this.api}/${id}`, body);
+    }
+
+    findEditLogs(id: number) {
+        return this.http.get<IBaseResponseWithData<IArchiveEditLog[]>>(`${this.api}/${id}/edit-logs`);
+    }
+
+    rebuildAip(id: number) {
+        return this.http.post<IBaseResponseWithData<IArchiveRebuildAip>>(`${this.api}/${id}/rebuild-aip`, {});
     }
 }
