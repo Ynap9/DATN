@@ -38,7 +38,9 @@
                 [showClear]="true" (onChange)="search()" />
             <app-select class="w-full sm:w-44" placeholder="Mọi thời hạn" [formControl]="maintenance" [options]="maintenances" optionLabel="label"
                 optionValue="value" [showClear]="true" (onChange)="search()" />
-            <app-select class="w-full sm:w-44" [formControl]="status" [options]="statuses" optionLabel="label" optionValue="value" (onChange)="onStatusChange()" />
+            @if (canViewInternal) {
+                <app-select class="w-full sm:w-44" [formControl]="status" [options]="statuses" optionLabel="label" optionValue="value" (onChange)="onStatusChange()" />
+            }
             @if (pendingDuplicateCount > 0) {
                 <button type="button"
                     class="cursor-pointer rounded-full border border-[var(--app-amber-line)] bg-[var(--app-amber-soft)] px-3 py-1 text-sm font-semibold text-[var(--app-amber)]"

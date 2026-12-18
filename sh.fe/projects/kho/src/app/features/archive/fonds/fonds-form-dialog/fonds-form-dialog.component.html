@@ -14,7 +14,7 @@
         <app-input-text class="sm:col-span-2" label="Ghi chú" formControlName="note" [maxlength]="'' + maxLength.NOTE" [textarea]="true" [rows]="3" />
     </div>
     @if (hasAccession) {
-        <p class="mt-3 text-sm text-muted-color">Phông đã có lần nộp nên không đổi mã phông.</p>
+        <p class="mt-3 text-sm text-muted-color">Phông đã có lần nộp nên không đổi mã phông, loại và cơ quan hình thành.</p>
     }
     @if (fondsId) {
         <p class="mt-2 text-sm text-muted-color">Đổi kiểu phân loại ở tab Phương án phân loại của phông.</p>

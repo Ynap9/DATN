@@ -47,6 +47,7 @@ namespace kho.be.shared.Constants.Archive
         public const string CHECKSUM_MISMATCH_FORMAT = "Tệp {0} lệch SHA-256 so với METS";
         public const string CHECKSUM_MISSING_FORMAT = "Tệp {0} không có mã băm SHA-256 trong METS";
         public const string PDF_MISSING_FORMAT = "Thiếu tệp data/{0}.pdf của văn bản {0}";
+        public const string PDF_NOT_IN_METS_FORMAT = "Tệp data/{0}.pdf không khai trong METS của representations/rep1";
         public const string TOTAL_DOC_MISMATCH_FORMAT = "Số văn bản ({0}) khác totalDoc ({1})";
         public const string FONDS_CODE_MISSING = "METS không ghi mã phông (note IDENTIFICATIONCODE)";
         public const string FONDS_CODE_MISMATCH_FORMAT = "Mã phông trong gói ({0}) khác phông đã chọn ({1})";

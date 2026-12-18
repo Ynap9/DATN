@@ -143,7 +143,7 @@ namespace kho.be.applications.Module.Category.Implements
                 var label = dto.Label.Trim();
                 if (label.Length == 0 || label.Length > DocumentTypeConst.FIELD_LABEL_MAX_LENGTH)
                 {
-                    throw new UserFriendlyException(ErrorCodes.BadRequest, $"Tên hiển thị của trường {field.Code} bắt buộc, tối đa {DocumentTypeConst.FIELD_LABEL_MAX_LENGTH} ký tự");
+                    throw new UserFriendlyException(ErrorCodes.BadRequest, String.Format(DocumentTypeConst.FIELD_LABEL_INVALID_FORMAT, field.Code, DocumentTypeConst.FIELD_LABEL_MAX_LENGTH));
                 }
                 if (dto.AllowEdit && DocumentTypeConst.LOCKED_ALLOW_EDIT_FIELDS.Contains(field.Code))
                 {
@@ -158,7 +158,7 @@ namespace kho.be.applications.Module.Category.Implements
                 field.ModifiedDate = now;
             }
             AddAuditLog(AuditLogConstants.ACTION_DOCUMENT_TYPE_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                $"Cập nhật trường của loại văn bản {documentType.Code} · {documentType.Name}",
+                String.Format(DocumentTypeConst.AUDIT_UPDATE_FIELDS_FORMAT, documentType.Code, documentType.Name),
                 oldData, fields.Select(f => new { f.Id, f.Code, f.Label, f.AllowEdit, f.ShowOnTable, f.Searchable, f.SortOrder }).ToList());
             _khoDbContext.SaveChanges();
         }
@@ -193,7 +193,7 @@ namespace kho.be.applications.Module.Category.Implements
             };
             _khoDbContext.DocumentFields.Add(field);
             AddAuditLog(AuditLogConstants.ACTION_DOCUMENT_TYPE_UPDATE, AuditLogConstants.ACTION_TYPE_CREATE,
-                $"Thêm trường nội bộ {field.Code} vào loại văn bản {documentType.Code} · {documentType.Name}",
+                String.Format(DocumentTypeConst.AUDIT_CREATE_INTERNAL_FORMAT, field.Code, documentType.Code, documentType.Name),
                 null, new { field.Code, field.Label, field.DataType, field.MaxLength, field.AllowEdit, field.ShowOnTable, field.Searchable });
             _khoDbContext.SaveChanges();
         }
@@ -231,7 +231,7 @@ namespace kho.be.applications.Module.Category.Implements
             field.ModifiedBy = getCurrentUserId();
             field.ModifiedDate = GetVietnamTime();
             AddAuditLog(AuditLogConstants.ACTION_DOCUMENT_TYPE_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                $"Sửa trường nội bộ {field.Code} của loại văn bản có Id = {field.DocumentTypeId}",
+                String.Format(DocumentTypeConst.AUDIT_UPDATE_INTERNAL_FORMAT, field.Code, FindDocumentTypeCode(field.DocumentTypeId)),
                 oldData, new { field.Code, field.Label, field.DataType, field.MaxLength, field.AllowEdit, field.ShowOnTable, field.Searchable });
             _khoDbContext.SaveChanges();
         }
@@ -252,7 +252,7 @@ namespace kho.be.applications.Module.Category.Implements
             }
             field.Deleted = true;
             AddAuditLog(AuditLogConstants.ACTION_DOCUMENT_TYPE_UPDATE, AuditLogConstants.ACTION_TYPE_DELETE,
-                $"Xóa trường nội bộ {field.Code} của loại văn bản có Id = {field.DocumentTypeId}",
+                String.Format(DocumentTypeConst.AUDIT_DELETE_INTERNAL_FORMAT, field.Code, FindDocumentTypeCode(field.DocumentTypeId)),
                 new { field.Code, field.Label, field.DataType, field.MaxLength }, null);
             _khoDbContext.SaveChanges();
         }
@@ -314,7 +314,7 @@ namespace kho.be.applications.Module.Category.Implements
                 .ToList();
             _khoDbContext.DocumentFields.AddRange(newFields);
             AddAuditLog(AuditLogConstants.ACTION_DOCUMENT_TYPE_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                $"Chép cấu hình từ loại văn bản {source.Code} · {source.Name} sang {target.Code} · {target.Name}: {copiedCount} trường TT05, thêm {newFields.Count} trường nội bộ",
+                String.Format(DocumentTypeConst.AUDIT_COPY_FORMAT, source.Code, source.Name, target.Code, target.Name, copiedCount, newFields.Count),
                 null, new { SourceId = sourceId, TargetId = targetId, AddedInternalFields = newFields.Select(f => f.Code).ToList() });
             _khoDbContext.SaveChanges();
         }
@@ -338,7 +338,7 @@ namespace kho.be.applications.Module.Category.Implements
             }
             if (label.Length == 0 || label.Length > DocumentTypeConst.FIELD_LABEL_MAX_LENGTH)
             {
-                throw new UserFriendlyException(ErrorCodes.BadRequest, $"Tên hiển thị bắt buộc, tối đa {DocumentTypeConst.FIELD_LABEL_MAX_LENGTH} ký tự");
+                throw new UserFriendlyException(ErrorCodes.BadRequest, String.Format(DocumentTypeConst.LABEL_INVALID_FORMAT, DocumentTypeConst.FIELD_LABEL_MAX_LENGTH));
             }
             if (!DocumentTypeConst.INTERNAL_DATA_TYPES.Contains(dataType))
             {
@@ -348,6 +348,12 @@ namespace kho.be.applications.Module.Category.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.CategoryErrorFieldMaxLengthRequired);
             }
+        }
+
+        // Mã loại văn bản cho nội dung nhật ký của thao tác trên trường
+        private string FindDocumentTypeCode(int documentTypeId)
+        {
+            return _khoDbContext.DocumentTypes.Where(t => t.Id == documentTypeId).Select(t => t.Code).First();
         }
 
         // Trường đã có giá trị ở văn bản lưu trữ (mọi trạng thái hồ sơ) thì không đổi mã / kiểu và không xoá

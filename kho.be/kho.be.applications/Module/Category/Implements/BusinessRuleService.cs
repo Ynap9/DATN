@@ -65,7 +65,7 @@ namespace kho.be.applications.Module.Category.Implements
             rule.ModifiedBy = getCurrentUserId();
             rule.ModifiedDate = GetVietnamTime();
             AddAuditLog(AuditLogConstants.ACTION_BUSINESS_RULE_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                $"Sửa quy tắc {rule.Name}: {oldValue:0.####} → {rule.Value:0.####}", new { rule.Code, Value = oldValue }, new { rule.Code, rule.Value });
+                String.Format(BusinessRuleConst.AUDIT_UPDATE_FORMAT, rule.Name, oldValue, rule.Value), new { rule.Code, Value = oldValue }, new { rule.Code, rule.Value });
             _khoDbContext.SaveChanges();
         }
 

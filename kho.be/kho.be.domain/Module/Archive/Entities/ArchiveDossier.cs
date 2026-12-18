@@ -14,6 +14,9 @@ namespace kho.be.domain.Module.Archive.Entities
     [Index(nameof(AccessionId), IsUnique = false, Name = $"IX_{nameof(ArchiveDossier)}_{nameof(AccessionId)}")]
     public class ArchiveDossier : ISoftDelted
     {
+        // Một mã hồ sơ chỉ có một hồ sơ Đang lưu; hồ sơ chờ trùng / xem xét hủy cùng mã không bị chặn
+        public const string UniqueActiveFileCodeIndexName = $"IX_{nameof(ArchiveDossier)}_{nameof(FileCode)}_Active";
+
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int Id { get; set; }

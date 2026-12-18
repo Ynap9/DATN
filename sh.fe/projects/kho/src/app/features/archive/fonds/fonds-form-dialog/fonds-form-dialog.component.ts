@@ -153,7 +153,12 @@ export class FondsFormDialogComponent extends BaseComponent {
             riskRecovery: fonds.riskRecovery,
             note: fonds.note ?? '',
         });
-        if (fonds.hasAccession) this.form.controls.code.disable();
+        // Lần nộp đã ghi phải giữ đúng cơ quan nộp là cơ quan hình thành
+        if (fonds.hasAccession) {
+            this.form.controls.code.disable();
+            this.form.controls.type.disable({ emitEvent: false });
+            this.form.controls.agencyId.disable({ emitEvent: false });
+        }
     }
 
     // Sưu tập không có cơ quan hình thành: tắt ô và bỏ giá trị để không chặn Lưu
@@ -162,7 +167,7 @@ export class FondsFormDialogComponent extends BaseComponent {
         if (this.isCollection) {
             control.setValue(null, { emitEvent: false });
             control.disable({ emitEvent: false });
-        } else {
+        } else if (!this.hasAccession) {
             control.enable({ emitEvent: false });
         }
     }

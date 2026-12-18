@@ -57,7 +57,8 @@ namespace kho.be.applications.Module.Archive.Implements
             }
 
             var checksums = new Dictionary<string, (string Sha256, long Size)>(StringComparer.Ordinal);
-            CheckReferencedFiles(rootMets, root, entries, checksums, result);
+            var referencedPaths = new HashSet<string>(StringComparer.Ordinal);
+            CheckReferencedFiles(rootMets, root, entries, checksums, referencedPaths, result);
             var representationMetsHref = rootMets.Descendants(MetsNamespace + "mptr")
                 .Select(m => (string?)m.Attribute(XlinkNamespace + "href"))
                 .FirstOrDefault(h => h != null);
@@ -71,7 +72,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 return result;
             }
             var representationRoot = representationMetsPath![..^PackageBuildConst.METS_FILE_NAME.Length];
-            CheckReferencedFiles(representationMets, representationRoot, entries, checksums, result);
+            CheckReferencedFiles(representationMets, representationRoot, entries, checksums, referencedPaths, result);
 
             // EAD.xml của hồ sơ
             var eadPath = $"{root}{PackageBuildConst.DESCRIPTIVE_FOLDER}/{ArchiveConst.EAD_FILE_NAME}";
@@ -151,6 +152,11 @@ namespace kho.be.applications.Module.Archive.Implements
                 {
                     result.Errors.Add(String.Format(AccessionConst.PDF_MISSING_FORMAT, docId));
                 }
+                else if (!referencedPaths.Contains(pdfPath))
+                {
+                    // PDF không khai trong fileSec thì không có mã băm để kiểm toàn vẹn
+                    result.Errors.Add(String.Format(AccessionConst.PDF_NOT_IN_METS_FORMAT, docId));
+                }
                 var checksum = checksums.GetValueOrDefault(pdfPath);
                 result.Documents.Add(new ArchivePackageDocument
                 {
@@ -190,7 +196,7 @@ namespace kho.be.applications.Module.Archive.Implements
 
         // Tệp METS ghi ở dmdSec/mdRef và fileSec/fileGrp/file: phải có trong gói và khớp SHA-256; fileGrp Holeyfile / .fetch.txt là tài liệu liên kết
         private static void CheckReferencedFiles(XDocument mets, string baseFolder, Dictionary<string, ZipArchiveEntry> entries,
-            Dictionary<string, (string Sha256, long Size)> checksums, ArchivePackageReadResult result)
+            Dictionary<string, (string Sha256, long Size)> checksums, HashSet<string> referencedPaths, ArchivePackageReadResult result)
         {
             var references = new List<(string Href, string? Checksum)>();
             references.AddRange(mets.Descendants(MetsNamespace + "dmdSec").Descendants(MetsNamespace + "mdRef")
@@ -213,6 +219,7 @@ namespace kho.be.applications.Module.Archive.Implements
                     continue;
                 }
                 var path = baseFolder + href;
+                referencedPaths.Add(path);
                 if (!entries.TryGetValue(path, out var entry))
                 {
                     result.Errors.Add(String.Format(AccessionConst.FILE_MISSING_FORMAT, href));
