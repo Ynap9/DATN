@@ -1,6 +1,6 @@
 # API, phân quyền và đăng nhập
 
-> **Phần 4/7** · trước: [03-applications.md](03-applications.md) · tiếp: [05-ha-tang.md](05-ha-tang.md) · mục lục: [README.md](README.md)
+> **Phần 4/8** · trước: [03-applications.md](03-applications.md) · tiếp: [05-ha-tang.md](05-ha-tang.md) · mục lục: [README.md](README.md)
 
 ## Controller
 

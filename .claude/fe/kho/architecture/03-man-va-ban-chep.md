@@ -1,6 +1,6 @@
 # Màn, menu và bản chép từ sohoa
 
-> **Phần 3/4** · trước: [02-auth-http-realtime.md](02-auth-http-realtime.md) · mục lục: [README.md](README.md) · tiếp: [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md)
+> **Phần 3/5** · trước: [02-auth-http-realtime.md](02-auth-http-realtime.md) · mục lục: [README.md](README.md) · tiếp: [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md)
 
 ## Route và menu
 
