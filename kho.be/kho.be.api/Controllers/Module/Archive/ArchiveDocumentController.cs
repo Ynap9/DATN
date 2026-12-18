@@ -2,6 +2,7 @@ using Asp.Versioning;
 using kho.be.api.Attributes;
 using kho.be.api.Base;
 using kho.be.applications.Module.Archive.Dtos.ArchiveDocument;
+using kho.be.applications.Module.Archive.Dtos.ArchiveEdit;
 using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.shared.Constants.Auth;
 using kho.be.shared.Constants.Versioning;
@@ -18,10 +19,13 @@ namespace kho.be.api.Controllers.Module.Archive
     public class ArchiveDocumentController : BaseController
     {
         private readonly IArchiveDocumentService _archiveDocumentService;
+        private readonly IArchiveEditService _archiveEditService;
 
-        public ArchiveDocumentController(ILogger<ArchiveDocumentController> logger, IArchiveDocumentService archiveDocumentService) : base(logger)
+        public ArchiveDocumentController(ILogger<ArchiveDocumentController> logger, IArchiveDocumentService archiveDocumentService,
+            IArchiveEditService archiveEditService) : base(logger)
         {
             _archiveDocumentService = archiveDocumentService;
+            _archiveEditService = archiveEditService;
         }
 
         [HttpPost("search")]
@@ -59,6 +63,50 @@ namespace kho.be.api.Controllers.Module.Archive
             try
             {
                 return new(_archiveDocumentService.FindDocumentTypes());
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpPut("{id}")]
+        [Permission(PermissionConstants.FUNCTION_ARCHIVE_UPDATE)]
+        public ApiResponse Update([FromRoute] int id, [FromBody] UpdateArchiveDocumentDto dto)
+        {
+            try
+            {
+                dto.Id = id;
+                _archiveEditService.UpdateDocument(dto);
+                return new();
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("{id}/edit-logs")]
+        [Permission(PermissionConstants.FUNCTION_ARCHIVE_VIEW)]
+        public ApiResponse FindEditLogs([FromRoute] int id)
+        {
+            try
+            {
+                return new(_archiveEditService.FindDocumentEditLogs(id));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("{id}/edit")]
+        [Permission(PermissionConstants.FUNCTION_ARCHIVE_VIEW)]
+        public ApiResponse FindForEdit([FromRoute] int id)
+        {
+            try
+            {
+                return new(_archiveEditService.FindDocumentForEdit(id));
             }
             catch (Exception ex)
             {

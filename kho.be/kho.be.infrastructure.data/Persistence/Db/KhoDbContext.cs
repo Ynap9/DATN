@@ -46,6 +46,7 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<ArchiveDossier> ArchiveDossiers { get; set; }
         public DbSet<ArchiveDocument> ArchiveDocuments { get; set; }
         public DbSet<ArchiveDocumentData> ArchiveDocumentDatas { get; set; }
+        public DbSet<ArchiveEditLog> ArchiveEditLogs { get; set; }
         public DbSet<Agency> Agencies { get; set; }
         public DbSet<AgencyUser> AgencyUsers { get; set; }
         public DbSet<DocumentType> DocumentTypes { get; set; }
@@ -220,6 +221,12 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
             });
             modelBuilder.Entity<ArchiveDocument>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<ArchiveEditLog>(entity =>
             {
                 entity.HasQueryFilter(e => !e.Deleted);
                 entity.Property(e => e.Deleted).HasDefaultValue(false);

@@ -5,7 +5,7 @@ import { finalize } from 'rxjs';
 import { IArchiveDossierDocument } from '@/models/archive-dossier.model';
 import { ArchiveDossierService } from '@/services/archive-dossier.service';
 import { PdfViewerComponent } from '@/shared/components/pdf-viewer/pdf-viewer.component';
-import { ARCHIVE_DOCUMENT_PAGE_SIZE, formatFileSize, shortSha } from '@/shared/constants/archive.constants';
+import { ARCHIVE_DOCUMENT_PAGE_SIZE, archiveDocumentEditUrl, formatFileSize, shortSha } from '@/shared/constants/archive.constants';
 
 // Còn cách đáy danh sách chừng này px thì tải tiếp
 const LOAD_MORE_THRESHOLD = 80;
@@ -23,6 +23,8 @@ export class DossierDocumentsComponent extends BaseComponent {
     readonly dossierId = input.required<number>();
     // Văn bản chọn sẵn (từ màn Văn bản lưu trữ); không có thì chọn văn bản đầu
     readonly documentId = input<number | null>(null);
+    // Có quyền sửa và hồ sơ Đang lưu: nút ghi "Sửa đặc tả", không thì "Xem đặc tả" (màn chỉ đọc)
+    readonly canEdit = input(false);
 
     readonly shortSha = shortSha;
     readonly formatFileSize = formatFileSize;
@@ -69,6 +71,10 @@ export class DossierDocumentsComponent extends BaseComponent {
                 if (this.isResponseSucceed(res)) this.pdfUrl = res.data.url;
                 else this.urlError = 'Không lấy được tệp PDF của văn bản này.';
             });
+    }
+
+    openEdit() {
+        if (this.selected) this.router.navigateByUrl(archiveDocumentEditUrl(this.selected.id));
     }
 
     // Trang tiếp theo; văn bản chọn sẵn chưa có trong các trang đã tải thì tải tiếp tới khi gặp

@@ -35,7 +35,7 @@ public class XController : BaseController
 - Bảo quản: `Menu.BaoQuan.Fonds` → `Function.BaoQuan.Fonds.View` (GET), `.Update` (thêm / sửa / đóng phông, sửa cây nhóm) cho
   `api/v1/archive/fonds`; `open-for-import` mở thêm cho `Archive.Import`, `{id}/groups` mở thêm cho `Archive.View`.
   `Menu.BaoQuan.Dossier` / `.Document` → `Function.BaoQuan.Archive.View` (xem hồ sơ, văn bản, tìm kiếm), `.Import` (nạp gói
-  `api/v1/archive/import`, mặc định chỉ Quản trị kho), `.Duplicate` (so trùng), `.Update` (sửa đặc tả, luồng sau).
+  `api/v1/archive/import`, mặc định chỉ Quản trị kho), `.Duplicate` (so trùng), `.Update` (sửa đặc tả hồ sơ / văn bản, khôi phục `archive/edit-log/{id}/restore`, `dossier/{id}/rebuild-aip`).
 - Vai trò nghiệp vụ (`RoleConstants`): Viên chức lưu trữ, Viên chức phục vụ độc giả, Lãnh đạo lưu trữ lịch sử, Cơ quan nộp, Độc giả,
   Cơ quan quản lý nhà nước về lưu trữ. Quyền mặc định ở `SeedRolePermission.BusinessRoleRules`, chỉ gồm key `Function.*`: Viên chức
   lưu trữ có mọi `Function` của Bảo quản trừ `Archive.Import`, các `View` của Danh mục và `Core.BackgroundTask.View`; Phục vụ độc giả

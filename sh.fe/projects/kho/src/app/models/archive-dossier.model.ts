@@ -80,7 +80,11 @@ export interface IArchiveDossierDetail {
     accessionNo: number | null;
     agencyName: string;
     documentCount: number;
+    // Số lần sửa + khôi phục; nhãn tab Lịch sử sửa đếm cả chuyển nhóm
     editCount: number;
+    editLogCount: number;
+    lastEditDate: string | null;
+    lastEditByName: string | null;
     // 18 trường đặc tả theo thứ tự cấu hình
     fields: IArchiveDossierField[];
 }
@@ -90,9 +94,13 @@ export interface IArchiveDossierField {
     label: string;
     dataType: number;
     codeGroup: string | null;
+    allowMultipleValues: boolean;
+    maxLength: number | null;
     value: string | null;
     // Tên của mã khi trường là danh mục
     valueName: string | null;
+    // Danh sách mã cho ô chọn khi sửa
+    codes: { code: string; name: string }[];
 }
 
 export interface IArchiveDossierDocument {
