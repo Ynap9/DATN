@@ -1,5 +1,8 @@
 @if (dossier) {
     <app-page-header [title]="dossier.fileCode" [breadcrumbs]="breadcrumbs">
+        @if (canEdit) {
+            <p-button label="Chuyển nhóm" icon="pi pi-arrow-right-arrow-left" severity="secondary" [outlined]="true" (onClick)="openMoveGroup()" />
+        }
         @if (dossier.aipOutdated && canEdit) {
             <p-button label="Cập nhật AIP" icon="pi pi-refresh" (onClick)="rebuildAip()" />
         }

@@ -10,7 +10,7 @@ import {
     IDecideArchiveDuplicate,
     IFindPagingArchiveDossier,
 } from '@/models/archive-dossier.model';
-import { IArchiveEditLog, IArchiveRebuildAip, IUpdateArchiveDossier } from '@/models/archive-edit.model';
+import { IArchiveEditLog, IArchiveRebuildAip, IMoveArchiveDossierGroup, IUpdateArchiveDossier } from '@/models/archive-edit.model';
 import { IBaseRequestPaging, IBaseResponse, IBaseResponsePaging, IBaseResponseWithData } from '@app/ui';
 import { apiUrl } from '@/shared/utils/api-url';
 
@@ -60,6 +60,11 @@ export class ArchiveDossierService {
 
     findEditLogs(id: number) {
         return this.http.get<IBaseResponseWithData<IArchiveEditLog[]>>(`${this.api}/${id}/edit-logs`);
+    }
+
+    // Trả số hồ sơ đã chuyển (hồ sơ đã ở nhóm đích bỏ qua)
+    moveGroup(body: IMoveArchiveDossierGroup) {
+        return this.http.post<IBaseResponseWithData<number>>(`${this.api}/move-group`, body);
     }
 
     rebuildAip(id: number) {
