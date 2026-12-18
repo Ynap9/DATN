@@ -99,7 +99,7 @@ namespace kho.be.api.Controllers.Module.Archive
         }
 
         [HttpGet("{id}/aip-url")]
-        [Permission(PermissionConstants.FUNCTION_ARCHIVE_VIEW)]
+        [Permission(PermissionConstants.FUNCTION_ARCHIVE_INTERNAL_VIEW)]
         public ApiResponse FindAipUrl([FromRoute] int id)
         {
             try

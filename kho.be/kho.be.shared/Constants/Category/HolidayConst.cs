@@ -79,5 +79,15 @@ namespace kho.be.shared.Constants.Category
         public const int LUNAR_MAX_MONTHS_SCAN = 14;
         // Hai tháng 11 âm cách nhau quá số ngày này thì năm âm có tháng nhuận
         public const int LUNAR_LEAP_YEAR_MIN_DAYS = 365;
+
+        
+        public const string NOTIFY_SUBJECT_FORMAT = "Lịch nghỉ năm {0} ({1})";
+        public const string AUDIT_GENERATE_FORMAT = "Sinh lịch nghỉ năm {0}: {1} dòng tự sinh, giữ {2} dòng sửa / thêm tay";
+        public const string AUDIT_CONFIRM_FORMAT = "Xác nhận lịch nghỉ năm {0}";
+        public const string AUDIT_CREATE_FORMAT = "Thêm ngày nghỉ {0} {1:dd/MM/yyyy} – {2:dd/MM/yyyy}";
+        public const string AUDIT_UPDATE_FORMAT = "Sửa ngày nghỉ {0} năm {1}";
+        public const string AUDIT_DELETE_FORMAT = "Xoá ngày nghỉ {0} {1:dd/MM/yyyy} – {2:dd/MM/yyyy}";
+        public const string AUDIT_RULE_CREATE_FORMAT = "Thêm quy tắc ngày lễ {0}";
+        public const string AUDIT_RULE_UPDATE_FORMAT = "Sửa quy tắc ngày lễ {0}";
     }
 }

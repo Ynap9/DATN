@@ -738,6 +738,10 @@ namespace kho.be.infrastructure.data.Migrations
 
                     b.HasIndex(new[] { "FileCode" }, "IX_ArchiveDossier_FileCode");
 
+                    b.HasIndex(new[] { "FileCode" }, "IX_ArchiveDossier_FileCode_Active")
+                        .IsUnique()
+                        .HasFilter("[Status] = 1 AND [Deleted] = 0");
+
                     b.HasIndex(new[] { "FondsId", "GroupId" }, "IX_ArchiveDossier_FondsId_GroupId");
 
                     b.ToTable("ArchiveDossier", "baoquan");

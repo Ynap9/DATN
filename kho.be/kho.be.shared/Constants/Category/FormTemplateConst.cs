@@ -239,5 +239,10 @@ namespace kho.be.shared.Constants.Category
             },
             ["LoiPhucHoi"] = "Không",
         };
+
+        
+        public const string AUDIT_TEXT_CHANGE_FORMAT = "{0}: {1} → {2}";
+        public const string AUDIT_CHANGE_SEPARATOR = "; ";
+        public const string AUDIT_UPDATE_TEXTS_FORMAT = "Sửa ô chữ biểu mẫu {0}: {1}";
     }
 }

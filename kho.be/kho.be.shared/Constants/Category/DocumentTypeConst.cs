@@ -37,5 +37,14 @@ namespace kho.be.shared.Constants.Category
             "docId", "typeName", "codeNumber", "codeNotation", "issuedDate", "organName", "subject", "inforSign", "keyword",
             "numberOfPage", "maintenance", "mode", "description",
         ];
+
+        
+        public const string FIELD_LABEL_INVALID_FORMAT = "Tên hiển thị của trường {0} bắt buộc, tối đa {1} ký tự";
+        public const string LABEL_INVALID_FORMAT = "Tên hiển thị bắt buộc, tối đa {0} ký tự";
+        public const string AUDIT_UPDATE_FIELDS_FORMAT = "Cập nhật trường của loại văn bản {0} · {1}";
+        public const string AUDIT_CREATE_INTERNAL_FORMAT = "Thêm trường nội bộ {0} vào loại văn bản {1} · {2}";
+        public const string AUDIT_UPDATE_INTERNAL_FORMAT = "Sửa trường nội bộ {0} của loại văn bản {1}";
+        public const string AUDIT_DELETE_INTERNAL_FORMAT = "Xóa trường nội bộ {0} của loại văn bản {1}";
+        public const string AUDIT_COPY_FORMAT = "Chép cấu hình từ loại văn bản {0} · {1} sang {2} · {3}: {4} trường TT05, thêm {5} trường nội bộ";
     }
 }

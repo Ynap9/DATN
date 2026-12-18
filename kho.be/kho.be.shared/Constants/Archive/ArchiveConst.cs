@@ -123,6 +123,8 @@ namespace kho.be.shared.Constants.Archive
         public const string CODE_NUMBER_NOTATION_FORMAT = "{0}/{1}";
         public const string CODE_NUMBER_NOTATION_LABEL = "Số, ký hiệu";
         public const char CODE_NUMBER_NOTATION_SEPARATOR = '/';
+        // Trường cho nhiều giá trị lưu các mã cách nhau dấu phẩy
+        public const string MULTIPLE_VALUE_SEPARATOR = ",";
         public const string CODE_NAME_FORMAT = "{0} · {1}";
 
         public const string OPERATOR_CONTAINS = "CONTAINS";
@@ -146,5 +148,9 @@ namespace kho.be.shared.Constants.Archive
         public const string AIP_MISSING_FIELDS_FORMAT = "Chưa dựng được gói AIP: thiếu {0}";
         public const string AIP_ARCHIVE_CODE_MISSING = "Chưa cấu hình mã cơ quan lưu trữ (Archive:Code) để dựng gói AIP";
         public const string AIP_FAILED_MESSAGE = "Dựng gói AIP lỗi do sự cố hệ thống";
+
+        public const string AIP_MISSING_FIELD_FORMAT = "{0} ({1})";
+        public const string AIP_MISSING_DOCUMENT_FIELD_FORMAT = "{0} ({1}) của văn bản {2}";
+        public const string AUDIT_DECIDE_FORMAT = "{0}: {1}";
     }
 }

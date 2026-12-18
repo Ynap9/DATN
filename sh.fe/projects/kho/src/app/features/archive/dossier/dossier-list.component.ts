@@ -51,6 +51,8 @@ export class DossierListComponent extends BaseComponent {
 
     readonly canImport = this._sharedService.isGranted(PermissionConstants.FUNCTION_ARCHIVE_IMPORT);
     readonly canUpdate = this._sharedService.isGranted(PermissionConstants.FUNCTION_ARCHIVE_UPDATE);
+    // Không có quyền này thì chỉ xem hồ sơ Đang lưu
+    readonly canViewInternal = this._sharedService.isGranted(PermissionConstants.FUNCTION_ARCHIVE_INTERNAL_VIEW);
     readonly breadcrumbs: MenuItem[] = [{ label: 'Tài liệu lưu trữ' }, { label: 'Hồ sơ lưu trữ' }];
     readonly modes = ARCHIVE_MODES;
     readonly maintenances = ARCHIVE_MAINTENANCES;

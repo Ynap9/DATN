@@ -5,6 +5,7 @@ using kho.be.applications.Base.Interfaces.External.Storage;
 using kho.be.applications.Module.Archive.Dtos.ArchiveDocument;
 using kho.be.applications.Module.Archive.Dtos.ArchiveEdit;
 using kho.be.applications.Module.Archive.Interfaces;
+using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Packaging.Implements;
 using kho.be.applications.Module.Packaging.Interfaces;
 using kho.be.domain.Module.Archive.Entities;
@@ -30,14 +31,16 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IPackageConfigService _packageConfigService;
         private readonly IPreservationEventService _preservationEventService;
         private readonly IArchiveAipService _archiveAipService;
+        private readonly IPermissionService _permissionService;
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly IFondsService _fondsService;
 
         public ArchiveEditService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveEditService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IPackageConfigService packageConfigService, IPreservationEventService preservationEventService, IArchiveAipService archiveAipService,
-            IFileStorageExternal fileStorageExternal, IFondsService fondsService)
+            IFileStorageExternal fileStorageExternal, IFondsService fondsService, IPermissionService permissionService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
+            _permissionService = permissionService;
             _packageConfigService = packageConfigService;
             _preservationEventService = preservationEventService;
             _archiveAipService = archiveAipService;
@@ -96,6 +99,7 @@ namespace kho.be.applications.Module.Archive.Implements
         public List<ViewArchiveEditLogDto> FindDossierEditLogs(int dossierId)
         {
             _logger.LogInformation($"{nameof(FindDossierEditLogs)} dossierId={dossierId}");
+            ArchiveQueryHelper.EnsureDossierVisible(_khoDbContext, _permissionService, getCurrentUserId(), dossierId);
             var createdDate = _khoDbContext.ArchiveDossiers.Where(d => d.Id == dossierId).Select(d => new { d.CreatedDate }).FirstOrDefault()
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
             return BuildEditLogs(ArchiveEditLogConst.TARGET_DOSSIER, dossierId, createdDate.CreatedDate);
@@ -105,6 +109,7 @@ namespace kho.be.applications.Module.Archive.Implements
         public List<ViewArchiveEditLogDto> FindDocumentEditLogs(int documentId)
         {
             _logger.LogInformation($"{nameof(FindDocumentEditLogs)} documentId={documentId}");
+            ArchiveQueryHelper.EnsureDocumentVisible(_khoDbContext, _permissionService, getCurrentUserId(), documentId);
             var createdDate = _khoDbContext.ArchiveDocuments.Where(d => d.Id == documentId).Select(d => new { d.CreatedDate }).FirstOrDefault()
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
             return BuildEditLogs(ArchiveEditLogConst.TARGET_DOCUMENT, documentId, createdDate.CreatedDate);
@@ -116,6 +121,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _logger.LogInformation($"{nameof(PreviewRestore)} logId={logId}");
             var log = _khoDbContext.ArchiveEditLogs.FirstOrDefault(l => l.Id == logId)
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorEditLogNotFound);
+            ArchiveQueryHelper.EnsureDossierVisible(_khoDbContext, _permissionService, getCurrentUserId(), log.DossierId);
             if (log.Kind == ArchiveEditLogConst.KIND_MOVE_GROUP)
             {
                 throw new UserFriendlyException(ErrorCodes.ArchiveErrorEditLogNotRestorable);
@@ -210,6 +216,7 @@ namespace kho.be.applications.Module.Archive.Implements
         public FindArchiveDocumentForEditDto FindDocumentForEdit(int documentId)
         {
             _logger.LogInformation($"{nameof(FindDocumentForEdit)} documentId={documentId}");
+            ArchiveQueryHelper.EnsureDocumentVisible(_khoDbContext, _permissionService, getCurrentUserId(), documentId);
             var item = (from x in _khoDbContext.ArchiveDocuments
                         join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
                         join f in _khoDbContext.Fonds.IgnoreQueryFilters() on d.FondsId equals f.Id

@@ -40,7 +40,7 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.ArchiveErrorFondsCodeExists, "Mã phông đã tồn tại" },
             { ErrorCodes.ArchiveErrorFondsCodeInvalid, "Mã phông chỉ gồm chữ hoa, số, gạch dưới, tối đa 50 ký tự" },
             { ErrorCodes.ArchiveErrorFondsAgencyRequired, "Thiếu cơ quan hình thành" },
-            { ErrorCodes.ArchiveErrorFondsHasAccession, "Phông đã có lần nộp, không đổi mã" },
+            { ErrorCodes.ArchiveErrorFondsHasAccession, "Phông đã có lần nộp, không đổi mã, loại phông và cơ quan hình thành" },
             { ErrorCodes.ArchiveErrorFondsClosed, "Phông đã đóng" },
             { ErrorCodes.ArchiveErrorGroupMaxLevel, "Cây nhóm tối đa 3 cấp" },
             { ErrorCodes.ArchiveErrorGroupHasDossier, "Nhóm đang có hồ sơ, chuyển hồ sơ đi trước khi thêm nhóm con" },

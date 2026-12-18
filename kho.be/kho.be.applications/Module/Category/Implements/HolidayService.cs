@@ -180,7 +180,7 @@ namespace kho.be.applications.Module.Category.Implements
                 holidayYear.ModifiedDate = now;
             }
             AddAuditLog(AuditLogConstants.ACTION_HOLIDAY_GENERATE, AuditLogConstants.ACTION_TYPE_CREATE,
-                $"Sinh lịch nghỉ năm {year}: {newHolidays.Count} dòng tự sinh, giữ {keptRows.Count} dòng sửa / thêm tay", userId: userId);
+                String.Format(HolidayConst.AUDIT_GENERATE_FORMAT, year, newHolidays.Count, keptRows.Count), userId: userId);
             _khoDbContext.SaveChanges();
         }
 
@@ -201,7 +201,7 @@ namespace kho.be.applications.Module.Category.Implements
             holidayYear.ConfirmedDate = now;
             holidayYear.ModifiedBy = currentUserId;
             holidayYear.ModifiedDate = now;
-            AddAuditLog(AuditLogConstants.ACTION_HOLIDAY_CONFIRM, AuditLogConstants.ACTION_TYPE_UPDATE, $"Xác nhận lịch nghỉ năm {year}");
+            AddAuditLog(AuditLogConstants.ACTION_HOLIDAY_CONFIRM, AuditLogConstants.ACTION_TYPE_UPDATE, String.Format(HolidayConst.AUDIT_CONFIRM_FORMAT, year));
             _khoDbContext.SaveChanges();
         }
 
@@ -217,7 +217,7 @@ namespace kho.be.applications.Module.Category.Implements
             ApplyHolidayInfo(holiday, dto.FromDate, dto.ToDate, dto.Name, dto.Kind);
             _khoDbContext.Holidays.Add(holiday);
             AddAuditLog(AuditLogConstants.ACTION_HOLIDAY_UPDATE, AuditLogConstants.ACTION_TYPE_CREATE,
-                $"Thêm ngày nghỉ {holiday.Name} {holiday.FromDate:dd/MM/yyyy} – {holiday.ToDate:dd/MM/yyyy}", null,
+                String.Format(HolidayConst.AUDIT_CREATE_FORMAT, holiday.Name, holiday.FromDate, holiday.ToDate), null,
                 new { holiday.Year, holiday.FromDate, holiday.ToDate, holiday.Name, holiday.Kind });
             _khoDbContext.SaveChanges();
         }
@@ -237,7 +237,7 @@ namespace kho.be.applications.Module.Category.Implements
             holiday.ModifiedBy = getCurrentUserId();
             holiday.ModifiedDate = GetVietnamTime();
             AddAuditLog(AuditLogConstants.ACTION_HOLIDAY_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                $"Sửa ngày nghỉ {holiday.Name} năm {holiday.Year}", oldData,
+                String.Format(HolidayConst.AUDIT_UPDATE_FORMAT, holiday.Name, holiday.Year), oldData,
                 new { holiday.FromDate, holiday.ToDate, holiday.Name, holiday.Kind, holiday.Source });
             _khoDbContext.SaveChanges();
         }
@@ -250,7 +250,7 @@ namespace kho.be.applications.Module.Category.Implements
                 ?? throw new UserFriendlyException(ErrorCodes.CategoryErrorHolidayNotFound);
             holiday.Deleted = true;
             AddAuditLog(AuditLogConstants.ACTION_HOLIDAY_UPDATE, AuditLogConstants.ACTION_TYPE_DELETE,
-                $"Xoá ngày nghỉ {holiday.Name} {holiday.FromDate:dd/MM/yyyy} – {holiday.ToDate:dd/MM/yyyy}",
+                String.Format(HolidayConst.AUDIT_DELETE_FORMAT, holiday.Name, holiday.FromDate, holiday.ToDate),
                 new { holiday.Year, holiday.FromDate, holiday.ToDate, holiday.Name, holiday.Kind, holiday.Source });
             _khoDbContext.SaveChanges();
         }
@@ -283,7 +283,7 @@ namespace kho.be.applications.Module.Category.Implements
             var rule = new HolidayRule();
             ApplyRuleInfo(rule, dto.Name, dto.CalendarType, dto.Day, dto.Month, dto.DayCount, dto.FromYear, dto.Note, dto.IsActive);
             _khoDbContext.HolidayRules.Add(rule);
-            AddAuditLog(AuditLogConstants.ACTION_HOLIDAY_RULE_UPDATE, AuditLogConstants.ACTION_TYPE_CREATE, $"Thêm quy tắc ngày lễ {rule.Name}", null,
+            AddAuditLog(AuditLogConstants.ACTION_HOLIDAY_RULE_UPDATE, AuditLogConstants.ACTION_TYPE_CREATE, String.Format(HolidayConst.AUDIT_RULE_CREATE_FORMAT, rule.Name), null,
                 new { rule.Name, rule.CalendarType, rule.Day, rule.Month, rule.DayCount, rule.FromYear, rule.Note, rule.IsActive });
             _khoDbContext.SaveChanges();
         }
@@ -298,7 +298,7 @@ namespace kho.be.applications.Module.Category.Implements
             ApplyRuleInfo(rule, dto.Name, dto.CalendarType, dto.Day, dto.Month, dto.DayCount, dto.FromYear, dto.Note, dto.IsActive);
             rule.ModifiedBy = getCurrentUserId();
             rule.ModifiedDate = GetVietnamTime();
-            AddAuditLog(AuditLogConstants.ACTION_HOLIDAY_RULE_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE, $"Sửa quy tắc ngày lễ {rule.Name}", oldData,
+            AddAuditLog(AuditLogConstants.ACTION_HOLIDAY_RULE_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE, String.Format(HolidayConst.AUDIT_RULE_UPDATE_FORMAT, rule.Name), oldData,
                 new { rule.Name, rule.CalendarType, rule.Day, rule.Month, rule.DayCount, rule.FromYear, rule.Note, rule.IsActive });
             _khoDbContext.SaveChanges();
         }
