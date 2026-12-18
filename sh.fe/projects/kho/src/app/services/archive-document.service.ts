@@ -1,0 +1,28 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { IArchiveDocumentSearchResult, IArchiveDocumentType, IArchiveFilterField, ISearchArchiveDocument } from '@/models/archive-document.model';
+import { IBaseResponseWithData } from '@app/ui';
+import { apiUrl } from '@/shared/utils/api-url';
+
+@Injectable({
+    providedIn: 'root',
+})
+export class ArchiveDocumentService {
+    api = apiUrl('archive/document');
+    http = inject(HttpClient);
+
+    search(body: ISearchArchiveDocument) {
+        return this.http.post<IBaseResponseWithData<IArchiveDocumentSearchResult>>(`${this.api}/search`, body);
+    }
+
+    // Không gửi loại văn bản thì chỉ trường TT05 dùng chung
+    findFilterFields(documentTypeId: number | null) {
+        return this.http.get<IBaseResponseWithData<IArchiveFilterField[]>>(`${this.api}/filter-fields`, {
+            params: documentTypeId ? { documentTypeId } : {},
+        });
+    }
+
+    findDocumentTypes() {
+        return this.http.get<IBaseResponseWithData<IArchiveDocumentType[]>>(`${this.api}/document-types`);
+    }
+}

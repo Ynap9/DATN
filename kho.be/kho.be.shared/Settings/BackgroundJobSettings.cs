@@ -14,5 +14,6 @@ namespace kho.be.shared.Settings
         public string BackgroundTaskCleanup { get; set; } = "0 2 * * *";
         public string PackageSessionCleanup { get; set; } = "0 2 * * *";
         public string SigningBatchCleanup { get; set; } = "30 2 * * *";
+        public string HolidayGenerate { get; set; } = "0 1 * * *";
     }
 }

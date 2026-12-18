@@ -35,6 +35,10 @@ public class GoiNop : ISoftDelted
 | `PackageSession`, `PackageDossier`, `PackageDocument` (`donggoi`) | Phiên kiểm / dựng gói, dọn theo `PackageSessionCleanupJob` |
 | `Agency`, `AgencyUser` (`danhmuc`) | Cơ quan nộp và tài khoản gắn cơ quan; unique có lọc trên `Code` và `UserId`. Không có API xoá cơ quan |
 | `Fonds`, `FondsGroup` (`baoquan`) | Phông / công trình / sưu tập và cây nhóm phân loại 3 cấp (`ParentId`, `Level`, `SortOrder`); nhóm "Chưa phân loại" `IsSystem`. Số thứ tự nhóm không lưu. Unique `Fonds.Code` có lọc `[Deleted] = 0` |
+| `Accession`, `AccessionPackage` (`baoquan`) | Lần nộp và từng ZIP của nó. `RequestId` unique (gửi lại không tạo lần mới); `AccessionNo` đếm theo cơ quan nộp, null khi mọi ZIP lỗi, unique có lọc `(AgencyId, AccessionNo) IS NOT NULL`; `ResultJson` giữ lỗi / cảnh báo từng ZIP |
+| `ArchiveDossier`, `ArchiveDocument` (`baoquan`) | Hồ sơ lưu trữ (18 cột TT05, trạng thái Đang lưu / Chờ xử lý trùng / Xem xét hủy / Không tiếp nhận, `FileCode` KHÔNG unique, cờ `AipOutdated`) và văn bản (`DocId`, `OrderNo`, PDF trên MinIO, `Sha256`, `Warning` khi docCode lệch dạng) |
+| `ArchiveDocumentData` (`baoquan`) | Giá trị từng trường của văn bản. Không xoá mềm, không query filter (sửa là xoá cứng dòng con). `ShortValue` = 450 ký tự đầu để index `(FieldId, ShortValue)` vì khoá index tối đa 1700 byte; `DateValue` / `NumberValue` cho lọc khoảng |
+| `BusinessRule`, `HolidayRule`, `HolidayYear`, `Holiday` (`danhmuc`) | Quy tắc hạn / giới hạn (`Value` số; dòng `IsSystemSetting` nhóm `HOLIDAY` giữ cài đặt sinh lịch ở `TextValue`), quy tắc ngày lễ dương / âm, trạng thái lịch từng năm, dòng Lễ / Nghỉ bù / Làm bù (`FromDate`, `ToDate` kiểu `date`). Unique có lọc trên `BusinessRule.Code`, `HolidayYear.Year` |
 | `DocumentType`, `DocumentField` (`danhmuc`) | 32 loại văn bản theo bảng mã typeName, trường động của từng loại. Trường TT05 (`Source = 1`) chỉ giữ tên hiển thị, thứ tự, 3 cờ; kiểu / độ dài / nhóm mã / bắt buộc đọc từ `PackageSchemaField` SIP_hoso văn bản lúc trả API. `DataType`, `MaxLength` chỉ có ở trường nội bộ (`Source = 2`). Unique có lọc `[Deleted] = 0` |
 
 ## KhoDbContext
@@ -74,6 +78,7 @@ Khởi động API gọi `Database.MigrateAsync()` rồi mới seed. Không dùn
 | `SeedSigningTemplate` | Tạo mẫu chữ ký TT05 khi chưa có, đồng bộ lại vị trí mẫu TT05 |
 | `SeedPackaging` | Nạp lược đồ trường và bảng mã đóng gói từ `PackagingSeedData` |
 | `SeedDocumentType` | Chạy sau `SeedPackaging`: thêm loại văn bản còn thiếu theo bảng mã typeName, mỗi loại đủ 21 trường văn bản SIP_hoso, thứ tự / cờ mặc định ở `DocumentTypeConst`; không sửa cái quản trị đã đổi |
+| `SeedBusinessRule` | 12 quy tắc + 3 cài đặt sinh lịch thêm theo mã còn thiếu; 8 quy tắc ngày lễ chỉ nạp khi bảng còn trống (quản trị đổi tên thì không còn khoá để so) |
 
 Thêm quyền mới: khai key ở `PermissionConstants`, thêm dòng vào `SeedPermission.DefaultPermissions`. Lần khởi động sau, quyền tự vào
 DB, tự cấp cho hai vai trò quản trị, và cấp cho vai trò nghiệp vụ nào có luật khớp key đó.

@@ -173,7 +173,7 @@ namespace kho.be.infrastructure.external.Storage.Implements
                     premis.Element("objectIdentifierValue", dto.Objid);
                     premis.Close("objectIdentifier");
                     premis.Close("object");
-                    AppendPremisEventAndAgent(premis, dto.PackageType);
+                    AppendPremisEventAndAgent(premis, dto.PackageType, dto.Events);
                     WriteFile(packageFolder, $"{PackageBuildConst.PRESERVATION_FOLDER}/{PackageBuildConst.PREMIS_FILE_NAME}", premis.ToBytes(), checksums);
                 }
 
@@ -402,8 +402,9 @@ namespace kho.be.infrastructure.external.Storage.Implements
             return xml;
         }
 
-        // 1 event (transfer / dissemination) + 1 agent phần mềm; giá trị liên kết bằng đúng agentIdentifierValue (11 §4, không thêm "(task: …)")
-        private void AppendPremisEventAndAgent(PackageXmlBuilder xml, int packageType)
+        // 1 event (transfer / dissemination) + 1 agent phần mềm; giá trị liên kết bằng đúng agentIdentifierValue (11 §4, không thêm "(task: …)").
+        // Gói kho dựng truyền thêm sự kiện bảo quản của hồ sơ / văn bản: mỗi sự kiện một event, mỗi người làm một agent
+        private void AppendPremisEventAndAgent(PackageXmlBuilder xml, int packageType, List<PackageArchiveEventDto>? events = null)
         {
             var agentIdentifierValue = $"{_packagingSettings.SoftwareName} {_packagingSettings.SoftwareVersion}";
             xml.Open("event");
@@ -419,6 +420,36 @@ namespace kho.be.infrastructure.external.Storage.Implements
             xml.Element("linkingAgentRole", "executing program");
             xml.Close("linkingAgentIdentifier");
             xml.Close("event");
+            foreach (var preservationEvent in events ?? [])
+            {
+                xml.Open("event");
+                xml.Open("eventIdentifier");
+                xml.Element("eventIdentifierType", "UUID");
+                xml.Element("eventIdentifierValue", Guid.NewGuid().ToString());
+                xml.Close("eventIdentifier");
+                xml.Element("eventType", preservationEvent.EventType);
+                xml.Element("eventDateTime", new DateTimeOffset(preservationEvent.EventDate, PackageBuildConst.VIETNAM_OFFSET)
+                    .ToString(PackageBuildConst.XML_DATE_FORMAT, CultureInfo.InvariantCulture));
+                if (!String.IsNullOrEmpty(preservationEvent.Detail))
+                {
+                    xml.Open("eventDetailInformation");
+                    xml.Element("eventDetail", preservationEvent.Detail);
+                    xml.Close("eventDetailInformation");
+                }
+                xml.Open("eventOutcomeInformation");
+                xml.Element("eventOutcome", preservationEvent.IsSuccess ? "success" : "failure");
+                xml.Close("eventOutcomeInformation");
+                xml.Open("linkingAgentIdentifier");
+                xml.Element("linkingAgentIdentifierType", "LOCAL");
+                xml.Element("linkingAgentIdentifierValue", preservationEvent.AgentName);
+                xml.Element("linkingAgentRole", "implementer");
+                xml.Close("linkingAgentIdentifier");
+                xml.Open("linkingObjectIdentifier");
+                xml.Element("linkingObjectIdentifierType", "LOCAL");
+                xml.Element("linkingObjectIdentifierValue", preservationEvent.ObjectIdentifier);
+                xml.Close("linkingObjectIdentifier");
+                xml.Close("event");
+            }
             xml.Open("agent");
             xml.Open("agentIdentifier");
             xml.Element("agentIdentifierType", "LOCAL");
@@ -427,6 +458,17 @@ namespace kho.be.infrastructure.external.Storage.Implements
             xml.Element("agentName", _packagingSettings.SoftwareName);
             xml.Element("agentType", "Software");
             xml.Close("agent");
+            foreach (var agentName in (events ?? []).Select(e => e.AgentName).Distinct())
+            {
+                xml.Open("agent");
+                xml.Open("agentIdentifier");
+                xml.Element("agentIdentifierType", "LOCAL");
+                xml.Element("agentIdentifierValue", agentName);
+                xml.Close("agentIdentifier");
+                xml.Element("agentName", agentName);
+                xml.Element("agentType", "Person");
+                xml.Close("agent");
+            }
             xml.Close("premis");
         }
 

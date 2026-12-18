@@ -53,9 +53,19 @@ namespace kho.be.shared.Constants.Core
         public const string ACTION_SEED_DOCUMENT_TYPE = "Khởi tạo loại văn bản và trường";
 
         public const string ACTION_DOCUMENT_TYPE_UPDATE = "Cập nhật loại văn bản";
+        public const string ACTION_SEED_BUSINESS_RULE = "Khởi tạo quy tắc nghiệp vụ và quy tắc ngày lễ";
+        public const string ACTION_BUSINESS_RULE_UPDATE = "Cập nhật quy tắc nghiệp vụ";
+        public const string ACTION_HOLIDAY_GENERATE = "Sinh lịch nghỉ";
+        public const string ACTION_HOLIDAY_UPDATE = "Cập nhật lịch nghỉ";
+        public const string ACTION_HOLIDAY_CONFIRM = "Xác nhận lịch nghỉ";
+        public const string ACTION_HOLIDAY_RULE_UPDATE = "Cập nhật quy tắc ngày lễ";
+        public const string ACTION_HOLIDAY_SETTING_UPDATE = "Cập nhật cài đặt sinh lịch nghỉ";
 
         public const string ACTION_FONDS_UPDATE = "Cập nhật phông lưu trữ";
         public const string ACTION_FONDS_CLOSE = "Đóng phông lưu trữ";
+        public const string ACTION_ARCHIVE_IMPORT = "Nạp gói vào kho";
+        public const string ACTION_ARCHIVE_DUPLICATE_DECIDE = "Quyết hồ sơ trùng";
+        public const string ACTION_ARCHIVE_ACCESSION_DELETE = "Xoá lần nộp lỗi";
 
         public const string SOURCE_SYSTEM = "System";
         public const string SYSTEM_USER = "system";

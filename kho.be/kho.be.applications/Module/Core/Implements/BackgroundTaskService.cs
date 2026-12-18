@@ -347,6 +347,8 @@ namespace kho.be.applications.Module.Core.Implements
                 BackgroundTaskConst.KIND_SIGNING_BATCH_ZIP => BackgroundTaskConst.TITLE_SIGNING_BATCH_ZIP,
                 BackgroundTaskConst.KIND_PACKAGE_VERIFY => BackgroundTaskConst.TITLE_PACKAGE_VERIFY,
                 BackgroundTaskConst.KIND_PACKAGE_BUILD => BackgroundTaskConst.TITLE_PACKAGE_BUILD,
+                BackgroundTaskConst.KIND_ARCHIVE_IMPORT => BackgroundTaskConst.TITLE_ARCHIVE_IMPORT,
+                BackgroundTaskConst.KIND_ARCHIVE_AIP_BUILD => BackgroundTaskConst.TITLE_ARCHIVE_AIP_BUILD,
                 _ => kind,
             };
         }

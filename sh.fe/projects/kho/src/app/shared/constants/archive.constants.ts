@@ -1,0 +1,165 @@
+import { BadgeTone } from '@app/ui';
+
+export const ARCHIVE_DOSSIER_URL = '/kho/archive/dossier';
+export const ARCHIVE_DOCUMENT_URL = '/kho/archive/document';
+
+// Đường dẫn màn so trùng của một hồ sơ chờ xử lý trùng
+export function archiveDuplicateUrl(dossierId: number) {
+    return `${ARCHIVE_DOSSIER_URL}/${dossierId}/duplicate`;
+}
+
+// Trạng thái hồ sơ: khớp ArchiveConst.STATUS_* của BE
+export const ARCHIVE_DOSSIER_STATUS = {
+    ACTIVE: 1,
+    PENDING_DUPLICATE: 2,
+    DISPOSAL_REVIEW: 3,
+    REJECTED: 4,
+} as const;
+
+export const ARCHIVE_DOSSIER_STATUSES: { value: number; label: string; tone: BadgeTone }[] = [
+    { value: ARCHIVE_DOSSIER_STATUS.ACTIVE, label: 'Đang lưu', tone: 'green' },
+    { value: ARCHIVE_DOSSIER_STATUS.PENDING_DUPLICATE, label: 'Chờ xử lý trùng', tone: 'amber' },
+    { value: ARCHIVE_DOSSIER_STATUS.DISPOSAL_REVIEW, label: 'Xem xét hủy', tone: 'red' },
+    { value: ARCHIVE_DOSSIER_STATUS.REJECTED, label: 'Không tiếp nhận', tone: 'gray' },
+];
+
+// Trạng thái lần nộp: khớp AccessionConst.STATUS_* của BE
+export const ACCESSION_STATUS = {
+    PROCESSING: 1,
+    SUCCEEDED: 2,
+    FAILED: 3,
+} as const;
+
+// Kết quả từng ZIP của lần nộp: khớp AccessionConst.PACKAGE_* của BE
+export const ACCESSION_PACKAGE_STATUS = {
+    PENDING: 0,
+    PASSED: 1,
+    FAILED: 2,
+    SKIPPED_DUPLICATE: 3,
+    PENDING_DUPLICATE: 4,
+} as const;
+
+export const ACCESSION_PACKAGE_STATUSES: { value: number; label: string; tone: BadgeTone }[] = [
+    { value: ACCESSION_PACKAGE_STATUS.PENDING, label: 'Chờ đọc', tone: 'gray' },
+    { value: ACCESSION_PACKAGE_STATUS.PASSED, label: 'Đã nạp', tone: 'green' },
+    { value: ACCESSION_PACKAGE_STATUS.FAILED, label: 'Lỗi', tone: 'red' },
+    { value: ACCESSION_PACKAGE_STATUS.SKIPPED_DUPLICATE, label: 'Bỏ do trùng trong lần nộp', tone: 'gray' },
+    { value: ACCESSION_PACKAGE_STATUS.PENDING_DUPLICATE, label: 'Chờ xử lý trùng', tone: 'amber' },
+];
+
+// Toán tử lọc theo trường: khớp ArchiveConst.OPERATOR_* của BE
+export const ARCHIVE_OPERATOR = {
+    CONTAINS: 'CONTAINS',
+    EQUALS: 'EQUALS',
+    BETWEEN: 'BETWEEN',
+} as const;
+
+export const ARCHIVE_OPERATOR_LABELS: Record<string, string> = {
+    [ARCHIVE_OPERATOR.CONTAINS]: 'Chứa',
+    [ARCHIVE_OPERATOR.EQUALS]: 'Bằng',
+    [ARCHIVE_OPERATOR.BETWEEN]: 'Trong khoảng',
+};
+
+// Kiểu dữ liệu trường: khớp PackageSchemaFieldConst.DATA_TYPE_* của BE
+export const ARCHIVE_FIELD_DATA_TYPE = {
+    TEXT: 1,
+    NUMBER: 2,
+    DATE: 3,
+    BOOLEAN: 4,
+} as const;
+
+// Giá trị đúng của trường có / không trong gói: khớp ArchiveConst.BOOLEAN_TRUE của BE
+export const ARCHIVE_BOOLEAN_TRUE = '1';
+
+// Ngày lọc gửi BE dạng dd/MM/yyyy như giá trị trong gói
+export const ARCHIVE_FILTER_DATE_FORMAT = 'dd/mm/yy';
+
+// Độ dài tối đa lý do quyết định so trùng: khớp ArchiveConst.DECISION_NOTE_MAX_LENGTH của BE
+export const ARCHIVE_DECISION_NOTE_MAX_LENGTH = 1000;
+
+// Cỡ một lần tải danh sách văn bản của hồ sơ (cuộn tới cuối tải tiếp)
+export const ARCHIVE_DOCUMENT_PAGE_SIZE = 50;
+
+// Tổng dung lượng tối đa các ZIP một lần nạp: khớp ArchiveConst.MAX_UPLOAD_BYTES của BE
+export const ARCHIVE_IMPORT_MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024;
+
+// Phạm vi tab Lịch sử xử lý: khớp PreservationEventConst.SCOPE_* của BE
+export const PRESERVATION_EVENT_SCOPE = {
+    ALL: 0,
+    DOSSIER: 1,
+    DOCUMENT: 2,
+} as const;
+
+export const PRESERVATION_EVENT_SCOPES = [
+    { value: PRESERVATION_EVENT_SCOPE.ALL, label: 'Hồ sơ và tài liệu' },
+    { value: PRESERVATION_EVENT_SCOPE.DOSSIER, label: 'Chỉ hồ sơ' },
+    { value: PRESERVATION_EVENT_SCOPE.DOCUMENT, label: 'Chỉ tài liệu' },
+];
+
+// Loại sự kiện PREMIS: khớp PreservationEventConst.TYPE_LABELS của BE
+export const PRESERVATION_EVENT_TYPES = [
+    { value: 'information package creation', label: 'Tiếp nhận vào kho' },
+    { value: 'fixity check', label: 'Kiểm mã băm' },
+    { value: 'metadata modification', label: 'Sửa đặc tả' },
+    { value: 'accession', label: 'Tiếp nhận hồ sơ trùng' },
+    { value: 'deaccession', label: 'Không tiếp nhận hồ sơ trùng' },
+    { value: 'appraisal', label: 'Đưa vào Xem xét hủy' },
+];
+
+// Kết quả sự kiện: khớp PreservationEventConst.OUTCOME_* của BE
+export const PRESERVATION_EVENT_OUTCOMES: { value: number; label: string; tone: BadgeTone }[] = [
+    { value: 1, label: 'Thành công', tone: 'green' },
+    { value: 2, label: 'Lỗi', tone: 'red' },
+];
+
+// Badge theo danh sách giá trị; giá trị lạ hiện chính nó, màu xám
+export function findBadge(options: { value: number; label: string; tone: BadgeTone }[], value: number) {
+    const option = options.find((item) => item.value === value);
+    return { label: option?.label ?? String(value), tone: option?.tone ?? ('gray' as BadgeTone) };
+}
+
+// Rút gọn SHA-256: 8 ký tự đầu … 4 ký tự cuối
+export function shortSha(sha: string) {
+    return sha.length > 12 ? `${sha.slice(0, 8)}…${sha.slice(-4)}` : sha;
+}
+
+// Dung lượng tệp cho người đọc
+export function formatFileSize(bytes: number) {
+    if (bytes >= 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024 / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} GB`;
+    if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB`;
+    return `${Math.max(1, Math.round(bytes / 1024)).toLocaleString('vi-VN')} KB`;
+}
+
+// Mã thời hạn lưu trữ và chế độ sử dụng cho ô lọc: theo danh mục mã TT05 BE seed (nhóm maintenance, mode)
+export const ARCHIVE_MAINTENANCES = [
+    { value: '01', label: '01 · Vĩnh viễn' },
+    { value: '02', label: '02 · 70 năm' },
+    { value: '03', label: '03 · 50 năm' },
+    { value: '04', label: '04 · 30 năm' },
+    { value: '05', label: '05 · 20 năm' },
+    { value: '06', label: '06 · 10 năm' },
+    { value: '07', label: '07 · Khác' },
+];
+
+export const ARCHIVE_MODES = [
+    { value: '01', label: '01 · Công khai' },
+    { value: '02', label: '02 · Sử dụng có điều kiện' },
+    { value: '03', label: '03 · Mật' },
+];
+
+// Giá trị mã kèm tên kiểu "01 · Vĩnh viễn"; không có tên thì chỉ mã
+export function codeWithName(code: string | null | undefined, name: string | null | undefined) {
+    if (!code) return null;
+    return name ? `${code} · ${name}` : code;
+}
+
+// Ngày lọc dạng dd/MM/yyyy như giá trị trong gói
+export function formatFilterDate(date: Date | null) {
+    if (!date) return null;
+    return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+}
+
+export function parseFilterDate(value: string | null | undefined) {
+    const match = value ? /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value) : null;
+    return match ? new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1])) : null;
+}

@@ -1,0 +1,68 @@
+@if (dossier) {
+    <app-page-header [title]="dossier.fileCode" [breadcrumbs]="breadcrumbs" />
+
+    <div class="mb-5 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5">
+        <div class="mb-2 flex flex-wrap items-center gap-2">
+            @if (dossier.modeName) {
+                <app-status-badge [badge]="{ label: dossier.modeName, tone: 'blue' }" />
+            }
+            @if (dossier.maintenanceName) {
+                <app-status-badge [badge]="{ label: dossier.maintenanceName, tone: 'gray' }" />
+            }
+            @if (dossier.status !== activeStatus) {
+                <app-status-badge [badge]="statusBadge" />
+            }
+            @if (dossier.aipOutdated) {
+                <app-status-badge [badge]="{ label: 'AIP chưa cập nhật', tone: 'amber' }" />
+            }
+        </div>
+        <div class="text-base font-semibold">{{ dossier.title }}</div>
+        <div class="mt-1 text-sm text-muted-color">
+            {{ dossier.fondsCode }} · {{ dossier.fondsName }}
+            @if (dossier.groupPath.length) {
+                · @for (group of dossier.groupPath; track group.id; let last = $last) { {{ group.name }}@if (!last) { / } }
+            }
+            · {{ dossier.agencyName }}@if (dossier.accessionNo) { · lần nộp số {{ dossier.accessionNo }} }
+        </div>
+        @if (isDisposalReview && dossier.decisionNote) {
+            <div class="mt-3 rounded-md border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-3 py-2 text-sm">Xem xét hủy: {{ dossier.decisionNote }}</div>
+        }
+    </div>
+
+    <p-tabs [value]="activeTab" (valueChange)="onTabChange($event)">
+        <p-tablist>
+            <p-tab [value]="tabs.SPEC">Đặc tả</p-tab>
+            <p-tab [value]="tabs.DOCUMENTS">Tài liệu <span class="ml-1 text-xs text-muted-color">{{ dossier.documentCount }}</span></p-tab>
+            <p-tab [value]="tabs.EVENTS">Lịch sử xử lý</p-tab>
+        </p-tablist>
+        <p-tabpanels>
+            <p-tabpanel [value]="tabs.SPEC">
+                <div class="mb-3 text-sm font-semibold">Đặc tả hồ sơ</div>
+                <div class="grid grid-cols-1 gap-x-8 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] px-5 py-2 md:grid-cols-2">
+                    @for (field of dossier.fields; track field.code) {
+                        <div class="flex gap-3 border-b border-[var(--app-line)] py-2 text-sm">
+                            <span class="w-40 shrink-0 text-muted-color">{{ field.label }}</span>
+                            @if (fieldText(field); as text) {
+                                <span class="min-w-0 break-words">{{ text }}</span>
+                            } @else {
+                                <span class="text-muted-color opacity-60">Trống</span>
+                            }
+                        </div>
+                    }
+                </div>
+            </p-tabpanel>
+            <p-tabpanel [value]="tabs.DOCUMENTS">
+                @if (activeTab === tabs.DOCUMENTS) {
+                    <app-dossier-documents [dossierId]="dossier.id" [documentId]="documentId" />
+                }
+            </p-tabpanel>
+            <p-tabpanel [value]="tabs.EVENTS">
+                @if (activeTab === tabs.EVENTS) {
+                    <app-dossier-event-tab [dossierId]="dossier.id" />
+                }
+            </p-tabpanel>
+        </p-tabpanels>
+    </p-tabs>
+} @else if (loading) {
+    <div class="py-10 text-center text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tải hồ sơ</div>
+}

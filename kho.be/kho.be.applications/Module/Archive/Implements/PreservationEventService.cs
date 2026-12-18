@@ -7,6 +7,7 @@ using kho.be.domain.Module.Archive.Entities;
 using kho.be.infrastructure.data.Persistence.Db;
 using kho.be.shared.Constants.Archive;
 using kho.be.shared.HttpRequest.BaseRequest;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
 
@@ -42,6 +43,8 @@ namespace kho.be.applications.Module.Archive.Implements
             var query = from e in _khoDbContext.PreservationEvents
                         join u in _khoDbContext.Users on e.AgentUserId equals u.Id into agents
                         from u in agents.DefaultIfEmpty()
+                        from x in _khoDbContext.ArchiveDocuments.IgnoreQueryFilters()
+                            .Where(x => e.ObjectType == PreservationEventConst.OBJECT_DOCUMENT && x.Id == e.ObjectId).DefaultIfEmpty()
                         where e.DossierId == dto.DossierId
                             && (string.IsNullOrEmpty(dto.EventType) || e.EventType == dto.EventType)
                             && (dto.Scope == PreservationEventConst.SCOPE_ALL
@@ -55,10 +58,12 @@ namespace kho.be.applications.Module.Archive.Implements
                             EventType = e.EventType,
                             ObjectType = e.ObjectType,
                             ObjectId = e.ObjectId,
-                            // Chưa có bảng văn bản lưu trữ: đối tượng văn bản chỉ ghi "Văn bản"; có ArchiveDocument thì join để ghi "Văn bản .<OrderNo>"
+                            // Văn bản ghi theo số thứ tự trong hồ sơ: "Văn bản .<OrderNo>"
                             ObjectLabel = e.ObjectType == PreservationEventConst.OBJECT_DOSSIER
                                 ? PreservationEventConst.OBJECT_LABEL_DOSSIER
-                                : PreservationEventConst.OBJECT_LABEL_DOCUMENT,
+                                : x != null
+                                    ? PreservationEventConst.OBJECT_LABEL_DOCUMENT_ORDER_PREFIX + x.OrderNo.ToString()
+                                    : PreservationEventConst.OBJECT_LABEL_DOCUMENT,
                             // Người làm đã xoá vẫn hiện tên vì bảng người dùng không lọc dòng xoá mềm
                             AgentName = u != null ? u.FullName : PreservationEventConst.AGENT_SYSTEM,
                             Detail = e.Detail,

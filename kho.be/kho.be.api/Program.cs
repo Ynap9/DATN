@@ -16,10 +16,12 @@ using kho.be.applications.Base.Interfaces.External.SignalR;
 using kho.be.applications.Base.Interfaces.External.Storage;
 using kho.be.applications.Module.Archive.Implements;
 using kho.be.applications.Module.Archive.Interfaces;
+using kho.be.applications.Module.Archive.Jobs;
 using kho.be.applications.Module.Auth.Implements;
 using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Category.Implements;
 using kho.be.applications.Module.Category.Interfaces;
+using kho.be.applications.Module.Category.Jobs;
 using kho.be.applications.Module.Core.Implements;
 using kho.be.applications.Module.Core.Interfaces;
 using kho.be.applications.Module.Core.Jobs;
@@ -51,6 +53,7 @@ using kho.be.shared.Constants.Packaging;
 using kho.be.shared.Constants.SignalR;
 using kho.be.shared.Constants.Swagger;
 using kho.be.shared.Constants.Versioning;
+using kho.be.shared.Constants.Archive;
 using kho.be.shared.Settings;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -154,6 +157,7 @@ builder.Services.Configure<SeedAdminSettings>(builder.Configuration.GetSection(S
 builder.Services.Configure<PluginSettings>(builder.Configuration.GetSection(PluginConst.CONFIG_SECTION));
 builder.Services.Configure<DigitalSignatureSettings>(builder.Configuration.GetSection(DigitalSignatureConst.CONFIG_SECTION));
 builder.Services.Configure<PackagingSettings>(builder.Configuration.GetSection(PackageBuildConst.CONFIG_SECTION));
+builder.Services.Configure<ArchiveSettings>(builder.Configuration.GetSection(ArchiveConst.CONFIG_SECTION));
 
 builder.Services.AddOpenIddict()
     .AddCore(options =>
@@ -263,7 +267,14 @@ builder.Services.AddScoped<IPackageSessionService, PackageSessionService>();
 builder.Services.AddScoped<IPackageBuildService, PackageBuildService>();
 builder.Services.AddScoped<IAgencyService, AgencyService>();
 builder.Services.AddScoped<IPreservationEventService, PreservationEventService>();
+builder.Services.AddScoped<IArchiveAipService, ArchiveAipService>();
+builder.Services.AddScoped<IArchiveDossierService, ArchiveDossierService>();
+builder.Services.AddScoped<IArchiveDocumentService, ArchiveDocumentService>();
+builder.Services.AddScoped<IArchiveImportService, ArchiveImportService>();
 builder.Services.AddScoped<IDocumentTypeService, DocumentTypeService>();
+builder.Services.AddScoped<IBusinessRuleService, BusinessRuleService>();
+builder.Services.AddScoped<IHolidayService, HolidayService>();
+builder.Services.AddScoped<IWorkingDayService, WorkingDayService>();
 builder.Services.AddScoped<IFondsService, FondsService>();
 
 // jobs
@@ -273,8 +284,11 @@ builder.Services.AddScoped<BackgroundTaskCleanupJob>();
 builder.Services.AddScoped<SigningBatchCleanupJob>();
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SigningBatchZipBackgroundTaskHandler>(BackgroundTaskConst.KIND_SIGNING_BATCH_ZIP);
 builder.Services.AddScoped<PackageSessionCleanupJob>();
+builder.Services.AddScoped<HolidayGenerateJob>();
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageVerifyBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_VERIFY);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_BUILD);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveImportBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_IMPORT);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveAipBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_AIP_BUILD);
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DevDelayBackgroundTaskHandler>(BackgroundTaskConst.KIND_DEV_DELAY);
@@ -398,6 +412,7 @@ using (var scope = app.Services.CreateScope())
     SeedSigningTemplate.Seed(khoDbContext);
     SeedPackaging.Seed(khoDbContext);
     SeedDocumentType.Seed(khoDbContext);
+    SeedBusinessRule.Seed(khoDbContext);
 }
 // Lô đang ký lúc máy chủ tắt không còn runner: đưa về tạm dừng để người dùng ký tiếp
 await app.Services.GetRequiredService<ISigningRunner>().RecoverAsync();

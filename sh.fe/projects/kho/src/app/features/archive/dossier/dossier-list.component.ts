@@ -1,0 +1,251 @@
+import { Component, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl } from '@angular/forms';
+import { AppSelectComponent, BaseComponent, CellViewTypes, DataTable, IColumn, ITableEvent, PageHeader, SharedImports, TableEventTypes } from '@app/ui';
+import { MenuItem } from 'primeng/api';
+import { PaginatorState } from 'primeng/paginator';
+import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
+import { IArchiveDossier, IArchiveTree } from '@/models/archive-dossier.model';
+import { ArchiveDossierService } from '@/services/archive-dossier.service';
+import { SharedService } from '@/services/shared.service';
+import {
+    ARCHIVE_DOSSIER_STATUS,
+    ARCHIVE_DOSSIER_STATUSES,
+    ARCHIVE_DOSSIER_URL,
+    ARCHIVE_MAINTENANCES,
+    ARCHIVE_MODES,
+    archiveDuplicateUrl,
+    findBadge,
+} from '@/shared/constants/archive.constants';
+import { PermissionConstants } from '@/shared/constants/permission.constants';
+import { DossierCodeCellComponent } from './dossier-code-cell.component';
+import { DossierImportDialogComponent } from './dossier-import-dialog/dossier-import-dialog.component';
+
+const RIGHT = 'text-align: right';
+
+type DossierRow = IArchiveDossier & { yearText: string; maintenanceText: string; expiryText: string; modeText: string };
+
+// Một dòng của cây Phông → nhóm đã trải phẳng theo thứ tự hiển thị
+interface ITreeNode {
+    key: string;
+    fondsId: number;
+    groupId: number | null;
+    label: string;
+    count: number;
+    depth: number;
+    hasChildren: boolean;
+    parentKey: string | null;
+}
+
+@Component({
+    selector: 'app-dossier-list',
+    imports: [SharedImports, DataTable, PageHeader, AppSelectComponent],
+    templateUrl: './dossier-list.component.html',
+})
+export class DossierListComponent extends BaseComponent {
+    private readonly _archiveDossierService = inject(ArchiveDossierService);
+    private readonly _sharedService = inject(SharedService);
+    private readonly _destroyRef = inject(DestroyRef);
+
+    readonly canImport = this._sharedService.isGranted(PermissionConstants.FUNCTION_ARCHIVE_IMPORT);
+    readonly breadcrumbs: MenuItem[] = [{ label: 'Tài liệu lưu trữ' }, { label: 'Hồ sơ lưu trữ' }];
+    readonly modes = ARCHIVE_MODES;
+    readonly maintenances = ARCHIVE_MAINTENANCES;
+    readonly statuses = ARCHIVE_DOSSIER_STATUSES;
+
+    keyword = new FormControl('', { nonNullable: true });
+    mode = new FormControl<string | null>(null);
+    maintenance = new FormControl<string | null>(null);
+    status = new FormControl<number>(ARCHIVE_DOSSIER_STATUS.ACTIVE, { nonNullable: true });
+
+    treeLoading = false;
+    pendingDuplicateCount = 0;
+    nodes: ITreeNode[] = [];
+    expanded = new Set<string>();
+    selectedKey: string | null = null;
+
+    dossiers: DossierRow[] = [];
+    pageNumber = this.START_PAGE_NUMBER;
+    pageSize = 25;
+    override totalRecords = 0;
+    columns: IColumn<DossierRow>[] = this.buildColumns();
+
+    override ngOnInit(): void {
+        this.keyword.valueChanges
+            .pipe(debounceTime(400), distinctUntilChanged(), takeUntilDestroyed(this._destroyRef))
+            .subscribe(() => this.search());
+        this.loadTree(true);
+    }
+
+    get visibleNodes() {
+        return this.nodes.filter((node) => this.isVisible(node));
+    }
+
+    get selectedNode() {
+        return this.nodes.find((node) => node.key === this.selectedKey) ?? null;
+    }
+
+    // Tải cây; lần đầu chọn phông đầu tiên rồi mới tải bảng
+    loadTree(selectFirst = false) {
+        this.treeLoading = true;
+        this._archiveDossierService
+            .findTree()
+            .pipe(
+                finalize(() => (this.treeLoading = false)),
+                takeUntilDestroyed(this._destroyRef),
+            )
+            .subscribe((res) => {
+                if (!this.isResponseSucceed(res)) return;
+                this.nodes = this.flatten(res.data);
+                this.pendingDuplicateCount = res.data.pendingDuplicateCount;
+                if (selectFirst && this.nodes.length) {
+                    this.selectedKey = this.nodes[0].key;
+                    this.expanded.add(this.nodes[0].key);
+                }
+                if (selectFirst) this.load();
+            });
+    }
+
+    load() {
+        const node = this.selectedNode;
+        this.loading = true;
+        this._archiveDossierService
+            .findPaging({
+                pageNumber: this.pageNumber,
+                pageSize: this.pageSize,
+                keyword: this.keyword.value,
+                status: this.status.value,
+                ...(node ? { fondsId: node.fondsId } : {}),
+                ...(node?.groupId ? { groupId: node.groupId } : {}),
+                ...(this.mode.value ? { mode: this.mode.value } : {}),
+                ...(this.maintenance.value ? { maintenance: this.maintenance.value } : {}),
+            })
+            .pipe(
+                finalize(() => (this.loading = false)),
+                takeUntilDestroyed(this._destroyRef),
+            )
+            .subscribe((res) => {
+                if (this.isResponseSucceed(res)) {
+                    this.dossiers = res.data.items.map((dossier) => ({
+                        ...dossier,
+                        yearText: dossier.fromYear && dossier.toYear && dossier.fromYear !== dossier.toYear ? `${dossier.fromYear}–${dossier.toYear}` : String(dossier.fromYear ?? dossier.toYear ?? ''),
+                        maintenanceText: dossier.maintenanceName ?? dossier.maintenance,
+                        expiryText: dossier.expiryYear ? String(dossier.expiryYear) : 'Không',
+                        modeText: dossier.modeName ?? dossier.mode,
+                    }));
+                    this.totalRecords = res.data.totalItems;
+                }
+            });
+    }
+
+    search() {
+        this.pageNumber = this.START_PAGE_NUMBER;
+        this.load();
+    }
+
+    onStatusChange() {
+        this.columns = this.buildColumns();
+        this.search();
+    }
+
+    // Chip Chờ xử lý trùng: lọc trạng thái này trên mọi phông
+    showPendingDuplicates() {
+        this.selectedKey = null;
+        this.status.setValue(ARCHIVE_DOSSIER_STATUS.PENDING_DUPLICATE);
+        this.onStatusChange();
+    }
+
+    selectNode(node: ITreeNode) {
+        this.selectedKey = node.key;
+        this.search();
+    }
+
+    toggle(node: ITreeNode, event: Event) {
+        event.stopPropagation();
+        if (!this.expanded.delete(node.key)) this.expanded.add(node.key);
+    }
+
+    onPageChange(event: PaginatorState) {
+        this.pageNumber = (event.page ?? 0) + 1;
+        this.pageSize = event.rows ?? this.pageSize;
+        this.load();
+    }
+
+    // Hồ sơ chờ xử lý trùng mở màn so trùng, còn lại mở chi tiết
+    onAction(event: ITableEvent<DossierRow>) {
+        if (event.type !== TableEventTypes.CELL_CLICK || !event.row) return;
+        const dossier = event.row;
+        this.router.navigateByUrl(dossier.status === ARCHIVE_DOSSIER_STATUS.PENDING_DUPLICATE ? archiveDuplicateUrl(dossier.id) : `${ARCHIVE_DOSSIER_URL}/${dossier.id}`);
+    }
+
+    // Đóng hộp (kể cả giữa chừng) thì tải lại cây và bảng vì hồ sơ có thể đã vào kho
+    openImport() {
+        const node = this.selectedNode;
+        this._dialogService
+            .open(DossierImportDialogComponent, { header: 'Nạp gói vào kho', width: '52rem', modal: true, closable: true, data: { fondsId: node?.fondsId ?? null } })
+            ?.onClose.subscribe(() => {
+                this.loadTree();
+                this.load();
+            });
+    }
+
+    private isVisible(node: ITreeNode): boolean {
+        if (!node.parentKey) return true;
+        const parent = this.nodes.find((item) => item.key === node.parentKey);
+        return !!parent && this.expanded.has(parent.key) && this.isVisible(parent);
+    }
+
+    // Trải cây: phông rồi nhóm theo cha, giữ thứ tự BE trả trong cùng cấp
+    private flatten(tree: IArchiveTree): ITreeNode[] {
+        const result: ITreeNode[] = [];
+        for (const fonds of tree.fonds) {
+            const fondsKey = `f${fonds.id}`;
+            result.push({
+                key: fondsKey,
+                fondsId: fonds.id,
+                groupId: null,
+                label: `${fonds.code} · ${fonds.name}`,
+                count: fonds.dossierCount,
+                depth: 0,
+                hasChildren: fonds.groups.length > 0,
+                parentKey: null,
+            });
+            const addChildren = (parentId: number | null, parentKey: string, depth: number) => {
+                for (const group of fonds.groups.filter((item) => item.parentId === parentId)) {
+                    const key = `g${group.id}`;
+                    result.push({
+                        key,
+                        fondsId: fonds.id,
+                        groupId: group.id,
+                        label: group.number ? `${group.number}. ${group.name}` : group.name,
+                        count: group.dossierCount,
+                        depth,
+                        hasChildren: group.hasChildren,
+                        parentKey,
+                    });
+                    addChildren(group.id, key, depth + 1);
+                }
+            };
+            addChildren(null, fondsKey, 1);
+        }
+        return result;
+    }
+
+    // Cột Trạng thái chỉ hiện khi lọc khác Đang lưu
+    private buildColumns(): IColumn<DossierRow>[] {
+        const columns: IColumn<DossierRow>[] = [
+            { header: 'Mã hồ sơ', field: 'fileCode', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: DossierCodeCellComponent },
+            { header: 'Tiêu đề', field: 'title', cellStyle: 'min-width: 280px' },
+            { header: 'Thời gian', field: 'yearText', cellStyle: 'white-space: nowrap' },
+            { header: 'Văn bản', field: 'documentCount', headerContainerStyle: RIGHT, cellStyle: RIGHT },
+            { header: 'Trang', field: 'numberOfPage', headerContainerStyle: RIGHT, cellStyle: RIGHT },
+            { header: 'Thời hạn', field: 'maintenanceText' },
+            { header: 'Hết hạn', field: 'expiryText' },
+            { header: 'Chế độ', field: 'modeText' },
+        ];
+        if (this.status?.value !== ARCHIVE_DOSSIER_STATUS.ACTIVE) {
+            columns.push({ header: 'Trạng thái', field: 'status', cellViewType: CellViewTypes.BADGE, badge: (row) => findBadge(ARCHIVE_DOSSIER_STATUSES, row.status) });
+        }
+        return columns;
+    }
+}

@@ -765,73 +765,10 @@ namespace kho.be.applications.Module.Packaging.Implements
             return (longestDossier, longestDossier == null ? String.Format(PackageSessionConst.DOC_KEY_NOT_IN_PACKAGE_FORMAT, docKey, packageSchema.Name) : null);
         }
 
-        // Ô trống: lỗi khi trường bắt buộc, hoặc bắt buộc theo điều kiện mà ô điều kiện mang một trong các giá trị điều kiện;
-        // ô có giá trị: kiểm độ dài, kiểu số / 0-1 / ngày, mã danh mục, và dạng mã văn bản của SIP
+        // Kiểm một dòng Excel bằng luật chung; đóng gói coi cảnh báo (dạng mã văn bản) là lỗi, giữ thứ tự thông báo như cũ
         private static List<string> ValidateRow(int packageType, PackageSheetMatch match, SheetRow row, Dictionary<string, HashSet<string>> codesByGroup, string? packageCode)
         {
-            var errors = new List<string>();
-            foreach (var field in match.Schema.Fields)
-            {
-                var label = String.Format(PackageSessionConst.FIELD_LABEL_FORMAT, field.DisplayName, field.ElementName);
-                var value = GetCell(match, row, field.ElementName);
-                if (value.Length == 0)
-                {
-                    var isRequired = field.Requirement == PackageSchemaFieldConst.REQUIRED
-                        || (field.Requirement == PackageSchemaFieldConst.CONDITIONAL
-                            && field.ConditionElement != null
-                            && (field.ConditionValues ?? String.Empty).Split(',', StringSplitOptions.TrimEntries)
-                                .Contains(GetCell(match, row, field.ConditionElement)));
-                    if (isRequired)
-                    {
-                        errors.Add(String.Format(PackageSessionConst.FIELD_REQUIRED_FORMAT, label));
-                    }
-                    continue;
-                }
-
-                if (field.MaxLength.HasValue && value.Length > field.MaxLength.Value)
-                {
-                    errors.Add(String.Format(PackageSessionConst.FIELD_TOO_LONG_FORMAT, label, field.MaxLength));
-                }
-                if (field.DataType == PackageSchemaFieldConst.DATA_TYPE_NUMBER && !value.All(char.IsAsciiDigit))
-                {
-                    errors.Add(String.Format(PackageSessionConst.FIELD_NOT_NUMBER_FORMAT, label, value));
-                }
-                if (field.DataType == PackageSchemaFieldConst.DATA_TYPE_BOOLEAN && value != "1" && value != "0")
-                {
-                    errors.Add(String.Format(PackageSessionConst.FIELD_NOT_BOOLEAN_FORMAT, label, value));
-                }
-                if (field.DataType == PackageSchemaFieldConst.DATA_TYPE_DATE)
-                {
-                    var isShortDateAllowed = PackageSessionConst.SHORT_DATE_PACKAGE_TYPES.Contains(packageType)
-                        && PackageSessionConst.SHORT_DATE_ELEMENTS.Contains(field.ElementName);
-                    var formats = isShortDateAllowed ? PackageSessionConst.SHORT_DATE_FORMATS : PackageSessionConst.FULL_DATE_FORMATS;
-                    if (!DateTime.TryParseExact(value, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
-                    {
-                        errors.Add(String.Format(PackageSessionConst.FIELD_DATE_INVALID_FORMAT, label, string.Join(", ", formats), value));
-                    }
-                }
-                if (field.CodeGroup != null)
-                {
-                    var codes = codesByGroup.GetValueOrDefault(field.CodeGroup) ?? new HashSet<string>();
-                    var values = field.AllowMultipleValues ? value.Split(',', StringSplitOptions.TrimEntries) : new[] { value };
-                    var invalidValues = values.Where(v => !codes.Contains(v)).ToList();
-                    if (invalidValues.Count > 0)
-                    {
-                        errors.Add(String.Format(PackageSessionConst.FIELD_CODE_INVALID_FORMAT, label, string.Join(",", invalidValues)));
-                    }
-                }
-                if (field.ElementName == PackageSessionConst.DOC_CODE && packageType == PackageConst.SIP_HOSO
-                    && !Regex.IsMatch(value, $"^{Regex.Escape(packageCode ?? String.Empty)}\\.[0-9]{{{PackageSessionConst.DOC_ORDINAL_LENGTH}}}$"))
-                {
-                    errors.Add(String.Format(PackageSessionConst.SIP_HOSO_DOC_CODE_INVALID_FORMAT, label, packageCode, PackageSessionConst.DOC_ORDINAL_LENGTH, value));
-                }
-                if (field.ElementName == PackageSessionConst.DOC_CODE && packageType == PackageConst.SIP_TAILIEU
-                    && !Regex.IsMatch(value, $"\\.[0-9]{{{PackageSessionConst.DOC_ORDINAL_LENGTH}}}$"))
-                {
-                    errors.Add(String.Format(PackageSessionConst.SIP_TAILIEU_DOC_CODE_INVALID_FORMAT, label, PackageSessionConst.DOC_ORDINAL_LENGTH, value));
-                }
-            }
-            return errors;
+            return PackageFieldValidator.Validate(packageType, match.Schema.Fields, elementName => GetCell(match, row, elementName), codesByGroup, packageCode).Messages;
         }
 
         // Tiêu đề so với tên hiển thị trường: bỏ phần trong ngoặc, bỏ dấu, chữ thường, chỉ giữ chữ số / chữ cái

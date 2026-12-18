@@ -44,7 +44,11 @@ namespace kho.be.shared.Constants.Auth
         public const string MENU_FONDS = "Menu.BaoQuan.Fonds";
         public const string FUNCTION_FONDS_VIEW = "Function.BaoQuan.Fonds.View";
         public const string FUNCTION_FONDS_UPDATE = "Function.BaoQuan.Fonds.Update";
+        public const string MENU_DOSSIER = "Menu.BaoQuan.Dossier";
+        public const string MENU_DOCUMENT = "Menu.BaoQuan.Document";
         public const string FUNCTION_ARCHIVE_VIEW = "Function.BaoQuan.Archive.View";
+        public const string FUNCTION_ARCHIVE_UPDATE = "Function.BaoQuan.Archive.Update";
+        public const string FUNCTION_ARCHIVE_DUPLICATE = "Function.BaoQuan.Archive.Duplicate";
         public const string FUNCTION_ARCHIVE_IMPORT = "Function.BaoQuan.Archive.Import";
         public const string FUNCTION_TOPIC_VIEW = "Function.BaoQuan.Topic.View";
 
@@ -63,6 +67,9 @@ namespace kho.be.shared.Constants.Auth
         public const string MENU_DOCUMENT_TYPE = "Menu.DanhMuc.DocumentType";
         public const string FUNCTION_DOCUMENT_TYPE_VIEW = "Function.DanhMuc.DocumentType.View";
         public const string FUNCTION_DOCUMENT_TYPE_UPDATE = "Function.DanhMuc.DocumentType.Update";
+        public const string MENU_RULE = "Menu.DanhMuc.Rule";
+        public const string FUNCTION_RULE_VIEW = "Function.DanhMuc.Rule.View";
+        public const string FUNCTION_RULE_UPDATE = "Function.DanhMuc.Rule.Update";
 
         public const string MODULE_DIGITAL_SIGNATURE = "DigitalSignature";
 

@@ -1,0 +1,150 @@
+import { IBaseRequestPaging } from '@app/ui';
+
+export interface IArchiveTree {
+    pendingDuplicateCount: number;
+    fonds: IArchiveTreeFonds[];
+}
+
+export interface IArchiveTreeFonds {
+    id: number;
+    code: string;
+    name: string;
+    status: number;
+    // Số hồ sơ Đang lưu, đã cộng dồn nhóm con
+    dossierCount: number;
+    groups: IArchiveTreeGroup[];
+}
+
+export interface IArchiveTreeGroup {
+    id: number;
+    parentId: number | null;
+    level: number;
+    number: string | null;
+    name: string;
+    isSystem: boolean;
+    hasChildren: boolean;
+    dossierCount: number;
+}
+
+export interface IFindPagingArchiveDossier extends IBaseRequestPaging {
+    fondsId?: number;
+    // Nhóm cha lấy cả hồ sơ nhóm con
+    groupId?: number;
+    mode?: string;
+    maintenance?: string;
+    // Không gửi thì BE lấy Đang lưu
+    status?: number;
+}
+
+export interface IArchiveDossier {
+    id: number;
+    fileCode: string;
+    title: string;
+    fondsId: number;
+    fondsCode: string;
+    fromYear: number | null;
+    toYear: number | null;
+    documentCount: number;
+    numberOfPage: number;
+    maintenance: string;
+    maintenanceName: string | null;
+    expiryYear: number | null;
+    mode: string;
+    modeName: string | null;
+    status: number;
+    statusName: string;
+    aipOutdated: boolean;
+}
+
+export interface IArchiveDossierDetail {
+    id: number;
+    fondsId: number;
+    fondsCode: string;
+    fondsName: string;
+    groupId: number;
+    groupPath: { id: number; name: string }[];
+    fileCode: string;
+    title: string;
+    mode: string;
+    modeName: string | null;
+    maintenance: string;
+    maintenanceName: string | null;
+    expiryYear: number | null;
+    status: number;
+    statusName: string;
+    aipOutdated: boolean;
+    aipBuiltDate: string | null;
+    duplicateOfId: number | null;
+    decisionNote: string | null;
+    accessionId: number;
+    accessionNo: number | null;
+    agencyName: string;
+    documentCount: number;
+    editCount: number;
+    // 18 trường đặc tả theo thứ tự cấu hình
+    fields: IArchiveDossierField[];
+}
+
+export interface IArchiveDossierField {
+    code: string;
+    label: string;
+    dataType: number;
+    codeGroup: string | null;
+    value: string | null;
+    // Tên của mã khi trường là danh mục
+    valueName: string | null;
+}
+
+export interface IArchiveDossierDocument {
+    id: number;
+    docId: string;
+    orderNo: number;
+    subject: string | null;
+    issuedDate: string | null;
+    numberOfPage: string | null;
+    fileName: string;
+    fileSize: number;
+    sha256: string;
+    warning: string | null;
+}
+
+export interface IArchiveFileUrl {
+    url: string;
+    fileName: string;
+}
+
+export interface IArchiveDuplicate {
+    new: IArchiveDuplicateSide;
+    // Hồ sơ cũ đã bị xoá / đổi thì null
+    old: IArchiveDuplicateSide | null;
+}
+
+export interface IArchiveDuplicateSide {
+    dossierId: number;
+    fileCode: string;
+    title: string;
+    status: number;
+    statusName: string;
+    fondsCode: string;
+    accessionNo: number | null;
+    accessionDate: string | null;
+    documentCount: number;
+    totalPage: number;
+    documents: IArchiveDuplicateDocument[];
+}
+
+export interface IArchiveDuplicateDocument {
+    id: number;
+    orderNo: number;
+    docIdSuffix: string;
+    subject: string | null;
+    issuedDate: string | null;
+    numberOfPage: string | null;
+    sha256: string;
+    isDifferent: boolean;
+}
+
+export interface IDecideArchiveDuplicate {
+    accept: boolean;
+    reason: string;
+}

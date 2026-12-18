@@ -50,6 +50,20 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorFondsCloseReasonRequired = 2012;
         public const int ArchiveErrorFondsValueInvalid = 2013;
 
+        public const int ArchiveErrorDossierNotFound = 2101;
+        public const int ArchiveErrorDocumentNotFound = 2102;
+        public const int ArchiveErrorAccessionNotFound = 2103;
+        public const int ArchiveErrorFondsClosedForImport = 2104;
+        public const int ArchiveErrorFondsAgencyMismatch = 2105;
+        public const int ArchiveErrorZipOnly = 2106;
+        public const int ArchiveErrorUploadTooLarge = 2107;
+        public const int ArchiveErrorAccessionNotDeletable = 2108;
+        public const int ArchiveErrorAipNotBuilt = 2109;
+        public const int ArchiveErrorNotPendingDuplicate = 2121;
+        public const int ArchiveErrorReasonRequired = 2122;
+        public const int ArchiveErrorFieldNotFilterable = 2131;
+        public const int ArchiveErrorConditionInvalid = 2132;
+
         public const int CategoryErrorAgencyCodeExists = 4001;
         public const int CategoryErrorAgencyHasAccession = 4002;
         public const int CategoryErrorAgencyInactive = 4003;
@@ -83,6 +97,16 @@ namespace kho.be.shared.HttpRequest.Error
         public const int CategoryErrorFieldDataTypeInvalid = 4108;
         public const int CategoryErrorFieldNotFound = 4109;
         public const int CategoryErrorCopyFromSelf = 4110;
+        public const int CategoryErrorRuleNotFound = 4201;
+        public const int CategoryErrorRuleValueInvalid = 4202;
+        public const int CategoryErrorHolidayYearConfirmed = 4203;
+        public const int CategoryErrorHolidayNotFound = 4204;
+        public const int CategoryErrorHolidayDateRange = 4205;
+        public const int CategoryErrorHolidayOutOfYear = 4206;
+        public const int CategoryErrorLunarDateInvalid = 4207;
+        public const int CategoryErrorHolidayDayCount = 4208;
+        public const int CategoryErrorCompensatoryWorkNotWeekend = 4209;
+        public const int CategoryErrorHolidayYearNotFound = 4210;
 
         public const int DigitalSignatureErrorSigningBatchNotSignable = 5618;
         public const int DigitalSignatureErrorSigningSessionNotOpen = 5619;
