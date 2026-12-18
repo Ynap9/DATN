@@ -51,6 +51,10 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<AgencyUser> AgencyUsers { get; set; }
         public DbSet<DocumentType> DocumentTypes { get; set; }
         public DbSet<DocumentField> DocumentFields { get; set; }
+        public DbSet<BusinessRule> BusinessRules { get; set; }
+        public DbSet<HolidayRule> HolidayRules { get; set; }
+        public DbSet<HolidayYear> HolidayYears { get; set; }
+        public DbSet<Holiday> Holidays { get; set; }
         public DbSet<kho.be.domain.Module.Archive.Entities.Fonds> Fonds { get; set; }
         public DbSet<FondsGroup> FondsGroups { get; set; }
 
@@ -155,6 +159,32 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
                 entity.HasIndex([nameof(DocumentField.DocumentTypeId), nameof(DocumentField.Code)], DocumentField.UniqueCodeIndexName)
                     .HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<BusinessRule>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(BusinessRule.Code)], BusinessRule.UniqueCodeIndexName).HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<HolidayRule>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<HolidayYear>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(HolidayYear.Year)], HolidayYear.UniqueYearIndexName).HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<Holiday>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
             });
             modelBuilder.Entity<kho.be.domain.Module.Archive.Entities.Fonds>(entity =>
             {

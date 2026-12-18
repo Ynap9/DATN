@@ -67,6 +67,9 @@ namespace kho.be.shared.Constants.Auth
         public const string MENU_DOCUMENT_TYPE = "Menu.DanhMuc.DocumentType";
         public const string FUNCTION_DOCUMENT_TYPE_VIEW = "Function.DanhMuc.DocumentType.View";
         public const string FUNCTION_DOCUMENT_TYPE_UPDATE = "Function.DanhMuc.DocumentType.Update";
+        public const string MENU_RULE = "Menu.DanhMuc.Rule";
+        public const string FUNCTION_RULE_VIEW = "Function.DanhMuc.Rule.View";
+        public const string FUNCTION_RULE_UPDATE = "Function.DanhMuc.Rule.Update";
 
         public const string MODULE_DIGITAL_SIGNATURE = "DigitalSignature";
 

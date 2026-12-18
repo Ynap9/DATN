@@ -108,6 +108,16 @@ namespace kho.be.shared.HttpRequest.Error
         public const int CategoryErrorFieldDataTypeInvalid = 4108;
         public const int CategoryErrorFieldNotFound = 4109;
         public const int CategoryErrorCopyFromSelf = 4110;
+        public const int CategoryErrorRuleNotFound = 4201;
+        public const int CategoryErrorRuleValueInvalid = 4202;
+        public const int CategoryErrorHolidayYearConfirmed = 4203;
+        public const int CategoryErrorHolidayNotFound = 4204;
+        public const int CategoryErrorHolidayDateRange = 4205;
+        public const int CategoryErrorHolidayOutOfYear = 4206;
+        public const int CategoryErrorLunarDateInvalid = 4207;
+        public const int CategoryErrorHolidayDayCount = 4208;
+        public const int CategoryErrorCompensatoryWorkNotWeekend = 4209;
+        public const int CategoryErrorHolidayYearNotFound = 4210;
 
         public const int DigitalSignatureErrorSigningBatchNotSignable = 5618;
         public const int DigitalSignatureErrorSigningSessionNotOpen = 5619;

@@ -30,7 +30,8 @@ public class XController : BaseController
 - `[Permission(k1, k2)]` cho qua khi có ít nhất một key, suy theo cây (chọn cha là có mọi con). SuperAdmin luôn qua.
 - Key Auth / Core giữ y chuỗi sh.be. Menu kho (`Menu.ThuNop`, `Menu.BaoQuan`, `Menu.SuDung`, `Menu.Huy`, `Menu.DanhMuc`) là gốc cây nghiệp vụ.
 - Danh mục: `Menu.DanhMuc.Agency` → `Function.DanhMuc.Agency.View` / `.Update` cho `api/v1/category/agency`;
-  `Menu.DanhMuc.DocumentType` → `Function.DanhMuc.DocumentType.View` (GET), `.Update` (mọi thao tác ghi) cho `api/v1/category/document-type`.
+  `Menu.DanhMuc.DocumentType` → `Function.DanhMuc.DocumentType.View` (GET), `.Update` (mọi thao tác ghi) cho `api/v1/category/document-type`;
+  `Menu.DanhMuc.Rule` → `Function.DanhMuc.Rule.View` (GET), `.Update` (ghi, chỉ quản trị) cho `category/business-rule` và `category/holiday`.
 - Bảo quản: `Menu.BaoQuan.Fonds` → `Function.BaoQuan.Fonds.View` (GET), `.Update` (thêm / sửa / đóng phông, sửa cây nhóm) cho
   `api/v1/archive/fonds`; `open-for-import` mở thêm cho `Archive.Import`, `{id}/groups` mở thêm cho `Archive.View`.
   `Menu.BaoQuan.Dossier` / `.Document` → `Function.BaoQuan.Archive.View` (xem hồ sơ, văn bản, tìm kiếm), `.Import` (nạp gói
