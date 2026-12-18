@@ -8,6 +8,7 @@ export const NOTIFICATION_TYPE = {
     ARCHIVE_DISPOSAL_REVIEW: 'ARCHIVE_DISPOSAL_REVIEW',
     ARCHIVE_AIP_FAILED: 'ARCHIVE_AIP_FAILED',
     HOLIDAY_GENERATED: 'HOLIDAY_GENERATED',
+    INTEGRITY_CHECK_ERRORS: 'INTEGRITY_CHECK_ERRORS',
 } as const;
 
 // Nhóm Type: dùng cho ô lọc Loại / tag ở trang Thông báo
@@ -28,7 +29,12 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroup; label: string; types
     {
         key: NOTIFICATION_GROUP.ARCHIVE,
         label: 'Hồ sơ lưu trữ',
-        types: [NOTIFICATION_TYPE.ARCHIVE_DUPLICATE_PENDING, NOTIFICATION_TYPE.ARCHIVE_DISPOSAL_REVIEW, NOTIFICATION_TYPE.ARCHIVE_AIP_FAILED],
+        types: [
+            NOTIFICATION_TYPE.ARCHIVE_DUPLICATE_PENDING,
+            NOTIFICATION_TYPE.ARCHIVE_DISPOSAL_REVIEW,
+            NOTIFICATION_TYPE.ARCHIVE_AIP_FAILED,
+            NOTIFICATION_TYPE.INTEGRITY_CHECK_ERRORS,
+        ],
     },
     {
         key: NOTIFICATION_GROUP.HOLIDAY,
@@ -62,6 +68,7 @@ export const NOTIFICATION_ICONS: Record<string, INotificationIcon> = {
     [NOTIFICATION_TYPE.ARCHIVE_DUPLICATE_PENDING]: { icon: 'pi pi-clone', ...TONE_AMBER },
     [NOTIFICATION_TYPE.ARCHIVE_DISPOSAL_REVIEW]: { icon: 'pi pi-trash', ...TONE_RED },
     [NOTIFICATION_TYPE.ARCHIVE_AIP_FAILED]: { icon: 'pi pi-exclamation-triangle', ...TONE_RED },
+    [NOTIFICATION_TYPE.INTEGRITY_CHECK_ERRORS]: { icon: 'pi pi-shield', ...TONE_RED },
     [NOTIFICATION_TYPE.HOLIDAY_GENERATED]: { icon: 'pi pi-calendar', ...TONE_BLUE },
 };
 

@@ -90,6 +90,15 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorFileLinkReasonRequired = 2303;
         public const int ArchiveErrorFileLinkDossierNotActive = 2304;
         public const int ArchiveErrorFileLinkAlreadyOriginal = 2305;
+        public const int ArchiveErrorIntegrityPlanYearExists = 2401;
+        public const int ArchiveErrorIntegrityFondsNotInPlan = 2402;
+        public const int ArchiveErrorIntegrityFondsRunning = 2403;
+        public const int ArchiveErrorIntegrityNotFound = 2404;
+        public const int ArchiveErrorIntegrityRunNotDone = 2405;
+        public const int ArchiveErrorIntegrityFixNoteRequired = 2406;
+        public const int ArchiveErrorIntegrityErrorAlreadyFixed = 2407;
+        public const int ArchiveErrorIntegrityPlanFondsRequired = 2408;
+        public const int ArchiveErrorIntegrityDeviceRequired = 2409;
 
         public const int CategoryErrorAgencyCodeExists = 4001;
         public const int CategoryErrorAgencyHasAccession = 4002;

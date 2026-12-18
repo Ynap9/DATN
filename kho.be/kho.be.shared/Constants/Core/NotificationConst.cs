@@ -8,6 +8,7 @@ namespace kho.be.shared.Constants.Core
         public const string TYPE_ARCHIVE_DISPOSAL_REVIEW = "ARCHIVE_DISPOSAL_REVIEW";
         public const string TYPE_ARCHIVE_AIP_FAILED = "ARCHIVE_AIP_FAILED";
         public const string TYPE_HOLIDAY_GENERATED = "HOLIDAY_GENERATED";
+        public const string TYPE_INTEGRITY_CHECK_ERRORS = "INTEGRITY_CHECK_ERRORS";
 
         public const int TYPE_MAX_LENGTH = 50;
         public const int TITLE_MAX_LENGTH = 200;
@@ -28,5 +29,6 @@ namespace kho.be.shared.Constants.Core
         public const string BODY_ARCHIVE_AIP_FAILED_FORMAT = "Hồ sơ {0}";
         public const string TITLE_HOLIDAY_GENERATED = "Đã tự sinh lịch nghỉ năm sau";
         public const string BODY_HOLIDAY_GENERATED = "Đối chiếu thông báo lịch nghỉ của Bộ Nội vụ, sửa ngày lệch rồi bấm Xác nhận";
+        public const string TITLE_INTEGRITY_CHECK_ERRORS = "Đợt kiểm tra tài liệu có lỗi";
     }
 }

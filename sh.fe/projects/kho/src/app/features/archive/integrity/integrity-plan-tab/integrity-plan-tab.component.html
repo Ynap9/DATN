@@ -1,0 +1,13 @@
+<div class="mb-4 flex flex-wrap items-center gap-3">
+    <app-select class="w-40" [formControl]="year" [options]="yearOptions" optionLabel="label" optionValue="value" />
+    <span class="flex-1 text-sm text-muted-color">{{ planText }}</span>
+    @if (canUpdate) {
+        <p-button icon="pi pi-save" label="Lưu kế hoạch" [loading]="saving" [disabled]="loading" (onClick)="save()" />
+    }
+</div>
+
+<app-data-table [columns]="columns" [data]="rows" dataKey="fondsId" [loading]="loading" [paginator]="false" (action)="onAction($event)" />
+
+<div class="mt-4">
+    <app-input-text label="Ghi chú" [formControl]="note" [textarea]="true" [rows]="2" [maxlength]="'' + maxLength.NOTE" />
+</div>

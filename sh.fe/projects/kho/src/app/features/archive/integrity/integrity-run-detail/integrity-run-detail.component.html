@@ -1,0 +1,55 @@
+@if (run) {
+    <app-page-header [title]="'Kiểm phông ' + run.fondsCode + ' · năm ' + run.year" [breadcrumbs]="breadcrumbs">
+        @if (run.status === runStatus.DONE) {
+            <p-button icon="pi pi-file-edit" label="Biên bản kiểm tra" [outlined]="true" (onClick)="openReport()" />
+        }
+    </app-page-header>
+
+    <div class="mb-3 -mt-2">
+        @if (statusBadge) {
+            <app-status-badge [badge]="statusBadge" />
+        }
+    </div>
+
+    @if (run.status === runStatus.RUNNING) {
+        <div class="mb-5 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5">
+            <div class="mb-2 text-sm">{{ taskText || 'Đang chờ tác vụ nền' }}</div>
+            <p-progressbar [value]="taskPercent" />
+        </div>
+    }
+
+    <div class="mb-5 grid grid-cols-1 gap-x-8 gap-y-3 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5 sm:grid-cols-2 lg:grid-cols-5">
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Thời gian</span>
+            <b>{{ timeText }}</b>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Thiết bị</span>
+            <b class="break-words">{{ run.device }}</b>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Hồ sơ</span>
+            <b>{{ run.dossierCount | number }}</b>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Văn bản</span>
+            <b>{{ run.documentCount | number }}</b>
+        </div>
+        <div class="flex flex-col gap-1">
+            <span class="text-xs text-muted-color">Lỗi</span>
+            <b [class.text-[var(--app-red)]]="run.errorCount > 0">{{ run.errorCount | number }}</b>
+            @if (run.errorCount > 0) {
+                <span class="text-xs text-muted-color">{{ run.pendingErrorCount }} chưa xử lý</span>
+            }
+        </div>
+    </div>
+
+    <div class="mb-4 flex flex-wrap items-center gap-3">
+        <app-select class="w-48" [formControl]="kind" [options]="kindOptions" optionLabel="label" optionValue="value" />
+        <app-select class="w-56" [formControl]="fixStatus" [options]="fixStatusOptions" optionLabel="label" optionValue="value" />
+        <span class="text-sm text-muted-color">{{ totalRecords }} lỗi</span>
+    </div>
+
+    <app-data-table [columns]="columns" [data]="errors" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize" [total]="totalRecords"
+        (pageChange)="onPageChange($event)" (action)="onAction($event)" />
+}

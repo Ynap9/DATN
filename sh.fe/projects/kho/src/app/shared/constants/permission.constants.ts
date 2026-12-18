@@ -43,4 +43,7 @@ export const PermissionConstants = {
     MENU_TOPIC: 'Menu.BaoQuan.Topic',
     FUNCTION_TOPIC_VIEW: 'Function.BaoQuan.Topic.View',
     FUNCTION_TOPIC_UPDATE: 'Function.BaoQuan.Topic.Update',
+    MENU_INTEGRITY: 'Menu.BaoQuan.Integrity',
+    FUNCTION_INTEGRITY_VIEW: 'Function.BaoQuan.Integrity.View',
+    FUNCTION_INTEGRITY_UPDATE: 'Function.BaoQuan.Integrity.Update',
 } as const;

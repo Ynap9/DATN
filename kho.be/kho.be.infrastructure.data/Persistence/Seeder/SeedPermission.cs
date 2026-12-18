@@ -55,6 +55,9 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.MENU_TOPIC, "Menu chuyên đề", PermissionConstants.MENU_BAO_QUAN, PermissionConstants.MODULE_BAO_QUAN),
             (PermissionConstants.FUNCTION_TOPIC_VIEW, "Xem chuyên đề và hồ sơ thuộc chuyên đề", PermissionConstants.MENU_TOPIC, PermissionConstants.MODULE_BAO_QUAN),
             (PermissionConstants.FUNCTION_TOPIC_UPDATE, "Thêm, sửa, xoá chuyên đề và gắn, bỏ hồ sơ", PermissionConstants.MENU_TOPIC, PermissionConstants.MODULE_BAO_QUAN),
+            (PermissionConstants.MENU_INTEGRITY, "Menu kiểm tra tài liệu", PermissionConstants.MENU_BAO_QUAN, PermissionConstants.MODULE_BAO_QUAN),
+            (PermissionConstants.FUNCTION_INTEGRITY_VIEW, "Xem kế hoạch, đợt kiểm tra tài liệu, lỗi và tải biên bản", PermissionConstants.MENU_INTEGRITY, PermissionConstants.MODULE_BAO_QUAN),
+            (PermissionConstants.FUNCTION_INTEGRITY_UPDATE, "Lập kế hoạch, chạy đợt kiểm, đánh dấu khắc phục và ghi đề xuất biên bản", PermissionConstants.MENU_INTEGRITY, PermissionConstants.MODULE_BAO_QUAN),
 
             (PermissionConstants.MENU_AGENCY, "Menu cơ quan nộp", PermissionConstants.MENU_DANH_MUC, PermissionConstants.MODULE_DANH_MUC),
             (PermissionConstants.FUNCTION_AGENCY_VIEW, "Xem danh sách, chi tiết và tài khoản của cơ quan nộp", PermissionConstants.MENU_AGENCY, PermissionConstants.MODULE_DANH_MUC),

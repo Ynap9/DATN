@@ -62,6 +62,9 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<Topic> Topics { get; set; }
         public DbSet<TopicDossier> TopicDossiers { get; set; }
         public DbSet<DocumentFileLink> DocumentFileLinks { get; set; }
+        public DbSet<IntegrityCheckPlan> IntegrityCheckPlans { get; set; }
+        public DbSet<IntegrityCheckRun> IntegrityCheckRuns { get; set; }
+        public DbSet<IntegrityCheckError> IntegrityCheckErrors { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -226,6 +229,19 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
                 entity.HasIndex([nameof(TopicDossier.TopicId), nameof(TopicDossier.DossierId)], TopicDossier.UniqueTopicDossierIndexName)
                     .HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<IntegrityCheckPlan>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(IntegrityCheckPlan.Year)], IntegrityCheckPlan.UniqueYearIndexName).HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<IntegrityCheckRun>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
             });
             modelBuilder.Entity<DocumentFileLink>(entity =>
             {

@@ -4,6 +4,12 @@ export const ARCHIVE_DOSSIER_URL = '/kho/archive/dossier';
 export const ARCHIVE_DOCUMENT_URL = '/kho/archive/document';
 export const ARCHIVE_TOPIC_URL = '/kho/archive/topic';
 export const FONDS_URL = '/kho/archive/fonds';
+export const ARCHIVE_INTEGRITY_URL = '/kho/archive/integrity';
+
+// Đường dẫn màn một đợt kiểm tra tài liệu
+export function archiveIntegrityRunUrl(runId: number) {
+    return `${ARCHIVE_INTEGRITY_URL}/run/${runId}`;
+}
 
 // Đường dẫn màn so trùng của một hồ sơ chờ xử lý trùng
 export function archiveDuplicateUrl(dossierId: number) {
