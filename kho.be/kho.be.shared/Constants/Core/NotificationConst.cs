@@ -4,6 +4,9 @@ namespace kho.be.shared.Constants.Core
     {
         public const string TYPE_BACKGROUND_TASK_DONE = "BACKGROUND_TASK_DONE";
         public const string TYPE_BACKGROUND_TASK_FAILED = "BACKGROUND_TASK_FAILED";
+        public const string TYPE_ARCHIVE_DUPLICATE_PENDING = "ARCHIVE_DUPLICATE_PENDING";
+        public const string TYPE_ARCHIVE_DISPOSAL_REVIEW = "ARCHIVE_DISPOSAL_REVIEW";
+        public const string TYPE_ARCHIVE_AIP_FAILED = "ARCHIVE_AIP_FAILED";
 
         public const int TYPE_MAX_LENGTH = 50;
         public const int TITLE_MAX_LENGTH = 200;
@@ -16,5 +19,11 @@ namespace kho.be.shared.Constants.Core
         public const string TITLE_BACKGROUND_TASK_DONE = "Tác vụ nền xong";
         public const string TITLE_BACKGROUND_TASK_FAILED = "Tác vụ nền không thành công";
         public const string BODY_ACTOR_FORMAT = "Người chạy: {0}";
+        public const string TITLE_ARCHIVE_DUPLICATE_PENDING = "Có hồ sơ chờ xử lý trùng";
+        public const string TITLE_ARCHIVE_DISPOSAL_REVIEW = "Có hồ sơ chuyển Xem xét hủy";
+        public const string TITLE_ARCHIVE_AIP_FAILED = "Dựng gói AIP không thành công";
+        public const string BODY_ARCHIVE_DUPLICATE_PENDING_FORMAT = "Hồ sơ {0} trùng mã với hồ sơ đang lưu";
+        public const string BODY_ARCHIVE_DISPOSAL_REVIEW_FORMAT = "Hồ sơ {0} chuyển Xem xét hủy do trùng lặp";
+        public const string BODY_ARCHIVE_AIP_FAILED_FORMAT = "Hồ sơ {0}";
     }
 }

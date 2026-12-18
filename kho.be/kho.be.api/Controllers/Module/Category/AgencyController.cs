@@ -126,6 +126,20 @@ namespace kho.be.api.Controllers.Module.Category
             }
         }
 
+        [HttpGet("{id}/fonds")]
+        [Permission(PermissionConstants.FUNCTION_AGENCY_VIEW)]
+        public ApiResponse FindFonds([FromRoute] int id)
+        {
+            try
+            {
+                return new(_agencyService.FindFonds(id));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
         [HttpPost("{id}/accounts")]
         [Permission(PermissionConstants.FUNCTION_AGENCY_UPDATE)]
         public async Task<ApiResponse> CreateAccount([FromRoute] int id, [FromBody] CreateAgencyAccountDto dto)

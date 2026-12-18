@@ -13,5 +13,6 @@ namespace kho.be.applications.Module.Category.Interfaces
         void ChangeStatus(int id, int status);
         List<ViewAgencyAccountDto> FindAccounts(int agencyId);
         Task CreateAccount(int agencyId, CreateAgencyAccountDto dto);
+        List<GetListAgencyFondsDto> FindFonds(int agencyId);
     }
 }

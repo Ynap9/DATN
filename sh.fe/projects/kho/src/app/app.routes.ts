@@ -19,6 +19,7 @@ export const routes: Routes = [
             { path: 'core', loadChildren: () => import('./features/core/core.routes').then((m) => m.CORE_ROUTES) },
             { path: 'digital-signature', loadChildren: () => import('./features/digital-signature/digital-signature.routes').then((m) => m.DIGITAL_SIGNATURE_ROUTES) },
             { path: 'packaging', loadChildren: () => import('./features/packaging/packaging.routes').then((m) => m.PACKAGING_ROUTES) },
+            { path: 'archive', loadChildren: () => import('./features/archive/archive.routes').then((m) => m.ARCHIVE_ROUTES) },
             { path: 'category', loadChildren: () => import('./features/category/category.routes').then((m) => m.CATEGORY_ROUTES) },
         ],
     },

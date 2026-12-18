@@ -35,6 +35,9 @@ public class GoiNop : ISoftDelted
 | `PackageSession`, `PackageDossier`, `PackageDocument` (`donggoi`) | Phiên kiểm / dựng gói, dọn theo `PackageSessionCleanupJob` |
 | `Agency`, `AgencyUser` (`danhmuc`) | Cơ quan nộp và tài khoản gắn cơ quan; unique có lọc trên `Code` và `UserId`. Không có API xoá cơ quan |
 | `Fonds`, `FondsGroup` (`baoquan`) | Phông / công trình / sưu tập và cây nhóm phân loại 3 cấp (`ParentId`, `Level`, `SortOrder`); nhóm "Chưa phân loại" `IsSystem`. Số thứ tự nhóm không lưu. Unique `Fonds.Code` có lọc `[Deleted] = 0` |
+| `Accession`, `AccessionPackage` (`baoquan`) | Lần nộp và từng ZIP của nó. `RequestId` unique (gửi lại không tạo lần mới); `AccessionNo` đếm theo cơ quan nộp, null khi mọi ZIP lỗi, unique có lọc `(AgencyId, AccessionNo) IS NOT NULL`; `ResultJson` giữ lỗi / cảnh báo từng ZIP |
+| `ArchiveDossier`, `ArchiveDocument` (`baoquan`) | Hồ sơ lưu trữ (18 cột TT05, trạng thái Đang lưu / Chờ xử lý trùng / Xem xét hủy / Không tiếp nhận, `FileCode` KHÔNG unique, cờ `AipOutdated`) và văn bản (`DocId`, `OrderNo`, PDF trên MinIO, `Sha256`, `Warning` khi docCode lệch dạng) |
+| `ArchiveDocumentData` (`baoquan`) | Giá trị từng trường của văn bản. Không xoá mềm, không query filter (sửa là xoá cứng dòng con). `ShortValue` = 450 ký tự đầu để index `(FieldId, ShortValue)` vì khoá index tối đa 1700 byte; `DateValue` / `NumberValue` cho lọc khoảng |
 | `DocumentType`, `DocumentField` (`danhmuc`) | 32 loại văn bản theo bảng mã typeName, trường động của từng loại. Trường TT05 (`Source = 1`) chỉ giữ tên hiển thị, thứ tự, 3 cờ; kiểu / độ dài / nhóm mã / bắt buộc đọc từ `PackageSchemaField` SIP_hoso văn bản lúc trả API. `DataType`, `MaxLength` chỉ có ở trường nội bộ (`Source = 2`). Unique có lọc `[Deleted] = 0` |
 
 ## KhoDbContext

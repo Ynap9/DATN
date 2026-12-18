@@ -50,6 +50,20 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorFondsCloseReasonRequired = 2012;
         public const int ArchiveErrorFondsValueInvalid = 2013;
 
+        public const int ArchiveErrorDossierNotFound = 2101;
+        public const int ArchiveErrorDocumentNotFound = 2102;
+        public const int ArchiveErrorAccessionNotFound = 2103;
+        public const int ArchiveErrorFondsClosedForImport = 2104;
+        public const int ArchiveErrorFondsAgencyMismatch = 2105;
+        public const int ArchiveErrorZipOnly = 2106;
+        public const int ArchiveErrorUploadTooLarge = 2107;
+        public const int ArchiveErrorAccessionNotDeletable = 2108;
+        public const int ArchiveErrorAipNotBuilt = 2109;
+        public const int ArchiveErrorNotPendingDuplicate = 2121;
+        public const int ArchiveErrorReasonRequired = 2122;
+        public const int ArchiveErrorFieldNotFilterable = 2131;
+        public const int ArchiveErrorConditionInvalid = 2132;
+
         public const int CategoryErrorAgencyCodeExists = 4001;
         public const int CategoryErrorAgencyHasAccession = 4002;
         public const int CategoryErrorAgencyInactive = 4003;

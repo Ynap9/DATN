@@ -1,6 +1,6 @@
 # Màn, menu và bản chép từ sohoa
 
-> **Phần 3/3** · trước: [02-auth-http-realtime.md](02-auth-http-realtime.md) · mục lục: [README.md](README.md)
+> **Phần 3/4** · trước: [02-auth-http-realtime.md](02-auth-http-realtime.md) · mục lục: [README.md](README.md) · tiếp: [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md)
 
 ## Route và menu
 
@@ -18,10 +18,11 @@
 | `/kho/packaging/config` | Cấu hình đóng gói | `Menu.Packaging.Config` hoặc `Function.Packaging.Config.View` |
 | `/kho/packaging/package` | Kiểm tra & đóng gói | `Menu.Packaging.Package` hoặc `Function.Packaging.Package.Build` |
 | `/kho/category/agency`, `agency/:id` | Cơ quan nộp: danh sách, chi tiết, tab Tài khoản (cấp / xoá tài khoản cơ quan nộp) | `Menu.DanhMuc.Agency` hoặc `Function.DanhMuc.Agency.View` |
+| `/kho/archive/...` | Hồ sơ / Văn bản lưu trữ, xem [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md) | `Function.BaoQuan.Archive.View` |
 | `**` | `AppNotFoundComponent` (404) | Không |
 
-Menu (`app.menu.ts`, token `APP_MENU`) lọc theo `permission`. Nhóm "Danh mục" (sau "Đóng gói") có mục Cơ quan nộp; nhóm nghiệp vụ còn
-lại (`Menu.ThuNop`, `Menu.BaoQuan`, `Menu.SuDung`, `Menu.Huy`) chưa có màn nên chưa có trên menu. Nút sửa / thêm / cấp tài khoản ẩn
+Menu (`app.menu.ts`, token `APP_MENU`) lọc theo `permission`. Nhóm "Tài liệu lưu trữ" (sau "Tổng quan") có Hồ sơ lưu trữ, Văn bản lưu trữ; nhóm "Danh mục" (sau "Đóng gói") có mục Cơ quan nộp; nhóm nghiệp vụ còn
+lại (`Menu.ThuNop`, `Menu.SuDung`, `Menu.Huy`) chưa có màn nên chưa có trên menu. Nút sửa / thêm / cấp tài khoản ẩn
 theo `isGranted` của key `Update`; nút xoá tài khoản theo `Function.Auth.User.Delete` (gọi API xoá người dùng).
 
 Lưu ý: `isGranted` so key thô, không suy theo cây như BE. Vai trò nghiệp vụ chỉ được cấp key `Function.*`, nên mục menu và route
@@ -38,7 +39,7 @@ lấy từ `@app/ui`, không còn bản chép trong kho. Nút trang chủ của 
 |---|---|
 | `core/layout` | Tên "Kho lưu trữ số", logo về `/kho`; bỏ khung breadcrumb trên topbar (luôn trống), bỏ thành phần chết (`AppFooter`, các signal không ai đọc) |
 | `core/auth`, `core/http` | Thêm `client_secret`; bỏ `postConnectAuthorize` (PKCE) và dòng code bị comment; `download.service` chép nguyên (ký số, đóng gói tải file) |
-| `core/realtime`, `core/notification` | Không chép `pair-import.store`; store bỏ toast và tên dự án; action service viết lại: có `backgroundTaskId` thì mở chi tiết tác vụ nền |
+| `core/realtime`, `core/notification` | Không chép `pair-import.store`; store bỏ toast và tên dự án; action service viết lại: tin hồ sơ lưu trữ mở màn theo `refId`, có `backgroundTaskId` thì mở chi tiết tác vụ nền |
 | `shared/constants` | `ADMIN_ROLE = KhoAdmin`; quyền chỉ key Auth / Core đang dùng cùng key ký số, đóng gói; loại tác vụ `DEV_DELAY`, `SIGNING_BATCH_ZIP`, `PACKAGE_VERIFY`, `PACKAGE_BUILD`; loại nhật ký bỏ `Export`; URL `/kho/...`; bỏ hằng PKCE, `PAIR_IMPORT_CHANGED` |
 | `digital-signature.constants`, `package-session.constants` | Mã lỗi theo số của kho.be (`5619`, `6704`...); thêm `ZIP_JOB_STATUS` (0–3) và `JOB_POLL_MS` thay phần lấy từ `submission.constants` của sohoa |
 | `features/digital-signature` | Bỏ nguồn "Từ dự án" ở màn Ký số (chọn dự án, `?projectId=`, lô của dự án, ước thời gian lô dự án); model / service bỏ `projectId`, `projectName`, `findSignableProjects`, `createFromProject` |
@@ -70,3 +71,5 @@ Ngày 15/12/2026, chạy Chrome ẩn điều khiển qua CDP; FE chạy cổng 4
   [../../../be/kho/architecture/02-domain-data.md](../../../be/kho/architecture/02-domain-data.md)); đã sửa và gọi lại.
 
 Chưa kiểm: ký thật bằng token (cần plugin 3.2.0), ZIP lô đã ký, ảnh dấu / chữ ký tay của mẫu, kéo thả thư mục thật từ Explorer.
+
+> **Tiếp:** [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md) — màn hồ sơ, văn bản lưu trữ và nạp gói.

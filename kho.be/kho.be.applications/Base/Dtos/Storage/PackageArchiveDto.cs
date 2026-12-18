@@ -14,6 +14,8 @@ namespace kho.be.applications.Base.Dtos.Storage
         public List<PackageArchiveSchemaDto> Schemas { get; set; } = new();
         public List<PackageArchiveFileDto> Files { get; set; } = new();
         public PackageArchiveFileDto? DocumentationFile { get; set; }
+        // Sự kiện bảo quản ghi thêm vào PREMIS.xml của gói (gói kho dựng); null thì chỉ ghi sự kiện dựng gói như cũ
+        public List<PackageArchiveEventDto>? Events { get; set; }
     }
 
     public class PackageArchiveSchemaDto
@@ -32,6 +34,17 @@ namespace kho.be.applications.Base.Dtos.Storage
         public string Sha256 { get; set; } = String.Empty;
         public string MetadataFilePrefix { get; set; } = String.Empty;
         public List<PackageArchiveElementDto> Metadata { get; set; } = new();
+    }
+
+    public class PackageArchiveEventDto
+    {
+        public string EventType { get; set; } = String.Empty;
+        public DateTime EventDate { get; set; }
+        public string AgentName { get; set; } = String.Empty;
+        public string? Detail { get; set; }
+        public bool IsSuccess { get; set; }
+        // Định danh đối tượng của sự kiện: OBJID gói (hồ sơ) hoặc mã tài liệu (văn bản)
+        public string ObjectIdentifier { get; set; } = String.Empty;
     }
 
     public class PackageArchiveElementDto

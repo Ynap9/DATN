@@ -1,0 +1,28 @@
+<div class="flex h-full flex-col">
+    @if (pages().length) {
+        <div class="flex shrink-0 items-center justify-end gap-1 border-b border-[var(--app-line)] px-3 py-1">
+            <span class="mr-auto text-xs text-muted-color">{{ pages().length }} trang</span>
+            <p-button icon="pi pi-search-minus" severity="secondary" [text]="true" size="small" pTooltip="Thu nhỏ" [disabled]="!canZoomOut" (onClick)="zoomOut()" />
+            <span class="w-12 text-center text-xs">{{ zoom() * 100 }}%</span>
+            <p-button icon="pi pi-search-plus" severity="secondary" [text]="true" size="small" pTooltip="Phóng to" [disabled]="!canZoomIn" (onClick)="zoomIn()" />
+        </div>
+    }
+    <div #scroller class="relative min-h-0 flex-1 overflow-auto bg-[var(--app-bg)]">
+        @if (error()) {
+            <div class="flex h-full flex-col items-center justify-center gap-3 p-4 text-center">
+                <i class="pi pi-file-excel text-[32px] text-muted-color"></i>
+                <span class="text-sm text-muted-color">{{ error() }}</span>
+                <p-button label="Thử lại" severity="secondary" [outlined]="true" size="small" (onClick)="retry()" />
+            </div>
+        } @else {
+            @if (loading()) {
+                <div class="absolute inset-0 flex items-center justify-center"><i class="pi pi-spin pi-spinner text-2xl text-muted-color"></i></div>
+            }
+            <div class="flex w-max min-w-full flex-col items-center gap-3 p-4">
+                @for (page of pages(); track page.number) {
+                    <canvas #pageCanvas class="block bg-white shadow-sm" [style.width.px]="page.width" [style.height.px]="page.height"></canvas>
+                }
+            </div>
+        }
+    </div>
+</div>

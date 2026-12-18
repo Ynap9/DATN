@@ -81,7 +81,7 @@ export class NotificationListComponent extends BaseComponent {
                     type: NOTIFICATION_ACTIONS.VIEW,
                     label: 'Xem chi tiết',
                     icon: 'pi pi-eye',
-                    visible: (row: INotification) => this._notificationActionService.hasTaskDetail(row),
+                    visible: (row: INotification) => this._notificationActionService.linkLabel(row) !== null,
                 },
             ],
         },

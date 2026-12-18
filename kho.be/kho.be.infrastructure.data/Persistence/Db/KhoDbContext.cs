@@ -41,6 +41,11 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<PackageDossier> PackageDossiers { get; set; }
         public DbSet<PackageDocument> PackageDocuments { get; set; }
         public DbSet<PreservationEvent> PreservationEvents { get; set; }
+        public DbSet<Accession> Accessions { get; set; }
+        public DbSet<AccessionPackage> AccessionPackages { get; set; }
+        public DbSet<ArchiveDossier> ArchiveDossiers { get; set; }
+        public DbSet<ArchiveDocument> ArchiveDocuments { get; set; }
+        public DbSet<ArchiveDocumentData> ArchiveDocumentDatas { get; set; }
         public DbSet<Agency> Agencies { get; set; }
         public DbSet<AgencyUser> AgencyUsers { get; set; }
         public DbSet<DocumentType> DocumentTypes { get; set; }
@@ -159,6 +164,32 @@ namespace kho.be.infrastructure.data.Persistence.Db
                     .HasFilter("[Deleted] = 0");
             });
             modelBuilder.Entity<FondsGroup>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<Accession>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(Accession.AgencyId), nameof(Accession.AccessionNo)], Accession.UniqueAccessionNoIndexName)
+                    .HasFilter("[AccessionNo] IS NOT NULL");
+            });
+            modelBuilder.Entity<AccessionPackage>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<ArchiveDossier>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<ArchiveDocument>(entity =>
             {
                 entity.HasQueryFilter(e => !e.Deleted);
                 entity.Property(e => e.Deleted).HasDefaultValue(false);

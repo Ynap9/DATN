@@ -21,4 +21,10 @@ export const PermissionConstants = {
     MENU_AGENCY: 'Menu.DanhMuc.Agency',
     FUNCTION_AGENCY_VIEW: 'Function.DanhMuc.Agency.View',
     FUNCTION_AGENCY_UPDATE: 'Function.DanhMuc.Agency.Update',
+    MENU_DOSSIER: 'Menu.BaoQuan.Dossier',
+    MENU_DOCUMENT: 'Menu.BaoQuan.Document',
+    FUNCTION_ARCHIVE_VIEW: 'Function.BaoQuan.Archive.View',
+    FUNCTION_ARCHIVE_IMPORT: 'Function.BaoQuan.Archive.Import',
+    FUNCTION_ARCHIVE_UPDATE: 'Function.BaoQuan.Archive.Update',
+    FUNCTION_ARCHIVE_DUPLICATE: 'Function.BaoQuan.Archive.Duplicate',
 } as const;
