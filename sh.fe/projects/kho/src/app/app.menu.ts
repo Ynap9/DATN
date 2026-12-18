@@ -2,7 +2,7 @@ import { IsActiveMatchOptions } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { ARCHIVE_DOCUMENT_URL, ARCHIVE_DOSSIER_URL, ARCHIVE_TOPIC_URL } from '@/shared/constants/archive.constants';
 import { BACKGROUND_TASK_URL } from '@/shared/constants/background-task.constants';
-import { AGENCY_URL } from '@/shared/constants/category.constants';
+import { AGENCY_URL, FORM_TEMPLATE_URL } from '@/shared/constants/category.constants';
 import { SIGNATURE_CHECK_URL, SIGNING_BATCH_LIST_URL, SIGNING_BATCH_URL, TEMPLATE_URL } from '@/shared/constants/digital-signature.constants';
 import { PACKAGE_CONFIG_URL, PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
@@ -75,6 +75,13 @@ export const APP_MENU_ITEMS: MenuItem[] = [
                 routerLink: [AGENCY_URL],
                 routerLinkActiveOptions: ACTIVE_WITH_CHILD_ROUTES,
                 permission: [PermissionConstants.MENU_AGENCY, PermissionConstants.FUNCTION_AGENCY_VIEW],
+            },
+            {
+                label: 'Biểu mẫu',
+                icon: 'pi pi-file-edit',
+                routerLink: [FORM_TEMPLATE_URL],
+                routerLinkActiveOptions: ACTIVE_WITH_CHILD_ROUTES,
+                permission: [PermissionConstants.MENU_FORM_TEMPLATE, PermissionConstants.FUNCTION_FORM_TEMPLATE_VIEW],
             },
         ],
     },

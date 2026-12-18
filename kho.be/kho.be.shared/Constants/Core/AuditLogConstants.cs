@@ -60,6 +60,8 @@ namespace kho.be.shared.Constants.Core
         public const string ACTION_HOLIDAY_CONFIRM = "Xác nhận lịch nghỉ";
         public const string ACTION_HOLIDAY_RULE_UPDATE = "Cập nhật quy tắc ngày lễ";
         public const string ACTION_HOLIDAY_SETTING_UPDATE = "Cập nhật cài đặt sinh lịch nghỉ";
+        public const string ACTION_SEED_FORM_TEMPLATE = "Khởi tạo biểu mẫu";
+        public const string ACTION_FORM_TEMPLATE_UPDATE = "Cập nhật ô chữ biểu mẫu";
 
         public const string ACTION_FONDS_UPDATE = "Cập nhật phông lưu trữ";
         public const string ACTION_FONDS_CLOSE = "Đóng phông lưu trữ";

@@ -62,6 +62,6 @@ Không kiểm Redis, không kiểm AI.
 
 ## File đi kèm API
 
-`Cert/` (chứng thư CA Ban Cơ yếu), `Plugins/Ký số plugin.exe` (bộ cài plugin, sinh bằng `dong-goi.ps1` của repo plugin), `Fonts/`
-(Times New Roman cho chữ ký TT05). Plugin chỉ nhận origin trong danh sách của nó: kho cần plugin từ 3.2.0 (thêm `localhost:4300`);
+`Cert/` (chứng thư CA Ban Cơ yếu), `Plugins/Ký số plugin.exe` (bộ cài plugin, sinh bằng `dong-goi.ps1` của repo plugin), font Times New Roman
+(chữ ký TT05, biểu mẫu) tìm ở thư mục font hệ thống và `PdfSigningConst.FONT_SEARCH_DIRECTORIES`; repo chưa có thư mục `Fonts/`. Plugin chỉ nhận origin trong danh sách của nó: kho cần plugin từ 3.2.0 (thêm `localhost:4300`);
 domain thật của kho thêm vào plugin khi deploy.

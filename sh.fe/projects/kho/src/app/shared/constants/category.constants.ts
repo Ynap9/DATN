@@ -27,3 +27,24 @@ export const AGENCY_MAX_LENGTH = {
     EMAIL: 100,
     NOTE: 1000,
 } as const;
+
+export const FORM_TEMPLATE_URL = '/kho/category/form-template';
+
+// Theo FormTemplateConst (BE)
+export const FORM_TEMPLATE_SOURCE = {
+    TT05: 1,
+    KHO: 2,
+} as const;
+
+export const FORM_TEMPLATE_SOURCES: { value: number; label: string; tone: BadgeTone }[] = [
+    { value: FORM_TEMPLATE_SOURCE.TT05, label: 'Mẫu TT05', tone: 'blue' },
+    { value: FORM_TEMPLATE_SOURCE.KHO, label: 'Kho soạn', tone: 'gray' },
+];
+
+export const FORM_TEMPLATE_MODULES: { value: string; label: string }[] = [
+    { value: 'THU_NOP', label: 'Thu nộp' },
+    { value: 'BAO_QUAN', label: 'Bảo quản' },
+    { value: 'HUY', label: 'Huỷ' },
+];
+
+export const FORM_TEXT_MAX_LENGTH = 200;
