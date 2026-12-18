@@ -1,0 +1,71 @@
+<div class="flex flex-col gap-4">
+    @if (loading) {
+        <div class="text-sm text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tải</div>
+    } @else if (file) {
+        <div class="text-sm text-muted-color">
+            <span class="font-semibold text-[var(--app-ink)]">{{ file.fileName }}</span>
+            <span [pTooltip]="file.sha256"> · SHA-256 {{ shortSha(file.sha256) }}</span>
+        </div>
+
+        <div class="overflow-auto rounded-md border border-[var(--app-line)]">
+            <table class="w-full border-collapse text-sm">
+                <thead>
+                    <tr class="bg-[var(--app-bg)] text-left text-xs text-muted-color">
+                        <th class="w-10 px-3 py-2"></th>
+                        <th class="px-3 py-2 font-medium">Hồ sơ</th>
+                        <th class="px-3 py-2 font-medium">Phông</th>
+                        <th class="px-3 py-2 font-medium">Vào kho</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (item of file.items; track item.documentId) {
+                        <tr class="border-t border-[var(--app-line)]"
+                            [ngClass]="item.documentId === selectedId ? 'bg-[var(--app-accent-soft)]' : data.canEdit ? 'cursor-pointer hover:bg-[var(--app-bg)]' : ''"
+                            (click)="select(item)">
+                            <td class="px-3 py-2">
+                                @if (data.canEdit) {
+                                    <p-radiobutton name="original" [value]="item.documentId" [(ngModel)]="selectedId" [inputId]="'original-' + item.documentId" />
+                                } @else if (item.isOriginal) {
+                                    <i class="pi pi-check text-[var(--app-accent)]"></i>
+                                }
+                            </td>
+                            <td class="px-3 py-2">
+                                <label class="block font-semibold" [ngClass]="data.canEdit ? 'cursor-pointer' : ''" [attr.for]="data.canEdit ? 'original-' + item.documentId : null">
+                                    {{ item.fileCode }}<span class="font-normal text-muted-color"> · .{{ item.orderNo }}</span>
+                                    @if (item.isOriginal) {
+                                        <app-status-badge class="ml-1" [badge]="{ label: 'Hồ sơ gốc', tone: 'green' }" />
+                                    }
+                                </label>
+                                <span class="line-clamp-1 block text-xs text-muted-color">{{ item.title }}</span>
+                            </td>
+                            <td class="px-3 py-2">{{ item.fondsCode }}</td>
+                            <td class="whitespace-nowrap px-3 py-2">{{ item.importedDate | date: 'dd/MM/yyyy' }}</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (data.canEdit && selectedIsOriginal) {
+            <span class="-mt-2 text-xs text-[var(--app-amber)]">Hồ sơ đã là hồ sơ gốc</span>
+        }
+
+        @if (data.canEdit) {
+            <div class="flex flex-col gap-1">
+                <label class="text-xs font-medium text-muted-color" for="file-link-reason">Lý do <span class="text-[var(--app-red)]">*</span></label>
+                <textarea pTextarea id="file-link-reason" [formControl]="reason" [attr.maxlength]="reasonMaxLength" rows="2" [autoResize]="true" class="w-full"></textarea>
+            </div>
+        }
+
+        <div class="text-xs text-muted-color">
+            Chỉ liên kết trong cùng phông. Hồ sơ còn lại giữ đặc tả văn bản riêng; khi đóng gói lại, tệp được thay bằng tài liệu liên kết .fetch.txt trỏ về hồ sơ
+            gốc. Cả hồ sơ trùng lặp thì đưa sang Xem xét huỷ ở luồng huỷ, không xử lý ở đây.
+        </div>
+    }
+
+    <div class="flex justify-end gap-2">
+        <p-button [label]="data.canEdit ? 'Hủy' : 'Đóng'" severity="secondary" [outlined]="true" (onClick)="cancel()" />
+        @if (data.canEdit) {
+            <p-button label="Đặt làm hồ sơ gốc" icon="pi pi-check" [loading]="saving" [disabled]="!canSet" (onClick)="setOriginal()" />
+        }
+    </div>
+</div>

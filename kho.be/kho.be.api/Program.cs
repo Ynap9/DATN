@@ -278,6 +278,7 @@ builder.Services.AddScoped<IHolidayService, HolidayService>();
 builder.Services.AddScoped<IWorkingDayService, WorkingDayService>();
 builder.Services.AddScoped<IFondsService, FondsService>();
 builder.Services.AddScoped<ITopicService, TopicService>();
+builder.Services.AddScoped<IDocumentFileLinkService, DocumentFileLinkService>();
 
 // jobs
 builder.Services.AddScoped<BackgroundTaskJob>();

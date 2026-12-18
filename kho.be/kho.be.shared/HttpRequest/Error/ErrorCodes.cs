@@ -85,6 +85,11 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorTopicNameExists = 2202;
         public const int ArchiveErrorTopicDossierNotActive = 2203;
         public const int ArchiveErrorTopicNameRequired = 2204;
+        public const int ArchiveErrorFileLinkNotShared = 2301;
+        public const int ArchiveErrorFileLinkOriginalNotInGroup = 2302;
+        public const int ArchiveErrorFileLinkReasonRequired = 2303;
+        public const int ArchiveErrorFileLinkDossierNotActive = 2304;
+        public const int ArchiveErrorFileLinkAlreadyOriginal = 2305;
 
         public const int CategoryErrorAgencyCodeExists = 4001;
         public const int CategoryErrorAgencyHasAccession = 4002;

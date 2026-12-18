@@ -34,10 +34,12 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly IFondsService _fondsService;
         private readonly IPackageConfigService _packageConfigService;
+        private readonly IDocumentFileLinkService _documentFileLinkService;
 
         public ArchiveDossierService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveDossierService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IPreservationEventService preservationEventService, IArchiveAipService archiveAipService, INotificationService notificationService,
-            IFileStorageExternal fileStorageExternal, IFondsService fondsService, IPackageConfigService packageConfigService)
+            IFileStorageExternal fileStorageExternal, IFondsService fondsService, IPackageConfigService packageConfigService,
+            IDocumentFileLinkService documentFileLinkService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _preservationEventService = preservationEventService;
@@ -46,6 +48,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _fileStorageExternal = fileStorageExternal;
             _fondsService = fondsService;
             _packageConfigService = packageConfigService;
+            _documentFileLinkService = documentFileLinkService;
         }
 
         // Hai mục lục cạnh nhau của hồ sơ chờ xử lý trùng và hồ sơ đang lưu cùng mã, đánh dấu văn bản khác nhau theo số thứ tự
@@ -128,10 +131,11 @@ namespace kho.be.applications.Module.Archive.Implements
                     if (oldDossier != null)
                     {
                         // TT05 Đ48.2: hồ sơ trùng lặp chuyển Xem xét hủy, vẫn xem được, không sửa được; chuyên đề giữ tham chiếu.
-                        // Hồ sơ cũ đang là hồ sơ gốc của liên kết tệp (DocumentFileLink) thì gỡ các liên kết đó tại đây khi có bảng liên kết
+                        // Hồ sơ cũ đang là hồ sơ gốc của tệp thì gỡ các liên kết đó, lưu cùng lần quyết này; viên chức chọn lại hồ sơ gốc
                         oldDossier.Status = ArchiveConst.STATUS_DISPOSAL_REVIEW;
                         oldDossier.ModifiedBy = currentUserId;
                         oldDossier.ModifiedDate = now;
+                        _documentFileLinkService.RemoveByOriginalDossier(oldDossier.Id);
                         _preservationEventService.Add(oldDossier.Id, PreservationEventConst.OBJECT_DOSSIER, oldDossier.Id, PreservationEventConst.TYPE_APPRAISAL,
                             String.Format(ArchiveConst.EVENT_DISPOSAL_FORMAT, newDossier.FileCode, reason), PreservationEventConst.OUTCOME_SUCCESS, currentUserId);
                     }

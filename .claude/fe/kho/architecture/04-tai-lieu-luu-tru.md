@@ -27,7 +27,8 @@ chuyên đề" ở phần đầu chi tiết hồ sơ theo `Function.BaoQuan.Topi
 | `dossier-move-group-dialog` | Chuyển nhóm phân loại: cây nhóm của phông kèm số hồ sơ, nhóm còn nhóm con không chọn được, mọi hồ sơ đã ở nhóm đích thì khoá Chuyển; lý do bắt buộc; xong nơi mở tải lại |
 | `dossier-import-dialog` | Chọn phông Mở, cơ quan tự điền + khoá theo phông (sưu tập thì chọn); nhiều ZIP; tải lên có % → theo dõi tác vụ qua SignalR (mất kết nối thì `pollWhileDisconnected`) → bảng kết quả từng ZIP, chi tiết lỗi tách cột Tệp \| Lỗi, khối cảnh báo vàng |
 | `dossier-detail` | Phần đầu + 4 tab; Đặc tả lưới 2 cột, danh mục "mã · tên", rỗng "Trống", dòng "Sửa lần cuối … · n lần sửa"; nút Chuyển nhóm (cùng hộp, xong tải lại cả tab Lịch sử sửa); nút Cập nhật AIP khi `aipOutdated` → hỏi → theo dõi tác vụ (SignalR, mất kết nối thì hỏi lại) → xong tải lại phần đầu |
-| `dossier-documents` | Danh sách 50 / lần, cuộn gần đáy tải tiếp; văn bản chọn sẵn chưa có thì tải tiếp tới khi gặp; URL PDF tạm lấy mới mỗi lần chọn |
+| `dossier-documents` | Danh sách 50 / lần, cuộn gần đáy tải tiếp; văn bản chọn sẵn chưa có thì tải tiếp tới khi gặp; URL PDF tạm lấy mới mỗi lần chọn; dấu "Tệp có ở nhiều hồ sơ" / "Hồ sơ gốc" (một lần gọi `file-link/dossier/{id}`) dưới dòng ngày và ở dòng thông tin; chỉ dấu dưới PDF bấm được (dòng trái đã là nút) |
+| `document-file-link-dialog` | Tệp thuộc nhiều hồ sơ: bảng radio Hồ sơ \| Phông \| Vào kho, gốc hiện tại chọn sẵn và khoá Đặt; lý do bắt buộc; không có quyền sửa thì chỉ xem (nút Đóng); đặt lỗi thì tải lại bảng; đóng hộp nơi mở luôn tải lại dấu |
 | `dossier-event-tab` | Sự kiện PREMIS (N07): lọc loại, phạm vi; chân ghi "chỉ thêm" + số sự kiện |
 | `dossier-edit-dialog` | Sửa đặc tả hồ sơ: 13 ô theo `ARCHIVE_DOSSIER_EDIT_FIELDS`, 6 ô sao bắt buộc; năm hết hạn tính lại ngay theo `ARCHIVE_MAINTENANCE_YEARS`; lý do bắt buộc; mã 2143 hiện khối đỏ "Không lưu được" trong hộp, 2142 toast vàng |
 | `dossier-edit-log` | Tab Lịch sử sửa: trái danh sách (cuối là Giá trị ban đầu), phải bảng Trường \| Cũ \| Mới; dòng chuyển nhóm và dòng ban đầu không có Khôi phục |
@@ -81,5 +82,9 @@ Chuyển, lý do toàn dấu cách khoá Chuyển; chuyển xong cây đổi s�
 lọc Xem xét hủy khoá ô chọn; chuyển từ chi tiết hồ sơ → đường dẫn nhóm và Lịch sử sửa cập nhật, dòng không có Khôi phục. Thêm 12 hồ sơ
 thử, 10 dòng / trang: chọn 2 dòng trang 1 rồi tick / bỏ tick cả trang 2 vẫn giữ 2 dòng trang 1, chuyển 3 hồ sơ ở 2 trang (hồ sơ đã ở
 đích bỏ qua); hồ sơ đổi trạng thái giữa chừng → toast 2161, hộp vẫn mở; Lãnh đạo không có ô chọn và nút Chuyển nhóm.
+
+Hồ sơ gốc (KHO-N10, LocalDB, 2 gói khác mã chung một PDF cùng phông + 1 gói phông khác): dấu chỉ ở văn bản chung tệp với hồ sơ khác
+(hai văn bản chung tệp trong một hồ sơ không có dấu); đặt .10 → dấu "Hồ sơ gốc" và sự kiện ở tab Lịch sử xử lý; người khác đặt trước khi
+bấm → toast 2305, hộp tải lại; Lãnh đạo chỉ xem; hồ sơ Xem xét hủy không có dấu.
 
 Chưa kiểm: vẽ PDF (bẫy trên).
