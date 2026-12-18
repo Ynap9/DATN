@@ -105,14 +105,22 @@ export class DossierDuplicateComponent extends BaseComponent {
         return this.decisions.find((item) => item.value === decision)?.label ?? '';
     }
 
+    // Hồ sơ cũ còn Đang lưu: không còn thì quyết không đổi gì hồ sơ cũ, Thay thế để hồ sơ mới ở Chưa phân loại
+    get oldActive() {
+        return this.duplicate?.old?.status === ARCHIVE_DOSSIER_STATUS.ACTIVE;
+    }
+
     // Câu hệ quả trong hộp lý do của từng lựa chọn
     get consequence() {
-        const oldCode = this.duplicate?.old?.fileCode ?? this.duplicate?.new.fileCode ?? '';
+        const old = this.duplicate?.old;
+        const oldActive = this.oldActive;
         switch (this.pendingDecision) {
             case DUPLICATE_DECISION.REJECT:
-                return 'Hồ sơ mới bị bỏ, xoá tệp đã tách; lý do ghi vào kết quả lần nộp. Hồ sơ cũ giữ nguyên Đang lưu.';
+                return `Hồ sơ mới bị bỏ, xoá tệp đã tách; lý do ghi vào kết quả lần nộp.${oldActive ? ' Hồ sơ cũ giữ nguyên Đang lưu.' : ''}`;
             case DUPLICATE_DECISION.REPLACE:
-                return `Hồ sơ mới vào kho, nằm đúng nhóm phân loại của hồ sơ cũ và được dựng AIP. Hồ sơ cũ ${oldCode} chuyển sang Xem xét hủy.`;
+                return oldActive
+                    ? `Hồ sơ mới vào kho, nằm đúng nhóm phân loại của hồ sơ cũ và được dựng AIP. Hồ sơ cũ ${old!.fileCode} chuyển sang Xem xét hủy.`
+                    : 'Hồ sơ mới vào kho ở nhóm Chưa phân loại và được dựng AIP. Không còn hồ sơ Đang lưu cùng mã để chuyển Xem xét hủy.';
             default:
                 return '';
         }

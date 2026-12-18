@@ -105,7 +105,7 @@
             <div class="rounded-md border px-3 py-2.5 text-[13px]"
                 [ngClass]="pendingDecision === decisionValue.REJECT ? 'border-[var(--app-amber-line)] bg-[var(--app-amber-soft)]' : 'border-[var(--app-accent-line)] bg-[var(--app-accent-soft)]'">
                 @if (pendingDecision === decisionValue.SUFFIX) {
-                    Hồ sơ mới mang mã <b>{{ duplicate.suffixFileCode }}</b>, văn bản đổi theo ({{ suffixDocIdSample }} …). Hồ sơ cũ giữ nguyên Đang lưu.
+                    Hồ sơ mới mang mã <b>{{ duplicate.suffixFileCode }}</b>, văn bản đổi theo ({{ suffixDocIdSample }} …).@if (oldActive) { Hồ sơ cũ giữ nguyên Đang lưu. }
                 } @else {
                     {{ consequence }}
                 }
