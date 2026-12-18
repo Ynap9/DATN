@@ -87,3 +87,87 @@ export const DOCUMENT_FIELD_MAX_LENGTH = {
     LABEL: 200,
     TEXT: 4000,
 } as const;
+
+export const BUSINESS_RULE_URL = '/kho/category/business-rule';
+
+// Theo BusinessRuleConst (BE); nhóm HOLIDAY là cài đặt sinh lịch, không hiện ở tab Hạn và giới hạn
+export const BUSINESS_RULE_GROUPS: { value: string; label: string }[] = [
+    { value: 'THU_NOP', label: 'Thu nộp' },
+    { value: 'KHAI_THAC', label: 'Khai thác' },
+    { value: 'HOI_DAP', label: 'Hỏi đáp' },
+];
+
+// Quy tắc là tỉ lệ (0, 1] thì nhập số thập phân; các quy tắc khác là số nguyên dương
+export const BUSINESS_RULE_RATIO_CODES = ['QA_REJECT_THRESHOLD'];
+
+export const BUSINESS_RULE_VALUE = {
+    RATIO_MAX: 1,
+    RATIO_FRACTION_DIGITS: 4,
+    INTEGER_MIN: 1,
+    INTEGER_MAX: 9999,
+} as const;
+
+// Theo HolidayConst (BE)
+export const HOLIDAY_KIND = {
+    HOLIDAY: 1,
+    COMPENSATORY_OFF: 2,
+    COMPENSATORY_WORK: 3,
+} as const;
+
+export const HOLIDAY_KINDS: { value: number; label: string; tone: BadgeTone }[] = [
+    { value: HOLIDAY_KIND.HOLIDAY, label: 'Lễ', tone: 'red' },
+    { value: HOLIDAY_KIND.COMPENSATORY_OFF, label: 'Nghỉ bù', tone: 'blue' },
+    { value: HOLIDAY_KIND.COMPENSATORY_WORK, label: 'Làm bù', tone: 'gray' },
+];
+
+export const HOLIDAY_SOURCE = {
+    AUTO: 1,
+    EDITED: 2,
+    MANUAL: 3,
+} as const;
+
+export const HOLIDAY_SOURCES: { value: number; label: string; tone: BadgeTone }[] = [
+    { value: HOLIDAY_SOURCE.AUTO, label: 'Tự sinh', tone: 'gray' },
+    { value: HOLIDAY_SOURCE.EDITED, label: 'Sửa tay', tone: 'amber' },
+    { value: HOLIDAY_SOURCE.MANUAL, label: 'Thêm tay', tone: 'blue' },
+];
+
+export const HOLIDAY_YEAR_STATUS = {
+    DRAFT: 1,
+    CONFIRMED: 2,
+} as const;
+
+export const HOLIDAY_YEAR_STATUSES: { value: number; label: string; tone: BadgeTone }[] = [
+    { value: HOLIDAY_YEAR_STATUS.DRAFT, label: 'Dự kiến', tone: 'amber' },
+    { value: HOLIDAY_YEAR_STATUS.CONFIRMED, label: 'Đã xác nhận', tone: 'green' },
+];
+
+export const HOLIDAY_CALENDAR_TYPE = {
+    SOLAR: 1,
+    LUNAR: 2,
+} as const;
+
+export const HOLIDAY_CALENDAR_TYPES: { value: number; label: string }[] = [
+    { value: HOLIDAY_CALENDAR_TYPE.SOLAR, label: 'Dương' },
+    { value: HOLIDAY_CALENDAR_TYPE.LUNAR, label: 'Âm' },
+];
+
+// Năm chọn được ở Lịch nghỉ: 2 năm trước tới năm sau (job ngày chạy hằng năm sinh lịch năm sau)
+export const HOLIDAY_YEAR_RANGE = {
+    BEFORE: 2,
+    AFTER: 1,
+} as const;
+
+export const HOLIDAY_LIMIT = {
+    NAME: 200,
+    NOTE: 500,
+    MIN_YEAR: 1900,
+    MAX_YEAR: 2199,
+    MONTHS: 12,
+    LUNAR_MAX_DAY: 30,
+    SOLAR_MAX_DAY: 31,
+    MAX_DAY_COUNT: 30,
+} as const;
+
+// Ngày chạy sinh lịch hằng năm dạng dd/MM
+export const HOLIDAY_RUN_DATE_PATTERN = /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])$/;

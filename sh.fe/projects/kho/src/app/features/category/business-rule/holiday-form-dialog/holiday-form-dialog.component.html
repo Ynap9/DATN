@@ -1,0 +1,15 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <app-calendar label="Từ ngày" formControlName="fromDate" valueFormat="YYYY-MM-DD" [defaultDate]="defaultDate" [required]="true" />
+        <app-calendar label="Đến ngày" formControlName="toDate" valueFormat="YYYY-MM-DD" [defaultDate]="defaultDate" [required]="true" />
+        <app-input-text class="sm:col-span-2" label="Tên" formControlName="name" [maxlength]="'' + nameMaxLength" [required]="true"
+            placeholder="Ví dụ Tết Nguyên đán" />
+        <app-select class="sm:col-span-2" label="Loại" formControlName="kind" [options]="kinds" optionLabel="label" optionValue="value" [required]="true" />
+    </div>
+    <p class="mt-4 text-sm text-muted-color">Ngày phải thuộc năm {{ year }}. Làm bù chỉ đặt vào Thứ Bảy, Chủ nhật.</p>
+
+    <div class="flex justify-end gap-2 mt-6">
+        <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="close()" />
+        <p-button type="submit" label="Lưu" [loading]="submitting" />
+    </div>
+</form>

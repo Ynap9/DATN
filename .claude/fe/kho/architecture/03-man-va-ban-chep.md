@@ -20,10 +20,11 @@
 | `/kho/category/agency`, `agency/:id` | Cơ quan nộp: danh sách, chi tiết, tab Tài khoản (cấp / xoá tài khoản cơ quan nộp) | `Menu.DanhMuc.Agency` hoặc `Function.DanhMuc.Agency.View` |
 | `/kho/category/document-type`, `document-type/:id` | Loại tài liệu: danh sách 32 loại (số trường TT05 + nội bộ, số cờ, số văn bản); màn chi tiết sửa tại chỗ tên hiển thị, 3 cờ (Cho sửa khoá ở docId / typeName), kéo đổi thứ tự (chỉ khi ô tìm trống) rồi Lưu cả bảng; hộp thêm / sửa / xoá trường nội bộ (mã gợi ý camelCase từ tên) và chép cấu hình từ loại khác, bảng còn sửa dở thì hỏi lưu trước; rời trang khi chưa lưu thì hỏi (`unsavedChangesGuard` + `beforeunload`); chỉ có quyền View thì bảng chỉ đọc | `Menu.DanhMuc.DocumentType` hoặc `Function.DanhMuc.DocumentType.View`; sửa cần `.Update` |
 | `/kho/category/form-template`, `form-template/:code` | Biểu mẫu: danh sách 11 mẫu; màn sửa ô chữ (trái), PDF dựng lại khi rời ô đã đổi (giữa, `pdf-viewer`), trường số liệu (phải); "Xem trước PDF" mở tab mới với dữ liệu mẫu; rời trang khi chưa lưu thì hỏi (`unsavedChangesGuard` + `beforeunload`) | `Menu.DanhMuc.FormTemplate` hoặc `Function.DanhMuc.FormTemplate.View` |
+| `/kho/category/business-rule` | Quy tắc nghiệp vụ: tab Hạn và giới hạn (lọc nhóm + tìm, sửa ô Giá trị ngay trên dòng, số lẻ hiện dấu phẩy); tab Ngày nghỉ gồm Lịch nghỉ (chọn năm, sinh / sinh lại khi Dự kiến, thêm / sửa / xoá dòng, xác nhận) và Quy tắc ngày lễ (thêm / sửa, bật tắt lưu ngay, thẻ Sinh lịch tự động); tab đang mở giữ ở query `tab`, `sub`; chỉ có quyền View thì ẩn mọi nút ghi | `Menu.DanhMuc.Rule` hoặc `Function.DanhMuc.Rule.View`; sửa cần `.Update` |
 | `/kho/archive/...` | Hồ sơ / Văn bản lưu trữ, xem [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md) | `Function.BaoQuan.Archive.View` |
 | `**` | `AppNotFoundComponent` (404) | Không |
 
-Menu (`app.menu.ts`, token `APP_MENU`) lọc theo `permission`. Nhóm "Tài liệu lưu trữ" (sau "Tổng quan") có Hồ sơ lưu trữ, Văn bản lưu trữ; nhóm "Danh mục" (sau "Đóng gói") có Cơ quan nộp, Loại tài liệu, Biểu mẫu; nhóm nghiệp vụ còn
+Menu (`app.menu.ts`, token `APP_MENU`) lọc theo `permission`. Nhóm "Tài liệu lưu trữ" (sau "Tổng quan") có Hồ sơ lưu trữ, Văn bản lưu trữ; nhóm "Danh mục" (sau "Đóng gói") có Cơ quan nộp, Loại tài liệu, Biểu mẫu, Quy tắc nghiệp vụ; nhóm nghiệp vụ còn
 lại (`Menu.ThuNop`, `Menu.SuDung`, `Menu.Huy`) chưa có màn nên chưa có trên menu. Nút sửa / thêm / cấp tài khoản ẩn
 theo `isGranted` của key `Update`; nút xoá tài khoản theo `Function.Auth.User.Delete` (gọi API xoá người dùng).
 
