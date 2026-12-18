@@ -63,6 +63,9 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorReasonRequired = 2122;
         public const int ArchiveErrorFieldNotFilterable = 2131;
         public const int ArchiveErrorConditionInvalid = 2132;
+        public const int ArchiveErrorDuplicateDecisionInvalid = 2133;
+        public const int ArchiveErrorSuffixFileCodeTooLong = 2134;
+        public const int ArchiveErrorSuffixDocIdTooLong = 2135;
         public const int ArchiveErrorDossierNotActive = 2141;
         public const int ArchiveErrorNoChange = 2142;
         public const int ArchiveErrorDossierMaintenanceTooShort = 2143;

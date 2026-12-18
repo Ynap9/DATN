@@ -43,6 +43,18 @@ namespace kho.be.applications.Module.Archive.Implements
             result.FondsCode = header?.Elements(MetsNamespace + "agent").Elements(MetsNamespace + "note")
                 .FirstOrDefault(n => (string?)n.Attribute(CsipNamespace + "NOTETYPE") == PackageBuildConst.IDENTIFICATION_CODE)?.Value.Trim();
             result.FileCode = header?.Element(MetsNamespace + "altRecordID")?.Value.Trim();
+            var recordStatus = ((string?)header?.Attribute("RECORDSTATUS"))?.Trim();
+            if (!String.IsNullOrEmpty(recordStatus))
+            {
+                if (ArchiveConst.RECORD_STATUS_NAMES.ContainsKey(recordStatus))
+                {
+                    result.RecordStatus = recordStatus;
+                }
+                else
+                {
+                    result.Warnings.Add(String.Format(AccessionConst.RECORD_STATUS_INVALID_FORMAT, recordStatus));
+                }
+            }
             if (String.IsNullOrEmpty(result.FondsCode))
             {
                 result.Errors.Add(AccessionConst.FONDS_CODE_MISSING);

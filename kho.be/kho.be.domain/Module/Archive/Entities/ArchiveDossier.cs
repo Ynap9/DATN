@@ -60,6 +60,9 @@ namespace kho.be.domain.Module.Archive.Entities
         public string? Description { get; set; }
         public int? ExpiryYear { get; set; }
         public int? DuplicateOfId { get; set; }
+        // RECORDSTATUS khai trong METS của gói nộp, dùng để gợi ý cách quyết trùng; null là NEW
+        [MaxLength(ArchiveConst.RECORD_STATUS_MAX_LENGTH)]
+        public string? RecordStatus { get; set; }
         [MaxLength(ArchiveConst.DECISION_NOTE_MAX_LENGTH)]
         public string? DecisionNote { get; set; }
         public string? DecidedBy { get; set; }

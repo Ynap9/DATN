@@ -91,6 +91,35 @@ export const ARCHIVE_FILTER_DATE_FORMAT = 'dd/mm/yy';
 // Độ dài tối đa lý do quyết định so trùng: khớp ArchiveConst.DECISION_NOTE_MAX_LENGTH của BE
 export const ARCHIVE_DECISION_NOTE_MAX_LENGTH = 1000;
 
+// Ba cách quyết hồ sơ trùng mã: khớp ArchiveConst.DUPLICATE_DECISION_* của BE
+export const DUPLICATE_DECISION = {
+    REJECT: 1,
+    REPLACE: 2,
+    SUFFIX: 3,
+} as const;
+
+export const DUPLICATE_DECISIONS: { value: number; label: string; icon: string }[] = [
+    { value: DUPLICATE_DECISION.REJECT, label: 'Không tiếp nhận', icon: 'pi pi-times' },
+    { value: DUPLICATE_DECISION.REPLACE, label: 'Tiếp nhận thay thế', icon: 'pi pi-replay' },
+    { value: DUPLICATE_DECISION.SUFFIX, label: 'Tiếp nhận thêm phụ tố', icon: 'pi pi-plus' },
+];
+
+// Kết quả so tệp hai hồ sơ trùng mã: khớp ArchiveConst.COMPARE_RESULT_* của BE
+export const DUPLICATE_COMPARE_RESULTS: { value: number; label: string; tone: BadgeTone }[] = [
+    { value: 1, label: 'Giống hết', tone: 'green' },
+    { value: 2, label: 'Giống một phần', tone: 'amber' },
+    { value: 3, label: 'Khác hẳn', tone: 'red' },
+];
+
+// Tên RECORDSTATUS gói khai (TT05 Phụ lục I): khớp ArchiveConst.RECORD_STATUS_NAMES của BE
+export const RECORD_STATUS_NAMES: Record<string, string> = {
+    NEW: 'Tạo mới',
+    SUPPLEMENT: 'Bổ sung',
+    REPLACEMENT: 'Thay thế',
+    TEST: 'Kiểm tra',
+    OTHER: 'Khác',
+};
+
 // Cỡ một lần tải danh sách văn bản của hồ sơ (cuộn tới cuối tải tiếp)
 export const ARCHIVE_DOCUMENT_PAGE_SIZE = 50;
 

@@ -446,6 +446,7 @@ namespace kho.be.applications.Module.Archive.Implements
                             // Nạp vào luôn là thời hạn 01 Vĩnh viễn nên chưa có năm hết hạn
                             ExpiryYear = null,
                             DuplicateOfId = duplicateOfId,
+                            RecordStatus = read.RecordStatus,
                             AipOutdated = true,
                             CreatedBy = userId,
                             CreatedDate = now,

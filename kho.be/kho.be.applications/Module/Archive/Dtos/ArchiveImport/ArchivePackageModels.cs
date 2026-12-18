@@ -1,4 +1,5 @@
 using kho.be.domain.Module.Packaging.Entities;
+using kho.be.shared.Constants.Archive;
 
 namespace kho.be.applications.Module.Archive.Dtos.ArchiveImport
 {
@@ -28,6 +29,8 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveImport
     {
         public string? FondsCode { get; set; }
         public string? FileCode { get; set; }
+        // RECORDSTATUS của metsHdr gốc; không có hoặc ngoài 5 giá trị TT05 thì là NEW
+        public string RecordStatus { get; set; } = ArchiveConst.RECORD_STATUS_NEW;
         public Dictionary<string, string> DossierValues { get; set; } = new();
         public List<ArchivePackageDocument> Documents { get; set; } = new();
         public List<string> Errors { get; set; } = new();
