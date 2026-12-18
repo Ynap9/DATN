@@ -1,0 +1,48 @@
+<div class="flex h-[calc(100vh-18rem)] min-h-[28rem] gap-4">
+    <div class="flex w-80 shrink-0 flex-col rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)]">
+        <div class="min-h-0 flex-1 overflow-auto" (scroll)="onScroll($event)">
+            @for (document of documents; track document.id) {
+                <button type="button" class="flex w-full cursor-pointer gap-2 border-0 border-b border-[var(--app-line)] px-3 py-2 text-left text-sm"
+                    [ngClass]="document.id === selected?.id ? 'bg-[var(--app-accent-soft)]' : 'bg-transparent hover:bg-[var(--app-bg)]'" (click)="select(document)">
+                    <span class="w-10 shrink-0 font-semibold text-muted-color">.{{ document.orderNo }}</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="line-clamp-2 block">{{ document.subject || document.docId }}</span>
+                        <span class="block text-xs text-muted-color">
+                            {{ document.issuedDate || 'Không rõ ngày' }}@if (document.numberOfPage) { · {{ document.numberOfPage }} trang }
+                        </span>
+                    </span>
+                    @if (document.warning) {
+                        <span class="mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full bg-[var(--app-amber)]" [pTooltip]="document.warning" tooltipPosition="right"></span>
+                    }
+                </button>
+            }
+            @if (loading) {
+                <div class="px-3 py-3 text-center text-sm text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tải</div>
+            } @else if (hasMore) {
+                <div class="px-3 py-3 text-center text-sm text-muted-color">{{ total - documents.length }} tài liệu nữa</div>
+            } @else if (!documents.length) {
+                <div class="px-3 py-6 text-center text-sm text-muted-color">Hồ sơ chưa có văn bản</div>
+            }
+        </div>
+    </div>
+
+    <div class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)]">
+        <div class="min-h-0 flex-1">
+            @if (urlError) {
+                <div class="flex h-full items-center justify-center text-sm text-muted-color">{{ urlError }}</div>
+            } @else {
+                <app-pdf-viewer [src]="pdfUrl" />
+            }
+        </div>
+        @if (selected) {
+            <div class="flex shrink-0 flex-wrap gap-x-2 border-t border-[var(--app-line)] px-3 py-2 text-xs text-muted-color">
+                <span class="font-semibold text-[var(--app-ink)]">{{ selected.fileName }}</span>
+                @if (selected.numberOfPage) {
+                    <span>· {{ selected.numberOfPage }} trang</span>
+                }
+                <span>· {{ formatFileSize(selected.fileSize) }}</span>
+                <span [pTooltip]="selected.sha256">· SHA-256 {{ shortSha(selected.sha256) }}</span>
+            </div>
+        }
+    </div>
+</div>

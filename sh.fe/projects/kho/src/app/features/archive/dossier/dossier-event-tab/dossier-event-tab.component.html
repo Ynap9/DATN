@@ -1,0 +1,13 @@
+<div class="mb-4 flex flex-wrap items-center gap-3">
+    <app-select class="w-full sm:w-60" placeholder="Mọi loại sự kiện" [formControl]="eventType" [options]="eventTypes" optionLabel="label" optionValue="value"
+        [showClear]="true" (onChange)="search()" />
+    <app-select class="w-full sm:w-52" [formControl]="scope" [options]="scopes" optionLabel="label" optionValue="value" (onChange)="search()" />
+</div>
+
+<app-data-table [columns]="columns" [data]="events" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize" [total]="totalRecords"
+    (pageChange)="onPageChange($event)" />
+
+<div class="mt-3 flex flex-wrap justify-between gap-2 text-sm text-muted-color">
+    <span>Sự kiện chỉ thêm, không sửa, không xoá · chuyển nhóm ghi ở Lịch sử sửa</span>
+    <span>{{ totalRecords }} sự kiện</span>
+</div>

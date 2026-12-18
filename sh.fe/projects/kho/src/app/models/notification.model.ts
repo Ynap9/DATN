@@ -15,6 +15,9 @@ export interface INotification {
     body: string;
     // Chỉ có ở dòng của quản trị
     backgroundTaskId: number | null;
+    // Đối tượng nghiệp vụ của tin (vd Dossier + id hồ sơ) để mở đúng màn
+    refType: string | null;
+    refId: string | null;
     groupCount: number;
     isRead: boolean;
     readDate: string | null;
@@ -28,6 +31,8 @@ export interface INotificationCreatedEvent {
     title: string;
     body: string;
     backgroundTaskId: number | null;
+    refType: string | null;
+    refId: string | null;
     createdDate: string;
     unreadCount: number;
 }

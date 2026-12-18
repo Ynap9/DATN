@@ -28,8 +28,7 @@ còn thiếu, không xoá). Mỗi thao tác ghi một `SaveChanges` kèm nhật 
 - `FindFields(documentTypeId)` và `FindCommonFields()` (21 trường TT05, tên của loại 01, lọc được khi ít nhất một loại bật Tìm kiếm) để
   module nạp gói / sửa văn bản dùng, không có route riêng.
 - `docId`, `typeName` không bật được "Cho sửa" (`DocumentTypeConst.LOCKED_ALLOW_EDIT_FIELDS`, mã `4105`).
-- Chỗ chờ module văn bản lưu trữ: `DocumentCount` ở danh sách trả 0, `FieldHasData` trả `false` (mã / kiểu trường nội bộ đổi được, xoá được).
-  Khi có bảng giá trị văn bản thì điền hai chỗ này.
+- `DocumentCount` đếm văn bản của hồ sơ Đang lưu; `FieldHasData` có giá trị ở `ArchiveDocumentData` thì khoá đổi mã / kiểu và xoá (`4104`).
 
 Lưu ý: so trùng mã trường không phân biệt hoa thường (khớp collation của DB), nên `docid` cũng trùng `docId` và trả `4103`.
 
@@ -43,6 +42,8 @@ Luật TT05 giữ y sh, nguồn ở [../../sh/dong-goi/README.md](../../sh/dong-
 | `PackageSessionService` | Tạo phiên, tải thư mục, chạy kiểm (`PACKAGE_VERIFY`), kết quả và danh sách văn bản, huỷ |
 | `PackageBuildService` | Dựng gói (`PACKAGE_BUILD`), tiến độ, danh sách ZIP kèm link tải |
 
+- `PackageFieldValidator.Validate` là nguồn luật giá trị duy nhất (bắt buộc, độ dài, kiểu, mã danh mục), dùng chung cho đóng gói
+  và nạp gói. Luật dạng docCode trả Warnings: đóng gói coi là lỗi như cũ, nạp gói chỉ cảnh báo.
 - Logic thuần của `PackageSessionDomainService` (sh) nằm trong service dạng `public static` (`MatchSheetColumns`, `FindDocumentRow`,
   `GetCell`...), dùng chung giữa kiểm và dựng.
 - Trạng thái cuối của phiên ghi bằng `ExecuteUpdate` có điều kiện `Status == RUNNING` / `BuildStatus == RUNNING`: người dùng huỷ giữa
@@ -53,7 +54,7 @@ Luật TT05 giữ y sh, nguồn ở [../../sh/dong-goi/README.md](../../sh/dong-
 
 `PreservationEventService.Add` chỉ `Add` vào `KhoDbContext`, không `SaveChanges`: người gọi lưu sự kiện cùng lần lưu / transaction của
 việc gây ra nó, việc lỗi thì sự kiện cũng không có. Loại sự kiện (mã PREMIS + nhãn) ở `PreservationEventConst`; thêm loại mới, không sửa
-loại cũ. `FindByDossier` gom sự kiện của hồ sơ và văn bản của nó, mới → cũ; nhãn đối tượng văn bản chờ bảng văn bản lưu trữ để ghi số thứ tự.
+loại cũ. `FindByDossier` gom sự kiện của hồ sơ và văn bản của nó, mới → cũ; đối tượng văn bản ghi "Văn bản .<OrderNo>".
 
 `FondsService`: phông / công trình / sưu tập (TT05 Đ4.1a) và phương án phân loại. Mọi thao tác ghi một `SaveChanges` kèm nhật ký
 `ACTION_FONDS_UPDATE`, đóng phông ghi `ACTION_FONDS_CLOSE`.
@@ -64,8 +65,25 @@ loại cũ. `FindByDossier` gom sự kiện của hồ sơ và văn bản của 
 - Đóng phông là trạng thái cuối, không có mở lại; phông đóng vẫn sửa đặc tả và cây nhóm được.
 - Cây nhóm tối đa 3 cấp, trả phẳng theo thứ tự hiển thị. Số không lưu: cấp 1 La Mã "II.", cấp 2 / 3 lấy thứ tự Ả Rập của cha
   ("2.1.", "2.1.1."). Lên / xuống chỉ trong cùng cha, đánh lại `SortOrder` cả nhóm anh em.
-- Chỗ chờ bảng hồ sơ / lần nộp: `HasAccession` (khoá mã, `2005`), `FindFondsStatistics` (năm, số hồ sơ, tổng văn bản, số lần nộp),
-  `FindGroupDossierCounts`, `CountGroupDossiers` (`2008`, `2009`) đang trả `false` / rỗng / 0. Khi có bảng thì chỉ thay thân các hàm này.
+- Số liệu tính từ hồ sơ Đang lưu; lần nộp chỉ tính lần được cấp số. `CountGroupDossiers` (`2008`, `2009`) đếm mọi trạng thái vì
+  hồ sơ Xem xét hủy vẫn thuộc nhóm.
+
+Nạp gói và hồ sơ lưu trữ:
+
+| Service | Việc |
+|---|---|
+| `ArchiveImportService` + `ArchivePackageReader` | Nhận ZIP SIP_hoso, tác vụ `ARCHIVE_IMPORT` đọc / kiểm (SHA-256, thẻ, luật giá trị, thời hạn 01), tách PDF, ghi hồ sơ vào nhóm "Chưa phân loại" |
+| `ArchiveAipService` | Dựng AIP_hoso từ giá trị DB + PDF đã tách, PREMIS đủ sự kiện; khoá `ARCHIVE_AIP_{id}` |
+| `ArchiveDossierService` | Cây kho, danh sách / chi tiết hồ sơ, văn bản của hồ sơ, URL tạm PDF / AIP, so trùng và quyết Tiếp nhận / Không tiếp nhận |
+| `ArchiveDocumentService` | Tìm văn bản của hồ sơ Đang lưu: từ khoá + điều kiện theo kiểu trường (mỗi điều kiện một EXISTS), cột theo loại; trường danh mục hiện "mã · tên"; `filter-fields` kèm danh sách mã của trường danh mục, `document-types` trả loại văn bản cho ô lọc |
+
+- Một lần nạp chạy một lúc (khoá `ARCHIVE_IMPORT`) để hai lần song song không cùng thấy "chưa trùng". Mã hồ sơ trùng hồ sơ Đang lưu
+  thì hồ sơ mới Chờ xử lý trùng, chưa dựng AIP. MinIO chỉ gọi ngoài transaction: PDF tách trước, ghi DB lỗi thì xoá prefix `files/`.
+- Chạy lại an toàn: lần nộp đã Thành công thì chỉ dựng AIP còn cũ; còn Đang xử lý thì xoá PDF lần trước rồi làm lại.
+- Cơ quan (`AgencyService`): khoá mã / ký hiệu khi có lần nộp (`4002`), `GET agency/{id}/fonds` (tab Phông của cơ quan).
+
+Bẫy: luồng giải nén `ZipArchiveEntry.Open()` không biết độ dài nên S3 từ chối ("Could not determine content length"); giải ra tệp tạm
+rồi mới tải lên. Đừng tải thẳng luồng của entry.
 
 Bẫy: DbSet `Fonds` trùng tên entity, nên trong `KhoDbContext` phải viết đầy đủ `kho.be.domain.Module.Archive.Entities.Fonds`;
 đừng đổi tên DbSet khác khuôn số nhiều chỉ để né.

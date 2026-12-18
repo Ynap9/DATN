@@ -1,0 +1,55 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import {
+    IArchiveDossier,
+    IArchiveDossierDetail,
+    IArchiveDossierDocument,
+    IArchiveDuplicate,
+    IArchiveFileUrl,
+    IArchiveTree,
+    IDecideArchiveDuplicate,
+    IFindPagingArchiveDossier,
+} from '@/models/archive-dossier.model';
+import { IBaseRequestPaging, IBaseResponse, IBaseResponsePaging, IBaseResponseWithData } from '@app/ui';
+import { apiUrl } from '@/shared/utils/api-url';
+
+@Injectable({
+    providedIn: 'root',
+})
+export class ArchiveDossierService {
+    api = apiUrl('archive/dossier');
+    http = inject(HttpClient);
+
+    findTree() {
+        return this.http.get<IBaseResponseWithData<IArchiveTree>>(`${this.api}/tree`);
+    }
+
+    findPaging(query: IFindPagingArchiveDossier) {
+        return this.http.get<IBaseResponsePaging<IArchiveDossier>>(`${this.api}/paging`, { params: { ...query } });
+    }
+
+    findById(id: number) {
+        return this.http.get<IBaseResponseWithData<IArchiveDossierDetail>>(`${this.api}/${id}`);
+    }
+
+    findDocuments(id: number, query: IBaseRequestPaging) {
+        return this.http.get<IBaseResponsePaging<IArchiveDossierDocument>>(`${this.api}/${id}/documents`, { params: { ...query } });
+    }
+
+    // URL tạm 10 phút: lấy mới mỗi lần mở, không lưu
+    findDocumentFileUrl(documentId: number) {
+        return this.http.get<IBaseResponseWithData<IArchiveFileUrl>>(`${this.api}/document/${documentId}/file-url`);
+    }
+
+    findAipUrl(id: number) {
+        return this.http.get<IBaseResponseWithData<IArchiveFileUrl>>(`${this.api}/${id}/aip-url`);
+    }
+
+    findDuplicate(id: number) {
+        return this.http.get<IBaseResponseWithData<IArchiveDuplicate>>(`${this.api}/${id}/duplicate`);
+    }
+
+    decideDuplicate(id: number, body: IDecideArchiveDuplicate) {
+        return this.http.post<IBaseResponse>(`${this.api}/${id}/duplicate-decision`, body);
+    }
+}

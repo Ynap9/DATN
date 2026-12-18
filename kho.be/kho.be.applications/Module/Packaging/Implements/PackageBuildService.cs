@@ -18,6 +18,7 @@ using kho.be.shared.Constants.Core;
 using kho.be.shared.Constants.Packaging;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
+using kho.be.shared.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
@@ -221,7 +222,7 @@ namespace kho.be.applications.Module.Packaging.Implements
                         var archive = new PackageArchiveDto
                         {
                             PackageType = session.PackageType,
-                            Objid = BuildPackageObjid(session.PackageType, session.FondsCode!, Guid.NewGuid()),
+                            Objid = PackageUtils.BuildPackageObjid(session.PackageType, session.FondsCode!, Guid.NewGuid()),
                             PackageCode = dossier.PackageCode!,
                             FondsCode = session.FondsCode!,
                             BuiltBy = session.BuiltBy!,
@@ -366,13 +367,6 @@ namespace kho.be.applications.Module.Packaging.Implements
                 : $"{PackageSessionService.Truncate(dossier.ErrorSummary, maxVerifyLength)}{PackageSessionConst.REASON_SEPARATOR}{buildError}";
             dossier.ModifiedBy = modifiedBy;
             dossier.ModifiedDate = modifiedDate;
-        }
-
-        // AIP: urn:{mã phông}:uuid:{UUID HOA} (tr.38, 115); SIP, DIP: uuid-{UUID HOA} (GM, tr.187, 244, 297)
-        private static string BuildPackageObjid(int packageType, string fondsCode, Guid uuid)
-        {
-            var upperUuid = uuid.ToString().ToUpperInvariant();
-            return PackageBuildConst.AIP_PACKAGE_TYPES.Contains(packageType) ? $"urn:{fondsCode}:uuid:{upperUuid}" : $"uuid-{upperUuid}";
         }
 
         // SIP_hoso cấp gói + văn bản phát đúng thứ tự thẻ gói mẫu, thẻ gói mẫu không có xếp sau theo SortOrder; loại khác giữ SortOrder (= thứ tự .xsd)

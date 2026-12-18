@@ -4,11 +4,15 @@ import { TagSeverity } from '@app/ui';
 export const NOTIFICATION_TYPE = {
     BACKGROUND_TASK_DONE: 'BACKGROUND_TASK_DONE',
     BACKGROUND_TASK_FAILED: 'BACKGROUND_TASK_FAILED',
+    ARCHIVE_DUPLICATE_PENDING: 'ARCHIVE_DUPLICATE_PENDING',
+    ARCHIVE_DISPOSAL_REVIEW: 'ARCHIVE_DISPOSAL_REVIEW',
+    ARCHIVE_AIP_FAILED: 'ARCHIVE_AIP_FAILED',
 } as const;
 
 // Nhóm Type: dùng cho ô lọc Loại / tag ở trang Thông báo
 export const NOTIFICATION_GROUP = {
     BACKGROUND_TASK: 'background-task',
+    ARCHIVE: 'archive',
 } as const;
 
 export type NotificationGroup = (typeof NOTIFICATION_GROUP)[keyof typeof NOTIFICATION_GROUP];
@@ -18,6 +22,11 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroup; label: string; types
         key: NOTIFICATION_GROUP.BACKGROUND_TASK,
         label: 'Tác vụ nền',
         types: [NOTIFICATION_TYPE.BACKGROUND_TASK_DONE, NOTIFICATION_TYPE.BACKGROUND_TASK_FAILED],
+    },
+    {
+        key: NOTIFICATION_GROUP.ARCHIVE,
+        label: 'Hồ sơ lưu trữ',
+        types: [NOTIFICATION_TYPE.ARCHIVE_DUPLICATE_PENDING, NOTIFICATION_TYPE.ARCHIVE_DISPOSAL_REVIEW, NOTIFICATION_TYPE.ARCHIVE_AIP_FAILED],
     },
 ];
 
@@ -30,6 +39,7 @@ export const NOTIFICATION_BADGE_MAX = 99;
 // Màu theo Type: lớp ô icon (token --app-*) và severity tag cột Loại cùng tông
 const TONE_GREEN = { toneClass: 'bg-[var(--app-accent-soft)] text-[var(--app-accent)]', severity: 'success' } as const;
 const TONE_RED = { toneClass: 'bg-[var(--app-red-soft)] text-[var(--app-red)]', severity: 'danger' } as const;
+const TONE_AMBER = { toneClass: 'bg-[var(--app-amber-soft)] text-[var(--app-amber)]', severity: 'warn' } as const;
 const TONE_BLUE = { toneClass: 'bg-[var(--app-blue-soft)] text-[var(--app-blue)]', severity: 'info' } as const;
 
 export interface INotificationIcon {
@@ -42,6 +52,9 @@ export interface INotificationIcon {
 export const NOTIFICATION_ICONS: Record<string, INotificationIcon> = {
     [NOTIFICATION_TYPE.BACKGROUND_TASK_DONE]: { icon: 'pi pi-check', ...TONE_GREEN },
     [NOTIFICATION_TYPE.BACKGROUND_TASK_FAILED]: { icon: 'pi pi-exclamation-triangle', ...TONE_RED },
+    [NOTIFICATION_TYPE.ARCHIVE_DUPLICATE_PENDING]: { icon: 'pi pi-clone', ...TONE_AMBER },
+    [NOTIFICATION_TYPE.ARCHIVE_DISPOSAL_REVIEW]: { icon: 'pi pi-trash', ...TONE_RED },
+    [NOTIFICATION_TYPE.ARCHIVE_AIP_FAILED]: { icon: 'pi pi-exclamation-triangle', ...TONE_RED },
 };
 
 export const NOTIFICATION_DEFAULT_ICON: INotificationIcon = { icon: 'pi pi-bell', ...TONE_BLUE };

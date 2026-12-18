@@ -23,6 +23,8 @@ export const BACKGROUND_TASK_KIND = {
     SIGNING_BATCH_ZIP: 'SIGNING_BATCH_ZIP',
     PACKAGE_VERIFY: 'PACKAGE_VERIFY',
     PACKAGE_BUILD: 'PACKAGE_BUILD',
+    ARCHIVE_IMPORT: 'ARCHIVE_IMPORT',
+    ARCHIVE_AIP_BUILD: 'ARCHIVE_AIP_BUILD',
 } as const;
 
 export const BACKGROUND_TASK_KINDS = [
@@ -30,6 +32,8 @@ export const BACKGROUND_TASK_KINDS = [
     { value: BACKGROUND_TASK_KIND.SIGNING_BATCH_ZIP, label: 'Nén file đã ký' },
     { value: BACKGROUND_TASK_KIND.PACKAGE_VERIFY, label: 'Kiểm phiên đóng gói' },
     { value: BACKGROUND_TASK_KIND.PACKAGE_BUILD, label: 'Dựng gói TT05' },
+    { value: BACKGROUND_TASK_KIND.ARCHIVE_IMPORT, label: 'Nạp gói vào kho' },
+    { value: BACKGROUND_TASK_KIND.ARCHIVE_AIP_BUILD, label: 'Cập nhật gói AIP' },
 ];
 
 export const BACKGROUND_TASK_URL = '/kho/core/background-task';

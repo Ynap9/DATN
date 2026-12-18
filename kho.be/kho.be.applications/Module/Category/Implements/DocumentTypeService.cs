@@ -6,6 +6,7 @@ using kho.be.applications.Module.Category.Interfaces;
 using kho.be.domain.Module.Category.Entities;
 using kho.be.domain.Module.Packaging.Entities;
 using kho.be.infrastructure.data.Persistence.Db;
+using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Category;
 using kho.be.shared.Constants.Core;
 using kho.be.shared.Constants.Packaging;
@@ -43,8 +44,11 @@ namespace kho.be.applications.Module.Category.Implements
                             InternalFieldCount = _khoDbContext.DocumentFields.Count(f => f.DocumentTypeId == t.Id && f.Source == DocumentTypeConst.SOURCE_INTERNAL),
                             AllowEditCount = _khoDbContext.DocumentFields.Count(f => f.DocumentTypeId == t.Id && f.AllowEdit),
                             SearchableCount = _khoDbContext.DocumentFields.Count(f => f.DocumentTypeId == t.Id && f.Searchable),
-                            // Số văn bản lưu trữ của loại: bảng văn bản do module nạp gói điền
-                            DocumentCount = 0,
+                            // Số văn bản lưu trữ của loại, chỉ tính văn bản của hồ sơ Đang lưu
+                            DocumentCount = (from x in _khoDbContext.ArchiveDocuments
+                                             join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
+                                             where x.DocumentTypeId == t.Id && d.Status == ArchiveConst.STATUS_ACTIVE
+                                             select x.Id).Count(),
                         };
             var items = query.Paging(dto).ToList();
             var total = query.Count();
@@ -346,10 +350,10 @@ namespace kho.be.applications.Module.Category.Implements
             }
         }
 
-        // Trường đã có giá trị ở văn bản lưu trữ thì không đổi mã / kiểu và không xoá; bảng giá trị văn bản chưa có nên chưa trường nào có dữ liệu
+        // Trường đã có giá trị ở văn bản lưu trữ (mọi trạng thái hồ sơ) thì không đổi mã / kiểu và không xoá
         private bool FieldHasData(int fieldId)
         {
-            return false;
+            return _khoDbContext.ArchiveDocumentDatas.Any(v => v.FieldId == fieldId);
         }
     }
 }

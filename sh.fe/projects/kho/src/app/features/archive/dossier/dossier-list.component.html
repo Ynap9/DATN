@@ -1,0 +1,55 @@
+<app-page-header title="Hồ sơ lưu trữ" [breadcrumbs]="breadcrumbs">
+    @if (canImport) {
+        <p-button icon="pi pi-upload" label="Nạp gói" (onClick)="openImport()" />
+    }
+</app-page-header>
+
+<div class="flex flex-col gap-4 lg:flex-row">
+    <aside class="w-full shrink-0 rounded-lg border border-[var(--app-line)] bg-[var(--app-surface)] lg:w-80">
+        <div class="border-b border-[var(--app-line)] px-4 py-3 text-sm font-semibold">Phông và nhóm phân loại</div>
+        <div class="max-h-[70vh] overflow-auto py-2">
+            @if (treeLoading && !nodes.length) {
+                <div class="px-4 py-3 text-sm text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tải</div>
+            } @else if (!nodes.length) {
+                <div class="px-4 py-3 text-sm text-muted-color">Chưa có phông lưu trữ</div>
+            }
+            @for (node of visibleNodes; track node.key) {
+                <button type="button"
+                    class="flex w-full cursor-pointer items-center gap-1 border-0 py-1.5 pr-4 text-left text-sm"
+                    [ngClass]="[node.key === selectedKey ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent)]' : 'bg-transparent hover:bg-[var(--app-bg)]', node.depth === 0 ? 'font-semibold' : '']"
+                    [style.padding-left.px]="12 + node.depth * 16" (click)="selectNode(node)">
+                    @if (node.hasChildren) {
+                        <i class="pi w-4 text-xs text-muted-color" [class.pi-chevron-down]="expanded.has(node.key)" [class.pi-chevron-right]="!expanded.has(node.key)"
+                            (click)="toggle(node, $event)"></i>
+                    } @else {
+                        <span class="w-4"></span>
+                    }
+                    <span class="min-w-0 flex-1 truncate" [pTooltip]="node.label" tooltipPosition="top" [showDelay]="600">{{ node.label }}</span>
+                    <span class="text-xs text-muted-color">{{ node.count }}</span>
+                </button>
+            }
+        </div>
+    </aside>
+
+    <section class="min-w-0 flex-1">
+        <div class="mb-4 flex flex-wrap items-center gap-3">
+            <input pInputText class="w-full sm:w-72" placeholder="Tìm theo mã, tiêu đề, từ khoá" [formControl]="keyword" />
+            <app-select class="w-full sm:w-48" placeholder="Mọi chế độ" [formControl]="mode" [options]="modes" optionLabel="label" optionValue="value"
+                [showClear]="true" (onChange)="search()" />
+            <app-select class="w-full sm:w-44" placeholder="Mọi thời hạn" [formControl]="maintenance" [options]="maintenances" optionLabel="label"
+                optionValue="value" [showClear]="true" (onChange)="search()" />
+            <app-select class="w-full sm:w-44" [formControl]="status" [options]="statuses" optionLabel="label" optionValue="value" (onChange)="onStatusChange()" />
+            @if (pendingDuplicateCount > 0) {
+                <button type="button"
+                    class="cursor-pointer rounded-full border border-[var(--app-amber-line)] bg-[var(--app-amber-soft)] px-3 py-1 text-sm font-semibold text-[var(--app-amber)]"
+                    (click)="showPendingDuplicates()">
+                    Chờ xử lý trùng ({{ pendingDuplicateCount }})
+                </button>
+            }
+            <span class="text-sm text-muted-color">{{ selectedNode?.label ?? 'Mọi phông' }} · {{ totalRecords }} hồ sơ</span>
+        </div>
+
+        <app-data-table [columns]="columns" [data]="dossiers" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize"
+            [total]="totalRecords" (pageChange)="onPageChange($event)" (action)="onAction($event)" />
+    </section>
+</div>
