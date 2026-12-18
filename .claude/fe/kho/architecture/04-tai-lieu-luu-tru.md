@@ -78,7 +78,8 @@ sửa docCode đúng dạng thì mất cảnh báo, khôi phục thì cảnh bá
 
 Chuyển nhóm (KHO-N04, Viên chức lưu trữ): chọn 2 hồ sơ → hộp "đang ở 2.1.1. …", bấm nhóm cha không chọn được, chọn nhóm đang ở thì khoá
 Chuyển, lý do toàn dấu cách khoá Chuyển; chuyển xong cây đổi số, bảng bỏ chọn; tick cả trang → "đang ở nhiều nhóm"; đổi nút cây bỏ chọn;
-lọc Xem xét hủy khoá ô chọn; chuyển từ chi tiết hồ sơ → đường dẫn nhóm và Lịch sử sửa cập nhật, dòng không có Khôi phục. Chưa kiểm chọn
-qua nhiều trang trên trình duyệt (DB thử chỉ 3 hồ sơ Đang lưu, trang nhỏ nhất 10).
+lọc Xem xét hủy khoá ô chọn; chuyển từ chi tiết hồ sơ → đường dẫn nhóm và Lịch sử sửa cập nhật, dòng không có Khôi phục. Thêm 12 hồ sơ
+thử, 10 dòng / trang: chọn 2 dòng trang 1 rồi tick / bỏ tick cả trang 2 vẫn giữ 2 dòng trang 1, chuyển 3 hồ sơ ở 2 trang (hồ sơ đã ở
+đích bỏ qua); hồ sơ đổi trạng thái giữa chừng → toast 2161, hộp vẫn mở; Lãnh đạo không có ô chọn và nút Chuyển nhóm.
 
 Chưa kiểm: vẽ PDF (bẫy trên).
