@@ -1,0 +1,55 @@
+@if (template) {
+    <app-page-header [title]="template.name" [breadcrumbs]="breadcrumbs">
+        <p-button label="Xem trước PDF" icon="pi pi-external-link" severity="secondary" [outlined]="true" pTooltip="Mở PDF có dữ liệu mẫu ở tab mới"
+            (onClick)="openSamplePreview()" />
+        @if (canUpdate) {
+            <p-button label="Lưu" icon="pi pi-save" [loading]="saving" [disabled]="!dirty" (onClick)="save()" />
+        }
+    </app-page-header>
+
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-[20rem_minmax(0,1fr)_16rem]">
+        <section class="flex flex-col gap-4 rounded-xl border border-[var(--app-line)] bg-white p-4 self-start">
+            <div class="flex flex-col gap-1 text-sm">
+                <span><b>{{ template.code }}</b> · {{ template.sourceName }} · {{ template.moduleName }}</span>
+                <span class="text-muted-color">Căn cứ: {{ template.basis }}</span>
+                <span class="text-muted-color">Cập nhật: {{ template.modifiedDate | date: 'dd/MM/yyyy HH:mm' }}</span>
+            </div>
+            <form class="flex flex-col gap-4" [formGroup]="form">
+                @for (field of template.textFields; track field.key) {
+                    <app-input-text [label]="field.label" [formControlName]="field.key" [maxlength]="'' + maxLength" [required]="true" (blur)="onFieldBlur()" />
+                }
+            </form>
+            @if (!canUpdate) {
+                <span class="text-xs text-muted-color">Bạn chỉ có quyền xem biểu mẫu.</span>
+            } @else if (dirty) {
+                <span class="text-xs text-muted-color">Có thay đổi chưa lưu.</span>
+            }
+        </section>
+
+        <section class="relative h-[75vh] overflow-hidden rounded-xl border border-[var(--app-line)] bg-white">
+            <app-pdf-viewer [src]="pdf" />
+            @if (rendering) {
+                <div class="absolute right-3 top-2 flex items-center gap-2 text-xs text-muted-color">
+                    <i class="pi pi-spin pi-spinner"></i>Đang dựng lại PDF
+                </div>
+            }
+        </section>
+
+        <section class="flex flex-col gap-3 rounded-xl border border-[var(--app-line)] bg-white p-4 self-start">
+            <div class="flex flex-col gap-1">
+                <b class="text-sm">Trường số liệu</b>
+                <span class="text-xs text-muted-color">Luồng nghiệp vụ tự điền khi in; ở đây hiện dạng {{ '{{' }}TenTruong{{ '}}' }}</span>
+            </div>
+            <ul class="flex flex-col gap-2 text-sm">
+                @for (field of template.dataFields; track field.name) {
+                    <li>
+                        <code>{{ '{{' }}{{ field.name }}{{ '}}' }}</code>
+                        @if (field.columns) {
+                            <span class="block text-xs text-muted-color">Bảng: {{ field.columns.join(' · ') }}</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    </div>
+}

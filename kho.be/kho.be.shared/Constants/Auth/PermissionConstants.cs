@@ -72,6 +72,9 @@ namespace kho.be.shared.Constants.Auth
         public const string MENU_RULE = "Menu.DanhMuc.Rule";
         public const string FUNCTION_RULE_VIEW = "Function.DanhMuc.Rule.View";
         public const string FUNCTION_RULE_UPDATE = "Function.DanhMuc.Rule.Update";
+        public const string MENU_FORM_TEMPLATE = "Menu.DanhMuc.FormTemplate";
+        public const string FUNCTION_FORM_TEMPLATE_VIEW = "Function.DanhMuc.FormTemplate.View";
+        public const string FUNCTION_FORM_TEMPLATE_UPDATE = "Function.DanhMuc.FormTemplate.Update";
 
         public const string MODULE_DIGITAL_SIGNATURE = "DigitalSignature";
 

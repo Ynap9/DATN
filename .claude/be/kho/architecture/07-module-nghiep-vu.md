@@ -47,6 +47,12 @@ Lưu ý: so trùng mã trường không phân biệt hoa thường (khớp colla
 Bẫy: đừng đổi sang `ChineseLunisolarCalendar` của .NET: nó tính theo múi giờ +8 nên có năm lệch lịch Việt Nam (Tết 2030 là 02/02, lịch
 Trung Quốc là 03/02).
 
+`FormTemplateService` + `FormTemplatePdfExternal`: PDF biểu mẫu bằng PDFsharp theo NĐ 30/2020, bố cục ở `FormTemplateLayouts`; bảng sang trang lặp
+tiêu đề, dòng cao hơn trang tách tiếp. `Render(code, data)` cho luồng nghiệp vụ: chuỗi / số / ngày (vi-VN; `NgayLap` kiểu ngày in "ngày 08 tháng
+02 năm 2026"), bảng là danh sách dòng; thiếu in `{{TenTruong}}`, bảng null in `{{TenBang}}`, rỗng in "Không có". Ô chữ trống: xem trước in
+`{{Khoa}}`, văn bản thật để trống; lưu ô chữ: đủ ô, không trống, ≤ 200 ký tự (`4302`–`4304`). Lưu ý: khối ký không chẻ nên có thể sang trang một mình; dựng PDF giữ `PdfSharpSetup.Lock` chung với ký số.
+
+
 ## Đóng gói (`Module/Packaging`)
 
 Luật TT05 giữ y sh, nguồn ở [../../sh/dong-goi/README.md](../../sh/dong-goi/README.md). Không đổi luật nào khi chưa có nguồn.

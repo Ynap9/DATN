@@ -18,15 +18,20 @@
 | `/kho/packaging/config` | Cấu hình đóng gói | `Menu.Packaging.Config` hoặc `Function.Packaging.Config.View` |
 | `/kho/packaging/package` | Kiểm tra & đóng gói | `Menu.Packaging.Package` hoặc `Function.Packaging.Package.Build` |
 | `/kho/category/agency`, `agency/:id` | Cơ quan nộp: danh sách, chi tiết, tab Tài khoản (cấp / xoá tài khoản cơ quan nộp) | `Menu.DanhMuc.Agency` hoặc `Function.DanhMuc.Agency.View` |
+| `/kho/category/form-template`, `form-template/:code` | Biểu mẫu: danh sách 11 mẫu; màn sửa ô chữ (trái), PDF dựng lại khi rời ô đã đổi (giữa, `pdf-viewer`), trường số liệu (phải); "Xem trước PDF" mở tab mới với dữ liệu mẫu; rời trang khi chưa lưu thì hỏi (`unsavedChangesGuard` + `beforeunload`) | `Menu.DanhMuc.FormTemplate` hoặc `Function.DanhMuc.FormTemplate.View` |
 | `/kho/archive/...` | Hồ sơ / Văn bản lưu trữ, xem [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md) | `Function.BaoQuan.Archive.View` |
 | `**` | `AppNotFoundComponent` (404) | Không |
 
-Menu (`app.menu.ts`, token `APP_MENU`) lọc theo `permission`. Nhóm "Tài liệu lưu trữ" (sau "Tổng quan") có Hồ sơ lưu trữ, Văn bản lưu trữ; nhóm "Danh mục" (sau "Đóng gói") có mục Cơ quan nộp; nhóm nghiệp vụ còn
+Menu (`app.menu.ts`, token `APP_MENU`) lọc theo `permission`. Nhóm "Tài liệu lưu trữ" (sau "Tổng quan") có Hồ sơ lưu trữ, Văn bản lưu trữ; nhóm "Danh mục" (sau "Đóng gói") có Cơ quan nộp, Biểu mẫu; nhóm nghiệp vụ còn
 lại (`Menu.ThuNop`, `Menu.SuDung`, `Menu.Huy`) chưa có màn nên chưa có trên menu. Nút sửa / thêm / cấp tài khoản ẩn
 theo `isGranted` của key `Update`; nút xoá tài khoản theo `Function.Auth.User.Delete` (gọi API xoá người dùng).
 
 Lưu ý: `isGranted` so key thô, không suy theo cây như BE. Vai trò nghiệp vụ chỉ được cấp key `Function.*`, nên mục menu và route
 khai cả `[MENU_X, FUNCTION_X_VIEW]`; khai mỗi `MENU_X` thì người chỉ có quyền xem không thấy mục.
+
+Bẫy: API trả file (xem trước biểu mẫu) báo lỗi bằng JSON `ApiResponse` với HTTP 200, nên service nhận `responseType: 'blob'` và màn
+xét `blob.type` trước khi đưa cho `pdf-viewer`; đừng coi mọi blob 200 là PDF. Tab xem trước mở trước khi gọi API để không bị chặn bật cửa sổ. Dựng lại PDF đánh số từng lần gọi, chỉ nhận
+kết quả lần mới nhất: rời hai ô liên tiếp mà lần cũ về sau thì PDF sẽ không khớp ô đang hiện.
 
 ## Phần dùng chung qua lib
 
