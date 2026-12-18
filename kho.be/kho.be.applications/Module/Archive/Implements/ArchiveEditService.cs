@@ -702,10 +702,11 @@ namespace kho.be.applications.Module.Archive.Implements
                     CreatedDate = now,
                 });
             }
+            // Khoá theo Id hồ sơ: mã hồ sơ có thể trùng giữa các hồ sơ
             AddAuditLog(AuditLogConstants.ACTION_ARCHIVE_DOSSIER_MOVE_GROUP, AuditLogConstants.ACTION_TYPE_UPDATE,
                 String.Format(ArchiveEditLogConst.AUDIT_MOVE_GROUP_FORMAT, moving.Count, targetText,
                     String.Join(ArchiveEditLogConst.FIELD_SEPARATOR, moving.Select(d => d.FileCode))),
-                moving.ToDictionary(d => d.FileCode, d => d.GroupId), moving.ToDictionary(d => d.FileCode, _ => target.Id));
+                moving.ToDictionary(d => d.Id, d => d.GroupId), moving.ToDictionary(d => d.Id, _ => target.Id));
             foreach (var dossier in moving)
             {
                 dossier.GroupId = target.Id;
