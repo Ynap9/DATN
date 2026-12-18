@@ -83,15 +83,14 @@ loại cũ. `FindByDossier` gom sự kiện của hồ sơ và văn bản của 
 - Số liệu tính từ hồ sơ Đang lưu; lần nộp chỉ tính lần được cấp số. `CountGroupDossiers` (`2008`, `2009`) đếm mọi trạng thái vì
   hồ sơ Xem xét hủy vẫn thuộc nhóm.
 
-Nạp gói và hồ sơ lưu trữ:
-
-| Service | Việc |
+| Service (nạp gói, hồ sơ, chuyên đề) | Việc |
 |---|---|
 | `ArchiveImportService` + `ArchivePackageReader` | Nhận ZIP SIP_hoso, tác vụ `ARCHIVE_IMPORT` đọc / kiểm (SHA-256, thẻ, luật giá trị, thời hạn 01), tách PDF, ghi hồ sơ vào nhóm "Chưa phân loại" |
 | `ArchiveAipService` | Dựng AIP_hoso từ giá trị DB + PDF đã tách, PREMIS đủ sự kiện; khoá `ARCHIVE_AIP_{id}` |
 | `ArchiveDossierService` | Cây kho, danh sách / chi tiết hồ sơ, văn bản của hồ sơ, URL tạm PDF / AIP, so trùng và quyết Tiếp nhận / Không tiếp nhận |
 | `ArchiveEditService` | Sửa đặc tả hồ sơ (13 trường, lý do bắt buộc) / văn bản (chỉ trường "Cho sửa", lý do tùy), lịch sử sửa, xem trước + khôi phục, khung màn sửa văn bản, đưa Cập nhật AIP vào tác vụ nền |
 | `ArchiveDocumentService` | Tìm văn bản của hồ sơ Đang lưu: từ khoá + điều kiện theo kiểu trường (mỗi điều kiện một EXISTS), cột theo loại; trường danh mục hiện "mã · tên"; `filter-fields` kèm danh sách mã của trường danh mục, `document-types` trả loại văn bản cho ô lọc |
+| `TopicService` | Chuyên đề (TT05 Đ35.1đ) chỉ tham chiếu hồ sơ qua `TopicDossier`, hồ sơ không đổi phông / nhóm; không ghi PREMIS, nhật ký `ACTION_TOPIC_UPDATE`. Gắn mới chỉ hồ sơ Đang lưu (`2203`, một hồ sơ sai là từ chối cả lượt); hồ sơ sang Xem xét hủy vẫn giữ tham chiếu và bỏ ra được; xoá chuyên đề xoá mềm cả tham chiếu |
 
 - Một lần nạp chạy một lúc (khoá `ARCHIVE_IMPORT`) để hai lần song song không cùng thấy "chưa trùng". Mã hồ sơ trùng hồ sơ Đang lưu
   thì hồ sơ mới Chờ xử lý trùng, chưa dựng AIP. MinIO chỉ gọi ngoài transaction: PDF tách trước, ghi DB lỗi thì xoá prefix `files/`.

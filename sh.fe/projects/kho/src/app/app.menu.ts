@@ -1,6 +1,6 @@
 import { IsActiveMatchOptions } from '@angular/router';
 import { MenuItem } from 'primeng/api';
-import { ARCHIVE_DOCUMENT_URL, ARCHIVE_DOSSIER_URL } from '@/shared/constants/archive.constants';
+import { ARCHIVE_DOCUMENT_URL, ARCHIVE_DOSSIER_URL, ARCHIVE_TOPIC_URL } from '@/shared/constants/archive.constants';
 import { BACKGROUND_TASK_URL } from '@/shared/constants/background-task.constants';
 import { AGENCY_URL } from '@/shared/constants/category.constants';
 import { SIGNATURE_CHECK_URL, SIGNING_BATCH_LIST_URL, SIGNING_BATCH_URL, TEMPLATE_URL } from '@/shared/constants/digital-signature.constants';
@@ -35,6 +35,12 @@ export const APP_MENU_ITEMS: MenuItem[] = [
                 icon: 'pi pi-file',
                 routerLink: [ARCHIVE_DOCUMENT_URL],
                 permission: [PermissionConstants.MENU_DOCUMENT, PermissionConstants.FUNCTION_ARCHIVE_VIEW],
+            },
+            {
+                label: 'Chuyên đề',
+                icon: 'pi pi-bookmark',
+                routerLink: [ARCHIVE_TOPIC_URL],
+                permission: [PermissionConstants.MENU_TOPIC, PermissionConstants.FUNCTION_TOPIC_VIEW],
             },
         ],
     },

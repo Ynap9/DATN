@@ -1,0 +1,24 @@
+@if (!canAdd) {
+    <p class="mt-0 mb-3 text-sm text-muted-color">Hồ sơ không ở trạng thái Đang lưu nên chỉ bỏ ra được, không gắn vào chuyên đề mới.</p>
+}
+
+<div class="max-h-[50vh] overflow-auto rounded-lg border border-[var(--app-line)]">
+    @if (loading) {
+        <div class="px-4 py-3 text-sm text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tải</div>
+    } @else if (!topics.length) {
+        <div class="px-4 py-3 text-sm text-muted-color">Chưa có chuyên đề</div>
+    }
+    @for (topic of topics; track topic.id) {
+        <label class="flex cursor-pointer items-center gap-3 border-b border-[var(--app-line)] px-4 py-2 text-sm last:border-b-0"
+            [class.opacity-60]="isDisabled(topic)">
+            <p-checkbox [inputId]="'topic-' + topic.id" [value]="topic.id" [(ngModel)]="selectedIds" [disabled]="isDisabled(topic)" />
+            <span class="min-w-0 flex-1 break-words">{{ topic.name }}</span>
+            <span class="text-xs text-muted-color">{{ topic.dossierCount }} hồ sơ</span>
+        </label>
+    }
+</div>
+
+<div class="mt-6 flex justify-end gap-2">
+    <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="close()" />
+    <p-button label="Lưu" [loading]="submitting" [disabled]="loading" (onClick)="submit()" />
+</div>

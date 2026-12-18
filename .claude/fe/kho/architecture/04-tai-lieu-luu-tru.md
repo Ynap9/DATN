@@ -1,7 +1,7 @@
-# Màn Tài liệu lưu trữ (hồ sơ, văn bản, nạp gói, sửa đặc tả)
+# Màn Tài liệu lưu trữ (hồ sơ, văn bản, nạp gói, sửa đặc tả, chuyên đề)
 
 > **Phần 4/4** · trước: [03-man-va-ban-chep.md](03-man-va-ban-chep.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-18
-> (KHO-N02 FE + tab Lịch sử xử lý của KHO-N07 + sửa đặc tả, Lịch sử sửa của KHO-N03).
+> (KHO-N02 FE + tab Lịch sử xử lý của KHO-N07 + sửa đặc tả, Lịch sử sửa của KHO-N03 + Chuyên đề của KHO-N09).
 
 ## Route, menu, quyền
 
@@ -12,10 +12,12 @@
 | `/kho/archive/dossier/:id/duplicate` | So trùng | như trên |
 | `/kho/archive/document` | Văn bản lưu trữ + hộp Lọc theo trường | `Menu.BaoQuan.Document` hoặc `Function.BaoQuan.Archive.View` |
 | `/kho/archive/document/:id` | Sửa đặc tả văn bản (mở từ tab Tài liệu) | menu Hồ sơ, menu Văn bản hoặc `Function.BaoQuan.Archive.View` |
+| `/kho/archive/topic` | Chuyên đề: trái danh sách (tên + số hồ sơ), phải chi tiết + bảng hồ sơ tham chiếu (cột Trạng thái, Xem xét hủy tag đỏ) | `Menu.BaoQuan.Topic` hoặc `Function.BaoQuan.Topic.View` |
 
-Nhóm menu "Tài liệu lưu trữ" đứng sau "Tổng quan". Nút Nạp gói theo `Function.BaoQuan.Archive.Import`; nút Tiếp nhận / Không tiếp nhận
+Nhóm menu "Tài liệu lưu trữ" đứng sau "Tổng quan", mục Chuyên đề ở cuối nhóm. Nút Nạp gói theo `Function.BaoQuan.Archive.Import`; nút Tiếp nhận / Không tiếp nhận
 theo `Function.BaoQuan.Archive.Duplicate`. Sửa đặc tả, Khôi phục, Cập nhật AIP theo `Function.BaoQuan.Archive.Update` và hồ sơ
-Đang lưu; thiếu một trong hai thì ẩn nút, màn văn bản chỉ đọc. Hằng, URL, trạng thái, toán tử ở `shared/constants/archive.constants.ts`.
+Đang lưu; thiếu một trong hai thì ẩn nút, màn văn bản chỉ đọc. Thêm / sửa / xoá chuyên đề, gắn / bỏ hồ sơ và nút "Thêm vào
+chuyên đề" ở phần đầu chi tiết hồ sơ theo `Function.BaoQuan.Topic.Update`. Hằng, URL, trạng thái, toán tử ở `shared/constants/archive.constants.ts`.
 
 ## Thành phần
 
@@ -33,6 +35,7 @@ theo `Function.BaoQuan.Archive.Duplicate`. Sửa đặc tả, Khôi phục, Cậ
 | `document/document-edit` | Khung màn nhập liệu: PDF trái, trường phải (chỉ trường "Cho sửa" mở, nội bộ ghi "(trường nội bộ)"), khối vàng `warning`; chỉ gửi trường đã đổi; Ctrl + Enter lưu, Ctrl + ↑ / ↓ văn bản trước / sau (có sửa chưa lưu thì hỏi "Bỏ thay đổi?"); hộp Lịch sử sửa văn bản |
 | `dossier-duplicate` | Hai mục lục cạnh nhau, dòng `isDifferent` tô vàng; lý do bắt buộc; quyết xong về danh sách |
 | `features/archive/document/*` | Cột lấy từ `columns` BE trả; chip điều kiện có dấu x, Xoá lọc; đổi loại văn bản bỏ điều kiện của trường không còn lọc được |
+| `features/archive/topic/*` | `topic-page`, `topic-form` (thêm / sửa); `topic-add-dossier-dialog` gọi `archive/dossier/paging` không `fondsId` (toàn kho), chỉ Đang lưu, giữ hồ sơ đã chọn qua các trang trong `Map` riêng; `dossier-topic-dialog` đánh dấu sẵn chuyên đề đang chứa, hồ sơ không Đang lưu chỉ bỏ ra được |
 | `shared/components/pdf-viewer` | pdf.js vẽ từng trang ra canvas, phóng / thu 50–300 %, nhận URL hoặc `ArrayBuffer`; dùng lại cho màn sau (N08, N10) |
 
 Thông báo `ARCHIVE_DUPLICATE_PENDING` mở màn so trùng, `ARCHIVE_DISPOSAL_REVIEW` / `ARCHIVE_AIP_FAILED` mở chi tiết hồ sơ, theo
@@ -46,6 +49,10 @@ Lưu ý: ô chọn trống phải mang `null`; chuỗi rỗng bị PrimeNG coi l
 Lưu ý: `BaseComponent` đã có thuộc tính `form`; component con khai `form` riêng sẽ lỗi TS4114, nên form trường đặt tên `fieldsForm`.
 
 Lưu ý: ô chọn bị `disable()` thì `FormControl.valid` là false; điều kiện bấm Nạp vào kho kiểm `getRawValue()` của ô cơ quan.
+
+Bẫy: ô chọn tất cả ở đầu `DataTable` (p-table không lazy) thay cả `selection` bằng các dòng trang đang xem, nên chọn qua nhiều trang
+mà gắn thẳng `[(selection)]` thì mất các trang trước. Hộp thêm hồ sơ vào chuyên đề giữ `Map` riêng và chỉ cập nhật dòng của trang đang
+xem; đừng "sửa" bằng cách gắn thẳng `[(selection)]`.
 
 Bẫy: pdf.js 6.5 (worker `shared/assets/pdf.worker.min.js`) gọi `Uint8Array.prototype.toHex`, Chrome dưới 140 chưa có nên mọi PDF báo
 "Không mở được" (lỗi `toHex is not a function`). Màn mẫu chữ ký dùng cùng worker nên cũng vậy. Đừng sửa bằng cách đổi sang iframe;

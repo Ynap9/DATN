@@ -2,6 +2,7 @@ import { BadgeTone } from '@app/ui';
 
 export const ARCHIVE_DOSSIER_URL = '/kho/archive/dossier';
 export const ARCHIVE_DOCUMENT_URL = '/kho/archive/document';
+export const ARCHIVE_TOPIC_URL = '/kho/archive/topic';
 
 // Đường dẫn màn so trùng của một hồ sơ chờ xử lý trùng
 export function archiveDuplicateUrl(dossierId: number) {
@@ -202,3 +203,13 @@ export const ARCHIVE_FIELD_SOURCE_INTERNAL = 2;
 
 // Ô chữ dài hơn mức này dùng textarea
 export const ARCHIVE_LONG_TEXT_LENGTH = 255;
+// Độ dài tối đa của chuyên đề: khớp TopicConst của BE
+export const TOPIC_MAX_LENGTH = {
+    NAME: 300,
+    DESCRIPTION: 2000,
+} as const;
+
+// Thời gian hồ sơ theo năm: một năm thì ghi một số, khác năm thì "từ–đến"
+export function dossierYearText(fromYear: number | null, toYear: number | null) {
+    return fromYear && toYear && fromYear !== toYear ? `${fromYear}–${toYear}` : String(fromYear ?? toYear ?? '');
+}
