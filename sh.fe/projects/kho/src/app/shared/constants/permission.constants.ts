@@ -27,4 +27,7 @@ export const PermissionConstants = {
     FUNCTION_ARCHIVE_IMPORT: 'Function.BaoQuan.Archive.Import',
     FUNCTION_ARCHIVE_UPDATE: 'Function.BaoQuan.Archive.Update',
     FUNCTION_ARCHIVE_DUPLICATE: 'Function.BaoQuan.Archive.Duplicate',
+    MENU_TOPIC: 'Menu.BaoQuan.Topic',
+    FUNCTION_TOPIC_VIEW: 'Function.BaoQuan.Topic.View',
+    FUNCTION_TOPIC_UPDATE: 'Function.BaoQuan.Topic.Update',
 } as const;

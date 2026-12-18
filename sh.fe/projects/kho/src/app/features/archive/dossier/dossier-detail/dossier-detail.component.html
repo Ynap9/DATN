@@ -6,6 +6,9 @@
         @if (dossier.aipOutdated && canEdit) {
             <p-button label="Cập nhật AIP" icon="pi pi-refresh" (onClick)="rebuildAip()" />
         }
+        @if (canUpdateTopic) {
+            <p-button icon="pi pi-bookmark" label="Thêm vào chuyên đề" [outlined]="true" (onClick)="openTopics()" />
+        }
     </app-page-header>
 
     <div class="mb-5 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5">

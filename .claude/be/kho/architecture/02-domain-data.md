@@ -39,6 +39,7 @@ public class GoiNop : ISoftDelted
 | `ArchiveDossier`, `ArchiveDocument` (`baoquan`) | Hồ sơ lưu trữ (18 cột TT05, trạng thái Đang lưu / Chờ xử lý trùng / Xem xét hủy / Không tiếp nhận, `FileCode` KHÔNG unique, cờ `AipOutdated`) và văn bản (`DocId`, `OrderNo`, PDF trên MinIO, `Sha256`, `Warning` khi docCode lệch dạng) |
 | `ArchiveDocumentData` (`baoquan`) | Giá trị từng trường của văn bản. Không xoá mềm, không query filter (sửa là xoá cứng dòng con). `ShortValue` = 450 ký tự đầu để index `(FieldId, ShortValue)` vì khoá index tối đa 1700 byte; `DateValue` / `NumberValue` cho lọc khoảng |
 | `ArchiveEditLog` (`baoquan`) | Mỗi lần lưu đặc tả hồ sơ / văn bản một dòng: `Kind` Sửa / Khôi phục (`RestoreOfId`) / Chuyển nhóm, `ChangesJson` giữ cả giá trị THÔ (để khôi phục) và chuỗi hiện ("01 · Vĩnh viễn", tên mã có thể đổi sau). Dòng "Giá trị ban đầu" không lưu, API dựng từ ngày tạo |
+| `Topic`, `TopicDossier` (`baoquan`) | Chuyên đề và tham chiếu hồ sơ (một hồ sơ thuộc nhiều chuyên đề). Unique có lọc `[Deleted] = 0` trên `Topic.Name` và (`TopicId`, `DossierId`); `TopicDossier` không có cột Modified* (chỉ thêm / xoá mềm) |
 | `BusinessRule`, `HolidayRule`, `HolidayYear`, `Holiday` (`danhmuc`) | Quy tắc hạn / giới hạn (`Value` số; dòng `IsSystemSetting` nhóm `HOLIDAY` giữ cài đặt sinh lịch ở `TextValue`), quy tắc ngày lễ dương / âm, trạng thái lịch từng năm, dòng Lễ / Nghỉ bù / Làm bù (`FromDate`, `ToDate` kiểu `date`). Unique có lọc trên `BusinessRule.Code`, `HolidayYear.Year` |
 | `DocumentType`, `DocumentField` (`danhmuc`) | 32 loại văn bản theo bảng mã typeName, trường động của từng loại. Trường TT05 (`Source = 1`) chỉ giữ tên hiển thị, thứ tự, 3 cờ; kiểu / độ dài / nhóm mã / bắt buộc đọc từ `PackageSchemaField` SIP_hoso văn bản lúc trả API. `DataType`, `MaxLength` chỉ có ở trường nội bộ (`Source = 2`). Unique có lọc `[Deleted] = 0` |
 
@@ -54,7 +55,8 @@ Bẫy: xoá cứng hay thêm lại dòng khoá ghép (`RolePermission`, `UserRol
 khoá, bỏ qua thì lần thêm sau báo trùng khoá chính.
 
 Bẫy: `IgnoreQueryFilters()` bỏ lọc của **cả câu truy vấn**, không chỉ bảng gọi nó. Gắn vào một bảng join thì bảng chính cũng hiện
-lại dòng đã xoá mềm (danh sách lô ký từng ra lô đã xoá). Cần đọc dòng đã xoá của bảng phụ thì tách truy vấn riêng.
+lại dòng đã xoá mềm (danh sách lô ký từng ra lô đã xoá, bảng hồ sơ của chuyên đề từng ra tham chiếu đã bỏ). Cần đọc dòng đã xoá
+của bảng phụ thì tách truy vấn riêng, hoặc lọc tường minh `!x.Deleted` cho mọi bảng còn lại trong câu.
 
 Bẫy: `ExecuteUpdate` / `ExecuteDelete` chạy thẳng xuống DB, không qua `SaveChanges`, nên không được điền audit field.
 

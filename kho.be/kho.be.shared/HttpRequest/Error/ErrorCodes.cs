@@ -81,6 +81,11 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorMoveReasonRequired = 2165;
         public const int ArchiveErrorMoveGroupHasChildren = 2166;
 
+        public const int ArchiveErrorTopicNotFound = 2201;
+        public const int ArchiveErrorTopicNameExists = 2202;
+        public const int ArchiveErrorTopicDossierNotActive = 2203;
+        public const int ArchiveErrorTopicNameRequired = 2204;
+
         public const int CategoryErrorAgencyCodeExists = 4001;
         public const int CategoryErrorAgencyHasAccession = 4002;
         public const int CategoryErrorAgencyInactive = 4003;
