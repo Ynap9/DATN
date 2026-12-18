@@ -4,11 +4,13 @@ import { TagSeverity } from '@app/ui';
 export const NOTIFICATION_TYPE = {
     BACKGROUND_TASK_DONE: 'BACKGROUND_TASK_DONE',
     BACKGROUND_TASK_FAILED: 'BACKGROUND_TASK_FAILED',
+    HOLIDAY_GENERATED: 'HOLIDAY_GENERATED',
 } as const;
 
 // Nhóm Type: dùng cho ô lọc Loại / tag ở trang Thông báo
 export const NOTIFICATION_GROUP = {
     BACKGROUND_TASK: 'background-task',
+    HOLIDAY: 'holiday',
 } as const;
 
 export type NotificationGroup = (typeof NOTIFICATION_GROUP)[keyof typeof NOTIFICATION_GROUP];
@@ -18,6 +20,11 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroup; label: string; types
         key: NOTIFICATION_GROUP.BACKGROUND_TASK,
         label: 'Tác vụ nền',
         types: [NOTIFICATION_TYPE.BACKGROUND_TASK_DONE, NOTIFICATION_TYPE.BACKGROUND_TASK_FAILED],
+    },
+    {
+        key: NOTIFICATION_GROUP.HOLIDAY,
+        label: 'Lịch nghỉ',
+        types: [NOTIFICATION_TYPE.HOLIDAY_GENERATED],
     },
 ];
 
@@ -42,6 +49,7 @@ export interface INotificationIcon {
 export const NOTIFICATION_ICONS: Record<string, INotificationIcon> = {
     [NOTIFICATION_TYPE.BACKGROUND_TASK_DONE]: { icon: 'pi pi-check', ...TONE_GREEN },
     [NOTIFICATION_TYPE.BACKGROUND_TASK_FAILED]: { icon: 'pi pi-exclamation-triangle', ...TONE_RED },
+    [NOTIFICATION_TYPE.HOLIDAY_GENERATED]: { icon: 'pi pi-calendar', ...TONE_BLUE },
 };
 
 export const NOTIFICATION_DEFAULT_ICON: INotificationIcon = { icon: 'pi pi-bell', ...TONE_BLUE };

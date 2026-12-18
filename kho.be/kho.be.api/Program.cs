@@ -20,6 +20,7 @@ using kho.be.applications.Module.Auth.Implements;
 using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Category.Implements;
 using kho.be.applications.Module.Category.Interfaces;
+using kho.be.applications.Module.Category.Jobs;
 using kho.be.applications.Module.Core.Implements;
 using kho.be.applications.Module.Core.Interfaces;
 using kho.be.applications.Module.Core.Jobs;
@@ -264,6 +265,9 @@ builder.Services.AddScoped<IPackageBuildService, PackageBuildService>();
 builder.Services.AddScoped<IAgencyService, AgencyService>();
 builder.Services.AddScoped<IPreservationEventService, PreservationEventService>();
 builder.Services.AddScoped<IDocumentTypeService, DocumentTypeService>();
+builder.Services.AddScoped<IBusinessRuleService, BusinessRuleService>();
+builder.Services.AddScoped<IHolidayService, HolidayService>();
+builder.Services.AddScoped<IWorkingDayService, WorkingDayService>();
 builder.Services.AddScoped<IFondsService, FondsService>();
 
 // jobs
@@ -273,6 +277,7 @@ builder.Services.AddScoped<BackgroundTaskCleanupJob>();
 builder.Services.AddScoped<SigningBatchCleanupJob>();
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SigningBatchZipBackgroundTaskHandler>(BackgroundTaskConst.KIND_SIGNING_BATCH_ZIP);
 builder.Services.AddScoped<PackageSessionCleanupJob>();
+builder.Services.AddScoped<HolidayGenerateJob>();
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageVerifyBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_VERIFY);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_BUILD);
 if (builder.Environment.IsDevelopment())
@@ -398,6 +403,7 @@ using (var scope = app.Services.CreateScope())
     SeedSigningTemplate.Seed(khoDbContext);
     SeedPackaging.Seed(khoDbContext);
     SeedDocumentType.Seed(khoDbContext);
+    SeedBusinessRule.Seed(khoDbContext);
 }
 // Lô đang ký lúc máy chủ tắt không còn runner: đưa về tạm dừng để người dùng ký tiếp
 await app.Services.GetRequiredService<ISigningRunner>().RecoverAsync();

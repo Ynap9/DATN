@@ -4,6 +4,7 @@ namespace kho.be.shared.Constants.Core
     {
         public const string TYPE_BACKGROUND_TASK_DONE = "BACKGROUND_TASK_DONE";
         public const string TYPE_BACKGROUND_TASK_FAILED = "BACKGROUND_TASK_FAILED";
+        public const string TYPE_HOLIDAY_GENERATED = "HOLIDAY_GENERATED";
 
         public const int TYPE_MAX_LENGTH = 50;
         public const int TITLE_MAX_LENGTH = 200;
@@ -16,5 +17,7 @@ namespace kho.be.shared.Constants.Core
         public const string TITLE_BACKGROUND_TASK_DONE = "Tác vụ nền xong";
         public const string TITLE_BACKGROUND_TASK_FAILED = "Tác vụ nền không thành công";
         public const string BODY_ACTOR_FORMAT = "Người chạy: {0}";
+        public const string TITLE_HOLIDAY_GENERATED = "Đã tự sinh lịch nghỉ năm sau";
+        public const string BODY_HOLIDAY_GENERATED = "Đối chiếu thông báo lịch nghỉ của Bộ Nội vụ, sửa ngày lệch rồi bấm Xác nhận";
     }
 }

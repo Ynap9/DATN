@@ -14,6 +14,8 @@ namespace kho.be.applications.Module.Core.Implements
                     new[] { text.SubjectName, ActorSentence(text) }),
                 NotificationConst.TYPE_BACKGROUND_TASK_FAILED => (NotificationConst.TITLE_BACKGROUND_TASK_FAILED,
                     new[] { text.SubjectName, text.ErrorMessage, ActorSentence(text) }),
+                NotificationConst.TYPE_HOLIDAY_GENERATED => (NotificationConst.TITLE_HOLIDAY_GENERATED,
+                    new[] { text.SubjectName, NotificationConst.BODY_HOLIDAY_GENERATED }),
                 _ => (text.Title ?? type, new[] { text.Body }),
             };
             var body = String.Join(NotificationConst.SENTENCE_SEPARATOR, sentences.Where(s => !String.IsNullOrWhiteSpace(s)));

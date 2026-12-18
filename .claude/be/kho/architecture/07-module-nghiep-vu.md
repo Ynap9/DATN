@@ -33,6 +33,21 @@ còn thiếu, không xoá). Mỗi thao tác ghi một `SaveChanges` kèm nhật 
 
 Lưu ý: so trùng mã trường không phân biệt hoa thường (khớp collation của DB), nên `docid` cũng trùng `docId` và trả `4103`.
 
+`BusinessRuleService`: tab Hạn và giới hạn chỉ sửa giá trị (ngưỡng tỉ lệ trong (0, 1], còn lại số nguyên dương), nhật ký cũ → mới;
+`GetValue(code)` cho thu nộp / khai thác dùng sau. `HolidayService` và `WorkingDayService` lo lịch nghỉ:
+
+- Âm lịch đổi bằng `LunarCalendarUtils` (thuật toán Hồ Ngọc Đức, múi giờ +7). Sinh năm Y: quy tắc âm thử năm âm Y−1 rồi Y, lấy ngày
+  rơi vào Y (Tết lưu 28 Chạp). Mỗi ngày lễ trùng cuối tuần sinh một Nghỉ bù vào ngày làm việc kế tiếp sau cả khối nghỉ.
+- Sinh lại chỉ khi Dự kiến (`4203`): xoá mềm dòng Tự sinh, giữ Sửa tay / Thêm tay. Quy tắc đã có dòng Lễ sửa tay thì không sinh lại
+  Lễ của nó, và Nghỉ bù chỉ tính từ dòng Lễ vừa sinh (dòng sửa tay như Tết theo thông báo đã gộp sẵn ngày bù).
+- `HolidayGenerateJob` (1 giờ sáng, chạy mỗi ngày): tới ngày chạy cài đặt mà năm sau chưa có lịch thì sinh và báo `HOLIDAY_GENERATED`
+  cho người dùng thuộc vai trò cài đặt; không có người đăng nhập nên người làm ghi `system`.
+- Ngày làm việc tính cả lịch Dự kiến; năm chưa có lịch chỉ trừ cuối tuần và ghi log cảnh báo. `AddWorkingDays(d, n)` không tính
+  chính ngày `d`, `CountWorkingDays` tính cả hai đầu. Dòng lịch lấy theo khoảng ngày, không theo cột `Year`.
+
+Bẫy: đừng đổi sang `ChineseLunisolarCalendar` của .NET: nó tính theo múi giờ +8 nên có năm lệch lịch Việt Nam (Tết 2030 là 02/02, lịch
+Trung Quốc là 03/02).
+
 ## Đóng gói (`Module/Packaging`)
 
 Luật TT05 giữ y sh, nguồn ở [../../sh/dong-goi/README.md](../../sh/dong-goi/README.md). Không đổi luật nào khi chưa có nguồn.
