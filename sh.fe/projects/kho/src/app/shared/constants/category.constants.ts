@@ -48,3 +48,42 @@ export const FORM_TEMPLATE_MODULES: { value: string; label: string }[] = [
 ];
 
 export const FORM_TEXT_MAX_LENGTH = 200;
+
+export const DOCUMENT_TYPE_URL = '/kho/category/document-type';
+
+// Theo DocumentTypeConst (BE)
+export const DOCUMENT_FIELD_SOURCE = {
+    TT05: 1,
+    INTERNAL: 2,
+} as const;
+
+export const DOCUMENT_FIELD_SOURCES: { value: number; label: string; tone: BadgeTone }[] = [
+    { value: DOCUMENT_FIELD_SOURCE.TT05, label: 'TT05', tone: 'blue' },
+    { value: DOCUMENT_FIELD_SOURCE.INTERNAL, label: 'Nội bộ', tone: 'gray' },
+];
+
+// Theo PackageSchemaFieldConst.DATA_TYPE_* (BE); trường nội bộ chỉ có Chuỗi / Số / Ngày
+export const DOCUMENT_FIELD_DATA_TYPE = {
+    TEXT: 1,
+    NUMBER: 2,
+    DATE: 3,
+    BOOLEAN: 4,
+} as const;
+
+export const DOCUMENT_FIELD_DATA_TYPES: { value: number; label: string }[] = [
+    { value: DOCUMENT_FIELD_DATA_TYPE.TEXT, label: 'Chuỗi' },
+    { value: DOCUMENT_FIELD_DATA_TYPE.NUMBER, label: 'Số' },
+    { value: DOCUMENT_FIELD_DATA_TYPE.DATE, label: 'Ngày' },
+    { value: DOCUMENT_FIELD_DATA_TYPE.BOOLEAN, label: 'Có / không' },
+];
+
+export const DOCUMENT_INTERNAL_DATA_TYPES = DOCUMENT_FIELD_DATA_TYPES.filter((type) => type.value !== DOCUMENT_FIELD_DATA_TYPE.BOOLEAN);
+
+// Cùng biểu thức DocumentTypeConst.FIELD_CODE_PATTERN (BE) để báo sớm; BE vẫn kiểm lại
+export const DOCUMENT_FIELD_CODE_PATTERN = /^[a-z][A-Za-z0-9]{0,49}$/;
+
+export const DOCUMENT_FIELD_MAX_LENGTH = {
+    CODE: 50,
+    LABEL: 200,
+    TEXT: 4000,
+} as const;

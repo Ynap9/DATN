@@ -1,0 +1,16 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <app-select label="Chép từ loại" formControlName="sourceId" [options]="sourceOptions" optionLabel="label" optionValue="value" [filter]="true"
+        placeholder="Chọn loại văn bản nguồn" [required]="true" />
+    <div class="mt-4 rounded-lg border border-[var(--app-line)] p-3 text-sm">
+        <p class="mb-2">Chép sang <b>{{ documentTypeLabel }}</b>:</p>
+        <ul class="list-disc pl-5 flex flex-col gap-1 text-muted-color">
+            <li>Trường TT05: ghi đè tên hiển thị, thứ tự và 3 cờ Cho sửa / Hiện trên bảng / Tìm kiếm theo loại nguồn.</li>
+            <li>Trường nội bộ: thêm trường của loại nguồn mà loại này chưa có; trường nội bộ đang có giữ nguyên, không xoá.</li>
+        </ul>
+    </div>
+
+    <div class="flex justify-end gap-2 mt-6">
+        <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="close()" />
+        <p-button type="submit" label="Chép cấu hình" icon="pi pi-copy" [loading]="submitting" [disabled]="loading" />
+    </div>
+</form>
