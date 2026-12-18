@@ -2,6 +2,7 @@ using Asp.Versioning;
 using kho.be.api.Attributes;
 using kho.be.api.Base;
 using kho.be.applications.Module.Archive.Dtos.ArchiveDossier;
+using kho.be.applications.Module.Archive.Dtos.ArchiveEdit;
 using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.shared.Constants.Auth;
 using kho.be.shared.Constants.Versioning;
@@ -18,10 +19,13 @@ namespace kho.be.api.Controllers.Module.Archive
     public class ArchiveDossierController : BaseController
     {
         private readonly IArchiveDossierService _archiveDossierService;
+        private readonly IArchiveEditService _archiveEditService;
 
-        public ArchiveDossierController(ILogger<ArchiveDossierController> logger, IArchiveDossierService archiveDossierService) : base(logger)
+        public ArchiveDossierController(ILogger<ArchiveDossierController> logger, IArchiveDossierService archiveDossierService,
+            IArchiveEditService archiveEditService) : base(logger)
         {
             _archiveDossierService = archiveDossierService;
+            _archiveEditService = archiveEditService;
         }
 
         [HttpGet("tree")]
@@ -130,6 +134,64 @@ namespace kho.be.api.Controllers.Module.Archive
             {
                 await _archiveDossierService.Decide(id, dto);
                 return new();
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpPut("{id}")]
+        [Permission(PermissionConstants.FUNCTION_ARCHIVE_UPDATE)]
+        public ApiResponse Update([FromRoute] int id, [FromBody] UpdateArchiveDossierDto dto)
+        {
+            try
+            {
+                dto.Id = id;
+                _archiveEditService.UpdateDossier(dto);
+                return new();
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("{id}/edit-logs")]
+        [Permission(PermissionConstants.FUNCTION_ARCHIVE_VIEW)]
+        public ApiResponse FindEditLogs([FromRoute] int id)
+        {
+            try
+            {
+                return new(_archiveEditService.FindDossierEditLogs(id));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpPost("move-group")]
+        [Permission(PermissionConstants.FUNCTION_ARCHIVE_UPDATE)]
+        public ApiResponse MoveGroup([FromBody] MoveArchiveDossierGroupDto dto)
+        {
+            try
+            {
+                return new(_archiveEditService.MoveGroup(dto));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpPost("{id}/rebuild-aip")]
+        [Permission(PermissionConstants.FUNCTION_ARCHIVE_UPDATE)]
+        public ApiResponse RebuildAip([FromRoute] int id)
+        {
+            try
+            {
+                return new(_archiveEditService.RebuildAip(id));
             }
             catch (Exception ex)
             {

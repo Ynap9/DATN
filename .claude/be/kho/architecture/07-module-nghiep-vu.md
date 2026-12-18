@@ -13,8 +13,10 @@ Service của từng module nghiệp vụ kho, nằm trên khuôn chung ở [03-
 | `SigningRunner` (singleton) | Vòng ký nền: lấy file, gửi hash cho plugin qua long-poll, nhận chữ ký, nhúng TSA / OCSP; `RecoverAsync` khi khởi động trả lô dở về tạm dừng |
 | `PluginService`, `SignatureToolService` | Phát bộ cài plugin, đối chiếu phiên bản; Kiểm tra chữ ký PDF bất kỳ |
 
-- Quyền xem lô: người tạo và quản trị. ZIP chạy tác vụ nền `SIGNING_BATCH_ZIP`, giữ route / DTO của sh (`jobId` là id tác vụ, trạng thái 0–3).
-- `SigningRunner` ghi bằng scope `KhoDbContext` riêng, `ExecuteUpdate` có điều kiện trạng thái, đếm file ký / lỗi cùng transaction.
+- Quyền xem lô: người tạo và quản trị. ZIP chạy tác vụ nền `SIGNING_BATCH_ZIP` nhưng giữ route / DTO của sh: `jobId` là id tác vụ,
+  trạng thái đổi về 0–3 (`SigningBatchConst.ZIP_STATUS_*`).
+- `SigningRunner` ghi bằng scope `KhoDbContext` riêng và `ExecuteUpdate` có điều kiện trạng thái, đếm file đã ký / lỗi trong cùng
+  transaction với lần đổi trạng thái file.
 - `SigningBatchCleanupJob` (2:30 sáng): lô còn Mới quá hạn bỏ dở thì xoá mềm và xoá thư mục MinIO của lô.
 
 ## Danh mục (`Module/Category`)
@@ -37,16 +39,19 @@ Lưu ý: so trùng mã trường không phân biệt hoa thường (khớp colla
   rơi vào Y (Tết lưu 28 Chạp). Mỗi ngày lễ trùng cuối tuần sinh một Nghỉ bù vào ngày làm việc kế tiếp sau cả khối nghỉ.
 - Sinh lại chỉ khi Dự kiến (`4203`): xoá mềm dòng Tự sinh, giữ Sửa tay / Thêm tay. Quy tắc đã có dòng Lễ sửa tay thì không sinh lại
   Lễ của nó, và Nghỉ bù chỉ tính từ dòng Lễ vừa sinh (dòng sửa tay như Tết theo thông báo đã gộp sẵn ngày bù).
-- `HolidayGenerateJob` (1 giờ sáng, chạy mỗi ngày): tới ngày chạy cài đặt mà năm sau chưa có lịch thì sinh và báo `HOLIDAY_GENERATED` cho người dùng thuộc vai trò cài đặt; không có người đăng nhập nên người làm ghi `system`.
+- `HolidayGenerateJob` (1 giờ sáng, chạy mỗi ngày): tới ngày chạy cài đặt mà năm sau chưa có lịch thì sinh và báo `HOLIDAY_GENERATED`
+  cho người dùng thuộc vai trò cài đặt; không có người đăng nhập nên người làm ghi `system`.
 - Ngày làm việc tính cả lịch Dự kiến; năm chưa có lịch chỉ trừ cuối tuần và ghi log cảnh báo. `AddWorkingDays(d, n)` không tính
   chính ngày `d`, `CountWorkingDays` tính cả hai đầu. Dòng lịch lấy theo khoảng ngày, không theo cột `Year`.
 
-Bẫy: đừng đổi sang `ChineseLunisolarCalendar` của .NET: nó tính theo múi giờ +8 nên có năm lệch lịch Việt Nam (Tết 2030 là 02/02, lịch Trung Quốc là 03/02).
+Bẫy: đừng đổi sang `ChineseLunisolarCalendar` của .NET: nó tính theo múi giờ +8 nên có năm lệch lịch Việt Nam (Tết 2030 là 02/02, lịch
+Trung Quốc là 03/02).
 
 `FormTemplateService` + `FormTemplatePdfExternal`: PDF biểu mẫu bằng PDFsharp theo NĐ 30/2020, bố cục ở `FormTemplateLayouts`; bảng sang trang lặp
 tiêu đề, dòng cao hơn trang tách tiếp. `Render(code, data)` cho luồng nghiệp vụ: chuỗi / số / ngày (vi-VN; `NgayLap` kiểu ngày in "ngày 08 tháng
 02 năm 2026"), bảng là danh sách dòng; thiếu in `{{TenTruong}}`, bảng null in `{{TenBang}}`, rỗng in "Không có". Ô chữ trống: xem trước in
 `{{Khoa}}`, văn bản thật để trống; lưu ô chữ: đủ ô, không trống, ≤ 200 ký tự (`4302`–`4304`). Lưu ý: khối ký không chẻ nên có thể sang trang một mình; dựng PDF giữ `PdfSharpSetup.Lock` chung với ký số.
+
 
 ## Đóng gói (`Module/Packaging`)
 
@@ -79,22 +84,36 @@ loại cũ. `FindByDossier` gom sự kiện của hồ sơ và văn bản của 
 - Cơ quan hình thành bắt buộc với Phông, Công trình; Sưu tập luôn để trống. Chọn cơ quan mới phải đang hoạt động (`4003`); phông
   cũ giữ nguyên cơ quan đã ngừng nộp vẫn sửa được. Ngôn ngữ lưu chuỗi mã bảng mã `language` cách nhau dấu phẩy.
 - Đóng phông là trạng thái cuối, không có mở lại; phông đóng vẫn sửa đặc tả và cây nhóm được.
-- Cây nhóm tối đa 3 cấp, trả phẳng theo thứ tự hiển thị. Số không lưu: cấp 1 La Mã "II.", cấp 2 / 3 lấy thứ tự Ả Rập của cha ("2.1.", "2.1.1."). Lên / xuống chỉ trong cùng cha, đánh lại `SortOrder` cả nhóm anh em.
-- Số liệu tính từ hồ sơ Đang lưu; lần nộp chỉ tính lần được cấp số. `CountGroupDossiers` (`2008`, `2009`) đếm mọi trạng thái vì hồ sơ Xem xét hủy vẫn thuộc nhóm.
+- Cây nhóm tối đa 3 cấp, trả phẳng theo thứ tự hiển thị. Số không lưu: cấp 1 La Mã "II.", cấp 2 / 3 lấy thứ tự Ả Rập của cha
+  ("2.1.", "2.1.1."). Lên / xuống chỉ trong cùng cha, đánh lại `SortOrder` cả nhóm anh em.
+- Số liệu tính từ hồ sơ Đang lưu; lần nộp chỉ tính lần được cấp số. `CountGroupDossiers` (`2008`, `2009`) đếm mọi trạng thái vì
+  hồ sơ Xem xét hủy vẫn thuộc nhóm.
 
 | Service (nạp gói, hồ sơ, chuyên đề) | Việc |
 |---|---|
 | `ArchiveImportService` + `ArchivePackageReader` | Nhận ZIP SIP_hoso, tác vụ `ARCHIVE_IMPORT` đọc / kiểm (SHA-256, thẻ, luật giá trị, thời hạn 01), tách PDF, ghi hồ sơ vào nhóm "Chưa phân loại" |
 | `ArchiveAipService` | Dựng AIP_hoso từ giá trị DB + PDF đã tách, PREMIS đủ sự kiện; khoá `ARCHIVE_AIP_{id}` |
 | `ArchiveDossierService` | Cây kho, danh sách / chi tiết hồ sơ, văn bản của hồ sơ, URL tạm PDF / AIP, so trùng và quyết Tiếp nhận / Không tiếp nhận |
+| `ArchiveEditService` | Sửa đặc tả hồ sơ (13 trường, lý do bắt buộc) / văn bản (chỉ trường "Cho sửa", lý do tùy), lịch sử sửa, xem trước + khôi phục, khung màn sửa văn bản, chuyển nhóm nhiều hồ sơ, đưa Cập nhật AIP vào tác vụ nền |
 | `ArchiveDocumentService` | Tìm văn bản của hồ sơ Đang lưu: từ khoá + điều kiện theo kiểu trường (mỗi điều kiện một EXISTS), cột theo loại; trường danh mục hiện "mã · tên"; `filter-fields` kèm danh sách mã của trường danh mục, `document-types` trả loại văn bản cho ô lọc |
 | `TopicService` | Chuyên đề (TT05 Đ35.1đ) chỉ tham chiếu hồ sơ qua `TopicDossier`, hồ sơ không đổi phông / nhóm; không ghi PREMIS, nhật ký `ACTION_TOPIC_UPDATE`. Gắn mới chỉ hồ sơ Đang lưu (`2203`, một hồ sơ sai là từ chối cả lượt); hồ sơ sang Xem xét hủy vẫn giữ tham chiếu và bỏ ra được; xoá chuyên đề xoá mềm cả tham chiếu |
 
 - Một lần nạp chạy một lúc (khoá `ARCHIVE_IMPORT`) để hai lần song song không cùng thấy "chưa trùng". Mã hồ sơ trùng hồ sơ Đang lưu
   thì hồ sơ mới Chờ xử lý trùng, chưa dựng AIP. MinIO chỉ gọi ngoài transaction: PDF tách trước, ghi DB lỗi thì xoá prefix `files/`.
 - Chạy lại an toàn: lần nộp đã Thành công thì chỉ dựng AIP còn cũ; còn Đang xử lý thì xoá PDF lần trước rồi làm lại.
+- Sửa đặc tả: một `SaveChanges` gồm giá trị, dòng `ArchiveEditLog`, sự kiện PREMIS "metadata modification", nhật ký và `AipOutdated`; kiểm giá trị
+  bằng `PackageFieldValidator` (chỉ trường đổi + bắt buộc). Chỉ khi ĐỔI thời hạn mới so: hồ sơ không ngắn hơn văn bản dài nhất (`2143`),
+  văn bản không dài hơn hồ sơ (`2144`); mã 07 Khác không so. Khôi phục đặt về giá trị cũ của lần đó và qua đủ kiểm như lần sửa.
+- Chuyển nhóm: hồ sơ Đang lưu cùng phông sang nhóm nhỏ nhất hoặc Chưa phân loại (`2161`–`2166`), hồ sơ đã ở đích bỏ qua; mỗi hồ sơ một
+  dòng `ArchiveEditLog` Chuyển nhóm, một dòng nhật ký; không ghi PREMIS, không đụng `AipOutdated` / `ModifiedDate` (nhóm không có trong AIP).
+- AIP không dựng lại sau mỗi lần sửa: viên chức bấm Cập nhật AIP. Xuất gói (luồng sau) phải tự dựng lại nếu hồ sơ còn `AipOutdated`.
+
+Lưu ý: mọi lần lưu sửa phải gán `ArchiveDossier.ModifiedDate` (kể cả khi cờ đã bật), vì `ArchiveAipService` chỉ tắt cờ khi mốc này
+không đổi trong lúc dựng; bỏ gán thì lần sửa chen giữa lúc dựng bị mất cờ.
 - Cơ quan (`AgencyService`): khoá mã / ký hiệu khi có lần nộp (`4002`), `GET agency/{id}/fonds` (tab Phông của cơ quan).
 
-Bẫy: luồng giải nén `ZipArchiveEntry.Open()` không biết độ dài nên S3 từ chối ("Could not determine content length"); giải ra tệp tạm rồi mới tải lên. Đừng tải thẳng luồng của entry.
+Bẫy: luồng giải nén `ZipArchiveEntry.Open()` không biết độ dài nên S3 từ chối ("Could not determine content length"); giải ra tệp tạm
+rồi mới tải lên. Đừng tải thẳng luồng của entry.
 
-Bẫy: DbSet `Fonds` trùng tên entity, nên trong `KhoDbContext` phải viết đầy đủ `kho.be.domain.Module.Archive.Entities.Fonds`; đừng đổi tên DbSet khác khuôn số nhiều chỉ để né.
+Bẫy: DbSet `Fonds` trùng tên entity, nên trong `KhoDbContext` phải viết đầy đủ `kho.be.domain.Module.Archive.Entities.Fonds`;
+đừng đổi tên DbSet khác khuôn số nhiều chỉ để né.

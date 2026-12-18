@@ -2,6 +2,7 @@ using AutoMapper;
 using kho.be.applications.Base;
 using kho.be.applications.Base.Interfaces.Api;
 using kho.be.applications.Base.Interfaces.External.Storage;
+using kho.be.applications.Module.Archive.Dtos.ArchiveDocument;
 using kho.be.applications.Module.Archive.Dtos.ArchiveDossier;
 using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.applications.Module.Core.Dtos.Notification;
@@ -272,6 +273,7 @@ namespace kho.be.applications.Module.Archive.Implements
                             Title = d.Title,
                             FondsId = d.FondsId,
                             FondsCode = f.Code,
+                            GroupId = d.GroupId,
                             FromYear = d.StartDate != null ? d.StartDate.Value.Year : null,
                             ToYear = d.EndDate != null ? d.EndDate.Value.Year : null,
                             DocumentCount = _khoDbContext.ArchiveDocuments.Count(x => x.DossierId == d.Id),
@@ -295,7 +297,7 @@ namespace kho.be.applications.Module.Archive.Implements
             return new PagingResult<GetListArchiveDossierDto> { Items = items, TotalItems = total };
         }
 
-        // Chi tiết hồ sơ: đường dẫn phông › nhóm, trạng thái, AIP, 18 trường kèm tên mã, số văn bản; số lần sửa do luồng sửa đặc tả điền
+        // Chi tiết hồ sơ: đường dẫn phông › nhóm, trạng thái, AIP, 18 trường kèm tên mã và danh sách mã cho hộp sửa, số văn bản, lần sửa cuối
         public FindArchiveDossierByIdDto FindById(int id)
         {
             _logger.LogInformation($"{nameof(FindById)} id={id}");
@@ -310,19 +312,20 @@ namespace kho.be.applications.Module.Archive.Implements
             var dossier = item.Dossier;
             var schemaFields = FindDossierSchemaFields();
             var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, schemaFields.Where(f => f.CodeGroup != null).Select(f => f.CodeGroup!).Distinct().ToList());
+            var codesByGroup = codeNames.GroupBy(c => c.Key.Group)
+                .ToDictionary(g => g.Key, g => g.OrderBy(c => c.Key.Code).Select(c => new ArchiveFilterCodeDto { Code = c.Key.Code, Name = c.Value }).ToList());
+            // Số lần sửa đếm sửa + khôi phục; nhãn tab Lịch sử sửa đếm mọi dòng của hồ sơ (cả chuyển nhóm)
+            var editLogs = _khoDbContext.ArchiveEditLogs
+                .Where(l => l.TargetType == ArchiveEditLogConst.TARGET_DOSSIER && l.TargetId == dossier.Id)
+                .Select(l => new { l.Kind, l.CreatedDate, l.CreatedBy })
+                .ToList();
+            var lastEdit = editLogs.Where(l => l.Kind != ArchiveEditLogConst.KIND_MOVE_GROUP).OrderByDescending(l => l.CreatedDate).FirstOrDefault();
+            var lastEditByName = lastEdit?.CreatedBy != null
+                ? _khoDbContext.Users.Where(u => u.Id == lastEdit.CreatedBy).Select(u => u.FullName).FirstOrDefault()
+                : null;
             var values = ArchiveDossierValues.Build(dossier);
             values[ArchiveConst.ELEMENT_FILE_CODE] = dossier.FileCode;
             var codeGroups = schemaFields.Where(f => f.CodeGroup != null).ToDictionary(f => f.ElementName, f => f.CodeGroup!);
-            // Đường dẫn nhóm từ nhóm gốc tới nhóm chứa hồ sơ
-            var groups = _khoDbContext.FondsGroups.IgnoreQueryFilters().Where(g => g.FondsId == dossier.FondsId)
-                .Select(g => new { g.Id, g.ParentId, g.Name }).ToDictionary(g => g.Id);
-            var groupPath = new List<ArchiveDossierGroupPathDto>();
-            int? currentGroupId = dossier.GroupId;
-            while (currentGroupId is int groupId && groups.TryGetValue(groupId, out var group) && groupPath.Count <= groups.Count)
-            {
-                groupPath.Insert(0, new ArchiveDossierGroupPathDto { Id = group.Id, Name = group.Name });
-                currentGroupId = group.ParentId;
-            }
             return new FindArchiveDossierByIdDto
             {
                 Id = dossier.Id,
@@ -330,7 +333,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 FondsCode = item.FondsCode,
                 FondsName = item.FondsName,
                 GroupId = dossier.GroupId,
-                GroupPath = groupPath,
+                GroupPath = ArchiveQueryHelper.FindGroupPath(_khoDbContext, dossier.FondsId, dossier.GroupId),
                 FileCode = dossier.FileCode,
                 Title = dossier.Title,
                 Mode = dossier.Mode,
@@ -348,8 +351,10 @@ namespace kho.be.applications.Module.Archive.Implements
                 AccessionNo = item.AccessionNo,
                 AgencyName = item.AgencyName,
                 DocumentCount = _khoDbContext.ArchiveDocuments.Count(x => x.DossierId == dossier.Id),
-                // Lịch sử sửa đặc tả chưa có; luồng sửa đặc tả đếm theo bảng lịch sử của nó
-                EditCount = 0,
+                EditCount = editLogs.Count(l => l.Kind != ArchiveEditLogConst.KIND_MOVE_GROUP),
+                EditLogCount = editLogs.Count,
+                LastEditDate = lastEdit?.CreatedDate,
+                LastEditByName = lastEditByName,
                 Fields = schemaFields.Select(f =>
                 {
                     var value = values.GetValueOrDefault(f.ElementName);
@@ -359,6 +364,9 @@ namespace kho.be.applications.Module.Archive.Implements
                         Label = f.DisplayName,
                         DataType = f.DataType,
                         CodeGroup = f.CodeGroup,
+                        AllowMultipleValues = f.AllowMultipleValues,
+                        MaxLength = f.MaxLength,
+                        Codes = f.CodeGroup != null ? codesByGroup.GetValueOrDefault(f.CodeGroup) ?? [] : [],
                         Value = String.IsNullOrEmpty(value) ? null : value,
                         ValueName = f.CodeGroup != null && !String.IsNullOrEmpty(value)
                             ? String.Join(", ", (f.AllowMultipleValues ? value.Split(',', StringSplitOptions.TrimEntries) : [value])

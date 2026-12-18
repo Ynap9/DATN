@@ -1,6 +1,6 @@
 <p-table [value]="data() || []" [dataKey]="dataKey()" [loading]="loading()" [rowHover]="true" [stripedRows]="true" [scrollable]="hasFrozen()"
     [resizableColumns]="true" columnResizeMode="expand" (onColResize)="onColumnResize($event)"
-    [selection]="selection()" (selectionChange)="selection.set($event)" [rowSelectable]="isRowSelectable"
+    [selection]="selection()" (selectionChange)="selection.set($event)" [rowSelectable]="isRowSelectable" [selectionPageOnly]="selectionPageOnly()"
     (onRowReorder)="rowReorder.emit({ dragIndex: $event.dragIndex!, dropIndex: $event.dropIndex! })">
     <ng-template #header>
         @if (columnGroups().length) {

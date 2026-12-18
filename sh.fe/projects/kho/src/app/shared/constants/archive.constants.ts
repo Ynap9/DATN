@@ -69,6 +69,12 @@ export const ARCHIVE_FIELD_DATA_TYPE = {
     BOOLEAN: 4,
 } as const;
 
+// Trường có / không lưu "1" / "0" như EAD
+export const ARCHIVE_BOOLEAN_OPTIONS = [
+    { value: '1', label: 'Có' },
+    { value: '0', label: 'Không' },
+];
+
 // Giá trị đúng của trường có / không trong gói: khớp ArchiveConst.BOOLEAN_TRUE của BE
 export const ARCHIVE_BOOLEAN_TRUE = '1';
 
@@ -148,6 +154,11 @@ export const ARCHIVE_MODES = [
     { value: '03', label: '03 · Mật' },
 ];
 
+// Tên nhóm kèm số thứ tự như cây phông ("II. Tư pháp", "2.1.1. Đăng ký kết hôn"); BE trả số đã có dấu chấm cuối, nhóm hệ thống không có số
+export function archiveGroupLabel(group: { number: string | null; name: string }) {
+    return group.number ? `${group.number} ${group.name}` : group.name;
+}
+
 // Giá trị mã kèm tên kiểu "01 · Vĩnh viễn"; không có tên thì chỉ mã
 export function codeWithName(code: string | null | undefined, name: string | null | undefined) {
     if (!code) return null;
@@ -165,6 +176,38 @@ export function parseFilterDate(value: string | null | undefined) {
     return match ? new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1])) : null;
 }
 
+export function archiveDocumentEditUrl(documentId: number) {
+    return `${ARCHIVE_DOCUMENT_URL}/${documentId}`;
+}
+
+// Loại dòng Lịch sử sửa
+export const ARCHIVE_EDIT_LOG_KIND = {
+    EDIT: 1,
+    RESTORE: 2,
+    MOVE_GROUP: 3,
+} as const;
+
+// Mã lỗi BE của luồng sửa đặc tả cần xử lý riêng trên màn
+export const ARCHIVE_EDIT_ERROR = {
+    NO_CHANGE: 2142,
+    DOSSIER_MAINTENANCE_TOO_SHORT: 2143,
+} as const;
+
+// Thẻ hồ sơ sửa được, theo thứ tự ô của hộp Sửa đặc tả; (*) bắt buộc như BE
+export const ARCHIVE_DOSSIER_EDIT_FIELDS = [
+    'title', 'startDate', 'endDate', 'language', 'keyword', 'numberOfPaper', 'maintenance', 'mode', 'format', 'inforSign', 'confidenceLevel',
+    'paperFileCode', 'description',
+] as const;
+
+export const ARCHIVE_DOSSIER_REQUIRED_FIELDS: readonly string[] = ['title', 'startDate', 'endDate', 'language', 'maintenance', 'mode'];
+
+// Số năm của mã thời hạn để tính năm hết hạn (năm kết thúc + số năm); 01 Vĩnh viễn và 07 Khác không có, cùng bảng với BE
+export const ARCHIVE_MAINTENANCE_YEARS: Record<string, number> = { '02': 70, '03': 50, '04': 30, '05': 20, '06': 10 };
+
+export const ARCHIVE_FIELD_SOURCE_INTERNAL = 2;
+
+// Ô chữ dài hơn mức này dùng textarea
+export const ARCHIVE_LONG_TEXT_LENGTH = 255;
 // Độ dài tối đa của chuyên đề: khớp TopicConst của BE
 export const TOPIC_MAX_LENGTH = {
     NAME: 300,
