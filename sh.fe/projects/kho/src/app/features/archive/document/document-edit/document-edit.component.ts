@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
@@ -16,7 +17,7 @@ import {
     archiveDocumentEditUrl,
 } from '@/shared/constants/archive.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
-import { ArchiveFieldInputComponent, toArchiveControlValue, toArchiveRawValue } from '../../shared/archive-field-input.component';
+import { ArchiveFieldInputComponent, archiveRequiredValidator, toArchiveControlValue, toArchiveRawValue } from '../../shared/archive-field-input.component';
 import { DocumentEditLogDialogComponent } from './document-edit-log-dialog.component';
 
 // Sửa đặc tả văn bản theo khung màn nhập liệu: PDF trái, trường phải; chỉ trường "Cho sửa" của loại văn bản sửa được, lý do không bắt buộc.
@@ -25,7 +26,6 @@ import { DocumentEditLogDialogComponent } from './document-edit-log-dialog.compo
     selector: 'app-document-edit',
     imports: [SharedImports, TextareaModule, PdfViewerComponent, ArchiveFieldInputComponent],
     templateUrl: './document-edit.component.html',
-    host: { '(document:keydown)': 'onKeydown($event)' },
 })
 export class DocumentEditComponent extends BaseComponent {
     private readonly _archiveDocumentService = inject(ArchiveDocumentService);
@@ -41,6 +41,15 @@ export class DocumentEditComponent extends BaseComponent {
     reason = new FormControl('', { nonNullable: true, validators: [Validators.maxLength(ARCHIVE_DECISION_NOTE_MAX_LENGTH)] });
     pdfUrl: string | null = null;
     saving = false;
+
+    // Bắt phím ở pha capture: ô chọn / lịch của PrimeNG chặn lan Enter và ↑ / ↓ nên lắng nghe thường không nhận được
+    constructor() {
+        super();
+        const document = inject(DOCUMENT);
+        const listener = (event: KeyboardEvent) => this.onKeydown(event);
+        document.addEventListener('keydown', listener, true);
+        this._destroyRef.onDestroy(() => document.removeEventListener('keydown', listener, true));
+    }
 
     override ngOnInit(): void {
         this._activatedRoute.paramMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe((params) => this.load(Number(params.get('id'))));
@@ -88,9 +97,11 @@ export class DocumentEditComponent extends BaseComponent {
         if (!event.ctrlKey || !this.document || target.closest('.p-dialog')) return;
         if (event.key === 'Enter') {
             event.preventDefault();
+            event.stopPropagation();
             this.save();
         } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
             event.preventDefault();
+            event.stopPropagation();
             this.navigate(event.key === 'ArrowUp' ? this.document.previousId : this.document.nextId);
         }
     }
@@ -168,7 +179,7 @@ export class DocumentEditComponent extends BaseComponent {
                     this.fieldsForm = new FormGroup<Record<string, FormControl>>(
                         Object.fromEntries(
                             res.data.fields.map((field) => {
-                                const control = new FormControl(toArchiveControlValue(field, field.value), field.isRequired ? Validators.required : []);
+                                const control = new FormControl(toArchiveControlValue(field, field.value), field.isRequired ? archiveRequiredValidator : []);
                                 if (!this.isFieldEditable(field)) control.disable();
                                 return [field.code, control];
                             }),

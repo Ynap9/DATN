@@ -29,7 +29,7 @@ theo `Function.BaoQuan.Archive.Duplicate`. Sửa đặc tả, Khôi phục, Cậ
 | `dossier-edit-dialog` | Sửa đặc tả hồ sơ: 13 ô theo `ARCHIVE_DOSSIER_EDIT_FIELDS`, 6 ô sao bắt buộc; năm hết hạn tính lại ngay theo `ARCHIVE_MAINTENANCE_YEARS`; lý do bắt buộc; mã 2143 hiện khối đỏ "Không lưu được" trong hộp, 2142 toast vàng |
 | `dossier-edit-log` | Tab Lịch sử sửa: trái danh sách (cuối là Giá trị ban đầu), phải bảng Trường \| Cũ \| Mới; dòng chuyển nhóm và dòng ban đầu không có Khôi phục |
 | `shared/edit-log-restore-dialog` | Hộp Khôi phục dùng chung hồ sơ / văn bản: bảng Hiện tại \| Sau khôi phục, lý do bắt buộc |
-| `shared/archive-field-input` | Một ô theo kiểu trường: danh mục chọn một / nhiều, ngày `dd/MM/yyyy`, số nguyên, chữ (dài hơn 255 thì textarea); khoá bằng `disable()` |
+| `shared/archive-field-input` | Một ô theo kiểu trường: danh mục chọn một / nhiều, có / không (`"1"` / `"0"`), ngày `dd/MM/yyyy`, số nguyên, chữ (dài hơn 255 thì textarea); khoá bằng `disable()`; `archiveRequiredValidator` coi chuỗi toàn dấu cách, mảng rỗng là trống |
 | `document/document-edit` | Khung màn nhập liệu: PDF trái, trường phải (chỉ trường "Cho sửa" mở, nội bộ ghi "(trường nội bộ)"), khối vàng `warning`; chỉ gửi trường đã đổi; Ctrl + Enter lưu, Ctrl + ↑ / ↓ văn bản trước / sau (có sửa chưa lưu thì hỏi "Bỏ thay đổi?"); hộp Lịch sử sửa văn bản |
 | `dossier-duplicate` | Hai mục lục cạnh nhau, dòng `isDifferent` tô vàng; lý do bắt buộc; quyết xong về danh sách |
 | `features/archive/document/*` | Cột lấy từ `columns` BE trả; chip điều kiện có dấu x, Xoá lọc; đổi loại văn bản bỏ điều kiện của trường không còn lọc được |
@@ -37,6 +37,11 @@ theo `Function.BaoQuan.Archive.Duplicate`. Sửa đặc tả, Khôi phục, Cậ
 
 Thông báo `ARCHIVE_DUPLICATE_PENDING` mở màn so trùng, `ARCHIVE_DISPOSAL_REVIEW` / `ARCHIVE_AIP_FAILED` mở chi tiết hồ sơ, theo
 `refId` BE gắn vào tin (`NotificationActionService`).
+
+Bẫy: ô chọn / lịch của PrimeNG chặn lan Enter và ↑ / ↓, nên phím tắt bắt bằng `host: (document:keydown)` không chạy khi focus ở ô chọn.
+Màn sửa văn bản gắn `keydown` ở pha capture của `document` (gỡ khi huỷ component); đừng đổi lại thành host listener.
+
+Lưu ý: ô chọn trống phải mang `null`; chuỗi rỗng bị PrimeNG coi là đã chọn nên vẫn hiện nút xoá.
 
 Lưu ý: `BaseComponent` đã có thuộc tính `form`; component con khai `form` riêng sẽ lỗi TS4114, nên form trường đặt tên `fieldsForm`.
 
@@ -57,5 +62,8 @@ Sửa đặc tả (KHO-N03), cùng môi trường: sửa từ khoá hồ sơ →
 một lần sửa → thêm dòng Khôi phục; văn bản: sửa trích yếu + Ctrl + Enter, Ctrl + ↓ khi còn sửa → hỏi, Ctrl + ↑, Lịch sử sửa + Khôi
 phục; Cập nhật AIP → tác vụ xong tag và nút tự mất; tài khoản Lãnh đạo thử: không có nút Sửa / Khôi phục, màn văn bản chỉ đọc.
 
-Chưa kiểm: vẽ PDF (bẫy trên); đăng nhập Viên chức lưu trữ trên trình duyệt (BE đã kiểm qua API); xoá cảnh báo docCode khi sửa (mặc
-định docCode khoá).
+Kiểm bổ sung (Viên chức lưu trữ): ô bắt buộc trống / toàn dấu cách khoá Lưu; lịch chọn ngày, ngôn ngữ nhiều mã, số tờ gửi đúng dạng;
+năm hết hạn theo ngày kết thúc; hồ sơ Xem xét hủy ẩn mọi nút sửa; lỗi 212 ra toast; trường nội bộ chữ dài / ngày / số; có / không;
+sửa docCode đúng dạng thì mất cảnh báo, khôi phục thì cảnh báo hiện lại; phím tắt khi focus ở ô chọn.
+
+Chưa kiểm: vẽ PDF (bẫy trên).

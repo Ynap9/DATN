@@ -14,7 +14,7 @@ import {
     ARCHIVE_EDIT_ERROR,
     ARCHIVE_MAINTENANCE_YEARS,
 } from '@/shared/constants/archive.constants';
-import { ArchiveFieldInputComponent, toArchiveControlValue, toArchiveRawValue } from '../../shared/archive-field-input.component';
+import { ArchiveFieldInputComponent, archiveRequiredValidator, toArchiveControlValue, toArchiveRawValue } from '../../shared/archive-field-input.component';
 
 const PERMANENT_MAINTENANCE = '01';
 // Ô chiếm cả hai cột
@@ -42,7 +42,7 @@ export class DossierEditDialogComponent extends BaseComponent {
         Object.fromEntries(
             this.fields.map((field) => [
                 field.code,
-                new FormControl(toArchiveControlValue(field, field.value), ARCHIVE_DOSSIER_REQUIRED_FIELDS.includes(field.code) ? Validators.required : []),
+                new FormControl(toArchiveControlValue(field, field.value), ARCHIVE_DOSSIER_REQUIRED_FIELDS.includes(field.code) ? archiveRequiredValidator : []),
             ]),
         ),
     );

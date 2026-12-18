@@ -1,12 +1,12 @@
 import { Component, computed, input } from '@angular/core';
-import { FormControl } from '@angular/forms';
+import { AbstractControl, FormControl, ValidationErrors } from '@angular/forms';
 import { SharedImports } from '@app/ui';
 import { DatePickerModule } from 'primeng/datepicker';
 import { KeyFilterModule } from 'primeng/keyfilter';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
-import { ARCHIVE_FIELD_DATA_TYPE, ARCHIVE_FILTER_DATE_FORMAT, ARCHIVE_LONG_TEXT_LENGTH, formatFilterDate, parseFilterDate } from '@/shared/constants/archive.constants';
+import { ARCHIVE_BOOLEAN_OPTIONS, ARCHIVE_FIELD_DATA_TYPE, ARCHIVE_FILTER_DATE_FORMAT, ARCHIVE_LONG_TEXT_LENGTH, formatFilterDate, parseFilterDate } from '@/shared/constants/archive.constants';
 
 // Phần chung của trường hồ sơ / văn bản đủ để dựng ô nhập
 export interface IArchiveEditableField {
@@ -23,6 +23,8 @@ export interface IArchiveEditableField {
 export function toArchiveControlValue(field: IArchiveEditableField, raw: string | null) {
     if (field.dataType === ARCHIVE_FIELD_DATA_TYPE.DATE) return parseFilterDate(raw);
     if (field.codeGroup && field.allowMultipleValues) return raw ? raw.split(',').map((code) => code.trim()) : [];
+    // Ô chọn trống phải là null, chuỗi rỗng bị coi là đã chọn nên vẫn hiện nút xoá
+    if (field.codeGroup || field.dataType === ARCHIVE_FIELD_DATA_TYPE.BOOLEAN) return raw || null;
     return raw ?? '';
 }
 
@@ -33,7 +35,14 @@ export function toArchiveRawValue(field: IArchiveEditableField, value: unknown) 
     return String(value ?? '').trim();
 }
 
-// Một ô nhập theo kiểu trường: danh mục (chọn một / nhiều), ngày, số nguyên, chữ (dài thì textarea); khoá theo FormControl.disable()
+// Bắt buộc nhập: chuỗi chỉ có dấu cách, mảng rỗng cũng tính là trống (BE cắt khoảng trắng rồi mới kiểm)
+export function archiveRequiredValidator(control: AbstractControl): ValidationErrors | null {
+    const value = control.value;
+    const isEmpty = value === null || value === undefined || (typeof value === 'string' && !value.trim()) || (Array.isArray(value) && !value.length);
+    return isEmpty ? { required: true } : null;
+}
+
+// Một ô nhập theo kiểu trường: danh mục (chọn một / nhiều), có / không, ngày, số nguyên, chữ (dài thì textarea); khoá theo FormControl.disable()
 @Component({
     selector: 'app-archive-field-input',
     imports: [SharedImports, SelectModule, MultiSelectModule, DatePickerModule, KeyFilterModule, TextareaModule],
@@ -45,6 +54,9 @@ export function toArchiveRawValue(field: IArchiveEditableField, value: unknown) 
         } @else if (item.codeGroup) {
             <p-select [inputId]="inputId()" [formControl]="control()" [options]="options()" optionLabel="label" optionValue="value" appendTo="body"
                 [filter]="options().length > 10" [showClear]="true" styleClass="w-full" />
+        } @else if (item.dataType === dataTypes.BOOLEAN) {
+            <p-select [inputId]="inputId()" [formControl]="control()" [options]="booleanOptions" optionLabel="label" optionValue="value" appendTo="body"
+                [showClear]="true" styleClass="w-full" />
         } @else if (item.dataType === dataTypes.DATE) {
             <p-datepicker [inputId]="inputId()" [formControl]="control()" [dateFormat]="dateFormat" [showIcon]="true" appendTo="body" styleClass="w-full"
                 [fluid]="true" />
@@ -63,6 +75,7 @@ export class ArchiveFieldInputComponent {
     readonly inputId = input<string>('');
 
     readonly dataTypes = ARCHIVE_FIELD_DATA_TYPE;
+    readonly booleanOptions = ARCHIVE_BOOLEAN_OPTIONS;
     readonly dateFormat = ARCHIVE_FILTER_DATE_FORMAT;
     readonly longTextLength = ARCHIVE_LONG_TEXT_LENGTH;
 

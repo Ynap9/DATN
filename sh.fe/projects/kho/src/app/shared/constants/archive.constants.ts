@@ -68,6 +68,12 @@ export const ARCHIVE_FIELD_DATA_TYPE = {
     BOOLEAN: 4,
 } as const;
 
+// Trường có / không lưu "1" / "0" như EAD
+export const ARCHIVE_BOOLEAN_OPTIONS = [
+    { value: '1', label: 'Có' },
+    { value: '0', label: 'Không' },
+];
+
 // Giá trị đúng của trường có / không trong gói: khớp ArchiveConst.BOOLEAN_TRUE của BE
 export const ARCHIVE_BOOLEAN_TRUE = '1';
 
