@@ -1,6 +1,6 @@
 # Tầng applications
 
-> **Phần 3/7** · trước: [02-domain-data.md](02-domain-data.md) · tiếp: [04-api-auth.md](04-api-auth.md) · mục lục: [README.md](README.md)
+> **Phần 3/8** · trước: [02-domain-data.md](02-domain-data.md) · tiếp: [04-api-auth.md](04-api-auth.md) · mục lục: [README.md](README.md)
 
 ## BaseService
 
@@ -8,6 +8,7 @@ Giữ `_khoDbContext`, `_mapper`, `_logger`, `_requestContext`, `_timeProvider`.
 
 - `getCurrentUserId()` trả user id từ claim;
 - `GetVietnamTime()` trả giờ Việt Nam theo `TimeProvider`;
+- `_requestContext.IpAddress` trả IP người gọi (IPv4 đi qua socket IPv6 quy về IPv4); sau proxy thì đúng nhờ ForwardedHeaders ([04-api-auth.md](04-api-auth.md));
 - `AddAuditLog(action, actionType, content, oldData, newData, userId)` chỉ `Add`, ghi xuống cùng `SaveChanges` của thao tác chính.
 
 ## Service

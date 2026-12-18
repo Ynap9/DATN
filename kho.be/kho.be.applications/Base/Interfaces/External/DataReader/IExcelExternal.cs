@@ -5,5 +5,6 @@ namespace kho.be.applications.Base.Interfaces.External.DataReader
     public interface IExcelExternal
     {
         ExportFileDto CreateMultiSheetTemplate(string templateName, IReadOnlyList<ExcelSheetTemplateDto> sheets);
+        ExportFileDto CreateTable(string fileName, string sheetName, IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string>> rows);
     }
 }

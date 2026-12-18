@@ -4,6 +4,7 @@ using kho.be.domain.Module.Category.Entities;
 using kho.be.domain.Module.Core.Entities;
 using kho.be.domain.Module.DigitalSignature.Entities;
 using kho.be.domain.Module.Packaging.Entities;
+using kho.be.domain.Module.Usage.Entities;
 using kho.be.shared.Constants.Archive;
 using kho.be.shared.Interfaces;
 using kho.be.shared.Utils;
@@ -62,6 +63,7 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<Topic> Topics { get; set; }
         public DbSet<TopicDossier> TopicDossiers { get; set; }
         public DbSet<DocumentFileLink> DocumentFileLinks { get; set; }
+        public DbSet<AccessLog> AccessLogs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

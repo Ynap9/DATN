@@ -94,6 +94,9 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorFileLinkDossierNotActive = 2304;
         public const int ArchiveErrorFileLinkAlreadyOriginal = 2305;
 
+        public const int UsageErrorAccessLogDateRangeInvalid = 3061;
+        public const int UsageErrorAccessLogExportTooMany = 3062;
+
         public const int CategoryErrorAgencyCodeExists = 4001;
         public const int CategoryErrorAgencyHasAccession = 4002;
         public const int CategoryErrorAgencyInactive = 4003;

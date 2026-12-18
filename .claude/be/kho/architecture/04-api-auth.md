@@ -1,6 +1,6 @@
 # API, phân quyền và đăng nhập
 
-> **Phần 4/7** · trước: [03-applications.md](03-applications.md) · tiếp: [05-ha-tang.md](05-ha-tang.md) · mục lục: [README.md](README.md)
+> **Phần 4/8** · trước: [03-applications.md](03-applications.md) · tiếp: [05-ha-tang.md](05-ha-tang.md) · mục lục: [README.md](README.md)
 
 ## Controller
 
@@ -24,6 +24,8 @@ public class XController : BaseController
   tên vào `SwaggerConstants.MODULES`.
 - Mọi lỗi trả HTTP 200 kèm `ApiResponse` `Status = 0`, `Code` lấy từ `ErrorCodes`. Chỉ 401 / 403 của xác thực mới là HTTP thật.
 - `[DevelopmentOnly]`: action bị gỡ khỏi route khi không chạy Development (`dev-delay`, `dev-notify`).
+- `UseForwardedHeaders` (đứng đầu pipeline) nhận `X-Forwarded-For` / `-Proto` chỉ từ proxy khai trong `ForwardedHeaders:KnownProxies`
+  / `KnownNetworks` (cách nhau `;`); mặc định chỉ tin loopback. Triển khai sau nginx / Docker mà không khai thì IP ghi ra là IP proxy.
 
 ## Quyền
 

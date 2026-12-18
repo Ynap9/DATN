@@ -85,6 +85,8 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.ArchiveErrorFileLinkReasonRequired, "Thiếu lý do" },
             { ErrorCodes.ArchiveErrorFileLinkDossierNotActive, "Hồ sơ không ở trạng thái Đang lưu" },
             { ErrorCodes.ArchiveErrorFileLinkAlreadyOriginal, "Hồ sơ đã là hồ sơ gốc" },
+            { ErrorCodes.UsageErrorAccessLogDateRangeInvalid, "Khoảng ngày không hợp lệ" },
+            { ErrorCodes.UsageErrorAccessLogExportTooMany, "Quá nhiều dòng để xuất, thu hẹp khoảng ngày" },
             { ErrorCodes.ArchiveErrorMoveDossierNotActive, "Có hồ sơ không ở trạng thái Đang lưu" },
             { ErrorCodes.ArchiveErrorMoveDossierFondsMismatch, "Hồ sơ không cùng phông" },
             { ErrorCodes.ArchiveErrorMoveDossierSameGroup, "Hồ sơ đã ở nhóm này" },

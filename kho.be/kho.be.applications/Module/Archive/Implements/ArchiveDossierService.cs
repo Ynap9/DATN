@@ -14,9 +14,11 @@ using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.Constants.Packaging;
 using kho.be.domain.Module.Packaging.Entities;
 using kho.be.applications.Module.Packaging.Interfaces;
+using kho.be.applications.Module.Usage.Interfaces;
 using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Auth;
 using kho.be.shared.Constants.Core;
+using kho.be.shared.Constants.Usage;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
 using kho.be.shared.Utils;
@@ -37,11 +39,12 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IPackageConfigService _packageConfigService;
         private readonly IDocumentFileLinkService _documentFileLinkService;
         private readonly IPermissionService _permissionService;
+        private readonly IAccessLogService _accessLogService;
 
         public ArchiveDossierService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveDossierService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IPreservationEventService preservationEventService, IArchiveAipService archiveAipService, INotificationService notificationService,
             IFileStorageExternal fileStorageExternal, IFondsService fondsService, IPackageConfigService packageConfigService,
-            IDocumentFileLinkService documentFileLinkService, IPermissionService permissionService)
+            IDocumentFileLinkService documentFileLinkService, IPermissionService permissionService, IAccessLogService accessLogService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _permissionService = permissionService;
@@ -52,6 +55,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _fondsService = fondsService;
             _packageConfigService = packageConfigService;
             _documentFileLinkService = documentFileLinkService;
+            _accessLogService = accessLogService;
         }
 
         // Hai mục lục cạnh nhau của hồ sơ chờ xử lý trùng và hồ sơ đang lưu cùng mã, đánh dấu văn bản khác nhau theo số thứ tự
@@ -531,9 +535,10 @@ namespace kho.be.applications.Module.Archive.Implements
             var document = (from x in _khoDbContext.ArchiveDocuments
                             join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
                             where x.Id == documentId && d.Status != ArchiveConst.STATUS_REJECTED
-                            select new { x.ObjectKey, x.FileName })
+                            select new { x.ObjectKey, x.FileName, x.DossierId })
                            .FirstOrDefault()
                            ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
+            _accessLogService.Add(AccessLogConst.ACTION_VIEW_DOCUMENT, document.DossierId, documentId);
             return new ViewArchiveFileUrlDto
             {
                 Url = _fileStorageExternal.GetTemporaryUrl(document.ObjectKey, document.FileName,
@@ -553,6 +558,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 throw new UserFriendlyException(ErrorCodes.ArchiveErrorAipNotBuilt);
             }
             var fileName = String.Format(ArchiveConst.AIP_DOWNLOAD_NAME_FORMAT, dossier.FileCode);
+            _accessLogService.Add(AccessLogConst.ACTION_VIEW_AIP, dossierId);
             return new ViewArchiveFileUrlDto
             {
                 Url = _fileStorageExternal.GetTemporaryUrl(dossier.AipObjectKey, fileName, TimeSpan.FromMinutes(ArchiveConst.FILE_URL_LIFETIME_MINUTES)),

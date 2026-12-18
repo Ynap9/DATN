@@ -57,6 +57,8 @@ namespace kho.be.shared.Constants.Auth
 
         public const string MODULE_SU_DUNG = "SuDung";
         public const string MENU_SU_DUNG = "Menu.SuDung";
+        public const string MENU_ACCESS_LOG = "Menu.SuDung.AccessLog";
+        public const string FUNCTION_ACCESS_LOG_VIEW = "Function.SuDung.AccessLog.View";
 
         public const string MODULE_HUY = "Huy";
         public const string MENU_HUY = "Menu.Huy";
