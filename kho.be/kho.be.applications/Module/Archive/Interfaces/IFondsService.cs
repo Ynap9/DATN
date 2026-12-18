@@ -8,6 +8,7 @@ namespace kho.be.applications.Module.Archive.Interfaces
         PagingResult<GetListFondsDto> FindPaging(FindPagingFondsDto dto);
         FindFondsByIdDto FindById(int id);
         List<GetListFondsForImportDto> FindOpenForImport();
+        List<ViewFondsLanguageDto> FindLanguages();
         int Create(CreateFondsDto dto);
         void Update(int id, UpdateFondsDto dto);
         void Close(int id, CloseFondsDto dto);

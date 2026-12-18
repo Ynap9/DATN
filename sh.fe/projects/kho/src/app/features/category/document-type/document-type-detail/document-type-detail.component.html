@@ -1,0 +1,28 @@
+@if (documentType) {
+    <app-page-header [title]="titleText()" [breadcrumbs]="breadcrumbs">
+        @if (canUpdate) {
+            <p-button label="Chép cấu hình từ loại khác" icon="pi pi-copy" severity="secondary" [outlined]="true" (onClick)="openCopy()" />
+            <p-button label="Thêm trường nội bộ" icon="pi pi-plus" severity="secondary" [outlined]="true" (onClick)="openInternalField()" />
+            <p-button label="Lưu" icon="pi pi-save" [loading]="saving" [disabled]="!dirty" (onClick)="save()" />
+        }
+    </app-page-header>
+
+    <div class="flex flex-wrap items-center gap-3 mb-4">
+        <input pInputText class="w-full sm:w-72" placeholder="Tìm theo tên trường" [formControl]="keyword" />
+        @if (canUpdate) {
+            <span class="text-sm text-muted-color">
+                {{ canReorder ? 'Kéo ≡ để đổi thứ tự trên màn sửa văn bản' : 'Xoá ô tìm để kéo đổi thứ tự' }}
+            </span>
+        } @else {
+            <span class="text-sm text-muted-color">Bạn chỉ có quyền xem loại văn bản.</span>
+        }
+        <span class="ml-auto text-sm text-muted-color">
+            {{ visibleFields.length }} / {{ fields.length }} trường
+            @if (dirty) {
+                · có thay đổi chưa lưu
+            }
+        </span>
+    </div>
+
+    <app-data-table [columns]="columns" [data]="visibleFields" [loading]="loading" [paginator]="false" [reorderable]="canReorder" (action)="onAction($event)" />
+}

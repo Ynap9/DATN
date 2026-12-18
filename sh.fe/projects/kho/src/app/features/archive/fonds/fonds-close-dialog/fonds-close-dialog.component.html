@@ -1,0 +1,16 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <p class="mb-4 text-sm text-muted-color">
+        Phông đóng không nhận thêm lần nộp và không mở lại được; mã hồ sơ của phông dùng mã phông thay mã cơ quan (TT05 phụ lục). Vẫn chuyển nhóm và
+        sửa đặc tả được.
+    </p>
+    <div class="flex flex-col gap-4">
+        <app-calendar class="sm:w-60" label="Ngày đóng" formControlName="closedDate" valueFormat="YYYY-MM-DD" [required]="true" />
+        <app-input-text label="Căn cứ" formControlName="basis" [maxlength]="'' + maxLength.CLOSE_BASIS" placeholder="Quyết định giải thể, sáp nhập (nếu có)" />
+        <app-input-text label="Lý do" formControlName="reason" [maxlength]="'' + maxLength.CLOSE_REASON" [textarea]="true" [rows]="3" [required]="true" />
+    </div>
+
+    <div class="flex justify-end gap-2 mt-6">
+        <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="close()" />
+        <p-button type="submit" label="Đóng phông" severity="danger" [loading]="submitting" />
+    </div>
+</form>

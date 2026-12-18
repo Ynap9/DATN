@@ -1,0 +1,23 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <p class="mb-4 text-sm text-muted-color">{{ documentTypeLabel }}</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <app-input-text class="sm:col-span-2" label="Tên hiển thị" formControlName="label" [maxlength]="'' + maxLength.LABEL" [required]="true" />
+        <app-input-text class="sm:col-span-2" label="Mã trường" formControlName="code" [maxlength]="'' + maxLength.CODE" [required]="true"
+            (input)="onCodeInput()" />
+        <app-select label="Kiểu" formControlName="dataType" [options]="dataTypes" optionLabel="label" optionValue="value" [required]="true" />
+        @if (isText) {
+            <app-input-number label="Độ dài tối đa" formControlName="maxLength" [useGrouping]="false" [min]="1" [max]="maxLength.TEXT" [required]="true" />
+        }
+        <div class="sm:col-span-2 flex flex-wrap gap-6">
+            <label class="flex items-center gap-2"><p-checkbox formControlName="allowEdit" [binary]="true" />Cho sửa</label>
+            <label class="flex items-center gap-2"><p-checkbox formControlName="showOnTable" [binary]="true" />Hiện trên bảng</label>
+            <label class="flex items-center gap-2"><p-checkbox formControlName="searchable" [binary]="true" />Tìm kiếm</label>
+        </div>
+    </div>
+    <p class="mt-4 text-sm text-muted-color">Mã trường không trùng thẻ TT05 của loại; không đổi được sau khi đã có dữ liệu.</p>
+
+    <div class="flex justify-end gap-2 mt-6">
+        <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="close()" />
+        <p-button type="submit" label="Lưu" [loading]="submitting" />
+    </div>
+</form>

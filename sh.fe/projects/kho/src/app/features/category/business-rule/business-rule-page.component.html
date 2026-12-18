@@ -1,0 +1,33 @@
+<app-page-header title="Quy tắc nghiệp vụ" [breadcrumbs]="breadcrumbs" />
+
+<p-tabs [value]="activeTab" (valueChange)="onTabChange($event)">
+    <p-tablist>
+        <p-tab [value]="tabs.LIMIT">Hạn và giới hạn</p-tab>
+        <p-tab [value]="tabs.HOLIDAY">Ngày nghỉ</p-tab>
+    </p-tablist>
+    <p-tabpanels>
+        <p-tabpanel [value]="tabs.LIMIT">
+            <app-business-rule-list />
+        </p-tabpanel>
+        <p-tabpanel [value]="tabs.HOLIDAY">
+            <p-tabs [value]="activeHolidayTab" (valueChange)="onHolidayTabChange($event)">
+                <p-tablist>
+                    <p-tab [value]="holidayTabs.CALENDAR">Lịch nghỉ</p-tab>
+                    <p-tab [value]="holidayTabs.RULE">Quy tắc ngày lễ</p-tab>
+                </p-tablist>
+                <p-tabpanels>
+                    <p-tabpanel [value]="holidayTabs.CALENDAR">
+                        @if (activeHolidayTab === holidayTabs.CALENDAR) {
+                            <app-holiday-year />
+                        }
+                    </p-tabpanel>
+                    <p-tabpanel [value]="holidayTabs.RULE">
+                        @if (activeHolidayTab === holidayTabs.RULE) {
+                            <app-holiday-rule />
+                        }
+                    </p-tabpanel>
+                </p-tabpanels>
+            </p-tabs>
+        </p-tabpanel>
+    </p-tabpanels>
+</p-tabs>

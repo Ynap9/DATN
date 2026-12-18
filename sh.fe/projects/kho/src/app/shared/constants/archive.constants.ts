@@ -3,6 +3,7 @@ import { BadgeTone } from '@app/ui';
 export const ARCHIVE_DOSSIER_URL = '/kho/archive/dossier';
 export const ARCHIVE_DOCUMENT_URL = '/kho/archive/document';
 export const ARCHIVE_TOPIC_URL = '/kho/archive/topic';
+export const FONDS_URL = '/kho/archive/fonds';
 
 // Đường dẫn màn so trùng của một hồ sơ chờ xử lý trùng
 export function archiveDuplicateUrl(dossierId: number) {
@@ -30,6 +31,12 @@ export const ACCESSION_STATUS = {
     SUCCEEDED: 2,
     FAILED: 3,
 } as const;
+
+export const ACCESSION_STATUSES: { value: number; label: string; tone: BadgeTone }[] = [
+    { value: ACCESSION_STATUS.PROCESSING, label: 'Đang xử lý', tone: 'amber' },
+    { value: ACCESSION_STATUS.SUCCEEDED, label: 'Thành công', tone: 'green' },
+    { value: ACCESSION_STATUS.FAILED, label: 'Lỗi', tone: 'red' },
+];
 
 // Kết quả từng ZIP của lần nộp: khớp AccessionConst.PACKAGE_* của BE
 export const ACCESSION_PACKAGE_STATUS = {
@@ -218,3 +225,58 @@ export const TOPIC_MAX_LENGTH = {
 export function dossierYearText(fromYear: number | null, toYear: number | null) {
     return fromYear && toYear && fromYear !== toYear ? `${fromYear}–${toYear}` : String(fromYear ?? toYear ?? '');
 }
+
+// Phông: khớp FondsConst của BE
+export const FONDS_TYPE = {
+    FONDS: 1,
+    WORK: 2,
+    COLLECTION: 3,
+} as const;
+
+export const FONDS_TYPES: { value: number; label: string }[] = [
+    { value: FONDS_TYPE.FONDS, label: 'Phông' },
+    { value: FONDS_TYPE.WORK, label: 'Công trình' },
+    { value: FONDS_TYPE.COLLECTION, label: 'Sưu tập' },
+];
+
+export const FONDS_STATUS = {
+    OPEN: 1,
+    CLOSED: 2,
+} as const;
+
+export const FONDS_STATUSES: { value: number; label: string; tone: BadgeTone }[] = [
+    { value: FONDS_STATUS.OPEN, label: 'Mở', tone: 'green' },
+    { value: FONDS_STATUS.CLOSED, label: 'Đóng', tone: 'gray' },
+];
+
+// 6 kiểu phương án phân loại theo hướng dẫn chỉnh lý
+export const FONDS_CLASSIFICATION_TYPES: { value: number; label: string }[] = [
+    { value: 1, label: 'Cơ cấu tổ chức – thời gian' },
+    { value: 2, label: 'Thời gian – cơ cấu tổ chức' },
+    { value: 3, label: 'Mặt hoạt động – thời gian' },
+    { value: 4, label: 'Thời gian – mặt hoạt động' },
+    { value: 5, label: 'Vấn đề – thời gian' },
+    { value: 6, label: 'Thời gian – vấn đề' },
+];
+
+// Cùng biểu thức FondsConst.CODE_PATTERN (BE) để báo sớm; BE vẫn kiểm lại
+export const FONDS_CODE_PATTERN = /^[A-Z0-9_]{1,50}$/;
+
+export const FONDS_LANGUAGE_SEPARATOR = ',';
+
+export const FONDS_MAX_LENGTH = {
+    CODE: 50,
+    NAME: 300,
+    NOTE: 1000,
+    CLOSE_BASIS: 500,
+    CLOSE_REASON: 1000,
+    GROUP_NAME: 300,
+} as const;
+
+// Nhóm lớn / vừa / nhỏ
+export const FONDS_GROUP_MAX_LEVEL = 3;
+
+export const FONDS_GROUP_MOVE = {
+    UP: 1,
+    DOWN: 2,
+} as const;

@@ -1,0 +1,41 @@
+<div class="flex flex-wrap items-center gap-3 mb-4">
+    <span class="flex-1 text-sm text-muted-color">
+        Luật đổi thì sửa ở đây. Lịch đã sinh không đổi theo; Sinh lại năm còn Dự kiến để áp quy tắc mới.
+    </span>
+    @if (canUpdate) {
+        <p-button label="Thêm quy tắc" icon="pi pi-plus" (onClick)="openForm()" />
+    }
+</div>
+
+<app-data-table [columns]="columns" [data]="rows" [loading]="loading" [paginator]="false" (action)="onAction($event)" />
+
+@if (setting) {
+    <div class="mt-6 rounded-xl border border-[var(--app-line)] bg-white p-5">
+        <div class="mb-4 flex items-center gap-3">
+            <b class="flex-1">Sinh lịch tự động</b>
+            @if (canUpdate) {
+                <p-button label="Sửa" icon="pi pi-pencil" severity="secondary" [outlined]="true" size="small" (onClick)="openSetting()" />
+            }
+        </div>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div class="flex flex-col gap-1">
+                <span class="text-xs text-muted-color">Ngày chạy hằng năm</span>
+                <span><b>{{ setting.runDate }}</b>, sinh lịch năm sau</span>
+            </div>
+            <div class="flex flex-col gap-1">
+                <span class="text-xs text-muted-color">Nghỉ bù khi lễ trùng cuối tuần</span>
+                <span>
+                    @if (setting.compensatoryEnabled) {
+                        <b>Bật</b>, vào ngày làm việc kế tiếp
+                    } @else {
+                        <b>Tắt</b>
+                    }
+                </span>
+            </div>
+            <div class="flex flex-col gap-1">
+                <span class="text-xs text-muted-color">Thông báo khi sinh xong</span>
+                <b>{{ setting.notifyRoleName || '—' }}</b>
+            </div>
+        </div>
+    </div>
+}

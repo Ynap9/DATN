@@ -33,8 +33,8 @@ Sửa `lib-components` hoặc `projects/shared/assets` thì build **cả** `buil
 |---|---|
 | `core/` | `auth` (service, guard), `http` (3 interceptor, `http-context`, `download.service`), `error`, `layout`, `notification`, `realtime` |
 | `shared/` | `components/background-task-detail-dialog`, `components/pdf-viewer`, `constants`, `models/environment.models.ts`, `utils` |
-| `models/`, `services/` | user, role, audit-log, background-task, notification, shared; template, signing-batch, plugin, plugin-agent, signature-tool, package-config, package-session; archive-dossier, archive-document, archive-import (accession), preservation-event, topic |
-| `features/` | `auth` (login, access, error, user, role), `core` (audit-log, background-task, notification), `digital-signature`, `packaging`, `archive` (dossier, document, topic), `home` |
+| `models/`, `services/` | user, role, audit-log, background-task, notification, shared; template, signing-batch, plugin, plugin-agent, signature-tool, package-config, package-session; archive-dossier, archive-document, archive-import (accession), preservation-event, topic, fonds |
+| `features/` | `auth` (login, access, error, user, role), `core` (audit-log, background-task, notification), `digital-signature`, `packaging`, `archive` (fonds, dossier, document, topic), `home` |
 
 Lưu ý: `tsconfig.app.json` có `include: src/**/*.ts`, nên mọi file trong `src` đều được biên dịch dù chưa ai import; không để file
 chép thừa nằm trong `src`.

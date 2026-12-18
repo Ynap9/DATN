@@ -6,8 +6,11 @@ import { DocumentListComponent } from './document/document-list.component';
 import { DossierDetailComponent } from './dossier/dossier-detail/dossier-detail.component';
 import { DossierDuplicateComponent } from './dossier/dossier-duplicate/dossier-duplicate.component';
 import { DossierListComponent } from './dossier/dossier-list.component';
+import { FondsDetailComponent } from './fonds/fonds-detail/fonds-detail.component';
+import { FondsListComponent } from './fonds/fonds-list.component';
 import { TopicPageComponent } from './topic/topic-page.component';
 
+const FONDS_PERMISSIONS = [PermissionConstants.MENU_FONDS, PermissionConstants.FUNCTION_FONDS_VIEW];
 const DOSSIER_PERMISSIONS = [PermissionConstants.MENU_DOSSIER, PermissionConstants.FUNCTION_ARCHIVE_VIEW];
 const DOCUMENT_PERMISSIONS = [PermissionConstants.MENU_DOCUMENT, PermissionConstants.FUNCTION_ARCHIVE_VIEW];
 // Màn sửa văn bản mở từ tab Tài liệu của hồ sơ
@@ -15,6 +18,8 @@ const DOCUMENT_EDIT_PERMISSIONS = [PermissionConstants.MENU_DOSSIER, PermissionC
 const TOPIC_PERMISSIONS = [PermissionConstants.MENU_TOPIC, PermissionConstants.FUNCTION_TOPIC_VIEW];
 
 export const ARCHIVE_ROUTES: Routes = [
+    { path: 'fonds', component: FondsListComponent, canActivate: [permissionGuard], data: { permissions: FONDS_PERMISSIONS } },
+    { path: 'fonds/:id', component: FondsDetailComponent, canActivate: [permissionGuard], data: { permissions: FONDS_PERMISSIONS } },
     { path: 'dossier', component: DossierListComponent, canActivate: [permissionGuard], data: { permissions: DOSSIER_PERMISSIONS } },
     { path: 'dossier/:id', component: DossierDetailComponent, canActivate: [permissionGuard], data: { permissions: DOSSIER_PERMISSIONS } },
     { path: 'dossier/:id/duplicate', component: DossierDuplicateComponent, canActivate: [permissionGuard], data: { permissions: DOSSIER_PERMISSIONS } },
