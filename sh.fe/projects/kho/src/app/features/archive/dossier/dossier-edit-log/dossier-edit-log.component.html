@@ -1,0 +1,60 @@
+<div class="flex min-h-[24rem] gap-4">
+    <div class="w-80 shrink-0 overflow-hidden rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)]">
+        @for (log of logs; track log.id) {
+            <button type="button" class="flex w-full cursor-pointer flex-col gap-0.5 border-0 border-b border-[var(--app-line)] px-3 py-2 text-left text-sm"
+                [ngClass]="log === selected ? 'bg-[var(--app-accent-soft)]' : 'bg-transparent hover:bg-[var(--app-bg)]'" (click)="selected = log">
+                <span class="text-xs text-muted-color">{{ log.createdDate | date: 'dd/MM/yyyy HH:mm' }} · {{ log.createdByName ?? 'Hệ thống' }}</span>
+                <span class="font-semibold">{{ summary(log) }}</span>
+                @if (detail(log); as text) {
+                    <span class="line-clamp-2 text-xs text-muted-color">{{ text }}</span>
+                }
+            </button>
+        } @empty {
+            <div class="px-3 py-6 text-center text-sm text-muted-color">
+                @if (loading) {
+                    <i class="pi pi-spin pi-spinner mr-2"></i>Đang tải
+                }
+            </div>
+        }
+    </div>
+
+    <div class="flex min-w-0 flex-1 flex-col gap-3 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-4">
+        @if (selected) {
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-semibold">{{ selected.createdDate | date: 'dd/MM/yyyy HH:mm' }} · {{ selected.createdByName ?? 'Hệ thống' }}</span>
+                @if (isRestorable(selected)) {
+                    <p-button class="ml-auto" label="Khôi phục về trước lần này" icon="pi pi-replay" severity="secondary" [outlined]="true" size="small"
+                        (onClick)="openRestore(selected)" />
+                }
+            </div>
+            @if (selected.isInitial) {
+                <div class="text-sm text-muted-color">{{ selected.note }}</div>
+            } @else {
+                @if (selected.reason) {
+                    <div class="text-sm">Lý do: {{ selected.reason }}</div>
+                }
+                <div class="overflow-hidden rounded-md border border-[var(--app-line)]">
+                    <table class="w-full text-sm">
+                        <thead class="bg-[var(--app-bg)] text-left text-xs text-muted-color">
+                            <tr>
+                                <th class="w-1/4 px-3 py-2 font-medium">Trường</th>
+                                <th class="px-3 py-2 font-medium">Cũ</th>
+                                <th class="px-3 py-2 font-medium">Mới</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (change of selected.changes; track change.field) {
+                                <tr class="border-t border-[var(--app-line)] align-top">
+                                    <td class="px-3 py-2 text-muted-color">{{ change.label }}</td>
+                                    <td class="px-3 py-2 break-words">{{ change.oldText ?? 'Trống' }}</td>
+                                    <td class="px-3 py-2 font-medium break-words">{{ change.newText ?? 'Trống' }}</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            <div class="mt-auto text-xs text-muted-color">Tệp EAD gốc trong gói AIP giữ nguyên; giá trị hiện hành nằm trong cơ sở dữ liệu.</div>
+        }
+    </div>
+</div>

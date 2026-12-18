@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { IArchiveDocumentSearchResult, IArchiveDocumentType, IArchiveFilterField, ISearchArchiveDocument } from '@/models/archive-document.model';
-import { IBaseResponseWithData } from '@app/ui';
+import { IArchiveDocumentForEdit, IArchiveEditLog, IUpdateArchiveDocument } from '@/models/archive-edit.model';
+import { IBaseResponse, IBaseResponseWithData } from '@app/ui';
 import { apiUrl } from '@/shared/utils/api-url';
 
 @Injectable({
@@ -24,5 +25,17 @@ export class ArchiveDocumentService {
 
     findDocumentTypes() {
         return this.http.get<IBaseResponseWithData<IArchiveDocumentType[]>>(`${this.api}/document-types`);
+    }
+
+    findForEdit(id: number) {
+        return this.http.get<IBaseResponseWithData<IArchiveDocumentForEdit>>(`${this.api}/${id}/edit`);
+    }
+
+    update(id: number, body: IUpdateArchiveDocument) {
+        return this.http.put<IBaseResponse>(`${this.api}/${id}`, body);
+    }
+
+    findEditLogs(id: number) {
+        return this.http.get<IBaseResponseWithData<IArchiveEditLog[]>>(`${this.api}/${id}/edit-logs`);
     }
 }

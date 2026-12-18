@@ -1,19 +1,21 @@
-# Màn Tài liệu lưu trữ (hồ sơ, văn bản, nạp gói)
+# Màn Tài liệu lưu trữ (hồ sơ, văn bản, nạp gói, sửa đặc tả)
 
 > **Phần 4/4** · trước: [03-man-va-ban-chep.md](03-man-va-ban-chep.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-18
-> (KHO-N02 FE + tab Lịch sử xử lý của KHO-N07).
+> (KHO-N02 FE + tab Lịch sử xử lý của KHO-N07 + sửa đặc tả, Lịch sử sửa của KHO-N03).
 
 ## Route, menu, quyền
 
 | Đường dẫn | Màn | Quyền |
 |---|---|---|
 | `/kho/archive/dossier` | Hồ sơ lưu trữ: cây Phông → nhóm + bảng, nút Nạp gói, chip Chờ xử lý trùng | `Menu.BaoQuan.Dossier` hoặc `Function.BaoQuan.Archive.View` |
-| `/kho/archive/dossier/:id` | Chi tiết hồ sơ, `?tab=spec \| documents \| events`, `&documentId=` chọn sẵn văn bản | như trên |
+| `/kho/archive/dossier/:id` | Chi tiết hồ sơ, `?tab=spec \| documents \| events \| edit-logs`, `&documentId=` chọn sẵn văn bản | như trên |
 | `/kho/archive/dossier/:id/duplicate` | So trùng | như trên |
 | `/kho/archive/document` | Văn bản lưu trữ + hộp Lọc theo trường | `Menu.BaoQuan.Document` hoặc `Function.BaoQuan.Archive.View` |
+| `/kho/archive/document/:id` | Sửa đặc tả văn bản (mở từ tab Tài liệu) | menu Hồ sơ, menu Văn bản hoặc `Function.BaoQuan.Archive.View` |
 
 Nhóm menu "Tài liệu lưu trữ" đứng sau "Tổng quan". Nút Nạp gói theo `Function.BaoQuan.Archive.Import`; nút Tiếp nhận / Không tiếp nhận
-theo `Function.BaoQuan.Archive.Duplicate`. Hằng, URL, trạng thái, toán tử ở `shared/constants/archive.constants.ts`.
+theo `Function.BaoQuan.Archive.Duplicate`. Sửa đặc tả, Khôi phục, Cập nhật AIP theo `Function.BaoQuan.Archive.Update` và hồ sơ
+Đang lưu; thiếu một trong hai thì ẩn nút, màn văn bản chỉ đọc. Hằng, URL, trạng thái, toán tử ở `shared/constants/archive.constants.ts`.
 
 ## Thành phần
 
@@ -21,15 +23,22 @@ theo `Function.BaoQuan.Archive.Duplicate`. Hằng, URL, trạng thái, toán t�
 |---|---|
 | `features/archive/dossier/dossier-list.component` | Cây trải phẳng (mở / đóng theo `expanded`), chọn nhóm cha lấy cả nhóm con (BE lọc); cột Trạng thái chỉ hiện khi lọc khác Đang lưu |
 | `dossier-import-dialog` | Chọn phông Mở, cơ quan tự điền + khoá theo phông (sưu tập thì chọn); nhiều ZIP; tải lên có % → theo dõi tác vụ qua SignalR (mất kết nối thì `pollWhileDisconnected`) → bảng kết quả từng ZIP, chi tiết lỗi tách cột Tệp \| Lỗi, khối cảnh báo vàng |
-| `dossier-detail` | Phần đầu + 3 tab; Đặc tả lưới 2 cột, danh mục "mã · tên", rỗng "Trống" |
+| `dossier-detail` | Phần đầu + 4 tab; Đặc tả lưới 2 cột, danh mục "mã · tên", rỗng "Trống", dòng "Sửa lần cuối … · n lần sửa"; nút Cập nhật AIP khi `aipOutdated` → hỏi → theo dõi tác vụ (SignalR, mất kết nối thì hỏi lại) → xong tải lại phần đầu |
 | `dossier-documents` | Danh sách 50 / lần, cuộn gần đáy tải tiếp; văn bản chọn sẵn chưa có thì tải tiếp tới khi gặp; URL PDF tạm lấy mới mỗi lần chọn |
 | `dossier-event-tab` | Sự kiện PREMIS (N07): lọc loại, phạm vi; chân ghi "chỉ thêm" + số sự kiện |
+| `dossier-edit-dialog` | Sửa đặc tả hồ sơ: 13 ô theo `ARCHIVE_DOSSIER_EDIT_FIELDS`, 6 ô sao bắt buộc; năm hết hạn tính lại ngay theo `ARCHIVE_MAINTENANCE_YEARS`; lý do bắt buộc; mã 2143 hiện khối đỏ "Không lưu được" trong hộp, 2142 toast vàng |
+| `dossier-edit-log` | Tab Lịch sử sửa: trái danh sách (cuối là Giá trị ban đầu), phải bảng Trường \| Cũ \| Mới; dòng chuyển nhóm và dòng ban đầu không có Khôi phục |
+| `shared/edit-log-restore-dialog` | Hộp Khôi phục dùng chung hồ sơ / văn bản: bảng Hiện tại \| Sau khôi phục, lý do bắt buộc |
+| `shared/archive-field-input` | Một ô theo kiểu trường: danh mục chọn một / nhiều, ngày `dd/MM/yyyy`, số nguyên, chữ (dài hơn 255 thì textarea); khoá bằng `disable()` |
+| `document/document-edit` | Khung màn nhập liệu: PDF trái, trường phải (chỉ trường "Cho sửa" mở, nội bộ ghi "(trường nội bộ)"), khối vàng `warning`; chỉ gửi trường đã đổi; Ctrl + Enter lưu, Ctrl + ↑ / ↓ văn bản trước / sau (có sửa chưa lưu thì hỏi "Bỏ thay đổi?"); hộp Lịch sử sửa văn bản |
 | `dossier-duplicate` | Hai mục lục cạnh nhau, dòng `isDifferent` tô vàng; lý do bắt buộc; quyết xong về danh sách |
 | `features/archive/document/*` | Cột lấy từ `columns` BE trả; chip điều kiện có dấu x, Xoá lọc; đổi loại văn bản bỏ điều kiện của trường không còn lọc được |
 | `shared/components/pdf-viewer` | pdf.js vẽ từng trang ra canvas, phóng / thu 50–300 %, nhận URL hoặc `ArrayBuffer`; dùng lại cho màn sau (N08, N10) |
 
 Thông báo `ARCHIVE_DUPLICATE_PENDING` mở màn so trùng, `ARCHIVE_DISPOSAL_REVIEW` / `ARCHIVE_AIP_FAILED` mở chi tiết hồ sơ, theo
 `refId` BE gắn vào tin (`NotificationActionService`).
+
+Lưu ý: `BaseComponent` đã có thuộc tính `form`; component con khai `form` riêng sẽ lỗi TS4114, nên form trường đặt tên `fieldsForm`.
 
 Lưu ý: ô chọn bị `disable()` thì `FormControl.valid` là false; điều kiện bấm Nạp vào kho kiểm `getRawValue()` của ô cơ quan.
 
@@ -44,4 +53,9 @@ chấm AIP, Đặc tả, Tài liệu (chọn sẵn văn bản từ màn Văn b�
 chứa" ra chip, Nạp 3 ZIP (2 chờ xử lý trùng, 1 lỗi 4 + 1 cảnh báo), Không tiếp nhận, Tiếp nhận (hồ sơ cũ sang Xem xét hủy), link từ
 trang Thông báo.
 
-Chưa kiểm: vẽ PDF (bẫy trên), đăng nhập Viên chức lưu trữ / Lãnh đạo để xem ẩn nút trên trình duyệt (BE đã chặn 403 khi gọi thẳng).
+Sửa đặc tả (KHO-N03), cùng môi trường: sửa từ khoá hồ sơ → tag AIP chưa cập nhật + nút; hạ thời hạn dưới văn bản → khối đỏ; Khôi phục
+một lần sửa → thêm dòng Khôi phục; văn bản: sửa trích yếu + Ctrl + Enter, Ctrl + ↓ khi còn sửa → hỏi, Ctrl + ↑, Lịch sử sửa + Khôi
+phục; Cập nhật AIP → tác vụ xong tag và nút tự mất; tài khoản Lãnh đạo thử: không có nút Sửa / Khôi phục, màn văn bản chỉ đọc.
+
+Chưa kiểm: vẽ PDF (bẫy trên); đăng nhập Viên chức lưu trữ trên trình duyệt (BE đã kiểm qua API); xoá cảnh báo docCode khi sửa (mặc
+định docCode khoá).

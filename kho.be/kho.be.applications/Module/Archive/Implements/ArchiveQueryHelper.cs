@@ -1,4 +1,6 @@
+using kho.be.applications.Module.Archive.Dtos.ArchiveDossier;
 using kho.be.infrastructure.data.Persistence.Db;
+using Microsoft.EntityFrameworkCore;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
 
@@ -20,6 +22,21 @@ namespace kho.be.applications.Module.Archive.Implements
                 result.AddRange(childrenByParent.GetValueOrDefault(result[i]) ?? []);
             }
             return result;
+        }
+
+        // Đường dẫn nhóm từ nhóm gốc tới nhóm chứa hồ sơ (gồm nhóm đã xoá mềm để không đứt đường dẫn)
+        public static List<ArchiveDossierGroupPathDto> FindGroupPath(KhoDbContext khoDbContext, int fondsId, int groupId)
+        {
+            var groups = khoDbContext.FondsGroups.IgnoreQueryFilters().Where(g => g.FondsId == fondsId)
+                .Select(g => new { g.Id, g.ParentId, g.Name }).ToDictionary(g => g.Id);
+            var groupPath = new List<ArchiveDossierGroupPathDto>();
+            int? currentGroupId = groupId;
+            while (currentGroupId is int id && groups.TryGetValue(id, out var group) && groupPath.Count <= groups.Count)
+            {
+                groupPath.Insert(0, new ArchiveDossierGroupPathDto { Id = group.Id, Name = group.Name });
+                currentGroupId = group.ParentId;
+            }
+            return groupPath;
         }
 
         // Tên mã danh mục của các nhóm mã: (nhóm, mã) → tên
