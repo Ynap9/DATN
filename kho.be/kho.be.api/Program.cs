@@ -11,6 +11,7 @@ using kho.be.applications.Base.Interfaces.External.BackgroundJob;
 using kho.be.applications.Base.Interfaces.External.DataReader;
 using kho.be.applications.Base.Interfaces.External.DigitalSignature;
 using kho.be.applications.Base.Interfaces.External.Health;
+using kho.be.applications.Base.Interfaces.External.FormTemplate;
 using kho.be.applications.Base.Interfaces.External.Mail;
 using kho.be.applications.Base.Interfaces.External.SignalR;
 using kho.be.applications.Base.Interfaces.External.Storage;
@@ -38,6 +39,7 @@ using kho.be.infrastructure.data.Persistence.Seeder;
 using kho.be.infrastructure.external.BackgroundJob.Base;
 using kho.be.infrastructure.external.BackgroundJob.Implements;
 using kho.be.infrastructure.external.DataReader.Implements;
+using kho.be.infrastructure.external.FormTemplate.Implements;
 using kho.be.infrastructure.external.DigitalSignature.Implements;
 using kho.be.infrastructure.external.Health.Implements;
 using kho.be.infrastructure.external.Mail.Implements;
@@ -275,9 +277,11 @@ builder.Services.AddScoped<IArchiveEditService, ArchiveEditService>();
 builder.Services.AddScoped<IDocumentTypeService, DocumentTypeService>();
 builder.Services.AddScoped<IBusinessRuleService, BusinessRuleService>();
 builder.Services.AddScoped<IHolidayService, HolidayService>();
+builder.Services.AddScoped<IFormTemplateService, FormTemplateService>();
 builder.Services.AddScoped<IWorkingDayService, WorkingDayService>();
 builder.Services.AddScoped<IFondsService, FondsService>();
 builder.Services.AddScoped<ITopicService, TopicService>();
+builder.Services.AddScoped<IDocumentFileLinkService, DocumentFileLinkService>();
 
 // jobs
 builder.Services.AddScoped<BackgroundTaskJob>();
@@ -305,6 +309,7 @@ builder.Services.AddSingleton<ISystemHealthExternal, SystemHealthExternal>();
 builder.Services.AddScoped<ISampleFileExternal, SampleFileExternal>();
 builder.Services.AddScoped<IPluginSetupExternal, PluginSetupExternal>();
 builder.Services.AddScoped<IExcelExternal, ExcelExternal>();
+builder.Services.AddSingleton<IFormTemplatePdfExternal, FormTemplatePdfExternal>();
 builder.Services.AddScoped<IExcelReaderExternal, ExcelReaderExternal>();
 builder.Services.AddScoped<IPackageFileInspectExternal, PackageFileInspectExternal>();
 builder.Services.AddScoped<IPackageArchiveExternal, PackageArchiveExternal>();
@@ -415,6 +420,7 @@ using (var scope = app.Services.CreateScope())
     SeedPackaging.Seed(khoDbContext);
     SeedDocumentType.Seed(khoDbContext);
     SeedBusinessRule.Seed(khoDbContext);
+    SeedFormTemplate.Seed(khoDbContext);
 }
 // Lô đang ký lúc máy chủ tắt không còn runner: đưa về tạm dừng để người dùng ký tiếp
 await app.Services.GetRequiredService<ISigningRunner>().RecoverAsync();

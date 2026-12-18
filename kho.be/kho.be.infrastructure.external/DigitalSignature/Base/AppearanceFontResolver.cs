@@ -25,6 +25,10 @@ namespace kho.be.infrastructure.external.DigitalSignature.Base
 
         public FontResolverInfo? ResolveTypeface(string familyName, bool bold, bool italic)
         {
+            if ((bold || italic) && FindStyledPath(familyName, bold, italic) is { } styledPath)
+            {
+                return new FontResolverInfo(styledPath);
+            }
             var path = FindPath(familyName)
                 ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorAppearanceBuildFailed, string.Format(PdfSigningConst.FONT_MISSING_MESSAGE, familyName));
             return new FontResolverInfo(path, bold, italic);
@@ -38,6 +42,14 @@ namespace kho.be.infrastructure.external.DigitalSignature.Base
         private string? FindPath(string familyName)
         {
             return _pathByFamily.GetOrAdd(familyName, family => Locate(PdfSigningConst.FONT_FILES.TryGetValue(family, out var files) ? files : PdfSigningConst.SERIF_REGULAR_FILES));
+        }
+
+        private string? FindStyledPath(string familyName, bool bold, bool italic)
+        {
+            return _pathByFamily.GetOrAdd($"{familyName}|{bold}|{italic}", _ =>
+                PdfSigningConst.STYLED_FONT_FILES.TryGetValue(familyName, out var styles) && styles.TryGetValue((bold, italic), out var files)
+                    ? Locate(files)
+                    : null);
         }
 
         private static string? Locate(IReadOnlyList<string> fileNames)

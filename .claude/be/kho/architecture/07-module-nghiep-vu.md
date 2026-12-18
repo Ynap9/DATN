@@ -47,6 +47,12 @@ Lưu ý: so trùng mã trường không phân biệt hoa thường (khớp colla
 Bẫy: đừng đổi sang `ChineseLunisolarCalendar` của .NET: nó tính theo múi giờ +8 nên có năm lệch lịch Việt Nam (Tết 2030 là 02/02, lịch
 Trung Quốc là 03/02).
 
+`FormTemplateService` + `FormTemplatePdfExternal`: PDF biểu mẫu bằng PDFsharp theo NĐ 30/2020, bố cục ở `FormTemplateLayouts`; bảng sang trang lặp
+tiêu đề, dòng cao hơn trang tách tiếp. `Render(code, data)` cho luồng nghiệp vụ: chuỗi / số / ngày (vi-VN; `NgayLap` kiểu ngày in "ngày 08 tháng
+02 năm 2026"), bảng là danh sách dòng; thiếu in `{{TenTruong}}`, bảng null in `{{TenBang}}`, rỗng in "Không có". Ô chữ trống: xem trước in
+`{{Khoa}}`, văn bản thật để trống; lưu ô chữ: đủ ô, không trống, ≤ 200 ký tự (`4302`–`4304`). Lưu ý: khối ký không chẻ nên có thể sang trang một mình; dựng PDF giữ `PdfSharpSetup.Lock` chung với ký số.
+
+
 ## Đóng gói (`Module/Packaging`)
 
 Luật TT05 giữ y sh, nguồn ở [../../sh/dong-goi/README.md](../../sh/dong-goi/README.md). Không đổi luật nào khi chưa có nguồn.
@@ -90,6 +96,7 @@ loại cũ. `FindByDossier` gom sự kiện của hồ sơ và văn bản của 
 | `ArchiveDossierService` | Cây kho, danh sách / chi tiết hồ sơ, văn bản của hồ sơ, URL tạm PDF / AIP, so trùng và quyết Tiếp nhận / Không tiếp nhận |
 | `ArchiveEditService` | Sửa đặc tả hồ sơ (13 trường, lý do bắt buộc) / văn bản (chỉ trường "Cho sửa", lý do tùy), lịch sử sửa, xem trước + khôi phục, khung màn sửa văn bản, chuyển nhóm nhiều hồ sơ, đưa Cập nhật AIP vào tác vụ nền |
 | `ArchiveDocumentService` | Tìm văn bản của hồ sơ Đang lưu: từ khoá + điều kiện theo kiểu trường (mỗi điều kiện một EXISTS), cột theo loại; trường danh mục hiện "mã · tên"; `filter-fields` kèm danh sách mã của trường danh mục, `document-types` trả loại văn bản cho ô lọc |
+| `DocumentFileLinkService` | Hồ sơ gốc (TT05 PL I, tài liệu liên kết): tệp tính là "có ở nhiều hồ sơ" khi cùng `Sha256` + phông ở ≥ 2 hồ sơ Đang lưu (hai văn bản cùng tệp trong MỘT hồ sơ thì không); đặt / đổi gốc lý do bắt buộc (`2301`–`2305`), ghi "metadata modification" cho MỌI văn bản trong nhóm, không bật `AipOutdated`. `Decide` Tiếp nhận gọi `RemoveByOriginalDossier` (không `SaveChanges`) để gỡ khi hồ sơ gốc sang Xem xét hủy |
 | `TopicService` | Chuyên đề (TT05 Đ35.1đ) chỉ tham chiếu hồ sơ qua `TopicDossier`, hồ sơ không đổi phông / nhóm; không ghi PREMIS, nhật ký `ACTION_TOPIC_UPDATE`. Gắn mới chỉ hồ sơ Đang lưu (`2203`, một hồ sơ sai là từ chối cả lượt); hồ sơ sang Xem xét hủy vẫn giữ tham chiếu và bỏ ra được; xoá chuyên đề xoá mềm cả tham chiếu |
 
 - Một lần nạp chạy một lúc (khoá `ARCHIVE_IMPORT`) để hai lần song song không cùng thấy "chưa trùng". Mã hồ sơ trùng hồ sơ Đang lưu

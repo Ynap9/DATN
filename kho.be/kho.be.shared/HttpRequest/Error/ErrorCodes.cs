@@ -85,6 +85,11 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorTopicNameExists = 2202;
         public const int ArchiveErrorTopicDossierNotActive = 2203;
         public const int ArchiveErrorTopicNameRequired = 2204;
+        public const int ArchiveErrorFileLinkNotShared = 2301;
+        public const int ArchiveErrorFileLinkOriginalNotInGroup = 2302;
+        public const int ArchiveErrorFileLinkReasonRequired = 2303;
+        public const int ArchiveErrorFileLinkDossierNotActive = 2304;
+        public const int ArchiveErrorFileLinkAlreadyOriginal = 2305;
 
         public const int CategoryErrorAgencyCodeExists = 4001;
         public const int CategoryErrorAgencyHasAccession = 4002;
@@ -129,6 +134,11 @@ namespace kho.be.shared.HttpRequest.Error
         public const int CategoryErrorHolidayDayCount = 4208;
         public const int CategoryErrorCompensatoryWorkNotWeekend = 4209;
         public const int CategoryErrorHolidayYearNotFound = 4210;
+        public const int CategoryErrorFormTemplateNotFound = 4301;
+        public const int CategoryErrorFormTextKeyInvalid = 4302;
+        public const int CategoryErrorFormTextRequired = 4303;
+        public const int CategoryErrorFormTextTooLong = 4304;
+        public const int CategoryErrorFormPdfRenderFailed = 4305;
 
         public const int DigitalSignatureErrorSigningBatchNotSignable = 5618;
         public const int DigitalSignatureErrorSigningSessionNotOpen = 5619;

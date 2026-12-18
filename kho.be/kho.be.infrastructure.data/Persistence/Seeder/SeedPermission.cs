@@ -64,6 +64,9 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.MENU_RULE, "Menu quy tắc nghiệp vụ", PermissionConstants.MENU_DANH_MUC, PermissionConstants.MODULE_DANH_MUC),
             (PermissionConstants.FUNCTION_RULE_VIEW, "Xem quy tắc nghiệp vụ, lịch nghỉ và quy tắc ngày lễ", PermissionConstants.MENU_RULE, PermissionConstants.MODULE_DANH_MUC),
             (PermissionConstants.FUNCTION_RULE_UPDATE, "Sửa giá trị quy tắc, sinh / sửa / xác nhận lịch nghỉ, sửa quy tắc ngày lễ và cài đặt sinh lịch", PermissionConstants.MENU_RULE, PermissionConstants.MODULE_DANH_MUC),
+            (PermissionConstants.MENU_FORM_TEMPLATE, "Menu biểu mẫu", PermissionConstants.MENU_DANH_MUC, PermissionConstants.MODULE_DANH_MUC),
+            (PermissionConstants.FUNCTION_FORM_TEMPLATE_VIEW, "Xem biểu mẫu và xem trước PDF", PermissionConstants.MENU_FORM_TEMPLATE, PermissionConstants.MODULE_DANH_MUC),
+            (PermissionConstants.FUNCTION_FORM_TEMPLATE_UPDATE, "Sửa ô chữ của biểu mẫu", PermissionConstants.MENU_FORM_TEMPLATE, PermissionConstants.MODULE_DANH_MUC),
 
             (PermissionConstants.MENU_DIGITAL_SIGNATURE, "Menu ký số", null, PermissionConstants.MODULE_DIGITAL_SIGNATURE),
 
