@@ -52,6 +52,20 @@ namespace kho.be.api.Controllers.Module.Archive
             }
         }
 
+        [HttpGet("languages")]
+        [Permission(PermissionConstants.FUNCTION_FONDS_VIEW)]
+        public ApiResponse FindLanguages()
+        {
+            try
+            {
+                return new(_fondsService.FindLanguages());
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
         [HttpGet("{id}")]
         [Permission(PermissionConstants.FUNCTION_FONDS_VIEW)]
         public ApiResponse FindById([FromRoute] int id)

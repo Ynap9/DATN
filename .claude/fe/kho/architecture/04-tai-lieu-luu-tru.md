@@ -1,12 +1,14 @@
-# Màn Tài liệu lưu trữ (hồ sơ, văn bản, nạp gói, sửa đặc tả, chuyên đề)
+# Màn Tài liệu lưu trữ (phông, hồ sơ, văn bản, nạp gói, sửa đặc tả, chuyên đề)
 
 > **Phần 4/4** · trước: [03-man-va-ban-chep.md](03-man-va-ban-chep.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-18
-> (KHO-N02 FE + tab Lịch sử xử lý của KHO-N07 + sửa đặc tả, Lịch sử sửa của KHO-N03 + Chuyên đề của KHO-N09).
+> (KHO-N02 FE + tab Lịch sử xử lý của KHO-N07 + sửa đặc tả, Lịch sử sửa của KHO-N03 + Chuyên đề của KHO-N09 + Phông của KHO-N06).
 
 ## Route, menu, quyền
 
 | Đường dẫn | Màn | Quyền |
 |---|---|---|
+| `/kho/archive/fonds` | Phông lưu trữ: tìm + lọc loại / cơ quan / trạng thái, thời gian tài liệu và số hồ sơ BE tự tính | `Menu.BaoQuan.Fonds` + `Function.BaoQuan.Fonds.View` |
+| `/kho/archive/fonds/:id` | Chi tiết phông, `?tab=agencyHistory \| fondsHistory \| classification \| valuationGuide \| accessions` (mặc định `classification`) | như trên |
 | `/kho/archive/dossier` | Hồ sơ lưu trữ: cây Phông → nhóm + bảng, nút Nạp gói, chip Chờ xử lý trùng | `Menu.BaoQuan.Dossier` hoặc `Function.BaoQuan.Archive.View` |
 | `/kho/archive/dossier/:id` | Chi tiết hồ sơ, `?tab=spec \| documents \| events \| edit-logs`, `&documentId=` chọn sẵn văn bản | như trên |
 | `/kho/archive/dossier/:id/duplicate` | So trùng | như trên |
@@ -14,7 +16,8 @@
 | `/kho/archive/document/:id` | Sửa đặc tả văn bản (mở từ tab Tài liệu) | menu Hồ sơ, menu Văn bản hoặc `Function.BaoQuan.Archive.View` |
 | `/kho/archive/topic` | Chuyên đề: trái danh sách (tên + số hồ sơ), phải chi tiết + bảng hồ sơ tham chiếu (cột Trạng thái, Xem xét hủy tag đỏ) | `Menu.BaoQuan.Topic` hoặc `Function.BaoQuan.Topic.View` |
 
-Nhóm menu "Tài liệu lưu trữ" đứng sau "Tổng quan", mục Chuyên đề ở cuối nhóm. Nút Nạp gói theo `Function.BaoQuan.Archive.Import`; nút Tiếp nhận / Không tiếp nhận
+Nhóm menu "Tài liệu lưu trữ" đứng sau "Tổng quan", mục Phông lưu trữ đầu nhóm, Chuyên đề cuối nhóm. Thêm / sửa / đóng phông, đổi kiểu phân loại, sửa
+cây nhóm theo `Function.BaoQuan.Fonds.Update`. Nút Nạp gói theo `Function.BaoQuan.Archive.Import`; nút Tiếp nhận / Không tiếp nhận
 theo `Function.BaoQuan.Archive.Duplicate`. Sửa đặc tả, Khôi phục, Cập nhật AIP theo `Function.BaoQuan.Archive.Update` và hồ sơ
 Đang lưu; thiếu một trong hai thì ẩn nút, màn văn bản chỉ đọc. Thêm / sửa / xoá chuyên đề, gắn / bỏ hồ sơ và nút "Thêm vào
 chuyên đề" ở phần đầu chi tiết hồ sơ theo `Function.BaoQuan.Topic.Update`. Hằng, URL, trạng thái, toán tử ở `shared/constants/archive.constants.ts`.
@@ -23,6 +26,11 @@ chuyên đề" ở phần đầu chi tiết hồ sơ theo `Function.BaoQuan.Topi
 
 | File | Việc |
 |---|---|
+| `features/archive/fonds/fonds-list.component` | Cột Thời gian tài liệu là `fonds-year-cell` (chưa có hồ sơ thì chữ mờ); bộ lọc cơ quan tải cả cơ quan Ngừng nộp; thêm xong mở chi tiết phông mới |
+| `fonds-form-dialog` | Thêm / sửa: Sưu tập tắt ô cơ quan; thêm chỉ cơ quan Đang hoạt động, sửa tải cả Ngừng nộp; Kiểu phân loại chọn khi thêm, khi sửa khoá; Mã khoá khi `hasAccession`; Ngôn ngữ chọn nhiều từ `GET archive/fonds/languages`, gửi chuỗi mã cách dấu phẩy |
+| `fonds-detail` | Phần đầu (đặc tả, số "(tự tính)", khối Đóng phông khi đã đóng) + 5 tab; 3 tab mô tả dùng `fonds-empty-tab` (đợt nền chưa có thu nộp) |
+| `fonds-group-tree` | Kiểu phân loại lưu ngay khi đổi (lỗi thì trả ô về cũ); cây trải phẳng thụt lề theo cấp (`fonds-group-name-cell`), menu Thêm nhóm con (ẩn ở cấp 3) / Sửa tên / Lên / Xuống / Xoá, nhóm hệ thống không có thao tác; số nhóm không tính Chưa phân loại (như BE `groupCount`) |
+| `fonds-close-dialog`, `fonds-group-form-dialog`, `fonds-accession-tab` | Đóng phông (ngày mặc định hôm nay, lý do bắt buộc, hỏi lại "Đóng rồi không mở lại được"); thêm / đổi tên nhóm; bảng Các lần nộp từ `archive/import/by-fonds/{id}` |
 | `features/archive/dossier/dossier-list.component` | Cây trải phẳng (mở / đóng theo `expanded`), chọn nhóm cha lấy cả nhóm con (BE lọc); cột Trạng thái chỉ hiện khi lọc khác Đang lưu; có quyền sửa và đứng ở một phông thì có ô chọn (giữ qua trang nhờ `selectionPageOnly`, chỉ hồ sơ Đang lưu, đổi nút cây thì bỏ chọn) + nút "Chuyển nhóm (n)" |
 | `dossier-move-group-dialog` | Chuyển nhóm phân loại: cây nhóm của phông kèm số hồ sơ, nhóm còn nhóm con không chọn được, mọi hồ sơ đã ở nhóm đích thì khoá Chuyển; lý do bắt buộc; xong nơi mở tải lại |
 | `dossier-import-dialog` | Chọn phông Mở, cơ quan tự điền + khoá theo phông (sưu tập thì chọn); nhiều ZIP; tải lên có % → theo dõi tác vụ qua SignalR (mất kết nối thì `pollWhileDisconnected`) → bảng kết quả từng ZIP, chi tiết lỗi tách cột Tệp \| Lỗi, khối cảnh báo vàng |
@@ -86,5 +94,11 @@ thử, 10 dòng / trang: chọn 2 dòng trang 1 rồi tick / bỏ tick cả tran
 Hồ sơ gốc (KHO-N10, LocalDB, 2 gói khác mã chung một PDF cùng phông + 1 gói phông khác): dấu chỉ ở văn bản chung tệp với hồ sơ khác
 (hai văn bản chung tệp trong một hồ sơ không có dấu); đặt .10 → dấu "Hồ sơ gốc" và sự kiện ở tab Lịch sử xử lý; người khác đặt trước khi
 bấm → toast 2305, hộp tải lại; Lãnh đạo chỉ xem; hồ sơ Xem xét hủy không có dấu.
+
+Phông (KHO-N06, LocalDB, Viên chức lưu trữ): thêm Sưu tập không cơ quan + 2 ngôn ngữ + dự phòng Có; thêm Phông (chỉ thấy cơ quan Đang
+hoạt động); bấm Lưu khi trống → 4 ô báo lỗi, mã sai mẫu báo lỗi; cây 3 cấp (cấp 3 không có Thêm nhóm con), Lên kéo cả nhánh con và đánh
+lại số, xoá nhóm còn con → toast BE, xoá nhóm lá; đổi kiểu phân loại; phông có lần nộp khoá Mã; đóng phông (lý do trống báo lỗi, hỏi
+lại) → ẩn nút Đóng, hiện ngày · người · căn cứ · lý do; tab Các lần nộp 8 dòng, tab mô tả trống; bỏ quyền Update → không nút ghi,
+không cột Thao tác, ô kiểu khoá; lọc từ khoá, loại.
 
 Chưa kiểm: vẽ PDF (bẫy trên).

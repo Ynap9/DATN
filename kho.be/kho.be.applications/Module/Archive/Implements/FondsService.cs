@@ -117,6 +117,18 @@ namespace kho.be.applications.Module.Archive.Implements
                 .ToList();
         }
 
+        // Danh mục mã ngôn ngữ cho ô Ngôn ngữ của phông; người lưu trữ không có quyền xem cấu hình đóng gói nên lấy qua phông
+        public List<ViewFondsLanguageDto> FindLanguages()
+        {
+            _logger.LogInformation($"{nameof(FindLanguages)}");
+            return _khoDbContext.PackageCodeValues
+                .Where(v => v.CodeGroup == PackageCodeGroupConst.LANGUAGE)
+                .OrderBy(v => v.SortOrder)
+                .ThenBy(v => v.Code)
+                .Select(v => new ViewFondsLanguageDto { Code = v.Code, Name = v.Name })
+                .ToList();
+        }
+
         // Thêm phông trạng thái Mở kèm nhóm Chưa phân loại trong cùng một lần lưu
         public int Create(CreateFondsDto dto)
         {
