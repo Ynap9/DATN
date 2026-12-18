@@ -34,7 +34,7 @@ public class XController : BaseController
   `Menu.DanhMuc.Rule` → `Function.DanhMuc.Rule.View` (GET), `.Update` (ghi, chỉ quản trị) cho `category/business-rule` và `category/holiday`;
   `Menu.DanhMuc.FormTemplate` → `Function.DanhMuc.FormTemplate.View` (GET, xem trước PDF), `.Update` (sửa ô chữ) cho `category/form-template`.
 - Bảo quản: `Menu.BaoQuan.Fonds` → `Function.BaoQuan.Fonds.View` (GET), `.Update` (thêm / sửa / đóng phông, sửa cây nhóm) cho
-  `api/v1/archive/fonds`; `open-for-import` mở thêm cho `Archive.Import`, `{id}/groups` mở thêm cho `Archive.View`.
+  `api/v1/archive/fonds` (kể cả `languages`); `open-for-import` mở thêm cho `Archive.Import`, `{id}/groups` mở thêm cho `Archive.View`.
   `Menu.BaoQuan.Topic` → `Function.BaoQuan.Topic.View` (GET), `.Update` (ghi) cho `api/v1/archive/topic`.
   `Menu.BaoQuan.Dossier` / `.Document` → `Function.BaoQuan.Archive.View` (xem hồ sơ, văn bản, tìm kiếm), `.Import` (nạp gói
   `api/v1/archive/import`, mặc định chỉ Quản trị kho), `.Duplicate` (so trùng), `.Update` (sửa đặc tả hồ sơ / văn bản, khôi phục `archive/edit-log/{id}/restore`, `dossier/{id}/rebuild-aip`, `dossier/move-group`, đặt hồ sơ gốc `POST archive/file-link/document/{id}`); hai `GET archive/file-link/...` theo `.View`.

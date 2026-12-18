@@ -22,7 +22,9 @@ gì import từ app (`@/`, `@env`). Những thứ đó thuộc `core/` của t�
 
 Phần lớn bọc component PrimeNG (`app-select` → `p-select`, `app-table` → `p-table` + `p-paginator`…). Ô nhập liệu kế
 thừa `AppBaseControl` (cài `ControlValueAccessor`, dùng được với `formControlName` / `ngModel`) và gom nhãn, dấu `*`,
-tooltip, thông báo lỗi để form nào cũng giống nhau.
+tooltip, thông báo lỗi để form nào cũng giống nhau. Các ô chạy OnPush; `AppBaseControl.onInit` nghe `control.events`
+(đổi chạm / hợp lệ) để tự vẽ lại, nên `isFormInvalid()` (`markAllAsTouched`) hay `setErrors` từ ngoài hiện lỗi ngay. Lớp con ghi đè
+`ngOnInit` phải gọi `onInit()` hoặc `super.ngOnInit()` để giữ việc này.
 
 `app-table` nhận `rows`, `columns: IAppTableColumn[]`, `listAction: IAction[][]`, `paginator`, `serverConfig`,
 `isLoading`, `columnCacheName` (lưu cấu hình cột). Kiểu cột ở `shared/interfaces/app-table.interface.ts`, hằng ở

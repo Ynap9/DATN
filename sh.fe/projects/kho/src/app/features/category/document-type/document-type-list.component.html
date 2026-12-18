@@ -1,0 +1,9 @@
+<app-page-header title="Loại tài liệu" [breadcrumbs]="breadcrumbs" />
+
+<div class="flex flex-wrap items-center gap-3 mb-4">
+    <input pInputText class="w-full sm:w-80" placeholder="Tìm theo mã, tên loại" [formControl]="keyword" />
+    <span class="text-sm text-muted-color">32 loại văn bản · đợt này chưa có ảnh, phim</span>
+</div>
+
+<app-data-table [columns]="columns" [data]="documentTypes" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize"
+    [total]="totalRecords" [rowsPerPageOptions]="[10, 25, 50]" (pageChange)="onPageChange($event)" (action)="onAction($event)" />

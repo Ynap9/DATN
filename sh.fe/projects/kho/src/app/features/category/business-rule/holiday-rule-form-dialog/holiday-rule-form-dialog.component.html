@@ -1,0 +1,25 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <app-input-text class="col-span-2 sm:col-span-4" label="Tên ngày lễ" formControlName="name" [maxlength]="'' + limit.NAME" [required]="true" />
+        <app-select class="col-span-2" label="Lịch" formControlName="calendarType" [options]="calendarTypes" optionLabel="label" optionValue="value"
+            [required]="true" />
+        <app-input-number class="min-w-0 [&_input]:w-full" label="Ngày" formControlName="day" [useGrouping]="false" [min]="1" [max]="isLunar ? limit.LUNAR_MAX_DAY : limit.SOLAR_MAX_DAY"
+            [required]="true" />
+        <app-input-number class="min-w-0 [&_input]:w-full" label="Tháng" formControlName="month" [useGrouping]="false" [min]="1" [max]="limit.MONTHS" [required]="true" />
+        <app-input-number class="col-span-1 min-w-0 sm:col-span-2 [&_input]:w-full" label="Số ngày" formControlName="dayCount" [useGrouping]="false" [min]="1"
+            [max]="limit.MAX_DAY_COUNT" [required]="true" />
+        <app-input-number class="col-span-1 min-w-0 sm:col-span-2 [&_input]:w-full" label="Áp dụng từ năm" formControlName="fromYear" [useGrouping]="false"
+            [min]="limit.MIN_YEAR" [max]="limit.MAX_YEAR" [required]="true" />
+        <app-input-text class="col-span-2 sm:col-span-4" label="Ghi chú" formControlName="note" [maxlength]="'' + limit.NOTE" [textarea]="true" [rows]="2" />
+        <label class="col-span-2 sm:col-span-4 flex items-center gap-2"><p-checkbox formControlName="isActive" [binary]="true" />Bật quy tắc</label>
+    </div>
+    @if (isLunar) {
+        <p class="mt-4 text-sm text-muted-color">Âm lịch: Tết Nguyên đán bắt đầu 28 Chạp năm âm trước, ghi 28/12.</p>
+    }
+    <p class="mt-2 text-sm text-muted-color">Lịch đã sinh không đổi theo; Sinh lại năm còn Dự kiến để áp quy tắc mới.</p>
+
+    <div class="flex justify-end gap-2 mt-6">
+        <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="close()" />
+        <p-button type="submit" label="Lưu" [loading]="submitting" />
+    </div>
+</form>

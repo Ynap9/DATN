@@ -1,0 +1,46 @@
+<div class="flex flex-wrap items-center gap-3 mb-4">
+    <app-select class="w-36" [formControl]="year" [options]="yearOptions" optionLabel="label" optionValue="value" />
+    @if (statusBadge) {
+        <app-status-badge [badge]="statusBadge" />
+    }
+    @if (canUpdate && isDraft) {
+        <p-button label="Sinh lại" icon="pi pi-refresh" severity="secondary" [text]="true" [disabled]="working" (onClick)="generate()" />
+    }
+    <span class="flex-1"></span>
+    @if (canUpdate) {
+        @if (hasCalendar) {
+            <p-button label="Thêm ngày" icon="pi pi-plus" severity="secondary" [outlined]="true" [disabled]="working" (onClick)="openForm()" />
+            @if (isDraft) {
+                <p-button [label]="'Xác nhận lịch ' + year.value" icon="pi pi-check" [loading]="working" (onClick)="confirmYear()" />
+            }
+        } @else if (holidayYear && !loading) {
+            <p-button [label]="'Sinh lịch ' + year.value" icon="pi pi-calendar-plus" [loading]="working" (onClick)="generate()" />
+        }
+    }
+</div>
+
+@if (isDraft) {
+    <div class="mb-4 rounded-lg border border-[var(--app-amber-line)] bg-[var(--app-amber-soft)] px-4 py-3 text-sm">
+        <b>Lịch {{ year.value }} tự sinh ngày {{ generatedText }}, chưa xác nhận.</b>
+        Đối chiếu thông báo lịch nghỉ của Bộ Nội vụ, sửa ngày lệch rồi bấm Xác nhận. Thứ Bảy, Chủ nhật luôn nghỉ, trừ ngày Làm bù.
+    </div>
+}
+
+@if (holidayYear && !hasCalendar && !loading) {
+    <div class="rounded-xl border border-dashed border-[var(--app-line)] py-10 text-center text-muted-color">
+        Năm {{ year.value }} chưa có lịch nghỉ.
+        @if (canUpdate) {
+            Bấm "Sinh lịch {{ year.value }}" để sinh từ quy tắc ngày lễ.
+        }
+    </div>
+} @else {
+    <app-data-table [columns]="columns" [data]="rows" [loading]="loading" [paginator]="false" (action)="onAction($event)" />
+    <div class="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted-color">
+        @if (isDraft) {
+            <span>Hạn vẫn tính theo lịch Dự kiến khi chưa xác nhận</span>
+        } @else if (holidayYear?.confirmedDate) {
+            <span>Xác nhận ngày {{ confirmedText }}@if (holidayYear?.confirmedByName) { bởi {{ holidayYear?.confirmedByName }} }</span>
+        }
+        <span class="ml-auto">{{ rows.length }} mục</span>
+    </div>
+}

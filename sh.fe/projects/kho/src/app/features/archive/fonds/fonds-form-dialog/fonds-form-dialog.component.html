@@ -1,0 +1,27 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <app-input-text label="Mã phông" formControlName="code" [maxlength]="'' + maxLength.CODE" placeholder="Ví dụ P_KHCN" [required]="true" />
+        <app-select label="Loại" formControlName="type" [options]="types" optionLabel="label" optionValue="value" [required]="true" />
+        <app-input-text class="sm:col-span-2" label="Tên phông" formControlName="name" [maxlength]="'' + maxLength.NAME" [required]="true" />
+        <app-select class="sm:col-span-2" label="Cơ quan hình thành" formControlName="agencyId" [options]="agencies" optionLabel="label"
+            optionValue="id" [filter]="true" [placeholder]="isCollection ? 'Sưu tập không có cơ quan hình thành' : 'Chọn cơ quan'"
+            [required]="!isCollection" />
+        <app-select class="sm:col-span-2" label="Kiểu phân loại" formControlName="classificationType" [options]="classificationTypes"
+            optionLabel="label" optionValue="value" placeholder="Chọn 1 trong 6 kiểu" [required]="!fondsId" />
+        <app-multi-select class="sm:col-span-2" label="Ngôn ngữ" formControlName="language" [options]="languages" optionLabel="label"
+            optionValue="value" [filter]="true" placeholder="Chọn ngôn ngữ" />
+        <app-select label="Chế độ dự phòng" formControlName="riskRecovery" [options]="riskRecoveryOptions" optionLabel="label" optionValue="value" />
+        <app-input-text class="sm:col-span-2" label="Ghi chú" formControlName="note" [maxlength]="'' + maxLength.NOTE" [textarea]="true" [rows]="3" />
+    </div>
+    @if (hasAccession) {
+        <p class="mt-3 text-sm text-muted-color">Phông đã có lần nộp nên không đổi mã phông.</p>
+    }
+    @if (fondsId) {
+        <p class="mt-2 text-sm text-muted-color">Đổi kiểu phân loại ở tab Phương án phân loại của phông.</p>
+    }
+
+    <div class="flex justify-end gap-2 mt-6">
+        <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="close()" />
+        <p-button type="submit" label="Lưu" [loading]="submitting" [disabled]="loading" />
+    </div>
+</form>
