@@ -72,6 +72,8 @@ namespace kho.be.domain.Module.Archive.Entities
         // RECORDSTATUS khai trong METS của gói nộp, dùng để gợi ý cách quyết trùng; null là NEW
         [MaxLength(ArchiveConst.RECORD_STATUS_MAX_LENGTH)]
         public string? RecordStatus { get; set; }
+        // Lựa chọn quyết trùng (DUPLICATE_DECISION_*) của hồ sơ thu nộp Chờ duyệt: chỉ ghi, áp khi phê duyệt
+        public int? DuplicateDecision { get; set; }
         [MaxLength(ArchiveConst.DECISION_NOTE_MAX_LENGTH)]
         public string? DecisionNote { get; set; }
         public string? DecidedBy { get; set; }

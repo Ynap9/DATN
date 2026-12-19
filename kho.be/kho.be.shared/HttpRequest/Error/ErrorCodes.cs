@@ -110,6 +110,16 @@ namespace kho.be.shared.HttpRequest.Error
         public const int SubmissionErrorDirectOnly = 1101;
         public const int SubmissionErrorHandoverNoPackage = 1102;
         public const int SubmissionErrorHandoverDirectOnly = 1103;
+        public const int SubmissionErrorNotWaitingReceive = 1121;
+        public const int SubmissionErrorNotProcessing = 1122;
+        public const int SubmissionErrorReceiveDossierInvalid = 1123;
+        public const int SubmissionErrorReviewIncomplete = 1124;
+        public const int SubmissionErrorReviewReasonRequired = 1125;
+        public const int SubmissionErrorApproverProposalRequired = 1126;
+        public const int SubmissionErrorDuplicateUndecided = 1127;
+        public const int SubmissionErrorDuplicateNotPending = 1128;
+        public const int SubmissionErrorDossierRejectedByDuplicate = 1129;
+        public const int SubmissionErrorReviewDocumentInvalid = 1130;
 
         public const int ArchiveErrorTopicNameExists = 2202;
         public const int ArchiveErrorTopicDossierNotActive = 2203;
