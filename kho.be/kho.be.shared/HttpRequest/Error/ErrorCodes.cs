@@ -107,6 +107,9 @@ namespace kho.be.shared.HttpRequest.Error
         public const int SubmissionErrorPackageRangeInvalid = 1055;
         public const int SubmissionErrorAttachmentInvalid = 1056;
         public const int SubmissionErrorAttachmentLocked = 1057;
+        public const int SubmissionErrorDirectOnly = 1101;
+        public const int SubmissionErrorHandoverNoPackage = 1102;
+        public const int SubmissionErrorHandoverDirectOnly = 1103;
 
         public const int ArchiveErrorTopicNameExists = 2202;
         public const int ArchiveErrorTopicDossierNotActive = 2203;

@@ -39,6 +39,7 @@ namespace kho.be.applications.Module.Submission.Implements
     {
         private static readonly string[] ViewPermissions =
             [PermissionConstants.FUNCTION_REGISTRATION_VIEW, PermissionConstants.FUNCTION_REGISTRATION_REVIEW, PermissionConstants.FUNCTION_SUBMISSION_RECEIVE];
+        private static readonly string[] ReceivePermissions = [PermissionConstants.FUNCTION_SUBMISSION_RECEIVE];
 
         private readonly IPermissionService _permissionService;
         private readonly IFileStorageExternal _fileStorageExternal;
@@ -63,12 +64,13 @@ namespace kho.be.applications.Module.Submission.Implements
             _notificationService = notificationService;
         }
 
-        // Cơ quan nộp tải một hoặc nhiều ZIP (C1, C2): tạo gói Đang kiểm, tải lên kho tệp rồi đưa cả lượt vào một tác vụ nền kiểm
+        // Cơ quan nộp (hoặc viên chức khi nộp trực tiếp) tải một hoặc nhiều ZIP: tạo gói Đang kiểm, tải lên kho tệp rồi đưa cả lượt vào
+        // một tác vụ nền kiểm
         public async Task<UploadSubmissionPackageResultDto> UploadPackages(int registrationId, UploadSubmissionPackageDto dto)
         {
             var currentUserId = getCurrentUserId();
             _logger.LogInformation($"{nameof(UploadPackages)} registrationId={registrationId}, fileCount={dto.Files.Count}, requestId={dto.RequestId}, userId={currentUserId}");
-            var registration = GetOwnRegistration(registrationId);
+            var registration = GetWritableRegistration(registrationId);
             var existingTaskId = _khoDbContext.BackgroundTasks
                 .Where(t => t.RequestId == dto.RequestId && t.Kind == BackgroundTaskConst.KIND_SUBMISSION_PACKAGE_CHECK)
                 .Select(t => (int?)t.Id).FirstOrDefault();
@@ -229,7 +231,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 CatalogCount = catalogCount,
                 SubmittedCount = submittedCount,
                 MissingCodes = missingCodes,
-                CanUpload = currentAgencyId == registration.AgencyId && SubmissionConst.PACKAGE_UPLOAD_STATUSES.Contains(registration.Status),
+                CanUpload = CanActFor(registration, currentAgencyId) && SubmissionConst.PACKAGE_UPLOAD_STATUSES.Contains(registration.Status),
                 Packages = rows.Select(r => new ViewSubmissionPackageDto
                 {
                     Id = r.Package.Id,
@@ -251,7 +253,7 @@ namespace kho.be.applications.Module.Submission.Implements
             };
         }
 
-        // Cơ quan nộp xoá gói Lỗi (C2): xoá mềm dòng gói và xoá ZIP trên kho tệp
+        // Cơ quan nộp (hoặc viên chức khi nộp trực tiếp) xoá gói Lỗi: xoá mềm dòng gói và xoá ZIP trên kho tệp
         public async Task DeletePackage(int id)
         {
             var currentUserId = getCurrentUserId();
@@ -260,7 +262,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorPackageNotFound);
             var registrationId = _khoDbContext.Accessions.Where(a => a.Id == package.AccessionId).Select(a => a.RegistrationId).FirstOrDefault()
                 ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorPackageNotFound);
-            var registration = GetOwnRegistration(registrationId);
+            var registration = GetWritableRegistration(registrationId);
             if (!SubmissionConst.PACKAGE_UPLOAD_STATUSES.Contains(registration.Status))
             {
                 throw new UserFriendlyException(ErrorCodes.SubmissionErrorPackageNotAllowed);
@@ -370,12 +372,12 @@ namespace kho.be.applications.Module.Submission.Implements
                     .SetProperty(p => p.ModifiedDate, modifiedDate));
         }
 
-        // Cơ quan nộp tải tài liệu kèm theo một loại (C7b); sửa được tới khi Đã trình
+        // Cơ quan nộp (hoặc viên chức khi nộp trực tiếp) tải tài liệu kèm theo một loại; sửa được tới khi Đã trình
         public async Task UploadAttachments(int registrationId, UploadSubmissionAttachmentDto dto)
         {
             var currentUserId = getCurrentUserId();
             _logger.LogInformation($"{nameof(UploadAttachments)} registrationId={registrationId}, kind={dto.Kind}, fileCount={dto.Files.Count}, userId={currentUserId}");
-            var registration = GetOwnRegistration(registrationId);
+            var registration = GetWritableRegistration(registrationId);
             CheckAttachmentEditable(registration);
             if (!SubmissionConst.ATTACHMENT_KIND_NAMES.ContainsKey(dto.Kind) || dto.Files.Count == 0
                 || dto.Files.Any(f => f.Length == 0 || f.Length > ArchiveConst.MAX_UPLOAD_BYTES
@@ -447,7 +449,7 @@ namespace kho.be.applications.Module.Submission.Implements
             }
             return new FindSubmissionAttachmentsDto
             {
-                CanEdit = currentAgencyId == registration.AgencyId && SubmissionConst.ATTACHMENT_EDIT_STATUSES.Contains(registration.Status),
+                CanEdit = CanActFor(registration, currentAgencyId) && SubmissionConst.ATTACHMENT_EDIT_STATUSES.Contains(registration.Status),
                 Items = items,
             };
         }
@@ -462,14 +464,14 @@ namespace kho.be.applications.Module.Submission.Implements
             return _fileStorageExternal.GetTemporaryUrl(attachment.ObjectKey, attachment.FileName, TimeSpan.FromMinutes(SubmissionConst.ATTACHMENT_URL_MINUTES));
         }
 
-        // Cơ quan nộp xoá một tài liệu kèm theo khi đăng ký chưa trình
+        // Cơ quan nộp (hoặc viên chức khi nộp trực tiếp) xoá một tài liệu kèm theo khi đăng ký chưa trình
         public async Task DeleteAttachment(int id)
         {
             var currentUserId = getCurrentUserId();
             _logger.LogInformation($"{nameof(DeleteAttachment)} id={id}, userId={currentUserId}");
             var attachment = _khoDbContext.SubmissionAttachments.FirstOrDefault(a => a.Id == id)
                 ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorPackageNotFound);
-            var registration = GetOwnRegistration(attachment.RegistrationId);
+            var registration = GetWritableRegistration(attachment.RegistrationId);
             CheckAttachmentEditable(registration);
             attachment.Deleted = true;
             attachment.DeletedBy = currentUserId;
@@ -772,6 +774,32 @@ namespace kho.be.applications.Module.Submission.Implements
             }
             return _khoDbContext.SubmissionRegistrations.FirstOrDefault(r => r.Id == registrationId && r.AgencyId == agency.Id)
                 ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorRegistrationNotFound);
+        }
+
+        // Đăng ký để ghi gói / tài liệu kèm theo: tài khoản cơ quan nộp ghi đăng ký của cơ quan mình; viên chức có Receive ghi hộ đăng ký
+        // đã gửi khi cách thức nộp Trực tiếp, đăng ký Trực tuyến báo 1101 (TT05 Đ22.2c)
+        private SubmissionRegistration GetWritableRegistration(int registrationId)
+        {
+            if (FindCurrentAgencyId() != null || !_permissionService.HasAnyPermission(getCurrentUserId(), ReceivePermissions))
+            {
+                return GetOwnRegistration(registrationId);
+            }
+            var registration = _khoDbContext.SubmissionRegistrations
+                .FirstOrDefault(r => r.Id == registrationId && r.Status != SubmissionConst.REGISTRATION_STATUS_DRAFT)
+                ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorRegistrationNotFound);
+            if (registration.SubmitMethod != SubmissionConst.SUBMIT_METHOD_DIRECT)
+            {
+                throw new UserFriendlyException(ErrorCodes.SubmissionErrorDirectOnly);
+            }
+            return registration;
+        }
+
+        // Người gọi ghi được gói / tài liệu kèm theo của đăng ký: cơ quan của đăng ký, hoặc viên chức có Receive khi nộp trực tiếp
+        private bool CanActFor(SubmissionRegistration registration, int? currentAgencyId)
+        {
+            return currentAgencyId != null
+                ? currentAgencyId == registration.AgencyId
+                : registration.SubmitMethod == SubmissionConst.SUBMIT_METHOD_DIRECT && _permissionService.HasAnyPermission(getCurrentUserId(), ReceivePermissions);
         }
 
         // Cơ quan nộp xem đăng ký của mình; viên chức (xem / xét / tiếp nhận) xem đăng ký đã gửi

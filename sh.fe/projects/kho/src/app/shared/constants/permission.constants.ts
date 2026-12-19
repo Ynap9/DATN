@@ -49,4 +49,5 @@ export const PermissionConstants = {
     FUNCTION_REGISTRATION_SUBMIT: 'Function.ThuNop.Registration.Submit',
     FUNCTION_REGISTRATION_VIEW: 'Function.ThuNop.Registration.View',
     FUNCTION_REGISTRATION_REVIEW: 'Function.ThuNop.Registration.Review',
+    FUNCTION_SUBMISSION_RECEIVE: 'Function.ThuNop.Receive',
 } as const;

@@ -294,5 +294,27 @@ namespace kho.be.shared.Constants.Submission
         public const int ATTACHMENT_URL_MINUTES = 10;
         public const string AUDIT_ATTACHMENT_UPLOAD_FORMAT = "Tải tài liệu kèm theo {1} của đăng ký {0}";
         public const string AUDIT_ATTACHMENT_DELETE_FORMAT = "Xoá tài liệu kèm theo {1} của đăng ký {0}";
+
+        // Biên bản thu nộp khi nộp trực tiếp (TT05 Đ22.2đ, mẫu BB_NHANGOI)
+        public const int HANDOVER_SHORT_TEXT_MAX_LENGTH = 255;
+        public const int HANDOVER_DEVICE_COUNT_MAX = 1000;
+        public const string HANDOVER_FIELD_SYMBOL = "Số, ký hiệu";
+        public const string HANDOVER_FIELD_PLACE = "Địa danh";
+        public const string HANDOVER_FIELD_TIME = "Thời gian giao nhận";
+        public const string HANDOVER_FIELD_DEVICE_COUNT = "Tổng số thiết bị";
+        public const string HANDOVER_FIELD_DEVICE_DESCRIPTION = "Mô tả thiết bị";
+        public const string HANDOVER_FIELD_DELIVERED_BY = "Người giao";
+        public const string HANDOVER_FIELD_RECEIVED_BY = "Người nhận";
+        public const string HANDOVER_FIELD_NOTE = "Ghi chú";
+        public const string HANDOVER_SUBMISSION_NO_FORMAT = "00";
+        // "09 giờ 30, ngày 19 tháng 12 năm 2026" như mẫu xem trước của BB_NHANGOI
+        public const string HANDOVER_TIME_FORMAT = "HH 'giờ' mm', ngày' dd 'tháng' MM 'năm' yyyy";
+        public const string HANDOVER_SIZE_GB_FORMAT = "{0:N1} GB";
+        public const string HANDOVER_SIZE_MB_FORMAT = "{0:N1} MB";
+        public const string HANDOVER_CULTURE = "vi-VN";
+        public const long BYTES_PER_MB = 1024L * 1024;
+        public const long BYTES_PER_GB = 1024L * 1024 * 1024;
+        public const string HANDOVER_FILE_NAME_FORMAT = "BienBanThuNop_{0}.pdf";
+        public const string AUDIT_HANDOVER_FORMAT = "Lưu biên bản thu nộp trực tiếp của đăng ký {0}";
     }
 }
