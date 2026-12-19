@@ -318,6 +318,7 @@ builder.Services.AddScoped<IAccessLogService, AccessLogService>();
 builder.Services.AddScoped<IArchiveSearchService, ArchiveSearchService>();
 builder.Services.AddScoped<ISubmissionRegistrationService, SubmissionRegistrationService>();
 builder.Services.AddScoped<ISubmissionPackageService, SubmissionPackageService>();
+builder.Services.AddScoped<ISubmissionReceiveService, SubmissionReceiveService>();
 builder.Services.AddScoped<IDocumentFileLinkService, DocumentFileLinkService>();
 
 // jobs

@@ -8,6 +8,7 @@ import { DialogModule } from 'primeng/dialog';
 import { TextareaModule } from 'primeng/textarea';
 import { IArchiveDuplicate, IArchiveDuplicateDocument, IArchiveDuplicateSide } from '@/models/archive-dossier.model';
 import { ArchiveDossierService } from '@/services/archive-dossier.service';
+import { SubmissionReceiveService } from '@/services/submission-receive.service';
 import { SharedService } from '@/services/shared.service';
 import {
     ARCHIVE_DECISION_NOTE_MAX_LENGTH,
@@ -34,10 +35,14 @@ type DuplicateCell = 'docIdSuffix' | 'subject' | 'issuedDate' | 'numberOfPage' |
 })
 export class DossierDuplicateComponent extends BaseComponent {
     private readonly _archiveDossierService = inject(ArchiveDossierService);
+    private readonly _receiveService = inject(SubmissionReceiveService);
     private readonly _sharedService = inject(SharedService);
     private readonly _destroyRef = inject(DestroyRef);
 
-    readonly canDecide = this._sharedService.isGranted(PermissionConstants.FUNCTION_ARCHIVE_DUPLICATE);
+    private readonly _canDecideImport = this._sharedService.isGranted(PermissionConstants.FUNCTION_ARCHIVE_DUPLICATE);
+    private readonly _canDecideSubmission = this._sharedService.isGranted(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE);
+    // Mở từ màn Tiếp nhận: quay về đó sau khi quyết
+    private readonly _returnUrl = this.safeReturnUrl(this._activatedRoute.snapshot.queryParamMap.get('returnUrl'));
     readonly reasonMaxLength = ARCHIVE_DECISION_NOTE_MAX_LENGTH;
     readonly decisions = DUPLICATE_DECISIONS;
     readonly decisionValue = DUPLICATE_DECISION;
@@ -62,11 +67,20 @@ export class DossierDuplicateComponent extends BaseComponent {
     }
 
     get isPending() {
-        return this.duplicate?.new.status === ARCHIVE_DOSSIER_STATUS.PENDING_DUPLICATE;
+        return this.duplicate?.undecided ?? false;
+    }
+
+    // Hồ sơ thu nộp Chờ duyệt: quyết bằng quyền Tiếp nhận, chỉ ghi lựa chọn, áp khi phê duyệt
+    get isSubmission() {
+        return this.duplicate?.new.status === ARCHIVE_DOSSIER_STATUS.PENDING_APPROVAL;
+    }
+
+    get canDecide() {
+        return this.isSubmission ? this._canDecideSubmission : this._canDecideImport;
     }
 
     get statusBadge() {
-        return findBadge(ARCHIVE_DOSSIER_STATUSES, this.duplicate!.new.status);
+        return this.isSubmission ? { label: this.duplicate!.new.statusName, tone: 'blue' as const } : findBadge(ARCHIVE_DOSSIER_STATUSES, this.duplicate!.new.status);
     }
 
     get hasReason() {
@@ -114,6 +128,11 @@ export class DossierDuplicateComponent extends BaseComponent {
     get consequence() {
         const old = this.duplicate?.old;
         const oldActive = this.oldActive;
+        if (this.isSubmission) {
+            return this.pendingDecision === DUPLICATE_DECISION.REJECT
+                ? 'Hồ sơ tính Không đạt trong báo cáo xử lý nghiệp vụ, không cần đánh giá văn bản; lựa chọn áp khi phê duyệt.'
+                : `Lựa chọn được ghi lại và áp khi phê duyệt.${oldActive ? ` Tới lúc đó hồ sơ cũ ${old!.fileCode} giữ nguyên Đang lưu.` : ''}`;
+        }
         switch (this.pendingDecision) {
             case DUPLICATE_DECISION.REJECT:
                 return `Hồ sơ mới bị bỏ, xoá tệp đã tách; lý do ghi vào kết quả lần nộp.${oldActive ? ' Hồ sơ cũ giữ nguyên Đang lưu.' : ''}`;
@@ -126,10 +145,10 @@ export class DossierDuplicateComponent extends BaseComponent {
         }
     }
 
-    // "H49.64.33.2001.160.1.01" từ mã phụ tố và số thứ tự văn bản đầu
+    // "H49.64.33.2001.160.1.01" từ mã phụ tố và đuôi mã văn bản đầu, như BE đổi khi thêm phụ tố (đuôi gốc ".01", không phải số thứ tự)
     get suffixDocIdSample() {
         const first = this.duplicate?.new.documents[0];
-        return first && this.duplicate?.suffixFileCode ? `${this.duplicate.suffixFileCode}${first.docIdSuffix}` : '';
+        return first && this.duplicate?.suffixFileCode ? `${this.duplicate.suffixFileCode}${first.docId.slice(first.docId.lastIndexOf('.'))}` : '';
     }
 
     // Ô bản mới khác bản trong kho: văn bản cùng số thứ tự không có hoặc giá trị khác
@@ -160,7 +179,12 @@ export class DossierDuplicateComponent extends BaseComponent {
     }
 
     back() {
-        this.router.navigateByUrl(ARCHIVE_DOSSIER_URL);
+        this.router.navigateByUrl(this._returnUrl ?? ARCHIVE_DOSSIER_URL);
+    }
+
+    // Chỉ nhận đường dẫn trong app kho, tránh chuyển ra trang ngoài
+    private safeReturnUrl(url: string | null) {
+        return url && url.startsWith('/kho/') ? url : null;
     }
 
     private load() {
@@ -173,6 +197,9 @@ export class DossierDuplicateComponent extends BaseComponent {
                     this.loading = false;
                     if (!this.isResponseSucceed(res)) return;
                     this.duplicate = res.data;
+                    if (this.isSubmission && this._returnUrl) {
+                        this.breadcrumbs = [{ label: 'Thu nộp' }, { label: 'Tiếp nhận', routerLink: this._returnUrl }, { label: 'So trùng hồ sơ' }];
+                    }
                     this._oldBySuffix = new Map((res.data.old?.documents ?? []).map((document) => [document.docIdSuffix, document]));
                 },
                 error: () => (this.loading = false),
@@ -188,8 +215,8 @@ export class DossierDuplicateComponent extends BaseComponent {
             return;
         }
         this.deciding = true;
-        this._archiveDossierService
-            .decideDuplicate(this.dossierId, { decision, reason: this.reason.value.trim() })
+        const body = { decision, reason: this.reason.value.trim() };
+        (this.isSubmission ? this._receiveService.decideDuplicate(this.dossierId, body) : this._archiveDossierService.decideDuplicate(this.dossierId, body))
             .pipe(takeUntilDestroyed(this._destroyRef))
             .subscribe({
                 next: (res) => {

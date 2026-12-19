@@ -78,6 +78,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 New = BuildDuplicateSide(newDossier.Id),
                 Old = oldDossierId != null ? BuildDuplicateSide(oldDossierId.Value) : null,
                 RecordStatus = newDossier.RecordStatus ?? ArchiveConst.RECORD_STATUS_NEW,
+                Undecided = IsUndecidedDuplicate(newDossier),
             };
             if (result.Old != null)
             {
@@ -90,18 +91,24 @@ namespace kho.be.applications.Module.Archive.Implements
                     : ArchiveConst.COMPARE_RESULT_PARTIAL;
                 result.CompareResultName = ArchiveConst.COMPARE_RESULT_NAMES[result.CompareResult.Value];
                 // Gợi ý chỉ khi hồ sơ cũ còn Đang lưu: nộp lại y hệt thì không nhận; gói khai thay thế / bổ sung thì thay thế; còn lại thêm phụ tố
-                if (newDossier.Status == ArchiveConst.STATUS_PENDING_DUPLICATE && result.Old.Status == ArchiveConst.STATUS_ACTIVE)
+                if (IsUndecidedDuplicate(newDossier) && result.Old.Status == ArchiveConst.STATUS_ACTIVE)
                 {
                     result.SuggestedDecision = result.CompareResult == ArchiveConst.COMPARE_RESULT_IDENTICAL ? ArchiveConst.DUPLICATE_DECISION_REJECT
                         : result.RecordStatus is ArchiveConst.RECORD_STATUS_REPLACEMENT or ArchiveConst.RECORD_STATUS_SUPPLEMENT ? ArchiveConst.DUPLICATE_DECISION_REPLACE
                         : ArchiveConst.DUPLICATE_DECISION_SUFFIX;
                 }
             }
-            if (newDossier.Status == ArchiveConst.STATUS_PENDING_DUPLICATE)
+            if (IsUndecidedDuplicate(newDossier))
             {
                 result.SuffixFileCode = FindSuffixFileCode(newDossier.FileCode);
             }
             return result;
+        }
+
+        private static bool IsUndecidedDuplicate(ArchiveDossier dossier)
+        {
+            return dossier.Status == ArchiveConst.STATUS_PENDING_DUPLICATE
+                || (dossier.Status == ArchiveConst.STATUS_PENDING_APPROVAL && dossier.DuplicateDecision == null);
         }
 
         // Mã thêm phụ tố <mã>.<n>, n nhỏ nhất từ 1 chưa có hồ sơ nào mang mã đó (mọi trạng thái, kể cả đã xoá); không kiểm độ dài
@@ -169,43 +176,10 @@ namespace kho.be.applications.Module.Archive.Implements
                 newDossier.ModifiedDate = now;
                 if (dto.Decision == ArchiveConst.DUPLICATE_DECISION_SUFFIX)
                 {
-                    // CV 903/VTLTNN-QLII mục 3d: tài liệu mới tiếp nhận khi trùng mã thì thêm phụ tố; hồ sơ cũ giữ Đang lưu, hồ sơ mới giữ nhóm Chưa phân loại
-                    var oldFileCode = newDossier.FileCode;
-                    var suffixFileCode = FindSuffixFileCode(oldFileCode);
-                    if (suffixFileCode.Length > ArchiveConst.FILE_CODE_MAX_LENGTH)
-                    {
-                        throw new UserFriendlyException(ErrorCodes.ArchiveErrorSuffixFileCodeTooLong);
-                    }
-                    // Mã văn bản TT05 = mã hồ sơ + số thứ tự nên đổi theo mã mới; giá trị trường docId đổi cùng để màn văn bản và AIP khớp nhau.
-                    // Không ghi Lịch sử sửa: mã không phải trường sửa được, khôi phục một dòng có mã sẽ đưa mã về trùng
-                    var documents = _khoDbContext.ArchiveDocuments.Where(d => d.DossierId == newDossier.Id).ToList();
-                    var newDocIds = documents.ToDictionary(d => d.Id, d => String.Format(ArchiveConst.SUFFIX_FILE_CODE_FORMAT, suffixFileCode, d.DocId[(d.DocId.LastIndexOf('.') + 1)..]));
-                    if (newDocIds.Values.Any(docId => docId.Length > ArchiveConst.DOC_ID_MAX_LENGTH))
-                    {
-                        throw new UserFriendlyException(ErrorCodes.ArchiveErrorSuffixDocIdTooLong);
-                    }
-                    var documentIds = newDocIds.Keys.ToList();
-                    var docIdValues = (from v in _khoDbContext.ArchiveDocumentDatas
-                                       join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
-                                       where documentIds.Contains(v.DocumentId) && f.Code == ArchiveConst.ELEMENT_DOC_ID
-                                       select v).ToList();
-                    foreach (var document in documents)
-                    {
-                        document.DocId = newDocIds[document.Id];
-                        document.ModifiedBy = currentUserId;
-                        document.ModifiedDate = now;
-                    }
-                    foreach (var value in docIdValues)
-                    {
-                        value.Value = newDocIds[value.DocumentId];
-                        value.ShortValue = value.Value;
-                    }
-                    // Đổi mã trước khi sang Đang lưu trong cùng lần lưu: index một mã một hồ sơ Đang lưu chỉ thấy mã mới
-                    newDossier.FileCode = suffixFileCode;
+                    // Hồ sơ mới giữ nhóm Chưa phân loại. Đổi mã trước khi sang Đang lưu trong cùng lần lưu: index một mã một hồ sơ Đang lưu chỉ thấy mã mới
+                    ApplySuffixFileCode(newDossier, reason, currentUserId, now);
                     newDossier.Status = ArchiveConst.STATUS_ACTIVE;
                     newDossier.AipOutdated = true;
-                    _preservationEventService.Add(newDossier.Id, PreservationEventConst.OBJECT_DOSSIER, newDossier.Id, PreservationEventConst.TYPE_ACCESSION,
-                        String.Format(ArchiveConst.EVENT_SUFFIX_FORMAT, oldFileCode, suffixFileCode, documents.Count, reason), PreservationEventConst.OUTCOME_SUCCESS, currentUserId);
                 }
                 else if (dto.Decision == ArchiveConst.DUPLICATE_DECISION_REPLACE)
                 {
@@ -295,6 +269,45 @@ namespace kho.be.applications.Module.Archive.Implements
                     _logger.LogError(ex, $"{nameof(Decide)} delete files dossierId={newDossier.Id}");
                 }
             }
+        }
+
+        // Thêm phụ tố (CV 903/VTLTNN-QLII mục 3d): hồ sơ mới mang mã <mã>.<n>, mã văn bản đổi theo; hồ sơ cũ giữ nguyên. Chỉ đổi mã và ghi
+        // sự kiện PREMIS, người gọi lưu và chốt trạng thái trong transaction của mình
+        public void ApplySuffixFileCode(ArchiveDossier dossier, string reason, string userId, DateTime now)
+        {
+            var oldFileCode = dossier.FileCode;
+            var suffixFileCode = FindSuffixFileCode(oldFileCode);
+            if (suffixFileCode.Length > ArchiveConst.FILE_CODE_MAX_LENGTH)
+            {
+                throw new UserFriendlyException(ErrorCodes.ArchiveErrorSuffixFileCodeTooLong);
+            }
+            // Mã văn bản TT05 = mã hồ sơ + số thứ tự nên đổi theo mã mới; giá trị trường docId đổi cùng để màn văn bản và AIP khớp nhau.
+            // Không ghi Lịch sử sửa: mã không phải trường sửa được, khôi phục một dòng có mã sẽ đưa mã về trùng
+            var documents = _khoDbContext.ArchiveDocuments.Where(d => d.DossierId == dossier.Id).ToList();
+            var newDocIds = documents.ToDictionary(d => d.Id, d => String.Format(ArchiveConst.SUFFIX_FILE_CODE_FORMAT, suffixFileCode, d.DocId[(d.DocId.LastIndexOf('.') + 1)..]));
+            if (newDocIds.Values.Any(docId => docId.Length > ArchiveConst.DOC_ID_MAX_LENGTH))
+            {
+                throw new UserFriendlyException(ErrorCodes.ArchiveErrorSuffixDocIdTooLong);
+            }
+            var documentIds = newDocIds.Keys.ToList();
+            var docIdValues = (from v in _khoDbContext.ArchiveDocumentDatas
+                               join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
+                               where documentIds.Contains(v.DocumentId) && f.Code == ArchiveConst.ELEMENT_DOC_ID
+                               select v).ToList();
+            foreach (var document in documents)
+            {
+                document.DocId = newDocIds[document.Id];
+                document.ModifiedBy = userId;
+                document.ModifiedDate = now;
+            }
+            foreach (var value in docIdValues)
+            {
+                value.Value = newDocIds[value.DocumentId];
+                value.ShortValue = value.Value;
+            }
+            dossier.FileCode = suffixFileCode;
+            _preservationEventService.Add(dossier.Id, PreservationEventConst.OBJECT_DOSSIER, dossier.Id, PreservationEventConst.TYPE_ACCESSION,
+                String.Format(ArchiveConst.EVENT_SUFFIX_FORMAT, oldFileCode, suffixFileCode, documents.Count, reason), PreservationEventConst.OUTCOME_SUCCESS, userId);
         }
 
         // Người có quyền quyết hồ sơ trùng (kể cả được cấp qua key cha), không gồm SuperAdmin (gửi bằng IncludeAdmins)
@@ -597,7 +610,7 @@ namespace kho.be.applications.Module.Archive.Implements
                         }).First();
             side.StatusName = ArchiveConst.STATUS_NAMES.GetValueOrDefault(side.Status, String.Empty);
             var documents = _khoDbContext.ArchiveDocuments.Where(d => d.DossierId == dossierId).OrderBy(d => d.OrderNo)
-                .Select(d => new { d.Id, d.OrderNo, d.Sha256 }).ToList();
+                .Select(d => new { d.Id, d.OrderNo, d.DocId, d.Sha256 }).ToList();
             var values = FindDocumentValues(documents.Select(d => d.Id).ToList(),
                 [ArchiveConst.ELEMENT_SUBJECT, ArchiveConst.ELEMENT_ISSUED_DATE, ArchiveConst.ELEMENT_NUMBER_OF_PAGE]);
             side.Documents = documents.Select(d =>
@@ -608,6 +621,7 @@ namespace kho.be.applications.Module.Archive.Implements
                     Id = d.Id,
                     OrderNo = d.OrderNo,
                     DocIdSuffix = $".{d.OrderNo}",
+                    DocId = d.DocId,
                     Subject = documentValues.GetValueOrDefault(ArchiveConst.ELEMENT_SUBJECT),
                     IssuedDate = documentValues.GetValueOrDefault(ArchiveConst.ELEMENT_ISSUED_DATE),
                     NumberOfPage = documentValues.GetValueOrDefault(ArchiveConst.ELEMENT_NUMBER_OF_PAGE),

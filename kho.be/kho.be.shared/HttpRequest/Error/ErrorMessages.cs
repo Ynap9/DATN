@@ -238,7 +238,7 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.CategoryErrorFormTextKeyInvalid, "Ô chữ không có trong mẫu" },
             { ErrorCodes.CategoryErrorFormTextRequired, "Ô chữ không được để trống" },
             { ErrorCodes.CategoryErrorFormTextTooLong, "Ô chữ quá 200 ký tự" },
-            { ErrorCodes.CategoryErrorFormPdfRenderFailed, "Không dựng được PDF" },
+            { ErrorCodes.CategoryErrorFormPdfRenderFailed, "Không dựng được tệp biểu mẫu" },
 
             { ErrorCodes.PackagingErrorPackageTypeInvalid, "Loại gói không hợp lệ" },
             { ErrorCodes.PackagingErrorMetadataTypeInvalid, "Loại metadata không hợp lệ" },

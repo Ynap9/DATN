@@ -322,7 +322,7 @@ namespace kho.be.shared.Constants.Submission
         public const long BYTES_PER_KB = 1024L;
         public const long BYTES_PER_MB = 1024L * 1024;
         public const long BYTES_PER_GB = 1024L * 1024 * 1024;
-        public const string HANDOVER_FILE_NAME_FORMAT = "BienBanThuNop_{0}.pdf";
+        public const string HANDOVER_FILE_NAME_FORMAT = "BienBanThuNop_{0}.docx";
         // Kết quả xử lý nghiệp vụ từng văn bản / hồ sơ (TT05 Đ24.3)
         public const int REVIEW_RESULT_PASSED = 1;
         public const int REVIEW_RESULT_FAILED = 2;
@@ -350,7 +350,7 @@ namespace kho.be.shared.Constants.Submission
         public const string REPORT_FIELD_PLACE = "Địa danh";
         public const string REPORT_FIELD_APPROVER_PROPOSAL = "Đề xuất với người phê duyệt";
         public const string REPORT_FIELD_AGENCY_PROPOSAL = "Đề xuất với cơ quan nộp";
-        public const string REPORT_FILE_NAME_FORMAT = "BaoCaoXuLyNghiepVu_{0}.pdf";
+        public const string REPORT_FILE_NAME_FORMAT = "BaoCaoXuLyNghiepVu_{0}.docx";
         public const string AUDIT_RECEIVE_FORMAT = "Tiếp nhận đăng ký {0}";
         public const string AUDIT_SUBMIT_FOR_APPROVAL_FORMAT = "Trình phê duyệt đăng ký {0}";
         public const string AUDIT_REPORT_FORMAT = "Lưu báo cáo xử lý nghiệp vụ của đăng ký {0}";

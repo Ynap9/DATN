@@ -13,6 +13,8 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveDossier
         public int? SuggestedDecision { get; set; }
         // Mã hồ sơ mới nếu chọn Thêm phụ tố, tính lúc xem; lúc quyết tính lại
         public string? SuffixFileCode { get; set; }
+        // Còn chờ quyết: hồ sơ nạp gói Chờ xử lý trùng, hoặc hồ sơ thu nộp Chờ duyệt chưa ghi lựa chọn
+        public bool Undecided { get; set; }
     }
 
     // Một bên của màn so trùng: mục lục hồ sơ và danh sách văn bản đủ (không phân trang)
@@ -37,6 +39,7 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveDossier
         public int OrderNo { get; set; }
         // Đuôi docId ".1" để hai bên so theo cùng số thứ tự
         public string DocIdSuffix { get; set; } = String.Empty;
+        public string DocId { get; set; } = String.Empty;
         public string? Subject { get; set; }
         public string? IssuedDate { get; set; }
         public string? NumberOfPage { get; set; }

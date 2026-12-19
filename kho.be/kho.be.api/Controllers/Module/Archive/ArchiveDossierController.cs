@@ -113,7 +113,7 @@ namespace kho.be.api.Controllers.Module.Archive
         }
 
         [HttpGet("{id}/duplicate")]
-        [Permission(PermissionConstants.FUNCTION_ARCHIVE_DUPLICATE)]
+        [Permission(PermissionConstants.FUNCTION_ARCHIVE_DUPLICATE, PermissionConstants.FUNCTION_SUBMISSION_RECEIVE)]
         public ApiResponse FindDuplicate([FromRoute] int id)
         {
             try

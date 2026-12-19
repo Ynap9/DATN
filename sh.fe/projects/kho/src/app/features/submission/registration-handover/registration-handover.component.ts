@@ -11,7 +11,7 @@ import { HANDOVER_MAX_LENGTH } from '@/shared/constants/submission.constants';
 import { readErrorResponse } from '@/shared/utils/file-response';
 
 // Hộp Biên bản thu nộp khi nộp trực tiếp (TT05 Đ22.2đ, mẫu BB_NHANGOI): phần hệ thống tự điền chỉ đọc, viên chức nhập phần còn lại,
-// Lưu giữ trên đăng ký; Lưu và tải dựng PDF mới từ mẫu hiện hành
+// Lưu giữ trên đăng ký; Lưu và tải dựng DOCX mới từ mẫu hiện hành
 @Component({
     selector: 'app-registration-handover',
     imports: [SharedImports, DialogModule, AppInputTextComponent, AppInputNumberComponent, AppCalendarComponent],

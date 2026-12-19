@@ -37,6 +37,6 @@
     <ng-template #footer>
         <p-button label="Hủy" severity="secondary" [outlined]="true" [disabled]="saving" (onClick)="close()" />
         <p-button label="Lưu" severity="secondary" [outlined]="true" [loading]="saving" [disabled]="!data?.hasPassedPackage" (onClick)="save(false)" />
-        <p-button label="Lưu và tải PDF" icon="pi pi-download" [loading]="saving" [disabled]="!data?.hasPassedPackage" (onClick)="save(true)" />
+        <p-button label="Lưu và tải DOCX" icon="pi pi-download" [loading]="saving" [disabled]="!data?.hasPassedPackage" (onClick)="save(true)" />
     </ng-template>
 </p-dialog>

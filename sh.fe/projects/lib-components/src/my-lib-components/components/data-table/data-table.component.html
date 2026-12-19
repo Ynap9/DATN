@@ -1,10 +1,16 @@
 <p-table [value]="data() || []" [dataKey]="dataKey()" [loading]="loading()" [rowHover]="true" [stripedRows]="true" [scrollable]="hasFrozen()"
     [resizableColumns]="true" columnResizeMode="expand" (onColResize)="onColumnResize($event)"
     [selection]="selection()" (selectionChange)="selection.set($event)" [rowSelectable]="isRowSelectable" [selectionPageOnly]="selectionPageOnly()"
-    (onRowReorder)="rowReorder.emit({ dragIndex: $event.dragIndex!, dropIndex: $event.dropIndex! })">
+    (onRowReorder)="rowReorder.emit({ dragIndex: $event.dragIndex!, dropIndex: $event.dropIndex! })"
+    [expandedRowKeys]="expandedRowKeys()" [rowExpandMode]="rowExpandMode()" #table
+    (onRowExpand)="onRowToggle(tableEventTypes.ROW_EXPAND, $event.data, table.expandedRowKeys)"
+    (onRowCollapse)="onRowToggle(tableEventTypes.ROW_COLLAPSE, $event.data, table.expandedRowKeys)">
     <ng-template #header>
         @if (columnGroups().length) {
             <tr class="data-table-group-row">
+                @if (expandable()) {
+                    <th></th>
+                }
                 @if (selectable()) {
                     <th></th>
                 }
@@ -17,6 +23,9 @@
             </tr>
         }
         <tr>
+            @if (expandable()) {
+                <th style="width: 48px"></th>
+            }
             @if (selectable()) {
                 <th style="width: 48px"><p-tableHeaderCheckbox [disabled]="!hasSelectableRow()" /></th>
             }
@@ -41,8 +50,16 @@
             }
         </tr>
     </ng-template>
-    <ng-template #body let-row let-rowIndex="rowIndex">
+    <ng-template #body let-row let-rowIndex="rowIndex" let-expanded="expanded">
         <tr [pReorderableRow]="rowIndex" [pReorderableRowDisabled]="!reorderable()" [class]="rowClass()?.(row) ?? ''">
+            @if (expandable()) {
+                <td>
+                    <button type="button" class="data-table-expand-toggle" [pRowToggler]="row" [attr.aria-expanded]="expanded"
+                        [attr.aria-label]="expanded ? 'Thu gọn' : 'Mở rộng'">
+                        <i class="pi" [class.pi-chevron-down]="expanded" [class.pi-chevron-right]="!expanded"></i>
+                    </button>
+                </td>
+            }
             @if (selectable()) {
                 @let disabledReason = rowDisabledReason()?.(row);
                 <td>
@@ -122,9 +139,19 @@
             }
         </tr>
     </ng-template>
+    <ng-template #expandedrow let-row>
+        <tr class="data-table-expanded-row">
+            <td [attr.colspan]="visibleColumns().length + leadingColumnCount()">
+                <ng-container [ngTemplateOutlet]="expandedRowTemplate()!" [ngTemplateOutletContext]="{ $implicit: row }" />
+            </td>
+        </tr>
+    </ng-template>
     <ng-template #footer>
         @if (footerCells(); as cells) {
             <tr class="data-table-total-row">
+                @if (expandable()) {
+                    <td></td>
+                }
                 @if (selectable()) {
                     <td></td>
                 }
@@ -139,7 +166,7 @@
     </ng-template>
     <ng-template #emptymessage>
         <tr>
-            <td [attr.colspan]="visibleColumns().length + (selectable() ? 1 : 0) + (reorderable() ? 1 : 0)" class="data-table-empty">
+            <td [attr.colspan]="visibleColumns().length + leadingColumnCount()" class="data-table-empty">
                 <ng-content select="[tableEmpty]">Không có dữ liệu</ng-content>
             </td>
         </tr>

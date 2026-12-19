@@ -51,6 +51,9 @@ Trung Quốc là 03/02).
 tiêu đề, dòng cao hơn trang tách tiếp. `Render(code, data)` cho luồng nghiệp vụ: chuỗi / số / ngày (vi-VN; `NgayLap` kiểu ngày in "ngày 08 tháng
 02 năm 2026"), bảng là danh sách dòng; thiếu in `{{TenTruong}}`, bảng null in `{{TenBang}}`, rỗng in "Không có". Ô chữ trống: xem trước in
 `{{Khoa}}`, văn bản thật để trống; lưu ô chữ: đủ ô, không trống, ≤ 200 ký tự (`4302`–`4304`). Lưu ý: khối ký không chẻ nên có thể sang trang một mình; dựng PDF giữ `PdfSharpSetup.Lock` chung với ký số.
+`RenderDocx(code, data)` dựng cùng bố cục ra DOCX (OpenXml) để sửa tiếp trong Word: `FormTemplateLayouts` vẽ qua lớp trừu tượng `FormWriter`,
+hai lớp con `FormPdfWriter` / `FormDocxWriter`; bản DOCX vẫn đo chữ bằng PDFsharp (gạch dưới quốc hiệu, độ rộng cột) nên cũng giữ khoá. Số trang
+là trường PAGE ở header, trang đầu không đánh số; bảng lặp tiêu đề khi sang trang, dòng không tách.
 
 
 ## Đóng gói (`Module/Packaging`)
