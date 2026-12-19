@@ -1,0 +1,93 @@
+@if (dossier) {
+    <app-page-header [title]="dossier.fileCode" [breadcrumbs]="breadcrumbs">
+        <p-button label="Quay lại" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" (onClick)="back()" />
+    </app-page-header>
+
+    <div class="mb-4 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5">
+        <div class="mb-2 flex flex-wrap items-center gap-2">
+            <app-status-badge [badge]="levelBadge" />
+            <app-status-badge [badge]="{ label: dossier.kindName, tone: 'gray' }" />
+        </div>
+        <div class="mb-3 text-base font-semibold">{{ dossier.title }}</div>
+        <div class="grid grid-cols-1 gap-x-8 text-sm md:grid-cols-2">
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2">
+                <span class="w-36 shrink-0 text-muted-color">Phông</span><span class="min-w-0 break-words">{{ dossier.fondsName }}</span>
+            </div>
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2">
+                <span class="w-36 shrink-0 text-muted-color">Thời gian</span>
+                <span>{{ dossier.startDate ? (dossier.startDate | date: 'dd/MM/yyyy') : '…' }} – {{ dossier.endDate ? (dossier.endDate | date: 'dd/MM/yyyy') : '…' }}</span>
+            </div>
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2">
+                <span class="w-36 shrink-0 text-muted-color">Số văn bản</span><span>{{ dossier.totalDoc }}</span>
+            </div>
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2">
+                <span class="w-36 shrink-0 text-muted-color">Số trang</span><span>{{ dossier.numberOfPage }}</span>
+            </div>
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2">
+                <span class="w-36 shrink-0 text-muted-color">Ngôn ngữ</span><span>{{ dossier.languageName || '—' }}</span>
+            </div>
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2">
+                <span class="w-36 shrink-0 text-muted-color">Chế độ sử dụng</span><span>{{ dossier.modeName || '—' }}</span>
+            </div>
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2 md:col-span-2">
+                <span class="w-36 shrink-0 text-muted-color">Từ khoá</span><span class="min-w-0 break-words">{{ dossier.keyword || '—' }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex flex-col gap-4 lg:h-[calc(100vh-16rem)] lg:min-h-[28rem] lg:flex-row">
+        <div class="flex shrink-0 flex-col rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] lg:w-96">
+            <div class="border-b border-[var(--app-line)] px-3 py-2 text-sm font-semibold">Mục lục văn bản</div>
+            <div class="min-h-0 flex-1 overflow-auto">
+                @for (document of documents; track document.id) {
+                    <button type="button" class="flex w-full gap-2 border-0 border-b border-[var(--app-line)] px-3 py-2 text-left text-sm"
+                        [ngClass]="[isFullText ? 'cursor-pointer' : 'cursor-default', document.id === selected?.id ? 'bg-[var(--app-accent-soft)]' : 'bg-transparent', isFullText && document.id !== selected?.id ? 'hover:bg-[var(--app-bg)]' : '']"
+                        (click)="select(document)">
+                        <span class="w-10 shrink-0 font-semibold text-muted-color">.{{ document.orderNo }}</span>
+                        <span class="min-w-0 flex-1">
+                            <span class="line-clamp-2 block">{{ document.subject || document.docId }}</span>
+                            <span class="block text-xs text-muted-color">
+                                @if (documentNumber(document); as number) { {{ number }} · }{{ document.issuedDate || 'Không rõ ngày' }}@if (document.numberOfPage) { · {{ document.numberOfPage }} trang }
+                            </span>
+                        </span>
+                    </button>
+                } @empty {
+                    <div class="px-3 py-6 text-center text-sm text-muted-color">Hồ sơ chưa có văn bản</div>
+                }
+            </div>
+        </div>
+
+        <div class="flex min-h-[28rem] min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)]">
+            @if (!isFullText) {
+                <div class="flex h-full items-center justify-center px-6 text-center text-sm text-muted-color">
+                    Hồ sơ chỉ công bố mục lục, không xem được toàn văn
+                </div>
+            } @else {
+                @if (selected) {
+                    <div class="shrink-0 border-b border-[var(--app-line)] px-3 py-2 text-xs text-muted-color">
+                        <span class="font-semibold text-[var(--app-ink)]">Bản đọc · {{ selected.docId }}</span>
+                        @if (selected.numberOfPage) {
+                            <span> · {{ selected.numberOfPage }} trang</span>
+                        }
+                    </div>
+                }
+                <div class="min-h-0 flex-1">
+                    @if (readingError) {
+                        <div class="flex h-full items-center justify-center px-6 text-center text-sm text-muted-color">{{ readingError }}</div>
+                    } @else if (reading) {
+                        <div class="flex h-full items-center justify-center text-sm text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tạo bản đọc</div>
+                    } @else {
+                        <app-pdf-viewer [src]="pdf" />
+                    }
+                </div>
+            }
+        </div>
+    </div>
+} @else if (notFound) {
+    <div class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] px-5 py-10 text-center text-sm text-muted-color">
+        Không tìm thấy hồ sơ.
+        <p-button label="Về trang tra cứu" [link]="true" (onClick)="openSearch()" />
+    </div>
+} @else if (loading) {
+    <div class="px-3 py-10 text-center text-sm text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tải</div>
+}

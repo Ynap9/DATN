@@ -1,6 +1,6 @@
 # Module sử dụng
 
-> **Phần 9/10** · trước: [08-module-luu-tru.md](08-module-luu-tru.md) · tiếp: [10-module-thu-nop.md](10-module-thu-nop.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-19 (KHO-KT-B, KHO-DV-A).
+> **Phần 9/11** · trước: [08-module-luu-tru.md](08-module-luu-tru.md) · tiếp: [10-module-thu-nop.md](10-module-thu-nop.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-19 (KHO-KT-B, KHO-DV-A, KHO-KT-C).
 
 Service của `Module/Usage` (schema `sudung`): công bố hồ sơ cho độc giả theo Luật Lưu trữ 2024 Đ43, trưng bày chuyên đề.
 
@@ -75,7 +75,7 @@ Gọi **sau** khi đã kiểm quyền / kiểm thấy văn bản và **trước*
 | `ArchiveDossierService.FindDocumentFileUrl` (mở PDF ở tab Tài liệu) | 1 |
 | `ArchiveEditService.FindDocumentForEdit` (màn sửa đặc tả hiện PDF ngay khi mở, nạp lại sau lưu / khôi phục cũng tính) | 1 |
 | `ArchiveDossierService.FindAipUrl` | 2 |
-| Bản đọc công bố cho độc giả (KT-C) | 3, hằng đã khai, chỗ gọi do KT-C thêm |
+| `ArchiveSearchService.FindPublicReadingCopy` (bản đọc cho độc giả, xem [11-module-tra-cuu.md](11-module-tra-cuu.md)) | 3 |
 
 ## API `api/v1/usage/access-log`
 

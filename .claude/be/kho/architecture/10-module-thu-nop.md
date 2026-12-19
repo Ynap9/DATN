@@ -1,6 +1,6 @@
 # Module Thu nộp (`Module/Submission`)
 
-> **Phần 10/10** · trước: [09-module-su-dung.md](09-module-su-dung.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-19 (KHO-TN-A đăng ký nộp + xác nhận; KHO-TN-B nộp gói SIP).
+> **Phần 10/11** · trước: [09-module-su-dung.md](09-module-su-dung.md) · tiếp: [11-module-tra-cuu.md](11-module-tra-cuu.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-19 (KHO-TN-A đăng ký nộp + xác nhận; KHO-TN-B nộp gói SIP).
 
 ## Đăng ký nộp
 
@@ -84,3 +84,5 @@ và tải lại `GET {registrationId}`; đừng gọi `background-task/{id}` t�
 
 Lưu ý: presigned URL MinIO trên `minio-api.yna.io.vn` đi qua Cloudflare, chặn User-Agent mặc định của thư viện HTTP (403). Thử bằng
 script phải gửi UA trình duyệt; đừng "sửa" bằng cách đổi cấu hình MinIO.
+
+> **Tiếp:** [11-module-tra-cuu.md](11-module-tra-cuu.md) — tra cứu hồ sơ công bố cho độc giả và bản đọc toàn văn.

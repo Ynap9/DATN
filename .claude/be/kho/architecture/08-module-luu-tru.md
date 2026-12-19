@@ -1,6 +1,6 @@
 # Module lưu trữ
 
-> **Phần 8/10** · trước: [07-module-nghiep-vu.md](07-module-nghiep-vu.md) · tiếp: [09-module-su-dung.md](09-module-su-dung.md) · mục lục: [README.md](README.md)
+> **Phần 8/11** · trước: [07-module-nghiep-vu.md](07-module-nghiep-vu.md) · tiếp: [09-module-su-dung.md](09-module-su-dung.md) · mục lục: [README.md](README.md)
 
 Service của module `Module/Archive` (bảo quản, nạp gói, hồ sơ, kiểm tra), nằm trên khuôn chung ở [03-applications.md](03-applications.md).
 

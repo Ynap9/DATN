@@ -44,6 +44,7 @@ Khác sh.be: `applications → data` (sh.be ngược lại, data implement Repos
 | [08-module-luu-tru.md](08-module-luu-tru.md) | Module lưu trữ: phông, nạp gói, hồ sơ, chuyên đề, kiểm tra tài liệu |
 | [09-module-su-dung.md](09-module-su-dung.md) | Module sử dụng: mức công bố, đề xuất / duyệt công bố, trưng bày chuyên đề, nhật ký truy cập |
 | [10-module-thu-nop.md](10-module-thu-nop.md) | Module Thu nộp: đăng ký nộp, mục lục, cấp mã, xét của kho (trả lại / đồng ý / từ chối) |
+| [11-module-tra-cuu.md](11-module-tra-cuu.md) | Tra cứu cho độc giả: lọc hồ sơ công bố, mục lục, bản đọc toàn văn đóng tên lưu trữ |
 
 Plan dựng base: [../plans/dung-base-kho/README.md](../plans/dung-base-kho/README.md). Plan bê ký số + đóng gói từ sh:
 [../plans/ky-so-dong-goi/README.md](../plans/ky-so-dong-goi/README.md). Quy ước chung hai bên:

@@ -52,6 +52,8 @@ export const PermissionConstants = {
     FUNCTION_PUBLISH_APPROVE: 'Function.SuDung.Publish.Approve',
     MENU_ACCESS_LOG: 'Menu.SuDung.AccessLog',
     FUNCTION_ACCESS_LOG_VIEW: 'Function.SuDung.AccessLog.View',
+    MENU_SEARCH: 'Menu.SuDung.Search',
+    FUNCTION_SEARCH: 'Function.SuDung.Search',
     MENU_SUBMISSION_REGISTRATION: 'Menu.ThuNop.Registration',
     FUNCTION_REGISTRATION_SUBMIT: 'Function.ThuNop.Registration.Submit',
     FUNCTION_REGISTRATION_VIEW: 'Function.ThuNop.Registration.View',

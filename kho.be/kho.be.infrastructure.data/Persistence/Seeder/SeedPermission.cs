@@ -47,6 +47,8 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.MENU_HUY, "Menu huỷ tài liệu hết giá trị", null, PermissionConstants.MODULE_HUY),
             (PermissionConstants.MENU_ACCESS_LOG, "Menu nhật ký truy cập tài liệu", PermissionConstants.MENU_SU_DUNG, PermissionConstants.MODULE_SU_DUNG),
             (PermissionConstants.FUNCTION_ACCESS_LOG_VIEW, "Xem và xuất nhật ký truy cập tài liệu", PermissionConstants.MENU_ACCESS_LOG, PermissionConstants.MODULE_SU_DUNG),
+            (PermissionConstants.MENU_SEARCH, "Menu tra cứu tài liệu đã công bố", PermissionConstants.MENU_SU_DUNG, PermissionConstants.MODULE_SU_DUNG),
+            (PermissionConstants.FUNCTION_SEARCH, "Tra cứu hồ sơ đã công bố và xem bản đọc toàn văn", PermissionConstants.MENU_SEARCH, PermissionConstants.MODULE_SU_DUNG),
             (PermissionConstants.MENU_DANH_MUC, "Menu danh mục", null, PermissionConstants.MODULE_DANH_MUC),
 
             (PermissionConstants.MENU_FONDS, "Menu phông lưu trữ", PermissionConstants.MENU_BAO_QUAN, PermissionConstants.MODULE_BAO_QUAN),

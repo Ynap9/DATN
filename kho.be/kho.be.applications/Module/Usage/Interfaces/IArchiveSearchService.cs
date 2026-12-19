@@ -1,0 +1,16 @@
+using kho.be.applications.Module.Usage.Dtos.ArchiveSearch;
+using kho.be.shared.HttpRequest.BaseRequest;
+
+namespace kho.be.applications.Module.Usage.Interfaces
+{
+    public interface IArchiveSearchService
+    {
+        PagingResult<GetListPublicDossierDto> SearchDossiers(FindPagingPublicDossierDto dto);
+        FindPublicDossierByIdDto FindPublicDossier(int id);
+        List<GetListPublicDocumentDto> FindPublicDocuments(int dossierId);
+        Task<ViewReadingCopyDto> FindPublicReadingCopy(int documentId);
+        List<GetListPublicTopicDto> FindPublicTopics();
+        List<GetListPublicFondsDto> FindPublicFonds();
+        ReaderScopeDto FindCurrentReaderScope();
+    }
+}

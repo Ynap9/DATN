@@ -137,6 +137,11 @@ namespace kho.be.shared.HttpRequest.Error
         public const int UsageErrorPublishSecret = 3009;
         public const int UsageErrorPublishInvalid = 3010;
 
+        public const int UsageErrorSearchDossierNotFound = 3041;
+        public const int UsageErrorSearchCatalogOnly = 3042;
+        public const int UsageErrorSearchDocumentNotFound = 3043;
+        public const int UsageErrorSearchReadingCopyFailed = 3044;
+
         public const int UsageErrorAccessLogDateRangeInvalid = 3061;
         public const int UsageErrorAccessLogExportTooMany = 3062;
 

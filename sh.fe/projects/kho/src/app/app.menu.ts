@@ -8,7 +8,7 @@ import { SIGNATURE_CHECK_URL, SIGNING_BATCH_LIST_URL, SIGNING_BATCH_URL, TEMPLAT
 import { PACKAGE_CONFIG_URL, PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { REGISTRATION_URL } from '@/shared/constants/submission.constants';
-import { USAGE_PUBLISH_URL } from '@/shared/constants/usage.constants';
+import { USAGE_PUBLISH_URL, USAGE_SEARCH_URL } from '@/shared/constants/usage.constants';
 
 // Mục có màn con (chi tiết mẫu chữ ký) vẫn sáng khi đang ở màn con; mặc định của menu là khớp đúng đường dẫn
 const ACTIVE_WITH_CHILD_ROUTES: IsActiveMatchOptions = {
@@ -80,6 +80,12 @@ export const APP_MENU_ITEMS: MenuItem[] = [
     {
         label: 'Khai thác',
         items: [
+            {
+                label: 'Tra cứu',
+                icon: 'pi pi-search',
+                routerLink: [USAGE_SEARCH_URL],
+                permission: [PermissionConstants.MENU_SEARCH, PermissionConstants.FUNCTION_SEARCH],
+            },
             {
                 label: 'Công bố',
                 icon: 'pi pi-megaphone',

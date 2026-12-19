@@ -71,6 +71,8 @@ namespace kho.be.shared.Constants.Auth
         public const string FUNCTION_PUBLISH_APPROVE = "Function.SuDung.Publish.Approve";
         public const string MENU_ACCESS_LOG = "Menu.SuDung.AccessLog";
         public const string FUNCTION_ACCESS_LOG_VIEW = "Function.SuDung.AccessLog.View";
+        public const string MENU_SEARCH = "Menu.SuDung.Search";
+        public const string FUNCTION_SEARCH = "Function.SuDung.Search";
 
         public const string MODULE_HUY = "Huy";
         public const string MENU_HUY = "Menu.Huy";

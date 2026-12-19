@@ -1,6 +1,6 @@
 # Domain và Data
 
-> **Phần 2/10** · trước: [01-tong-quan.md](01-tong-quan.md) · tiếp: [03-applications.md](03-applications.md) · mục lục: [README.md](README.md)
+> **Phần 2/11** · trước: [01-tong-quan.md](01-tong-quan.md) · tiếp: [03-applications.md](03-applications.md) · mục lục: [README.md](README.md)
 
 ## Entity
 
