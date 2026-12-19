@@ -1,6 +1,6 @@
 # Domain và Data
 
-> **Phần 2/12** · trước: [01-tong-quan.md](01-tong-quan.md) · tiếp: [03-applications.md](03-applications.md) · mục lục: [README.md](README.md)
+> **Phần 2/10** · trước: [01-tong-quan.md](01-tong-quan.md) · tiếp: [03-applications.md](03-applications.md) · mục lục: [README.md](README.md)
 
 ## Entity
 
@@ -42,9 +42,9 @@ public class GoiNop : ISoftDelted
 | `Topic`, `TopicDossier` (`baoquan`) | Chuyên đề và tham chiếu hồ sơ (một hồ sơ thuộc nhiều chuyên đề). Unique có lọc `[Deleted] = 0` trên `Topic.Name` và (`TopicId`, `DossierId`); `TopicDossier` không có cột Modified* (chỉ thêm / xoá mềm) |
 | `DocumentFileLink` (`baoquan`) | Hồ sơ gốc của một tệp (`FondsId`, `Sha256`) có ở nhiều hồ sơ cùng phông: `OriginalDossierId`, `OriginalDocumentId`, `Reason`. Unique có lọc `[Deleted] = 0` trên (`FondsId`, `Sha256`); đổi gốc thì xoá mềm dòng cũ, thêm dòng mới (giữ lịch sử) |
 | `IntegrityCheckPlan`, `IntegrityCheckRun`, `IntegrityCheckError` (`baoquan`) | Kiểm tra tài liệu TT05 Đ29: kế hoạch năm (`FondsIds` chuỗi Id cách dấu phẩy, unique có lọc `[Deleted] = 0` trên `Year`), đợt kiểm (thiết bị, số đếm, `LastDossierId` để chạy lại tiếp, `Proposal`), lỗi (Id `long`, loại 1–4, địa chỉ lưu trữ, trạng thái khắc phục; không xoá mềm) |
-| `StorageMedium` (`baoquan`) | Sổ phương tiện lưu trữ: loại, mục đích, độ bền năm hoặc ngày hết, trạng thái, `ReplacedById` (Id thuần); xem [12-module-so-phuong-tien.md](12-module-so-phuong-tien.md) |
+| `StorageMedium` (`baoquan`) | Sổ phương tiện lưu trữ: loại, mục đích, độ bền năm hoặc ngày hết, trạng thái, `ReplacedById` (Id thuần); xem [08-module-luu-tru.md](08-module-luu-tru.md) |
 | `PublishRequest`, `PublishRequestDossier` (`sudung`) | Đề xuất công bố và từng hồ sơ trong đó (mức, khoanh vùng cũ / mới, kết quả áp). Xem [09-module-su-dung.md](09-module-su-dung.md) |
-| `SubmissionRegistration`, `SubmissionCatalogItem`, `SubmissionStatusHistory` (`thunop`) | Đăng ký nộp, dòng mục lục, lịch sử trạng thái chung của thu nộp (Id `long`, không xoá mềm); `SubmissionAttachment` tài liệu kèm theo. `Code` unique có lọc `[Code] IS NOT NULL`. Xem [10-module-thu-nop.md](10-module-thu-nop.md) |
+| `SubmissionRegistration`, `SubmissionCatalogItem`, `SubmissionStatusHistory` (`thunop`) | Đăng ký nộp, dòng mục lục, lịch sử trạng thái chung của thu nộp (Id `long`, không xoá mềm); `SubmissionAttachment` tài liệu kèm theo; `SubmissionRegistration.HandoverJson` phần nhập của biên bản thu nộp trực tiếp. `Code` unique có lọc `[Code] IS NOT NULL`. Xem [10-module-thu-nop.md](10-module-thu-nop.md) |
 | `BusinessRule`, `HolidayRule`, `HolidayYear`, `Holiday` (`danhmuc`) | Quy tắc hạn / giới hạn (`Value` số; dòng `IsSystemSetting` nhóm `HOLIDAY` giữ cài đặt sinh lịch ở `TextValue`), quy tắc ngày lễ dương / âm, trạng thái lịch từng năm, dòng Lễ / Nghỉ bù / Làm bù (`FromDate`, `ToDate` kiểu `date`). Unique có lọc trên `BusinessRule.Code`, `HolidayYear.Year` |
 | `FormTemplate` (`danhmuc`) | 11 biểu mẫu in (4 mẫu TT05 PL VII, 7 mẫu kho soạn). Chỉ lưu ô chữ sửa được ở `TextValuesJson` (khoá theo nguồn, `FormTemplateConst.TextKeysOf`); bố cục, trường số liệu, căn cứ nằm trong code. Unique có lọc trên `Code` |
 | `DocumentType`, `DocumentField` (`danhmuc`) | 32 loại văn bản theo bảng mã typeName, trường động của từng loại. Trường TT05 (`Source = 1`) chỉ giữ tên hiển thị, thứ tự, 3 cờ; kiểu / độ dài / nhóm mã / bắt buộc đọc từ `PackageSchemaField` SIP_hoso văn bản lúc trả API. `DataType`, `MaxLength` chỉ có ở trường nội bộ (`Source = 2`). Unique có lọc `[Deleted] = 0` |

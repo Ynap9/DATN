@@ -2,7 +2,7 @@
 
 > **Phần 7/7** · trước: [06-khai-thac.md](06-khai-thac.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-19 (KHO-BQ-D).
 
-Luật nghiệp vụ, công thức hạn và mã lỗi ở BE [../../../be/kho/architecture/12-module-so-phuong-tien.md](../../../be/kho/architecture/12-module-so-phuong-tien.md).
+Luật nghiệp vụ, công thức hạn và mã lỗi ở BE [../../../be/kho/architecture/08-module-luu-tru.md](../../../be/kho/architecture/08-module-luu-tru.md).
 
 ## Route, menu, quyền
 

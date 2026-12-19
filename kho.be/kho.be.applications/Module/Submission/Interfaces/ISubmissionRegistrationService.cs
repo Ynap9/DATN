@@ -25,5 +25,8 @@ namespace kho.be.applications.Module.Submission.Interfaces
         RegistrationAgencyDto FindCurrentAgency();
         List<RegistrationAgencyOptionDto> FindAgencyOptions();
         Task DeleteRegistration(int id);
+        FindHandoverDto FindHandover(int registrationId);
+        void SaveHandover(int registrationId, SaveHandoverDto dto);
+        ExportFileDto ExportHandoverReport(int registrationId);
     }
 }

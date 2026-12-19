@@ -40,6 +40,18 @@ export const PAPER_STATUSES: { value: number; label: string }[] = [
     { value: 3, label: 'Khác' },
 ];
 
+export const SUBMIT_METHOD = {
+    DIRECT: 1,
+    ONLINE: 2,
+} as const;
+
+// Biên bản thu nộp khi nộp trực tiếp (TT05 Đ22.2đ), khớp SubmissionConst.HANDOVER_* của BE
+export const HANDOVER_MAX_LENGTH = {
+    SHORT_TEXT: 255,
+    LONG_TEXT: 2000,
+    DEVICE_COUNT: 1000,
+} as const;
+
 export const SUBMIT_METHODS: { value: number; label: string }[] = [
     { value: 1, label: 'Trực tiếp' },
     { value: 2, label: 'Trực tuyến' },

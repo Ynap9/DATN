@@ -47,10 +47,12 @@ namespace kho.be.applications.Module.Submission.Implements
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly IExcelReaderExternal _excelReaderExternal;
         private readonly IExcelExternal _excelExternal;
+        private readonly IFormTemplateService _formTemplateService;
 
         public SubmissionRegistrationService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SubmissionRegistrationService> logger, IRequestContext requestContext,
             TimeProvider timeProvider, IPermissionService permissionService, IBusinessRuleService businessRuleService, IWorkingDayService workingDayService,
-            INotificationService notificationService, IFileStorageExternal fileStorageExternal, IExcelReaderExternal excelReaderExternal, IExcelExternal excelExternal)
+            INotificationService notificationService, IFileStorageExternal fileStorageExternal, IExcelReaderExternal excelReaderExternal, IExcelExternal excelExternal,
+            IFormTemplateService formTemplateService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _permissionService = permissionService;
@@ -60,6 +62,7 @@ namespace kho.be.applications.Module.Submission.Implements
             _fileStorageExternal = fileStorageExternal;
             _excelReaderExternal = excelReaderExternal;
             _excelExternal = excelExternal;
+            _formTemplateService = formTemplateService;
         }
 
         // Danh sách đăng ký trong phạm vi được xem, mới lập trước
@@ -614,6 +617,98 @@ namespace kho.be.applications.Module.Submission.Implements
             }
         }
 
+        // Biên bản thu nộp trực tiếp (TT05 Đ22.2đ): phần tự điền từ đăng ký, mục lục, gói Hợp lệ và phần viên chức đã lưu
+        public FindHandoverDto FindHandover(int registrationId)
+        {
+            _logger.LogInformation($"{nameof(FindHandover)} registrationId={registrationId}");
+            var registration = GetDirectRegistration(registrationId);
+            var result = BuildHandoverAuto(registration);
+            result.Saved = ReadHandover(registration);
+            return result;
+        }
+
+        // Lưu phần viên chức nhập của biên bản khi đăng ký Trực tiếp đã có gói Hợp lệ; thiếu ô bắt buộc thì từ chối, nêu tên ô
+        public void SaveHandover(int registrationId, SaveHandoverDto dto)
+        {
+            var currentUserId = getCurrentUserId();
+            _logger.LogInformation($"{nameof(SaveHandover)} registrationId={registrationId}, dto={JsonSerializer.Serialize(dto)}, userId={currentUserId}");
+            var registration = GetDirectRegistration(registrationId);
+            if (!BuildHandoverAuto(registration).HasPassedPackage)
+            {
+                throw new UserFriendlyException(ErrorCodes.SubmissionErrorHandoverNoPackage);
+            }
+            var handover = new SaveHandoverDto
+            {
+                SymbolNo = Normalize(dto.SymbolNo),
+                PlaceName = Normalize(dto.PlaceName),
+                HandoverTime = dto.HandoverTime,
+                DeviceCount = dto.DeviceCount,
+                DeviceDescription = Normalize(dto.DeviceDescription),
+                DeliveredBy = Normalize(dto.DeliveredBy),
+                ReceivedBy = Normalize(dto.ReceivedBy),
+                Note = Normalize(dto.Note),
+            };
+            CheckHandoverComplete(handover);
+            if (handover.DeviceCount < 1 || handover.DeviceCount > SubmissionConst.HANDOVER_DEVICE_COUNT_MAX)
+            {
+                throw new UserFriendlyException(ErrorCodes.SubmissionErrorRegistrationValueInvalid);
+            }
+            CheckTextLengths(
+                (handover.SymbolNo, SubmissionConst.HANDOVER_SHORT_TEXT_MAX_LENGTH, SubmissionConst.HANDOVER_FIELD_SYMBOL),
+                (handover.PlaceName, SubmissionConst.HANDOVER_SHORT_TEXT_MAX_LENGTH, SubmissionConst.HANDOVER_FIELD_PLACE),
+                (handover.DeliveredBy, SubmissionConst.HANDOVER_SHORT_TEXT_MAX_LENGTH, SubmissionConst.HANDOVER_FIELD_DELIVERED_BY),
+                (handover.ReceivedBy, SubmissionConst.HANDOVER_SHORT_TEXT_MAX_LENGTH, SubmissionConst.HANDOVER_FIELD_RECEIVED_BY),
+                (handover.DeviceDescription, SubmissionConst.LONG_TEXT_MAX_LENGTH, SubmissionConst.HANDOVER_FIELD_DEVICE_DESCRIPTION),
+                (handover.Note, SubmissionConst.LONG_TEXT_MAX_LENGTH, SubmissionConst.HANDOVER_FIELD_NOTE));
+            var oldJson = registration.HandoverJson;
+            registration.HandoverJson = JsonSerializer.Serialize(handover);
+            registration.ModifiedBy = currentUserId;
+            registration.ModifiedDate = GetVietnamTime();
+            AddAuditLog(AuditLogConstants.ACTION_SUBMISSION_HANDOVER, oldJson == null ? AuditLogConstants.ACTION_TYPE_CREATE : AuditLogConstants.ACTION_TYPE_UPDATE,
+                String.Format(SubmissionConst.AUDIT_HANDOVER_FORMAT, DisplayName(registration)),
+                oldJson == null ? null : JsonSerializer.Deserialize<SaveHandoverDto>(oldJson), handover);
+            _khoDbContext.SaveChanges();
+        }
+
+        // Dựng PDF Biên bản thu nộp từ mẫu BB_NHANGOI hiện hành mỗi lần tải, không lưu tệp; ngày lập là ngày tải
+        public ExportFileDto ExportHandoverReport(int registrationId)
+        {
+            _logger.LogInformation($"{nameof(ExportHandoverReport)} registrationId={registrationId}");
+            var registration = GetDirectRegistration(registrationId);
+            var auto = BuildHandoverAuto(registration);
+            if (!auto.HasPassedPackage)
+            {
+                throw new UserFriendlyException(ErrorCodes.SubmissionErrorHandoverNoPackage);
+            }
+            var handover = ReadHandover(registration) ?? new SaveHandoverDto();
+            CheckHandoverComplete(handover);
+            var data = new Dictionary<string, object?>
+            {
+                [FormTemplateConst.FIELD_SO_KY_HIEU] = handover.SymbolNo,
+                [FormTemplateConst.FIELD_DIA_DANH] = handover.PlaceName,
+                [FormTemplateConst.FIELD_NGAY_LAP] = GetVietnamTime().Date,
+                ["MaDangKy"] = auto.RegistrationCode,
+                ["MaCoQuanNop"] = auto.AgencyCode,
+                ["TenCoQuanNop"] = auto.AgencyName,
+                ["SoLanNop"] = auto.SubmissionNo?.ToString(SubmissionConst.HANDOVER_SUBMISSION_NO_FORMAT, CultureInfo.InvariantCulture),
+                ["TongSoTheoDangKy"] = auto.CatalogCount.ToString(CultureInfo.InvariantCulture),
+                ["TongSoGiaoNhan"] = auto.ReceivedCount.ToString(CultureInfo.InvariantCulture),
+                ["TongDungLuong"] = auto.TotalSizeText,
+                ["TongSoThietBi"] = handover.DeviceCount?.ToString(CultureInfo.InvariantCulture),
+                ["MoTaThietBi"] = handover.DeviceDescription,
+                ["ThoiGianGiaoNhan"] = handover.HandoverTime?.ToString(SubmissionConst.HANDOVER_TIME_FORMAT, CultureInfo.InvariantCulture),
+                ["NguoiGiao"] = handover.DeliveredBy,
+                ["NguoiNhan"] = handover.ReceivedBy,
+                ["GhiChu"] = String.IsNullOrWhiteSpace(handover.Note) ? SubmissionConst.HANDOVER_NOTE_EMPTY : handover.Note,
+            };
+            return new ExportFileDto
+            {
+                FileName = String.Format(SubmissionConst.HANDOVER_FILE_NAME_FORMAT, registration.Code ?? registration.Id.ToString(CultureInfo.InvariantCulture)),
+                ContentType = ArchiveConst.PDF_MIME_TYPE,
+                Content = _formTemplateService.Render(FormTemplateConst.CODE_BB_NHANGOI, data),
+            };
+        }
+
         private int? FindCurrentAgencyId()
         {
             var currentUserId = getCurrentUserId();
@@ -644,6 +739,68 @@ namespace kho.be.applications.Module.Submission.Implements
                 return _khoDbContext.SubmissionRegistrations.Where(r => r.Status != SubmissionConst.REGISTRATION_STATUS_DRAFT);
             }
             return _khoDbContext.SubmissionRegistrations.Where(r => false);
+        }
+
+        // Đăng ký viên chức xem được và có cách thức nộp Trực tiếp
+        private SubmissionRegistration GetDirectRegistration(int id)
+        {
+            var registration = VisibleRegistrations(FindCurrentAgencyId()).FirstOrDefault(r => r.Id == id)
+                ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorRegistrationNotFound);
+            if (registration.SubmitMethod != SubmissionConst.SUBMIT_METHOD_DIRECT)
+            {
+                throw new UserFriendlyException(ErrorCodes.SubmissionErrorHandoverDirectOnly);
+            }
+            return registration;
+        }
+
+        // Phần tự điền: số dòng mục lục, số hồ sơ Chờ duyệt của đăng ký, tổng dung lượng các gói Hợp lệ
+        private FindHandoverDto BuildHandoverAuto(SubmissionRegistration registration)
+        {
+            var agency = _khoDbContext.Agencies.IgnoreQueryFilters().Where(a => a.Id == registration.AgencyId).Select(a => new { a.Code, a.Name }).First();
+            var accessionId = _khoDbContext.Accessions.Where(a => a.RegistrationId == registration.Id).Select(a => (int?)a.Id).FirstOrDefault();
+            var passedSizes = _khoDbContext.AccessionPackages
+                .Where(p => p.AccessionId == accessionId && p.Status == AccessionConst.PACKAGE_PASSED).Select(p => p.Size).ToList();
+            var totalSize = passedSizes.Sum();
+            var culture = CultureInfo.GetCultureInfo(SubmissionConst.HANDOVER_CULTURE);
+            return new FindHandoverDto
+            {
+                RegistrationCode = registration.Code,
+                AgencyCode = agency.Code,
+                AgencyName = agency.Name,
+                SubmissionNo = registration.SubmissionNo,
+                CatalogCount = _khoDbContext.SubmissionCatalogItems.Count(i => i.RegistrationId == registration.Id),
+                ReceivedCount = _khoDbContext.ArchiveDossiers.Count(d => d.AccessionId == accessionId && d.Status == ArchiveConst.STATUS_PENDING_APPROVAL),
+                TotalSize = totalSize,
+                TotalSizeText = totalSize >= SubmissionConst.BYTES_PER_GB
+                    ? String.Format(culture, SubmissionConst.HANDOVER_SIZE_GB_FORMAT, (double)totalSize / SubmissionConst.BYTES_PER_GB)
+                    : totalSize >= SubmissionConst.BYTES_PER_MB
+                        ? String.Format(culture, SubmissionConst.HANDOVER_SIZE_MB_FORMAT, (double)totalSize / SubmissionConst.BYTES_PER_MB)
+                        : String.Format(culture, SubmissionConst.HANDOVER_SIZE_KB_FORMAT, (double)totalSize / SubmissionConst.BYTES_PER_KB),
+                HasPassedPackage = passedSizes.Count > 0,
+            };
+        }
+
+        private static SaveHandoverDto? ReadHandover(SubmissionRegistration registration)
+        {
+            return String.IsNullOrEmpty(registration.HandoverJson) ? null : JsonSerializer.Deserialize<SaveHandoverDto>(registration.HandoverJson);
+        }
+
+        // Ô viên chức bắt buộc nhập (dấu * ở hộp Biên bản thu nộp); Ghi chú không bắt buộc
+        private static void CheckHandoverComplete(SaveHandoverDto handover)
+        {
+            var missing = new List<string>();
+            if (handover.SymbolNo == null) missing.Add(SubmissionConst.HANDOVER_FIELD_SYMBOL);
+            if (handover.PlaceName == null) missing.Add(SubmissionConst.HANDOVER_FIELD_PLACE);
+            if (handover.HandoverTime == null) missing.Add(SubmissionConst.HANDOVER_FIELD_TIME);
+            if (handover.DeviceCount == null) missing.Add(SubmissionConst.HANDOVER_FIELD_DEVICE_COUNT);
+            if (handover.DeviceDescription == null) missing.Add(SubmissionConst.HANDOVER_FIELD_DEVICE_DESCRIPTION);
+            if (handover.DeliveredBy == null) missing.Add(SubmissionConst.HANDOVER_FIELD_DELIVERED_BY);
+            if (handover.ReceivedBy == null) missing.Add(SubmissionConst.HANDOVER_FIELD_RECEIVED_BY);
+            if (missing.Count > 0)
+            {
+                throw new UserFriendlyException(ErrorCodes.SubmissionErrorRegistrationMissingFields,
+                    String.Format(SubmissionConst.MISSING_FIELDS_FORMAT, String.Join(SubmissionConst.FIELD_SEPARATOR, missing)));
+            }
         }
 
         private SubmissionRegistration GetEditableRegistration(int id)
