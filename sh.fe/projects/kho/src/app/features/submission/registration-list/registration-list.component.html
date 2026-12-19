@@ -1,0 +1,20 @@
+<app-page-header title="Đăng ký nộp" [breadcrumbs]="breadcrumbs">
+    @if (isAgency) {
+        <p-button icon="pi pi-plus" label="Đăng ký nộp" (onClick)="create()" />
+    }
+</app-page-header>
+
+<div class="flex flex-wrap items-center gap-3 mb-4">
+    <input pInputText class="w-full sm:w-72" [placeholder]="isAgency ? 'Tìm theo mã yêu cầu, nội dung' : 'Tìm theo mã yêu cầu, cơ quan'" [formControl]="keyword" />
+    @if (!isAgency) {
+        <app-select class="w-full sm:w-60" placeholder="Mọi cơ quan" [formControl]="agencyId" [options]="agencies" optionLabel="name" optionValue="id"
+            [filter]="true" [showClear]="true" (onChange)="search()" />
+    }
+    <app-select class="w-full sm:w-48" placeholder="Mọi trạng thái" [formControl]="status" [options]="statuses" optionLabel="label" optionValue="value"
+        [showClear]="true" (onChange)="search()" />
+    <app-select class="w-full sm:w-36" placeholder="Mọi năm" [formControl]="year" [options]="years" optionLabel="label" optionValue="value" [showClear]="true"
+        (onChange)="search()" />
+</div>
+
+<app-data-table [columns]="columns" [data]="rows" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize"
+    [total]="totalRecords" [rowsPerPageOptions]="[20, 50, 100]" (pageChange)="onPageChange($event)" (action)="onAction($event)" />

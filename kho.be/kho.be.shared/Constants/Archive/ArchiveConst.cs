@@ -10,6 +10,8 @@ namespace kho.be.shared.Constants.Archive
         public const int STATUS_PENDING_DUPLICATE = 2;
         public const int STATUS_DISPOSAL_REVIEW = 3;
         public const int STATUS_REJECTED = 4;
+        // Hồ sơ thu nộp đã qua kiểm gói, chờ xử lý nghiệp vụ và phê duyệt; chưa vào kho
+        public const int STATUS_PENDING_APPROVAL = 5;
 
         public static readonly IReadOnlyDictionary<int, string> STATUS_NAMES = new Dictionary<int, string>
         {
@@ -17,7 +19,61 @@ namespace kho.be.shared.Constants.Archive
             [STATUS_PENDING_DUPLICATE] = "Chờ xử lý trùng",
             [STATUS_DISPOSAL_REVIEW] = "Xem xét hủy",
             [STATUS_REJECTED] = "Không tiếp nhận",
+            [STATUS_PENDING_APPROVAL] = "Chờ duyệt",
         };
+
+        // Một dòng ArchiveDossier là hồ sơ (SIP_hoso) hoặc gói tài liệu (SIP_tailieu)
+        public const int KIND_DOSSIER = 1;
+        public const int KIND_PACKAGE = 2;
+
+        public static readonly IReadOnlyDictionary<int, string> KIND_NAMES = new Dictionary<int, string>
+        {
+            [KIND_DOSSIER] = "Hồ sơ",
+            [KIND_PACKAGE] = "Gói tài liệu",
+        };
+        public const int SOURCE_MAX_LENGTH = 1;
+
+        // Ba cách quyết hồ sơ trùng mã (TT05 Đ24.1b, CV 903/VTLTNN-QLII mục 3d)
+        public const int DUPLICATE_DECISION_REJECT = 1;
+        public const int DUPLICATE_DECISION_REPLACE = 2;
+        public const int DUPLICATE_DECISION_SUFFIX = 3;
+
+        public static readonly IReadOnlyDictionary<int, string> DUPLICATE_DECISION_NAMES = new Dictionary<int, string>
+        {
+            [DUPLICATE_DECISION_REJECT] = "Không tiếp nhận",
+            [DUPLICATE_DECISION_REPLACE] = "Tiếp nhận thay thế",
+            [DUPLICATE_DECISION_SUFFIX] = "Tiếp nhận thêm phụ tố",
+        };
+
+        // Kết quả so tệp hai hồ sơ trùng mã theo SHA-256 của từng cặp văn bản cùng số thứ tự
+        public const int COMPARE_RESULT_IDENTICAL = 1;
+        public const int COMPARE_RESULT_PARTIAL = 2;
+        public const int COMPARE_RESULT_DIFFERENT = 3;
+
+        public static readonly IReadOnlyDictionary<int, string> COMPARE_RESULT_NAMES = new Dictionary<int, string>
+        {
+            [COMPARE_RESULT_IDENTICAL] = "Giống hết",
+            [COMPARE_RESULT_PARTIAL] = "Giống một phần",
+            [COMPARE_RESULT_DIFFERENT] = "Khác hẳn",
+        };
+
+        // RECORDSTATUS của metsHdr (TT05 Phụ lục I), không có thẻ thì là NEW
+        public const string RECORD_STATUS_NEW = "NEW";
+        public const string RECORD_STATUS_SUPPLEMENT = "SUPPLEMENT";
+        public const string RECORD_STATUS_REPLACEMENT = "REPLACEMENT";
+        public const int RECORD_STATUS_MAX_LENGTH = 20;
+
+        public static readonly IReadOnlyDictionary<string, string> RECORD_STATUS_NAMES = new Dictionary<string, string>
+        {
+            [RECORD_STATUS_NEW] = "Tạo mới",
+            [RECORD_STATUS_SUPPLEMENT] = "Bổ sung",
+            [RECORD_STATUS_REPLACEMENT] = "Thay thế",
+            ["TEST"] = "Kiểm tra",
+            ["OTHER"] = "Khác",
+        };
+
+        // Mã hồ sơ thêm phụ tố: <mã cũ>.<n>
+        public const string SUFFIX_FILE_CODE_FORMAT = "{0}.{1}";
 
         // Năm hết hạn = năm kết thúc + số năm của mã thời hạn; 01 Vĩnh viễn và 07 Khác không có năm hết hạn
         public static readonly IReadOnlyDictionary<string, int> MAINTENANCE_YEARS = new Dictionary<string, int>
@@ -42,6 +98,8 @@ namespace kho.be.shared.Constants.Archive
         public const string CSIP_NAMESPACE = "https://DILCIS.eu/XML/METS/CSIPExtensionMETS";
         public const string EAD_FILE_NAME = "EAD.xml";
         public const string EAD_DOC_PREFIX = "EAD_DOC_";
+        // Đặc tả phim, ảnh và ghi âm, ghi hình: chưa nhận
+        public static readonly IReadOnlyList<string> UNSUPPORTED_DOC_PREFIXES = ["EAD_PIC_", "EAD_MEDIA_"];
         public const string HOLEY_FILE_GROUP_USE = "Holeyfile";
         public const string FETCH_FILE_SUFFIX = ".fetch.txt";
         // Thẻ AIP_hoso kho tự sinh khi dựng (mã cơ quan lưu trữ + mã hồ sơ, số thứ tự văn bản)
@@ -94,6 +152,9 @@ namespace kho.be.shared.Constants.Archive
         public const string ELEMENT_TITLE = "title";
         public const string ELEMENT_MAINTENANCE = "maintenance";
         public const string ELEMENT_MODE = "mode";
+        public const string ELEMENT_SOURCE = "source";
+        // Chế độ sử dụng 03 Mật: phải giải mật trước khi nộp / nạp
+        public const string MODE_SECRET = "03";
         public const string ELEMENT_LANGUAGE = "language";
         public const string ELEMENT_START_DATE = "startDate";
         public const string ELEMENT_END_DATE = "endDate";
@@ -145,6 +206,7 @@ namespace kho.be.shared.Constants.Archive
         public const string AUDIT_IMPORT_FORMAT = "{0}: {1} gói";
         public const string REASON_TOO_LONG_FORMAT = "Lý do tối đa {0} ký tự";
         public const string EVENT_DISPOSAL_FORMAT = "Trùng lặp với hồ sơ {0} được tiếp nhận. Lý do: {1}";
+        public const string EVENT_SUFFIX_FORMAT = "Tiếp nhận thêm phụ tố: {0} → {1}, mã {2} văn bản đổi {0}.<số thứ tự> → {1}.<số thứ tự>. Lý do: {3}";
         public const string AIP_MISSING_FIELDS_FORMAT = "Chưa dựng được gói AIP: thiếu {0}";
         public const string AIP_ARCHIVE_CODE_MISSING = "Chưa cấu hình mã cơ quan lưu trữ (Archive:Code) để dựng gói AIP";
         public const string AIP_FAILED_MESSAGE = "Dựng gói AIP lỗi do sự cố hệ thống";

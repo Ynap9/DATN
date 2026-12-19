@@ -1,6 +1,6 @@
 # Màn, menu và bản chép từ sohoa
 
-> **Phần 3/4** · trước: [02-auth-http-realtime.md](02-auth-http-realtime.md) · mục lục: [README.md](README.md) · tiếp: [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md)
+> **Phần 3/6** · trước: [02-auth-http-realtime.md](02-auth-http-realtime.md) · mục lục: [README.md](README.md) · tiếp: [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md)
 
 ## Route và menu
 
@@ -22,10 +22,12 @@
 | `/kho/category/form-template`, `form-template/:code` | Biểu mẫu: danh sách 11 mẫu; màn sửa ô chữ (trái), PDF dựng lại khi rời ô đã đổi (giữa, `pdf-viewer`), trường số liệu (phải); "Xem trước PDF" mở tab mới với dữ liệu mẫu; rời trang khi chưa lưu thì hỏi (`unsavedChangesGuard` + `beforeunload`) | `Menu.DanhMuc.FormTemplate` hoặc `Function.DanhMuc.FormTemplate.View` |
 | `/kho/category/business-rule` | Quy tắc nghiệp vụ: tab Hạn và giới hạn (lọc nhóm + tìm, sửa ô Giá trị ngay trên dòng, số lẻ hiện dấu phẩy); tab Ngày nghỉ gồm Lịch nghỉ (chọn năm, sinh / sinh lại khi Dự kiến, thêm / sửa / xoá dòng, xác nhận) và Quy tắc ngày lễ (thêm / sửa, bật tắt lưu ngay, thẻ Sinh lịch tự động); tab đang mở giữ ở query `tab`, `sub`; chỉ có quyền View thì ẩn mọi nút ghi | `Menu.DanhMuc.Rule` hoặc `Function.DanhMuc.Rule.View`; sửa cần `.Update` |
 | `/kho/archive/...` | Phông / Hồ sơ / Văn bản lưu trữ, xem [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md) | `Function.BaoQuan.Archive.View` |
+| `/kho/usage/access-log` | Nhật ký truy cập (chỉ đọc): lọc khoảng ngày (mặc định 30 ngày, hai ô Từ / Đến), người (`GET users`), hành động, mã hồ sơ chứa chuỗi; 50 dòng / trang; Xuất Excel theo đúng bộ lọc, lỗi (quá 100.000 dòng, ngày sai) hiện toast. BE: [09-module-su-dung.md](../../../be/kho/architecture/09-module-su-dung.md) | `Menu.SuDung.AccessLog` hoặc `Function.SuDung.AccessLog.View` |
+| `/kho/submission/registration` (+ `new`, `:id`) | Đăng ký nộp: cơ quan thấy cột / lọc của mình, kho thêm cột + lọc cơ quan, hạn trả lời quá hạn tô đỏ. Chi tiết 4 tab (thông tin theo điểm TT05, mục lục sửa tay / Excel, văn bản đề nghị PDF, lịch sử) + tab Gói đã nộp khi trạng thái từ Đã đồng ý (`registration-packages`: đối chiếu thiếu / đủ, nộp nhiều ZIP kèm Từ số – Đến số, lỗi / cảnh báo từng gói, xoá gói lỗi, 4 nhóm tài liệu kèm theo; gói Đang kiểm nghe SignalR rồi tải lại danh sách, không gọi API tác vụ nền vì cơ quan không có quyền); kho ghi ý kiến từng dòng (lưu khi rời ô), trả lại / đồng ý / từ chối qua hộp thoại. `new` chỉ theo `.Submit`. BE: [10-module-thu-nop.md](../../../be/kho/architecture/10-module-thu-nop.md) | `Function.ThuNop.Registration.Submit` / `.View` / `.Review` |
 | `**` | `AppNotFoundComponent` (404) | Không |
 
-Menu (`app.menu.ts`, token `APP_MENU`) lọc theo `permission`. Nhóm "Tài liệu lưu trữ" (sau "Tổng quan") có Phông lưu trữ, Hồ sơ lưu trữ, Văn bản lưu trữ, Chuyên đề; nhóm "Danh mục" (sau "Đóng gói") có Cơ quan nộp, Loại tài liệu, Biểu mẫu, Quy tắc nghiệp vụ; nhóm nghiệp vụ còn
-lại (`Menu.ThuNop`, `Menu.SuDung`, `Menu.Huy`) chưa có màn nên chưa có trên menu. Nút sửa / thêm / cấp tài khoản ẩn
+Menu (`app.menu.ts`, token `APP_MENU`) lọc theo `permission`. Nhóm "Tài liệu lưu trữ" (sau "Tổng quan") có Phông lưu trữ, Hồ sơ lưu trữ, Văn bản lưu trữ, Chuyên đề; nhóm "Khai thác" (sau "Tài liệu lưu trữ") có Nhật ký truy cập; nhóm "Thu nộp" có Đăng ký nộp; nhóm "Danh mục" (sau "Đóng gói") có Cơ quan nộp, Loại tài liệu, Biểu mẫu, Quy tắc nghiệp vụ; nhóm nghiệp vụ còn
+lại (`Menu.Huy`) chưa có màn nên chưa có trên menu. Nút sửa / thêm / cấp tài khoản ẩn
 theo `isGranted` của key `Update`; nút xoá tài khoản theo `Function.Auth.User.Delete` (gọi API xoá người dùng).
 
 Lưu ý: `isGranted` so key thô, không suy theo cây như BE. Vai trò nghiệp vụ chỉ được cấp key `Function.*`, nên mục menu và route

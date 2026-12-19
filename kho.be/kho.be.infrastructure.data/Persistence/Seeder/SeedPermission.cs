@@ -37,9 +37,16 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.FUNCTION_BACKGROUND_TASK_VIEW, "Xem danh sách và chi tiết tác vụ nền", PermissionConstants.MENU_CORE, PermissionConstants.MODULE_CORE),
 
             (PermissionConstants.MENU_THU_NOP, "Menu thu nộp hồ sơ", null, PermissionConstants.MODULE_THU_NOP),
+            (PermissionConstants.MENU_SUBMISSION_REGISTRATION, "Menu đăng ký nộp hồ sơ, tài liệu", PermissionConstants.MENU_THU_NOP, PermissionConstants.MODULE_THU_NOP),
+            (PermissionConstants.FUNCTION_REGISTRATION_SUBMIT, "Cơ quan nộp lập, sửa, gửi đăng ký nộp của cơ quan mình", PermissionConstants.MENU_SUBMISSION_REGISTRATION, PermissionConstants.MODULE_THU_NOP),
+            (PermissionConstants.FUNCTION_REGISTRATION_VIEW, "Xem mọi đăng ký nộp đã gửi", PermissionConstants.MENU_SUBMISSION_REGISTRATION, PermissionConstants.MODULE_THU_NOP),
+            (PermissionConstants.FUNCTION_REGISTRATION_REVIEW, "Xét đăng ký nộp: ý kiến mục lục, trả lại, đồng ý, từ chối", PermissionConstants.MENU_SUBMISSION_REGISTRATION, PermissionConstants.MODULE_THU_NOP),
+            (PermissionConstants.FUNCTION_SUBMISSION_RECEIVE, "Tiếp nhận và xử lý nghiệp vụ hồ sơ thu nộp; nhận tin đăng ký đã nộp đủ mục lục", PermissionConstants.MENU_SUBMISSION_REGISTRATION, PermissionConstants.MODULE_THU_NOP),
             (PermissionConstants.MENU_BAO_QUAN, "Menu bảo quản", null, PermissionConstants.MODULE_BAO_QUAN),
             (PermissionConstants.MENU_SU_DUNG, "Menu sử dụng tài liệu", null, PermissionConstants.MODULE_SU_DUNG),
             (PermissionConstants.MENU_HUY, "Menu huỷ tài liệu hết giá trị", null, PermissionConstants.MODULE_HUY),
+            (PermissionConstants.MENU_ACCESS_LOG, "Menu nhật ký truy cập tài liệu", PermissionConstants.MENU_SU_DUNG, PermissionConstants.MODULE_SU_DUNG),
+            (PermissionConstants.FUNCTION_ACCESS_LOG_VIEW, "Xem và xuất nhật ký truy cập tài liệu", PermissionConstants.MENU_ACCESS_LOG, PermissionConstants.MODULE_SU_DUNG),
             (PermissionConstants.MENU_DANH_MUC, "Menu danh mục", null, PermissionConstants.MODULE_DANH_MUC),
 
             (PermissionConstants.MENU_FONDS, "Menu phông lưu trữ", PermissionConstants.MENU_BAO_QUAN, PermissionConstants.MODULE_BAO_QUAN),
@@ -55,6 +62,14 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.MENU_TOPIC, "Menu chuyên đề", PermissionConstants.MENU_BAO_QUAN, PermissionConstants.MODULE_BAO_QUAN),
             (PermissionConstants.FUNCTION_TOPIC_VIEW, "Xem chuyên đề và hồ sơ thuộc chuyên đề", PermissionConstants.MENU_TOPIC, PermissionConstants.MODULE_BAO_QUAN),
             (PermissionConstants.FUNCTION_TOPIC_UPDATE, "Thêm, sửa, xoá chuyên đề và gắn, bỏ hồ sơ", PermissionConstants.MENU_TOPIC, PermissionConstants.MODULE_BAO_QUAN),
+            (PermissionConstants.MENU_INTEGRITY, "Menu kiểm tra tài liệu", PermissionConstants.MENU_BAO_QUAN, PermissionConstants.MODULE_BAO_QUAN),
+            (PermissionConstants.FUNCTION_INTEGRITY_VIEW, "Xem kế hoạch, đợt kiểm tra tài liệu, lỗi và tải biên bản", PermissionConstants.MENU_INTEGRITY, PermissionConstants.MODULE_BAO_QUAN),
+            (PermissionConstants.FUNCTION_INTEGRITY_UPDATE, "Lập kế hoạch, chạy đợt kiểm, đánh dấu khắc phục và ghi đề xuất biên bản", PermissionConstants.MENU_INTEGRITY, PermissionConstants.MODULE_BAO_QUAN),
+
+            (PermissionConstants.MENU_PUBLISH, "Menu công bố tài liệu", PermissionConstants.MENU_SU_DUNG, PermissionConstants.MODULE_SU_DUNG),
+            (PermissionConstants.FUNCTION_PUBLISH_VIEW, "Xem đề xuất công bố và hồ sơ của đề xuất", PermissionConstants.MENU_PUBLISH, PermissionConstants.MODULE_SU_DUNG),
+            (PermissionConstants.FUNCTION_PUBLISH_PROPOSE, "Đề xuất mức công bố, khoanh vùng cho hồ sơ", PermissionConstants.MENU_PUBLISH, PermissionConstants.MODULE_SU_DUNG),
+            (PermissionConstants.FUNCTION_PUBLISH_APPROVE, "Duyệt, từ chối đề xuất công bố, hạ mức công bố và bật trưng bày chuyên đề", PermissionConstants.MENU_PUBLISH, PermissionConstants.MODULE_SU_DUNG),
 
             (PermissionConstants.MENU_AGENCY, "Menu cơ quan nộp", PermissionConstants.MENU_DANH_MUC, PermissionConstants.MODULE_DANH_MUC),
             (PermissionConstants.FUNCTION_AGENCY_VIEW, "Xem danh sách, chi tiết và tài khoản của cơ quan nộp", PermissionConstants.MENU_AGENCY, PermissionConstants.MODULE_DANH_MUC),

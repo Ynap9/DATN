@@ -21,6 +21,7 @@ namespace kho.be.shared.Constants.Category
         public const string CODE_REQUEST_RECEIVE_REVIEW = "REQUEST_RECEIVE_REVIEW";
         public const string CODE_SUBMISSION_PROCESS_APPROVE = "SUBMISSION_PROCESS_APPROVE";
         public const string CODE_SUBMISSION_DEADLINE_WARNING = "SUBMISSION_DEADLINE_WARNING";
+        public const string CODE_SUBMISSION_HISTORICAL_DEADLINE_YEARS = "SUBMISSION_HISTORICAL_DEADLINE_YEARS";
         public const string CODE_REVIEW_PUBLIC = "REVIEW_PUBLIC";
         public const string CODE_REVIEW_COPY = "REVIEW_COPY";
         public const string CODE_REVIEW_CONDITIONAL = "REVIEW_CONDITIONAL";
@@ -36,6 +37,7 @@ namespace kho.be.shared.Constants.Category
         public const string UNIT_WORKING_DAY = "ngày làm việc";
         public const string UNIT_CALENDAR_DAY = "ngày lịch";
         public const string UNIT_MONTH = "tháng";
+        public const string UNIT_YEAR = "năm";
         public const string UNIT_DOSSIER = "hồ sơ";
 
         // Cách đếm hạn của quy tắc tính bằng ngày; quy tắc không tính bằng ngày để trống

@@ -63,6 +63,9 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorReasonRequired = 2122;
         public const int ArchiveErrorFieldNotFilterable = 2131;
         public const int ArchiveErrorConditionInvalid = 2132;
+        public const int ArchiveErrorDuplicateDecisionInvalid = 2133;
+        public const int ArchiveErrorSuffixFileCodeTooLong = 2134;
+        public const int ArchiveErrorSuffixDocIdTooLong = 2135;
         public const int ArchiveErrorDossierNotActive = 2141;
         public const int ArchiveErrorNoChange = 2142;
         public const int ArchiveErrorDossierMaintenanceTooShort = 2143;
@@ -82,6 +85,29 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorMoveGroupHasChildren = 2166;
 
         public const int ArchiveErrorTopicNotFound = 2201;
+        public const int SubmissionErrorRegistrationNotFound = 1001;
+        public const int SubmissionErrorAgencyNotActive = 1002;
+        public const int SubmissionErrorRegistrationNotEditable = 1003;
+        public const int SubmissionErrorRegistrationMissingFields = 1004;
+        public const int SubmissionErrorCatalogOrLetterMissing = 1005;
+        public const int SubmissionErrorCatalogSecret = 1006;
+        public const int SubmissionErrorCatalogDuplicateCode = 1007;
+        public const int SubmissionErrorRegistrationNotWaiting = 1008;
+        public const int SubmissionErrorReturnCommentRequired = 1009;
+        public const int SubmissionErrorRejectReasonRequired = 1010;
+        public const int SubmissionErrorFondsInvalid = 1011;
+        public const int SubmissionErrorCatalogExcelInvalid = 1012;
+        public const int SubmissionErrorRequestLetterNotPdf = 1013;
+        public const int SubmissionErrorRegistrationValueInvalid = 1014;
+        public const int SubmissionErrorCatalogItemNotFound = 1015;
+        public const int SubmissionErrorPackageNotAllowed = 1051;
+        public const int SubmissionErrorPackageNotDeletable = 1052;
+        public const int SubmissionErrorPackageNotFound = 1053;
+        public const int SubmissionErrorPackageZipOnly = 1054;
+        public const int SubmissionErrorPackageRangeInvalid = 1055;
+        public const int SubmissionErrorAttachmentInvalid = 1056;
+        public const int SubmissionErrorAttachmentLocked = 1057;
+
         public const int ArchiveErrorTopicNameExists = 2202;
         public const int ArchiveErrorTopicDossierNotActive = 2203;
         public const int ArchiveErrorTopicNameRequired = 2204;
@@ -90,6 +116,29 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorFileLinkReasonRequired = 2303;
         public const int ArchiveErrorFileLinkDossierNotActive = 2304;
         public const int ArchiveErrorFileLinkAlreadyOriginal = 2305;
+        public const int ArchiveErrorIntegrityPlanYearExists = 2401;
+        public const int ArchiveErrorIntegrityFondsNotInPlan = 2402;
+        public const int ArchiveErrorIntegrityFondsRunning = 2403;
+        public const int ArchiveErrorIntegrityNotFound = 2404;
+        public const int ArchiveErrorIntegrityRunNotDone = 2405;
+        public const int ArchiveErrorIntegrityFixNoteRequired = 2406;
+        public const int ArchiveErrorIntegrityErrorAlreadyFixed = 2407;
+        public const int ArchiveErrorIntegrityPlanFondsRequired = 2408;
+        public const int ArchiveErrorIntegrityDeviceRequired = 2409;
+
+        public const int UsageErrorPublishRequestNotFound = 3001;
+        public const int UsageErrorPublishDossierPending = 3002;
+        public const int UsageErrorPublishConditionalFullText = 3003;
+        public const int UsageErrorPublishNoChange = 3004;
+        public const int UsageErrorPublishSelfApprove = 3005;
+        public const int UsageErrorPublishRequestDecided = 3006;
+        public const int UsageErrorPublishReasonRequired = 3007;
+        public const int UsageErrorPublishDossierNotActive = 3008;
+        public const int UsageErrorPublishSecret = 3009;
+        public const int UsageErrorPublishInvalid = 3010;
+
+        public const int UsageErrorAccessLogDateRangeInvalid = 3061;
+        public const int UsageErrorAccessLogExportTooMany = 3062;
 
         public const int CategoryErrorAgencyCodeExists = 4001;
         public const int CategoryErrorAgencyHasAccession = 4002;

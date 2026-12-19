@@ -34,6 +34,7 @@ export interface IFindPagingArchiveDossier extends IBaseRequestPaging {
     maintenance?: string;
     // Không gửi thì BE lấy Đang lưu
     status?: number;
+    publishLevel?: number;
 }
 
 export interface IArchiveDossier {
@@ -55,6 +56,8 @@ export interface IArchiveDossier {
     status: number;
     statusName: string;
     aipOutdated: boolean;
+    publishLevel: number;
+    publishLevelName: string;
 }
 
 export interface IArchiveDossierDetail {
@@ -74,6 +77,8 @@ export interface IArchiveDossierDetail {
     status: number;
     statusName: string;
     aipOutdated: boolean;
+    publishLevel: number;
+    publishLevelName: string;
     aipBuiltDate: string | null;
     duplicateOfId: number | null;
     decisionNote: string | null;
@@ -126,6 +131,15 @@ export interface IArchiveDuplicate {
     new: IArchiveDuplicateSide;
     // Hồ sơ cũ đã bị xoá / đổi thì null
     old: IArchiveDuplicateSide | null;
+    // DUPLICATE_COMPARE_RESULTS; null khi hồ sơ cũ không còn
+    compareResult: number | null;
+    compareResultName: string | null;
+    // RECORDSTATUS gói khai, NEW khi gói không khai
+    recordStatus: string;
+    // DUPLICATE_DECISION gợi ý; null khi hồ sơ cũ không còn hoặc đã quyết
+    suggestedDecision: number | null;
+    // Mã hồ sơ mới nếu chọn Thêm phụ tố (tính lúc xem)
+    suffixFileCode: string | null;
 }
 
 export interface IArchiveDuplicateSide {
@@ -154,6 +168,7 @@ export interface IArchiveDuplicateDocument {
 }
 
 export interface IDecideArchiveDuplicate {
-    accept: boolean;
+    // DUPLICATE_DECISION
+    decision: number;
     reason: string;
 }

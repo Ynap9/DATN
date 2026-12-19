@@ -9,6 +9,8 @@ import { DossierListComponent } from './dossier/dossier-list.component';
 import { FondsDetailComponent } from './fonds/fonds-detail/fonds-detail.component';
 import { FondsListComponent } from './fonds/fonds-list.component';
 import { TopicPageComponent } from './topic/topic-page.component';
+import { IntegrityPageComponent } from './integrity/integrity-page.component';
+import { IntegrityRunDetailComponent } from './integrity/integrity-run-detail/integrity-run-detail.component';
 
 const FONDS_PERMISSIONS = [PermissionConstants.MENU_FONDS, PermissionConstants.FUNCTION_FONDS_VIEW];
 const DOSSIER_PERMISSIONS = [PermissionConstants.MENU_DOSSIER, PermissionConstants.FUNCTION_ARCHIVE_VIEW];
@@ -16,6 +18,7 @@ const DOCUMENT_PERMISSIONS = [PermissionConstants.MENU_DOCUMENT, PermissionConst
 // Màn sửa văn bản mở từ tab Tài liệu của hồ sơ
 const DOCUMENT_EDIT_PERMISSIONS = [PermissionConstants.MENU_DOSSIER, PermissionConstants.MENU_DOCUMENT, PermissionConstants.FUNCTION_ARCHIVE_VIEW];
 const TOPIC_PERMISSIONS = [PermissionConstants.MENU_TOPIC, PermissionConstants.FUNCTION_TOPIC_VIEW];
+const INTEGRITY_PERMISSIONS = [PermissionConstants.MENU_INTEGRITY, PermissionConstants.FUNCTION_INTEGRITY_VIEW];
 
 export const ARCHIVE_ROUTES: Routes = [
     { path: 'fonds', component: FondsListComponent, canActivate: [permissionGuard], data: { permissions: FONDS_PERMISSIONS } },
@@ -26,4 +29,6 @@ export const ARCHIVE_ROUTES: Routes = [
     { path: 'document', component: DocumentListComponent, canActivate: [permissionGuard], data: { permissions: DOCUMENT_PERMISSIONS } },
     { path: 'document/:id', component: DocumentEditComponent, canActivate: [permissionGuard], data: { permissions: DOCUMENT_EDIT_PERMISSIONS } },
     { path: 'topic', component: TopicPageComponent, canActivate: [permissionGuard], data: { permissions: TOPIC_PERMISSIONS } },
+    { path: 'integrity', component: IntegrityPageComponent, canActivate: [permissionGuard], data: { permissions: INTEGRITY_PERMISSIONS } },
+    { path: 'integrity/run/:id', component: IntegrityRunDetailComponent, canActivate: [permissionGuard], data: { permissions: INTEGRITY_PERMISSIONS } },
 ];

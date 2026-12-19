@@ -20,6 +20,8 @@ namespace kho.be.shared.Constants.Archive
         public const int PACKAGE_FAILED = 2;
         public const int PACKAGE_SKIPPED_DUPLICATE = 3;
         public const int PACKAGE_PENDING_DUPLICATE = 4;
+        // Gói thu nộp đang được tác vụ nền kiểm
+        public const int PACKAGE_CHECKING = 5;
 
         public static readonly IReadOnlyDictionary<int, string> PACKAGE_STATUS_NAMES = new Dictionary<int, string>
         {
@@ -28,6 +30,7 @@ namespace kho.be.shared.Constants.Archive
             [PACKAGE_FAILED] = "Lỗi",
             [PACKAGE_SKIPPED_DUPLICATE] = "Bỏ do trùng trong lần nộp",
             [PACKAGE_PENDING_DUPLICATE] = "Chờ xử lý trùng",
+            [PACKAGE_CHECKING] = "Đang kiểm",
         };
 
         public const int MAX_ERRORS_PER_PACKAGE = 200;
@@ -39,6 +42,9 @@ namespace kho.be.shared.Constants.Archive
         // Lỗi đọc gói (C4): dòng trong kết quả, không dùng mã lỗi
         public const string ZIP_INVALID = "Không mở được tệp ZIP";
         public const string METS_MISSING = "Thiếu METS.xml ở gốc gói";
+        public const string PACKAGE_TYPE_NOT_ALLOWED = "Nạp gói chỉ nhận gói hồ sơ (SIP_hoso)";
+        public const string SECRET_MODE_BLOCKED = "Tài liệu Mật phải giải mật trước khi nộp";
+        public const string PICTURE_MEDIA_UNSUPPORTED = "Chưa hỗ trợ ảnh, ghi âm, ghi hình";
         public const string METS_INVALID_FORMAT = "Không đọc được {0}: {1}";
         public const string REPRESENTATION_METS_MISSING = "Thiếu METS.xml của representations/rep1";
         public const string EAD_MISSING = "Thiếu metadata/descriptive/EAD.xml";
@@ -52,6 +58,7 @@ namespace kho.be.shared.Constants.Archive
         public const string FONDS_CODE_MISSING = "METS không ghi mã phông (note IDENTIFICATIONCODE)";
         public const string FONDS_CODE_MISMATCH_FORMAT = "Mã phông trong gói ({0}) khác phông đã chọn ({1})";
         public const string FILE_CODE_MISSING = "METS không ghi mã hồ sơ (altRecordID)";
+        public const string RECORD_STATUS_INVALID_FORMAT = "RECORDSTATUS \"{0}\" không hợp lệ, coi như NEW";
         public const string FILE_CODE_MISMATCH_FORMAT = "Mã hồ sơ trong METS ({0}) khác fileCode trong EAD.xml ({1})";
         public const string LINKED_DOCUMENT_UNSUPPORTED = "Gói có tài liệu liên kết, kho chưa hỗ trợ";
         public const string UNKNOWN_ELEMENT_FORMAT = "{0}: thẻ <{1}> không thuộc cấu hình đóng gói SIP_hoso";

@@ -1,0 +1,245 @@
+<div class="flex flex-col gap-4">
+    <!-- Đối chiếu mục lục (C7) -->
+    @if (data) {
+        <div class="flex flex-wrap items-center gap-3 rounded-xl border bg-white px-4 py-3"
+            [ngClass]="isComplete ? 'border-[var(--app-green)]' : 'border-[var(--app-line)]'">
+            @if (isComplete) {
+                <i class="pi pi-check-circle text-xl text-[var(--app-green)]"></i>
+                <div>
+                    <div class="font-semibold text-[var(--app-green)]">Đã đủ, chờ kho tiếp nhận</div>
+                    <div class="text-sm text-muted-color">Đã có {{ data.submittedCount }} / {{ catalogCount }} hồ sơ theo mục lục</div>
+                </div>
+            } @else if (missingCount === 0 && catalogCount > 0) {
+                <i class="pi pi-check-circle text-xl text-[var(--app-green)]"></i>
+                <div class="font-semibold">Đủ mục lục · {{ data.submittedCount }} / {{ catalogCount }} hồ sơ</div>
+            } @else {
+                <i class="pi pi-info-circle text-xl text-[var(--app-amber)]"></i>
+                <div>
+                    <div class="font-semibold">Chưa đủ, thiếu {{ missingCount }} hồ sơ</div>
+                    <div class="text-sm text-muted-color">Đã có {{ data.submittedCount }} / {{ catalogCount }} hồ sơ theo mục lục</div>
+                </div>
+                <p-button [label]="showMissing ? 'Ẩn mã còn thiếu' : 'Xem mã còn thiếu'" severity="secondary" [text]="true" size="small" (onClick)="showMissing = !showMissing" />
+            }
+            @if (data.canUpload) {
+                <p-button class="ml-auto" label="Nộp gói" icon="pi pi-upload" (onClick)="openUpload()" />
+            }
+        </div>
+        @if (showMissing && missingCount) {
+            <div class="rounded-xl border border-[var(--app-line)] bg-white px-4 py-3 text-sm">
+                <div class="mb-1 text-muted-color">Mã trong mục lục chưa có trong gói hợp lệ nào:</div>
+                <div class="flex flex-wrap gap-1.5">
+                    @for (code of data.missingCodes.slice(0, missingShown); track code) {
+                        <span class="rounded-md bg-[var(--app-bg)] px-2 py-0.5 font-mono text-xs">{{ code }}</span>
+                    }
+                    @if (missingCount > missingShown) {
+                        <span class="text-xs text-muted-color">và {{ missingCount - missingShown }} mã nữa</span>
+                    }
+                </div>
+            </div>
+        }
+    }
+
+    <!-- Gói đã nộp -->
+    <div class="overflow-x-auto rounded-xl border border-[var(--app-line)] bg-white">
+        <table class="w-full text-sm">
+            <thead class="bg-[var(--app-line)] text-left">
+                <tr>
+                    <th class="w-10 px-2 py-2">#</th>
+                    <th class="px-2 py-2">Tệp</th>
+                    <th class="px-2 py-2 text-right">Dung lượng</th>
+                    <th class="px-2 py-2">Từ – đến</th>
+                    <th class="px-2 py-2 text-right">Hồ sơ / văn bản</th>
+                    <th class="px-2 py-2">Trạng thái</th>
+                    <th class="px-2 py-2 text-right">Cảnh báo</th>
+                    <th class="w-24 px-2 py-2"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (item of packages; track item.id; let i = $index) {
+                    <tr class="border-b border-[var(--app-line)] align-middle">
+                        <td class="px-2 py-2 text-muted-color">{{ i + 1 }}</td>
+                        <td class="px-2 py-2">
+                            <div class="font-semibold">{{ item.fileName }}</div>
+                            <div class="text-xs text-muted-color">{{ item.createdByName }} · {{ item.createdDate | date: 'dd/MM/yyyy HH:mm' }}</div>
+                        </td>
+                        <td class="px-2 py-2 text-right whitespace-nowrap">{{ formatFileSize(item.size) }}</td>
+                        <td class="px-2 py-2 whitespace-nowrap">{{ rangeText(item) }}</td>
+                        <td class="px-2 py-2 text-right whitespace-nowrap">{{ isChecking(item) ? '—' : item.dossierCount + ' / ' + item.documentCount }}</td>
+                        <td class="px-2 py-2">
+                            @if (isChecking(item)) {
+                                <span class="inline-flex items-center gap-1.5 text-[var(--app-blue)]">
+                                    <i class="pi pi-spin pi-spinner"></i>Đang kiểm
+                                    @if (item.backgroundTaskId && taskTexts.get(item.backgroundTaskId)) {
+                                        <span class="text-xs text-muted-color">· {{ taskTexts.get(item.backgroundTaskId) }}</span>
+                                    }
+                                </span>
+                            } @else {
+                                <app-status-badge [badge]="badge(item)" />
+                                @if (item.errors.length) {
+                                    <span class="ml-1 text-xs text-[var(--app-red)]">{{ item.errors.length }} lỗi</span>
+                                }
+                            }
+                        </td>
+                        <td class="px-2 py-2 text-right">
+                            @if (item.warnings.length) {
+                                <span class="font-semibold text-[var(--app-amber)]">{{ item.warnings.length }}</span>
+                            } @else {
+                                <span class="text-muted-color">0</span>
+                            }
+                        </td>
+                        <td class="px-2 py-2 text-right whitespace-nowrap">
+                            @if (hasDetail(item)) {
+                                <p-button [icon]="expandedIds.has(item.id) ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" severity="secondary" [text]="true" size="small"
+                                    [pTooltip]="expandedIds.has(item.id) ? 'Ẩn lỗi, cảnh báo' : 'Xem lỗi, cảnh báo'" (onClick)="toggle(item)" />
+                            }
+                            @if (canDelete(item)) {
+                                <p-button icon="pi pi-trash" severity="danger" [text]="true" size="small" pTooltip="Xóa gói lỗi" (onClick)="deletePackage(item)" />
+                            }
+                        </td>
+                    </tr>
+                    @if (expandedIds.has(item.id)) {
+                        <tr class="border-b border-[var(--app-line)]">
+                            <td></td>
+                            <td colspan="7" class="px-2 pb-3">
+                                @if (item.errors.length) {
+                                    <div class="mb-2 rounded-md border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-3 py-2">
+                                        <div class="mb-1 font-semibold text-[var(--app-red)]">{{ item.errors.length }} lỗi · không hồ sơ nào của ZIP này được nhận, sửa gói rồi nộp lại</div>
+                                        <ul class="m-0 list-disc pl-5">
+                                            @for (error of item.errors; track $index) {
+                                                <li>{{ error }}</li>
+                                            }
+                                        </ul>
+                                    </div>
+                                }
+                                @if (item.warnings.length) {
+                                    <div class="rounded-md border border-[var(--app-amber-line)] bg-[var(--app-amber-soft)] px-3 py-2">
+                                        <div class="mb-1 font-semibold text-[var(--app-amber)]">{{ item.warnings.length }} cảnh báo · không chặn nộp, kho xét khi xử lý nghiệp vụ</div>
+                                        <ul class="m-0 list-disc pl-5">
+                                            @for (warning of item.warnings; track $index) {
+                                                <li>{{ warning }}</li>
+                                            }
+                                        </ul>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                } @empty {
+                    <tr>
+                        <td colspan="8" class="px-2 py-6 text-center text-muted-color">Chưa nộp gói nào</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Tài liệu kèm theo (TT05 Đ22.1a) -->
+    <div class="rounded-xl border border-[var(--app-line)] bg-white p-4">
+        <div class="mb-3 flex items-center gap-2">
+            <span class="font-semibold">Tài liệu kèm theo</span>
+            <span class="text-sm text-muted-color">PDF, DOCX, XLSX · không bắt buộc</span>
+            @if (attachments && !attachments.canEdit) {
+                <span class="ml-auto text-xs text-muted-color">Chỉ xem</span>
+            }
+        </div>
+        <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+            @for (kind of attachmentKinds; track kind.value) {
+                <div class="rounded-lg border border-[var(--app-line)] px-3 py-2">
+                    <div class="mb-1 flex items-center gap-2">
+                        <span class="flex-1 text-sm font-semibold">{{ kind.label }}</span>
+                        @if (attachments?.canEdit) {
+                            <p-button icon="pi pi-upload" severity="secondary" [text]="true" size="small" pTooltip="Tải tệp" [loading]="attachmentBusyKind === kind.value"
+                                (onClick)="attachmentInput.click()" />
+                            <input #attachmentInput type="file" class="hidden" multiple [accept]="attachmentAccept" (change)="onAttachmentSelected(kind.value, $event)" />
+                        }
+                    </div>
+                    @for (item of attachmentsOf(kind.value); track item.id) {
+                        <div class="flex items-center gap-2 py-1 text-sm">
+                            <i class="pi pi-file text-muted-color"></i>
+                            <a class="min-w-0 flex-1 cursor-pointer truncate text-primary" (click)="openAttachment(item)">{{ item.fileName }}</a>
+                            <span class="text-xs whitespace-nowrap text-muted-color">{{ formatFileSize(item.size) }}</span>
+                            @if (attachments?.canEdit) {
+                                <p-button icon="pi pi-times" severity="danger" [text]="true" size="small" pTooltip="Xóa" (onClick)="deleteAttachment(item)" />
+                            }
+                        </div>
+                    } @empty {
+                        <div class="py-1 text-xs text-muted-color">Chưa có tệp</div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Hộp nộp gói: nhiều ZIP, mỗi ZIP khai khoảng số thứ tự mục lục (tuỳ chọn) -->
+<p-dialog header="Nộp gói" [(visible)]="uploadVisible" [modal]="true" [style]="{ width: '720px' }" [closable]="!uploading" [dismissableMask]="false">
+    <div class="flex flex-col gap-3">
+        <div class="rounded-md bg-[var(--app-bg)] px-3 py-2 text-sm text-muted-color">
+            Mỗi ZIP một hồ sơ hoặc nhiều hồ sơ liên tiếp theo mục lục (mỗi hồ sơ một thư mục gói có METS.xml). Khai "Từ số – Đến số" theo số thứ tự mục lục để
+            hệ thống đối chiếu; để trống nếu không cần. Gói chỉ nhận thời hạn 01 · Vĩnh viễn, không nhận tài liệu Mật.
+        </div>
+        @if (!uploading) {
+            <label class="flex cursor-pointer flex-col items-center gap-1 rounded-lg border-2 border-dashed px-4 py-5 text-center"
+                [ngClass]="isDragOver ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border-[var(--app-line)]'"
+                (dragover)="onDragOver($event)" (dragleave)="isDragOver = false" (drop)="onDrop($event)">
+                <i class="pi pi-upload text-xl text-muted-color"></i>
+                <span class="font-semibold">Kéo thả hoặc chọn tệp ZIP</span>
+                <span class="text-sm text-muted-color">Một hoặc nhiều tệp, tổng tối đa {{ formatFileSize(maxTotalBytes) }}</span>
+                <input type="file" class="hidden" accept=".zip" multiple (change)="onFilesSelected($event)" />
+            </label>
+        }
+        @if (uploadRows.length) {
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-[var(--app-line)] text-left text-muted-color">
+                        <th class="py-2 pr-3 font-semibold">Tệp</th>
+                        <th class="py-2 pr-3 text-right font-semibold">Dung lượng</th>
+                        <th class="w-24 py-2 pr-2 font-semibold">Từ số</th>
+                        <th class="w-24 py-2 pr-2 font-semibold">Đến số</th>
+                        <th class="w-10"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (row of uploadRows; track row.file.name; let i = $index) {
+                        <tr class="border-b border-[var(--app-line)] align-top">
+                            <td class="py-2 pr-3">
+                                <div class="break-all">{{ row.file.name }}</div>
+                                @if (rangeError(row); as error) {
+                                    <div class="text-xs text-[var(--app-red)]">{{ error }}</div>
+                                }
+                            </td>
+                            <td class="py-2 pr-3 text-right whitespace-nowrap">{{ formatFileSize(row.file.size) }}</td>
+                            <td class="py-1 pr-2">
+                                <p-inputnumber [(ngModel)]="row.fromNo" [min]="1" [max]="catalogCount" [useGrouping]="false" [disabled]="uploading" inputStyleClass="w-20" />
+                            </td>
+                            <td class="py-1 pr-2">
+                                <p-inputnumber [(ngModel)]="row.toNo" [min]="1" [max]="catalogCount" [useGrouping]="false" [disabled]="uploading" inputStyleClass="w-20" />
+                            </td>
+                            <td class="py-1 text-right">
+                                @if (!uploading) {
+                                    <p-button icon="pi pi-times" severity="secondary" [text]="true" size="small" (onClick)="removeRow(i)" />
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <div class="flex items-center gap-2 text-sm">
+                <span class="text-muted-color">{{ uploadRows.length }} tệp · {{ formatFileSize(uploadTotalBytes) }}</span>
+                @if (isUploadOverSize) {
+                    <span class="text-[var(--app-red)]">vượt {{ formatFileSize(maxTotalBytes) }}</span>
+                }
+            </div>
+        }
+        @if (uploading) {
+            <div>
+                <div class="mb-1 text-sm">Đang tải lên · {{ uploadPercent }}%</div>
+                <p-progressbar [value]="uploadPercent" [showValue]="false" styleClass="h-2" />
+            </div>
+        }
+    </div>
+    <ng-template #footer>
+        <p-button label="Đóng" severity="secondary" [outlined]="true" [disabled]="uploading" (onClick)="uploadVisible = false" />
+        <p-button label="Nộp" icon="pi pi-upload" [loading]="uploading" [disabled]="!canUploadSubmit" (onClick)="submitUpload()" />
+    </ng-template>
+</p-dialog>

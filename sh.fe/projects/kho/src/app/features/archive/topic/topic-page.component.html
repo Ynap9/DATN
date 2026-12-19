@@ -20,6 +20,9 @@
                     (click)="select(item.id)">
                     <i class="pi pi-bookmark text-xs"></i>
                     <span class="min-w-0 flex-1 truncate" [pTooltip]="item.name" tooltipPosition="top" [showDelay]="600">{{ item.name }}</span>
+                    @if (item.isPublic) {
+                        <i class="pi pi-eye text-xs text-[var(--app-accent)]" pTooltip="Công khai trưng bày" tooltipPosition="top"></i>
+                    }
                     <span class="text-xs text-muted-color">{{ item.dossierCount }}</span>
                 </button>
             }
@@ -41,6 +44,17 @@
                         <p class="m-0 whitespace-pre-line text-sm text-muted-color">{{ topic.description }}</p>
                     }
                     <p class="mt-2 mb-0 text-xs text-muted-color">Hồ sơ vẫn ở nguyên phông và nhóm; một hồ sơ thuộc được nhiều chuyên đề; bỏ ra chỉ xoá tham chiếu.</p>
+                    <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--app-line)] pt-3 text-sm">
+                        @if (topic.isPublic) {
+                            <span class="font-semibold text-[var(--app-accent)]"><i class="pi pi-eye mr-1"></i>Công khai trưng bày</span>
+                            <span class="text-muted-color">· {{ scopeText }} · {{ topic.publishedDossierCount }} / {{ topic.dossierCount }} hồ sơ hiện cho độc giả</span>
+                        } @else {
+                            <span class="text-muted-color"><i class="pi pi-eye-slash mr-1"></i>Không trưng bày · {{ topic.publishedDossierCount }} hồ sơ đã công bố</span>
+                        }
+                        @if (canPublic) {
+                            <p-button class="ml-auto" icon="pi pi-eye" label="Trưng bày" size="small" [outlined]="true" (onClick)="openPublic()" />
+                        }
+                    </div>
                 } @else {
                     <div class="text-sm text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tải</div>
                 }

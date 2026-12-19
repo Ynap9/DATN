@@ -19,6 +19,8 @@ import {
     findBadge,
 } from '@/shared/constants/archive.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
+import { PUBLISH_LEVELS, publishLevelBadge } from '@/shared/constants/usage.constants';
+import { IPublishProposeDialogData, PublishProposeDialogComponent } from '../../usage/publish/publish-propose-dialog/publish-propose-dialog.component';
 import { DossierCodeCellComponent } from './dossier-code-cell.component';
 import { DossierImportDialogComponent } from './dossier-import-dialog/dossier-import-dialog.component';
 import { DossierMoveGroupDialogComponent, IDossierMoveGroupDialogData } from './dossier-move-group-dialog/dossier-move-group-dialog.component';
@@ -53,6 +55,10 @@ export class DossierListComponent extends BaseComponent {
     readonly canUpdate = this._sharedService.isGranted(PermissionConstants.FUNCTION_ARCHIVE_UPDATE);
     // Không có quyền này thì chỉ xem hồ sơ Đang lưu
     readonly canViewInternal = this._sharedService.isGranted(PermissionConstants.FUNCTION_ARCHIVE_INTERNAL_VIEW);
+    readonly canPropose = this._sharedService.isGranted(PermissionConstants.FUNCTION_PUBLISH_PROPOSE);
+    // Người duyệt công bố hạ mức (tự duyệt ngay)
+    readonly canLower = this._sharedService.isGranted(PermissionConstants.FUNCTION_PUBLISH_APPROVE);
+    readonly publishLevels = PUBLISH_LEVELS;
     readonly breadcrumbs: MenuItem[] = [{ label: 'Tài liệu lưu trữ' }, { label: 'Hồ sơ lưu trữ' }];
     readonly modes = ARCHIVE_MODES;
     readonly maintenances = ARCHIVE_MAINTENANCES;
@@ -61,6 +67,7 @@ export class DossierListComponent extends BaseComponent {
     keyword = new FormControl('', { nonNullable: true });
     mode = new FormControl<string | null>(null);
     maintenance = new FormControl<string | null>(null);
+    publishLevel = new FormControl<number | null>(null);
     status = new FormControl<number>(ARCHIVE_DOSSIER_STATUS.ACTIVE, { nonNullable: true });
 
     treeLoading = false;
@@ -74,7 +81,7 @@ export class DossierListComponent extends BaseComponent {
     pageSize = 25;
     override totalRecords = 0;
     columns: IColumn<DossierRow>[] = this.buildColumns();
-    // Hồ sơ chọn để chuyển nhóm, giữ qua các trang của cùng nút cây
+    // Hồ sơ chọn để chuyển nhóm / công bố, giữ qua các trang; người có quyền công bố giữ cả khi đổi nút cây để đề xuất nhiều phông
     selectedRows: DossierRow[] = [];
 
     override ngOnInit(): void {
@@ -126,6 +133,7 @@ export class DossierListComponent extends BaseComponent {
                 ...(node?.groupId ? { groupId: node.groupId } : {}),
                 ...(this.mode.value ? { mode: this.mode.value } : {}),
                 ...(this.maintenance.value ? { maintenance: this.maintenance.value } : {}),
+                ...(this.publishLevel.value ? { publishLevel: this.publishLevel.value } : {}),
             })
             .pipe(
                 finalize(() => (this.loading = false)),
@@ -163,16 +171,26 @@ export class DossierListComponent extends BaseComponent {
         this.onStatusChange();
     }
 
-    // Ô chọn chuyển nhóm chỉ khi có quyền sửa và đang đứng ở một phông (bảng chỉ một phông nên hồ sơ chọn luôn cùng phông)
-    get canSelect() {
-        return this.canUpdate && !!this.selectedNode;
+    // Chuyển nhóm chỉ khi có quyền sửa, đang đứng ở một phông và mọi hồ sơ chọn thuộc phông đó
+    get canMoveGroup() {
+        const node = this.selectedNode;
+        return this.canUpdate && !!node && this.selectedRows.every((row) => row.fondsId === node.fondsId);
     }
 
-    // Chỉ chuyển nhóm hồ sơ Đang lưu
-    readonly moveDisabledReason = (row: DossierRow) => (row.status === ARCHIVE_DOSSIER_STATUS.ACTIVE ? null : 'Chỉ chuyển nhóm hồ sơ Đang lưu');
+    get canPublish() {
+        return this.canPropose || this.canLower;
+    }
+
+    // Ô chọn hiện khi chuyển nhóm được (một phông) hoặc có quyền công bố (chọn được nhiều phông)
+    get canSelect() {
+        return (this.canUpdate && !!this.selectedNode) || this.canPublish;
+    }
+
+    // Chuyển nhóm và công bố đều chỉ cho hồ sơ Đang lưu
+    readonly moveDisabledReason = (row: DossierRow) => (row.status === ARCHIVE_DOSSIER_STATUS.ACTIVE ? null : 'Chỉ chọn hồ sơ Đang lưu');
 
     selectNode(node: ITreeNode) {
-        if (node.key !== this.selectedKey) this.selectedRows = [];
+        if (node.key !== this.selectedKey && !this.canPublish) this.selectedRows = [];
         this.selectedKey = node.key;
         this.search();
     }
@@ -218,6 +236,22 @@ export class DossierListComponent extends BaseComponent {
                 this.selectedRows = [];
                 this.loadTree();
                 this.search();
+            });
+    }
+
+    // Đề xuất công bố / hạ mức các hồ sơ đã chọn (có thể nhiều phông); xong thì bỏ chọn và tải lại bảng (cột Công bố đổi khi hạ mức tự duyệt)
+    openPublish(lower: boolean) {
+        if (!this.selectedRows.length) return;
+        const data: IPublishProposeDialogData = {
+            lower,
+            dossiers: this.selectedRows.map((row) => ({ id: row.id, fileCode: row.fileCode, mode: row.mode, publishLevel: row.publishLevel })),
+        };
+        this._dialogService
+            .open(PublishProposeDialogComponent, { header: lower ? 'Hạ mức công bố' : 'Đề xuất công bố', width: '40rem', modal: true, closable: true, data })
+            ?.onClose.subscribe((sent) => {
+                if (!sent) return;
+                this.selectedRows = [];
+                this.load();
             });
     }
 
@@ -274,6 +308,7 @@ export class DossierListComponent extends BaseComponent {
             { header: 'Thời hạn', field: 'maintenanceText' },
             { header: 'Hết hạn', field: 'expiryText' },
             { header: 'Chế độ', field: 'modeText' },
+            { header: 'Công bố', field: 'publishLevel', cellViewType: CellViewTypes.BADGE, badge: (row) => publishLevelBadge(row.publishLevel) },
         ];
         if (this.status?.value !== ARCHIVE_DOSSIER_STATUS.ACTIVE) {
             columns.push({ header: 'Trạng thái', field: 'status', cellViewType: CellViewTypes.BADGE, badge: (row) => findBadge(ARCHIVE_DOSSIER_STATUSES, row.status) });
