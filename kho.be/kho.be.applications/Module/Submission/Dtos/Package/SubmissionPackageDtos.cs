@@ -59,7 +59,7 @@ namespace kho.be.applications.Module.Submission.Dtos.Package
         public DateTime? CreatedDate { get; set; }
     }
 
-    // Gói đã nộp của một đăng ký + đối chiếu mục lục (C7)
+    // Gói đã nộp của một đăng ký + đối chiếu mục lục
     public class FindSubmissionPackagesDto
     {
         public int RegistrationId { get; set; }
