@@ -25,7 +25,8 @@ namespace kho.be.applications.Module.Archive.Implements
     internal static class ArchivePackageWriter
     {
         // Luật đọc gói theo cấu hình đóng gói hiện hành; includeTailieu = true ở đường thu nộp (nhận thêm SIP_tailieu)
-        public static ArchivePackageReadContext BuildReadContext(KhoDbContext khoDbContext, IPackageConfigService packageConfigService, string fondsCode, bool includeTailieu)
+        public static ArchivePackageReadContext BuildReadContext(KhoDbContext khoDbContext, IPackageConfigService packageConfigService, string fondsCode, bool includeTailieu,
+            string? registrationCode = null)
         {
             List<int> metadataTypes = [PackageSchemaConst.METADATA_PACKAGE, PackageSchemaConst.METADATA_TEXT];
             var sipConfig = packageConfigService.GetVerifyConfig(PackageConst.SIP_HOSO, metadataTypes);
@@ -46,7 +47,8 @@ namespace kho.be.applications.Module.Archive.Implements
                 codesByGroup,
                 khoDbContext.DocumentTypes.Select(t => t.Code).ToHashSet(),
                 tailieuConfig?.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_PACKAGE).Fields,
-                tailieuConfig?.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_TEXT).Fields);
+                tailieuConfig?.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_TEXT).Fields,
+                registrationCode);
         }
 
         // Tách PDF từng văn bản của gói lên kho tệp; báo nhịp sống sau từng tệp cho watchdog
