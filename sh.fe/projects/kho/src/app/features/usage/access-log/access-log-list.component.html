@@ -1,0 +1,18 @@
+<app-page-header title="Nhật ký truy cập" [breadcrumbs]="breadcrumbs">
+    <p-button label="Xuất Excel" icon="pi pi-download" severity="secondary" [outlined]="true" [loading]="exporting" (onClick)="export()" />
+</app-page-header>
+
+<div class="mb-4 flex flex-wrap items-center gap-3">
+    <app-calendar class="w-full sm:w-40" placeholder="Từ ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [formControl]="fromDate" />
+    <app-calendar class="w-full sm:w-40" placeholder="Đến ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [formControl]="toDate" />
+    <app-select class="w-full sm:w-52" placeholder="Mọi người" [formControl]="userId" [options]="users" optionLabel="userName" optionValue="userId" [filter]="true"
+        [showClear]="true" />
+    <app-select class="w-full sm:w-60" placeholder="Mọi hành động" [formControl]="action" [options]="actions" optionLabel="label" optionValue="value" [showClear]="true" />
+    <p-iconfield class="w-full sm:w-56">
+        <p-inputicon class="pi pi-search" />
+        <input pInputText class="w-full" placeholder="Mã hồ sơ" [formControl]="fileCode" />
+    </p-iconfield>
+</div>
+
+<app-data-table [columns]="columns" [data]="logs" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize" [total]="totalRecords"
+    (pageChange)="onPageChange($event)" />

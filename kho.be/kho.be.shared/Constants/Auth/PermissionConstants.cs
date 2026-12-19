@@ -37,6 +37,11 @@ namespace kho.be.shared.Constants.Auth
 
         public const string MODULE_THU_NOP = "ThuNop";
         public const string MENU_THU_NOP = "Menu.ThuNop";
+        public const string MENU_SUBMISSION_REGISTRATION = "Menu.ThuNop.Registration";
+        public const string FUNCTION_REGISTRATION_SUBMIT = "Function.ThuNop.Registration.Submit";
+        public const string FUNCTION_REGISTRATION_VIEW = "Function.ThuNop.Registration.View";
+        public const string FUNCTION_REGISTRATION_REVIEW = "Function.ThuNop.Registration.Review";
+        public const string FUNCTION_SUBMISSION_RECEIVE = "Function.ThuNop.Receive";
 
         public const string MODULE_BAO_QUAN = "BaoQuan";
         public const string MENU_BAO_QUAN = "Menu.BaoQuan";
@@ -64,6 +69,8 @@ namespace kho.be.shared.Constants.Auth
         public const string FUNCTION_PUBLISH_VIEW = "Function.SuDung.Publish.View";
         public const string FUNCTION_PUBLISH_PROPOSE = "Function.SuDung.Publish.Propose";
         public const string FUNCTION_PUBLISH_APPROVE = "Function.SuDung.Publish.Approve";
+        public const string MENU_ACCESS_LOG = "Menu.SuDung.AccessLog";
+        public const string FUNCTION_ACCESS_LOG_VIEW = "Function.SuDung.AccessLog.View";
 
         public const string MODULE_HUY = "Huy";
         public const string MENU_HUY = "Menu.Huy";

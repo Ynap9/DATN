@@ -17,7 +17,7 @@
 | `/kho/archive/topic` | Chuyên đề: trái danh sách (tên + số hồ sơ), phải chi tiết + bảng hồ sơ tham chiếu (cột Trạng thái, Xem xét hủy tag đỏ) | `Menu.BaoQuan.Topic` hoặc `Function.BaoQuan.Topic.View` |
 
 Nhóm menu "Tài liệu lưu trữ" đứng sau "Tổng quan", mục Phông lưu trữ đầu nhóm, Chuyên đề cuối nhóm. Thêm / sửa / đóng phông, đổi kiểu phân loại, sửa
-cây nhóm theo `Function.BaoQuan.Fonds.Update`. Nút Nạp gói theo `Function.BaoQuan.Archive.Import`; nút Tiếp nhận / Không tiếp nhận
+cây nhóm theo `Function.BaoQuan.Fonds.Update`. Nút Nạp gói theo `Function.BaoQuan.Archive.Import`; ba nút quyết trùng
 theo `Function.BaoQuan.Archive.Duplicate`. Ô lọc trạng thái hồ sơ chỉ hiện khi có `Function.BaoQuan.ArchiveInternal.View`; thiếu thì chỉ xem hồ sơ Đang lưu. Sửa đặc tả, Khôi phục, Cập nhật AIP theo `Function.BaoQuan.Archive.Update` và hồ sơ
 Đang lưu; thiếu một trong hai thì ẩn nút, màn văn bản chỉ đọc. Thêm / sửa / xoá chuyên đề, gắn / bỏ hồ sơ và nút "Thêm vào
 chuyên đề" ở phần đầu chi tiết hồ sơ theo `Function.BaoQuan.Topic.Update`. Hằng, URL, trạng thái, toán tử ở `shared/constants/archive.constants.ts`.
@@ -43,7 +43,7 @@ chuyên đề" ở phần đầu chi tiết hồ sơ theo `Function.BaoQuan.Topi
 | `shared/edit-log-restore-dialog` | Hộp Khôi phục dùng chung hồ sơ / văn bản: bảng Hiện tại \| Sau khôi phục, lý do bắt buộc |
 | `shared/archive-field-input` | Một ô theo kiểu trường: danh mục chọn một / nhiều, có / không (`"1"` / `"0"`), ngày `dd/MM/yyyy`, số nguyên, chữ (dài hơn 255 thì textarea); khoá bằng `disable()`; `archiveRequiredValidator` coi chuỗi toàn dấu cách, mảng rỗng là trống |
 | `document/document-edit` | Khung màn nhập liệu: PDF trái, trường phải (chỉ trường "Cho sửa" mở, nội bộ ghi "(trường nội bộ)"), khối vàng `warning`; chỉ gửi trường đã đổi; Ctrl + Enter lưu, Ctrl + ↑ / ↓ văn bản trước / sau (có sửa chưa lưu thì hỏi "Bỏ thay đổi?"); hộp Lịch sử sửa văn bản |
-| `dossier-duplicate` | Hai mục lục cạnh nhau, dòng `isDifferent` tô vàng; lý do bắt buộc; quyết xong về danh sách |
+| `dossier-duplicate` | Ba nút Không tiếp nhận / Tiếp nhận thay thế / Tiếp nhận thêm phụ tố (`DUPLICATE_DECISION`), nút gợi ý tô đặc + nhãn "Gợi ý"; khối Kết quả so (số văn bản trùng SHA-256 đếm ở FE theo số thứ tự), RECORDSTATUS, Gợi ý; hai mục lục cạnh nhau có cột SHA-256 rút gọn, ô bản mới khác bản trong kho tô xanh; bấm nút mở hộp lý do kèm câu hệ quả (Thêm phụ tố hiện `suffixFileCode`); quyết xong về danh sách |
 | `features/archive/document/*` | Cột lấy từ `columns` BE trả; chip điều kiện có dấu x, Xoá lọc; đổi loại văn bản bỏ điều kiện của trường không còn lọc được |
 | `features/archive/topic/*` | `topic-page`, `topic-form` (thêm / sửa); `topic-add-dossier-dialog` gọi `archive/dossier/paging` không `fondsId` (toàn kho), chỉ Đang lưu, giữ hồ sơ đã chọn qua các trang trong `Map` riêng; `dossier-topic-dialog` đánh dấu sẵn chuyên đề đang chứa, hồ sơ không Đang lưu chỉ bỏ ra được |
 | `shared/components/pdf-viewer` | pdf.js vẽ từng trang ra canvas, phóng / thu 50–300 %, nhận URL hoặc `ArrayBuffer`; dùng lại cho màn sau (N08, N10) |

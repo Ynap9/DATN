@@ -11,6 +11,7 @@ namespace kho.be.domain.Module.Archive.Entities
     [Index(nameof(Id), IsUnique = false, Name = $"IX_{nameof(Accession)}")]
     [Index(nameof(FondsId), IsUnique = false, Name = $"IX_{nameof(Accession)}_{nameof(FondsId)}")]
     [Index(nameof(RequestId), IsUnique = true, Name = UniqueRequestIdIndexName)]
+    [Index(nameof(RegistrationId), IsUnique = false, Name = $"IX_{nameof(Accession)}_{nameof(RegistrationId)}")]
     [Index(nameof(AgencyId), nameof(AccessionNo), IsUnique = true, Name = UniqueAccessionNoIndexName)]
     public class Accession : ISoftDelted
     {
@@ -22,6 +23,8 @@ namespace kho.be.domain.Module.Archive.Entities
         public int Id { get; set; }
         public int FondsId { get; set; }
         public int AgencyId { get; set; }
+        // Lần nộp của một đăng ký thu nộp (mọi gói của đăng ký chung một dòng); null với lần nạp gói của kho
+        public int? RegistrationId { get; set; }
         // Lần nộp thứ n của cơ quan nộp (mọi phông); null khi mọi ZIP lỗi, không tính là lần nộp
         public int? AccessionNo { get; set; }
         public Guid RequestId { get; set; }

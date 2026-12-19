@@ -20,13 +20,20 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
                 && ((p.Module == PermissionConstants.MODULE_BAO_QUAN && p.Key != PermissionConstants.FUNCTION_ARCHIVE_IMPORT)
                     || (p.Module == PermissionConstants.MODULE_DANH_MUC && IsView(p))
                     || p.Key == PermissionConstants.FUNCTION_BACKGROUND_TASK_VIEW
-                    || p.Key == PermissionConstants.FUNCTION_PUBLISH_VIEW || p.Key == PermissionConstants.FUNCTION_PUBLISH_PROPOSE),
+                    || p.Key == PermissionConstants.FUNCTION_PUBLISH_VIEW || p.Key == PermissionConstants.FUNCTION_PUBLISH_PROPOSE
+                    || p.Key == PermissionConstants.FUNCTION_ACCESS_LOG_VIEW
+                    || p.Key == PermissionConstants.FUNCTION_REGISTRATION_VIEW
+                    || p.Key == PermissionConstants.FUNCTION_REGISTRATION_REVIEW
+                    || p.Key == PermissionConstants.FUNCTION_SUBMISSION_RECEIVE),
             [RoleConstants.ROLE_READER_SERVICE] = p => p.Key == PermissionConstants.FUNCTION_ARCHIVE_VIEW
                 || p.Key == PermissionConstants.FUNCTION_TOPIC_VIEW || p.Key == PermissionConstants.FUNCTION_PUBLISH_VIEW,
             // Lãnh đạo lưu trữ duyệt công bố (Luật Lưu trữ 2024 Đ43), không đề xuất
             [RoleConstants.ROLE_ARCHIVE_LEADER] = p => IsFunction(p)
                 && ((IsView(p) && (p.Module == PermissionConstants.MODULE_BAO_QUAN || p.Module == PermissionConstants.MODULE_DANH_MUC))
-                    || p.Key == PermissionConstants.FUNCTION_PUBLISH_VIEW || p.Key == PermissionConstants.FUNCTION_PUBLISH_APPROVE),
+                    || p.Key == PermissionConstants.FUNCTION_PUBLISH_VIEW || p.Key == PermissionConstants.FUNCTION_PUBLISH_APPROVE
+                    || p.Key == PermissionConstants.FUNCTION_ACCESS_LOG_VIEW
+                    || p.Key == PermissionConstants.FUNCTION_REGISTRATION_VIEW),
+            [RoleConstants.ROLE_AGENCY] = p => p.Key == PermissionConstants.FUNCTION_REGISTRATION_SUBMIT,
         };
 
         // SuperAdmin và Quản trị kho nhận mọi quyền còn thiếu (kể cả quyền mới thêm); không gỡ quyền đã cấp.

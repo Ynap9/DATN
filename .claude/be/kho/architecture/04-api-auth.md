@@ -1,6 +1,6 @@
 # API, phân quyền và đăng nhập
 
-> **Phần 4/9** · trước: [03-applications.md](03-applications.md) · tiếp: [05-ha-tang.md](05-ha-tang.md) · mục lục: [README.md](README.md)
+> **Phần 4/10** · trước: [03-applications.md](03-applications.md) · tiếp: [05-ha-tang.md](05-ha-tang.md) · mục lục: [README.md](README.md)
 
 ## Controller
 
@@ -24,6 +24,8 @@ public class XController : BaseController
   tên vào `SwaggerConstants.MODULES`.
 - Mọi lỗi trả HTTP 200 kèm `ApiResponse` `Status = 0`, `Code` lấy từ `ErrorCodes`. Chỉ 401 / 403 của xác thực mới là HTTP thật.
 - `[DevelopmentOnly]`: action bị gỡ khỏi route khi không chạy Development (`dev-delay`, `dev-notify`).
+- `UseForwardedHeaders` (đứng đầu pipeline) nhận `X-Forwarded-For` / `-Proto` chỉ từ proxy khai trong `ForwardedHeaders:KnownProxies`
+  / `KnownNetworks` (cách nhau `;`); mặc định chỉ tin loopback. Triển khai sau nginx / Docker mà không khai thì IP ghi ra là IP proxy.
 
 ## Quyền
 
@@ -41,10 +43,12 @@ public class XController : BaseController
   `Function.BaoQuan.ArchiveInternal.View`: xem hồ sơ Chờ xử lý trùng / Xem xét hủy / Không tiếp nhận (danh sách, chi tiết, văn bản, PDF,
   lịch sử sửa, sự kiện bảo quản) và tải AIP (`GET dossier/{id}/aip-url`). Thiếu key này thì chỉ thấy hồ sơ Đang lưu, mở hồ sơ khác trả
   `2101` như không có (`ArchiveQueryHelper.EnsureDossierVisible`).
+- Thu nộp: `Menu.ThuNop.Registration` → `Function.ThuNop.Registration.Submit` (cơ quan lập / gửi), `.View` (kho xem), `.Review` (kho xét) cho `api/v1/submission/registration`; bảng endpoint ở [10-module-thu-nop.md](10-module-thu-nop.md).
 - Vai trò nghiệp vụ (`RoleConstants`): Viên chức lưu trữ, Viên chức phục vụ độc giả, Lãnh đạo lưu trữ lịch sử, Cơ quan nộp, Độc giả,
   Cơ quan quản lý nhà nước về lưu trữ. Quyền mặc định ở `SeedRolePermission.BusinessRoleRules`, chỉ gồm key `Function.*`: Viên chức
   lưu trữ có mọi `Function` của Bảo quản trừ `Archive.Import`, các `View` của Danh mục và `Core.BackgroundTask.View`; Phục vụ độc giả
-  có `Archive.View`, `Topic.View` (không có `ArchiveInternal.View`); Lãnh đạo có các `View` của Bảo quản và Danh mục; ba vai trò còn lại chưa có quyền.
+  có `Archive.View`, `Topic.View` (không có `ArchiveInternal.View`); Lãnh đạo có các `View` của Bảo quản và Danh mục; Viên chức lưu trữ thêm `Registration.View` + `.Review`, Lãnh đạo thêm
+  `Registration.View`, Cơ quan nộp có `Registration.Submit`; Độc giả và Cơ quan quản lý chưa có quyền.
 
 Bẫy: đừng cấp key `Menu.*` làm quyền mặc định. Cây quyền coi chọn cha là có mọi con, nên cấp `Menu.DanhMuc.Agency` là cấp luôn
 `Agency.Update`. Mục menu FE vì vậy khai `[MENU_X, FUNCTION_X_VIEW]` để người chỉ có key `View` vẫn thấy mục.
