@@ -322,7 +322,39 @@ namespace kho.be.shared.Constants.Submission
         public const long BYTES_PER_KB = 1024L;
         public const long BYTES_PER_MB = 1024L * 1024;
         public const long BYTES_PER_GB = 1024L * 1024 * 1024;
-        public const string HANDOVER_FILE_NAME_FORMAT = "BienBanThuNop_{0}.pdf";
+        public const string HANDOVER_FILE_NAME_FORMAT = "BienBanThuNop_{0}.docx";
+        // Kết quả xử lý nghiệp vụ từng văn bản / hồ sơ (TT05 Đ24.3)
+        public const int REVIEW_RESULT_PASSED = 1;
+        public const int REVIEW_RESULT_FAILED = 2;
+        public static readonly IReadOnlyDictionary<int, string> REVIEW_RESULT_NAMES = new Dictionary<int, string>
+        {
+            [REVIEW_RESULT_PASSED] = "Đạt",
+            [REVIEW_RESULT_FAILED] = "Không đạt",
+        };
+        public const int REVIEW_REASON_MAX_LENGTH = 2000;
+        // Danh sách Tiếp nhận: đăng ký từ Chờ tiếp nhận trở đi (bỏ Từ chối ở bước đăng ký)
+        public static readonly IReadOnlyList<int> RECEIVE_STATUSES =
+            [REGISTRATION_STATUS_WAITING_RECEIVE, REGISTRATION_STATUS_PROCESSING, REGISTRATION_STATUS_PROPOSED, REGISTRATION_STATUS_COMPLETED];
+        // Hạn phê duyệt chỉ còn ý nghĩa khi chưa duyệt xong
+        public static readonly IReadOnlyList<int> APPROVAL_PENDING_STATUSES = [REGISTRATION_STATUS_PROCESSING, REGISTRATION_STATUS_PROPOSED];
+        public const string HISTORY_RECEIVED = "Tiếp nhận";
+        public const string HISTORY_SUBMITTED_FOR_APPROVAL = "Trình phê duyệt";
+        public const string REVIEW_DUPLICATE_REJECT_FORMAT = "Trùng hồ sơ đã có trong kho: {0}";
+        // Lý do không đạt của văn bản ghi theo số thứ tự trong mã văn bản (".01")
+        public const string REVIEW_DOCUMENT_REASON_FORMAT = "Văn bản .{0}: {1}";
+        public const string REVIEW_REASON_SEPARATOR = "; ";
+        public const string REVIEW_INCOMPLETE_FORMAT = "Còn {0} hồ sơ chưa đánh giá xong ({1} văn bản chưa đánh giá)";
+        public const string DUPLICATE_UNDECIDED_FORMAT = "Còn {0} hồ sơ trùng mã chưa quyết";
+        public const string REVIEW_REASON_TOO_LONG_FORMAT = "Lý do không quá {0} ký tự";
+        public const string REPORT_FIELD_SYMBOL = "Số, ký hiệu";
+        public const string REPORT_FIELD_PLACE = "Địa danh";
+        public const string REPORT_FIELD_APPROVER_PROPOSAL = "Đề xuất với người phê duyệt";
+        public const string REPORT_FIELD_AGENCY_PROPOSAL = "Đề xuất với cơ quan nộp";
+        public const string REPORT_FILE_NAME_FORMAT = "BaoCaoXuLyNghiepVu_{0}.docx";
+        public const string AUDIT_RECEIVE_FORMAT = "Tiếp nhận đăng ký {0}";
+        public const string AUDIT_SUBMIT_FOR_APPROVAL_FORMAT = "Trình phê duyệt đăng ký {0}";
+        public const string AUDIT_REPORT_FORMAT = "Lưu báo cáo xử lý nghiệp vụ của đăng ký {0}";
+        public const string AUDIT_DUPLICATE_DECIDE_FORMAT = "Quyết trùng hồ sơ {0} của đăng ký {1}: {2}";
         public const string AUDIT_HANDOVER_FORMAT = "Lưu biên bản thu nộp trực tiếp của đăng ký {0}";
     }
 }

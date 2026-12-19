@@ -44,7 +44,11 @@ loại cũ. `FindByDossier` gom sự kiện của hồ sơ và văn bản của 
 - `Decide` nhận `decision` 1 Không tiếp nhận / 2 Thay thế / 3 Thêm phụ tố (`2133` ngoài dải). Thêm phụ tố (CV 903 mục 3d): hồ sơ cũ giữ
   Đang lưu; hồ sơ mới đổi mã `<mã cũ>.<n>` (`FindSuffixFileCode`, n nhỏ nhất chưa có ở mọi trạng thái kể cả đã xoá), mọi văn bản đổi
   `DocId` + giá trị trường `docId` sang `<mã mới>.<số thứ tự>` (docCode giữ như gói), giữ Chưa phân loại, không ghi Lịch sử sửa; quá 100 ký
-  tự `2134`, docId quá 25 `2135`. Đổi mã cùng lần lưu với sang Đang lưu; `ObjectKey` PDF giữ khoá cũ.
+  tự `2134`, docId quá 25 `2135`. Đổi mã cùng lần lưu với sang Đang lưu; `ObjectKey` PDF giữ khoá cũ. Phần đổi mã nằm ở `ApplySuffixFileCode`,
+  bước tiếp nhận thu nộp gọi lại cho hồ sơ Chờ duyệt.
+- So trùng (`GET {id}/duplicate`) mở cho cả `Function.ThuNop.Receive`; `Undecided` đúng khi hồ sơ Chờ xử lý trùng hoặc hồ sơ thu nộp Chờ duyệt
+  chưa ghi lựa chọn, gợi ý và mã phụ tố dự kiến chỉ tính khi chưa quyết. `CanViewInternal` gồm cả `Receive` để viên chức tiếp nhận mở văn bản / PDF
+  của hồ sơ Chờ duyệt.
 - Gợi ý của so trùng: Giống hết → Không tiếp nhận; gói khai `REPLACEMENT` / `SUPPLEMENT` → Thay thế; còn lại → Thêm phụ tố. RECORDSTATUS
   đọc từ `metsHdr` gốc vào cột `ArchiveDossier.RecordStatus`, giá trị ngoài 5 mã TT05 thì cảnh báo và coi như NEW.
 - Tiếp nhận thay thế: hồ sơ mới vào đúng nhóm của hồ sơ cũ khi cùng phông (khác phông thì giữ Chưa phân loại), chuyên đề không chép. Quyết xong thì

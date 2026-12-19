@@ -5,7 +5,7 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
     // Dữ liệu một lần dựng: ô chữ và trường số liệu; thiếu thì in "{{TenTruong}}" để màn sửa thấy chỗ tự điền
     public class FormRenderContext
     {
-        public FormRenderContext(FormPdfWriter writer, IReadOnlyDictionary<string, string> textValues, IReadOnlyDictionary<string, object?> data, bool preview)
+        public FormRenderContext(FormWriter writer, IReadOnlyDictionary<string, string> textValues, IReadOnlyDictionary<string, object?> data, bool preview)
         {
             Writer = writer;
             TextValues = textValues;
@@ -13,7 +13,7 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
             Preview = preview;
         }
 
-        public FormPdfWriter Writer { get; }
+        public FormWriter Writer { get; }
         public IReadOnlyDictionary<string, string> TextValues { get; }
         public IReadOnlyDictionary<string, object?> Data { get; }
         // Xem trước in "{{Khoa}}" cho ô chữ trống để thấy tên ô; văn bản thật để trống (ký, điền tay sau khi in)

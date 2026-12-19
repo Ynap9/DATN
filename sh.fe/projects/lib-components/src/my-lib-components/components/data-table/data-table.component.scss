@@ -137,3 +137,25 @@
     font-size: 13px;
     color: var(--app-muted);
 }
+
+.data-table-expand-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    color: var(--app-muted);
+    cursor: pointer;
+
+    &:hover {
+        background: var(--app-bg);
+        color: var(--app-ink);
+    }
+}
+
+// Dòng mở: nền phẳng, không kẻ sọc, khung nội dung tự đặt lề
+:host ::ng-deep .data-table-expanded-row > td {
+    padding: 0;
+    background: var(--app-surface);
+}

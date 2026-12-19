@@ -40,6 +40,12 @@ namespace kho.be.applications.Module.Core.Implements
                 // SubjectName: mã đăng ký; ErrorMessage: tên cơ quan nộp
                 NotificationConst.TYPE_SUBMISSION_READY_TO_RECEIVE => (NotificationConst.TITLE_SUBMISSION_READY_TO_RECEIVE,
                     new[] { String.Format(NotificationConst.BODY_SUBMISSION_READY_TO_RECEIVE_FORMAT, text.SubjectName, text.ErrorMessage) }),
+                // SubjectName: mã đăng ký
+                NotificationConst.TYPE_SUBMISSION_RECEIVED => (NotificationConst.TITLE_SUBMISSION_RECEIVED,
+                    new[] { String.Format(NotificationConst.BODY_SUBMISSION_RECEIVED_FORMAT, text.SubjectName) }),
+                // SubjectName: mã đăng ký; ErrorMessage: tên cơ quan nộp
+                NotificationConst.TYPE_SUBMISSION_SUBMITTED_FOR_APPROVAL => (NotificationConst.TITLE_SUBMISSION_SUBMITTED_FOR_APPROVAL,
+                    new[] { String.Format(NotificationConst.BODY_SUBMISSION_SUBMITTED_FOR_APPROVAL_FORMAT, text.SubjectName, text.ErrorMessage) }),
                 _ => (text.Title ?? type, new[] { text.Body }),
             };
             var body = String.Join(NotificationConst.SENTENCE_SEPARATOR, sentences.Where(s => !String.IsNullOrWhiteSpace(s)));

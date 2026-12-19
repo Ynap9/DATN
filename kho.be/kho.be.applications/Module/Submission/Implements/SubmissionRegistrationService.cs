@@ -704,8 +704,8 @@ namespace kho.be.applications.Module.Submission.Implements
             return new ExportFileDto
             {
                 FileName = String.Format(SubmissionConst.HANDOVER_FILE_NAME_FORMAT, registration.Code ?? registration.Id.ToString(CultureInfo.InvariantCulture)),
-                ContentType = ArchiveConst.PDF_MIME_TYPE,
-                Content = _formTemplateService.Render(FormTemplateConst.CODE_BB_NHANGOI, data),
+                ContentType = FormPdfConst.DOCX_CONTENT_TYPE,
+                Content = _formTemplateService.RenderDocx(FormTemplateConst.CODE_BB_NHANGOI, data),
             };
         }
 

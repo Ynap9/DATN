@@ -75,6 +75,13 @@ quá 6–7 file mới chia thư mục con (`components/`).
 - `[rowDisabledReason]="(row) => string | null"` (đi với `selectable`): trả chữ thì ô tick của dòng bị khoá mờ, di chuột hiện chữ đó, tick cả trang bỏ qua dòng khoá (`rowSelectable` của `p-table`) và tự khoá khi không còn dòng nào chọn được; trả `null` là chọn được. Không khai thì mọi dòng như cũ (màn Metadata). Task 58.
 - `[selectionPageOnly]="true"` (đi với `selectable`): tick cả trang chỉ thêm / bỏ dòng của trang đang xem, giữ dòng đã chọn ở trang khác (`selectionPageOnly` của `p-table`); không khai thì tick cả trang thay toàn bộ lựa chọn như cũ.
 - `[footerCells]="Record<string, string> | null"`: dòng tổng ở chân bảng, khoá cột (`key` → `field` → `header`) → chữ đã định dạng; cột không có khoá để trống, `null` = không có dòng tổng. Dùng ở màn Chi phí ([23](23-man-chi-phi.md)).
+- Mở rộng dòng: đặt `<ng-template #expandedRow let-row>` trong `app-data-table` thì bảng có cột mũi tên đầu tiên; bấm mở một dòng con
+  (`tr.data-table-expanded-row`, một ô trải hết các cột, đệm 0) vẽ template đó. `rowExpandMode` `'single'` (một dòng một lúc) / `'multiple'`
+  (mặc định), `[(expandedRowKeys)]` = `{ [id]: true }` để màn đóng / mở từ ngoài (vd. đổi trang thì gán `{}`); mở / đóng phát `ROW_EXPAND` /
+  `ROW_COLLAPSE` qua `(action)`. Khoá dòng là `dataKey` (`id`), nên tải lại dữ liệu cùng id vẫn giữ dòng đang mở. Không đặt template thì bảng
+  y như cũ. Dùng ở màn Tiếp nhận của kho.
+- Lưu ý: Ô nhập trong dòng mở rộng (hay vùng nào tải lại sau khi lưu) lưu bằng `(blur)` thì **đừng** lưu thêm ở `(keydown.enter)`: lưu xong
+  vùng tải lại gỡ ô đang focus, trình duyệt bắn `blur` lần nữa giữa lúc Angular vẽ → gọi API hai lần và NG0100. Cho Enter gọi `input.blur()`.
 - Lưu ý: Căn lề ô dùng `cellStyle: 'text-align: right'` (cùng chuỗi với `headerContainerStyle`), **không** `cellClass: 'text-right'`: CSS `td` của bảng đè mất class.
 - Lọc theo cột: cột khai `filter: { type: 'text' | 'select' | 'dateRange', options? }` thì tiêu đề có phễu + popover
   (`DataTableColumnFilter`). Màn giữ state, truyền `[filterValues]` (key cột → giá trị; khoảng ngày `{ from?, to? }` dạng
