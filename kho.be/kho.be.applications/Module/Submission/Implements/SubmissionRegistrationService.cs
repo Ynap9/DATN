@@ -65,7 +65,7 @@ namespace kho.be.applications.Module.Submission.Implements
             _formTemplateService = formTemplateService;
         }
 
-        // Danh sách đăng ký trong phạm vi được xem (C9), mới lập trước
+        // Danh sách đăng ký trong phạm vi được xem, mới lập trước
         public PagingResult<ViewRegistrationDto> FindRegistrationPaging(FindPagingRegistrationDto dto)
         {
             _logger.LogInformation($"{nameof(FindRegistrationPaging)} dto={JsonSerializer.Serialize(dto)}");
@@ -229,7 +229,7 @@ namespace kho.be.applications.Module.Submission.Implements
             };
         }
 
-        // Cơ quan nộp lập đăng ký Nháp cho cơ quan mình (C1); nháp chỉ cần loại mục lục và năm nộp vào lưu trữ hiện hành
+        // Cơ quan nộp lập đăng ký Nháp cho cơ quan mình; nháp chỉ cần loại mục lục và năm nộp vào lưu trữ hiện hành
         public int CreateRegistration(SaveRegistrationDto dto)
         {
             _logger.LogInformation($"{nameof(CreateRegistration)} dto={JsonSerializer.Serialize(dto)}");
@@ -250,7 +250,7 @@ namespace kho.be.applications.Module.Submission.Implements
             return registration.Id;
         }
 
-        // Sửa thông tin khi Nháp / Cần sửa mục lục (C5); đã có mã thì giữ ký hiệu nộp đã ghép trong mã
+        // Sửa thông tin khi Nháp / Cần sửa mục lục; đã có mã thì giữ ký hiệu nộp đã ghép trong mã
         public void UpdateRegistration(UpdateRegistrationDto dto)
         {
             _logger.LogInformation($"{nameof(UpdateRegistration)} dto={JsonSerializer.Serialize(dto)}");
@@ -400,7 +400,7 @@ namespace kho.be.applications.Module.Submission.Implements
             }
         }
 
-        // Gửi đăng ký (C6): lần đầu cấp mã yêu cầu, số lần nộp, hạn trả lời; gửi lại sau Cần sửa giữ mã và hạn
+        // Gửi đăng ký: lần đầu cấp mã yêu cầu, số lần nộp, hạn trả lời; gửi lại sau Cần sửa giữ mã và hạn
         public async Task<SubmitRegistrationResultDto> SubmitRegistration(int id)
         {
             _logger.LogInformation($"{nameof(SubmitRegistration)} id={id}");
@@ -561,7 +561,7 @@ namespace kho.be.applications.Module.Submission.Implements
             await NotifyAgencyAsync(registration, NotificationConst.TYPE_SUBMISSION_REGISTRATION_REJECTED, historyNote);
         }
 
-        // Phông Mở có cơ quan hình thành là cơ quan của người đang đăng nhập (C4)
+        // Phông Mở có cơ quan hình thành là cơ quan của người đang đăng nhập
         public List<RegistrationFondsDto> FindFondsForRegistration()
         {
             _logger.LogInformation($"{nameof(FindFondsForRegistration)}");
@@ -627,7 +627,7 @@ namespace kho.be.applications.Module.Submission.Implements
             return result;
         }
 
-        // Lưu phần viên chức nhập của biên bản (C2, C3) khi đăng ký Trực tiếp đã có gói Hợp lệ; thiếu ô bắt buộc báo 1004
+        // Lưu phần viên chức nhập của biên bản khi đăng ký Trực tiếp đã có gói Hợp lệ; thiếu ô bắt buộc thì từ chối, nêu tên ô
         public void SaveHandover(int registrationId, SaveHandoverDto dto)
         {
             var currentUserId = getCurrentUserId();
@@ -670,7 +670,7 @@ namespace kho.be.applications.Module.Submission.Implements
             _khoDbContext.SaveChanges();
         }
 
-        // Dựng PDF Biên bản thu nộp từ mẫu BB_NHANGOI hiện hành mỗi lần tải, không lưu tệp (C3); ngày lập là ngày tải
+        // Dựng PDF Biên bản thu nộp từ mẫu BB_NHANGOI hiện hành mỗi lần tải, không lưu tệp; ngày lập là ngày tải
         public ExportFileDto ExportHandoverReport(int registrationId)
         {
             _logger.LogInformation($"{nameof(ExportHandoverReport)} registrationId={registrationId}");
@@ -715,7 +715,7 @@ namespace kho.be.applications.Module.Submission.Implements
             return _khoDbContext.AgencyUsers.Where(au => au.UserId == currentUserId).Select(au => (int?)au.AgencyId).FirstOrDefault();
         }
 
-        // C1: chỉ tài khoản thuộc cơ quan nộp Đang hoạt động được ghi
+        // Chỉ tài khoản thuộc cơ quan nộp Đang hoạt động được ghi
         private Agency GetActiveAgencyOfCurrentUser()
         {
             var agencyId = FindCurrentAgencyId();
@@ -727,7 +727,7 @@ namespace kho.be.applications.Module.Submission.Implements
             return agency;
         }
 
-        // C9: cơ quan nộp thấy mọi đăng ký của cơ quan mình; viên chức thấy mọi đăng ký trừ Nháp
+        // Cơ quan nộp thấy mọi đăng ký của cơ quan mình; viên chức thấy mọi đăng ký trừ Nháp
         private IQueryable<SubmissionRegistration> VisibleRegistrations(int? currentAgencyId)
         {
             if (currentAgencyId != null)
@@ -741,7 +741,7 @@ namespace kho.be.applications.Module.Submission.Implements
             return _khoDbContext.SubmissionRegistrations.Where(r => false);
         }
 
-        // Đăng ký viên chức xem được và có cách thức nộp Trực tiếp (1103)
+        // Đăng ký viên chức xem được và có cách thức nộp Trực tiếp
         private SubmissionRegistration GetDirectRegistration(int id)
         {
             var registration = VisibleRegistrations(FindCurrentAgencyId()).FirstOrDefault(r => r.Id == id)
@@ -753,7 +753,7 @@ namespace kho.be.applications.Module.Submission.Implements
             return registration;
         }
 
-        // C2: số dòng mục lục, số hồ sơ Chờ duyệt của đăng ký, tổng dung lượng các gói Hợp lệ
+        // Phần tự điền: số dòng mục lục, số hồ sơ Chờ duyệt của đăng ký, tổng dung lượng các gói Hợp lệ
         private FindHandoverDto BuildHandoverAuto(SubmissionRegistration registration)
         {
             var agency = _khoDbContext.Agencies.IgnoreQueryFilters().Where(a => a.Id == registration.AgencyId).Select(a => new { a.Code, a.Name }).First();
@@ -813,7 +813,7 @@ namespace kho.be.applications.Module.Submission.Implements
             return registration;
         }
 
-        // Xét chỉ khi Chờ xác nhận (1008); viên chức không thấy Nháp nên Nháp báo như không có
+        // Xét chỉ khi Chờ xác nhận; viên chức không thấy Nháp nên Nháp báo như không có
         private SubmissionRegistration GetWaitingRegistration(int id)
         {
             var registration = VisibleRegistrations(FindCurrentAgencyId()).FirstOrDefault(r => r.Id == id)
@@ -874,7 +874,7 @@ namespace kho.be.applications.Module.Submission.Implements
             if (dto.PaperStatus != null && !SubmissionConst.PAPER_STATUS_NAMES.ContainsKey(dto.PaperStatus.Value)) invalid.Add(SubmissionConst.FIELD_PAPER_STATUS);
             if (dto.SubmitMethod != null && !SubmissionConst.SUBMIT_METHOD_NAMES.ContainsKey(dto.SubmitMethod.Value)) invalid.Add(SubmissionConst.FIELD_SUBMIT_METHOD);
             if (dto.ClassificationType != null && !FondsConst.CLASSIFICATION_TYPE_NAMES.ContainsKey(dto.ClassificationType.Value)) invalid.Add(SubmissionConst.FIELD_CLASSIFICATION);
-            if (dto.TotalSize != null && (dto.TotalSize < 0 || dto.TotalSize >= 10_000_000_000_000_000m)) invalid.Add(SubmissionConst.LABEL_TOTAL_SIZE);
+            if (dto.TotalSize != null && (dto.TotalSize < 0 || dto.TotalSize >= SubmissionConst.TOTAL_SIZE_UPPER_BOUND)) invalid.Add(SubmissionConst.LABEL_TOTAL_SIZE);
             if (invalid.Count > 0)
             {
                 throw new UserFriendlyException(ErrorCodes.SubmissionErrorRegistrationValueInvalid,
@@ -935,7 +935,7 @@ namespace kho.be.applications.Module.Submission.Implements
             registration.DigitizationProject = digitizationProject;
         }
 
-        // C6: đủ ô bắt buộc (1004), có mục lục và văn bản đề nghị (1005), phông đã chọn vẫn Mở đúng cơ quan (1011)
+        // Gửi được khi đủ ô bắt buộc, có mục lục và văn bản đề nghị, phông đã chọn vẫn Mở đúng cơ quan
         private void CheckReadyToSubmit(SubmissionRegistration registration)
         {
             var missing = new List<string>();
@@ -1073,7 +1073,7 @@ namespace kho.be.applications.Module.Submission.Implements
             };
         }
 
-        // Kiểm từng dòng mục lục (C3) rồi dựng entity; lỗi định dạng ném formatErrorCode, có Mật → 1006, trùng mã → 1007
+        // Kiểm từng dòng mục lục rồi dựng entity; lỗi định dạng ném formatErrorCode, có dòng Mật hoặc trùng mã thì ném lỗi riêng
         private List<SubmissionCatalogItem> BuildCatalogItems(SubmissionRegistration registration, List<(int RowNumber, SaveCatalogItemDto Item)> rows,
             int formatErrorCode, List<string> errors)
         {
@@ -1231,7 +1231,7 @@ namespace kho.be.applications.Module.Submission.Implements
             return _khoDbContext.UserRoles.Where(ur => roleIds.Contains(ur.RoleId)).Select(ur => ur.UserId).Distinct().ToList();
         }
 
-        // Trả lại / Đồng ý / Từ chối báo mọi tài khoản của cơ quan nộp (C8)
+        // Trả lại / Đồng ý / Từ chối báo mọi tài khoản của cơ quan nộp
         private async Task NotifyAgencyAsync(SubmissionRegistration registration, string type, string? message)
         {
             // Xoá người dùng không gỡ dòng AgencyUser, AppUser lại không có query filter: phải bỏ tài khoản đã xoá ở đây

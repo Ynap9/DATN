@@ -24,7 +24,7 @@ namespace kho.be.applications.Module.Submission.Dtos.Registration
         public int ReceivedCount { get; set; }
         public long TotalSize { get; set; }
         public string TotalSizeText { get; set; } = String.Empty;
-        // Có ít nhất một gói Hợp lệ thì lưu / tải được (1102)
+        // Có ít nhất một gói Hợp lệ thì lưu / tải được
         public bool HasPassedPackage { get; set; }
         public SaveHandoverDto? Saved { get; set; }
     }

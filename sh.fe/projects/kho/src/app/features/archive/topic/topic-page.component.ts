@@ -10,9 +10,11 @@ import { SharedService } from '@/services/shared.service';
 import { TopicService } from '@/services/topic.service';
 import { ARCHIVE_DOSSIER_STATUSES, ARCHIVE_DOSSIER_URL, dossierYearText, findBadge } from '@/shared/constants/archive.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
+import { NATIONALITY_SCOPES, ORGANIZATION_SCOPES, publishLevelBadge, scopeLabel } from '@/shared/constants/usage.constants';
 import { DossierCodeCellComponent } from '../dossier/dossier-code-cell.component';
 import { TopicAddDossierDialogComponent } from './topic-add-dossier-dialog/topic-add-dossier-dialog.component';
 import { TopicFormComponent } from './topic-form/topic-form.component';
+import { TopicPublicDialogComponent } from './topic-public-dialog/topic-public-dialog.component';
 
 const TOPIC_ACTIONS = {
     REMOVE: 'remove',
@@ -32,6 +34,8 @@ export class TopicPageComponent extends BaseComponent {
     private readonly _destroyRef = inject(DestroyRef);
 
     readonly canUpdate = this._sharedService.isGranted(PermissionConstants.FUNCTION_TOPIC_UPDATE);
+    // Trưng bày do người duyệt công bố bật (Luật Lưu trữ 2024 Đ43), không cần quyền sửa chuyên đề
+    readonly canPublic = this._sharedService.isGranted(PermissionConstants.FUNCTION_PUBLISH_APPROVE);
     readonly breadcrumbs: MenuItem[] = [{ label: 'Tài liệu lưu trữ' }, { label: 'Chuyên đề' }];
     readonly columns: IColumn<TopicDossierRow>[] = [
         { header: 'Mã hồ sơ', field: 'fileCode', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: DossierCodeCellComponent },
@@ -39,6 +43,7 @@ export class TopicPageComponent extends BaseComponent {
         { header: 'Phông', field: 'fondsCode', cellStyle: 'white-space: nowrap' },
         { header: 'Thời gian', field: 'yearText', cellStyle: 'white-space: nowrap' },
         { header: 'Trạng thái', field: 'status', cellViewType: CellViewTypes.BADGE, badge: (row) => findBadge(ARCHIVE_DOSSIER_STATUSES, row.status) },
+        { header: 'Công bố', field: 'publishLevel', cellViewType: CellViewTypes.BADGE, badge: (row) => publishLevelBadge(row.publishLevel) },
         ...(this.canUpdate
             ? [
                   {
@@ -176,6 +181,20 @@ export class TopicPageComponent extends BaseComponent {
                     .pipe(takeUntilDestroyed(this._destroyRef))
                     .subscribe((res) => this.isResponseSucceed(res, true, 'Đã xoá chuyên đề') && this.loadTopics(null)),
         );
+    }
+
+    // "Trong nước · Cả hai" cho khối trưng bày
+    get scopeText() {
+        const topic = this.topic;
+        return topic ? `Quốc tịch: ${scopeLabel(NATIONALITY_SCOPES, topic.nationalityScope)} · Cơ quan: ${scopeLabel(ORGANIZATION_SCOPES, topic.organizationScope)}` : '';
+    }
+
+    openPublic() {
+        const topic = this.topic;
+        if (!topic) return;
+        this._dialogService
+            .open(TopicPublicDialogComponent, { header: `Trưng bày ${topic.name}`, width: '36rem', modal: true, closable: true, data: { topic } })
+            ?.onClose.subscribe((saved) => saved && this.refresh());
     }
 
     // Số hồ sơ đổi thì tải lại cả danh sách (số bên trái), chi tiết và bảng

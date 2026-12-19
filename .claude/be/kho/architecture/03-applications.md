@@ -1,6 +1,6 @@
 # Tầng applications
 
-> **Phần 3/8** · trước: [02-domain-data.md](02-domain-data.md) · tiếp: [04-api-auth.md](04-api-auth.md) · mục lục: [README.md](README.md)
+> **Phần 3/10** · trước: [02-domain-data.md](02-domain-data.md) · tiếp: [04-api-auth.md](04-api-auth.md) · mục lục: [README.md](README.md)
 
 ## BaseService
 
@@ -85,4 +85,4 @@ Bẫy: job định kỳ và handler chạy không có request nên `SaveChanges`
 `NotificationService.NotifyAsync` ghi trong scope riêng (`NotificationWriter`), lỗi thì chỉ ghi log. Người nhận là `UserIds`, cộng mọi
 quản trị khi `IncludeAdmins`. Câu do `NotificationTextBuilder` dựng theo `Type`; Type chưa có mẫu thì dùng `Title` / `Body` truyền vào.
 
-Service từng module nghiệp vụ (ký số, danh mục, đóng gói, bảo quản): [07-module-nghiep-vu.md](07-module-nghiep-vu.md).
+Service từng module nghiệp vụ: ký số, danh mục, đóng gói ở [07-module-nghiep-vu.md](07-module-nghiep-vu.md); lưu trữ ở [08-module-luu-tru.md](08-module-luu-tru.md).

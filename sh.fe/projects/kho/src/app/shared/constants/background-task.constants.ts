@@ -25,6 +25,7 @@ export const BACKGROUND_TASK_KIND = {
     PACKAGE_BUILD: 'PACKAGE_BUILD',
     ARCHIVE_IMPORT: 'ARCHIVE_IMPORT',
     ARCHIVE_AIP_BUILD: 'ARCHIVE_AIP_BUILD',
+    INTEGRITY_CHECK: 'INTEGRITY_CHECK',
 } as const;
 
 export const BACKGROUND_TASK_KINDS = [
@@ -34,6 +35,7 @@ export const BACKGROUND_TASK_KINDS = [
     { value: BACKGROUND_TASK_KIND.PACKAGE_BUILD, label: 'Dựng gói TT05' },
     { value: BACKGROUND_TASK_KIND.ARCHIVE_IMPORT, label: 'Nạp gói vào kho' },
     { value: BACKGROUND_TASK_KIND.ARCHIVE_AIP_BUILD, label: 'Cập nhật gói AIP' },
+    { value: BACKGROUND_TASK_KIND.INTEGRITY_CHECK, label: 'Kiểm tra tài liệu lưu trữ số' },
 ];
 
 export const BACKGROUND_TASK_URL = '/kho/core/background-task';

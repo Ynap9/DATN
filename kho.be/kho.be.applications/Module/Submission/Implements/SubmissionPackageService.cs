@@ -110,7 +110,7 @@ namespace kho.be.applications.Module.Submission.Implements
             var accession = _khoDbContext.Accessions.FirstOrDefault(a => a.RegistrationId == registrationId);
             var ranges = Enumerable.Range(0, dto.Files.Count).Select(i => i < dto.Ranges.Count ? dto.Ranges[i] : new PackageRangeDto()).ToList();
             CheckRanges(registrationId, accession?.Id, ranges);
-            // Báo bận trước khi tạo gì: kiểm gói dùng chung khoá với nạp gói của kho để hai lượt không cùng thấy "chưa trùng" (C8)
+            // Báo bận trước khi tạo gì: kiểm gói dùng chung khoá với nạp gói của kho để hai lượt không cùng thấy "chưa trùng"
             var runningTaskId = _khoDbContext.BackgroundTasks.Where(t => t.ExclusiveKey == ArchiveConst.IMPORT_EXCLUSIVE_KEY).Select(t => (int?)t.Id).FirstOrDefault();
             if (runningTaskId != null)
             {
@@ -281,7 +281,7 @@ namespace kho.be.applications.Module.Submission.Implements
             await DeleteObjectQuietlyAsync(package.ObjectKey);
         }
 
-        // Kiểm lần lượt các gói của một lượt tải (C3–C6), chốt từng gói (Hợp lệ ghi hồ sơ Chờ duyệt, Lỗi giữ lỗi), rồi đối chiếu mục lục (C7).
+        // Kiểm lần lượt các gói của một lượt tải, chốt từng gói (Hợp lệ ghi hồ sơ Chờ duyệt, Lỗi giữ lỗi), rồi đối chiếu mục lục.
         // Chạy lại được: gói đã chốt (không còn Đang kiểm) thì bỏ qua
         public async Task<SubmissionPackageCheckResultDto> CheckPackageFromJob(SubmissionPackageCheckParametersDto parameters, string? userId, IBackgroundTaskProgress progress)
         {
@@ -319,7 +319,7 @@ namespace kho.be.applications.Module.Submission.Implements
             var becameComplete = missingCodes.Count == 0 && registration.Status == SubmissionConst.REGISTRATION_STATUS_SUBMITTING;
             if (becameComplete)
             {
-                // Đủ mục lục thì sang Chờ tiếp nhận kể cả còn gói lỗi chưa xoá (C7)
+                // Đủ mục lục thì sang Chờ tiếp nhận kể cả còn gói lỗi chưa xoá
                 AddHistory(registration.Id, registration.Status, SubmissionConst.REGISTRATION_STATUS_WAITING_RECEIVE, SubmissionConst.HISTORY_CATALOG_COMPLETE, userId);
                 registration.Status = SubmissionConst.REGISTRATION_STATUS_WAITING_RECEIVE;
                 registration.ModifiedBy = userId;
@@ -589,7 +589,7 @@ namespace kho.be.applications.Module.Submission.Implements
             var items = reads.Select(read =>
             {
                 var fileCode = read.FileCode!;
-                // Trùng mã hồ sơ đang lưu vẫn nhận, ghi DuplicateOfId để bước xử lý nghiệp vụ quyết (C6)
+                // Trùng mã hồ sơ đang lưu vẫn nhận, ghi DuplicateOfId để bước xử lý nghiệp vụ quyết
                 return new ArchivePackageWriteItem(read, package, ArchiveConst.STATUS_PENDING_APPROVAL,
                     activeByFileCode.TryGetValue(fileCode, out var activeId) ? activeId : null,
                     docId => String.Format(SubmissionConst.SUBMISSION_FILE_KEY_FORMAT, registration.Id, fileCode, docId));
@@ -618,7 +618,7 @@ namespace kho.be.applications.Module.Submission.Implements
             }
         }
 
-        // Đối chiếu một gói con với mục lục đã đồng ý (C6) và khoảng số đã khai; cảnh báo chế độ sử dụng / số trang lệch mục lục
+        // Đối chiếu một gói con với mục lục đã đồng ý và khoảng số đã khai; cảnh báo chế độ sử dụng / số trang lệch mục lục
         private static void CheckAgainstCatalog(ArchivePackageReadResult read, AccessionPackage package, Dictionary<string, CatalogEntry> catalogByCode, int expectedType,
             Dictionary<string, int> submitted, HashSet<string> codesInZip, List<string> errors, List<string> warnings)
         {
@@ -660,7 +660,7 @@ namespace kho.be.applications.Module.Submission.Implements
             }
         }
 
-        // Kiểm chữ ký số từng PDF trực tuyến, mọi chữ ký (C4): không hợp lệ là lỗi; chưa ký / chưa xác định được là cảnh báo
+        // Kiểm chữ ký số từng PDF trực tuyến, mọi chữ ký: không hợp lệ là lỗi; chưa ký / chưa xác định được là cảnh báo
         private async Task CheckSignaturesAsync(ArchivePackageReadResult read, Dictionary<string, ZipArchiveEntry> entries, List<string> errors, List<string> warnings,
             Func<Task> heartbeat)
         {
@@ -706,7 +706,7 @@ namespace kho.be.applications.Module.Submission.Implements
             return String.Join(SubmissionConst.MESSAGE_SEPARATOR, reports.SelectMany(r => r.Conditions).Where(c => c.Status == status).Select(c => c.Message).Distinct());
         }
 
-        // Khoảng từ – đến (1055): khai đủ cả hai hoặc bỏ trống cả hai, Từ ≤ Đến, trong số thứ tự mục lục, không chồng gói Đang kiểm / Hợp lệ
+        // Khoảng từ – đến: khai đủ cả hai hoặc bỏ trống cả hai, Từ ≤ Đến, trong số thứ tự mục lục, không chồng gói Đang kiểm / Hợp lệ
         // khác của đăng ký và không chồng nhau trong cùng lượt tải
         private void CheckRanges(int registrationId, int? accessionId, List<PackageRangeDto> ranges)
         {
@@ -777,7 +777,7 @@ namespace kho.be.applications.Module.Submission.Implements
         }
 
         // Đăng ký để ghi gói / tài liệu kèm theo: tài khoản cơ quan nộp ghi đăng ký của cơ quan mình; viên chức có Receive ghi hộ đăng ký
-        // đã gửi khi cách thức nộp Trực tiếp, đăng ký Trực tuyến báo 1101 (TT05 Đ22.2c)
+        // đã gửi khi cách thức nộp Trực tiếp, đăng ký Trực tuyến thì từ chối (TT05 Đ22.2c)
         private SubmissionRegistration GetWritableRegistration(int registrationId)
         {
             if (FindCurrentAgencyId() != null || !_permissionService.HasAnyPermission(getCurrentUserId(), ReceivePermissions))

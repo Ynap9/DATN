@@ -15,5 +15,6 @@ namespace kho.be.applications.Module.Archive.Interfaces
         void RemoveDossier(int topicId, int dossierId);
         List<int> FindTopicsOfDossier(int dossierId);
         void SetTopicsOfDossier(int dossierId, SetDossierTopicsDto dto);
+        void UpdatePublic(int id, UpdateTopicPublicDto dto);
     }
 }

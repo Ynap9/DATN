@@ -100,7 +100,7 @@ export class RegistrationPackagesComponent extends BaseComponent {
         return this.uploadTotalBytes > ARCHIVE_IMPORT_MAX_TOTAL_BYTES;
     }
 
-    // Khai từ – đến phải đủ cả hai hoặc bỏ trống cả hai, Từ ≤ Đến, trong số dòng mục lục; BE kiểm lại (1055)
+    // Khai từ – đến phải đủ cả hai hoặc bỏ trống cả hai, Từ ≤ Đến, trong số dòng mục lục; BE kiểm lại
     rangeError(row: UploadRow) {
         if (row.fromNo == null && row.toNo == null) return null;
         if (row.fromNo == null || row.toNo == null) return 'Khai đủ Từ số và Đến số, hoặc để trống cả hai';

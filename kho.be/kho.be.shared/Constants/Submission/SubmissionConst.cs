@@ -113,6 +113,8 @@ namespace kho.be.shared.Constants.Submission
         public const string DATE_FORMAT = "dd/MM/yyyy";
 
         public const int CODE_MAX_LENGTH = 100;
+        // Cột TotalSize là decimal(18, 2): phần nguyên tối đa 16 chữ số
+        public const decimal TOTAL_SIZE_UPPER_BOUND = 10_000_000_000_000_000m;
         public const int SUBMISSION_SYMBOL_MAX_LENGTH = 20;
         public const int PROPOSED_FONDS_NAME_MAX_LENGTH = 500;
         public const int PAPER_NOTE_MAX_LENGTH = 500;

@@ -38,6 +38,8 @@
                 [showClear]="true" (onChange)="search()" />
             <app-select class="w-full sm:w-44" placeholder="Mọi thời hạn" [formControl]="maintenance" [options]="maintenances" optionLabel="label"
                 optionValue="value" [showClear]="true" (onChange)="search()" />
+            <app-select class="w-full sm:w-48" placeholder="Mọi mức công bố" [formControl]="publishLevel" [options]="publishLevels" optionLabel="label"
+                optionValue="value" [showClear]="true" (onChange)="search()" />
             @if (canViewInternal) {
                 <app-select class="w-full sm:w-44" [formControl]="status" [options]="statuses" optionLabel="label" optionValue="value" (onChange)="onStatusChange()" />
             }
@@ -50,7 +52,17 @@
             }
             <span class="text-sm text-muted-color">{{ selectedNode?.label ?? 'Mọi phông' }} · {{ totalRecords }} hồ sơ</span>
             @if (canSelect && selectedRows.length) {
-                <p-button class="ml-auto" icon="pi pi-arrow-right-arrow-left" [label]="'Chuyển nhóm (' + selectedRows.length + ')'" (onClick)="openMoveGroup()" />
+                <div class="ml-auto flex flex-wrap gap-2">
+                    @if (canMoveGroup) {
+                        <p-button icon="pi pi-arrow-right-arrow-left" [outlined]="canPublish" [label]="'Chuyển nhóm (' + selectedRows.length + ')'" (onClick)="openMoveGroup()" />
+                    }
+                    @if (canLower) {
+                        <p-button icon="pi pi-arrow-down" severity="secondary" [outlined]="true" [label]="'Hạ mức (' + selectedRows.length + ')'" (onClick)="openPublish(true)" />
+                    }
+                    @if (canPropose) {
+                        <p-button icon="pi pi-megaphone" [label]="'Đề xuất công bố (' + selectedRows.length + ')'" (onClick)="openPublish(false)" />
+                    }
+                </div>
             }
         </div>
 
@@ -60,6 +72,9 @@
         @if (canSelect && selectedRows.length) {
             <div class="mt-2 flex items-center gap-2 text-sm">
                 <span>Đã chọn <b>{{ selectedRows.length }}</b> hồ sơ</span>
+                @if (canUpdate && !canMoveGroup) {
+                    <span class="text-muted-color">· chuyển nhóm cần đứng ở đúng một phông chứa mọi hồ sơ đã chọn</span>
+                }
                 <p-button label="Bỏ chọn" [text]="true" size="small" (onClick)="selectedRows = []" />
             </div>
         }

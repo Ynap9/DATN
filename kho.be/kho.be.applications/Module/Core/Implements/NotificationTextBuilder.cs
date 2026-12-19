@@ -22,6 +22,9 @@ namespace kho.be.applications.Module.Core.Implements
                     new[] { String.Format(NotificationConst.BODY_ARCHIVE_AIP_FAILED_FORMAT, text.SubjectName), text.ErrorMessage }),
                 NotificationConst.TYPE_HOLIDAY_GENERATED => (NotificationConst.TITLE_HOLIDAY_GENERATED,
                     new[] { text.SubjectName, NotificationConst.BODY_HOLIDAY_GENERATED }),
+                NotificationConst.TYPE_INTEGRITY_CHECK_ERRORS => (NotificationConst.TITLE_INTEGRITY_CHECK_ERRORS, new[] { text.Body }),
+                NotificationConst.TYPE_PUBLISH_REQUEST_CREATED => (NotificationConst.TITLE_PUBLISH_REQUEST_CREATED, new[] { text.Body }),
+                NotificationConst.TYPE_PUBLISH_REQUEST_DECIDED => (NotificationConst.TITLE_PUBLISH_REQUEST_DECIDED, new[] { text.Body }),
                 // SubjectName: mã đăng ký; ErrorMessage: tên cơ quan (khi gửi) hoặc ghi chú / lý do của kho
                 NotificationConst.TYPE_SUBMISSION_REGISTRATION_SUBMITTED => (NotificationConst.TITLE_SUBMISSION_REGISTRATION_SUBMITTED,
                     new[] { String.Format(NotificationConst.BODY_SUBMISSION_REGISTRATION_SUBMITTED_FORMAT, text.SubjectName, text.ErrorMessage) }),

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Db;
+using kho.be.shared.Constants.Usage;
 using kho.be.shared.Interfaces;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
@@ -82,6 +83,11 @@ namespace kho.be.domain.Module.Archive.Entities
         public DateTime? AipBuiltDate { get; set; }
         // Bật ngay khi thêm hồ sơ, dựng AIP xong mới tắt: tiến trình chết giữa chừng vẫn còn cờ để dựng lại
         public bool AipOutdated { get; set; }
+        // Mức công bố cho độc giả và khoanh vùng theo hai trục độc giả (null = cả hai); chỉ đổi qua đề xuất công bố đã duyệt,
+        // không nằm trong đặc tả nên không bật AipOutdated
+        public int PublishLevel { get; set; } = PublishConst.LEVEL_HIDDEN;
+        public int? PublishNationalityScope { get; set; }
+        public int? PublishOrganizationScope { get; set; }
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }
         public string? ModifiedBy { get; set; }
