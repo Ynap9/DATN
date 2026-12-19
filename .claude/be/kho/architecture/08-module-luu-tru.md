@@ -40,7 +40,8 @@ loại cũ. `FindByDossier` gom sự kiện của hồ sơ và văn bản của 
   hoặc mã đăng ký của lần nộp (đường thu nộp truyền vào `ArchivePackageReadContext.RegistrationCode`) là đúng, khác cả hai hoặc thiếu thì chỉ cảnh báo.
 - PDF `data/<docId>.pdf` phải khai trong `fileSec` của METS biểu diễn; không khai thì lỗi gói, vì không có mã băm để kiểm toàn vẹn.
 - Một mã hồ sơ chỉ có một hồ sơ Đang lưu: unique index có lọc `IX_ArchiveDossier_FileCode_Active`. `Decide` Thay thế lưu hồ sơ cũ sang Xem xét
-  hủy trước (một `SaveChanges` riêng trong cùng transaction) rồi mới đổi hồ sơ mới sang Đang lưu.
+  hủy trước (một `SaveChanges` riêng trong cùng transaction) rồi mới đổi hồ sơ mới sang Đang lưu. Cùng lần lưu đó thêm dòng Trùng lặp vào danh mục
+  hết giá trị (`DisposalListService.AddForDuplicate`, xem [11-module-huy.md](11-module-huy.md)).
 - `Decide` nhận `decision` 1 Không tiếp nhận / 2 Thay thế / 3 Thêm phụ tố (`2133` ngoài dải). Thêm phụ tố (CV 903 mục 3d): hồ sơ cũ giữ
   Đang lưu; hồ sơ mới đổi mã `<mã cũ>.<n>` (`FindSuffixFileCode`, n nhỏ nhất chưa có ở mọi trạng thái kể cả đã xoá), mọi văn bản đổi
   `DocId` + giá trị trường `docId` sang `<mã mới>.<số thứ tự>` (docCode giữ như gói), giữ Chưa phân loại, không ghi Lịch sử sửa; quá 100 ký

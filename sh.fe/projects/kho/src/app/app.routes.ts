@@ -22,6 +22,7 @@ export const routes: Routes = [
             { path: 'archive', loadChildren: () => import('./features/archive/archive.routes').then((m) => m.ARCHIVE_ROUTES) },
             { path: 'submission', loadChildren: () => import('./features/submission/submission.routes').then((m) => m.SUBMISSION_ROUTES) },
             { path: 'usage', loadChildren: () => import('./features/usage/usage.routes').then((m) => m.USAGE_ROUTES) },
+            { path: 'disposal', loadChildren: () => import('./features/disposal/disposal.routes').then((m) => m.DISPOSAL_ROUTES) },
             { path: 'category', loadChildren: () => import('./features/category/category.routes').then((m) => m.CATEGORY_ROUTES) },
         ],
     },
