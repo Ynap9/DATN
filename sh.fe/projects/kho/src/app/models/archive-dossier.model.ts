@@ -138,6 +138,8 @@ export interface IArchiveDuplicate {
     recordStatus: string;
     // DUPLICATE_DECISION gợi ý; null khi hồ sơ cũ không còn hoặc đã quyết
     suggestedDecision: number | null;
+    // Còn chờ quyết: Chờ xử lý trùng, hoặc hồ sơ thu nộp Chờ duyệt chưa ghi lựa chọn
+    undecided: boolean;
     // Mã hồ sơ mới nếu chọn Thêm phụ tố (tính lúc xem)
     suffixFileCode: string | null;
 }
@@ -160,6 +162,7 @@ export interface IArchiveDuplicateDocument {
     id: number;
     orderNo: number;
     docIdSuffix: string;
+    docId: string;
     subject: string | null;
     issuedDate: string | null;
     numberOfPage: string | null;

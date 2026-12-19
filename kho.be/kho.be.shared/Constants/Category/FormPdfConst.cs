@@ -35,6 +35,8 @@ namespace kho.be.shared.Constants.Category
         public const double SIGNATURE_SPACE = 64;
         public const double HEADER_LEFT_RATIO = 0.42;
 
+        public const double A4_WIDTH_MM = 210;
+        public const double A4_HEIGHT_MM = 297;
         public const double POINTS_PER_INCH = 72;
         public const double MM_PER_INCH = 25.4;
         public const double TITLE_SPACING = 14;
@@ -50,6 +52,12 @@ namespace kho.be.shared.Constants.Category
         public const string MOTTO = "Độc lập - Tự do - Hạnh phúc";
         public const string TT05_SIGN_NOTE = "(Ký và ghi rõ họ tên)";
         public const string KHO_SIGN_NOTE = "(Ký, ghi rõ họ tên)";
+
+        // Bản DOCX: Word đo khoảng cách bằng twip (1/20 điểm), dãn dòng 240 là dòng đơn; số trang là trường PAGE
+        public const int TWIPS_PER_POINT = 20;
+        public const int DOCX_SINGLE_LINE = 240;
+        public const string DOCX_PAGE_FIELD = " PAGE ";
+        public const string DOCX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
         public const string DATE_FORMAT = "dd/MM/yyyy";
         // Ngày ban hành (NĐ 30): ngày dưới 10 và tháng 1, 2 có số 0 đứng trước

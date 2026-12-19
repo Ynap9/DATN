@@ -1,0 +1,173 @@
+<app-page-header [title]="title" [breadcrumbs]="breadcrumbs">
+    @if (isWaitingReceive) {
+        <p-button label="Tiếp nhận" icon="pi pi-check" [loading]="acting" (onClick)="receive()" />
+    }
+    @if (summary && !isWaitingReceive) {
+        <p-button label="Báo cáo xử lý nghiệp vụ" icon="pi pi-file" severity="secondary" [outlined]="true" (onClick)="reportVisible = true" />
+    }
+    @if (isProcessing) {
+        <p-button label="Trình phê duyệt" icon="pi pi-send" [loading]="acting" (onClick)="submit()" />
+    }
+</app-page-header>
+
+@if (summary) {
+    <div class="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-color">
+        <app-status-badge [badge]="statusBadge" />
+        @if (summary.approvalDeadline) {
+            <span>hạn phê duyệt
+                <b [style.color]="summary.isOverdue ? 'var(--app-red)' : null">{{ summary.approvalDeadline | date: 'dd/MM/yyyy' }}</b></span>
+        }
+    </div>
+    @if (isProposed) {
+        <div class="mb-4 rounded-md border border-[var(--app-accent-line)] bg-[var(--app-accent-soft)] px-3 py-2 text-sm">
+            Đã trình ngày {{ summary.submittedForApprovalDate | date: 'dd/MM/yyyy' }}, chờ phê duyệt.
+        </div>
+    }
+
+    <!-- 10 thông tin tiếp nhận (TT05 Đ23.1) -->
+    <div class="mb-4 grid grid-cols-1 gap-x-6 gap-y-2 rounded-md border border-[var(--app-line)] px-4 py-3 text-sm sm:grid-cols-2">
+        <div><span class="text-muted-color">a) Mã đăng ký:</span> {{ summary.code }}</div>
+        <div><span class="text-muted-color">b) Mã cơ quan nộp:</span> {{ summary.agencyCode }}</div>
+        <div><span class="text-muted-color">c) Tên cơ quan nộp:</span> {{ summary.agencyName }}</div>
+        <div><span class="text-muted-color">d) Tổng số gói tin:</span> {{ summary.packageCount }}</div>
+        <div><span class="text-muted-color">đ) Tổng số theo đăng ký:</span> {{ summary.catalogCount }}</div>
+        <div><span class="text-muted-color">e) Đã duyệt nộp các lần trước:</span> {{ summary.approvedBeforeCount }}</div>
+        <div><span class="text-muted-color">g) Đã đưa vào Hệ thống:</span> {{ summary.receivedIntoSystemCount }}</div>
+        <div><span class="text-muted-color">h) Tổng dung lượng:</span> {{ summary.totalSizeText }}</div>
+        <div><span class="text-muted-color">i) Số lần nộp:</span> {{ summary.submissionNo != null ? (summary.submissionNo + '').padStart(2, '0') : '—' }}</div>
+        <div><span class="text-muted-color">k) Thời gian tiếp nhận:</span> {{ summary.receivedDate ? (summary.receivedDate | date: 'dd/MM/yyyy HH:mm') : 'Chưa tiếp nhận' }}</div>
+    </div>
+
+    @if (!isWaitingReceive) {
+        <div class="mb-4 flex flex-wrap gap-3 text-sm">
+            <span class="rounded-md bg-[var(--app-green-soft)] px-3 py-1.5">Đạt <b>{{ summary.passedCount }}</b></span>
+            <span class="rounded-md bg-[var(--app-red-soft)] px-3 py-1.5">Không đạt <b>{{ summary.failedCount }}</b></span>
+            <span class="rounded-md bg-[var(--app-bg)] px-3 py-1.5">Chưa đánh giá <b>{{ summary.unreviewedCount }}</b></span>
+            <span class="rounded-md bg-[var(--app-amber-soft)] px-3 py-1.5">Trùng chưa quyết <b>{{ summary.undecidedDuplicateCount }}</b></span>
+        </div>
+
+        <app-data-table [columns]="dossierColumns" [data]="dossiers" [loading]="dossierLoading" [pageNumber]="pageNumber" [pageSize]="pageSize"
+            [total]="dossierTotal" [rowsPerPageOptions]="[20, 50, 100]" rowExpandMode="single" [(expandedRowKeys)]="expandedDossierKeys"
+            (pageChange)="onPageChange($event)" (action)="onDossierAction($event)">
+            <ng-template #expandedRow let-row>
+                <div class="border-l-2 border-[var(--app-accent)] bg-[var(--app-surface)]">
+                    <div class="flex flex-wrap items-center gap-2 border-b border-[var(--app-line)] px-4 py-2.5">
+                        <div class="mr-auto font-semibold">{{ row.fileCode }} · văn bản</div>
+                        @if (isProcessing && !selectedRejected) {
+                            <p-button label="Đánh Đạt các văn bản còn lại" severity="secondary" [outlined]="true" size="small" [disabled]="acting || !unreviewedDocuments.length"
+                                (onClick)="passRemaining()" />
+                            <p-button label="Không đạt cả hồ sơ" severity="danger" [outlined]="true" size="small" [disabled]="acting" (onClick)="openDossierFail()" />
+                        }
+                    </div>
+                    @if (row.warnings.length) {
+                        <ul class="mx-4 mt-3 list-disc rounded-md bg-[var(--app-amber-soft)] py-2 pl-8 pr-3 text-[13px]">
+                            @for (warning of row.warnings; track $index) {
+                                <li>{{ warning }}</li>
+                            }
+                        </ul>
+                    }
+                    @if (selectedRejected) {
+                        <div class="px-4 py-3 text-sm text-muted-color">Hồ sơ đã quyết Không tiếp nhận vì trùng: tính Không đạt, không cần đánh giá văn bản.</div>
+                    } @else if (row.dossierFailed) {
+                        <div class="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-md border border-[var(--app-red)] px-3 py-2 text-[13px]">
+                            <span class="mr-auto">Không đạt cả hồ sơ: {{ row.dossierReason }}</span>
+                            @if (isProcessing) {
+                                <p-button label="Sửa lý do" size="small" [text]="true" (onClick)="openDossierFail()" />
+                                <p-button label="Bỏ đánh giá cả hồ sơ" size="small" [text]="true" severity="secondary" [disabled]="acting" (onClick)="clearDossierFail()" />
+                            }
+                        </div>
+                    }
+                    @if (documentLoading) {
+                        <div class="py-6 text-center text-muted-color"><i class="pi pi-spin pi-spinner"></i></div>
+                    } @else if (!selectedRejected) {
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead>
+                                    <tr class="text-left text-xs text-muted-color">
+                                        <th class="px-4 py-2 font-medium">Mã</th>
+                                        <th class="px-2 py-2 font-medium">Trích yếu</th>
+                                        <th class="px-2 py-2 text-right font-medium">Trang</th>
+                                        <th class="px-2 py-2 font-medium">Cảnh báo</th>
+                                        <th class="px-2 py-2 font-medium">Kết quả</th>
+                                        <th class="px-4 py-2 font-medium">Lý do không đạt</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (document of documents; track document.id) {
+                                        <tr class="border-t border-[var(--app-line)] align-top">
+                                            <td class="whitespace-nowrap px-4 py-2">
+                                                <a class="cursor-pointer font-semibold text-[var(--app-accent)]" (click)="openPdf(document)">{{ document.docId.slice(document.docId.lastIndexOf('.')) }}</a>
+                                            </td>
+                                            <td class="px-2 py-2">{{ document.subject }}</td>
+                                            <td class="px-2 py-2 text-right">{{ document.numberOfPage }}</td>
+                                            <td class="px-2 py-2 text-[13px] text-[var(--app-amber)]">
+                                                @for (warning of document.warnings; track $index) {
+                                                    <div>{{ warning }}</div>
+                                                }
+                                            </td>
+                                            <td class="whitespace-nowrap px-2 py-2">
+                                                @if (isProcessing) {
+                                                    <p-button label="Đạt" size="small" [outlined]="shownResult(document) !== reviewResult.PASSED" severity="success" [disabled]="acting"
+                                                        (onClick)="choose(document, reviewResult.PASSED)" />
+                                                    <p-button class="ml-1" label="Không đạt" size="small" [outlined]="shownResult(document) !== reviewResult.FAILED" severity="danger"
+                                                        [disabled]="acting" (onClick)="choose(document, reviewResult.FAILED)" />
+                                                } @else if (document.result) {
+                                                    <app-status-badge [badge]="resultBadge(document.result)" />
+                                                }
+                                            </td>
+                                            <td class="min-w-60 px-4 py-2">
+                                                @if (shownResult(document) === reviewResult.FAILED) {
+                                                    @if (isProcessing) {
+                                                        <!-- Enter chỉ rời ô: lưu một đường qua blur, vì bảng tải lại sau khi lưu gỡ ô đang focus và bắn blur lần nữa -->
+                                                        <input #reasonInput pInputText class="w-full" placeholder="Nhập lý do, rời ô để lưu" [attr.maxlength]="reasonMaxLength"
+                                                            [(ngModel)]="document.draftReason" (blur)="saveFailed(document)" (keydown.enter)="reasonInput.blur()" />
+                                                    } @else {
+                                                        {{ document.reason }}
+                                                    }
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </div>
+            </ng-template>
+        </app-data-table>
+        @if (!selectedDossier && dossiers.length) {
+            <div class="mt-3 text-sm text-muted-color">Bấm mũi tên đầu dòng để xem và đánh giá văn bản; bấm cột Trùng để mở màn so trùng.</div>
+        }
+    }
+
+    <p-dialog [header]="pdfTitle" [(visible)]="pdfVisible" [modal]="true" [style]="{ width: '80vw', height: '90vh' }" [breakpoints]="{ '640px': '98vw' }">
+        <div class="h-[75vh]">
+            @if (pdfError) {
+                <div class="flex h-full items-center justify-center text-sm text-muted-color">{{ pdfError }}</div>
+            } @else if (pdfUrl) {
+                <app-pdf-viewer [src]="pdfUrl" />
+            } @else {
+                <div class="flex h-full items-center justify-center text-muted-color"><i class="pi pi-spin pi-spinner"></i></div>
+            }
+        </div>
+    </p-dialog>
+
+    <p-dialog header="Không đạt cả hồ sơ" [(visible)]="dossierFailVisible" [modal]="true" [draggable]="false" [style]="{ width: '520px' }" [breakpoints]="{ '640px': '95vw' }">
+        <div class="flex flex-col gap-1">
+            <div class="mb-2 text-[13px] text-muted-color">Dùng khi cả hồ sơ không đạt (nội dung không đúng mục lục, thời hạn không phù hợp…), TT05 Đ24.3.</div>
+            <label class="text-xs font-medium text-muted-color" for="dossier-reason">Lý do <span class="text-[var(--app-red)]">*</span></label>
+            <textarea pTextarea id="dossier-reason" class="w-full" rows="3" [attr.maxlength]="reasonMaxLength" [formControl]="dossierReason"></textarea>
+            @if (dossierReason.touched && !dossierReason.value.trim()) {
+                <span class="text-xs text-[var(--app-red)]">Nhập lý do</span>
+            }
+        </div>
+        <ng-template #footer>
+            <p-button label="Hủy" severity="secondary" [outlined]="true" [disabled]="acting" (onClick)="dossierFailVisible = false" />
+            <p-button label="Không đạt" severity="danger" [loading]="acting" (onClick)="saveDossierFail()" />
+        </ng-template>
+    </p-dialog>
+
+    <app-receive-report [registrationId]="registrationId" [editable]="isProcessing" [(visible)]="reportVisible" />
+} @else if (loading) {
+    <div class="py-10 text-center text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tải</div>
+}

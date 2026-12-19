@@ -65,4 +65,4 @@ sqlcmd -C -I -f 65001 -S 127.0.0.1,14330 -U sa -P <mật khẩu> -d SO_HOA_DB -i
 Lưu ý: Thiếu `-f 65001` thì `sqlcmd` đọc file theo bảng mã ANSI, tiếng Việt lưu vào DB bị lỗi font.
 Lưu ý: Vừa `migrations add` xong mà chạy `database update` / `has-pending-model-changes` với `--no-build` thì DLL chưa có migration mới, EF báo "pending changes" sai. Build lại trước rồi mới dùng `--no-build`.
 
-DB demo bảo vệ đồ án (`SO_HOA_DEMO`, dựng bằng `sh.be/tools/demo`): xem [demo.md](demo.md).
+DB demo bảo vệ đồ án (`SO_HOA_DEMO`, dựng bằng script gọi API, script đã gỡ khỏi repo): xem [demo.md](demo.md).

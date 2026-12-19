@@ -117,6 +117,13 @@ namespace kho.be.applications.Module.Category.Implements
             return _formTemplatePdfExternal.Render(template.Code, ReadTextValues(template), data, preview: false);
         }
 
+        // Như Render, ra DOCX để sửa tiếp trong Word
+        public byte[] RenderDocx(string code, IReadOnlyDictionary<string, object?> data)
+        {
+            var template = GetTemplate(code);
+            return _formTemplatePdfExternal.RenderDocx(template.Code, ReadTextValues(template), data);
+        }
+
         private FormTemplateEntity GetTemplate(string code)
         {
             return _khoDbContext.FormTemplates.FirstOrDefault(t => t.Code == code)

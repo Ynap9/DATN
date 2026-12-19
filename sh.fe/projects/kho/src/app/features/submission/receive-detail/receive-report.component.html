@@ -1,0 +1,58 @@
+<p-dialog header="Báo cáo kết quả xử lý nghiệp vụ" [visible]="visible" (visibleChange)="visibleChange.emit($event)" (onShow)="onShow()" [modal]="true"
+    [style]="{ width: '52rem' }" [breakpoints]="{ '640px': '95vw' }" [closable]="!saving">
+    @if (data) {
+        <div class="flex flex-col gap-4">
+            <div class="text-xs text-muted-color">Mẫu BC_XULY · TT05 Đ24.4 · {{ data.registrationCode }} · {{ data.agencyName }}
+                @if (data.submissionNo != null) { · lần nộp {{ (data.submissionNo + '').padStart(2, '0') }} }
+            </div>
+            <!-- Phần hệ thống tự tính -->
+            <div class="flex flex-wrap gap-3 text-sm">
+                <span class="rounded-md bg-[var(--app-bg)] px-3 py-1.5">Tổng số đề xuất thu nộp <b>{{ data.proposedCount }}</b></span>
+                <span class="rounded-md bg-[var(--app-green-soft)] px-3 py-1.5">Đạt <b>{{ data.passedCount }}</b></span>
+                <span class="rounded-md bg-[var(--app-red-soft)] px-3 py-1.5">Không đạt <b>{{ data.failedCount }}</b></span>
+            </div>
+            @if (data.failedItems.length) {
+                <div class="max-h-64 overflow-auto rounded-md border border-[var(--app-line)]">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="text-left text-xs text-muted-color">
+                                <th class="px-3 py-2 font-medium">Số TT</th>
+                                <th class="px-2 py-2 font-medium">Mã hồ sơ</th>
+                                <th class="px-2 py-2 font-medium">Tiêu đề</th>
+                                <th class="px-3 py-2 font-medium">Lý do không đạt</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (item of data.failedItems; track item.orderNo) {
+                                <tr class="border-t border-[var(--app-line)] align-top">
+                                    <td class="px-3 py-2">{{ item.orderNo }}</td>
+                                    <td class="whitespace-nowrap px-2 py-2">{{ item.fileCode }}</td>
+                                    <td class="px-2 py-2">{{ item.title }}</td>
+                                    <td class="px-3 py-2">{{ item.reason }}</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            <!-- Phần viên chức nhập -->
+            <form [formGroup]="form" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <app-input-text label="Số, ký hiệu" formControlName="symbolNo" [required]="true" [maxlength]="'' + maxLength.SHORT_TEXT" />
+                <app-input-text label="Địa danh" formControlName="placeName" [required]="true" [maxlength]="'' + maxLength.SHORT_TEXT" />
+                <app-input-text class="sm:col-span-2" label="Đề xuất với cơ quan nộp" formControlName="agencyProposal" [maxlength]="'' + maxLength.LONG_TEXT"
+                    [textarea]="true" [rows]="2" />
+                <app-input-text class="sm:col-span-2" label="Đề xuất với người phê duyệt" formControlName="approverProposal" [required]="true"
+                    [maxlength]="'' + maxLength.LONG_TEXT" [textarea]="true" [rows]="2" />
+            </form>
+        </div>
+    } @else {
+        <div class="py-6 text-center text-muted-color"><i class="pi pi-spin pi-spinner"></i></div>
+    }
+    <ng-template #footer>
+        <p-button label="Đóng" severity="secondary" [outlined]="true" [disabled]="saving" (onClick)="close()" />
+        <p-button label="Tải DOCX" icon="pi pi-download" severity="secondary" [outlined]="true" [disabled]="!data?.saved" (onClick)="download()" />
+        @if (editable) {
+            <p-button label="Lưu" [loading]="saving" [disabled]="!data" (onClick)="save()" />
+        }
+    </ng-template>
+</p-dialog>

@@ -1,3 +1,4 @@
+import { Component } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -281,5 +282,68 @@ describe('DataTable', () => {
         fixture.componentInstance.onFilterApply({ header: 'Tên', field: 'name' }, null);
 
         expect(events).toEqual([{ name: 'An', date: { from: '2026-01-01' } }, {}]);
+    });
+
+    it('không đặt template #expandedRow thì không có cột mở rộng', () => {
+        const element = render([{ id: 1, info: { name: 'An' }, amount: 1 }]);
+
+        expect(element.querySelector('.data-table-expand-toggle')).toBeNull();
+        expect(element.querySelectorAll('thead tr th').length).toBe(columns.length);
+    });
+});
+
+@Component({
+    imports: [DataTable],
+    template: `
+        <app-data-table [columns]="columns" [data]="rows" [(expandedRowKeys)]="expanded" (action)="events.push($event)">
+            <ng-template #expandedRow let-row><div class="expanded-content">Chi tiết {{ row.name }}</div></ng-template>
+        </app-data-table>
+    `,
+})
+class ExpandableHost {
+    columns: IColumn[] = [{ header: 'Tên', field: 'name' }, { header: 'Số', field: 'count' }];
+    rows = [
+        { id: 1, name: 'An', count: 2 },
+        { id: 2, name: 'Bình', count: 3 },
+    ];
+    expanded: Record<string, boolean> = {};
+    events: ITableEvent[] = [];
+}
+
+describe('DataTable mở rộng dòng', () => {
+    let fixture: ComponentFixture<ExpandableHost>;
+
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideNoopAnimations(), providePrimeNG(), DialogService] });
+        fixture = TestBed.createComponent(ExpandableHost);
+        fixture.detectChanges();
+    });
+
+    function toggle(index: number) {
+        (fixture.nativeElement.querySelectorAll('.data-table-expand-toggle')[index] as HTMLElement).click();
+        fixture.detectChanges();
+    }
+
+    it('có cột mũi tên đầu dòng, dòng mở trải hết bề ngang và hiện template của màn', () => {
+        expect(fixture.nativeElement.querySelectorAll('thead tr th').length).toBe(3);
+        toggle(1);
+
+        const expandedCell = fixture.nativeElement.querySelector('tr.data-table-expanded-row td') as HTMLElement;
+        expect(expandedCell.getAttribute('colspan')).toBe('3');
+        expect(expandedCell.textContent!.trim()).toBe('Chi tiết Bình');
+        expect(fixture.componentInstance.expanded).toEqual({ '2': true });
+        expect(fixture.componentInstance.events).toEqual([{ type: TableEventTypes.ROW_EXPAND, row: fixture.componentInstance.rows[1] }]);
+    });
+
+    it('bấm lại thì đóng và phát ROW_COLLAPSE; tải lại dữ liệu vẫn giữ dòng đang mở', () => {
+        toggle(0);
+        fixture.componentInstance.rows = fixture.componentInstance.rows.map((row) => ({ ...row }));
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('.expanded-content').textContent.trim()).toBe('Chi tiết An');
+
+        toggle(0);
+        expect(fixture.nativeElement.querySelector('.expanded-content')).toBeNull();
+        expect(fixture.componentInstance.expanded).toEqual({});
+        expect(fixture.componentInstance.events.map((event) => event.type)).toEqual([TableEventTypes.ROW_EXPAND, TableEventTypes.ROW_COLLAPSE]);
     });
 });

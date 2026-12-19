@@ -118,3 +118,21 @@ export const ATTACHMENT_KINDS = [
 ];
 export const ATTACHMENT_ACCEPT = '.pdf,.docx,.xlsx';
 export const ATTACHMENT_EXTENSIONS = ['.pdf', '.docx', '.xlsx'];
+
+// Tiếp nhận và xử lý nghiệp vụ (TT05 Đ23, Đ24): danh sách từ Chờ tiếp nhận trở đi
+export const RECEIVE_URL = '/kho/submission/receive';
+export const RECEIVE_PAGE_SIZE = 20;
+export const RECEIVE_STATUSES = REGISTRATION_STATUSES.filter((item) =>
+    ([REGISTRATION_STATUS.WAITING_RECEIVE, REGISTRATION_STATUS.PROCESSING, REGISTRATION_STATUS.PROPOSED, REGISTRATION_STATUS.COMPLETED] as number[]).includes(item.value),
+);
+// Kết quả đánh giá văn bản / hồ sơ: khớp SubmissionConst.REVIEW_RESULT_* của BE
+export const REVIEW_RESULT = { PASSED: 1, FAILED: 2 } as const;
+export const REVIEW_RESULTS: { value: number; label: string; tone: BadgeTone }[] = [
+    { value: REVIEW_RESULT.PASSED, label: 'Đạt', tone: 'green' },
+    { value: REVIEW_RESULT.FAILED, label: 'Không đạt', tone: 'red' },
+];
+export const RECEIVE_MAX_LENGTH = {
+    REVIEW_REASON: 2000,
+    SHORT_TEXT: 255,
+    LONG_TEXT: 2000,
+} as const;

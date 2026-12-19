@@ -40,8 +40,10 @@ Bẫy: TLS kết thúc ở reverse proxy thì `request.IsHttps` của kho.be là
   `AppLayout`, đóng khi rời. Sự kiện: `NotificationCreated`, `NotificationRead`, `BackgroundTaskUpdated` (khớp `SignalRConst`).
 - `NotificationStore`: số chưa đọc + 20 tin mới nhất; REST là nguồn chính, nối lại thì nạp lại. Không toast khi có tin mới (đã có chuông và màn tiến độ).
 - Loại tin chỉ `BACKGROUND_TASK_DONE` / `BACKGROUND_TASK_FAILED` (`NotificationConst`), gom một nhóm "Tác vụ nền".
-- `NotificationActionService`: tin có `backgroundTaskId` (cả xong lẫn lỗi; BE chỉ gắn ở dòng của quản trị) có link "Xem chi tiết" mở dialog
-  chi tiết tác vụ, ở cả popover chuông và trang Thông báo; tin không có id không có đích.
-- DTO kho dùng `refType` / `refId` thay cho dự án / loại văn bản; FE chưa dùng hai trường này nên model không khai.
+- `NotificationActionService` (chung cho popover chuông và trang Thông báo) mở đích theo `type` + `refId`: chờ xử lý trùng → màn so trùng;
+  Xem xét hủy / dựng AIP lỗi → chi tiết hồ sơ; đợt kiểm có lỗi → màn đợt kiểm; đề xuất công bố → màn Công bố; thu nộp đủ gói chờ tiếp nhận →
+  màn Tiếp nhận; tin thu nộp khác (đăng ký gửi / trả lại / đồng ý / từ chối, gói đã kiểm, đã tiếp nhận, trình phê duyệt) → chi tiết đăng ký nộp,
+  `refId` là id đăng ký. Không khớp đích mà có `backgroundTaskId` (BE chỉ gắn ở dòng của quản trị) thì "Xem chi tiết" mở dialog tác vụ;
+  còn lại không có link. Loại tin mới có đích thì thêm hằng ở `NOTIFICATION_TYPE` và một nhánh ở `refUrl`.
 
 > **Tiếp:** [03-man-va-ban-chep.md](03-man-va-ban-chep.md) — route, menu, màn và phần chép từ sohoa.

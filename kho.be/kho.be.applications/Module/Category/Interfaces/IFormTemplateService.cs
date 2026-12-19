@@ -10,5 +10,6 @@ namespace kho.be.applications.Module.Category.Interfaces
         void UpdateTexts(string code, UpdateFormTemplateTextsDto dto);
         byte[] Preview(string code, PreviewFormTemplateDto dto);
         byte[] Render(string code, IReadOnlyDictionary<string, object?> data);
+        byte[] RenderDocx(string code, IReadOnlyDictionary<string, object?> data);
     }
 }

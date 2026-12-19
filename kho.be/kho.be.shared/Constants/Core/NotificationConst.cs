@@ -17,6 +17,8 @@ namespace kho.be.shared.Constants.Core
         public const string TYPE_SUBMISSION_REGISTRATION_REJECTED = "SUBMISSION_REGISTRATION_REJECTED";
         public const string TYPE_SUBMISSION_PACKAGE_CHECKED = "SUBMISSION_PACKAGE_CHECKED";
         public const string TYPE_SUBMISSION_READY_TO_RECEIVE = "SUBMISSION_READY_TO_RECEIVE";
+        public const string TYPE_SUBMISSION_RECEIVED = "SUBMISSION_RECEIVED";
+        public const string TYPE_SUBMISSION_SUBMITTED_FOR_APPROVAL = "SUBMISSION_SUBMITTED_FOR_APPROVAL";
 
         public const int TYPE_MAX_LENGTH = 50;
         public const int TITLE_MAX_LENGTH = 200;
@@ -45,6 +47,10 @@ namespace kho.be.shared.Constants.Core
         public const string TITLE_SUBMISSION_PACKAGE_CHECKED = "Đã kiểm xong gói nộp";
         public const string TITLE_SUBMISSION_READY_TO_RECEIVE = "Có đăng ký nộp chờ tiếp nhận";
         public const string BODY_SUBMISSION_READY_TO_RECEIVE_FORMAT = "Đăng ký {0} của {1} đã nộp đủ mục lục";
+        public const string TITLE_SUBMISSION_RECEIVED = "Hồ sơ nộp đã được tiếp nhận";
+        public const string BODY_SUBMISSION_RECEIVED_FORMAT = "Kho đã tiếp nhận đăng ký {0}, đang xử lý nghiệp vụ";
+        public const string TITLE_SUBMISSION_SUBMITTED_FOR_APPROVAL = "Có hồ sơ thu nộp trình phê duyệt";
+        public const string BODY_SUBMISSION_SUBMITTED_FOR_APPROVAL_FORMAT = "Đăng ký {0} của {1} đã xử lý nghiệp vụ, chờ phê duyệt";
         public const string BODY_HOLIDAY_GENERATED = "Đối chiếu thông báo lịch nghỉ của Bộ Nội vụ, sửa ngày lệch rồi bấm Xác nhận";
         public const string TITLE_INTEGRITY_CHECK_ERRORS = "Đợt kiểm tra tài liệu có lỗi";
         public const string TITLE_PUBLISH_REQUEST_CREATED = "Có đề xuất công bố chờ duyệt";

@@ -17,7 +17,7 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
         bool Underline = false, double SpaceBefore = 0);
 
     // Khung dựng PDF A4 dùng chung cho mọi biểu mẫu: tự xuống dòng, tự sang trang, bảng có kẻ, khối cột song song
-    public sealed class FormPdfWriter : IDisposable
+    public sealed class FormPdfWriter : FormWriter
     {
         private const double PointsPerMm = FormPdfConst.POINTS_PER_INCH / FormPdfConst.MM_PER_INCH;
 
@@ -70,7 +70,7 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
             }
         }
 
-        public void Space(double points)
+        public override void Space(double points)
         {
             _y += points;
         }
@@ -146,7 +146,7 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
         }
 
         // Đoạn văn: căn đều hai lề (dòng cuối căn trái), thụt đầu dòng, cách đoạn sau
-        public void Paragraph(string text, double size, bool bold = false, bool italic = false, FormAlign align = FormAlign.Justify,
+        public override void Paragraph(string text, double size, bool bold = false, bool italic = false, FormAlign align = FormAlign.Justify,
             double firstIndentMm = 0, double spaceAfter = FormPdfConst.PARAGRAPH_SPACING)
         {
             var font = Font(size, bold, italic);
@@ -165,7 +165,7 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
         }
 
         // Đường kẻ giữa trang dưới một đoạn vừa in, dài theo tỉ lệ dòng chữ dài nhất của đoạn đó (trích yếu, NĐ 30/2020)
-        public void Rule(string text, double size, bool bold, double ratio)
+        public override void Rule(string text, double size, bool bold, double ratio)
         {
             var font = Font(size, bold);
             var length = Wrap(text, font, Width).Max(line => _gfx.MeasureString(line, font).Width) * ratio;
@@ -175,7 +175,7 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
         }
 
         // Các khối đặt cạnh nhau cùng mép trên (quốc hiệu và khối trái, các khối ký); không tách sang trang giữa chừng
-        public void Columns(params (double WidthRatio, IReadOnlyList<FormLine> Lines)[] columns)
+        public override void Columns(params (double WidthRatio, IReadOnlyList<FormLine> Lines)[] columns)
         {
             var heights = columns.Select(c => MeasureColumn(c.Lines, Width * c.WidthRatio)).ToList();
             EnsureSpace(heights.Max());
@@ -232,7 +232,7 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
 
         // Bảng có kẻ: cột "Nhóm: Cột con" liền nhau gộp thành tiêu đề 2 tầng; chưa có dòng thì một dòng gộp in placeholder.
         // Sang trang thì lặp lại tiêu đề
-        public void Table(IReadOnlyList<string> columns, IReadOnlyList<double> weights, IReadOnlyList<string[]>? rows, string placeholder, double size)
+        public override void Table(IReadOnlyList<string> columns, IReadOnlyList<double> weights, IReadOnlyList<string[]>? rows, string placeholder, double size)
         {
             var total = weights.Sum();
             var widths = weights.Select(w => Width * w / total).ToList();
@@ -362,7 +362,7 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
             }
         }
 
-        public byte[] Save()
+        public override byte[] Save()
         {
             NumberPages();
             using var stream = new MemoryStream();
@@ -370,7 +370,7 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
             return stream.ToArray();
         }
 
-        public void Dispose()
+        public override void Dispose()
         {
             _gfx?.Dispose();
             _document.Dispose();

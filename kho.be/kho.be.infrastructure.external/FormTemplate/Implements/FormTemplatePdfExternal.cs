@@ -20,6 +20,17 @@ namespace kho.be.infrastructure.external.FormTemplate.Implements
 
         public byte[] Render(string code, IReadOnlyDictionary<string, string> textValues, IReadOnlyDictionary<string, object?> data, bool preview)
         {
+            return RenderWith(() => new FormPdfWriter(), code, textValues, data, preview);
+        }
+
+        public byte[] RenderDocx(string code, IReadOnlyDictionary<string, string> textValues, IReadOnlyDictionary<string, object?> data)
+        {
+            return RenderWith(() => new FormDocxWriter(), code, textValues, data, preview: false);
+        }
+
+        // Bản DOCX cũng đo chữ bằng PDFsharp nên dựng trong cùng khoá
+        private byte[] RenderWith(Func<FormWriter> createWriter, string code, IReadOnlyDictionary<string, string> textValues, IReadOnlyDictionary<string, object?> data, bool preview)
+        {
             if (!FormTemplateLayouts.LAYOUTS.TryGetValue(code, out var layout))
             {
                 throw new UserFriendlyException(ErrorCodes.CategoryErrorFormTemplateNotFound);
@@ -28,14 +39,14 @@ namespace kho.be.infrastructure.external.FormTemplate.Implements
             {
                 try
                 {
-                    using var writer = new FormPdfWriter();
+                    using var writer = createWriter();
                     layout(new FormRenderContext(writer, textValues, data, preview));
                     return writer.Save();
                 }
                 catch (Exception ex)
                 {
                     // Thiếu font hay lỗi PDFsharp đều trả một mã, chi tiết ghi log
-                    _logger.LogError(ex, $"{nameof(Render)} code={code}");
+                    _logger.LogError(ex, $"{nameof(RenderWith)} code={code}");
                     throw new UserFriendlyException(ErrorCodes.CategoryErrorFormPdfRenderFailed);
                 }
             }

@@ -74,7 +74,7 @@ export class SubmissionRegistrationService {
         return this.http.put<IBaseResponse>(`${this.api}/${id}/handover`, body);
     }
 
-    // PDF dựng lại mỗi lần tải; lỗi nghiệp vụ BE trả JSON thay cho tệp
+    // DOCX dựng lại mỗi lần tải; lỗi nghiệp vụ BE trả JSON thay cho tệp
     exportHandoverReport(id: number) {
         return this._downloadService.get(`${this.api}/${id}/handover/report`);
     }
