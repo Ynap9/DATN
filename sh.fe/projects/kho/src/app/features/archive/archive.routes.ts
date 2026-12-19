@@ -11,6 +11,7 @@ import { FondsListComponent } from './fonds/fonds-list.component';
 import { TopicPageComponent } from './topic/topic-page.component';
 import { IntegrityPageComponent } from './integrity/integrity-page.component';
 import { IntegrityRunDetailComponent } from './integrity/integrity-run-detail/integrity-run-detail.component';
+import { StorageMediumPageComponent } from './storage-medium/storage-medium-page.component';
 
 const FONDS_PERMISSIONS = [PermissionConstants.MENU_FONDS, PermissionConstants.FUNCTION_FONDS_VIEW];
 const DOSSIER_PERMISSIONS = [PermissionConstants.MENU_DOSSIER, PermissionConstants.FUNCTION_ARCHIVE_VIEW];
@@ -19,6 +20,7 @@ const DOCUMENT_PERMISSIONS = [PermissionConstants.MENU_DOCUMENT, PermissionConst
 const DOCUMENT_EDIT_PERMISSIONS = [PermissionConstants.MENU_DOSSIER, PermissionConstants.MENU_DOCUMENT, PermissionConstants.FUNCTION_ARCHIVE_VIEW];
 const TOPIC_PERMISSIONS = [PermissionConstants.MENU_TOPIC, PermissionConstants.FUNCTION_TOPIC_VIEW];
 const INTEGRITY_PERMISSIONS = [PermissionConstants.MENU_INTEGRITY, PermissionConstants.FUNCTION_INTEGRITY_VIEW];
+const STORAGE_MEDIUM_PERMISSIONS = [PermissionConstants.MENU_STORAGE_MEDIUM, PermissionConstants.FUNCTION_STORAGE_MEDIUM_VIEW];
 
 export const ARCHIVE_ROUTES: Routes = [
     { path: 'fonds', component: FondsListComponent, canActivate: [permissionGuard], data: { permissions: FONDS_PERMISSIONS } },
@@ -31,4 +33,5 @@ export const ARCHIVE_ROUTES: Routes = [
     { path: 'topic', component: TopicPageComponent, canActivate: [permissionGuard], data: { permissions: TOPIC_PERMISSIONS } },
     { path: 'integrity', component: IntegrityPageComponent, canActivate: [permissionGuard], data: { permissions: INTEGRITY_PERMISSIONS } },
     { path: 'integrity/run/:id', component: IntegrityRunDetailComponent, canActivate: [permissionGuard], data: { permissions: INTEGRITY_PERMISSIONS } },
+    { path: 'storage-medium', component: StorageMediumPageComponent, canActivate: [permissionGuard], data: { permissions: STORAGE_MEDIUM_PERMISSIONS } },
 ];

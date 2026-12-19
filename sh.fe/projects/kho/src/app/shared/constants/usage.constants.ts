@@ -1,6 +1,7 @@
 import { BadgeTone } from '@app/ui';
 
 export const USAGE_PUBLISH_URL = '/kho/usage/publish';
+export const USAGE_SEARCH_URL = '/kho/usage/search';
 
 // Mức công bố hồ sơ: khớp PublishConst.LEVEL_* của BE
 export const PUBLISH_LEVEL = {
@@ -73,3 +74,21 @@ export const PUBLISH_MAX_LENGTH = {
 } as const;
 
 export const PUBLISH_MAX_DOSSIERS = 1000;
+
+// Loại hồ sơ khi tra cứu: khớp ArchiveConst.KIND_* của BE
+export const ARCHIVE_KINDS = [
+    { value: 1, label: 'Hồ sơ' },
+    { value: 2, label: 'Gói tài liệu' },
+];
+
+export const SEARCH_PAGE_SIZE = 20;
+export const SEARCH_KEYWORD_MAX_LENGTH = 200;
+// Cờ trong history.state khi mở hồ sơ từ kết quả tra cứu: nút Quay lại lùi lịch sử để giữ bộ lọc
+export const SEARCH_BACK_STATE = 'fromSearch';
+
+// Khoảng năm ngắn gọn: một năm thì in một số
+export function yearRange(fromYear?: number | null, toYear?: number | null) {
+    if (!fromYear && !toYear) return '';
+    if (!fromYear || !toYear || fromYear === toYear) return String(fromYear || toYear);
+    return `${fromYear} – ${toYear}`;
+}

@@ -47,6 +47,8 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.MENU_HUY, "Menu huỷ tài liệu hết giá trị", null, PermissionConstants.MODULE_HUY),
             (PermissionConstants.MENU_ACCESS_LOG, "Menu nhật ký truy cập tài liệu", PermissionConstants.MENU_SU_DUNG, PermissionConstants.MODULE_SU_DUNG),
             (PermissionConstants.FUNCTION_ACCESS_LOG_VIEW, "Xem và xuất nhật ký truy cập tài liệu", PermissionConstants.MENU_ACCESS_LOG, PermissionConstants.MODULE_SU_DUNG),
+            (PermissionConstants.MENU_SEARCH, "Menu tra cứu tài liệu đã công bố", PermissionConstants.MENU_SU_DUNG, PermissionConstants.MODULE_SU_DUNG),
+            (PermissionConstants.FUNCTION_SEARCH, "Tra cứu hồ sơ đã công bố và xem bản đọc toàn văn", PermissionConstants.MENU_SEARCH, PermissionConstants.MODULE_SU_DUNG),
             (PermissionConstants.MENU_DANH_MUC, "Menu danh mục", null, PermissionConstants.MODULE_DANH_MUC),
 
             (PermissionConstants.MENU_FONDS, "Menu phông lưu trữ", PermissionConstants.MENU_BAO_QUAN, PermissionConstants.MODULE_BAO_QUAN),
@@ -65,6 +67,9 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.MENU_INTEGRITY, "Menu kiểm tra tài liệu", PermissionConstants.MENU_BAO_QUAN, PermissionConstants.MODULE_BAO_QUAN),
             (PermissionConstants.FUNCTION_INTEGRITY_VIEW, "Xem kế hoạch, đợt kiểm tra tài liệu, lỗi và tải biên bản", PermissionConstants.MENU_INTEGRITY, PermissionConstants.MODULE_BAO_QUAN),
             (PermissionConstants.FUNCTION_INTEGRITY_UPDATE, "Lập kế hoạch, chạy đợt kiểm, đánh dấu khắc phục và ghi đề xuất biên bản", PermissionConstants.MENU_INTEGRITY, PermissionConstants.MODULE_BAO_QUAN),
+            (PermissionConstants.MENU_STORAGE_MEDIUM, "Menu sổ phương tiện lưu trữ", PermissionConstants.MENU_BAO_QUAN, PermissionConstants.MODULE_BAO_QUAN),
+            (PermissionConstants.FUNCTION_STORAGE_MEDIUM_VIEW, "Xem sổ phương tiện lưu trữ và hạn chuyển đổi", PermissionConstants.MENU_STORAGE_MEDIUM, PermissionConstants.MODULE_BAO_QUAN),
+            (PermissionConstants.FUNCTION_STORAGE_MEDIUM_UPDATE, "Thêm, sửa, đổi trạng thái, xoá phương tiện lưu trữ", PermissionConstants.MENU_STORAGE_MEDIUM, PermissionConstants.MODULE_BAO_QUAN),
 
             (PermissionConstants.MENU_PUBLISH, "Menu công bố tài liệu", PermissionConstants.MENU_SU_DUNG, PermissionConstants.MODULE_SU_DUNG),
             (PermissionConstants.FUNCTION_PUBLISH_VIEW, "Xem đề xuất công bố và hồ sơ của đề xuất", PermissionConstants.MENU_PUBLISH, PermissionConstants.MODULE_SU_DUNG),
