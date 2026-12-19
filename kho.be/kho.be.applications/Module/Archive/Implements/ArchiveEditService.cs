@@ -8,6 +8,7 @@ using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Packaging.Implements;
 using kho.be.applications.Module.Packaging.Interfaces;
+using kho.be.applications.Module.Usage.Interfaces;
 using kho.be.domain.Module.Archive.Entities;
 using kho.be.domain.Module.Category.Entities;
 using kho.be.domain.Module.Packaging.Entities;
@@ -16,6 +17,7 @@ using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Category;
 using kho.be.shared.Constants.Core;
 using kho.be.shared.Constants.Packaging;
+using kho.be.shared.Constants.Usage;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
 using Microsoft.EntityFrameworkCore;
@@ -34,10 +36,11 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IPermissionService _permissionService;
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly IFondsService _fondsService;
+        private readonly IAccessLogService _accessLogService;
 
         public ArchiveEditService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveEditService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IPackageConfigService packageConfigService, IPreservationEventService preservationEventService, IArchiveAipService archiveAipService,
-            IFileStorageExternal fileStorageExternal, IFondsService fondsService, IPermissionService permissionService)
+            IFileStorageExternal fileStorageExternal, IFondsService fondsService, IPermissionService permissionService, IAccessLogService accessLogService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _permissionService = permissionService;
@@ -46,6 +49,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _archiveAipService = archiveAipService;
             _fileStorageExternal = fileStorageExternal;
             _fondsService = fondsService;
+            _accessLogService = accessLogService;
         }
 
         // Sửa các trường hồ sơ viên chức được sửa; lý do bắt buộc
@@ -270,6 +274,8 @@ namespace kho.be.applications.Module.Archive.Implements
                 };
             }).ToList();
 
+            // Màn sửa hiện PDF ngay khi mở nên tính là một lần xem văn bản
+            _accessLogService.Add(AccessLogConst.ACTION_VIEW_DOCUMENT, document.DossierId, document.Id);
             return new FindArchiveDocumentForEditDto
             {
                 Id = document.Id,

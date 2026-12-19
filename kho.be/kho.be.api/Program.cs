@@ -31,6 +31,11 @@ using kho.be.applications.Module.DigitalSignature.Interfaces;
 using kho.be.applications.Module.DigitalSignature.Jobs;
 using kho.be.applications.Module.Packaging.Implements;
 using kho.be.applications.Module.Packaging.Interfaces;
+using kho.be.applications.Module.Submission.Implements;
+using kho.be.applications.Module.Submission.Jobs;
+using kho.be.applications.Module.Submission.Interfaces;
+using kho.be.applications.Module.Usage.Implements;
+using kho.be.applications.Module.Usage.Interfaces;
 using kho.be.applications.Module.Packaging.Jobs;
 using kho.be.domain.Module.Auth.Entities;
 using kho.be.infrastructure.data.Base;
@@ -56,11 +61,13 @@ using kho.be.shared.Constants.SignalR;
 using kho.be.shared.Constants.Swagger;
 using kho.be.shared.Constants.Versioning;
 using kho.be.shared.Constants.Archive;
+using kho.be.shared.Constants.Http;
 using kho.be.shared.Settings;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.EntityFrameworkCore;
@@ -71,6 +78,7 @@ using NLog.Web;
 using OpenIddict.Abstractions;
 using Scalar.AspNetCore;
 using System.Globalization;
+using System.Net;
 using System.Text;
 
 var logger = LogManager.Setup().LoadConfigurationFromAppSettings().GetCurrentClassLogger();
@@ -121,6 +129,24 @@ builder.Services.AddCors(options =>
         .AllowAnyMethod()
         .AllowAnyHeader()
         .AllowCredentials());
+});
+#endregion
+
+#region forwarded headers
+// Nhật ký truy cập ghi IP gốc: sau proxy tin cậy thì RemoteIpAddress lấy từ X-Forwarded-For, request đi thẳng thì giữ nguyên
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    foreach (var proxy in (builder.Configuration[ForwardedHeadersConst.KNOWN_PROXIES_KEY] ?? String.Empty)
+        .Split(ForwardedHeadersConst.LIST_SEPARATOR, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    {
+        options.KnownProxies.Add(IPAddress.Parse(proxy));
+    }
+    foreach (var network in (builder.Configuration[ForwardedHeadersConst.KNOWN_NETWORKS_KEY] ?? String.Empty)
+        .Split(ForwardedHeadersConst.LIST_SEPARATOR, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    {
+        options.KnownNetworks.Add(Microsoft.AspNetCore.HttpOverrides.IPNetwork.Parse(network));
+    }
 });
 #endregion
 
@@ -281,6 +307,9 @@ builder.Services.AddScoped<IFormTemplateService, FormTemplateService>();
 builder.Services.AddScoped<IWorkingDayService, WorkingDayService>();
 builder.Services.AddScoped<IFondsService, FondsService>();
 builder.Services.AddScoped<ITopicService, TopicService>();
+builder.Services.AddScoped<IAccessLogService, AccessLogService>();
+builder.Services.AddScoped<ISubmissionRegistrationService, SubmissionRegistrationService>();
+builder.Services.AddScoped<ISubmissionPackageService, SubmissionPackageService>();
 builder.Services.AddScoped<IDocumentFileLinkService, DocumentFileLinkService>();
 
 // jobs
@@ -294,6 +323,7 @@ builder.Services.AddScoped<HolidayGenerateJob>();
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageVerifyBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_VERIFY);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_BUILD);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveImportBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_IMPORT);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SubmissionPackageCheckHandler>(BackgroundTaskConst.KIND_SUBMISSION_PACKAGE_CHECK);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveAipBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_AIP_BUILD);
 if (builder.Environment.IsDevelopment())
 {
@@ -462,6 +492,8 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+// Đứng đầu pipeline để mọi middleware sau thấy IP gốc
+app.UseForwardedHeaders();
 app.UseRequestLocalization(new RequestLocalizationOptions()
     .SetDefaultCulture(CultureInfo.InvariantCulture.Name)
     .AddSupportedCultures(CultureInfo.InvariantCulture.Name)

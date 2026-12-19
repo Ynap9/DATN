@@ -24,6 +24,15 @@ namespace kho.be.domain.Module.Archive.Entities
         public int SortOrder { get; set; }
         public int Status { get; set; }
         public int? DossierId { get; set; }
+        // Gói thu nộp: khoảng số thứ tự mục lục cơ quan khai (tuỳ chọn), tác vụ kiểm, lỗi / cảnh báo và số đếm của riêng gói.
+        // Lần nạp gói của kho để null / 0, kết quả vẫn ở Accession.ResultJson
+        public int? FromNo { get; set; }
+        public int? ToNo { get; set; }
+        public int? BackgroundTaskId { get; set; }
+        public string? ErrorsJson { get; set; }
+        public string? WarningsJson { get; set; }
+        public int DossierCount { get; set; }
+        public int DocumentCount { get; set; }
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }
         public string? ModifiedBy { get; set; }

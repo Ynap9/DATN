@@ -1,6 +1,6 @@
 # Module nghiệp vụ
 
-> **Phần 7/7** · trước: [06-conventions.md](06-conventions.md) · mục lục: [README.md](README.md)
+> **Phần 7/8** · trước: [06-conventions.md](06-conventions.md) · tiếp: [08-module-su-dung.md](08-module-su-dung.md) · mục lục: [README.md](README.md)
 
 Service của từng module nghiệp vụ kho, nằm trên khuôn chung ở [03-applications.md](03-applications.md).
 
@@ -97,17 +97,23 @@ loại cũ. `FindByDossier` gom sự kiện của hồ sơ và văn bản của 
 |---|---|
 | `ArchiveImportService` + `ArchivePackageReader` | Nhận ZIP SIP_hoso, tác vụ `ARCHIVE_IMPORT` đọc / kiểm (SHA-256, thẻ, luật giá trị, thời hạn 01), tách PDF, ghi hồ sơ vào nhóm "Chưa phân loại" |
 | `ArchiveAipService` | Dựng AIP_hoso từ giá trị DB + PDF đã tách, PREMIS đủ sự kiện; khoá `ARCHIVE_AIP_{id}` |
-| `ArchiveDossierService` | Cây kho, danh sách / chi tiết hồ sơ, văn bản của hồ sơ, URL tạm PDF / AIP, so trùng và quyết Tiếp nhận / Không tiếp nhận |
+| `ArchiveDossierService` | Cây kho, danh sách / chi tiết hồ sơ, văn bản của hồ sơ, URL tạm PDF / AIP, so trùng (kết quả so SHA-256, RECORDSTATUS gói khai, gợi ý, mã phụ tố dự kiến) và quyết Không tiếp nhận / Tiếp nhận thay thế / Tiếp nhận thêm phụ tố |
 | `ArchiveEditService` | Sửa đặc tả hồ sơ (13 trường, lý do bắt buộc) / văn bản (chỉ trường "Cho sửa", lý do tùy), lịch sử sửa, xem trước + khôi phục, khung màn sửa văn bản, chuyển nhóm nhiều hồ sơ, đưa Cập nhật AIP vào tác vụ nền |
 | `ArchiveDocumentService` | Tìm văn bản của hồ sơ Đang lưu: từ khoá + điều kiện theo kiểu trường (mỗi điều kiện một EXISTS), cột theo loại; trường danh mục hiện "mã · tên", trường nhiều giá trị ("01,02") khớp từng mã; `filter-fields` kèm danh sách mã của trường danh mục, `document-types` trả loại văn bản cho ô lọc |
-| `DocumentFileLinkService` | Hồ sơ gốc (TT05 PL I, tài liệu liên kết): tệp tính là "có ở nhiều hồ sơ" khi cùng `Sha256` + phông ở ≥ 2 hồ sơ Đang lưu (hai văn bản cùng tệp trong MỘT hồ sơ thì không); đặt / đổi gốc lý do bắt buộc (`2301`–`2305`), hai người đặt cùng lúc thì người sau nhận `423`, ghi "metadata modification" cho MỌI văn bản trong nhóm, không bật `AipOutdated`. `Decide` Tiếp nhận gọi `RemoveByOriginalDossier` (không `SaveChanges`) để gỡ khi hồ sơ gốc sang Xem xét hủy |
+| `DocumentFileLinkService` | Hồ sơ gốc (TT05 PL I, tài liệu liên kết): tệp tính là "có ở nhiều hồ sơ" khi cùng `Sha256` + phông ở ≥ 2 hồ sơ Đang lưu (hai văn bản cùng tệp trong MỘT hồ sơ thì không); đặt / đổi gốc lý do bắt buộc (`2301`–`2305`), hai người đặt cùng lúc thì người sau nhận `423`, ghi "metadata modification" cho MỌI văn bản trong nhóm, không bật `AipOutdated`. `Decide` Thay thế gọi `RemoveByOriginalDossier` (không `SaveChanges`) để gỡ khi hồ sơ gốc sang Xem xét hủy |
 | `TopicService` | Chuyên đề (TT05 Đ35.1đ) chỉ tham chiếu hồ sơ qua `TopicDossier`, hồ sơ không đổi phông / nhóm; không ghi PREMIS, nhật ký `ACTION_TOPIC_UPDATE`. Gắn mới chỉ hồ sơ Đang lưu (`2203`, một hồ sơ sai là từ chối cả lượt); hồ sơ sang Xem xét hủy vẫn giữ tham chiếu và bỏ ra được; xoá chuyên đề xoá mềm cả tham chiếu |
 
 - PDF `data/<docId>.pdf` phải khai trong `fileSec` của METS biểu diễn; không khai thì lỗi gói, vì không có mã băm để kiểm toàn vẹn.
-- Một mã hồ sơ chỉ có một hồ sơ Đang lưu: unique index có lọc `IX_ArchiveDossier_FileCode_Active`. `Decide` Tiếp nhận lưu hồ sơ cũ sang Xem xét
+- Một mã hồ sơ chỉ có một hồ sơ Đang lưu: unique index có lọc `IX_ArchiveDossier_FileCode_Active`. `Decide` Thay thế lưu hồ sơ cũ sang Xem xét
   hủy trước (một `SaveChanges` riêng trong cùng transaction) rồi mới đổi hồ sơ mới sang Đang lưu.
-- Tiếp nhận: hồ sơ mới vào đúng nhóm của hồ sơ cũ khi cùng phông (khác phông thì giữ Chưa phân loại), chuyên đề không chép. Quyết xong thì
-  lần nộp của hồ sơ mới bớt một `PendingDuplicateCount`; Tiếp nhận cộng thêm vào `DossierCount` / `DocumentCount`.
+- `Decide` nhận `decision` 1 Không tiếp nhận / 2 Thay thế / 3 Thêm phụ tố (`2133` ngoài dải). Thêm phụ tố (CV 903 mục 3d): hồ sơ cũ giữ
+  Đang lưu; hồ sơ mới đổi mã `<mã cũ>.<n>` (`FindSuffixFileCode`, n nhỏ nhất chưa có ở mọi trạng thái kể cả đã xoá), mọi văn bản đổi
+  `DocId` + giá trị trường `docId` sang `<mã mới>.<số thứ tự>` (docCode giữ như gói), giữ Chưa phân loại, không ghi Lịch sử sửa; quá 100 ký
+  tự `2134`, docId quá 25 `2135`. Đổi mã cùng lần lưu với sang Đang lưu; `ObjectKey` PDF giữ khoá cũ.
+- Gợi ý của so trùng: Giống hết → Không tiếp nhận; gói khai `REPLACEMENT` / `SUPPLEMENT` → Thay thế; còn lại → Thêm phụ tố. RECORDSTATUS
+  đọc từ `metsHdr` gốc vào cột `ArchiveDossier.RecordStatus`, giá trị ngoài 5 mã TT05 thì cảnh báo và coi như NEW.
+- Tiếp nhận thay thế: hồ sơ mới vào đúng nhóm của hồ sơ cũ khi cùng phông (khác phông thì giữ Chưa phân loại), chuyên đề không chép. Quyết xong thì
+  lần nộp của hồ sơ mới bớt một `PendingDuplicateCount`; Thay thế / Thêm phụ tố cộng thêm vào `DossierCount` / `DocumentCount`.
 - Một lần nạp chạy một lúc (khoá `ARCHIVE_IMPORT`) để hai lần song song không cùng thấy "chưa trùng". Mã hồ sơ trùng hồ sơ Đang lưu
   thì hồ sơ mới Chờ xử lý trùng, chưa dựng AIP. MinIO chỉ gọi ngoài transaction: PDF tách trước, ghi DB lỗi thì xoá prefix `files/`.
 - Chạy lại an toàn: lần nộp đã Thành công thì chỉ dựng AIP còn cũ; còn Đang xử lý thì xoá PDF lần trước rồi làm lại.

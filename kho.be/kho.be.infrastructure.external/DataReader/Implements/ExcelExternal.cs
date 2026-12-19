@@ -39,6 +39,40 @@ namespace kho.be.infrastructure.external.DataReader.Implements
             };
         }
 
+        // Một sheet: dòng tiêu đề in đậm, cố định dòng đầu, dữ liệu ghi dạng chữ để mã / IP không bị Excel đổi kiểu
+        public ExportFileDto CreateTable(string fileName, string sheetName, IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string>> rows)
+        {
+            using var workbook = new XLWorkbook();
+            var worksheet = workbook.Worksheets.Add(ToSheetName(sheetName));
+            for (var columnIndex = 0; columnIndex < headers.Count; columnIndex++)
+            {
+                worksheet.Cell(SpreadsheetConst.EXCEL_HEADER_ROW_INDEX, columnIndex + 1).SetValue(headers[columnIndex]);
+            }
+            var rowIndex = SpreadsheetConst.EXCEL_HEADER_ROW_INDEX;
+            foreach (var row in rows)
+            {
+                rowIndex++;
+                for (var columnIndex = 0; columnIndex < row.Count; columnIndex++)
+                {
+                    worksheet.Cell(rowIndex, columnIndex + 1).SetValue(row[columnIndex]);
+                }
+            }
+            worksheet.Row(SpreadsheetConst.EXCEL_HEADER_ROW_INDEX).Style.Font.Bold = true;
+            worksheet.SheetView.FreezeRows(SpreadsheetConst.EXCEL_HEADER_ROW_INDEX);
+            worksheet.Columns(1, headers.Count).AdjustToContents(SpreadsheetConst.EXCEL_HEADER_ROW_INDEX,
+                SpreadsheetConst.EXCEL_HEADER_ROW_INDEX + SpreadsheetConst.EXCEL_ADJUST_WIDTH_ROW_COUNT,
+                SpreadsheetConst.EXCEL_MIN_COLUMN_WIDTH, SpreadsheetConst.EXCEL_MAX_COLUMN_WIDTH);
+
+            using var stream = new MemoryStream();
+            workbook.SaveAs(stream);
+            return new ExportFileDto
+            {
+                FileName = ToFileName(fileName),
+                ContentType = SpreadsheetConst.EXCEL_CONTENT_TYPE,
+                Content = stream.ToArray(),
+            };
+        }
+
         // Tên sheet Excel tối đa 31 ký tự, không chứa ký tự cấm, không được rỗng
         private static string ToSheetName(string name)
         {

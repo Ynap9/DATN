@@ -14,9 +14,11 @@ using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.Constants.Packaging;
 using kho.be.domain.Module.Packaging.Entities;
 using kho.be.applications.Module.Packaging.Interfaces;
+using kho.be.applications.Module.Usage.Interfaces;
 using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Auth;
 using kho.be.shared.Constants.Core;
+using kho.be.shared.Constants.Usage;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
 using kho.be.shared.Utils;
@@ -37,11 +39,12 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IPackageConfigService _packageConfigService;
         private readonly IDocumentFileLinkService _documentFileLinkService;
         private readonly IPermissionService _permissionService;
+        private readonly IAccessLogService _accessLogService;
 
         public ArchiveDossierService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveDossierService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IPreservationEventService preservationEventService, IArchiveAipService archiveAipService, INotificationService notificationService,
             IFileStorageExternal fileStorageExternal, IFondsService fondsService, IPackageConfigService packageConfigService,
-            IDocumentFileLinkService documentFileLinkService, IPermissionService permissionService)
+            IDocumentFileLinkService documentFileLinkService, IPermissionService permissionService, IAccessLogService accessLogService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _permissionService = permissionService;
@@ -52,6 +55,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _fondsService = fondsService;
             _packageConfigService = packageConfigService;
             _documentFileLinkService = documentFileLinkService;
+            _accessLogService = accessLogService;
         }
 
         // Hai mục lục cạnh nhau của hồ sơ chờ xử lý trùng và hồ sơ đang lưu cùng mã, đánh dấu văn bản khác nhau theo số thứ tự
@@ -73,20 +77,61 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 New = BuildDuplicateSide(newDossier.Id),
                 Old = oldDossierId != null ? BuildDuplicateSide(oldDossierId.Value) : null,
+                RecordStatus = newDossier.RecordStatus ?? ArchiveConst.RECORD_STATUS_NEW,
             };
             if (result.Old != null)
             {
                 MarkDifferences(result.New, result.Old);
                 MarkDifferences(result.Old, result.New);
+                var oldShas = result.Old.Documents.GroupBy(d => d.DocIdSuffix).ToDictionary(g => g.Key, g => g.First().Sha256);
+                var matchedCount = result.New.Documents.Count(d => oldShas.TryGetValue(d.DocIdSuffix, out var sha) && string.Equals(sha, d.Sha256, StringComparison.OrdinalIgnoreCase));
+                result.CompareResult = matchedCount == 0 ? ArchiveConst.COMPARE_RESULT_DIFFERENT
+                    : matchedCount == result.New.Documents.Count && matchedCount == result.Old.Documents.Count ? ArchiveConst.COMPARE_RESULT_IDENTICAL
+                    : ArchiveConst.COMPARE_RESULT_PARTIAL;
+                result.CompareResultName = ArchiveConst.COMPARE_RESULT_NAMES[result.CompareResult.Value];
+                // Gợi ý chỉ khi hồ sơ cũ còn Đang lưu: nộp lại y hệt thì không nhận; gói khai thay thế / bổ sung thì thay thế; còn lại thêm phụ tố
+                if (newDossier.Status == ArchiveConst.STATUS_PENDING_DUPLICATE && result.Old.Status == ArchiveConst.STATUS_ACTIVE)
+                {
+                    result.SuggestedDecision = result.CompareResult == ArchiveConst.COMPARE_RESULT_IDENTICAL ? ArchiveConst.DUPLICATE_DECISION_REJECT
+                        : result.RecordStatus is ArchiveConst.RECORD_STATUS_REPLACEMENT or ArchiveConst.RECORD_STATUS_SUPPLEMENT ? ArchiveConst.DUPLICATE_DECISION_REPLACE
+                        : ArchiveConst.DUPLICATE_DECISION_SUFFIX;
+                }
+            }
+            if (newDossier.Status == ArchiveConst.STATUS_PENDING_DUPLICATE)
+            {
+                result.SuffixFileCode = FindSuffixFileCode(newDossier.FileCode);
             }
             return result;
         }
 
-        // Quyết hồ sơ chờ xử lý trùng: Tiếp nhận (hồ sơ mới vào kho, hồ sơ cũ sang Xem xét hủy) hoặc Không tiếp nhận (xoá PDF đã tách)
+        // Mã thêm phụ tố <mã>.<n>, n nhỏ nhất từ 1 chưa có hồ sơ nào mang mã đó (mọi trạng thái, kể cả đã xoá); không kiểm độ dài
+        public string FindSuffixFileCode(string fileCode)
+        {
+            var prefix = fileCode + ".";
+            // Mã đã xoá mềm vẫn giữ chỗ để mã cũ không bị dùng lại cho hồ sơ khác
+            var usedCodes = _khoDbContext.ArchiveDossiers.IgnoreQueryFilters()
+                .Where(d => d.FileCode.StartsWith(prefix))
+                .Select(d => d.FileCode)
+                .AsEnumerable()
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var n = 1;
+            while (usedCodes.Contains(String.Format(ArchiveConst.SUFFIX_FILE_CODE_FORMAT, fileCode, n)))
+            {
+                n++;
+            }
+            return String.Format(ArchiveConst.SUFFIX_FILE_CODE_FORMAT, fileCode, n);
+        }
+
+        // Quyết hồ sơ chờ xử lý trùng: Không tiếp nhận (xoá PDF đã tách), Tiếp nhận thay thế (hồ sơ cũ sang Xem xét hủy) hoặc Tiếp nhận thêm phụ tố (hồ sơ mới đổi mã, hồ sơ cũ giữ nguyên)
         public async Task Decide(int dossierId, DecideArchiveDuplicateDto dto)
         {
             var currentUserId = getCurrentUserId();
-            _logger.LogInformation($"{nameof(Decide)} dossierId={dossierId}, accept={dto.Accept}, userId={currentUserId}");
+            _logger.LogInformation($"{nameof(Decide)} dossierId={dossierId}, decision={dto.Decision}, userId={currentUserId}");
+            if (!ArchiveConst.DUPLICATE_DECISION_NAMES.ContainsKey(dto.Decision))
+            {
+                throw new UserFriendlyException(ErrorCodes.ArchiveErrorDuplicateDecisionInvalid);
+            }
+            var accepted = dto.Decision != ArchiveConst.DUPLICATE_DECISION_REJECT;
             var reason = (dto.Reason ?? String.Empty).Trim();
             if (reason.Length == 0)
             {
@@ -122,7 +167,47 @@ namespace kho.be.applications.Module.Archive.Implements
                 newDossier.DecidedDate = now;
                 newDossier.ModifiedBy = currentUserId;
                 newDossier.ModifiedDate = now;
-                if (dto.Accept)
+                if (dto.Decision == ArchiveConst.DUPLICATE_DECISION_SUFFIX)
+                {
+                    // CV 903/VTLTNN-QLII mục 3d: tài liệu mới tiếp nhận khi trùng mã thì thêm phụ tố; hồ sơ cũ giữ Đang lưu, hồ sơ mới giữ nhóm Chưa phân loại
+                    var oldFileCode = newDossier.FileCode;
+                    var suffixFileCode = FindSuffixFileCode(oldFileCode);
+                    if (suffixFileCode.Length > ArchiveConst.FILE_CODE_MAX_LENGTH)
+                    {
+                        throw new UserFriendlyException(ErrorCodes.ArchiveErrorSuffixFileCodeTooLong);
+                    }
+                    // Mã văn bản TT05 = mã hồ sơ + số thứ tự nên đổi theo mã mới; giá trị trường docId đổi cùng để màn văn bản và AIP khớp nhau.
+                    // Không ghi Lịch sử sửa: mã không phải trường sửa được, khôi phục một dòng có mã sẽ đưa mã về trùng
+                    var documents = _khoDbContext.ArchiveDocuments.Where(d => d.DossierId == newDossier.Id).ToList();
+                    var newDocIds = documents.ToDictionary(d => d.Id, d => String.Format(ArchiveConst.SUFFIX_FILE_CODE_FORMAT, suffixFileCode, d.DocId[(d.DocId.LastIndexOf('.') + 1)..]));
+                    if (newDocIds.Values.Any(docId => docId.Length > ArchiveConst.DOC_ID_MAX_LENGTH))
+                    {
+                        throw new UserFriendlyException(ErrorCodes.ArchiveErrorSuffixDocIdTooLong);
+                    }
+                    var documentIds = newDocIds.Keys.ToList();
+                    var docIdValues = (from v in _khoDbContext.ArchiveDocumentDatas
+                                       join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
+                                       where documentIds.Contains(v.DocumentId) && f.Code == ArchiveConst.ELEMENT_DOC_ID
+                                       select v).ToList();
+                    foreach (var document in documents)
+                    {
+                        document.DocId = newDocIds[document.Id];
+                        document.ModifiedBy = currentUserId;
+                        document.ModifiedDate = now;
+                    }
+                    foreach (var value in docIdValues)
+                    {
+                        value.Value = newDocIds[value.DocumentId];
+                        value.ShortValue = value.Value;
+                    }
+                    // Đổi mã trước khi sang Đang lưu trong cùng lần lưu: index một mã một hồ sơ Đang lưu chỉ thấy mã mới
+                    newDossier.FileCode = suffixFileCode;
+                    newDossier.Status = ArchiveConst.STATUS_ACTIVE;
+                    newDossier.AipOutdated = true;
+                    _preservationEventService.Add(newDossier.Id, PreservationEventConst.OBJECT_DOSSIER, newDossier.Id, PreservationEventConst.TYPE_ACCESSION,
+                        String.Format(ArchiveConst.EVENT_SUFFIX_FORMAT, oldFileCode, suffixFileCode, documents.Count, reason), PreservationEventConst.OUTCOME_SUCCESS, currentUserId);
+                }
+                else if (dto.Decision == ArchiveConst.DUPLICATE_DECISION_REPLACE)
                 {
                     // Hồ sơ cũ lấy lại theo mã lúc quyết (không tin DuplicateOfId: hai hồ sơ có thể cùng chờ trùng một hồ sơ cũ)
                     oldDossier = _khoDbContext.ArchiveDossiers
@@ -159,7 +244,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 // Số liệu lần nộp: hồ sơ hết chờ trùng; tiếp nhận thì tính vào số hồ sơ / văn bản đã vào kho
                 var accession = _khoDbContext.Accessions.First(a => a.Id == newDossier.AccessionId);
                 accession.PendingDuplicateCount = Math.Max(0, accession.PendingDuplicateCount - 1);
-                if (dto.Accept)
+                if (accepted)
                 {
                     accession.DossierCount++;
                     accession.DocumentCount += _khoDbContext.ArchiveDocuments.Count(d => d.DossierId == newDossier.Id);
@@ -167,14 +252,14 @@ namespace kho.be.applications.Module.Archive.Implements
                 accession.ModifiedBy = currentUserId;
                 accession.ModifiedDate = now;
                 AddAuditLog(AuditLogConstants.ACTION_ARCHIVE_DUPLICATE_DECIDE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                    String.Format(ArchiveConst.AUDIT_DECIDE_FORMAT, newDossier.FileCode, PreservationEventConst.TYPE_LABELS[dto.Accept ? PreservationEventConst.TYPE_ACCESSION : PreservationEventConst.TYPE_DEACCESSION]),
-                    null, new { newDossier.Id, newDossier.Status, OldDossierId = oldDossier?.Id, Reason = reason });
+                    String.Format(ArchiveConst.AUDIT_DECIDE_FORMAT, newDossier.FileCode, ArchiveConst.DUPLICATE_DECISION_NAMES[dto.Decision]),
+                    null, new { newDossier.Id, newDossier.FileCode, newDossier.Status, dto.Decision, OldDossierId = oldDossier?.Id, Reason = reason });
                 _khoDbContext.SaveChanges();
                 transaction.Commit();
             }
 
             // Ngoài transaction: tác vụ nền, MinIO và thông báo không được làm hỏng quyết định đã lưu
-            if (dto.Accept)
+            if (accepted)
             {
                 try
                 {
@@ -450,9 +535,10 @@ namespace kho.be.applications.Module.Archive.Implements
             var document = (from x in _khoDbContext.ArchiveDocuments
                             join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
                             where x.Id == documentId && d.Status != ArchiveConst.STATUS_REJECTED
-                            select new { x.ObjectKey, x.FileName })
+                            select new { x.ObjectKey, x.FileName, x.DossierId })
                            .FirstOrDefault()
                            ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
+            _accessLogService.Add(AccessLogConst.ACTION_VIEW_DOCUMENT, document.DossierId, documentId);
             return new ViewArchiveFileUrlDto
             {
                 Url = _fileStorageExternal.GetTemporaryUrl(document.ObjectKey, document.FileName,
@@ -472,6 +558,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 throw new UserFriendlyException(ErrorCodes.ArchiveErrorAipNotBuilt);
             }
             var fileName = String.Format(ArchiveConst.AIP_DOWNLOAD_NAME_FORMAT, dossier.FileCode);
+            _accessLogService.Add(AccessLogConst.ACTION_VIEW_AIP, dossierId);
             return new ViewArchiveFileUrlDto
             {
                 Url = _fileStorageExternal.GetTemporaryUrl(dossier.AipObjectKey, fileName, TimeSpan.FromMinutes(ArchiveConst.FILE_URL_LIFETIME_MINUTES)),

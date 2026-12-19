@@ -8,6 +8,12 @@ namespace kho.be.shared.Constants.Core
         public const string TYPE_ARCHIVE_DISPOSAL_REVIEW = "ARCHIVE_DISPOSAL_REVIEW";
         public const string TYPE_ARCHIVE_AIP_FAILED = "ARCHIVE_AIP_FAILED";
         public const string TYPE_HOLIDAY_GENERATED = "HOLIDAY_GENERATED";
+        public const string TYPE_SUBMISSION_REGISTRATION_SUBMITTED = "SUBMISSION_REGISTRATION_SUBMITTED";
+        public const string TYPE_SUBMISSION_REGISTRATION_RETURNED = "SUBMISSION_REGISTRATION_RETURNED";
+        public const string TYPE_SUBMISSION_REGISTRATION_AGREED = "SUBMISSION_REGISTRATION_AGREED";
+        public const string TYPE_SUBMISSION_REGISTRATION_REJECTED = "SUBMISSION_REGISTRATION_REJECTED";
+        public const string TYPE_SUBMISSION_PACKAGE_CHECKED = "SUBMISSION_PACKAGE_CHECKED";
+        public const string TYPE_SUBMISSION_READY_TO_RECEIVE = "SUBMISSION_READY_TO_RECEIVE";
 
         public const int TYPE_MAX_LENGTH = 50;
         public const int TITLE_MAX_LENGTH = 200;
@@ -27,6 +33,15 @@ namespace kho.be.shared.Constants.Core
         public const string BODY_ARCHIVE_DISPOSAL_REVIEW_FORMAT = "Hồ sơ {0} chuyển Xem xét hủy do trùng lặp";
         public const string BODY_ARCHIVE_AIP_FAILED_FORMAT = "Hồ sơ {0}";
         public const string TITLE_HOLIDAY_GENERATED = "Đã tự sinh lịch nghỉ năm sau";
+        public const string TITLE_SUBMISSION_REGISTRATION_SUBMITTED = "Có đăng ký nộp chờ xác nhận";
+        public const string TITLE_SUBMISSION_REGISTRATION_RETURNED = "Đăng ký nộp bị trả lại để sửa mục lục";
+        public const string TITLE_SUBMISSION_REGISTRATION_AGREED = "Đăng ký nộp được đồng ý";
+        public const string TITLE_SUBMISSION_REGISTRATION_REJECTED = "Đăng ký nộp bị từ chối";
+        public const string BODY_SUBMISSION_REGISTRATION_SUBMITTED_FORMAT = "Đăng ký {0} của {1}";
+        public const string BODY_SUBMISSION_REGISTRATION_FORMAT = "Đăng ký {0}";
+        public const string TITLE_SUBMISSION_PACKAGE_CHECKED = "Đã kiểm xong gói nộp";
+        public const string TITLE_SUBMISSION_READY_TO_RECEIVE = "Có đăng ký nộp chờ tiếp nhận";
+        public const string BODY_SUBMISSION_READY_TO_RECEIVE_FORMAT = "Đăng ký {0} của {1} đã nộp đủ mục lục";
         public const string BODY_HOLIDAY_GENERATED = "Đối chiếu thông báo lịch nghỉ của Bộ Nội vụ, sửa ngày lệch rồi bấm Xác nhận";
     }
 }

@@ -26,6 +26,8 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
                     BusinessRuleConst.UNIT_CALENDAR_DAY, BusinessRuleConst.DAY_TYPE_CALENDAR, "TT05 Đ25.6"),
                 Rule(BusinessRuleConst.GROUP_THU_NOP, BusinessRuleConst.CODE_SUBMISSION_DEADLINE_WARNING, "Cảnh báo đăng ký sát hạn nộp", 12,
                     BusinessRuleConst.UNIT_MONTH, null, "TT05 Đ20.2"),
+                Rule(BusinessRuleConst.GROUP_THU_NOP, BusinessRuleConst.CODE_SUBMISSION_HISTORICAL_DEADLINE_YEARS, "Thời hạn nộp vào lưu trữ lịch sử", 5,
+                    BusinessRuleConst.UNIT_YEAR, null, "Luật Lưu trữ 2024 Đ17.3"),
                 Rule(BusinessRuleConst.GROUP_KHAI_THAC, BusinessRuleConst.CODE_REVIEW_PUBLIC, "Hạn xét duyệt: tài liệu công khai", 1,
                     BusinessRuleConst.UNIT_WORKING_DAY, BusinessRuleConst.DAY_TYPE_WORKING, "TT06 Đ25"),
                 Rule(BusinessRuleConst.GROUP_KHAI_THAC, BusinessRuleConst.CODE_REVIEW_COPY, "Hạn xét duyệt: bản sao", 2,

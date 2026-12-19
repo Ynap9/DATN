@@ -32,5 +32,19 @@ namespace kho.be.api.Services
         }
 
         public string? ContentType => _httpContextAccessor.HttpContext?.Request.ContentType;
+
+        // IPv4 đi qua socket IPv6 có dạng ::ffff:x.x.x.x, quy về IPv4 cho dễ đọc
+        public string? IpAddress
+        {
+            get
+            {
+                var address = _httpContextAccessor.HttpContext?.Connection.RemoteIpAddress;
+                if (address == null)
+                {
+                    return null;
+                }
+                return (address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address).ToString();
+            }
+        }
     }
 }
