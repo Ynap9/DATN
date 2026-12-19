@@ -975,17 +975,21 @@ namespace kho.be.applications.Module.Submission.Implements
             return Math.Max(maxAccessionNo, maxRegistrationNo) + 1;
         }
 
-        // Mã yêu cầu theo TT05 Đ20.3a: <STT>-<ký hiệu nộp>-<ký hiệu cơ quan>-<số lần nộp>-<năm>, ký hiệu nộp trống thì bỏ khúc đó
+        // Mã yêu cầu theo TT05 Đ20.3a: NL.<ký hiệu cơ quan>.<năm>.<STT>.<số lần nộp>.<ký hiệu nộp>, ký hiệu nộp trống thì bỏ khúc cuối
         private static string BuildCode(int yearSequence, string? submissionSymbol, string agencyShortName, int submissionNo, int year)
         {
-            var parts = new List<string> { yearSequence.ToString(SubmissionConst.CODE_NUMBER_FORMAT, CultureInfo.InvariantCulture) };
+            var parts = new List<string>
+            {
+                SubmissionConst.CODE_PREFIX,
+                agencyShortName,
+                year.ToString(CultureInfo.InvariantCulture),
+                yearSequence.ToString(SubmissionConst.CODE_NUMBER_FORMAT, CultureInfo.InvariantCulture),
+                submissionNo.ToString(SubmissionConst.CODE_NUMBER_FORMAT, CultureInfo.InvariantCulture),
+            };
             if (!String.IsNullOrEmpty(submissionSymbol))
             {
                 parts.Add(submissionSymbol);
             }
-            parts.Add(agencyShortName);
-            parts.Add(submissionNo.ToString(SubmissionConst.CODE_NUMBER_FORMAT, CultureInfo.InvariantCulture));
-            parts.Add(year.ToString(CultureInfo.InvariantCulture));
             return String.Join(SubmissionConst.CODE_SEPARATOR, parts);
         }
 

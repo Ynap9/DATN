@@ -81,7 +81,7 @@ namespace kho.be.applications.Module.Archive.Implements
             var header = rootMets.Root?.Element(MetsNamespace + "metsHdr");
             result.FondsCode = header?.Elements(MetsNamespace + "agent").Elements(MetsNamespace + "note")
                 .FirstOrDefault(n => (string?)n.Attribute(CsipNamespace + "NOTETYPE") == PackageBuildConst.IDENTIFICATION_CODE)?.Value.Trim();
-            result.FileCode = header?.Element(MetsNamespace + "altRecordID")?.Value.Trim();
+            result.SubmissionAgreementCode = header?.Element(MetsNamespace + "altRecordID")?.Value.Trim();
             var recordStatus = ((string?)header?.Attribute("RECORDSTATUS"))?.Trim();
             if (!String.IsNullOrEmpty(recordStatus))
             {
@@ -102,11 +102,6 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 result.Errors.Add(String.Format(AccessionConst.FONDS_CODE_MISMATCH_FORMAT, result.FondsCode, context.FondsCode));
             }
-            if (String.IsNullOrEmpty(result.FileCode))
-            {
-                result.Errors.Add(AccessionConst.FILE_CODE_MISSING);
-            }
-
             var checksums = new Dictionary<string, (string Sha256, long Size)>(StringComparer.Ordinal);
             var referencedPaths = new HashSet<string>(StringComparer.Ordinal);
             CheckReferencedFiles(rootMets, root, entries, checksums, referencedPaths, result);
@@ -134,13 +129,15 @@ namespace kho.be.applications.Module.Archive.Implements
             else
             {
                 result.DossierValues = ReadSimpleDc(entries, eadPath, AccessionConst.DOSSIER_LABEL, packageFields, result) ?? new();
-                ValidateValues(result.PackageType, context, packageFields, result.DossierValues, AccessionConst.DOSSIER_LABEL, result.FileCode, result);
-                var eadFileCode = result.DossierValues.GetValueOrDefault(ArchiveConst.ELEMENT_FILE_CODE);
-                if (!String.IsNullOrEmpty(result.FileCode) && !String.IsNullOrEmpty(eadFileCode) && eadFileCode != result.FileCode)
+                // Mã hồ sơ lấy từ EAD.xml: altRecordID theo TT05 là mã đăng ký yêu cầu nộp, không phải mã hồ sơ
+                var eadFileCode = result.DossierValues.GetValueOrDefault(ArchiveConst.ELEMENT_FILE_CODE)?.Trim();
+                result.FileCode = String.IsNullOrEmpty(eadFileCode) ? null : eadFileCode;
+                if (result.FileCode == null)
                 {
-                    result.Errors.Add(String.Format(AccessionConst.FILE_CODE_MISMATCH_FORMAT, result.FileCode, eadFileCode));
+                    result.Errors.Add(AccessionConst.FILE_CODE_MISSING);
                 }
-                result.FileCode ??= eadFileCode;
+                CheckSubmissionAgreementCode(result, context.RegistrationCode);
+                ValidateValues(result.PackageType, context, packageFields, result.DossierValues, AccessionConst.DOSSIER_LABEL, result.FileCode, result);
                 // SIP cho trống mà AIP_hoso bắt buộc (vd. Mức độ tin cậy): vẫn nạp, chưa dựng được AIP tới khi viên chức điền.
                 // Gói tài liệu chưa dựng AIP ở bước thu nộp nên không so
                 if (result.PackageType == PackageConst.SIP_HOSO)
@@ -387,6 +384,25 @@ namespace kho.be.applications.Module.Archive.Implements
         }
 
         // Trường bắt buộc của AIP_hoso mà SIP để trống (trừ thẻ kho tự sinh khi dựng AIP)
+        // altRecordID chỉ cảnh báo, không chặn: gói theo TT05 ghi mã đăng ký yêu cầu nộp, gói mẫu FPT ghi mã hồ sơ; khớp một trong hai là đúng
+        private static void CheckSubmissionAgreementCode(ArchivePackageReadResult result, string? registrationCode)
+        {
+            var code = result.SubmissionAgreementCode;
+            if (String.IsNullOrEmpty(code))
+            {
+                result.Warnings.Add(AccessionConst.SUBMISSION_AGREEMENT_MISSING);
+                return;
+            }
+            if (result.FileCode == null
+                || String.Equals(code, result.FileCode, StringComparison.OrdinalIgnoreCase)
+                || String.Equals(code, registrationCode, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+            result.Warnings.Add(String.Format(AccessionConst.SUBMISSION_AGREEMENT_MISMATCH_FORMAT, code, result.FileCode,
+                registrationCode == null ? String.Empty : String.Format(AccessionConst.SUBMISSION_AGREEMENT_REGISTRATION_FORMAT, registrationCode)));
+        }
+
         private static void AddAipMissingWarnings(List<PackageSchemaField> aipFields, Dictionary<string, string> values, string label, ArchivePackageReadResult result)
         {
             foreach (var field in aipFields.Where(f => f.Requirement == PackageSchemaFieldConst.REQUIRED

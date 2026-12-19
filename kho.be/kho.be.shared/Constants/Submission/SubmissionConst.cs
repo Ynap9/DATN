@@ -97,9 +97,11 @@ namespace kho.be.shared.Constants.Submission
 
         public const string REF_TYPE_REGISTRATION = "Registration";
 
-        // Mã yêu cầu TT05 Đ20.3a: <STT trong năm>-<ký hiệu nộp>-<ký hiệu viết tắt cơ quan>-<số lần nộp>-<năm>, ký hiệu nộp trống thì bỏ khúc đó;
+        // Mã yêu cầu đủ 5 thành phần TT05 Đ20.3a, bốn khúc đầu theo ví dụ altRecordID của thông tư (NL.BNV.2023.01):
+        // NL.<ký hiệu viết tắt cơ quan>.<năm>.<STT trong năm>.<số lần nộp>.<ký hiệu nộp>, ký hiệu nộp trống thì bỏ khúc cuối;
         // STT và số lần nộp 2 chữ số (quá 99 thì giữ nguyên số)
-        public const string CODE_SEPARATOR = "-";
+        public const string CODE_PREFIX = "NL";
+        public const string CODE_SEPARATOR = ".";
         public const string CODE_NUMBER_FORMAT = "D2";
         // Khoá cấp STT trong năm và số lần nộp: hai cơ quan gửi cùng lúc không trùng số
         public const string SUBMIT_LOCK_RESOURCE = "SubmissionRegistrationSubmit";

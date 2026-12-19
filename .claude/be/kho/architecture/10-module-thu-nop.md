@@ -21,7 +21,7 @@ sửa khi Nháp / Cần sửa (`EDITABLE_STATUSES`). Mục lục hồ sơ 8 cộ
 - **Ai thấy gì**: người gắn cơ quan (`AgencyUser`) thấy đăng ký của cơ quan mình; có `Registration.View` hoặc `.Review` thấy mọi
   đăng ký trừ nháp; còn lại không thấy gì. Cơ quan ngừng hoạt động thì không lập / gửi được (1002).
 - **Gửi** (`{id}/submit`): kiểm đủ ô bắt buộc (1004, nêu tên ô theo điểm TT05), mục lục không rỗng, có văn bản đề nghị PDF. Lần gửi
-  đầu cấp mã `STT-[Ký hiệu-]Mã cơ quan-Số lần nộp-Năm` và hạn trả lời = hôm nay + N ngày làm việc (lịch nghỉ). Gửi lại sau khi bị
+  đầu cấp mã `NL.<ký hiệu cơ quan>.<năm>.<STT>.<số lần nộp>[.<ký hiệu nộp>]` (đủ 5 thành phần TT05 Đ20.3a, bốn khúc đầu theo ví dụ `NL.BNV.2023.01` của thông tư) và hạn trả lời = hôm nay + N ngày làm việc (lịch nghỉ). Gửi lại sau khi bị
   trả giữ mã, hạn cũ. Ký hiệu khoá khi đã có mã; đổi loại mục lục khi đã có dòng thì báo 1014.
 - **Số thứ tự trong năm** đếm mọi đăng ký đã có mã (kể cả đã xoá / từ chối, `IgnoreQueryFilters`). **Số lần nộp** = max(`AccessionNo`
   của cơ quan, số lần nộp của đăng ký chưa bị từ chối) + 1: số của đăng ký bị từ chối không giữ chỗ.
