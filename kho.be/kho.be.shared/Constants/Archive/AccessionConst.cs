@@ -39,7 +39,7 @@ namespace kho.be.shared.Constants.Archive
         public const string ALL_FAILED_MESSAGE = "Mọi gói đều lỗi, không có hồ sơ nào vào kho";
         public const string PROGRESS_FORMAT = "Đã đọc {0}/{1} gói";
 
-        // Lỗi đọc gói (C4): dòng trong kết quả, không dùng mã lỗi
+        // Lỗi đọc gói: dòng trong kết quả, không dùng mã lỗi
         public const string ZIP_INVALID = "Không mở được tệp ZIP";
         public const string METS_MISSING = "Thiếu METS.xml ở gốc gói";
         public const string PACKAGE_TYPE_NOT_ALLOWED = "Nạp gói chỉ nhận gói hồ sơ (SIP_hoso)";
