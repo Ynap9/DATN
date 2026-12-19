@@ -1,0 +1,56 @@
+<app-page-header title="Tra cứu tài liệu" [breadcrumbs]="breadcrumbs" />
+
+<form class="mb-4 flex flex-wrap items-center gap-3" (ngSubmit)="search()">
+    <p-iconfield class="w-full lg:min-w-80 lg:flex-1">
+        <p-inputicon class="pi pi-search" />
+        <input pInputText class="w-full" placeholder="Tìm theo tiêu đề, mã hồ sơ, trích yếu văn bản" [maxlength]="keywordMaxLength" [formControl]="keyword" />
+    </p-iconfield>
+    <app-select class="w-full sm:w-56" placeholder="Mọi phông" [formControl]="fondsId" [options]="fonds" optionLabel="name" optionValue="id" [filter]="true" [showClear]="true" />
+    <div class="flex w-full items-center gap-2 sm:w-auto">
+        <p-inputnumber class="w-full sm:w-24" placeholder="Từ năm" [formControl]="fromYear" [useGrouping]="false" [min]="1000" [max]="9999" inputStyleClass="w-full" />
+        <span class="text-muted-color">–</span>
+        <p-inputnumber class="w-full sm:w-24" placeholder="Đến năm" [formControl]="toYear" [useGrouping]="false" [min]="1000" [max]="9999" inputStyleClass="w-full" />
+    </div>
+    <app-select class="w-full sm:w-48" placeholder="Hồ sơ và gói tài liệu" [formControl]="kind" [options]="kinds" optionLabel="label" optionValue="value" [showClear]="true" />
+    <p-button type="submit" label="Tìm" icon="pi pi-search" />
+    @if (searched) {
+        <p-button type="button" label="Xoá lọc" severity="secondary" [text]="true" (onClick)="reset()" />
+    }
+</form>
+
+@if (topics.length) {
+    <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+        <span class="text-muted-color">Chủ đề:</span>
+        @for (topic of topics; track topic.id) {
+            <button type="button" class="cursor-pointer rounded-full border px-3 py-1 text-sm"
+                [ngClass]="topic.id === topicId ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)] text-[var(--app-accent)]' : 'border-[var(--app-line)] bg-[var(--app-surface)] hover:bg-[var(--app-bg)]'"
+                (click)="toggleTopic(topic)">
+                {{ topic.name }}
+            </button>
+        }
+    </div>
+}
+
+@if (searched) {
+    <app-data-table [columns]="columns" [data]="dossiers" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize" [total]="totalRecords"
+        [rowsPerPageOptions]="rowsPerPageOptions" (pageChange)="onPageChange($event)" (action)="onAction($event)" />
+} @else if (topics.length) {
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        @for (topic of topics; track topic.id) {
+            <button type="button" class="flex cursor-pointer flex-col gap-1 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-4 text-left hover:border-[var(--app-accent)]"
+                (click)="toggleTopic(topic)">
+                <span class="font-semibold">{{ topic.name }}</span>
+                @if (topic.description) {
+                    <span class="line-clamp-2 text-sm text-muted-color">{{ topic.description }}</span>
+                }
+                <span class="text-xs text-muted-color">
+                    {{ topic.dossierCount }} hồ sơ@if (topicYears(topic); as years) { · {{ years }} }
+                </span>
+            </button>
+        }
+    </div>
+} @else {
+    <div class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] px-5 py-10 text-center text-sm text-muted-color">
+        Nhập từ khoá hoặc chọn bộ lọc rồi bấm Tìm
+    </div>
+}

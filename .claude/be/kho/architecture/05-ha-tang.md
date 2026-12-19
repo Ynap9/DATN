@@ -12,7 +12,7 @@
 | `Seed:Admin:UserName / Email / Password` | user-secrets |
 | `Email:Smtp:UserName / Password`, `Email:DefaultFromAddress`, `S3:S3_ACCESS_KEY / S3_SECRET_KEY` | user-secrets |
 | `AllowedOrigins` (`http://localhost:4300`, tách `;`), `AuthServer:Authority / AppUrl`, `S3:S3_URL / S3_BUCKET`, `BackgroundJob:*` | appsettings.json |
-| `Plugin:SupportedVersions`, `DigitalSignature:*` (TSA, chứng thư tin cậy, OCSP / CRL), `Packaging:*`, `Archive:Code / Name` (mã, tên cơ quan lưu trữ ghi vào AIP; Development là `KHO_DEV`) | appsettings.json |
+| `Plugin:SupportedVersions`, `DigitalSignature:*` (TSA, chứng thư tin cậy, OCSP / CRL), `Packaging:*`, `Archive:Code / Name` (mã, tên cơ quan lưu trữ ghi vào AIP và đóng lên bản đọc cho độc giả; Development là `KHO_DEV`; `Name` trống thì bản đọc báo `3044`) | appsettings.json |
 
 `appsettings.json` để trống mọi bí mật trừ `AuthServer:ClientSecret` (nằm sẵn trong bundle JS của FE nên không giấu được).
 Lưu ý: user-secrets đè `appsettings.json` khi chạy Development; máy nào còn khoá `AuthServer:ClientSecret` trong user-secrets mà khác giá trị commit thì FE đăng nhập lỗi `invalid_client`, xoá khoá đó. UserSecretsId của `kho.be.api` khác sh.be.
