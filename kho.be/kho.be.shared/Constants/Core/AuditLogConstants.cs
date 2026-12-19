@@ -83,6 +83,8 @@ namespace kho.be.shared.Constants.Core
         public const string ACTION_INTEGRITY_CHECK_UPDATE = "Cập nhật kiểm tra tài liệu";
         public const string ACTION_STORAGE_MEDIUM_UPDATE = "Cập nhật sổ phương tiện lưu trữ";
         public const string ACTION_PUBLISH_UPDATE = "Cập nhật công bố tài liệu";
+        public const string ACTION_DISPOSAL_LIST_SCAN = "Quét danh mục tài liệu hết giá trị";
+        public const string ACTION_DISPOSAL_LIST_UPDATE = "Cập nhật danh mục tài liệu hết giá trị";
 
         public const string SOURCE_SYSTEM = "System";
         public const string SYSTEM_USER = "system";

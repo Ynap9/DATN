@@ -32,6 +32,9 @@ using kho.be.applications.Module.DigitalSignature.Interfaces;
 using kho.be.applications.Module.DigitalSignature.Jobs;
 using kho.be.applications.Module.Packaging.Implements;
 using kho.be.applications.Module.Packaging.Interfaces;
+using kho.be.applications.Module.Disposal.Implements;
+using kho.be.applications.Module.Disposal.Interfaces;
+using kho.be.applications.Module.Disposal.Jobs;
 using kho.be.applications.Module.Submission.Implements;
 using kho.be.applications.Module.Submission.Jobs;
 using kho.be.applications.Module.Submission.Interfaces;
@@ -320,6 +323,7 @@ builder.Services.AddScoped<ISubmissionRegistrationService, SubmissionRegistratio
 builder.Services.AddScoped<ISubmissionPackageService, SubmissionPackageService>();
 builder.Services.AddScoped<ISubmissionReceiveService, SubmissionReceiveService>();
 builder.Services.AddScoped<IDocumentFileLinkService, DocumentFileLinkService>();
+builder.Services.AddScoped<IDisposalListService, DisposalListService>();
 
 // jobs
 builder.Services.AddScoped<BackgroundTaskJob>();
@@ -329,6 +333,7 @@ builder.Services.AddScoped<SigningBatchCleanupJob>();
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SigningBatchZipBackgroundTaskHandler>(BackgroundTaskConst.KIND_SIGNING_BATCH_ZIP);
 builder.Services.AddScoped<PackageSessionCleanupJob>();
 builder.Services.AddScoped<HolidayGenerateJob>();
+builder.Services.AddScoped<DisposalScanJob>();
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageVerifyBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_VERIFY);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_BUILD);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveImportBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_IMPORT);

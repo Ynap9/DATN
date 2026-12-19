@@ -1,6 +1,6 @@
 # Màn Sổ phương tiện lưu trữ (TT05 Đ30.4)
 
-> **Phần 7/7** · trước: [06-khai-thac.md](06-khai-thac.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-19 (KHO-BQ-D).
+> **Phần 7/8** · trước: [06-khai-thac.md](06-khai-thac.md) · tiếp: [08-huy-tai-lieu.md](08-huy-tai-lieu.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-19 (KHO-BQ-D).
 
 Luật nghiệp vụ, công thức hạn và mã lỗi ở BE [../../../be/kho/architecture/08-module-luu-tru.md](../../../be/kho/architecture/08-module-luu-tru.md).
 

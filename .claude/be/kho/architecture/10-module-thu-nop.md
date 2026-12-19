@@ -1,6 +1,6 @@
 # Module Thu nộp (`Module/Submission`)
 
-> **Phần 10/10** · trước: [09-module-su-dung.md](09-module-su-dung.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-19 (KHO-TN-A đăng ký nộp + xác nhận; KHO-TN-B nộp gói SIP; KHO-TN-D thu nộp trực tiếp).
+> **Phần 10/11** · trước: [09-module-su-dung.md](09-module-su-dung.md) · tiếp: [11-module-huy.md](11-module-huy.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-19 (KHO-TN-A đăng ký nộp + xác nhận; KHO-TN-B nộp gói SIP; KHO-TN-D thu nộp trực tiếp).
 
 ## Đăng ký nộp
 

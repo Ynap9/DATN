@@ -24,7 +24,8 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
                     || p.Key == PermissionConstants.FUNCTION_ACCESS_LOG_VIEW
                     || p.Key == PermissionConstants.FUNCTION_REGISTRATION_VIEW
                     || p.Key == PermissionConstants.FUNCTION_REGISTRATION_REVIEW
-                    || p.Key == PermissionConstants.FUNCTION_SUBMISSION_RECEIVE),
+                    || p.Key == PermissionConstants.FUNCTION_SUBMISSION_RECEIVE
+                    || p.Key == PermissionConstants.FUNCTION_DISPOSAL_LIST_VIEW || p.Key == PermissionConstants.FUNCTION_DISPOSAL_LIST_UPDATE),
             [RoleConstants.ROLE_READER_SERVICE] = p => p.Key == PermissionConstants.FUNCTION_ARCHIVE_VIEW
                 || p.Key == PermissionConstants.FUNCTION_TOPIC_VIEW || p.Key == PermissionConstants.FUNCTION_PUBLISH_VIEW
                 || p.Key == PermissionConstants.FUNCTION_SEARCH,
@@ -34,7 +35,8 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
                 && ((IsView(p) && (p.Module == PermissionConstants.MODULE_BAO_QUAN || p.Module == PermissionConstants.MODULE_DANH_MUC))
                     || p.Key == PermissionConstants.FUNCTION_PUBLISH_VIEW || p.Key == PermissionConstants.FUNCTION_PUBLISH_APPROVE
                     || p.Key == PermissionConstants.FUNCTION_ACCESS_LOG_VIEW
-                    || p.Key == PermissionConstants.FUNCTION_REGISTRATION_VIEW),
+                    || p.Key == PermissionConstants.FUNCTION_REGISTRATION_VIEW
+                    || p.Key == PermissionConstants.FUNCTION_DISPOSAL_LIST_VIEW),
             [RoleConstants.ROLE_AGENCY] = p => p.Key == PermissionConstants.FUNCTION_REGISTRATION_SUBMIT,
         };
 

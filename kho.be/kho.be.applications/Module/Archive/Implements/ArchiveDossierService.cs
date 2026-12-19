@@ -8,6 +8,7 @@ using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Core.Dtos.Notification;
 using kho.be.applications.Module.Core.Interfaces;
+using kho.be.applications.Module.Disposal.Interfaces;
 using kho.be.domain.Module.Archive.Entities;
 using kho.be.infrastructure.data.Persistence.Db;
 using kho.be.shared.HttpRequest.BaseRequest;
@@ -40,11 +41,13 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IDocumentFileLinkService _documentFileLinkService;
         private readonly IPermissionService _permissionService;
         private readonly IAccessLogService _accessLogService;
+        private readonly IDisposalListService _disposalListService;
 
         public ArchiveDossierService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveDossierService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IPreservationEventService preservationEventService, IArchiveAipService archiveAipService, INotificationService notificationService,
             IFileStorageExternal fileStorageExternal, IFondsService fondsService, IPackageConfigService packageConfigService,
-            IDocumentFileLinkService documentFileLinkService, IPermissionService permissionService, IAccessLogService accessLogService)
+            IDocumentFileLinkService documentFileLinkService, IPermissionService permissionService, IAccessLogService accessLogService,
+            IDisposalListService disposalListService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _permissionService = permissionService;
@@ -56,6 +59,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _packageConfigService = packageConfigService;
             _documentFileLinkService = documentFileLinkService;
             _accessLogService = accessLogService;
+            _disposalListService = disposalListService;
         }
 
         // Hai mục lục cạnh nhau của hồ sơ chờ xử lý trùng và hồ sơ đang lưu cùng mã, đánh dấu văn bản khác nhau theo số thứ tự
@@ -203,6 +207,7 @@ namespace kho.be.applications.Module.Archive.Implements
                         _documentFileLinkService.RemoveByOriginalDossier(oldDossier.Id);
                         _preservationEventService.Add(oldDossier.Id, PreservationEventConst.OBJECT_DOSSIER, oldDossier.Id, PreservationEventConst.TYPE_APPRAISAL,
                             String.Format(ArchiveConst.EVENT_DISPOSAL_FORMAT, newDossier.FileCode, reason), PreservationEventConst.OUTCOME_SUCCESS, currentUserId);
+                        _disposalListService.AddForDuplicate(oldDossier.Id, newDossier.Id);
                         // Lưu hồ sơ cũ ra khỏi Đang lưu trước: index một mã một hồ sơ Đang lưu kiểm theo từng câu lệnh
                         _khoDbContext.SaveChanges();
                     }
