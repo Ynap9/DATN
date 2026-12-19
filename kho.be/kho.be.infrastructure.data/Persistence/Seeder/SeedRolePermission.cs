@@ -26,7 +26,9 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
                     || p.Key == PermissionConstants.FUNCTION_REGISTRATION_REVIEW
                     || p.Key == PermissionConstants.FUNCTION_SUBMISSION_RECEIVE),
             [RoleConstants.ROLE_READER_SERVICE] = p => p.Key == PermissionConstants.FUNCTION_ARCHIVE_VIEW
-                || p.Key == PermissionConstants.FUNCTION_TOPIC_VIEW || p.Key == PermissionConstants.FUNCTION_PUBLISH_VIEW,
+                || p.Key == PermissionConstants.FUNCTION_TOPIC_VIEW || p.Key == PermissionConstants.FUNCTION_PUBLISH_VIEW
+                || p.Key == PermissionConstants.FUNCTION_SEARCH,
+            [RoleConstants.ROLE_READER] = p => p.Key == PermissionConstants.FUNCTION_SEARCH,
             // Lãnh đạo lưu trữ duyệt công bố (Luật Lưu trữ 2024 Đ43), không đề xuất
             [RoleConstants.ROLE_ARCHIVE_LEADER] = p => IsFunction(p)
                 && ((IsView(p) && (p.Module == PermissionConstants.MODULE_BAO_QUAN || p.Module == PermissionConstants.MODULE_DANH_MUC))

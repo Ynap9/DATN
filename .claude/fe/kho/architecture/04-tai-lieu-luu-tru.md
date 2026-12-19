@@ -1,6 +1,6 @@
 # Màn Tài liệu lưu trữ (phông, hồ sơ, văn bản, nạp gói, sửa đặc tả, chuyên đề)
 
-> **Phần 4/6** · trước: [03-man-va-ban-chep.md](03-man-va-ban-chep.md) · mục lục: [README.md](README.md) · tiếp: [05-kiem-tra-tai-lieu.md](05-kiem-tra-tai-lieu.md). Đối chiếu code 2026-12-18
+> **Phần 4/7** · trước: [03-man-va-ban-chep.md](03-man-va-ban-chep.md) · mục lục: [README.md](README.md) · tiếp: [05-kiem-tra-tai-lieu.md](05-kiem-tra-tai-lieu.md). Đối chiếu code 2026-12-18
 > (KHO-N02 FE + tab Lịch sử xử lý của KHO-N07 + sửa đặc tả, Lịch sử sửa của KHO-N03 + Chuyên đề của KHO-N09 + Phông của KHO-N06).
 
 ## Route, menu, quyền

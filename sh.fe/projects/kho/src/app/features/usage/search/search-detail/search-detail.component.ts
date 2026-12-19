@@ -1,0 +1,137 @@
+import { Component, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BaseComponent, IBaseResponse, PageHeader, SharedImports, StatusBadge } from '@app/ui';
+import { MenuItem } from 'primeng/api';
+import { finalize, Subscription } from 'rxjs';
+import { IPublicDocument, IPublicDossierDetail } from '@/models/archive-search.model';
+import { ArchiveSearchService } from '@/services/archive-search.service';
+import { PdfViewerComponent } from '@/shared/components/pdf-viewer/pdf-viewer.component';
+import { PUBLISH_LEVEL, PUBLISH_LEVELS, SEARCH_BACK_STATE, USAGE_SEARCH_URL } from '@/shared/constants/usage.constants';
+
+// Hồ sơ công bố cho độc giả: mục lục văn bản; mức toàn văn thì xem bản đọc ngay trong trang (không tải, không in)
+@Component({
+    selector: 'app-search-detail',
+    imports: [SharedImports, PageHeader, StatusBadge, PdfViewerComponent],
+    templateUrl: './search-detail.component.html',
+})
+export class SearchDetailComponent extends BaseComponent {
+    private readonly _archiveSearchService = inject(ArchiveSearchService);
+    private readonly _destroyRef = inject(DestroyRef);
+    private _readingSubscription?: Subscription;
+    // Bấm văn bản khác lúc bản đọc cũ chưa về thì bỏ kết quả cũ
+    private _readingToken = 0;
+
+    breadcrumbs: MenuItem[] = [];
+    dossier: IPublicDossierDetail | null = null;
+    documents: IPublicDocument[] = [];
+    selected: IPublicDocument | null = null;
+    pdf: ArrayBuffer | null = null;
+    readingError: string | null = null;
+    reading = false;
+    notFound = false;
+
+    get isFullText() {
+        return this.dossier?.publishLevel === PUBLISH_LEVEL.FULL_TEXT;
+    }
+
+    get levelBadge() {
+        const level = PUBLISH_LEVELS.find((item) => item.value === this.dossier?.publishLevel);
+        return { label: this.dossier?.publishLevelName ?? '', tone: level?.tone ?? 'gray' };
+    }
+
+    override ngOnInit(): void {
+        this._activatedRoute.paramMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe((params) => this.load(Number(params.get('dossierId'))));
+    }
+
+    // Vào từ trang tra cứu thì lùi lịch sử để giữ đúng kết quả tìm; mở thẳng link thì về trang tra cứu
+    back() {
+        if (window.history.state?.[SEARCH_BACK_STATE]) window.history.back();
+        else this.openSearch();
+    }
+
+    openSearch() {
+        this.router.navigateByUrl(USAGE_SEARCH_URL);
+    }
+
+    documentNumber(document: IPublicDocument) {
+        return [document.codeNumber, document.codeNotation].filter(Boolean).join('/');
+    }
+
+    select(document: IPublicDocument) {
+        if (!this.isFullText || document.id === this.selected?.id) return;
+        this.selected = document;
+        this.pdf = null;
+        this.readingError = null;
+        this.reading = true;
+        const token = ++this._readingToken;
+        this._readingSubscription?.unsubscribe();
+        this._readingSubscription = this._archiveSearchService
+            .readingCopy(document.id)
+            .pipe(
+                finalize(() => {
+                    if (token === this._readingToken) this.reading = false;
+                }),
+                takeUntilDestroyed(this._destroyRef),
+            )
+            .subscribe({
+                next: async (response) => {
+                    const blob = response.body;
+                    if (!blob || token !== this._readingToken) return;
+                    // Lỗi nghiệp vụ đến dưới dạng JSON ApiResponse trong blob
+                    if (!blob.type.includes('pdf')) {
+                        this.readingError = await this.errorMessage(blob);
+                        return;
+                    }
+                    const pdf = await blob.arrayBuffer();
+                    if (token === this._readingToken) this.pdf = pdf;
+                },
+                error: () => {
+                    if (token === this._readingToken) this.readingError = 'Không tải được bản đọc';
+                },
+            });
+    }
+
+    private load(id: number) {
+        this.dossier = null;
+        this.documents = [];
+        this.selected = null;
+        this.pdf = null;
+        this.notFound = false;
+        this.loading = true;
+        this._archiveSearchService
+            .findDossier(id)
+            .pipe(
+                finalize(() => (this.loading = false)),
+                takeUntilDestroyed(this._destroyRef),
+            )
+            .subscribe((res) => {
+                if (!this.isResponseSucceed(res)) {
+                    this.notFound = true;
+                    return;
+                }
+                this.dossier = res.data;
+                this.breadcrumbs = [{ label: 'Khai thác' }, { label: 'Tra cứu', routerLink: USAGE_SEARCH_URL }, { label: res.data.fileCode }];
+                this.loadDocuments(id);
+            });
+    }
+
+    private loadDocuments(id: number) {
+        this._archiveSearchService
+            .findDocuments(id)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!this.isResponseSucceed(res)) return;
+                this.documents = res.data;
+                if (this.documents.length) this.select(this.documents[0]);
+            });
+    }
+
+    private async errorMessage(blob: Blob) {
+        try {
+            const response = JSON.parse(await blob.text()) as IBaseResponse;
+            return response.message || 'Không tải được bản đọc';
+        } catch {
+            return 'Không tải được bản đọc';
+        }
+    }
+}

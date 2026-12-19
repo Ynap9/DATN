@@ -1,6 +1,6 @@
 # Màn Kiểm tra tài liệu (TT05 Đ29)
 
-> **Phần 5/6** · trước: [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md) · mục lục: [README.md](README.md) · tiếp: [06-khai-thac.md](06-khai-thac.md). Đối chiếu code 2026-12-19 (KHO-BQ-A).
+> **Phần 5/7** · trước: [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md) · mục lục: [README.md](README.md) · tiếp: [06-khai-thac.md](06-khai-thac.md). Đối chiếu code 2026-12-19 (KHO-BQ-A).
 
 ## Route, menu, quyền
 

@@ -129,6 +129,15 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorIntegrityPlanFondsRequired = 2408;
         public const int ArchiveErrorIntegrityDeviceRequired = 2409;
 
+        public const int ArchiveErrorStorageMediumNotFound = 2431;
+        public const int ArchiveErrorStorageMediumCodeExists = 2432;
+        public const int ArchiveErrorStorageMediumDurabilityRequired = 2433;
+        public const int ArchiveErrorStorageMediumReplacementRequired = 2434;
+        public const int ArchiveErrorStorageMediumDeleteConverted = 2435;
+        public const int ArchiveErrorStorageMediumReplacementInvalid = 2436;
+        public const int ArchiveErrorStorageMediumNotInUse = 2437;
+        public const int ArchiveErrorStorageMediumRequired = 2438;
+
         public const int UsageErrorPublishRequestNotFound = 3001;
         public const int UsageErrorPublishDossierPending = 3002;
         public const int UsageErrorPublishConditionalFullText = 3003;
@@ -139,6 +148,11 @@ namespace kho.be.shared.HttpRequest.Error
         public const int UsageErrorPublishDossierNotActive = 3008;
         public const int UsageErrorPublishSecret = 3009;
         public const int UsageErrorPublishInvalid = 3010;
+
+        public const int UsageErrorSearchDossierNotFound = 3041;
+        public const int UsageErrorSearchCatalogOnly = 3042;
+        public const int UsageErrorSearchDocumentNotFound = 3043;
+        public const int UsageErrorSearchReadingCopyFailed = 3044;
 
         public const int UsageErrorAccessLogDateRangeInvalid = 3061;
         public const int UsageErrorAccessLogExportTooMany = 3062;
