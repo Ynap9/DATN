@@ -43,10 +43,12 @@ public class XController : BaseController
   `Function.BaoQuan.ArchiveInternal.View`: xem hồ sơ Chờ xử lý trùng / Xem xét hủy / Không tiếp nhận (danh sách, chi tiết, văn bản, PDF,
   lịch sử sửa, sự kiện bảo quản) và tải AIP (`GET dossier/{id}/aip-url`). Thiếu key này thì chỉ thấy hồ sơ Đang lưu, mở hồ sơ khác trả
   `2101` như không có (`ArchiveQueryHelper.EnsureDossierVisible`).
+- Thu nộp: `Menu.ThuNop.Registration` → `Function.ThuNop.Registration.Submit` (cơ quan lập / gửi), `.View` (kho xem), `.Review` (kho xét) cho `api/v1/submission/registration`; bảng endpoint ở [09-module-thu-nop.md](09-module-thu-nop.md).
 - Vai trò nghiệp vụ (`RoleConstants`): Viên chức lưu trữ, Viên chức phục vụ độc giả, Lãnh đạo lưu trữ lịch sử, Cơ quan nộp, Độc giả,
   Cơ quan quản lý nhà nước về lưu trữ. Quyền mặc định ở `SeedRolePermission.BusinessRoleRules`, chỉ gồm key `Function.*`: Viên chức
   lưu trữ có mọi `Function` của Bảo quản trừ `Archive.Import`, các `View` của Danh mục và `Core.BackgroundTask.View`; Phục vụ độc giả
-  có `Archive.View`, `Topic.View` (không có `ArchiveInternal.View`); Lãnh đạo có các `View` của Bảo quản và Danh mục; ba vai trò còn lại chưa có quyền.
+  có `Archive.View`, `Topic.View` (không có `ArchiveInternal.View`); Lãnh đạo có các `View` của Bảo quản và Danh mục; Viên chức lưu trữ thêm `Registration.View` + `.Review`, Lãnh đạo thêm
+  `Registration.View`, Cơ quan nộp có `Registration.Submit`; Độc giả và Cơ quan quản lý chưa có quyền.
 
 Bẫy: đừng cấp key `Menu.*` làm quyền mặc định. Cây quyền coi chọn cha là có mọi con, nên cấp `Menu.DanhMuc.Agency` là cấp luôn
 `Agency.Update`. Mục menu FE vì vậy khai `[MENU_X, FUNCTION_X_VIEW]` để người chỉ có key `View` vẫn thấy mục.

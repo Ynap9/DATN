@@ -7,6 +7,7 @@ import { AGENCY_URL, BUSINESS_RULE_URL, DOCUMENT_TYPE_URL, FORM_TEMPLATE_URL } f
 import { SIGNATURE_CHECK_URL, SIGNING_BATCH_LIST_URL, SIGNING_BATCH_URL, TEMPLATE_URL } from '@/shared/constants/digital-signature.constants';
 import { PACKAGE_CONFIG_URL, PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
+import { REGISTRATION_URL } from '@/shared/constants/submission.constants';
 
 // Mục có màn con (chi tiết mẫu chữ ký) vẫn sáng khi đang ở màn con; mặc định của menu là khớp đúng đường dẫn
 const ACTIVE_WITH_CHILD_ROUTES: IsActiveMatchOptions = {
@@ -20,6 +21,22 @@ export const APP_MENU_ITEMS: MenuItem[] = [
     {
         label: 'Tổng quan',
         items: [{ label: 'Trang chủ', icon: 'pi pi-home', routerLink: ['/kho'] }],
+    },
+    {
+        label: 'Thu nộp',
+        items: [
+            {
+                label: 'Đăng ký nộp',
+                icon: 'pi pi-inbox',
+                routerLink: [REGISTRATION_URL],
+                routerLinkActiveOptions: ACTIVE_WITH_CHILD_ROUTES,
+                permission: [
+                    PermissionConstants.MENU_SUBMISSION_REGISTRATION,
+                    PermissionConstants.FUNCTION_REGISTRATION_SUBMIT,
+                    PermissionConstants.FUNCTION_REGISTRATION_VIEW,
+                ],
+            },
+        ],
     },
     {
         label: 'Tài liệu lưu trữ',

@@ -1,0 +1,87 @@
+import { BadgeTone } from '@app/ui';
+
+// Trạng thái đăng ký nộp: khớp SubmissionConst.REGISTRATION_STATUS_* của BE
+export const REGISTRATION_STATUS = {
+    DRAFT: 1,
+    WAITING_CONFIRM: 2,
+    NEED_REVISION: 3,
+    AGREED: 4,
+    SUBMITTING: 5,
+    WAITING_RECEIVE: 6,
+    PROCESSING: 7,
+    PROPOSED: 8,
+    REJECTED: 9,
+    COMPLETED: 10,
+} as const;
+
+export const REGISTRATION_STATUSES: { value: number; label: string; tone: BadgeTone }[] = [
+    { value: REGISTRATION_STATUS.DRAFT, label: 'Nháp', tone: 'gray' },
+    { value: REGISTRATION_STATUS.WAITING_CONFIRM, label: 'Chờ xác nhận', tone: 'amber' },
+    { value: REGISTRATION_STATUS.NEED_REVISION, label: 'Cần sửa mục lục', tone: 'red' },
+    { value: REGISTRATION_STATUS.AGREED, label: 'Đã đồng ý', tone: 'green' },
+    { value: REGISTRATION_STATUS.SUBMITTING, label: 'Đang nộp', tone: 'blue' },
+    { value: REGISTRATION_STATUS.WAITING_RECEIVE, label: 'Chờ tiếp nhận', tone: 'amber' },
+    { value: REGISTRATION_STATUS.PROCESSING, label: 'Đang xử lý', tone: 'blue' },
+    { value: REGISTRATION_STATUS.PROPOSED, label: 'Đã trình', tone: 'blue' },
+    { value: REGISTRATION_STATUS.REJECTED, label: 'Từ chối', tone: 'red' },
+    { value: REGISTRATION_STATUS.COMPLETED, label: 'Hoàn thành', tone: 'green' },
+];
+
+// Loại mục lục quyết loại gói nộp (TT05 Đ20.3k)
+export const CATALOG_TYPE = { DOSSIER: 1, DOCUMENT: 2 } as const;
+export const CATALOG_TYPES: { value: number; label: string }[] = [
+    { value: CATALOG_TYPE.DOSSIER, label: 'Mục lục hồ sơ (8 cột) → gói SIP_hoso' },
+    { value: CATALOG_TYPE.DOCUMENT, label: 'Mục lục tài liệu (6 cột) → gói SIP_tailieu' },
+];
+
+export const PAPER_STATUSES: { value: number; label: string }[] = [
+    { value: 1, label: 'Đã nộp' },
+    { value: 2, label: 'Chưa nộp' },
+    { value: 3, label: 'Khác' },
+];
+
+export const SUBMIT_METHODS: { value: number; label: string }[] = [
+    { value: 1, label: 'Trực tiếp' },
+    { value: 2, label: 'Trực tuyến' },
+];
+
+// Lý do từ chối TT05 Đ21.3; c và d bắt buộc ghi chú
+export const REJECT_REASONS: { value: number; label: string; noteLabel: string | null }[] = [
+    { value: 1, label: 'a) Không đúng thành phần hồ sơ, tài liệu nộp', noteLabel: null },
+    { value: 2, label: 'b) Thông tin khai báo chưa rõ ràng, chưa đầy đủ', noteLabel: null },
+    { value: 3, label: 'c) Tổng dung lượng vượt quá năng lực xử lý của Hệ thống', noteLabel: 'Phương án và kế hoạch thu' },
+    { value: 4, label: 'd) Trường hợp khác', noteLabel: 'Lý do' },
+];
+
+// Mức độ tiếp cận theo bảng mã mode; 03 Mật không được nộp nên không có trong ô chọn
+export const CATALOG_ACCESS_MODES: { value: string; label: string }[] = [
+    { value: '01', label: '01 · Công khai' },
+    { value: '02', label: '02 · Có điều kiện' },
+];
+export const CATALOG_SOURCES: { value: string; label: string }[] = [
+    { value: '0', label: '0 · Văn bản đi' },
+    { value: '1', label: '1 · Văn bản đến' },
+];
+
+export const REGISTRATION_MAX_LENGTH = {
+    SUBMISSION_SYMBOL: 20,
+    PROPOSED_FONDS_NAME: 500,
+    PAPER_NOTE: 500,
+    CONTENT_SUMMARY: 2000,
+    CONTACT_NAME: 100,
+    CONTACT_TITLE: 100,
+    CONTACT_PHONE: 20,
+    CONTACT_EMAIL: 100,
+    LONG_TEXT: 2000,
+    DIGITIZATION_PROJECT: 500,
+    AGREED_TEXT: 1000,
+    CATALOG_CODE: 100,
+    CATALOG_TITLE: 1000,
+    CATALOG_NOTE: 2000,
+    REVIEW_COMMENT: 2000,
+} as const;
+
+export const REGISTRATION_URL = '/kho/submission/registration';
+export const REGISTRATION_NEW_PATH = 'new';
+export const REGISTRATION_PAGE_SIZE = 20;
+export const REGISTRATION_YEAR_FROM = 2020;

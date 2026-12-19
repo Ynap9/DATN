@@ -37,6 +37,10 @@ namespace kho.be.shared.Constants.Auth
 
         public const string MODULE_THU_NOP = "ThuNop";
         public const string MENU_THU_NOP = "Menu.ThuNop";
+        public const string MENU_SUBMISSION_REGISTRATION = "Menu.ThuNop.Registration";
+        public const string FUNCTION_REGISTRATION_SUBMIT = "Function.ThuNop.Registration.Submit";
+        public const string FUNCTION_REGISTRATION_VIEW = "Function.ThuNop.Registration.View";
+        public const string FUNCTION_REGISTRATION_REVIEW = "Function.ThuNop.Registration.Review";
 
         public const string MODULE_BAO_QUAN = "BaoQuan";
         public const string MENU_BAO_QUAN = "Menu.BaoQuan";

@@ -4,6 +4,7 @@ using kho.be.domain.Module.Category.Entities;
 using kho.be.domain.Module.Core.Entities;
 using kho.be.domain.Module.DigitalSignature.Entities;
 using kho.be.domain.Module.Packaging.Entities;
+using kho.be.domain.Module.Submission.Entities;
 using kho.be.domain.Module.Usage.Entities;
 using kho.be.shared.Constants.Archive;
 using kho.be.shared.Interfaces;
@@ -64,6 +65,9 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<TopicDossier> TopicDossiers { get; set; }
         public DbSet<DocumentFileLink> DocumentFileLinks { get; set; }
         public DbSet<AccessLog> AccessLogs { get; set; }
+        public DbSet<SubmissionRegistration> SubmissionRegistrations { get; set; }
+        public DbSet<SubmissionCatalogItem> SubmissionCatalogItems { get; set; }
+        public DbSet<SubmissionStatusHistory> SubmissionStatusHistories { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -207,6 +211,20 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
                 entity.HasIndex([nameof(kho.be.domain.Module.Archive.Entities.Fonds.Code)], kho.be.domain.Module.Archive.Entities.Fonds.UniqueCodeIndexName)
                     .HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<SubmissionRegistration>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(SubmissionRegistration.Code)], SubmissionRegistration.UniqueCodeIndexName)
+                    .IsUnique().HasFilter($"[{nameof(SubmissionRegistration.Code)}] IS NOT NULL AND [Deleted] = 0");
+            });
+            modelBuilder.Entity<SubmissionCatalogItem>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
             });
             modelBuilder.Entity<FondsGroup>(entity =>
             {

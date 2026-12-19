@@ -85,6 +85,22 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorMoveGroupHasChildren = 2166;
 
         public const int ArchiveErrorTopicNotFound = 2201;
+        public const int SubmissionErrorRegistrationNotFound = 1001;
+        public const int SubmissionErrorAgencyNotActive = 1002;
+        public const int SubmissionErrorRegistrationNotEditable = 1003;
+        public const int SubmissionErrorRegistrationMissingFields = 1004;
+        public const int SubmissionErrorCatalogOrLetterMissing = 1005;
+        public const int SubmissionErrorCatalogSecret = 1006;
+        public const int SubmissionErrorCatalogDuplicateCode = 1007;
+        public const int SubmissionErrorRegistrationNotWaiting = 1008;
+        public const int SubmissionErrorReturnCommentRequired = 1009;
+        public const int SubmissionErrorRejectReasonRequired = 1010;
+        public const int SubmissionErrorFondsInvalid = 1011;
+        public const int SubmissionErrorCatalogExcelInvalid = 1012;
+        public const int SubmissionErrorRequestLetterNotPdf = 1013;
+        public const int SubmissionErrorRegistrationValueInvalid = 1014;
+        public const int SubmissionErrorCatalogItemNotFound = 1015;
+
         public const int ArchiveErrorTopicNameExists = 2202;
         public const int ArchiveErrorTopicDossierNotActive = 2203;
         public const int ArchiveErrorTopicNameRequired = 2204;

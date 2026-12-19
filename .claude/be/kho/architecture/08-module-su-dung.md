@@ -1,6 +1,6 @@
 # Module Sử dụng (`Module/Usage`)
 
-> **Phần 8/8** · trước: [07-module-nghiep-vu.md](07-module-nghiep-vu.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-19 (KHO-DV-A nhật ký truy cập).
+> **Phần 8/9** · trước: [07-module-nghiep-vu.md](07-module-nghiep-vu.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-19 (KHO-DV-A nhật ký truy cập).
 
 ## Nhật ký truy cập
 
@@ -41,3 +41,5 @@ Cả ba cùng quyền `Function.SuDung.AccessLog.View` (seed cho Viên chức l�
 | 3062 | Bộ lọc ra quá `EXPORT_MAX_ROWS` (100.000) dòng khi xuất; đo trên LocalDB 100.000 dòng xuất mất khoảng 3 giây, tệp 2,5 MB |
 
 Lưu ý: lỗi của `export` trả HTTP 200 kèm JSON thay cho tệp (như mọi API kho), FE phải đọc `Content-Type` trước khi lưu tệp.
+
+> **Tiếp:** [09-module-thu-nop.md](09-module-thu-nop.md) — module Thu nộp: đăng ký nộp, mục lục, cấp mã, xét của kho.

@@ -37,6 +37,10 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.FUNCTION_BACKGROUND_TASK_VIEW, "Xem danh sách và chi tiết tác vụ nền", PermissionConstants.MENU_CORE, PermissionConstants.MODULE_CORE),
 
             (PermissionConstants.MENU_THU_NOP, "Menu thu nộp hồ sơ", null, PermissionConstants.MODULE_THU_NOP),
+            (PermissionConstants.MENU_SUBMISSION_REGISTRATION, "Menu đăng ký nộp hồ sơ, tài liệu", PermissionConstants.MENU_THU_NOP, PermissionConstants.MODULE_THU_NOP),
+            (PermissionConstants.FUNCTION_REGISTRATION_SUBMIT, "Cơ quan nộp lập, sửa, gửi đăng ký nộp của cơ quan mình", PermissionConstants.MENU_SUBMISSION_REGISTRATION, PermissionConstants.MODULE_THU_NOP),
+            (PermissionConstants.FUNCTION_REGISTRATION_VIEW, "Xem mọi đăng ký nộp đã gửi", PermissionConstants.MENU_SUBMISSION_REGISTRATION, PermissionConstants.MODULE_THU_NOP),
+            (PermissionConstants.FUNCTION_REGISTRATION_REVIEW, "Xét đăng ký nộp: ý kiến mục lục, trả lại, đồng ý, từ chối", PermissionConstants.MENU_SUBMISSION_REGISTRATION, PermissionConstants.MODULE_THU_NOP),
             (PermissionConstants.MENU_BAO_QUAN, "Menu bảo quản", null, PermissionConstants.MODULE_BAO_QUAN),
             (PermissionConstants.MENU_SU_DUNG, "Menu sử dụng tài liệu", null, PermissionConstants.MODULE_SU_DUNG),
             (PermissionConstants.MENU_HUY, "Menu huỷ tài liệu hết giá trị", null, PermissionConstants.MODULE_HUY),

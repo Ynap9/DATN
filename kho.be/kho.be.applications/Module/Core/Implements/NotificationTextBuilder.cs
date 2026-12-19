@@ -22,6 +22,15 @@ namespace kho.be.applications.Module.Core.Implements
                     new[] { String.Format(NotificationConst.BODY_ARCHIVE_AIP_FAILED_FORMAT, text.SubjectName), text.ErrorMessage }),
                 NotificationConst.TYPE_HOLIDAY_GENERATED => (NotificationConst.TITLE_HOLIDAY_GENERATED,
                     new[] { text.SubjectName, NotificationConst.BODY_HOLIDAY_GENERATED }),
+                // SubjectName: mã đăng ký; ErrorMessage: tên cơ quan (khi gửi) hoặc ghi chú / lý do của kho
+                NotificationConst.TYPE_SUBMISSION_REGISTRATION_SUBMITTED => (NotificationConst.TITLE_SUBMISSION_REGISTRATION_SUBMITTED,
+                    new[] { String.Format(NotificationConst.BODY_SUBMISSION_REGISTRATION_SUBMITTED_FORMAT, text.SubjectName, text.ErrorMessage) }),
+                NotificationConst.TYPE_SUBMISSION_REGISTRATION_RETURNED => (NotificationConst.TITLE_SUBMISSION_REGISTRATION_RETURNED,
+                    new[] { String.Format(NotificationConst.BODY_SUBMISSION_REGISTRATION_FORMAT, text.SubjectName), text.ErrorMessage }),
+                NotificationConst.TYPE_SUBMISSION_REGISTRATION_AGREED => (NotificationConst.TITLE_SUBMISSION_REGISTRATION_AGREED,
+                    new[] { String.Format(NotificationConst.BODY_SUBMISSION_REGISTRATION_FORMAT, text.SubjectName), text.ErrorMessage }),
+                NotificationConst.TYPE_SUBMISSION_REGISTRATION_REJECTED => (NotificationConst.TITLE_SUBMISSION_REGISTRATION_REJECTED,
+                    new[] { String.Format(NotificationConst.BODY_SUBMISSION_REGISTRATION_FORMAT, text.SubjectName), text.ErrorMessage }),
                 _ => (text.Title ?? type, new[] { text.Body }),
             };
             var body = String.Join(NotificationConst.SENTENCE_SEPARATOR, sentences.Where(s => !String.IsNullOrWhiteSpace(s)));
