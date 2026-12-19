@@ -68,6 +68,7 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<SubmissionRegistration> SubmissionRegistrations { get; set; }
         public DbSet<SubmissionCatalogItem> SubmissionCatalogItems { get; set; }
         public DbSet<SubmissionStatusHistory> SubmissionStatusHistories { get; set; }
+        public DbSet<SubmissionAttachment> SubmissionAttachments { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -226,6 +227,12 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.Property(e => e.Deleted).HasDefaultValue(false);
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
             });
+            modelBuilder.Entity<SubmissionAttachment>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
             modelBuilder.Entity<FondsGroup>(entity =>
             {
                 entity.HasQueryFilter(e => !e.Deleted);
@@ -274,6 +281,8 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.HasQueryFilter(e => !e.Deleted);
                 entity.Property(e => e.Deleted).HasDefaultValue(false);
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                // Dòng có sẵn trước khi tách loại đều là hồ sơ
+                entity.Property(e => e.Kind).HasDefaultValue(ArchiveConst.KIND_DOSSIER);
                 entity.HasIndex([nameof(ArchiveDossier.FileCode)], ArchiveDossier.UniqueActiveFileCodeIndexName)
                     .IsUnique().HasFilter($"[{nameof(ArchiveDossier.Status)}] = {ArchiveConst.STATUS_ACTIVE} AND [Deleted] = 0");
             });

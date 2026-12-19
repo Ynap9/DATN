@@ -10,6 +10,8 @@ namespace kho.be.shared.Constants.Archive
         public const int STATUS_PENDING_DUPLICATE = 2;
         public const int STATUS_DISPOSAL_REVIEW = 3;
         public const int STATUS_REJECTED = 4;
+        // Hồ sơ thu nộp đã qua kiểm gói, chờ xử lý nghiệp vụ và phê duyệt; chưa vào kho
+        public const int STATUS_PENDING_APPROVAL = 5;
 
         public static readonly IReadOnlyDictionary<int, string> STATUS_NAMES = new Dictionary<int, string>
         {
@@ -17,7 +19,19 @@ namespace kho.be.shared.Constants.Archive
             [STATUS_PENDING_DUPLICATE] = "Chờ xử lý trùng",
             [STATUS_DISPOSAL_REVIEW] = "Xem xét hủy",
             [STATUS_REJECTED] = "Không tiếp nhận",
+            [STATUS_PENDING_APPROVAL] = "Chờ duyệt",
         };
+
+        // Một dòng ArchiveDossier là hồ sơ (SIP_hoso) hoặc gói tài liệu (SIP_tailieu)
+        public const int KIND_DOSSIER = 1;
+        public const int KIND_PACKAGE = 2;
+
+        public static readonly IReadOnlyDictionary<int, string> KIND_NAMES = new Dictionary<int, string>
+        {
+            [KIND_DOSSIER] = "Hồ sơ",
+            [KIND_PACKAGE] = "Gói tài liệu",
+        };
+        public const int SOURCE_MAX_LENGTH = 1;
 
         // Ba cách quyết hồ sơ trùng mã (TT05 Đ24.1b, CV 903/VTLTNN-QLII mục 3d)
         public const int DUPLICATE_DECISION_REJECT = 1;
@@ -84,6 +98,8 @@ namespace kho.be.shared.Constants.Archive
         public const string CSIP_NAMESPACE = "https://DILCIS.eu/XML/METS/CSIPExtensionMETS";
         public const string EAD_FILE_NAME = "EAD.xml";
         public const string EAD_DOC_PREFIX = "EAD_DOC_";
+        // Đặc tả phim, ảnh và ghi âm, ghi hình: chưa nhận
+        public static readonly IReadOnlyList<string> UNSUPPORTED_DOC_PREFIXES = ["EAD_PIC_", "EAD_MEDIA_"];
         public const string HOLEY_FILE_GROUP_USE = "Holeyfile";
         public const string FETCH_FILE_SUFFIX = ".fetch.txt";
         // Thẻ AIP_hoso kho tự sinh khi dựng (mã cơ quan lưu trữ + mã hồ sơ, số thứ tự văn bản)
@@ -136,6 +152,9 @@ namespace kho.be.shared.Constants.Archive
         public const string ELEMENT_TITLE = "title";
         public const string ELEMENT_MAINTENANCE = "maintenance";
         public const string ELEMENT_MODE = "mode";
+        public const string ELEMENT_SOURCE = "source";
+        // Chế độ sử dụng 03 Mật: phải giải mật trước khi nộp / nạp
+        public const string MODE_SECRET = "03";
         public const string ELEMENT_LANGUAGE = "language";
         public const string ELEMENT_START_DATE = "startDate";
         public const string ELEMENT_END_DATE = "endDate";

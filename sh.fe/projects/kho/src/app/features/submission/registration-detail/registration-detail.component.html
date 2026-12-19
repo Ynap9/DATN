@@ -64,6 +64,9 @@
             <p-tab [value]="tabs.INFO">Thông tin đăng ký</p-tab>
             <p-tab [value]="tabs.CATALOG" [disabled]="isNew">Mục lục <span class="ml-1 text-xs text-muted-color">{{ catalogItemCount }}</span></p-tab>
             <p-tab [value]="tabs.LETTER" [disabled]="isNew">Văn bản đề nghị</p-tab>
+            @if (showPackagesTab) {
+                <p-tab [value]="tabs.PACKAGES">Gói đã nộp</p-tab>
+            }
             <p-tab [value]="tabs.HISTORY" [disabled]="isNew">Lịch sử</p-tab>
         </p-tablist>
         <p-tabpanels>
@@ -285,6 +288,15 @@
                     }
                 </div>
             </p-tabpanel>
+
+            <!-- Gói đã nộp (TT05 Đ22): nộp gói, kiểm, đối chiếu mục lục, tài liệu kèm theo -->
+            @if (showPackagesTab) {
+                <p-tabpanel [value]="tabs.PACKAGES">
+                    @if (activeTab === tabs.PACKAGES) {
+                        <app-registration-packages [registrationId]="registrationId" (statusChanged)="load()" />
+                    }
+                </p-tabpanel>
+            }
 
             <p-tabpanel [value]="tabs.HISTORY">
                 <div class="overflow-x-auto rounded-xl border border-[var(--app-line)] bg-white">

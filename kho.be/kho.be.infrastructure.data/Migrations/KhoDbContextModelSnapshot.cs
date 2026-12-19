@@ -359,6 +359,9 @@ namespace kho.be.infrastructure.data.Migrations
                     b.Property<int>("PendingDuplicateCount")
                         .HasColumnType("int");
 
+                    b.Property<int?>("RegistrationId")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("RequestId")
                         .HasColumnType("uniqueidentifier");
 
@@ -384,6 +387,8 @@ namespace kho.be.infrastructure.data.Migrations
 
                     b.HasIndex(new[] { "FondsId" }, "IX_Accession_FondsId");
 
+                    b.HasIndex(new[] { "RegistrationId" }, "IX_Accession_RegistrationId");
+
                     b.HasIndex(new[] { "RequestId" }, "IX_Accession_RequestId")
                         .IsUnique();
 
@@ -399,6 +404,9 @@ namespace kho.be.infrastructure.data.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int>("AccessionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("BackgroundTaskId")
                         .HasColumnType("int");
 
                     b.Property<string>("CreatedBy")
@@ -420,13 +428,25 @@ namespace kho.be.infrastructure.data.Migrations
                     b.Property<DateTime?>("DeletedDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("DocumentCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DossierCount")
+                        .HasColumnType("int");
+
                     b.Property<int?>("DossierId")
                         .HasColumnType("int");
+
+                    b.Property<string>("ErrorsJson")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasMaxLength(260)
                         .HasColumnType("nvarchar(260)");
+
+                    b.Property<int?>("FromNo")
+                        .HasColumnType("int");
 
                     b.Property<string>("ModifiedBy")
                         .HasColumnType("nvarchar(max)");
@@ -447,6 +467,12 @@ namespace kho.be.infrastructure.data.Migrations
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
+
+                    b.Property<int?>("ToNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("WarningsJson")
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
@@ -592,6 +618,9 @@ namespace kho.be.infrastructure.data.Migrations
                     b.Property<int>("AccessionId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("AccessionPackageId")
+                        .HasColumnType("int");
+
                     b.Property<int>("AgencyId")
                         .HasColumnType("int");
 
@@ -678,6 +707,11 @@ namespace kho.be.infrastructure.data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int>("Kind")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<string>("Language")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -720,6 +754,10 @@ namespace kho.be.infrastructure.data.Migrations
                         .HasMaxLength(2)
                         .HasColumnType("nvarchar(2)");
 
+                    b.Property<string>("Source")
+                        .HasMaxLength(1)
+                        .HasColumnType("nvarchar(1)");
+
                     b.Property<DateTime?>("StartDate")
                         .HasColumnType("date");
 
@@ -739,6 +777,8 @@ namespace kho.be.infrastructure.data.Migrations
                     b.HasIndex(new[] { "Id" }, "IX_ArchiveDossier");
 
                     b.HasIndex(new[] { "AccessionId" }, "IX_ArchiveDossier_AccessionId");
+
+                    b.HasIndex(new[] { "AccessionPackageId" }, "IX_ArchiveDossier_AccessionPackageId");
 
                     b.HasIndex(new[] { "FileCode" }, "IX_ArchiveDossier_FileCode");
 
@@ -3207,6 +3247,68 @@ namespace kho.be.infrastructure.data.Migrations
                     b.HasIndex(new[] { "Id" }, "IX_PackageSession");
 
                     b.ToTable("PackageSession", "donggoi");
+                });
+
+            modelBuilder.Entity("kho.be.domain.Module.Submission.Entities.SubmissionAttachment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("getdate()");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("DeletedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ObjectKey")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("RegistrationId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "RegistrationId" }, "IX_SubmissionAttachment_RegistrationId");
+
+                    b.ToTable("SubmissionAttachment", "thunop");
                 });
 
             modelBuilder.Entity("kho.be.domain.Module.Submission.Entities.SubmissionCatalogItem", b =>

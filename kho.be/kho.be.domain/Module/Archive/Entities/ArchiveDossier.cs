@@ -12,6 +12,7 @@ namespace kho.be.domain.Module.Archive.Entities
     [Index(nameof(FondsId), nameof(GroupId), IsUnique = false, Name = $"IX_{nameof(ArchiveDossier)}_{nameof(FondsId)}_{nameof(GroupId)}")]
     [Index(nameof(FileCode), IsUnique = false, Name = $"IX_{nameof(ArchiveDossier)}_{nameof(FileCode)}")]
     [Index(nameof(AccessionId), IsUnique = false, Name = $"IX_{nameof(ArchiveDossier)}_{nameof(AccessionId)}")]
+    [Index(nameof(AccessionPackageId), IsUnique = false, Name = $"IX_{nameof(ArchiveDossier)}_{nameof(AccessionPackageId)}")]
     public class ArchiveDossier : ISoftDelted
     {
         // Một mã hồ sơ chỉ có một hồ sơ Đang lưu; hồ sơ chờ trùng / xem xét hủy cùng mã không bị chặn
@@ -23,8 +24,15 @@ namespace kho.be.domain.Module.Archive.Entities
         public int FondsId { get; set; }
         public int GroupId { get; set; }
         public int AccessionId { get; set; }
+        // ZIP đã mang hồ sơ vào: một ZIP thu nộp có thể chứa nhiều hồ sơ nên không đủ với AccessionPackage.DossierId
+        public int? AccessionPackageId { get; set; }
         public int AgencyId { get; set; }
         public int Status { get; set; }
+        // Hồ sơ (SIP_hoso) hoặc gói tài liệu (SIP_tailieu), cùng bảng
+        public int Kind { get; set; } = ArchiveConst.KIND_DOSSIER;
+        // Nguồn gốc của gói tài liệu theo bảng mã source (0 văn bản đi, 1 văn bản đến); hồ sơ để null
+        [MaxLength(ArchiveConst.SOURCE_MAX_LENGTH)]
+        public string? Source { get; set; }
         // Mã hồ sơ không unique: hồ sơ trùng mã cùng nằm trong bảng khi chờ xử lý trùng / xem xét hủy
         [MaxLength(ArchiveConst.FILE_CODE_MAX_LENGTH)]
         public string FileCode { get; set; } = String.Empty;

@@ -100,6 +100,13 @@ namespace kho.be.shared.HttpRequest.Error
         public const int SubmissionErrorRequestLetterNotPdf = 1013;
         public const int SubmissionErrorRegistrationValueInvalid = 1014;
         public const int SubmissionErrorCatalogItemNotFound = 1015;
+        public const int SubmissionErrorPackageNotAllowed = 1051;
+        public const int SubmissionErrorPackageNotDeletable = 1052;
+        public const int SubmissionErrorPackageNotFound = 1053;
+        public const int SubmissionErrorPackageZipOnly = 1054;
+        public const int SubmissionErrorPackageRangeInvalid = 1055;
+        public const int SubmissionErrorAttachmentInvalid = 1056;
+        public const int SubmissionErrorAttachmentLocked = 1057;
 
         public const int ArchiveErrorTopicNameExists = 2202;
         public const int ArchiveErrorTopicDossierNotActive = 2203;

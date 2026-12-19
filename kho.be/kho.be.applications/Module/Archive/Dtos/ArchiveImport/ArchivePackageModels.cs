@@ -1,9 +1,11 @@
 using kho.be.domain.Module.Packaging.Entities;
 using kho.be.shared.Constants.Archive;
+using kho.be.shared.Constants.Packaging;
 
 namespace kho.be.applications.Module.Archive.Dtos.ArchiveImport
 {
-    // Luật dùng để đọc một gói: trường SIP_hoso (kiểm giá trị), trường AIP_hoso (cảnh báo thiếu trường bắt buộc), mã hợp lệ, loại tài liệu
+    // Luật dùng để đọc một gói: trường SIP_hoso (kiểm giá trị), trường AIP_hoso (cảnh báo thiếu trường bắt buộc), mã hợp lệ, loại tài liệu.
+    // Trường SIP_tailieu chỉ có ở đường thu nộp; null thì gói tài liệu bị từ chối (nạp gói của kho chỉ nhận SIP_hoso)
     public record ArchivePackageReadContext(
         string FondsCode,
         List<PackageSchemaField> PackageFields,
@@ -11,7 +13,9 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveImport
         List<PackageSchemaField> AipPackageFields,
         List<PackageSchemaField> AipTextFields,
         Dictionary<string, HashSet<string>> CodesByGroup,
-        HashSet<string> DocumentTypeCodes);
+        HashSet<string> DocumentTypeCodes,
+        List<PackageSchemaField>? TailieuPackageFields = null,
+        List<PackageSchemaField>? TailieuTextFields = null);
 
     public class ArchivePackageDocument
     {
@@ -27,6 +31,8 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveImport
 
     public class ArchivePackageReadResult
     {
+        // SIP_hoso hoặc SIP_tailieu, đọc từ thuộc tính TYPE của METS gốc
+        public int PackageType { get; set; } = PackageConst.SIP_HOSO;
         public string? FondsCode { get; set; }
         public string? FileCode { get; set; }
         // RECORDSTATUS của metsHdr gốc; không có hoặc ngoài 5 giá trị TT05 thì là NEW

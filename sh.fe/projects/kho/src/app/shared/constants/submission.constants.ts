@@ -85,3 +85,24 @@ export const REGISTRATION_URL = '/kho/submission/registration';
 export const REGISTRATION_NEW_PATH = 'new';
 export const REGISTRATION_PAGE_SIZE = 20;
 export const REGISTRATION_YEAR_FROM = 2020;
+
+// Nộp gói (TT05 Đ22): nộp khi Đã đồng ý / Đang nộp; tab Gói đã nộp hiện từ Đã đồng ý trở đi
+export const PACKAGE_UPLOAD_STATUSES: number[] = [REGISTRATION_STATUS.AGREED, REGISTRATION_STATUS.SUBMITTING];
+export const PACKAGE_TAB_STATUSES: number[] = [
+    REGISTRATION_STATUS.AGREED,
+    REGISTRATION_STATUS.SUBMITTING,
+    REGISTRATION_STATUS.WAITING_RECEIVE,
+    REGISTRATION_STATUS.PROCESSING,
+    REGISTRATION_STATUS.PROPOSED,
+    REGISTRATION_STATUS.COMPLETED,
+];
+
+// Tài liệu kèm theo hồ sơ nộp (TT05 Đ22.1a): khớp SubmissionConst.ATTACHMENT_KIND_* của BE
+export const ATTACHMENT_KINDS = [
+    { value: 1, label: 'Lịch sử đơn vị hình thành phông' },
+    { value: 2, label: 'Lịch sử phông / khối tài liệu' },
+    { value: 3, label: 'Phương án phân loại' },
+    { value: 4, label: 'Hướng dẫn xác định giá trị tài liệu' },
+];
+export const ATTACHMENT_ACCEPT = '.pdf,.docx,.xlsx';
+export const ATTACHMENT_EXTENSIONS = ['.pdf', '.docx', '.xlsx'];

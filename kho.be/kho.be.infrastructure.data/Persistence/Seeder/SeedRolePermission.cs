@@ -22,7 +22,8 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
                     || p.Key == PermissionConstants.FUNCTION_BACKGROUND_TASK_VIEW
                     || p.Key == PermissionConstants.FUNCTION_ACCESS_LOG_VIEW
                     || p.Key == PermissionConstants.FUNCTION_REGISTRATION_VIEW
-                    || p.Key == PermissionConstants.FUNCTION_REGISTRATION_REVIEW),
+                    || p.Key == PermissionConstants.FUNCTION_REGISTRATION_REVIEW
+                    || p.Key == PermissionConstants.FUNCTION_SUBMISSION_RECEIVE),
             [RoleConstants.ROLE_READER_SERVICE] = p => p.Key == PermissionConstants.FUNCTION_ARCHIVE_VIEW
                 || p.Key == PermissionConstants.FUNCTION_TOPIC_VIEW,
             [RoleConstants.ROLE_ARCHIVE_LEADER] = p => IsFunction(p) && IsView(p)

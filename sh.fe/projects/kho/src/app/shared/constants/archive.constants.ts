@@ -45,6 +45,7 @@ export const ACCESSION_PACKAGE_STATUS = {
     FAILED: 2,
     SKIPPED_DUPLICATE: 3,
     PENDING_DUPLICATE: 4,
+    CHECKING: 5,
 } as const;
 
 export const ACCESSION_PACKAGE_STATUSES: { value: number; label: string; tone: BadgeTone }[] = [
@@ -53,6 +54,14 @@ export const ACCESSION_PACKAGE_STATUSES: { value: number; label: string; tone: B
     { value: ACCESSION_PACKAGE_STATUS.FAILED, label: 'Lỗi', tone: 'red' },
     { value: ACCESSION_PACKAGE_STATUS.SKIPPED_DUPLICATE, label: 'Bỏ do trùng trong lần nộp', tone: 'gray' },
     { value: ACCESSION_PACKAGE_STATUS.PENDING_DUPLICATE, label: 'Chờ xử lý trùng', tone: 'amber' },
+    { value: ACCESSION_PACKAGE_STATUS.CHECKING, label: 'Đang kiểm', tone: 'blue' },
+];
+
+// Trạng thái gói thu nộp (TN-B): cùng mã với gói nạp nhưng chữ theo màn Gói đã nộp
+export const SUBMISSION_PACKAGE_STATUSES: { value: number; label: string; tone: BadgeTone }[] = [
+    { value: ACCESSION_PACKAGE_STATUS.CHECKING, label: 'Đang kiểm', tone: 'blue' },
+    { value: ACCESSION_PACKAGE_STATUS.PASSED, label: 'Hợp lệ', tone: 'green' },
+    { value: ACCESSION_PACKAGE_STATUS.FAILED, label: 'Lỗi', tone: 'red' },
 ];
 
 // Toán tử lọc theo trường: khớp ArchiveConst.OPERATOR_* của BE

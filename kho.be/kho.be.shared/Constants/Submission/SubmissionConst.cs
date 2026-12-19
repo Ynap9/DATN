@@ -240,5 +240,59 @@ namespace kho.be.shared.Constants.Submission
         public const string AUDIT_DELETE_FORMAT = "Xoá đăng ký nộp nháp của cơ quan {0}";
         // Đăng ký nháp chưa có mã: nhật ký / thông báo gọi theo Id
         public const string DRAFT_NAME_FORMAT = "#{0}";
+
+        // Nộp gói theo đăng ký đã đồng ý (TT05 Đ22): nộp khi Đã đồng ý / Đang nộp; gói đầu đưa đăng ký sang Đang nộp
+        public static readonly IReadOnlyList<int> PACKAGE_UPLOAD_STATUSES = [REGISTRATION_STATUS_AGREED, REGISTRATION_STATUS_SUBMITTING];
+        public const string PACKAGE_ZIP_KEY_FORMAT = "submission/{0}/zip/{1}_{2}";
+        public const string SUBMISSION_FILE_PREFIX_FORMAT = "submission/{0}/files/{1}/";
+        public const string SUBMISSION_FILE_KEY_FORMAT = "submission/{0}/files/{1}/{2}.pdf";
+        public const string HISTORY_FIRST_PACKAGE = "Nộp gói đầu tiên";
+        public const string HISTORY_CATALOG_COMPLETE = "Đã nộp đủ hồ sơ theo mục lục";
+        public const string AUDIT_PACKAGE_UPLOAD_FORMAT = "Nộp {1} gói cho đăng ký {0}";
+        public const string AUDIT_PACKAGE_DELETE_FORMAT = "Xoá gói lỗi {1} của đăng ký {0}";
+        // Câu lỗi / cảnh báo trong gói (ghi ở ErrorsJson / WarningsJson, không phải mã lỗi)
+        public const string PACKAGE_FOLDER_FORMAT = "{0}: {1}";
+        public const string PACKAGE_UPLOAD_FAILED = "Tải gói lên không thành công, vui lòng nộp lại";
+        public const string PACKAGE_INTERRUPTED = "Kiểm gói bị gián đoạn, vui lòng xoá gói và nộp lại";
+        public const string PACKAGE_TYPE_MISMATCH_FORMAT = "Đăng ký có mục lục {0} chỉ nhận gói {1}";
+        public const string PACKAGE_CODE_NOT_IN_CATALOG_FORMAT = "Mã {0} không có trong mục lục đã đồng ý";
+        public const string PACKAGE_CODE_DUPLICATE_IN_ZIP_FORMAT = "Mã {0} có ở hai thư mục gói trong cùng ZIP";
+        public const string PACKAGE_CODE_ALREADY_SUBMITTED_FORMAT = "Hồ sơ {0} đã nộp ở gói {1}";
+        public const string PACKAGE_CODE_OUT_OF_RANGE_FORMAT = "Mã {0} (số {1}) nằm ngoài khoảng {2}–{3} đã khai";
+        public const string PACKAGE_RANGE_MISSING_FORMAT = "Thiếu {0} hồ sơ trong khoảng {1}–{2} đã khai: {3}";
+        public const string PACKAGE_ACCESS_MODE_DIFF_FORMAT = "{0}: chế độ sử dụng {1} khác mục lục ({2})";
+        public const string PACKAGE_PAGE_COUNT_DIFF_FORMAT = "{0}: số trang {1} khác mục lục ({2})";
+        public const string SIGNATURE_MISSING_FORMAT = "Văn bản {0}: chưa ký số";
+        public const string SIGNATURE_INVALID_FORMAT = "Văn bản {0}: chữ ký số không hợp lệ ({1})";
+        public const string SIGNATURE_UNKNOWN_FORMAT = "Văn bản {0}: chưa xác định được chữ ký số ({1})";
+        public const string SIGNATURE_UNREADABLE_FORMAT = "Văn bản {0}: không đọc được PDF để kiểm chữ ký số";
+        public const string MESSAGE_SEPARATOR = "; ";
+        public const int RANGE_MISSING_CODES_SHOWN = 20;
+        public const string CHECK_PROGRESS_FORMAT = "Đã kiểm {0}/{1} gói";
+        public const string CHECK_RESULT_FORMAT = "{0} gói hợp lệ, {1} gói lỗi. {2}";
+        public const string RECONCILE_MISSING_FORMAT = "Chưa đủ, thiếu {0} hồ sơ";
+        public const string RECONCILE_COMPLETE = "Đã đủ, chờ kho tiếp nhận";
+
+        // Tài liệu kèm theo (TT05 Đ22.1a): sửa được tới khi đăng ký Đã trình
+        public const int ATTACHMENT_KIND_UNIT_HISTORY = 1;
+        public const int ATTACHMENT_KIND_FONDS_HISTORY = 2;
+        public const int ATTACHMENT_KIND_CLASSIFICATION_PLAN = 3;
+        public const int ATTACHMENT_KIND_APPRAISAL_GUIDE = 4;
+
+        public static readonly IReadOnlyDictionary<int, string> ATTACHMENT_KIND_NAMES = new Dictionary<int, string>
+        {
+            [ATTACHMENT_KIND_UNIT_HISTORY] = "Lịch sử đơn vị hình thành phông",
+            [ATTACHMENT_KIND_FONDS_HISTORY] = "Lịch sử phông / khối tài liệu",
+            [ATTACHMENT_KIND_CLASSIFICATION_PLAN] = "Phương án phân loại",
+            [ATTACHMENT_KIND_APPRAISAL_GUIDE] = "Hướng dẫn xác định giá trị tài liệu",
+        };
+        public static readonly IReadOnlyList<string> ATTACHMENT_EXTENSIONS = [".pdf", ".docx", ".xlsx"];
+        public static readonly IReadOnlyList<int> ATTACHMENT_EDIT_STATUSES =
+            [REGISTRATION_STATUS_AGREED, REGISTRATION_STATUS_SUBMITTING, REGISTRATION_STATUS_WAITING_RECEIVE, REGISTRATION_STATUS_PROCESSING];
+        public const string ATTACHMENT_KEY_FORMAT = "submission/{0}/attachments/{1}_{2}";
+        public const string ATTACHMENT_MIME_TYPE = "application/octet-stream";
+        public const int ATTACHMENT_URL_MINUTES = 10;
+        public const string AUDIT_ATTACHMENT_UPLOAD_FORMAT = "Tải tài liệu kèm theo {1} của đăng ký {0}";
+        public const string AUDIT_ATTACHMENT_DELETE_FORMAT = "Xoá tài liệu kèm theo {1} của đăng ký {0}";
     }
 }

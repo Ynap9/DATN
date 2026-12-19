@@ -32,6 +32,7 @@ using kho.be.applications.Module.DigitalSignature.Jobs;
 using kho.be.applications.Module.Packaging.Implements;
 using kho.be.applications.Module.Packaging.Interfaces;
 using kho.be.applications.Module.Submission.Implements;
+using kho.be.applications.Module.Submission.Jobs;
 using kho.be.applications.Module.Submission.Interfaces;
 using kho.be.applications.Module.Usage.Implements;
 using kho.be.applications.Module.Usage.Interfaces;
@@ -308,6 +309,7 @@ builder.Services.AddScoped<IFondsService, FondsService>();
 builder.Services.AddScoped<ITopicService, TopicService>();
 builder.Services.AddScoped<IAccessLogService, AccessLogService>();
 builder.Services.AddScoped<ISubmissionRegistrationService, SubmissionRegistrationService>();
+builder.Services.AddScoped<ISubmissionPackageService, SubmissionPackageService>();
 builder.Services.AddScoped<IDocumentFileLinkService, DocumentFileLinkService>();
 
 // jobs
@@ -321,6 +323,7 @@ builder.Services.AddScoped<HolidayGenerateJob>();
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageVerifyBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_VERIFY);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_BUILD);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveImportBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_IMPORT);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SubmissionPackageCheckHandler>(BackgroundTaskConst.KIND_SUBMISSION_PACKAGE_CHECK);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveAipBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_AIP_BUILD);
 if (builder.Environment.IsDevelopment())
 {

@@ -34,6 +34,7 @@ import {
     CATALOG_SOURCES,
     CATALOG_TYPE,
     CATALOG_TYPES,
+    PACKAGE_TAB_STATUSES,
     PAPER_STATUSES,
     REGISTRATION_MAX_LENGTH,
     REGISTRATION_STATUS,
@@ -43,11 +44,13 @@ import {
     SUBMIT_METHODS,
 } from '@/shared/constants/submission.constants';
 import { readErrorResponse } from '@/shared/utils/file-response';
+import { RegistrationPackagesComponent } from '../registration-packages/registration-packages.component';
 
 const TABS = {
     INFO: 'info',
     CATALOG: 'catalog',
     LETTER: 'letter',
+    PACKAGES: 'packages',
     HISTORY: 'history',
 } as const;
 
@@ -75,6 +78,7 @@ function trimOrNull(value: string | null | undefined): string | null {
         AppInputNumberComponent,
         AppSelectComponent,
         AppCalendarComponent,
+        RegistrationPackagesComponent,
     ],
     templateUrl: './registration-detail.component.html',
 })
@@ -169,6 +173,11 @@ export class RegistrationDetailComponent extends BaseComponent {
 
     get title() {
         return this.isNew ? 'Đăng ký nộp mới' : (this.detail?.code ?? 'Đăng ký nộp (chưa gửi)');
+    }
+
+    // Tab Gói đã nộp hiện từ khi kho Đồng ý (TN-B)
+    get showPackagesTab() {
+        return !!this.detail && PACKAGE_TAB_STATUSES.includes(this.detail.status);
     }
 
     get catalogItemCount() {

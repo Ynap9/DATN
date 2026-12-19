@@ -1,6 +1,6 @@
 # Module Thu nộp (`Module/Submission`)
 
-> **Phần 9/9** · trước: [08-module-su-dung.md](08-module-su-dung.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-19 (KHO-TN-A đăng ký nộp + xác nhận).
+> **Phần 9/9** · trước: [08-module-su-dung.md](08-module-su-dung.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-19 (KHO-TN-A đăng ký nộp + xác nhận; KHO-TN-B nộp gói SIP).
 
 ## Đăng ký nộp
 
@@ -13,7 +13,7 @@ Ba bảng ở schema `thunop`, không FK / navigation như mọi entity kho:
 | `SubmissionCatalogItem` | Dòng mục lục, `OrderNo` theo thứ tự nhập; `ReviewComment` là ý kiến của kho trên dòng |
 | `SubmissionStatusHistory` | Lịch sử chuyển trạng thái chung cho thu nộp (`RefType`, `RefId`, index cả hai). Id `long`, không xoá mềm |
 
-Trạng thái (`SubmissionConst`): 1 Nháp, 2 Chờ xác nhận, 3 Cần sửa mục lục, 4 Đã đồng ý, 9 Từ chối; 5–8, 10 để TN-B..E. Cơ quan chỉ
+Trạng thái (`SubmissionConst`): 1 Nháp, 2 Chờ xác nhận, 3 Cần sửa mục lục, 4 Đã đồng ý, 5 Đang nộp, 6 Chờ tiếp nhận, 9 Từ chối; 7, 8, 10 để TN-C..E. Cơ quan chỉ
 sửa khi Nháp / Cần sửa (`EDITABLE_STATUSES`). Mục lục hồ sơ 8 cột → gói `SIP_hoso`, mục lục tài liệu 6 cột → `SIP_tailieu`.
 
 ## Luật chính
@@ -46,12 +46,41 @@ sửa khi Nháp / Cần sửa (`EDITABLE_STATUSES`). Mục lục hồ sơ 8 cộ
 | `.Review` | `catalog-item/{id}/comment`, `{id}/return`, `{id}/agree`, `{id}/reject`, `{id}/review-fonds` |
 | `.View` | `agencies` (lọc danh sách của kho) |
 
-Quyền mặc định: Viên chức lưu trữ `View` + `Review`, Lãnh đạo `View`, Cơ quan nộp `Submit`. `Function.ThuNop.Receive` chưa thêm, để TN-D/E.
+Quyền mặc định: Viên chức lưu trữ `View` + `Review`, Lãnh đạo `View`, Cơ quan nộp `Submit`. `Function.ThuNop.Receive` (con của menu Đăng ký) thêm ở TN-B, cấp Viên chức lưu trữ.
+
+## Nộp gói SIP (TN-B, `api/v1/submission/package`)
+
+Đăng ký Đã đồng ý / Đang nộp nhận ZIP; mỗi ZIP một hoặc nhiều thư mục gói (mỗi thư mục có `METS.xml` ngoài `representations/`).
+Dùng lại đầu đọc / ghi của nạp gói N02: `ArchivePackageReader.FindPackageRoots` + `ReadAt`, `ArchivePackageWriter` (dựng ngữ cảnh
+kiểm, tải PDF, ghi hồ sơ + văn bản + 2 sự kiện PREMIS) dùng chung cho `ArchiveImportService` và `SubmissionPackageService`.
+
+- **Tải lên**: một `Accession` cho mỗi đăng ký (`Accession.RegistrationId`), mỗi ZIP một `AccessionPackage` Đang kiểm (5), cả lượt
+  một tác vụ nền `SubmissionPackageCheck` (hàng `import`, khoá `IMPORT_EXCLUSIVE_KEY`). `RequestId` trùng thì trả lượt cũ. Gói
+  đầu tiên chuyển đăng ký sang Đang nộp. Lỗi giữa chừng thì xoá mềm các gói vừa tạo và xoá tệp đã lên MinIO.
+- **Từ số – Đến số** (tuỳ chọn, theo `OrderNo` mục lục): sai dạng, ngoài mục lục, chồng gói Đang kiểm / Hợp lệ hoặc chồng nhau
+  trong lượt thì chặn 1055 ngay lúc tải; khi kiểm, mã trong khoảng mà ZIP thiếu là lỗi gói.
+- **Kiểm từng gói** (commit riêng mỗi gói): chỉ `SIP_hoso` (`SIP_tailieu` là lỗi), thời hạn chỉ 01, chặn mức Mật 03, chưa nhận
+  `EAD_PIC_` / `EAD_MEDIA_`; mã phải có trong mục lục, không trùng trong ZIP, chưa nộp ở gói hợp lệ khác. Chữ ký số không hợp lệ là
+  lỗi, chưa ký / không rõ là cảnh báo; lệch mức tiếp cận / số trang so mục lục là cảnh báo. Gói đạt ghi hồ sơ `Status` Chờ duyệt (5),
+  `ArchiveDossier.AccessionPackageId`, `Kind`, `Source`; trùng mã hồ sơ đang lưu thì ghi `DuplicateOf` như N02.
+- **Đối chiếu**: mọi mã mục lục đã có trong gói hợp lệ thì đăng ký sang Chờ tiếp nhận, báo người có `Receive`; xong lượt báo cơ quan.
+- Xoá gói chỉ khi Lỗi (1052) và đăng ký còn Đã đồng ý / Đang nộp. Watchdog đánh tác vụ hỏng thì gói còn Đang kiểm chuyển Lỗi.
+- **Tài liệu kèm theo** (`SubmissionAttachment`, `thunop`): 4 nhóm TT05 Đ22.1a, nhận PDF / DOCX / XLSX (1056), sửa khi trạng thái
+  4–7, sau đó chỉ xem (1057). Xem qua presigned URL 10 phút.
+
+| Quyền | Endpoint |
+|---|---|
+| `Registration.Submit` | `POST {registrationId}`, `DELETE {id}`, `POST {registrationId}/attachments`, `DELETE attachment/{id}` |
+| `.Submit` / `.View` / `Receive` | `GET {registrationId}` (gói + đối chiếu + `canUpload`), `GET {registrationId}/attachments`, `GET attachment/{id}/url` |
 
 ## Mã lỗi
 
 1001–1013 theo task; thêm 1014 (thông tin không hợp lệ: năm ngoài 1900..năm nay, đổi loại mục lục khi có dòng, sai dạng dòng nhập
-tay) và 1015 (không tìm thấy dòng mục lục khi ghi ý kiến).
+tay) và 1015 (không tìm thấy dòng mục lục khi ghi ý kiến). TN-B: 1051 trạng thái không cho nộp gói, 1052 gói không xoá được, 1053
+không thấy gói, 1054 chỉ nhận ZIP, 1055 khoảng số sai, 1056 tệp kèm theo sai loại, 1057 hết được sửa tài liệu kèm theo.
+
+Lưu ý: cơ quan nộp không có `Function.BackgroundTask.View`, nên FE theo dõi gói Đang kiểm bằng SignalR (người tạo tác vụ được đẩy)
+và tải lại `GET {registrationId}`; đừng gọi `background-task/{id}` từ màn của cơ quan (403).
 
 Lưu ý: presigned URL MinIO trên `minio-api.yna.io.vn` đi qua Cloudflare, chặn User-Agent mặc định của thư viện HTTP (403). Thử bằng
 script phải gửi UA trình duyệt; đừng "sửa" bằng cách đổi cấu hình MinIO.

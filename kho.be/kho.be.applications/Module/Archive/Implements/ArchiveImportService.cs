@@ -118,7 +118,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 return (File: file, Package: new AccessionPackage
                 {
                     AccessionId = accession.Id,
-                    FileName = Truncate(fileName, ArchiveConst.FILE_NAME_MAX_LENGTH),
+                    FileName = ArchivePackageWriter.Truncate(fileName, ArchiveConst.FILE_NAME_MAX_LENGTH),
                     ObjectKey = objectKey,
                     Size = file.Length,
                     SortOrder = index + 1,
@@ -280,17 +280,7 @@ namespace kho.be.applications.Module.Archive.Implements
             await _fileStorageExternal.DeleteByPrefixAsync(String.Format(ArchiveConst.ACCESSION_FILES_PREFIX_FORMAT, accessionId));
 
             var fondsCode = _khoDbContext.Fonds.IgnoreQueryFilters().Where(f => f.Id == accession.FondsId).Select(f => f.Code).First();
-            var sipConfig = _packageConfigService.GetVerifyConfig(PackageConst.SIP_HOSO, [PackageSchemaConst.METADATA_PACKAGE, PackageSchemaConst.METADATA_TEXT]);
-            var aipConfig = _packageConfigService.GetVerifyConfig(PackageConst.AIP_HOSO, [PackageSchemaConst.METADATA_PACKAGE, PackageSchemaConst.METADATA_TEXT]);
-            var documentTypes = _khoDbContext.DocumentTypes.Select(t => new { t.Id, t.Code }).ToList();
-            var context = new ArchivePackageReadContext(
-                fondsCode,
-                sipConfig.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_PACKAGE).Fields,
-                sipConfig.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_TEXT).Fields,
-                aipConfig.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_PACKAGE).Fields,
-                aipConfig.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_TEXT).Fields,
-                sipConfig.CodesByGroup,
-                documentTypes.Select(t => t.Code).ToHashSet());
+            var context = ArchivePackageWriter.BuildReadContext(_khoDbContext, _packageConfigService, fondsCode, false);
 
             var packages = _khoDbContext.AccessionPackages.Where(p => p.AccessionId == accessionId).OrderBy(p => p.SortOrder).ToList();
             var reads = new List<(AccessionPackage Package, ArchivePackageReadResult? Read, ArchiveImportPackageResultDto Result)>();
@@ -328,25 +318,11 @@ namespace kho.be.applications.Module.Archive.Implements
                     }
                     else
                     {
-                        // Tách PDF ngay trong lượt đọc này để khỏi tải ZIP lần hai; báo nhịp sống sau từng tệp cho watchdog
-                        var entries = ArchivePackageReader.IndexEntries(zip);
-                        foreach (var document in read.Documents)
-                        {
-                            // Luồng giải nén không biết độ dài nên S3 từ chối: giải ra tệp tạm rồi mới tải lên
-                            var pdfPath = Path.GetTempFileName();
-                            try
-                            {
-                                entries[document.PdfEntryPath].ExtractToFile(pdfPath, true);
-                                await using var content = File.OpenRead(pdfPath);
-                                await _fileStorageExternal.UploadPrivateAsync(content,
-                                    String.Format(ArchiveConst.DOCUMENT_FILE_KEY_FORMAT, accessionId, read.FileCode, document.DocId), ArchiveConst.PDF_MIME_TYPE);
-                            }
-                            finally
-                            {
-                                File.Delete(pdfPath);
-                            }
-                            await progress.ReportAsync(progressPercent, progressText);
-                        }
+                        // Tách PDF ngay trong lượt đọc này để khỏi tải ZIP lần hai
+                        var fileCode = read.FileCode;
+                        await ArchivePackageWriter.UploadPdfsAsync(_fileStorageExternal, ArchivePackageReader.IndexEntries(zip), read,
+                            docId => String.Format(ArchiveConst.DOCUMENT_FILE_KEY_FORMAT, accessionId, fileCode, docId),
+                            () => progress.ReportAsync(progressPercent, progressText));
                         acceptedFileCodes[read.FileCode!] = package.FileName;
                         packageResult.Status = AccessionConst.PACKAGE_PASSED;
                     }
@@ -392,13 +368,6 @@ namespace kho.be.applications.Module.Archive.Implements
                 .AsEnumerable()
                 .GroupBy(d => d.FileCode, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
-            var unclassifiedGroupId = _khoDbContext.FondsGroups.Where(g => g.FondsId == accession.FondsId && g.IsSystem).Select(g => g.Id).First();
-            var documentTypeIds = documentTypes.ToDictionary(t => t.Code, t => t.Id);
-            var fieldIds = _khoDbContext.DocumentFields.Where(f => f.Source == DocumentTypeConst.SOURCE_TT05)
-                .Select(f => new { f.DocumentTypeId, f.Code, f.Id })
-                .AsEnumerable()
-                .ToDictionary(f => (f.DocumentTypeId, f.Code), f => f.Id);
-            var fieldDataTypes = context.TextFields.ToDictionary(f => f.ElementName, f => f.DataType);
             var now = GetVietnamTime();
 
             var newDossiers = new List<(ArchiveDossier Dossier, ArchivePackageReadResult Read, AccessionPackage Package, ArchiveImportPackageResultDto Result)>();
@@ -409,108 +378,23 @@ namespace kho.be.applications.Module.Archive.Implements
                 {
                     // Số lần nộp theo cơ quan nộp; khoá độc quyền ARCHIVE_IMPORT bảo đảm chỉ một lần nạp cấp số tại một lúc
                     accession.AccessionNo = (_khoDbContext.Accessions.IgnoreQueryFilters().Where(a => a.AgencyId == accession.AgencyId).Max(a => a.AccessionNo) ?? 0) + 1;
-                    foreach (var (package, read, packageResult) in passed)
+                    var items = passed.Select(p =>
                     {
-                        var duplicateOfId = activeByFileCode.TryGetValue(read!.FileCode!, out var activeId) ? activeId : (int?)null;
-                        var values = read.DossierValues;
-                        string? Optional(string element) => values.GetValueOrDefault(element) is { Length: > 0 } value ? value : null;
-                        DateTime? ParseDate(string element) => DateTime.TryParseExact(values.GetValueOrDefault(element), ArchiveConst.DATE_VALUE_FORMAT,
-                            CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
-                        int? ParseInt(string element) => int.TryParse(values.GetValueOrDefault(element), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
-                        // Hồ sơ từ EAD.xml: vào nhóm Chưa phân loại của phông; trùng mã hồ sơ đang lưu thì Chờ xử lý trùng; luôn chờ dựng AIP
-                        var dossier = new ArchiveDossier
-                        {
-                            FondsId = accession.FondsId,
-                            GroupId = unclassifiedGroupId,
-                            AccessionId = accession.Id,
-                            AgencyId = accession.AgencyId,
-                            Status = duplicateOfId != null ? ArchiveConst.STATUS_PENDING_DUPLICATE : ArchiveConst.STATUS_ACTIVE,
-                            FileCode = read.FileCode!,
-                            Title = values.GetValueOrDefault(ArchiveConst.ELEMENT_TITLE, String.Empty),
-                            Maintenance = values.GetValueOrDefault(ArchiveConst.ELEMENT_MAINTENANCE, String.Empty),
-                            Mode = values.GetValueOrDefault(ArchiveConst.ELEMENT_MODE, String.Empty),
-                            Language = values.GetValueOrDefault(ArchiveConst.ELEMENT_LANGUAGE, String.Empty),
-                            StartDate = ParseDate(ArchiveConst.ELEMENT_START_DATE),
-                            EndDate = ParseDate(ArchiveConst.ELEMENT_END_DATE),
-                            Keyword = Optional(ArchiveConst.ELEMENT_KEYWORD),
-                            TotalDoc = ParseInt(ArchiveConst.ELEMENT_TOTAL_DOC) ?? read.Documents.Count,
-                            NumberOfPaper = ParseInt(ArchiveConst.ELEMENT_NUMBER_OF_PAPER),
-                            NumberOfPage = ParseInt(ArchiveConst.ELEMENT_NUMBER_OF_PAGE) ?? 0,
-                            Format = Optional(ArchiveConst.ELEMENT_FORMAT),
-                            InforSign = Optional(ArchiveConst.ELEMENT_INFOR_SIGN),
-                            ConfidenceLevel = Optional(ArchiveConst.ELEMENT_CONFIDENCE_LEVEL),
-                            PaperFileCode = Optional(ArchiveConst.ELEMENT_PAPER_FILE_CODE),
-                            RiskRecovery = values.GetValueOrDefault(ArchiveConst.ELEMENT_RISK_RECOVERY) == ArchiveConst.BOOLEAN_TRUE,
-                            RiskRecoveryStatus = Optional(ArchiveConst.ELEMENT_RISK_RECOVERY_STATUS),
-                            Description = Optional(ArchiveConst.ELEMENT_DESCRIPTION),
-                            // Nạp vào luôn là thời hạn 01 Vĩnh viễn nên chưa có năm hết hạn
-                            ExpiryYear = null,
-                            DuplicateOfId = duplicateOfId,
-                            RecordStatus = read.RecordStatus,
-                            AipOutdated = true,
-                            CreatedBy = userId,
-                            CreatedDate = now,
-                        };
-                        _khoDbContext.ArchiveDossiers.Add(dossier);
-                        newDossiers.Add((dossier, read, package, packageResult));
-                    }
-                    _khoDbContext.SaveChanges();
-
-                    var newDocuments = new List<(ArchiveDocument Document, ArchivePackageDocument Source)>();
-                    foreach (var (dossier, read, _, _) in newDossiers)
+                        var duplicateOfId = activeByFileCode.TryGetValue(p.Read!.FileCode!, out var activeId) ? activeId : (int?)null;
+                        var fileCode = p.Read.FileCode;
+                        // Trùng mã hồ sơ đang lưu thì Chờ xử lý trùng
+                        return new ArchivePackageWriteItem(p.Read, p.Package,
+                            duplicateOfId != null ? ArchiveConst.STATUS_PENDING_DUPLICATE : ArchiveConst.STATUS_ACTIVE, duplicateOfId,
+                            docId => String.Format(ArchiveConst.DOCUMENT_FILE_KEY_FORMAT, accessionId, fileCode, docId));
+                    }).ToList();
+                    var dossiers = ArchivePackageWriter.WriteDossiers(_khoDbContext, _preservationEventService, accession, context, items, userId, now);
+                    for (var index = 0; index < passed.Count; index++)
                     {
-                        foreach (var source in read.Documents)
-                        {
-                            var document = new ArchiveDocument
-                            {
-                                DossierId = dossier.Id,
-                                FondsId = dossier.FondsId,
-                                DocumentTypeId = documentTypeIds[source.TypeName],
-                                DocId = source.DocId,
-                                OrderNo = source.OrderNo,
-                                FileName = Truncate($"{source.DocId}{ArchiveConst.PDF_EXTENSION}", ArchiveConst.FILE_NAME_MAX_LENGTH),
-                                ObjectKey = String.Format(ArchiveConst.DOCUMENT_FILE_KEY_FORMAT, accessionId, dossier.FileCode, source.DocId),
-                                FileSize = source.Size,
-                                Sha256 = source.Sha256,
-                                Warning = source.Warning,
-                                CreatedBy = userId,
-                                CreatedDate = now,
-                            };
-                            _khoDbContext.ArchiveDocuments.Add(document);
-                            newDocuments.Add((document, source));
-                        }
-                    }
-                    _khoDbContext.SaveChanges();
-
-                    foreach (var (document, source) in newDocuments)
-                    {
-                        foreach (var (code, value) in source.Values.Where(v => v.Value.Length > 0))
-                        {
-                            if (!fieldIds.TryGetValue((document.DocumentTypeId, code), out var fieldId))
-                            {
-                                continue;
-                            }
-                            var dataType = fieldDataTypes.GetValueOrDefault(code);
-                            _khoDbContext.ArchiveDocumentDatas.Add(new ArchiveDocumentData
-                            {
-                                DocumentId = document.Id,
-                                FieldId = fieldId,
-                                Value = value,
-                                ShortValue = Truncate(value, ArchiveConst.SHORT_VALUE_MAX_LENGTH),
-                                DateValue = dataType == PackageSchemaFieldConst.DATA_TYPE_DATE
-                                    && DateTime.TryParseExact(value, ArchiveConst.DATE_VALUE_FORMAT, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null,
-                                NumberValue = dataType == PackageSchemaFieldConst.DATA_TYPE_NUMBER
-                                    && decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var number) ? number : null,
-                            });
-                        }
+                        newDossiers.Add((dossiers[index], passed[index].Read!, passed[index].Package, passed[index].Result));
                     }
 
-                    foreach (var (dossier, read, package, packageResult) in newDossiers)
+                    foreach (var (dossier, _, package, packageResult) in newDossiers)
                     {
-                        _preservationEventService.Add(dossier.Id, PreservationEventConst.OBJECT_DOSSIER, dossier.Id, PreservationEventConst.TYPE_INFORMATION_PACKAGE_CREATION,
-                            String.Format(ArchiveConst.EVENT_RECEIVED_FORMAT, package.FileName), PreservationEventConst.OUTCOME_SUCCESS, userId);
-                        _preservationEventService.Add(dossier.Id, PreservationEventConst.OBJECT_DOSSIER, dossier.Id, PreservationEventConst.TYPE_FIXITY_CHECK,
-                            String.Format(ArchiveConst.EVENT_FIXITY_FORMAT, read.VerifiedFileCount, read.CheckedFileCount), PreservationEventConst.OUTCOME_SUCCESS, userId);
                         package.DossierId = dossier.Id;
                         packageResult.DossierId = dossier.Id;
                         if (dossier.Status == ArchiveConst.STATUS_PENDING_DUPLICATE)
@@ -632,12 +516,6 @@ namespace kho.be.applications.Module.Archive.Implements
                     });
                 }
             }
-        }
-
-        // Cắt chuỗi cho vừa độ dài cột
-        private static string Truncate(string value, int maxLength)
-        {
-            return value.Length > maxLength ? value[..maxLength] : value;
         }
     }
 }
