@@ -675,6 +675,9 @@ namespace kho.be.infrastructure.data.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
+                    b.Property<int?>("DuplicateDecision")
+                        .HasColumnType("int");
+
                     b.Property<int?>("DuplicateOfId")
                         .HasColumnType("int");
 
@@ -3716,6 +3719,69 @@ namespace kho.be.infrastructure.data.Migrations
                     b.ToTable("SubmissionCatalogItem", "thunop");
                 });
 
+            modelBuilder.Entity("kho.be.domain.Module.Submission.Entities.SubmissionDocumentReview", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("getdate()");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("DeletedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DossierId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("Result")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReviewedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("ReviewedDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "DossierId", "DocumentId" }, "IX_SubmissionDocumentReview_DossierId_DocumentId");
+
+                    b.ToTable("SubmissionDocumentReview", "thunop");
+                });
+
             modelBuilder.Entity("kho.be.domain.Module.Submission.Entities.SubmissionRegistration", b =>
                 {
                     b.Property<int>("Id")
@@ -3739,6 +3805,9 @@ namespace kho.be.infrastructure.data.Migrations
                         .HasColumnType("nvarchar(1000)");
 
                     b.Property<DateTime?>("AgreedToDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("ApprovalDeadline")
                         .HasColumnType("date");
 
                     b.Property<int>("CatalogType")
@@ -3833,12 +3902,22 @@ namespace kho.be.infrastructure.data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("ReceivedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("ReceivedDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("RejectNote")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
                     b.Property<int?>("RejectReason")
                         .HasColumnType("int");
+
+                    b.Property<string>("ReportJson")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("RequestLetterFileName")
                         .HasMaxLength(255)
@@ -3878,6 +3957,9 @@ namespace kho.be.infrastructure.data.Migrations
 
                     b.Property<int?>("SubmitMethod")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("SubmittedForApprovalDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<decimal?>("TotalSize")
                         .HasPrecision(18, 2)

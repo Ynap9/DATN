@@ -23,6 +23,8 @@ export const ARCHIVE_DOSSIER_STATUS = {
     PENDING_DUPLICATE: 2,
     DISPOSAL_REVIEW: 3,
     REJECTED: 4,
+    // Hồ sơ thu nộp chờ phê duyệt; không có trong bộ lọc Hồ sơ lưu trữ
+    PENDING_APPROVAL: 5,
 } as const;
 
 export const ARCHIVE_DOSSIER_STATUSES: { value: number; label: string; tone: BadgeTone }[] = [

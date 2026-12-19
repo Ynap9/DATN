@@ -11,10 +11,11 @@ namespace kho.be.applications.Module.Archive.Implements
 {
     public static class ArchiveQueryHelper
     {
-        // Người phục vụ độc giả chỉ thấy hồ sơ Đang lưu; hồ sơ chờ xử lý trùng / xem xét hủy / không tiếp nhận và gói AIP cần quyền riêng
+        // Người phục vụ độc giả chỉ thấy hồ sơ Đang lưu; hồ sơ chờ xử lý trùng / xem xét hủy / không tiếp nhận và gói AIP cần quyền riêng.
+        // Viên chức tiếp nhận thu nộp cần mở văn bản của hồ sơ Chờ duyệt để xử lý nghiệp vụ
         public static bool CanViewInternal(IPermissionService permissionService, string userId)
         {
-            return permissionService.HasAnyPermission(userId, [PermissionConstants.FUNCTION_ARCHIVE_INTERNAL_VIEW]);
+            return permissionService.HasAnyPermission(userId, [PermissionConstants.FUNCTION_ARCHIVE_INTERNAL_VIEW, PermissionConstants.FUNCTION_SUBMISSION_RECEIVE]);
         }
 
         // Hồ sơ không Đang lưu mà người xem thiếu quyền thì báo như không có hồ sơ

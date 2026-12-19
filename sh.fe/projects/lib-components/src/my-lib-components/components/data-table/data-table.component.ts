@@ -1,5 +1,21 @@
-import { DatePipe, NgComponentOutlet } from '@angular/common';
-import { AfterViewInit, Component, computed, ElementRef, inject, InjectionToken, Injector, input, model, OnInit, output, OutputEmitterRef, signal } from '@angular/core';
+import { DatePipe, NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
+import {
+    AfterViewInit,
+    Component,
+    computed,
+    contentChild,
+    ElementRef,
+    inject,
+    InjectionToken,
+    Injector,
+    input,
+    model,
+    OnInit,
+    output,
+    OutputEmitterRef,
+    signal,
+    TemplateRef,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DialogService } from 'primeng/dynamicdialog';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
@@ -31,6 +47,7 @@ const COLUMN_SETTING_STORAGE_PREFIX = 'tbl_cols_';
         TooltipModule,
         DatePipe,
         NgComponentOutlet,
+        NgTemplateOutlet,
         CurrencyPipe,
         TblAction,
         StatusBadge,
@@ -67,6 +84,11 @@ export class DataTable implements OnInit, AfterViewInit {
     rowDisabledReason = input<((row: any) => string | null) | null>(null);
     // Dòng tổng ở chân bảng: khoá cột (key / field / header) → chữ đã định dạng; cột không có khoá để trống. null = không có dòng tổng
     footerCells = input<Record<string, string> | null>(null);
+    // Mở rộng dòng: màn đặt <ng-template #expandedRow let-row> trong thẻ bảng thì có thêm cột mũi tên đầu dòng; không đặt thì bảng như cũ.
+    // Dòng đang mở theo dataKey; 'single' mở dòng này thì đóng dòng kia
+    readonly expandedRowTemplate = contentChild<TemplateRef<unknown>>('expandedRow');
+    expandedRowKeys = model<Record<string, boolean>>({});
+    rowExpandMode = input<'single' | 'multiple'>('multiple');
 
     pageChange = output<PaginatorState>();
     action = output<ITableEvent>();
@@ -75,6 +97,7 @@ export class DataTable implements OnInit, AfterViewInit {
     filterChange = output<IColumnFilterValue>();
 
     readonly cellViewTypes = CellViewTypes;
+    readonly tableEventTypes = TableEventTypes;
     readonly emptyText = '—';
     readonly customInjector = Injector.create({
         providers: [{ provide: TBL_CUSTOM_COMP_EMIT, useValue: this.action }],
@@ -100,6 +123,9 @@ export class DataTable implements OnInit, AfterViewInit {
     hasSelectableRow() {
         return this.data().some((row) => this.isRowSelectable({ data: row }));
     }
+    readonly expandable = computed(() => !!this.expandedRowTemplate());
+    // Cột trước các cột dữ liệu (chọn, kéo, mở rộng) để dòng rỗng / dòng mở trải hết bề ngang
+    readonly leadingColumnCount = computed(() => (this.selectable() ? 1 : 0) + (this.reorderable() ? 1 : 0) + (this.expandable() ? 1 : 0));
     readonly hasFrozen = computed(() => this.visibleColumns().some((col) => col.frozen));
     // Hàng tiêu đề nhóm: cột liền nhau cùng group gộp colspan, cột không group là ô trống; cột đầu mỗi nhóm có vạch trái
     readonly columnGroups = computed(() => {
@@ -169,6 +195,12 @@ export class DataTable implements OnInit, AfterViewInit {
 
     onCellClick(col: IColumn, row: any): void {
         this.action.emit({ type: TableEventTypes.CELL_CLICK, field: col.field, row });
+    }
+
+    // p-table sửa thẳng object expandedRowKeys; phát bản sao để màn giữ được trạng thái khi tải lại dữ liệu
+    onRowToggle(type: string, row: any, keys: Record<string, boolean>): void {
+        this.expandedRowKeys.set({ ...keys });
+        this.action.emit({ type, row });
     }
 
     onFilterApply(col: IColumn, value: unknown): void {

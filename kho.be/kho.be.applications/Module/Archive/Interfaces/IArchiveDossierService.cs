@@ -1,3 +1,4 @@
+using kho.be.domain.Module.Archive.Entities;
 using kho.be.applications.Module.Archive.Dtos.ArchiveDossier;
 using kho.be.shared.HttpRequest.BaseRequest;
 
@@ -7,6 +8,7 @@ namespace kho.be.applications.Module.Archive.Interfaces
     {
         FindArchiveDuplicateDto FindDuplicate(int dossierId);
         Task Decide(int dossierId, DecideArchiveDuplicateDto dto);
+        void ApplySuffixFileCode(ArchiveDossier dossier, string reason, string userId, DateTime now);
         List<string> FindDuplicateHandlerUserIds();
         ViewArchiveTreeDto FindTree();
         PagingResult<GetListArchiveDossierDto> FindPaging(FindPagingArchiveDossierDto dto);

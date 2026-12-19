@@ -84,6 +84,15 @@ namespace kho.be.domain.Module.Submission.Entities
         public DateTime? ReviewedDate { get; set; }
         // Phần viên chức nhập của Biên bản thu nộp khi nộp trực tiếp (TT05 Đ22.2đ), JSON nvarchar(max) để lập lại / sửa được
         public string? HandoverJson { get; set; }
+        // Tiếp nhận (TT05 Đ23): lúc bấm và người bấm; hạn phê duyệt = ngày tiếp nhận + quy tắc SUBMISSION_PROCESS_APPROVE (Đ25.6)
+        public DateTime? ReceivedDate { get; set; }
+        [MaxLength(450)]
+        public string? ReceivedBy { get; set; }
+        [Column(TypeName = "date")]
+        public DateTime? ApprovalDeadline { get; set; }
+        public DateTime? SubmittedForApprovalDate { get; set; }
+        // Phần viên chức nhập của Báo cáo xử lý nghiệp vụ (TT05 Đ24.4), JSON nvarchar(max)
+        public string? ReportJson { get; set; }
         [MaxLength(450)]
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }

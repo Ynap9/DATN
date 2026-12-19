@@ -18,4 +18,7 @@ export type CellViewType = (typeof CellViewTypes)[keyof typeof CellViewTypes];
 export const TableEventTypes = {
     CELL_CLICK: 'cellClick',
     HEADER_CHECKBOX: 'headerCheckbox',
+    // Mở / đóng dòng khi bảng có template #expandedRow
+    ROW_EXPAND: 'rowExpand',
+    ROW_COLLAPSE: 'rowCollapse',
 } as const;
