@@ -1,6 +1,6 @@
 # Hạ tầng và cấu hình
 
-> **Phần 5/8** · trước: [04-api-auth.md](04-api-auth.md) · tiếp: [06-conventions.md](06-conventions.md) · mục lục: [README.md](README.md)
+> **Phần 5/10** · trước: [04-api-auth.md](04-api-auth.md) · tiếp: [06-conventions.md](06-conventions.md) · mục lục: [README.md](README.md)
 
 ## Cấu hình
 

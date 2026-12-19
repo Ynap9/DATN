@@ -37,6 +37,8 @@ using kho.be.applications.Module.Submission.Interfaces;
 using kho.be.applications.Module.Usage.Implements;
 using kho.be.applications.Module.Usage.Interfaces;
 using kho.be.applications.Module.Packaging.Jobs;
+using kho.be.applications.Module.Usage.Implements;
+using kho.be.applications.Module.Usage.Interfaces;
 using kho.be.domain.Module.Auth.Entities;
 using kho.be.infrastructure.data.Base;
 using kho.be.infrastructure.data.Persistence.Db;
@@ -307,6 +309,8 @@ builder.Services.AddScoped<IFormTemplateService, FormTemplateService>();
 builder.Services.AddScoped<IWorkingDayService, WorkingDayService>();
 builder.Services.AddScoped<IFondsService, FondsService>();
 builder.Services.AddScoped<ITopicService, TopicService>();
+builder.Services.AddScoped<IIntegrityCheckService, IntegrityCheckService>();
+builder.Services.AddScoped<IPublishRequestService, PublishRequestService>();
 builder.Services.AddScoped<IAccessLogService, AccessLogService>();
 builder.Services.AddScoped<ISubmissionRegistrationService, SubmissionRegistrationService>();
 builder.Services.AddScoped<ISubmissionPackageService, SubmissionPackageService>();
@@ -325,6 +329,7 @@ builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageBuildBackgroundTa
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveImportBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_IMPORT);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SubmissionPackageCheckHandler>(BackgroundTaskConst.KIND_SUBMISSION_PACKAGE_CHECK);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveAipBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_AIP_BUILD);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, IntegrityCheckBackgroundTaskHandler>(BackgroundTaskConst.KIND_INTEGRITY_CHECK);
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DevDelayBackgroundTaskHandler>(BackgroundTaskConst.KIND_DEV_DELAY);

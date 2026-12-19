@@ -1,0 +1,42 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <p class="mt-0 mb-4 text-sm text-muted-color">
+        {{ data.lower ? 'Hạ mức' : 'Đề xuất công bố' }} {{ data.dossiers.length }} hồ sơ · Lãnh đạo lưu trữ duyệt (Luật Lưu trữ 2024 Đ43)
+    </p>
+    @if (data.lower) {
+        <p class="mt-0 mb-4 text-sm">Hạ mức hoặc thu hẹp khoanh vùng được duyệt ngay; nới khoanh vùng thì vẫn chờ người khác duyệt.</p>
+    }
+
+    <div class="mb-2 text-sm font-semibold">Mức công bố <span class="text-[var(--app-red)]">*</span></div>
+    <div class="mb-4 flex flex-col gap-2">
+        @for (level of levels; track level.value) {
+            <button type="button" class="flex w-full items-start gap-3 rounded-lg border px-3 py-2 text-left"
+                [ngClass]="[level.value === form.controls.level.value ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border-[var(--app-line)] bg-transparent', level.disabledReason ? 'cursor-not-allowed opacity-50' : 'cursor-pointer']"
+                [disabled]="!!level.disabledReason" (click)="selectLevel(level.value)">
+                <i class="pi mt-0.5" [ngClass]="level.value === form.controls.level.value ? 'pi-check-circle text-[var(--app-accent)]' : 'pi-circle text-muted-color'"></i>
+                <span class="min-w-0 flex-1">
+                    <span class="block text-sm font-semibold">{{ level.label }}</span>
+                    <span class="block text-xs text-muted-color">{{ level.disabledReason ?? level.description }}</span>
+                </span>
+            </button>
+        }
+    </div>
+    @if (hasSecret) {
+        <p class="mt-0 mb-4 text-sm text-[var(--app-red)]">Có hồ sơ mật: hồ sơ mật chỉ để Ẩn, đề xuất mức khác sẽ bị từ chối.</p>
+    }
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <app-select label="Khoanh vùng: quốc tịch" formControlName="nationalityScope" [options]="nationalityScopes" optionLabel="label" optionValue="value"
+            [required]="true" />
+        <app-select label="Khoanh vùng: cơ quan" formControlName="organizationScope" [options]="organizationScopes" optionLabel="label" optionValue="value"
+            [required]="true" />
+    </div>
+    <div class="mt-4">
+        <app-input-text label="Lý do" formControlName="reason" [textarea]="true" [rows]="3" [required]="true" [maxlength]="'' + reasonMaxLength"
+            placeholder="Ví dụ: phục vụ tra cứu hộ tịch của công dân" />
+    </div>
+
+    <div class="mt-6 flex justify-end gap-2">
+        <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="close()" />
+        <p-button type="submit" icon="pi pi-send" [label]="data.lower ? 'Hạ mức' : 'Gửi đề xuất'" [loading]="saving" />
+    </div>
+</form>

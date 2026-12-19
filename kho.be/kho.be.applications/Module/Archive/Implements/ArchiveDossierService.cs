@@ -380,6 +380,7 @@ namespace kho.be.applications.Module.Archive.Implements
                                 || (d.Keyword != null && d.Keyword.Contains(dto.Keyword)))
                             && (string.IsNullOrEmpty(dto.Mode) || d.Mode == dto.Mode)
                             && (string.IsNullOrEmpty(dto.Maintenance) || d.Maintenance == dto.Maintenance)
+                            && (dto.PublishLevel == null || d.PublishLevel == dto.PublishLevel)
                         orderby d.FileCode, d.Id
                         select new GetListArchiveDossierDto
                         {
@@ -398,6 +399,7 @@ namespace kho.be.applications.Module.Archive.Implements
                             Mode = d.Mode,
                             Status = d.Status,
                             AipOutdated = d.AipOutdated,
+                            PublishLevel = d.PublishLevel,
                         };
             var items = query.Paging(dto).ToList();
             var total = query.Count();
@@ -408,6 +410,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 item.MaintenanceName = ArchiveQueryHelper.FindCodeName(codeNames, codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_MAINTENANCE), item.Maintenance);
                 item.ModeName = ArchiveQueryHelper.FindCodeName(codeNames, codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_MODE), item.Mode);
                 item.StatusName = ArchiveConst.STATUS_NAMES.GetValueOrDefault(item.Status, String.Empty);
+                item.PublishLevelName = PublishConst.LEVEL_NAMES.GetValueOrDefault(item.PublishLevel, String.Empty);
             }
             return new PagingResult<GetListArchiveDossierDto> { Items = items, TotalItems = total };
         }
@@ -460,6 +463,8 @@ namespace kho.be.applications.Module.Archive.Implements
                 Status = dossier.Status,
                 StatusName = ArchiveConst.STATUS_NAMES.GetValueOrDefault(dossier.Status, String.Empty),
                 AipOutdated = dossier.AipOutdated,
+                PublishLevel = dossier.PublishLevel,
+                PublishLevelName = PublishConst.LEVEL_NAMES.GetValueOrDefault(dossier.PublishLevel, String.Empty),
                 AipBuiltDate = dossier.AipBuiltDate,
                 DuplicateOfId = dossier.DuplicateOfId,
                 DecisionNote = dossier.DecisionNote,

@@ -8,6 +8,9 @@ namespace kho.be.shared.Constants.Core
         public const string TYPE_ARCHIVE_DISPOSAL_REVIEW = "ARCHIVE_DISPOSAL_REVIEW";
         public const string TYPE_ARCHIVE_AIP_FAILED = "ARCHIVE_AIP_FAILED";
         public const string TYPE_HOLIDAY_GENERATED = "HOLIDAY_GENERATED";
+        public const string TYPE_INTEGRITY_CHECK_ERRORS = "INTEGRITY_CHECK_ERRORS";
+        public const string TYPE_PUBLISH_REQUEST_CREATED = "PUBLISH_REQUEST_CREATED";
+        public const string TYPE_PUBLISH_REQUEST_DECIDED = "PUBLISH_REQUEST_DECIDED";
         public const string TYPE_SUBMISSION_REGISTRATION_SUBMITTED = "SUBMISSION_REGISTRATION_SUBMITTED";
         public const string TYPE_SUBMISSION_REGISTRATION_RETURNED = "SUBMISSION_REGISTRATION_RETURNED";
         public const string TYPE_SUBMISSION_REGISTRATION_AGREED = "SUBMISSION_REGISTRATION_AGREED";
@@ -43,5 +46,8 @@ namespace kho.be.shared.Constants.Core
         public const string TITLE_SUBMISSION_READY_TO_RECEIVE = "Có đăng ký nộp chờ tiếp nhận";
         public const string BODY_SUBMISSION_READY_TO_RECEIVE_FORMAT = "Đăng ký {0} của {1} đã nộp đủ mục lục";
         public const string BODY_HOLIDAY_GENERATED = "Đối chiếu thông báo lịch nghỉ của Bộ Nội vụ, sửa ngày lệch rồi bấm Xác nhận";
+        public const string TITLE_INTEGRITY_CHECK_ERRORS = "Đợt kiểm tra tài liệu có lỗi";
+        public const string TITLE_PUBLISH_REQUEST_CREATED = "Có đề xuất công bố chờ duyệt";
+        public const string TITLE_PUBLISH_REQUEST_DECIDED = "Đề xuất công bố đã được xử lý";
     }
 }

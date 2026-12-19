@@ -7,6 +7,7 @@ using kho.be.domain.Module.Packaging.Entities;
 using kho.be.domain.Module.Submission.Entities;
 using kho.be.domain.Module.Usage.Entities;
 using kho.be.shared.Constants.Archive;
+using kho.be.shared.Constants.Usage;
 using kho.be.shared.Interfaces;
 using kho.be.shared.Utils;
 using Microsoft.AspNetCore.Http;
@@ -64,6 +65,11 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<Topic> Topics { get; set; }
         public DbSet<TopicDossier> TopicDossiers { get; set; }
         public DbSet<DocumentFileLink> DocumentFileLinks { get; set; }
+        public DbSet<IntegrityCheckPlan> IntegrityCheckPlans { get; set; }
+        public DbSet<IntegrityCheckRun> IntegrityCheckRuns { get; set; }
+        public DbSet<IntegrityCheckError> IntegrityCheckErrors { get; set; }
+        public DbSet<PublishRequest> PublishRequests { get; set; }
+        public DbSet<PublishRequestDossier> PublishRequestDossiers { get; set; }
         public DbSet<AccessLog> AccessLogs { get; set; }
         public DbSet<SubmissionRegistration> SubmissionRegistrations { get; set; }
         public DbSet<SubmissionCatalogItem> SubmissionCatalogItems { get; set; }
@@ -254,6 +260,25 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.HasIndex([nameof(TopicDossier.TopicId), nameof(TopicDossier.DossierId)], TopicDossier.UniqueTopicDossierIndexName)
                     .HasFilter("[Deleted] = 0");
             });
+            modelBuilder.Entity<IntegrityCheckPlan>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(IntegrityCheckPlan.Year)], IntegrityCheckPlan.UniqueYearIndexName).HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<IntegrityCheckRun>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<PublishRequest>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
             modelBuilder.Entity<DocumentFileLink>(entity =>
             {
                 entity.HasQueryFilter(e => !e.Deleted);
@@ -285,6 +310,7 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.Property(e => e.Kind).HasDefaultValue(ArchiveConst.KIND_DOSSIER);
                 entity.HasIndex([nameof(ArchiveDossier.FileCode)], ArchiveDossier.UniqueActiveFileCodeIndexName)
                     .IsUnique().HasFilter($"[{nameof(ArchiveDossier.Status)}] = {ArchiveConst.STATUS_ACTIVE} AND [Deleted] = 0");
+                entity.Property(e => e.PublishLevel).HasDefaultValue(PublishConst.LEVEL_HIDDEN);
             });
             modelBuilder.Entity<ArchiveDocument>(entity =>
             {
