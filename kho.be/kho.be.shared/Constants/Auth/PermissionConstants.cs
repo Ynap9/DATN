@@ -79,6 +79,9 @@ namespace kho.be.shared.Constants.Auth
 
         public const string MODULE_HUY = "Huy";
         public const string MENU_HUY = "Menu.Huy";
+        public const string MENU_DISPOSAL_LIST = "Menu.Huy.DisposalList";
+        public const string FUNCTION_DISPOSAL_LIST_VIEW = "Function.Huy.DisposalList.View";
+        public const string FUNCTION_DISPOSAL_LIST_UPDATE = "Function.Huy.DisposalList.Update";
 
         public const string MODULE_DANH_MUC = "DanhMuc";
         public const string MENU_DANH_MUC = "Menu.DanhMuc";

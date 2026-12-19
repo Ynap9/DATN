@@ -1,0 +1,54 @@
+namespace kho.be.shared.Constants.Disposal
+{
+    // Danh mục tài liệu lưu trữ số hết giá trị (TT05 Đ48)
+    public static class DisposalConst
+    {
+        public const int REASON_DUPLICATE = 1;
+        public const int REASON_EXPIRED = 2;
+        public static readonly IReadOnlyDictionary<int, string> REASON_NAMES = new Dictionary<int, string>
+        {
+            [REASON_DUPLICATE] = "Trùng lặp",
+            [REASON_EXPIRED] = "Hết thời hạn lưu trữ",
+        };
+
+        // Đã huỷ dành cho bước huỷ thật (Hội đồng xét huỷ, quyết định huỷ — TT05 Đ49 / Đ50)
+        public const int STATUS_REVIEW = 1;
+        public const int STATUS_EXTENDED = 2;
+        public const int STATUS_DESTROYED = 3;
+        public static readonly IReadOnlyDictionary<int, string> STATUS_NAMES = new Dictionary<int, string>
+        {
+            [STATUS_REVIEW] = "Xem xét hủy",
+            [STATUS_EXTENDED] = "Đã gia hạn",
+            [STATUS_DESTROYED] = "Đã huỷ",
+        };
+
+        public const string LEVEL_DOSSIER = "dossier";
+        public const string LEVEL_DOCUMENT = "document";
+
+        public const int REASON_TEXT_MAX_LENGTH = 500;
+        public const int NOTE_MAX_LENGTH = 1000;
+        public const int HANDLE_NOTE_MAX_LENGTH = 1000;
+        public const int EXPORT_TEXT_MAX_LENGTH = 100;
+
+        public const string DUPLICATE_REASON_FORMAT = "Trùng lặp với hồ sơ {0} tiếp nhận ngày {1:dd/MM/yyyy}";
+        public const string DUPLICATE_REASON_UNKNOWN_FORMAT = "Trùng lặp với hồ sơ {0}";
+        public const string EXPIRED_REASON_FORMAT = "Hết thời hạn lưu trữ {0} (hết năm {1})";
+        // Ghi chú tài liệu giấy (TT05 Đ48.5) điền sẵn khi hồ sơ có mã hồ sơ giấy
+        public const string PAPER_NOTE_FORMAT = "Có tài liệu giấy: {0}";
+        public const string EXTEND_EDIT_REASON_FORMAT = "Gia hạn (đánh giá lại): {0}";
+        public const string EVENT_EXPIRED_FORMAT = "Đưa vào danh mục tài liệu hết giá trị năm {0}: {1}";
+        public const string NOTE_TOO_LONG_FORMAT = "Ghi chú tối đa {0} ký tự";
+        public const string EXPORT_TEXT_TOO_LONG_FORMAT = "Số, ký hiệu và địa danh tối đa {0} ký tự";
+
+        public const string AUDIT_SCAN_FORMAT = "Quét danh mục hết giá trị năm {0}: {1} hồ sơ hết hạn, {2} tài liệu hết hạn, {3} hồ sơ trùng lặp bù dòng";
+        public const string AUDIT_NOTE_FORMAT = "Sửa ghi chú danh mục hết giá trị: {0}";
+
+        public const string NOTIFY_REF_TYPE = "DisposalList";
+        public const string NOTIFY_BODY_FORMAT = "Đã đưa {0} hồ sơ, {1} tài liệu vào danh mục năm {2}";
+
+        public const string EXPORT_FILE_NAME_FORMAT = "DanhMucHetGiaTri_{0}.docx";
+        public const string TITLE_SEPARATOR = " ";
+
+        public const string SCAN_RECURRING_JOB_ID = "disposal-scan";
+    }
+}
