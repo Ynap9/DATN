@@ -699,7 +699,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 ["ThoiGianGiaoNhan"] = handover.HandoverTime?.ToString(SubmissionConst.HANDOVER_TIME_FORMAT, CultureInfo.InvariantCulture),
                 ["NguoiGiao"] = handover.DeliveredBy,
                 ["NguoiNhan"] = handover.ReceivedBy,
-                ["GhiChu"] = handover.Note,
+                ["GhiChu"] = String.IsNullOrWhiteSpace(handover.Note) ? SubmissionConst.HANDOVER_NOTE_EMPTY : handover.Note,
             };
             return new ExportFileDto
             {
@@ -773,7 +773,9 @@ namespace kho.be.applications.Module.Submission.Implements
                 TotalSize = totalSize,
                 TotalSizeText = totalSize >= SubmissionConst.BYTES_PER_GB
                     ? String.Format(culture, SubmissionConst.HANDOVER_SIZE_GB_FORMAT, (double)totalSize / SubmissionConst.BYTES_PER_GB)
-                    : String.Format(culture, SubmissionConst.HANDOVER_SIZE_MB_FORMAT, (double)totalSize / SubmissionConst.BYTES_PER_MB),
+                    : totalSize >= SubmissionConst.BYTES_PER_MB
+                        ? String.Format(culture, SubmissionConst.HANDOVER_SIZE_MB_FORMAT, (double)totalSize / SubmissionConst.BYTES_PER_MB)
+                        : String.Format(culture, SubmissionConst.HANDOVER_SIZE_KB_FORMAT, (double)totalSize / SubmissionConst.BYTES_PER_KB),
                 HasPassedPackage = passedSizes.Count > 0,
             };
         }

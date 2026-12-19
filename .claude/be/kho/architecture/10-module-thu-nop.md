@@ -79,12 +79,11 @@ kiểm, tải PDF, ghi hồ sơ + văn bản + 2 sự kiện PREMIS) dùng chung
   `SubmitMethod` Trực tiếp; đăng ký Trực tuyến báo 1101. Cơ quan vẫn tự nộp được trên đăng ký Trực tiếp. Gói, tác vụ nền ghi người
   tạo là viên chức (nhận SignalR), tin kết quả kiểm vẫn gửi cơ quan.
 - **Biên bản thu nộp** (`BB_NHANGOI`, `api/v1/submission/registration`, quyền `Receive`): `GET {id}/handover` trả phần tự điền (mã
-  đăng ký, cơ quan, `SubmissionNo`, số dòng mục lục, số hồ sơ Chờ duyệt, tổng `Size` gói Hợp lệ đổi MB / GB) + phần đã lưu;
+  đăng ký, cơ quan, `SubmissionNo`, số dòng mục lục, số hồ sơ Chờ duyệt, tổng `Size` gói Hợp lệ đổi KB / MB / GB) + phần đã lưu;
   `PUT {id}/handover` lưu phần viên chức nhập vào `SubmissionRegistration.HandoverJson` (thiếu ô bắt buộc 1004, ghi AuditLog);
-  `GET {id}/handover/report` dựng PDF mới từ mẫu hiện hành mỗi lần, không lưu tệp, ngày lập là ngày tải. Không phải đăng ký Trực
-  tiếp 1103, chưa có gói Hợp lệ 1102.
-- Bẫy: spec ghi DOCX nhưng mẫu N08 (`IFormTemplateService.Render`) chỉ dựng PDF và kho.be không có thư viện Word; đã chốt xuất PDF,
-  đừng thêm thư viện DOCX riêng cho một mẫu.
+  `GET {id}/handover/report` dựng PDF mới từ mẫu hiện hành mỗi lần, không lưu tệp, ngày lập là ngày tải. Không Trực tiếp 1103, chưa có gói Hợp lệ 1102.
+- Bẫy: spec ghi DOCX nhưng mẫu N08 (`IFormTemplateService.Render`) chỉ dựng PDF, kho.be không có thư viện Word: đã chốt PDF. Bộ dựng
+  in `{{TenTruong}}` cho trường rỗng, nên Ghi chú trống đưa chữ "Không"; đừng sửa bộ dựng vì mọi mẫu dùng chung.
 
 ## Mã lỗi
 

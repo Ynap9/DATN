@@ -313,7 +313,11 @@ namespace kho.be.shared.Constants.Submission
         public const string HANDOVER_TIME_FORMAT = "HH 'giờ' mm', ngày' dd 'tháng' MM 'năm' yyyy";
         public const string HANDOVER_SIZE_GB_FORMAT = "{0:N1} GB";
         public const string HANDOVER_SIZE_MB_FORMAT = "{0:N1} MB";
+        public const string HANDOVER_SIZE_KB_FORMAT = "{0:N1} KB";
+        // Ghi chú bỏ trống in chữ này: mẫu in {{TenTruong}} cho trường không có giá trị
+        public const string HANDOVER_NOTE_EMPTY = "Không";
         public const string HANDOVER_CULTURE = "vi-VN";
+        public const long BYTES_PER_KB = 1024L;
         public const long BYTES_PER_MB = 1024L * 1024;
         public const long BYTES_PER_GB = 1024L * 1024 * 1024;
         public const string HANDOVER_FILE_NAME_FORMAT = "BienBanThuNop_{0}.pdf";
