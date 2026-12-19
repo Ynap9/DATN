@@ -291,6 +291,50 @@ namespace kho.be.api.Controllers.Module.Submission
             }
         }
 
+        [HttpGet("{id}/handover")]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE)]
+        public ApiResponse FindHandover([FromRoute] int id)
+        {
+            try
+            {
+                return new(_registrationService.FindHandover(id));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpPut("{id}/handover")]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE)]
+        public ApiResponse SaveHandover([FromRoute] int id, [FromBody] SaveHandoverDto dto)
+        {
+            try
+            {
+                _registrationService.SaveHandover(id, dto);
+                return new();
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("{id}/handover/report")]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE)]
+        public IActionResult ExportHandoverReport([FromRoute] int id)
+        {
+            try
+            {
+                var file = _registrationService.ExportHandoverReport(id);
+                return File(file.Content, file.ContentType, file.FileName);
+            }
+            catch (Exception ex)
+            {
+                return Ok(OkException(ex));
+            }
+        }
+
         [HttpGet("catalog-template/{catalogType}")]
         [Permission(PermissionConstants.FUNCTION_REGISTRATION_SUBMIT)]
         public IActionResult ExportCatalogTemplate([FromRoute] int catalogType)

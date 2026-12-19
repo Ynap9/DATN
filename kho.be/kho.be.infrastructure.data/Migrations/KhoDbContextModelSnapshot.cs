@@ -3713,6 +3713,9 @@ namespace kho.be.infrastructure.data.Migrations
                     b.Property<int?>("FondsId")
                         .HasColumnType("int");
 
+                    b.Property<string>("HandoverJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("LateRegistration")
                         .HasColumnType("bit");
 

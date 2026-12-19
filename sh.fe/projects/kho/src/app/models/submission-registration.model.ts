@@ -166,3 +166,29 @@ export interface IRegistrationAgencyOption {
     id: number;
     name: string;
 }
+
+// Phần viên chức nhập của Biên bản thu nộp (nộp trực tiếp)
+export interface ISaveHandover {
+    symbolNo: string | null;
+    placeName: string | null;
+    handoverTime: string | null;
+    deviceCount: number | null;
+    deviceDescription: string | null;
+    deliveredBy: string | null;
+    receivedBy: string | null;
+    note: string | null;
+}
+
+// Biên bản thu nộp: phần tự điền + phần đã lưu
+export interface IHandover {
+    registrationCode: string | null;
+    agencyCode: string;
+    agencyName: string;
+    submissionNo: number | null;
+    catalogCount: number;
+    receivedCount: number;
+    totalSize: number;
+    totalSizeText: string;
+    hasPassedPackage: boolean;
+    saved: ISaveHandover | null;
+}

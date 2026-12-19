@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import {
@@ -35,15 +35,20 @@ import {
     CATALOG_TYPE,
     CATALOG_TYPES,
     PACKAGE_TAB_STATUSES,
+    PACKAGE_UPLOAD_STATUSES,
     PAPER_STATUSES,
     REGISTRATION_MAX_LENGTH,
     REGISTRATION_STATUS,
     REGISTRATION_STATUSES,
     REGISTRATION_URL,
     REJECT_REASONS,
+    SUBMIT_METHOD,
     SUBMIT_METHODS,
 } from '@/shared/constants/submission.constants';
 import { readErrorResponse } from '@/shared/utils/file-response';
+import { SharedService } from '@/services/shared.service';
+import { PermissionConstants } from '@/shared/constants/permission.constants';
+import { RegistrationHandoverComponent } from '../registration-handover/registration-handover.component';
 import { RegistrationPackagesComponent } from '../registration-packages/registration-packages.component';
 
 const TABS = {
@@ -79,12 +84,19 @@ function trimOrNull(value: string | null | undefined): string | null {
         AppSelectComponent,
         AppCalendarComponent,
         RegistrationPackagesComponent,
+        RegistrationHandoverComponent,
     ],
     templateUrl: './registration-detail.component.html',
 })
 export class RegistrationDetailComponent extends BaseComponent {
     private readonly _registrationService = inject(SubmissionRegistrationService);
     private readonly _destroyRef = inject(DestroyRef);
+    private readonly _sharedService = inject(SharedService);
+    private readonly _packagesComponent = viewChild(RegistrationPackagesComponent);
+
+    // Viên chức tiếp nhận nộp hộ gói và lập biên bản khi đăng ký nộp Trực tiếp (TT05 Đ22.2)
+    readonly canReceive = this._sharedService.isGranted(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE);
+    handoverVisible = false;
 
     readonly tabs = TABS;
     readonly maxLength = REGISTRATION_MAX_LENGTH;
@@ -180,6 +192,18 @@ export class RegistrationDetailComponent extends BaseComponent {
         return !!this.detail && PACKAGE_TAB_STATUSES.includes(this.detail.status);
     }
 
+    get isDirect() {
+        return this.detail?.submitMethod === SUBMIT_METHOD.DIRECT;
+    }
+
+    get canDirectUpload() {
+        return this.canReceive && this.isDirect && PACKAGE_UPLOAD_STATUSES.includes(this.detail!.status);
+    }
+
+    get canHandover() {
+        return this.canReceive && this.isDirect && this.showPackagesTab;
+    }
+
     get catalogItemCount() {
         return this.detail?.totalItemCount ?? 0;
     }
@@ -211,6 +235,12 @@ export class RegistrationDetailComponent extends BaseComponent {
                 }
                 this.applyDetail(res.data);
             });
+    }
+
+    // Nộp hộ: mở tab Gói đã nộp rồi mở hộp nộp gói của tab (tab dựng sau lượt đổi tab)
+    openDirectUpload() {
+        this.activeTab = TABS.PACKAGES;
+        setTimeout(() => this._packagesComponent()?.openUpload());
     }
 
     onTabChange(value: string | number | undefined) {
