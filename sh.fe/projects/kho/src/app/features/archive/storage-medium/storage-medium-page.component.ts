@@ -68,12 +68,12 @@ export class StorageMediumPageComponent extends BaseComponent {
     readonly deadlines = STORAGE_MEDIUM_DEADLINES;
     readonly columns: IColumn<MediumRow>[] = [
         { header: 'Mã', field: 'code', clickable: this.canUpdate, cellStyle: `font-weight: 600; ${NOWRAP}` },
-        { header: 'Tên', field: 'name', cellStyle: 'min-width: 220px' },
-        { header: 'Loại', field: 'typeName', cellStyle: NOWRAP },
-        { header: 'Mục đích', field: 'purposeName', cellStyle: NOWRAP },
+        { header: 'Tên', field: 'name', cellStyle: 'min-width: 130px' },
+        { header: 'Loại', field: 'typeName' },
+        { header: 'Mục đích', field: 'purposeName' },
         { header: 'Dung lượng', field: 'capacityText', headerContainerStyle: RIGHT, cellStyle: `${RIGHT}; ${NOWRAP}` },
         { header: 'Đưa vào dùng', field: 'inUseText', cellStyle: NOWRAP },
-        { header: 'Độ bền', field: 'durabilityText', cellStyle: NOWRAP },
+        { header: 'Độ bền', field: 'durabilityText' },
         { header: 'Hạn chuyển đổi', field: 'deadlineText', cellStyle: NOWRAP },
         { header: 'Trạng thái', field: 'status', cellViewType: CellViewTypes.BADGE, badge: (row) => storageMediumBadge(row) },
         ...(this.canUpdate

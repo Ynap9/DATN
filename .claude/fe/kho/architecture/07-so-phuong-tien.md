@@ -30,4 +30,8 @@ lỗi hiện qua toast.
 
 ## Đã kiểm
 
-`npm run build:kho` sạch. Chưa kiểm: giao diện trên trình duyệt (chỉ kiểm API qua HTTP).
+`npm run build:kho` sạch. Giao diện chạy Chrome headless ở 1440px (FE 4284, BE 5275): thêm, lọc quá hạn, đổi trạng thái sang Đã chuyển
+đổi, xoá phương tiện thay thế bị chặn kèm toast 2435; không lỗi console. Chưa kiểm: màn hẹp dưới 1440px, tài khoản Lãnh đạo.
+
+Lưu ý: bảng 10 cột chỉ vừa khung 1440px khi Loại, Mục đích, Độ bền được xuống dòng và Tên tối thiểu 130px; thêm cột hoặc đặt lại
+`nowrap` thì cột Thao tác bị đẩy khuất sang phải.
