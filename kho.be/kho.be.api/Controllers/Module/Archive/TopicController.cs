@@ -168,5 +168,21 @@ namespace kho.be.api.Controllers.Module.Archive
                 return OkException(ex);
             }
         }
+
+        // Trưng bày do người duyệt công bố bật (Luật Lưu trữ 2024 Đ43), không cần quyền sửa chuyên đề
+        [HttpPut("{id:int}/public")]
+        [Permission(PermissionConstants.FUNCTION_PUBLISH_APPROVE)]
+        public ApiResponse UpdatePublic([FromRoute] int id, [FromBody] UpdateTopicPublicDto dto)
+        {
+            try
+            {
+                _topicService.UpdatePublic(id, dto);
+                return new();
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
     }
 }

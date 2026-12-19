@@ -11,5 +11,7 @@ namespace kho.be.applications.Module.Archive.Dtos.Topic
         public int? ToYear { get; set; }
         public int Status { get; set; }
         public string StatusName { get; set; } = String.Empty;
+        public int PublishLevel { get; set; }
+        public string PublishLevelName { get; set; } = String.Empty;
     }
 }

@@ -44,6 +44,8 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveDossier
         public string? Maintenance { get; set; }
         [FromQuery(Name = "status")]
         public int? Status { get; set; }
+        [FromQuery(Name = "publishLevel")]
+        public int? PublishLevel { get; set; }
     }
 
     public class GetListArchiveDossierDto
@@ -66,6 +68,8 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveDossier
         public int Status { get; set; }
         public string StatusName { get; set; } = String.Empty;
         public bool AipOutdated { get; set; }
+        public int PublishLevel { get; set; }
+        public string PublishLevelName { get; set; } = String.Empty;
     }
 
     public class FindArchiveDossierByIdDto
@@ -86,6 +90,8 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveDossier
         public int Status { get; set; }
         public string StatusName { get; set; } = String.Empty;
         public bool AipOutdated { get; set; }
+        public int PublishLevel { get; set; }
+        public string PublishLevelName { get; set; } = String.Empty;
         public DateTime? AipBuiltDate { get; set; }
         public int? DuplicateOfId { get; set; }
         public string? DecisionNote { get; set; }

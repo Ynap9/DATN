@@ -1,6 +1,6 @@
 # Module nghiệp vụ
 
-> **Phần 7/8** · trước: [06-conventions.md](06-conventions.md) · tiếp: [08-module-su-dung.md](08-module-su-dung.md) · mục lục: [README.md](README.md)
+> **Phần 7/10** · trước: [06-conventions.md](06-conventions.md) · tiếp: [08-module-luu-tru.md](08-module-luu-tru.md) · mục lục: [README.md](README.md)
 
 Service của từng module nghiệp vụ kho, nằm trên khuôn chung ở [03-applications.md](03-applications.md).
 
@@ -71,6 +71,7 @@ Luật TT05 giữ y sh, nguồn ở [../../sh/dong-goi/README.md](../../sh/dong-
   chừng thì job không đè lại.
 - `PackageSessionCleanupJob` (2 giờ sáng) dọn phiên hết hạn và file trên MinIO.
 
+> **Tiếp:** [08-module-luu-tru.md](08-module-luu-tru.md) — module lưu trữ: phông, nạp gói, hồ sơ, chuyên đề, kiểm tra tài liệu.
 ## Bảo quản (`Module/Archive`)
 
 `PreservationEventService.Add` chỉ `Add` vào `KhoDbContext`, không `SaveChanges`: người gọi lưu sự kiện cùng lần lưu / transaction của
