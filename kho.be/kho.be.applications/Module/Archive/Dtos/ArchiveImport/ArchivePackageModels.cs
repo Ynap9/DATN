@@ -5,7 +5,8 @@ using kho.be.shared.Constants.Packaging;
 namespace kho.be.applications.Module.Archive.Dtos.ArchiveImport
 {
     // Luật dùng để đọc một gói: trường SIP_hoso (kiểm giá trị), trường AIP_hoso (cảnh báo thiếu trường bắt buộc), mã hợp lệ, loại tài liệu.
-    // Trường SIP_tailieu chỉ có ở đường thu nộp; null thì gói tài liệu bị từ chối (nạp gói của kho chỉ nhận SIP_hoso)
+    // Trường SIP_tailieu chỉ có ở đường thu nộp; null thì gói tài liệu bị từ chối (nạp gói của kho chỉ nhận SIP_hoso).
+    // RegistrationCode: mã đăng ký yêu cầu nộp của lần nộp đang kiểm (đường thu nộp), null ở nạp gói của kho
     public record ArchivePackageReadContext(
         string FondsCode,
         List<PackageSchemaField> PackageFields,
@@ -15,7 +16,8 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveImport
         Dictionary<string, HashSet<string>> CodesByGroup,
         HashSet<string> DocumentTypeCodes,
         List<PackageSchemaField>? TailieuPackageFields = null,
-        List<PackageSchemaField>? TailieuTextFields = null);
+        List<PackageSchemaField>? TailieuTextFields = null,
+        string? RegistrationCode = null);
 
     public class ArchivePackageDocument
     {
@@ -34,7 +36,10 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveImport
         // SIP_hoso hoặc SIP_tailieu, đọc từ thuộc tính TYPE của METS gốc
         public int PackageType { get; set; } = PackageConst.SIP_HOSO;
         public string? FondsCode { get; set; }
+        // fileCode trong EAD.xml
         public string? FileCode { get; set; }
+        // altRecordID của metsHdr gốc: TT05 ghi mã đăng ký yêu cầu nộp, gói mẫu FPT ghi mã hồ sơ
+        public string? SubmissionAgreementCode { get; set; }
         // RECORDSTATUS của metsHdr gốc; không có hoặc ngoài 5 giá trị TT05 thì là NEW
         public string RecordStatus { get; set; } = ArchiveConst.RECORD_STATUS_NEW;
         public Dictionary<string, string> DossierValues { get; set; } = new();

@@ -57,9 +57,11 @@ namespace kho.be.shared.Constants.Archive
         public const string TOTAL_DOC_MISMATCH_FORMAT = "Số văn bản ({0}) khác totalDoc ({1})";
         public const string FONDS_CODE_MISSING = "METS không ghi mã phông (note IDENTIFICATIONCODE)";
         public const string FONDS_CODE_MISMATCH_FORMAT = "Mã phông trong gói ({0}) khác phông đã chọn ({1})";
-        public const string FILE_CODE_MISSING = "METS không ghi mã hồ sơ (altRecordID)";
+        public const string FILE_CODE_MISSING = "EAD.xml không ghi mã hồ sơ (fileCode)";
+        public const string SUBMISSION_AGREEMENT_MISSING = "METS không ghi mã đăng ký yêu cầu nộp (altRecordID)";
         public const string RECORD_STATUS_INVALID_FORMAT = "RECORDSTATUS \"{0}\" không hợp lệ, coi như NEW";
-        public const string FILE_CODE_MISMATCH_FORMAT = "Mã hồ sơ trong METS ({0}) khác fileCode trong EAD.xml ({1})";
+        public const string SUBMISSION_AGREEMENT_MISMATCH_FORMAT = "altRecordID trong METS ({0}) khác mã hồ sơ ({1}){2}";
+        public const string SUBMISSION_AGREEMENT_REGISTRATION_FORMAT = " và mã đăng ký yêu cầu nộp ({0})";
         public const string LINKED_DOCUMENT_UNSUPPORTED = "Gói có tài liệu liên kết, kho chưa hỗ trợ";
         public const string UNKNOWN_ELEMENT_FORMAT = "{0}: thẻ <{1}> không thuộc cấu hình đóng gói SIP_hoso";
         public const string TYPE_NAME_UNKNOWN_FORMAT = "{0}: typeName \"{1}\" không có trong Loại tài liệu";
