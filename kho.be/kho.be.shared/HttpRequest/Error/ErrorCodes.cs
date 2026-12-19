@@ -148,6 +148,16 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorStorageMediumNotInUse = 2437;
         public const int ArchiveErrorStorageMediumRequired = 2438;
 
+        public const int DisposalErrorItemNotFound = 4401;
+        public const int DisposalErrorItemExists = 4402;
+        public const int DisposalErrorItemNotReview = 4403;
+        public const int DisposalErrorDuplicateNotExtendable = 4404;
+        public const int DisposalErrorExpiryNotAfterCurrentYear = 4405;
+        public const int DisposalErrorActiveFileCodeExists = 4406;
+        public const int DisposalErrorReasonRequired = 4407;
+        public const int DisposalErrorMaintenanceNotLonger = 4408;
+        public const int DisposalErrorExportInfoRequired = 4409;
+
         public const int UsageErrorPublishRequestNotFound = 3001;
         public const int UsageErrorPublishDossierPending = 3002;
         public const int UsageErrorPublishConditionalFullText = 3003;

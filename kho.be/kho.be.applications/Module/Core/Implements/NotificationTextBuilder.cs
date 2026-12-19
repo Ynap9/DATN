@@ -46,6 +46,7 @@ namespace kho.be.applications.Module.Core.Implements
                 // SubjectName: mã đăng ký; ErrorMessage: tên cơ quan nộp
                 NotificationConst.TYPE_SUBMISSION_SUBMITTED_FOR_APPROVAL => (NotificationConst.TITLE_SUBMISSION_SUBMITTED_FOR_APPROVAL,
                     new[] { String.Format(NotificationConst.BODY_SUBMISSION_SUBMITTED_FOR_APPROVAL_FORMAT, text.SubjectName, text.ErrorMessage) }),
+                NotificationConst.TYPE_DISPOSAL_LIST_SCANNED => (NotificationConst.TITLE_DISPOSAL_LIST_SCANNED, new[] { text.Body }),
                 _ => (text.Title ?? type, new[] { text.Body }),
             };
             var body = String.Join(NotificationConst.SENTENCE_SEPARATOR, sentences.Where(s => !String.IsNullOrWhiteSpace(s)));

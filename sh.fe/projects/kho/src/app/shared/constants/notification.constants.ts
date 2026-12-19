@@ -19,6 +19,7 @@ export const NOTIFICATION_TYPE = {
     SUBMISSION_READY_TO_RECEIVE: 'SUBMISSION_READY_TO_RECEIVE',
     SUBMISSION_RECEIVED: 'SUBMISSION_RECEIVED',
     SUBMISSION_SUBMITTED_FOR_APPROVAL: 'SUBMISSION_SUBMITTED_FOR_APPROVAL',
+    DISPOSAL_LIST_SCANNED: 'DISPOSAL_LIST_SCANNED',
 } as const;
 
 // Nhóm Type: dùng cho ô lọc Loại / tag ở trang Thông báo
@@ -46,6 +47,7 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroup; label: string; types
             NOTIFICATION_TYPE.INTEGRITY_CHECK_ERRORS,
             NOTIFICATION_TYPE.PUBLISH_REQUEST_CREATED,
             NOTIFICATION_TYPE.PUBLISH_REQUEST_DECIDED,
+            NOTIFICATION_TYPE.DISPOSAL_LIST_SCANNED,
         ],
     },
     {
@@ -84,6 +86,7 @@ export const NOTIFICATION_ICONS: Record<string, INotificationIcon> = {
     [NOTIFICATION_TYPE.PUBLISH_REQUEST_CREATED]: { icon: 'pi pi-megaphone', ...TONE_AMBER },
     [NOTIFICATION_TYPE.PUBLISH_REQUEST_DECIDED]: { icon: 'pi pi-megaphone', ...TONE_GREEN },
     [NOTIFICATION_TYPE.HOLIDAY_GENERATED]: { icon: 'pi pi-calendar', ...TONE_BLUE },
+    [NOTIFICATION_TYPE.DISPOSAL_LIST_SCANNED]: { icon: 'pi pi-trash', ...TONE_AMBER },
 };
 
 export const NOTIFICATION_DEFAULT_ICON: INotificationIcon = { icon: 'pi pi-bell', ...TONE_BLUE };

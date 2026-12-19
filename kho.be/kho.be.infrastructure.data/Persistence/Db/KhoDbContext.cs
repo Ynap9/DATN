@@ -3,10 +3,12 @@ using kho.be.domain.Module.Auth.Entities;
 using kho.be.domain.Module.Category.Entities;
 using kho.be.domain.Module.Core.Entities;
 using kho.be.domain.Module.DigitalSignature.Entities;
+using kho.be.domain.Module.Disposal.Entities;
 using kho.be.domain.Module.Packaging.Entities;
 using kho.be.domain.Module.Submission.Entities;
 using kho.be.domain.Module.Usage.Entities;
 using kho.be.shared.Constants.Archive;
+using kho.be.shared.Constants.Disposal;
 using kho.be.shared.Constants.Usage;
 using kho.be.shared.Interfaces;
 using kho.be.shared.Utils;
@@ -77,6 +79,7 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<SubmissionStatusHistory> SubmissionStatusHistories { get; set; }
         public DbSet<SubmissionAttachment> SubmissionAttachments { get; set; }
         public DbSet<SubmissionDocumentReview> SubmissionDocumentReviews { get; set; }
+        public DbSet<DisposalListItem> DisposalListItems { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -246,6 +249,15 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.HasQueryFilter(e => !e.Deleted);
                 entity.Property(e => e.Deleted).HasDefaultValue(false);
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<DisposalListItem>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                // SQL Server coi các NULL là bằng nhau trong unique index: (hồ sơ, NULL) cũng chỉ một dòng mở
+                entity.HasIndex([nameof(DisposalListItem.DossierId), nameof(DisposalListItem.DocumentId)], DisposalListItem.UniqueOpenIndexName)
+                    .IsUnique().HasFilter($"[Status] = {DisposalConst.STATUS_REVIEW} AND [Deleted] = 0");
             });
             modelBuilder.Entity<FondsGroup>(entity =>
             {
