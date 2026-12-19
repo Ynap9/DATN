@@ -311,6 +311,7 @@ builder.Services.AddScoped<IFormTemplateService, FormTemplateService>();
 builder.Services.AddScoped<IWorkingDayService, WorkingDayService>();
 builder.Services.AddScoped<IFondsService, FondsService>();
 builder.Services.AddScoped<ITopicService, TopicService>();
+builder.Services.AddScoped<IStorageMediumService, StorageMediumService>();
 builder.Services.AddScoped<IIntegrityCheckService, IntegrityCheckService>();
 builder.Services.AddScoped<IPublishRequestService, PublishRequestService>();
 builder.Services.AddScoped<IAccessLogService, AccessLogService>();

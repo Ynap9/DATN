@@ -1,6 +1,6 @@
 # Tra cứu cho độc giả
 
-> **Phần 11/11** · trước: [10-module-thu-nop.md](10-module-thu-nop.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-19 (KHO-KT-C).
+> **Phần 11/12** · trước: [10-module-thu-nop.md](10-module-thu-nop.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-19 (KHO-KT-C).
 
 `ArchiveSearchService` (`Module/Usage`): độc giả tìm hồ sơ đã công bố, xem mục lục, mức toàn văn thì đọc bản đọc (NĐ 113 Đ19, TT05 Đ37).
 Chỉ đọc: không `SaveChanges` nào ngoài dòng nhật ký truy cập. Mức công bố và khoanh vùng ở [09-module-su-dung.md](09-module-su-dung.md).
@@ -71,3 +71,5 @@ không phải bản sao có giá trị pháp lý. Lần bị chặn không thàn
 | 3044 | Không tạo được bản đọc (thiếu `Archive:Name`, tải tệp lỗi, PDF không mở được) |
 
 Lưu ý: chưa kiểm trên PDF thật có trang xoay (`/Rotate`) hoặc `CropBox` lệch gốc; dòng tên có thể lệch vị trí ở các trang đó.
+
+> **Tiếp:** [12-module-so-phuong-tien.md](12-module-so-phuong-tien.md) — sổ phương tiện lưu trữ: hạn chuyển đổi, đổi trạng thái, chặn xoá.

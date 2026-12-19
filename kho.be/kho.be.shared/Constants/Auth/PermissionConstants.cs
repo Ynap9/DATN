@@ -62,6 +62,9 @@ namespace kho.be.shared.Constants.Auth
         public const string MENU_INTEGRITY = "Menu.BaoQuan.Integrity";
         public const string FUNCTION_INTEGRITY_VIEW = "Function.BaoQuan.Integrity.View";
         public const string FUNCTION_INTEGRITY_UPDATE = "Function.BaoQuan.Integrity.Update";
+        public const string MENU_STORAGE_MEDIUM = "Menu.BaoQuan.StorageMedium";
+        public const string FUNCTION_STORAGE_MEDIUM_VIEW = "Function.BaoQuan.StorageMedium.View";
+        public const string FUNCTION_STORAGE_MEDIUM_UPDATE = "Function.BaoQuan.StorageMedium.Update";
 
         public const string MODULE_SU_DUNG = "SuDung";
         public const string MENU_SU_DUNG = "Menu.SuDung";

@@ -1,6 +1,6 @@
 # Module sử dụng
 
-> **Phần 9/11** · trước: [08-module-luu-tru.md](08-module-luu-tru.md) · tiếp: [10-module-thu-nop.md](10-module-thu-nop.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-19 (KHO-KT-B, KHO-DV-A, KHO-KT-C).
+> **Phần 9/12** · trước: [08-module-luu-tru.md](08-module-luu-tru.md) · tiếp: [10-module-thu-nop.md](10-module-thu-nop.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-19 (KHO-KT-B, KHO-DV-A, KHO-KT-C).
 
 Service của `Module/Usage` (schema `sudung`): công bố hồ sơ cho độc giả theo Luật Lưu trữ 2024 Đ43, trưng bày chuyên đề.
 

@@ -1,6 +1,6 @@
 # Khai thác: công bố, tra cứu
 
-> **Phần 6/6** · trước: [05-kiem-tra-tai-lieu.md](05-kiem-tra-tai-lieu.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-19 (KHO-KT-B, KHO-KT-C).
+> **Phần 6/7** · trước: [05-kiem-tra-tai-lieu.md](05-kiem-tra-tai-lieu.md) · mục lục: [README.md](README.md) · tiếp: [07-so-phuong-tien.md](07-so-phuong-tien.md). Đối chiếu code 2026-12-19 (KHO-KT-B, KHO-KT-C).
 
 Nhóm menu "Khai thác" (`features/usage`), BE ở [../../../be/kho/architecture/09-module-su-dung.md](../../../be/kho/architecture/09-module-su-dung.md).
 
@@ -41,3 +41,5 @@ Bẫy: `app-select` không có input `disabled`; khoá ô bằng `FormControl.di
 Lưu ý: `history.state` đọc lúc bấm nút, không đọc ở hàm dựng component, vì lúc component tạo ra router có thể chưa ghi URL mới vào lịch sử.
 
 `npm run build:kho` sạch. Chưa kiểm: giao diện trên trình duyệt (phiên không có công cụ trình duyệt).
+
+> **Tiếp:** [07-so-phuong-tien.md](07-so-phuong-tien.md) — sổ phương tiện lưu trữ: bảng, cờ hạn chuyển đổi, đổi trạng thái.

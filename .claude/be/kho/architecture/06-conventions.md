@@ -1,6 +1,6 @@
 # Quy ước và cách thêm chức năng
 
-> **Phần 6/11** · trước: [05-ha-tang.md](05-ha-tang.md) · tiếp: [07-module-nghiep-vu.md](07-module-nghiep-vu.md) · mục lục: [README.md](README.md)
+> **Phần 6/12** · trước: [05-ha-tang.md](05-ha-tang.md) · tiếp: [07-module-nghiep-vu.md](07-module-nghiep-vu.md) · mục lục: [README.md](README.md)
 
 Quy ước chung hai bên (comment, hằng, transaction, async): [../../../chung/quy-uoc-code-chung.md](../../../chung/quy-uoc-code-chung.md).
 Phần dưới chỉ ghi điều riêng của kho.be.

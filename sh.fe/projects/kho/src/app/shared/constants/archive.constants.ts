@@ -5,6 +5,7 @@ export const ARCHIVE_DOCUMENT_URL = '/kho/archive/document';
 export const ARCHIVE_TOPIC_URL = '/kho/archive/topic';
 export const FONDS_URL = '/kho/archive/fonds';
 export const ARCHIVE_INTEGRITY_URL = '/kho/archive/integrity';
+export const ARCHIVE_STORAGE_MEDIUM_URL = '/kho/archive/storage-medium';
 
 // Đường dẫn màn một đợt kiểm tra tài liệu
 export function archiveIntegrityRunUrl(runId: number) {
