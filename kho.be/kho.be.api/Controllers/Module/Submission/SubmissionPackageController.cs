@@ -28,7 +28,7 @@ namespace kho.be.api.Controllers.Module.Submission
         }
 
         [HttpPost("{registrationId}")]
-        [Permission(PermissionConstants.FUNCTION_REGISTRATION_SUBMIT)]
+        [Permission(PermissionConstants.FUNCTION_REGISTRATION_SUBMIT, PermissionConstants.FUNCTION_SUBMISSION_RECEIVE)]
         [RequestSizeLimit(ArchiveConst.MAX_UPLOAD_BYTES)]
         [RequestFormLimits(MultipartBodyLengthLimit = ArchiveConst.MAX_UPLOAD_BYTES)]
         public async Task<ApiResponse> UploadPackages([FromRoute] int registrationId, [FromForm] UploadSubmissionPackageDto dto)
@@ -58,7 +58,7 @@ namespace kho.be.api.Controllers.Module.Submission
         }
 
         [HttpDelete("{id}")]
-        [Permission(PermissionConstants.FUNCTION_REGISTRATION_SUBMIT)]
+        [Permission(PermissionConstants.FUNCTION_REGISTRATION_SUBMIT, PermissionConstants.FUNCTION_SUBMISSION_RECEIVE)]
         public async Task<ApiResponse> DeletePackage([FromRoute] int id)
         {
             try
@@ -73,7 +73,7 @@ namespace kho.be.api.Controllers.Module.Submission
         }
 
         [HttpPost("{registrationId}/attachments")]
-        [Permission(PermissionConstants.FUNCTION_REGISTRATION_SUBMIT)]
+        [Permission(PermissionConstants.FUNCTION_REGISTRATION_SUBMIT, PermissionConstants.FUNCTION_SUBMISSION_RECEIVE)]
         [RequestSizeLimit(ArchiveConst.MAX_UPLOAD_BYTES)]
         [RequestFormLimits(MultipartBodyLengthLimit = ArchiveConst.MAX_UPLOAD_BYTES)]
         public async Task<ApiResponse> UploadAttachments([FromRoute] int registrationId, [FromForm] UploadSubmissionAttachmentDto dto)
@@ -118,7 +118,7 @@ namespace kho.be.api.Controllers.Module.Submission
         }
 
         [HttpDelete("attachment/{id}")]
-        [Permission(PermissionConstants.FUNCTION_REGISTRATION_SUBMIT)]
+        [Permission(PermissionConstants.FUNCTION_REGISTRATION_SUBMIT, PermissionConstants.FUNCTION_SUBMISSION_RECEIVE)]
         public async Task<ApiResponse> DeleteAttachment([FromRoute] int id)
         {
             try

@@ -1,0 +1,42 @@
+<p-dialog header="Biên bản thu nộp hồ sơ, tài liệu (nộp trực tiếp)" [visible]="visible" (visibleChange)="visibleChange.emit($event)" (onShow)="onShow()"
+    [modal]="true" [style]="{ width: '46rem' }" [closable]="!saving">
+    @if (data) {
+        <div class="flex flex-col gap-4">
+            <div class="text-xs text-muted-color">Mẫu BB_NHANGOI · TT05 Đ22.2đ</div>
+            @if (!data.hasPassedPackage) {
+                <div class="rounded-md border border-[var(--app-amber-line)] bg-[var(--app-amber-soft)] px-3 py-2 text-sm">
+                    Chưa có gói Hợp lệ để lập biên bản: nộp gói và chờ kiểm xong rồi mở lại.
+                </div>
+            }
+            <!-- Phần hệ thống tự điền -->
+            <div class="grid grid-cols-1 gap-x-6 gap-y-2 rounded-md bg-[var(--app-bg)] px-3 py-2 text-sm sm:grid-cols-2">
+                <div><span class="text-muted-color">Mã đăng ký:</span> {{ data.registrationCode }}</div>
+                <div><span class="text-muted-color">Cơ quan nộp:</span> {{ data.agencyCode }} · {{ data.agencyName }}</div>
+                <div><span class="text-muted-color">Số lần nộp:</span> {{ data.submissionNo ?? '—' }}</div>
+                <div><span class="text-muted-color">Tổng số theo đăng ký:</span> {{ data.catalogCount }}</div>
+                <div><span class="text-muted-color">Tổng số giao nhận:</span> {{ data.receivedCount }}</div>
+                <div><span class="text-muted-color">Tổng dung lượng:</span> {{ data.totalSizeText }}</div>
+            </div>
+            <!-- Phần viên chức nhập -->
+            <form [formGroup]="form" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <app-input-text label="Số, ký hiệu" formControlName="symbolNo" [required]="true" [maxlength]="'' + maxLength.SHORT_TEXT" />
+                <app-input-text label="Địa danh" formControlName="placeName" [required]="true" [maxlength]="'' + maxLength.SHORT_TEXT" />
+                <app-calendar label="Thời gian giao nhận" formControlName="handoverTime" [showTime]="true" dateFormat="dd/mm/yy" valueFormat="YYYY-MM-DDTHH:mm:ss"
+                    [required]="true" />
+                <app-input-number class="min-w-0 [&_input]:w-full" label="Tổng số thiết bị" formControlName="deviceCount" [required]="true" [min]="1" [max]="maxLength.DEVICE_COUNT" [useGrouping]="false" />
+                <app-input-text class="sm:col-span-2" label="Mô tả thiết bị (loại, dung lượng, tình trạng)" formControlName="deviceDescription" [required]="true"
+                    [maxlength]="'' + maxLength.LONG_TEXT" [textarea]="true" [rows]="2" />
+                <app-input-text label="Người giao" formControlName="deliveredBy" [required]="true" [maxlength]="'' + maxLength.SHORT_TEXT" />
+                <app-input-text label="Người nhận" formControlName="receivedBy" [required]="true" [maxlength]="'' + maxLength.SHORT_TEXT" />
+                <app-input-text class="sm:col-span-2" label="Ghi chú" formControlName="note" [maxlength]="'' + maxLength.LONG_TEXT" [textarea]="true" [rows]="2" />
+            </form>
+        </div>
+    } @else {
+        <div class="py-6 text-center text-muted-color"><i class="pi pi-spin pi-spinner"></i></div>
+    }
+    <ng-template #footer>
+        <p-button label="Hủy" severity="secondary" [outlined]="true" [disabled]="saving" (onClick)="close()" />
+        <p-button label="Lưu" severity="secondary" [outlined]="true" [loading]="saving" [disabled]="!data?.hasPassedPackage" (onClick)="save(false)" />
+        <p-button label="Lưu và tải PDF" icon="pi pi-download" [loading]="saving" [disabled]="!data?.hasPassedPackage" (onClick)="save(true)" />
+    </ng-template>
+</p-dialog>

@@ -68,6 +68,7 @@ namespace kho.be.shared.Constants.Core
         public const string ACTION_SUBMISSION_REGISTRATION_REVIEW = "Xét đăng ký nộp";
         public const string ACTION_SUBMISSION_PACKAGE = "Nộp gói thu nộp";
         public const string ACTION_SUBMISSION_ATTACHMENT = "Tài liệu kèm theo hồ sơ nộp";
+        public const string ACTION_SUBMISSION_HANDOVER = "Biên bản thu nộp trực tiếp";
         public const string ACTION_FONDS_CLOSE = "Đóng phông lưu trữ";
         public const string ACTION_ARCHIVE_IMPORT = "Nạp gói vào kho";
         public const string ACTION_ARCHIVE_DUPLICATE_DECIDE = "Quyết hồ sơ trùng";
@@ -79,6 +80,7 @@ namespace kho.be.shared.Constants.Core
         public const string ACTION_ARCHIVE_FILE_LINK_SET = "Đặt hồ sơ gốc";
         public const string ACTION_ARCHIVE_DOSSIER_MOVE_GROUP = "Chuyển nhóm hồ sơ";
         public const string ACTION_INTEGRITY_CHECK_UPDATE = "Cập nhật kiểm tra tài liệu";
+        public const string ACTION_STORAGE_MEDIUM_UPDATE = "Cập nhật sổ phương tiện lưu trữ";
         public const string ACTION_PUBLISH_UPDATE = "Cập nhật công bố tài liệu";
 
         public const string SOURCE_SYSTEM = "System";

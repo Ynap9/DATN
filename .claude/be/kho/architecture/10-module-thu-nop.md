@@ -1,6 +1,6 @@
 # Module Thu nộp (`Module/Submission`)
 
-> **Phần 10/10** · trước: [09-module-su-dung.md](09-module-su-dung.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-19 (KHO-TN-A đăng ký nộp + xác nhận; KHO-TN-B nộp gói SIP).
+> **Phần 10/10** · trước: [09-module-su-dung.md](09-module-su-dung.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-19 (KHO-TN-A đăng ký nộp + xác nhận; KHO-TN-B nộp gói SIP; KHO-TN-D thu nộp trực tiếp).
 
 ## Đăng ký nộp
 
@@ -70,14 +70,27 @@ kiểm, tải PDF, ghi hồ sơ + văn bản + 2 sự kiện PREMIS) dùng chung
 
 | Quyền | Endpoint |
 |---|---|
-| `Registration.Submit` | `POST {registrationId}`, `DELETE {id}`, `POST {registrationId}/attachments`, `DELETE attachment/{id}` |
+| `Registration.Submit` / `Receive` (TN-D) | `POST {registrationId}`, `DELETE {id}`, `POST {registrationId}/attachments`, `DELETE attachment/{id}` |
 | `.Submit` / `.View` / `Receive` | `GET {registrationId}` (gói + đối chiếu + `canUpload`), `GET {registrationId}/attachments`, `GET attachment/{id}/url` |
+
+## Thu nộp trực tiếp (TN-D, TT05 Đ22.2)
+
+- **Nộp hộ**: người không gắn cơ quan mà có `Receive` ghi được gói, xoá gói Lỗi, tải / xoá tài liệu kèm theo của đăng ký đã gửi có
+  `SubmitMethod` Trực tiếp; đăng ký Trực tuyến báo 1101. Cơ quan vẫn tự nộp được trên đăng ký Trực tiếp. Gói, tác vụ nền ghi người
+  tạo là viên chức (nhận SignalR), tin kết quả kiểm vẫn gửi cơ quan.
+- **Biên bản thu nộp** (`BB_NHANGOI`, `api/v1/submission/registration`, quyền `Receive`): `GET {id}/handover` trả phần tự điền (mã
+  đăng ký, cơ quan, `SubmissionNo`, số dòng mục lục, số hồ sơ Chờ duyệt, tổng `Size` gói Hợp lệ đổi KB / MB / GB) + phần đã lưu;
+  `PUT {id}/handover` lưu phần viên chức nhập vào `SubmissionRegistration.HandoverJson` (thiếu ô bắt buộc 1004, ghi AuditLog);
+  `GET {id}/handover/report` dựng PDF mới từ mẫu hiện hành mỗi lần, không lưu tệp, ngày lập là ngày tải. Không Trực tiếp 1103, chưa có gói Hợp lệ 1102.
+- Bẫy: spec ghi DOCX nhưng mẫu N08 (`IFormTemplateService.Render`) chỉ dựng PDF, kho.be không có thư viện Word: đã chốt PDF. Bộ dựng
+  in `{{TenTruong}}` cho trường rỗng, nên Ghi chú trống đưa chữ "Không"; đừng sửa bộ dựng vì mọi mẫu dùng chung.
 
 ## Mã lỗi
 
 1001–1013 theo task; thêm 1014 (thông tin không hợp lệ: năm ngoài 1900..năm nay, đổi loại mục lục khi có dòng, sai dạng dòng nhập
 tay) và 1015 (không tìm thấy dòng mục lục khi ghi ý kiến). TN-B: 1051 trạng thái không cho nộp gói, 1052 gói không xoá được, 1053
-không thấy gói, 1054 chỉ nhận ZIP, 1055 khoảng số sai, 1056 tệp kèm theo sai loại, 1057 hết được sửa tài liệu kèm theo.
+không thấy gói, 1054 chỉ nhận ZIP, 1055 khoảng số sai, 1056 tệp kèm theo sai loại, 1057 hết được sửa tài liệu kèm theo. TN-D: 1101 đăng ký Trực tuyến không nộp hộ, 1102 chưa có gói Hợp lệ để lập biên bản,
+1103 biên bản chỉ cho đăng ký Trực tiếp.
 
 Lưu ý: cơ quan nộp không có `Function.BackgroundTask.View`, nên FE theo dõi gói Đang kiểm bằng SignalR (người tạo tác vụ được đẩy)
 và tải lại `GET {registrationId}`; đừng gọi `background-task/{id}` từ màn của cơ quan (403).

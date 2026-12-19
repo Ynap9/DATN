@@ -8,6 +8,12 @@
             <p-button label="Gửi đăng ký" icon="pi pi-send" [loading]="saving" (onClick)="submit()" />
         }
     }
+    @if (canHandover) {
+        <p-button label="Biên bản thu nộp" icon="pi pi-file" severity="secondary" [outlined]="true" (onClick)="handoverVisible = true" />
+    }
+    @if (canDirectUpload) {
+        <p-button label="Nộp gói (trực tiếp)" icon="pi pi-upload" (onClick)="openDirectUpload()" />
+    }
     @if (detail?.canReview) {
         <p-button label="Từ chối" icon="pi pi-times" severity="danger" [outlined]="true" (onClick)="openReject()" />
         <p-button label="Trả lại để sửa" icon="pi pi-replay" severity="secondary" [outlined]="true" (onClick)="returnRegistration()" />
@@ -21,6 +27,9 @@
             <app-status-badge [badge]="statusBadge" />
         } @else {
             <app-status-badge [badge]="{ label: 'Nháp', tone: 'gray' }" />
+        }
+        @if (isDirect && showPackagesTab) {
+            <app-status-badge [badge]="{ label: 'Trực tiếp', tone: 'blue' }" />
         }
         <span>{{ agencyName }}</span>
         @if (detail?.firstSubmittedDate) {
@@ -293,7 +302,7 @@
             @if (showPackagesTab) {
                 <p-tabpanel [value]="tabs.PACKAGES">
                     @if (activeTab === tabs.PACKAGES) {
-                        <app-registration-packages [registrationId]="registrationId" (statusChanged)="load()" />
+                        <app-registration-packages [registrationId]="registrationId" [showUploadButton]="!canReceive" (statusChanged)="load()" />
                     }
                 </p-tabpanel>
             }
@@ -381,3 +390,7 @@
         <p-button label="Từ chối" severity="danger" (onClick)="reject()" />
     </ng-template>
 </p-dialog>
+
+@if (canHandover) {
+    <app-registration-handover [registrationId]="registrationId" [(visible)]="handoverVisible" />
+}

@@ -6,11 +6,13 @@ import {
     IAgreeRegistration,
     ICatalogItem,
     IFindPagingRegistration,
+    IHandover,
     IRegistrationAgency,
     IRegistrationAgencyOption,
     IRegistrationDetail,
     IRegistrationFonds,
     IRejectRegistration,
+    ISaveHandover,
     ISaveRegistration,
     ISubmitRegistrationResult,
     IViewRegistration,
@@ -62,6 +64,19 @@ export class SubmissionRegistrationService {
     // Lỗi nghiệp vụ BE trả JSON thay cho tệp
     exportCatalog(id: number) {
         return this._downloadService.get(`${this.api}/${id}/catalog/export`);
+    }
+
+    findHandover(id: number) {
+        return this.http.get<IBaseResponseWithData<IHandover>>(`${this.api}/${id}/handover`);
+    }
+
+    saveHandover(id: number, body: ISaveHandover) {
+        return this.http.put<IBaseResponse>(`${this.api}/${id}/handover`, body);
+    }
+
+    // PDF dựng lại mỗi lần tải; lỗi nghiệp vụ BE trả JSON thay cho tệp
+    exportHandoverReport(id: number) {
+        return this._downloadService.get(`${this.api}/${id}/handover/report`);
     }
 
     exportCatalogTemplate(catalogType: number) {

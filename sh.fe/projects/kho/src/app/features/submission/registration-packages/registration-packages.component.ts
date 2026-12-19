@@ -47,6 +47,8 @@ export class RegistrationPackagesComponent extends BaseComponent {
     private _requestId = crypto.randomUUID();
 
     @Input({ required: true }) registrationId!: number;
+    // Viên chức nộp hộ bằng nút "Nộp gói (trực tiếp)" ở đầu trang chi tiết nên ẩn nút trong tab
+    @Input() showUploadButton = true;
     // Trạng thái đăng ký đổi (gói đầu → Đang nộp, đủ mục lục → Chờ tiếp nhận): màn chi tiết tải lại
     @Output() statusChanged = new EventEmitter<void>();
 

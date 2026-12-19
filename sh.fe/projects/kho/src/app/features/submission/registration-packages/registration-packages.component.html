@@ -20,7 +20,7 @@
                 </div>
                 <p-button [label]="showMissing ? 'Ẩn mã còn thiếu' : 'Xem mã còn thiếu'" severity="secondary" [text]="true" size="small" (onClick)="showMissing = !showMissing" />
             }
-            @if (data.canUpload) {
+            @if (data.canUpload && showUploadButton) {
                 <p-button class="ml-auto" label="Nộp gói" icon="pi pi-upload" (onClick)="openUpload()" />
             }
         </div>

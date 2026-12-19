@@ -82,6 +82,8 @@ namespace kho.be.domain.Module.Submission.Entities
         [MaxLength(450)]
         public string? ReviewedBy { get; set; }
         public DateTime? ReviewedDate { get; set; }
+        // Phần viên chức nhập của Biên bản thu nộp khi nộp trực tiếp (TT05 Đ22.2đ), JSON nvarchar(max) để lập lại / sửa được
+        public string? HandoverJson { get; set; }
         [MaxLength(450)]
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }
