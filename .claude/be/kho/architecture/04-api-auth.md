@@ -42,7 +42,7 @@ public class XController : BaseController
   `api/v1/archive/import`, mặc định chỉ Quản trị kho), `.Duplicate` (so trùng), `.Update` (sửa đặc tả hồ sơ / văn bản, khôi phục `archive/edit-log/{id}/restore`, `dossier/{id}/rebuild-aip`, `dossier/move-group`, đặt hồ sơ gốc `POST archive/file-link/document/{id}`); hai `GET archive/file-link/...` theo `.View`.
   `Function.BaoQuan.ArchiveInternal.View`: xem hồ sơ Chờ xử lý trùng / Xem xét hủy / Không tiếp nhận (danh sách, chi tiết, văn bản, PDF,
   lịch sử sửa, sự kiện bảo quản) và tải AIP (`GET dossier/{id}/aip-url`). Thiếu key này thì chỉ thấy hồ sơ Đang lưu, mở hồ sơ khác trả
-  `2101` như không có (`ArchiveQueryHelper.EnsureDossierVisible`).
+  `2101` như không có (`PermissionService.EnsureDossierVisible`).
 - Thu nộp: `Menu.ThuNop.Registration` → `Function.ThuNop.Registration.Submit` (cơ quan lập / gửi), `.View` (kho xem), `.Review` (kho xét) cho `api/v1/submission/registration`; bảng endpoint ở [10-module-thu-nop.md](10-module-thu-nop.md).
 - Vai trò nghiệp vụ (`RoleConstants`): Viên chức lưu trữ, Viên chức phục vụ độc giả, Lãnh đạo lưu trữ lịch sử, Cơ quan nộp, Độc giả,
   Cơ quan quản lý nhà nước về lưu trữ. Quyền mặc định ở `SeedRolePermission.BusinessRoleRules`, chỉ gồm key `Function.*`: Viên chức

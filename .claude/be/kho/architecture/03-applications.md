@@ -42,8 +42,12 @@ chưa thật gọn, nhưng đọc một mạch từ trên xuống.
   Đoạn chỉ một chỗ gọi thì viết liền vào hàm đang dùng, kể cả đoạn dài.
   Như `DanhBaService` của SMS: hơn 30 hàm public, private chỉ cho Google Sheet / đọc Excel.
 - Không `private class` / `private record` / tuple nhiều trường thay kiểu trong service; kiểu cần đặt tên thì đặt ở `Dtos/` của module.
-- `Implements/` chỉ chứa `<Ten>Service`. Không lớp helper, không `static class` tiện ích. Hàm nhiều service cùng dùng đặt ở service
+- `Implements/` chỉ chứa `<Ten>Service`. Không lớp helper, không `static class` tiện ích (hàm thuần không đụng DB như cắt chuỗi đặt ở `kho.be.shared/Utils`). Hàm nhiều service cùng dùng đặt ở service
   sở hữu đối tượng đó, khai trên interface, nơi khác inject interface (xem bảng dưới); chọn chỗ đặt sao cho không tạo vòng DI.
+- Viết sao cho tự gõ lại được khi bảo vệ: mỗi hàm public theo cùng một khuôn (tìm bản ghi, không có thì ném lỗi → kiểm → gán →
+  nhật ký → `SaveChanges` → thông báo), tránh cú pháp khéo (lambda lồng sâu, biểu thức gộp dài).
+- Ngoại lệ: các chặng chạy song song của `SigningRunService` (chuẩn bị, ký, hoàn tất, mỗi chặng là một worker đọc channel) giữ hàm
+  riêng; hàm đọc Excel / chấm tiêu đề cột của `PackageSessionService`, `SubmissionRegistrationService` giữ hàm riêng.
 - Comment ít: không bắt buộc comment từng hàm. Chỉ viết một dòng khi luật nghiệp vụ hoặc lý do kỹ thuật không đọc ra được từ code
   (vì sao khoá dòng, vì sao làm sau commit). Không thuật lại code, không dẫn số điều thông tư khi code đã rõ.
 
@@ -55,6 +59,11 @@ chưa thật gọn, nhưng đọc một mạch từ trên xuống.
 | Đọc gói SIP / ghi hồ sơ từ gói | `ArchiveImportService` (thu nộp gọi qua `IArchiveImportService`) |
 | Chạy lô ký | `SigningRunService` (singleton) |
 | Ghi thông báo scope riêng, dựng câu theo `Type` | `NotificationService` |
+| Người có quyền X (kể cả cấp qua key cha, bỏ tài khoản đã xoá) | `PermissionService.FindUserIdsWithPermission` |
+| Tài khoản còn hoạt động của cơ quan nộp | `AgencyService.FindActiveUserIds` |
+| Cắt khoảng trắng / rỗng thành null, cắt độ dài, kiểm chữ ký đầu tệp | `StringUtils.TrimToNull`, `StringUtils.Truncate`, `FileUtils.HasSignatureAsync` (`kho.be.shared`) |
+
+Xoá tệp trên MinIO: `IFileStorageExternal.DeleteAsync` không ném lỗi (chỉ ghi log), nên service gọi thẳng, không bọc try / catch.
 
 ## Transaction
 
