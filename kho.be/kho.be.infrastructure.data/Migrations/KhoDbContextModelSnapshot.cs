@@ -607,6 +607,56 @@ namespace kho.be.infrastructure.data.Migrations
                     b.ToTable("ArchiveDocumentData", "baoquan");
                 });
 
+            modelBuilder.Entity("kho.be.domain.Module.Archive.Entities.ArchiveDocumentVersion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("getdate()");
+
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ObjectKey")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int?>("SigningBatchFileId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("VersionNo")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "DocumentId", "VersionNo" }, "IX_ArchiveDocumentVersion_DocumentId_VersionNo")
+                        .IsUnique();
+
+                    b.ToTable("ArchiveDocumentVersion", "baoquan");
+                });
+
             modelBuilder.Entity("kho.be.domain.Module.Archive.Entities.ArchiveDossier", b =>
                 {
                     b.Property<int>("Id")
@@ -2848,6 +2898,54 @@ namespace kho.be.infrastructure.data.Migrations
                     b.HasIndex(new[] { "SigningBatchId", "Status", "Order" }, "IX_SigningBatchFile_SigningBatchId_Status_Order");
 
                     b.ToTable("SigningBatchFile", "kyso");
+                });
+
+            modelBuilder.Entity("kho.be.domain.Module.DigitalSignature.Entities.SystemSigningItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("AppliedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ApplyError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("getdate()");
+
+                    b.Property<int>("RefId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RefType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("SigningBatchFileId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SigningBatchId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "RefType", "RefId" }, "IX_SystemSigningItem_RefType_RefId");
+
+                    b.HasIndex(new[] { "SigningBatchFileId" }, "IX_SystemSigningItem_SigningBatchFileId")
+                        .IsUnique();
+
+                    b.ToTable("SystemSigningItem", "kyso");
                 });
 
             modelBuilder.Entity("kho.be.domain.Module.DigitalSignature.Entities.Template", b =>

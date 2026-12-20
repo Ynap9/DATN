@@ -9,7 +9,8 @@ namespace kho.be.shared.Constants.Category
         public const double MARGIN_TOP_MM = 20;
         public const double MARGIN_BOTTOM_MM = 20;
         public const double MARGIN_LEFT_MM = 30;
-        public const double MARGIN_RIGHT_MM = 15;
+        // Lề phải lấy mức trên của NĐ 30/2020 (15–20 mm) để trang bớt lệch về bên phải
+        public const double MARGIN_RIGHT_MM = 20;
         public const double PAGE_NUMBER_TOP_MM = 10;
 
         public const double AGENCY_SIZE = 12;
@@ -29,11 +30,11 @@ namespace kho.be.shared.Constants.Category
         public const double UNDERLINE_GAP = 8;
         // Đường kẻ dưới dòng chữ: mép dưới dòng còn sát chân chữ có dấu nên hạ thêm
         public const double UNDERLINE_OFFSET = 5;
-        public const double CELL_PADDING = 3;
+        public const double CELL_PADDING = 4;
         public const double NARROW_COLUMN_WEIGHT = 1.2;
         // Khoảng trống ký tên giữa chức danh và họ tên
         public const double SIGNATURE_SPACE = 64;
-        public const double HEADER_LEFT_RATIO = 0.42;
+        public const double HEADER_LEFT_RATIO = 0.43;
 
         public const double A4_WIDTH_MM = 210;
         public const double A4_HEIGHT_MM = 297;
@@ -51,7 +52,13 @@ namespace kho.be.shared.Constants.Category
         public const string NATIONAL_NAME = "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM";
         public const string MOTTO = "Độc lập - Tự do - Hạnh phúc";
         public const string TT05_SIGN_NOTE = "(Ký và ghi rõ họ tên)";
-        public const string KHO_SIGN_NOTE = "(Ký, ghi rõ họ tên)";
+        // Chữ theo TT16/2014 Phụ lục III
+        public const string MINUTES_SIGN_NOTE = "(Ký tên và ghi rõ họ tên)";
+        public const string MINUTES_CONFIRM_NOTE = "(chức vụ, chữ kí, họ tên, đóng dấu)";
+        // Ô văn bản thật không có dữ liệu: in dòng chấm để điền tay sau khi in
+        public const string FILL_DOTS = "…………………………………";
+        public const string TT05_BASIS = "Căn cứ Thông tư số 05/2025/TT-BNV ngày 14 tháng 5 năm 2025 của Bộ trưởng Bộ Nội vụ quy định nghiệp vụ lưu trữ tài liệu lưu trữ số;";
+        public const string ARCHIVE_LAW_BASIS = "Căn cứ Luật Lưu trữ ngày 21 tháng 6 năm 2024;";
 
         // Bản DOCX: Word đo khoảng cách bằng twip (1/20 điểm), dãn dòng 240 là dòng đơn; số trang là trường PAGE
         public const int TWIPS_PER_POINT = 20;

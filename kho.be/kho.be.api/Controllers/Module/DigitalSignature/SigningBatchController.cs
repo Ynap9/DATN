@@ -27,7 +27,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpGet("paging")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public ApiResponse FindPaging([FromQuery] FindPagingSigningBatchDto dto)
         {
             try
@@ -42,7 +42,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpGet("{id:int}")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public ApiResponse Find([FromRoute] int id)
         {
             try
@@ -57,7 +57,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpDelete("{id:int}")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_DELETE)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_DELETE, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public async Task<ApiResponse> Delete([FromRoute] int id)
         {
             try
@@ -72,7 +72,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpPost("{id:int}/zip")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public ApiResponse CreateZipJob([FromRoute] int id)
         {
             try
@@ -87,7 +87,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpGet("zip/{jobId}")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public ApiResponse FindZipJob([FromRoute] string jobId)
         {
             try
@@ -102,7 +102,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpGet("running")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public ApiResponse FindRunning()
         {
             try
@@ -117,7 +117,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpGet("{id}/files")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public ApiResponse GetFiles([FromRoute] int id)
         {
             try
@@ -164,7 +164,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpPost("{id}/session")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_SIGN)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_SIGN, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public async Task<ApiResponse> OpenSession([FromRoute] int id, [FromBody] OpenSessionSigningBatchDto dto)
         {
             try
@@ -179,7 +179,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpDelete("{id}/session")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_SIGN)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_SIGN, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public ApiResponse CloseSession([FromRoute] int id)
         {
             try
@@ -194,7 +194,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpPost("{id}/start")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_SIGN)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_SIGN, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public ApiResponse Start([FromRoute] int id)
         {
             try
@@ -209,7 +209,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpPost("{id}/pause")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_SIGN)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_SIGN, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public ApiResponse Pause([FromRoute] int id)
         {
             try
@@ -224,7 +224,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpPost("{id}/cancel")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_SIGN)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_SIGN, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public async Task<ApiResponse> Cancel([FromRoute] int id)
         {
             try
@@ -239,7 +239,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpGet("{id}/progress")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public ApiResponse GetProgress([FromRoute] int id)
         {
             try
@@ -254,7 +254,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpGet("{id}/requests")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_SIGN)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_SIGN, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public async Task<ApiResponse> TakeRequests([FromRoute] int id, CancellationToken cancellationToken)
         {
             try
@@ -269,7 +269,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpPost("{id}/signatures")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_SIGN)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_SIGN, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public async Task<ApiResponse> SubmitSignatures([FromRoute] int id, [FromBody] List<SignatureResultDto> results, CancellationToken cancellationToken)
         {
             try
@@ -284,7 +284,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpGet("{id}/files/{fileId}/source")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public async Task<IActionResult> GetSourceFile([FromRoute] int id, [FromRoute] int fileId, CancellationToken cancellationToken)
         {
             try
@@ -299,7 +299,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpGet("{id}/files/{fileId}/signed-url")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public ApiResponse GetSignedFileUrl([FromRoute] int id, [FromRoute] int fileId)
         {
             try
@@ -314,7 +314,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpDelete("{id}/files/{fileId}")]
-        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_DELETE)]
+        [Permission(PermissionConstants.FUNCTION_SIGNING_BATCH_DELETE, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public async Task<ApiResponse> RemoveFile([FromRoute] int id, [FromRoute] int fileId)
         {
             try

@@ -34,6 +34,7 @@ namespace kho.be.shared.Constants.Auth
         public const string FUNCTION_AUDIT_LOG_VIEW = "Function.Core.AuditLog.View";
 
         public const string FUNCTION_BACKGROUND_TASK_VIEW = "Function.Core.BackgroundTask.View";
+        public const string FUNCTION_DASHBOARD_VIEW = "Function.Core.Dashboard.View";
 
         public const string MODULE_THU_NOP = "ThuNop";
         public const string MENU_THU_NOP = "Menu.ThuNop";
@@ -42,6 +43,9 @@ namespace kho.be.shared.Constants.Auth
         public const string FUNCTION_REGISTRATION_VIEW = "Function.ThuNop.Registration.View";
         public const string FUNCTION_REGISTRATION_REVIEW = "Function.ThuNop.Registration.Review";
         public const string FUNCTION_SUBMISSION_RECEIVE = "Function.ThuNop.Receive";
+        public const string FUNCTION_SUBMISSION_APPROVE = "Function.ThuNop.Approve";
+        public const string MENU_SUBMISSION_DUE = "Menu.ThuNop.Due";
+        public const string FUNCTION_SUBMISSION_DUE_VIEW = "Function.ThuNop.Due.View";
 
         public const string MODULE_BAO_QUAN = "BaoQuan";
         public const string MENU_BAO_QUAN = "Menu.BaoQuan";
@@ -65,6 +69,12 @@ namespace kho.be.shared.Constants.Auth
         public const string MENU_STORAGE_MEDIUM = "Menu.BaoQuan.StorageMedium";
         public const string FUNCTION_STORAGE_MEDIUM_VIEW = "Function.BaoQuan.StorageMedium.View";
         public const string FUNCTION_STORAGE_MEDIUM_UPDATE = "Function.BaoQuan.StorageMedium.Update";
+        public const string MENU_BACKUP = "Menu.BaoQuan.Backup";
+        public const string FUNCTION_BACKUP_VIEW = "Function.BaoQuan.Backup.View";
+        public const string FUNCTION_BACKUP_UPDATE = "Function.BaoQuan.Backup.Update";
+        public const string MENU_SIGNATURE_CHECK = "Menu.BaoQuan.Signature";
+        public const string FUNCTION_SIGNATURE_CHECK_VIEW = "Function.BaoQuan.Signature.View";
+        public const string FUNCTION_SIGNATURE_CHECK_UPDATE = "Function.BaoQuan.Signature.Update";
 
         public const string MODULE_SU_DUNG = "SuDung";
         public const string MENU_SU_DUNG = "Menu.SuDung";
@@ -76,12 +86,31 @@ namespace kho.be.shared.Constants.Auth
         public const string FUNCTION_ACCESS_LOG_VIEW = "Function.SuDung.AccessLog.View";
         public const string MENU_SEARCH = "Menu.SuDung.Search";
         public const string FUNCTION_SEARCH = "Function.SuDung.Search";
+        public const string MENU_READER = "Menu.SuDung.Reader";
+        public const string FUNCTION_READER_VIEW = "Function.SuDung.Reader.View";
+        public const string FUNCTION_READER_APPROVE = "Function.SuDung.Reader.Approve";
+        public const string MENU_USAGE_REQUEST = "Menu.SuDung.Request";
+        public const string FUNCTION_USAGE_REQUEST_CREATE = "Function.SuDung.Request.Create";
+        public const string FUNCTION_USAGE_REQUEST_REVIEW = "Function.SuDung.Request.Review";
+        public const string FUNCTION_USAGE_REQUEST_STATE_APPROVE = "Function.SuDung.Request.StateApprove";
+        public const string FUNCTION_COPY_ISSUE = "Function.SuDung.Copy.Issue";
+        public const string FUNCTION_INFO_APPROVE = "Function.SuDung.Info.Approve";
+        public const string MENU_TRACKING = "Menu.SuDung.Tracking";
+        public const string FUNCTION_TRACKING_VIEW = "Function.SuDung.Tracking.View";
+        public const string MENU_LEDGER = "Menu.SuDung.Ledger";
+        public const string FUNCTION_LEDGER_VIEW = "Function.SuDung.Ledger.View";
 
         public const string MODULE_HUY = "Huy";
         public const string MENU_HUY = "Menu.Huy";
         public const string MENU_DISPOSAL_LIST = "Menu.Huy.DisposalList";
         public const string FUNCTION_DISPOSAL_LIST_VIEW = "Function.Huy.DisposalList.View";
         public const string FUNCTION_DISPOSAL_LIST_UPDATE = "Function.Huy.DisposalList.Update";
+        public const string MENU_DISPOSAL = "Menu.Huy.Disposal";
+        public const string FUNCTION_DISPOSAL_VIEW = "Function.Huy.Disposal.View";
+        public const string FUNCTION_DISPOSAL_PROPOSE = "Function.Huy.Disposal.Propose";
+        public const string FUNCTION_DISPOSAL_APPRAISE = "Function.Huy.Disposal.Appraise";
+        public const string FUNCTION_DISPOSAL_DECIDE = "Function.Huy.Disposal.Decide";
+        public const string FUNCTION_DISPOSAL_EXECUTE = "Function.Huy.Disposal.Execute";
 
         public const string MODULE_DANH_MUC = "DanhMuc";
         public const string MENU_DANH_MUC = "Menu.DanhMuc";
@@ -116,6 +145,7 @@ namespace kho.be.shared.Constants.Auth
         public const string FUNCTION_SIGNING_BATCH_DELETE = "Function.DigitalSignature.SigningBatch.Delete";
 
         public const string FUNCTION_DIGITAL_SIGNATURE_VERIFY = "Function.DigitalSignature.Verify";
+        public const string FUNCTION_SYSTEM_SIGN = "Function.DigitalSignature.SystemSign";
 
         public const string MODULE_PACKAGING = "Packaging";
 

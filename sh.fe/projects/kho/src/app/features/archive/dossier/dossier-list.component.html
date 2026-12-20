@@ -1,4 +1,10 @@
-<app-page-header title="Hồ sơ lưu trữ" [breadcrumbs]="breadcrumbs">
+<app-page-header [title]="title" [breadcrumbs]="breadcrumbs">
+    @if (fondsId && canViewFonds) {
+        <p-button icon="pi pi-info-circle" label="Thông tin phông" severity="secondary" [outlined]="true" (onClick)="openFondsInfo()" />
+    }
+    @if (fondsId && canSignArchive) {
+        <p-button icon="pi pi-signature" label="Ký văn bản chưa ký" severity="secondary" [outlined]="true" (onClick)="openSigning()" />
+    }
     @if (canImport) {
         <p-button icon="pi pi-upload" label="Nạp gói" (onClick)="openImport()" />
     }
@@ -6,7 +12,7 @@
 
 <div class="flex flex-col gap-4 lg:flex-row">
     <aside class="w-full shrink-0 rounded-lg border border-[var(--app-line)] bg-[var(--app-surface)] lg:w-80">
-        <div class="border-b border-[var(--app-line)] px-4 py-3 text-sm font-semibold">Phông và nhóm phân loại</div>
+        <div class="border-b border-[var(--app-line)] px-4 py-3 text-sm font-semibold">{{ fondsId ? 'Nhóm phân loại của phông' : 'Phông và nhóm phân loại' }}</div>
         <div class="max-h-[70vh] overflow-auto py-2">
             @if (treeLoading && !nodes.length) {
                 <div class="px-4 py-3 text-sm text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tải</div>
@@ -43,7 +49,7 @@
             @if (canViewInternal) {
                 <app-select class="w-full sm:w-44" [formControl]="status" [options]="statuses" optionLabel="label" optionValue="value" (onChange)="onStatusChange()" />
             }
-            @if (pendingDuplicateCount > 0) {
+            @if (pendingDuplicateCount > 0 && !fondsId) {
                 <button type="button"
                     class="cursor-pointer rounded-full border border-[var(--app-amber-line)] bg-[var(--app-amber-soft)] px-3 py-1 text-sm font-semibold text-[var(--app-amber)]"
                     (click)="showPendingDuplicates()">

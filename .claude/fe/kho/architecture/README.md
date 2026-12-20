@@ -15,7 +15,7 @@ Angular 21 standalone, zone.js, PrimeNG 21 Aura, Tailwind 4, dùng chung `lib-co
 | [01-workspace.md](01-workspace.md) | angular.json, tsconfig, environment, scripts, Docker / nginx |
 | [02-auth-http-realtime.md](02-auth-http-realtime.md) | Đăng nhập chỉ cookie, `client_secret`, interceptor, guard, SignalR, chuông |
 | [03-man-va-ban-chep.md](03-man-va-ban-chep.md) | Route, menu, màn; phần chép từ sohoa và chỗ khác bản gốc |
-| [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md) | Hồ sơ lưu trữ, nạp gói, chi tiết hồ sơ, so trùng, văn bản lưu trữ, sửa đặc tả + Lịch sử sửa, `pdf-viewer` |
+| [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md) | Dữ liệu lưu trữ (Phông → Hồ sơ → Văn bản), nạp gói, thông tin hồ sơ, so trùng, văn bản lưu trữ, sửa đặc tả + Lịch sử sửa, `pdf-viewer` |
 | [05-kiem-tra-tai-lieu.md](05-kiem-tra-tai-lieu.md) | Kiểm tra tài liệu: kế hoạch năm, đợt kiểm, bảng lỗi, biên bản PL7_01 |
 | [06-khai-thac.md](06-khai-thac.md) | Khai thác: màn Công bố, hộp đề xuất / hạ mức, trưng bày chuyên đề, tra cứu cho độc giả |
 | [07-so-phuong-tien.md](07-so-phuong-tien.md) | Sổ phương tiện lưu trữ: bảng, lọc, cờ hạn chuyển đổi, hộp thêm / sửa, đổi trạng thái |
@@ -37,7 +37,7 @@ Sửa `lib-components` hoặc `projects/shared/assets` thì build **cả** `buil
 |---|---|
 | `core/` | `auth` (service, guard), `http` (3 interceptor, `http-context`, `download.service`), `error`, `layout`, `notification`, `realtime` |
 | `shared/` | `components/background-task-detail-dialog`, `components/pdf-viewer`, `constants`, `models/environment.models.ts`, `utils` |
-| `models/`, `services/` | user, role, audit-log, background-task, notification, shared; template, signing-batch, plugin, plugin-agent, signature-tool, package-config, package-session; archive-dossier, archive-document, archive-import (accession), preservation-event, topic, fonds; access-log |
+| `models/`, `services/` | user, role, audit-log, background-task, notification, shared; template, signing-batch, system-signing, plugin, plugin-agent, signature-tool, package-config, package-session; archive-dossier, archive-document, archive-import (accession), preservation-event, topic, fonds; access-log |
 | `features/` | `auth` (login, access, error, user, role), `core` (audit-log, background-task, notification), `digital-signature`, `packaging`, `archive` (fonds, dossier, document, topic), `usage` (access-log), `home` |
 
 Lưu ý: `tsconfig.app.json` có `include: src/**/*.ts`, nên mọi file trong `src` đều được biên dịch dù chưa ai import; không để file

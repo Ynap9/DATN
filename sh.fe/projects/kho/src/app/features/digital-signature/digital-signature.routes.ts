@@ -7,8 +7,8 @@ import { SigningBatchComponent } from './signing-batch/signing-batch.component';
 import { TemplateConfigComponent } from './template/template-config.component';
 import { TemplateListComponent } from './template/template-list.component';
 
-const TEMPLATE_PERMISSIONS = [PermissionConstants.MENU_TEMPLATE, PermissionConstants.FUNCTION_TEMPLATE_VIEW];
-const SIGNING_BATCH_PERMISSIONS = [PermissionConstants.MENU_SIGNING_BATCH, PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW];
+const TEMPLATE_PERMISSIONS = [PermissionConstants.MENU_TEMPLATE, PermissionConstants.FUNCTION_TEMPLATE_VIEW, PermissionConstants.FUNCTION_SYSTEM_SIGN];
+const SIGNING_BATCH_PERMISSIONS = [PermissionConstants.MENU_SIGNING_BATCH, PermissionConstants.FUNCTION_SIGNING_BATCH_VIEW, PermissionConstants.FUNCTION_SYSTEM_SIGN];
 
 export const DIGITAL_SIGNATURE_ROUTES: Routes = [
     { path: 'signing-batch', component: SigningBatchComponent, canActivate: [permissionGuard], data: { permissions: SIGNING_BATCH_PERMISSIONS } },

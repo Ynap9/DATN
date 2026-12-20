@@ -8,5 +8,6 @@ namespace kho.be.applications.Module.Auth.Interfaces
         bool HasAnyPermission(string userId, string[] permissionKeys);
         List<string> GetRoleNames(string userId);
         bool IsAdmin(string userId);
+        bool IsSuperAdmin(string userId);
     }
 }

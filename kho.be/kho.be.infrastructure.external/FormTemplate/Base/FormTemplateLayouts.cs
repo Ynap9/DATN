@@ -31,6 +31,19 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
             return string.IsNullOrWhiteSpace(text) ? Placeholder(name) : text;
         }
 
+        // Ô điền tay của biên bản: văn bản thật thiếu dữ liệu in dòng chấm, xem trước vẫn in {{TenTruong}}
+        public string Fill(string name)
+        {
+            var text = V(name);
+            return !Preview && text == Placeholder(name) ? FormPdfConst.FILL_DOTS : text;
+        }
+
+        public string TextOrDots(string key)
+        {
+            var text = T(key);
+            return string.IsNullOrEmpty(text) ? FormPdfConst.FILL_DOTS : text;
+        }
+
         public string T(string key) => TextValues.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value) ? value : Preview ? Placeholder(key) : string.Empty;
 
         // Bảng nhận mọi danh sách dòng (mảng hay List), ô null in trống; không phải danh sách thì coi như chưa có dữ liệu
@@ -69,6 +82,8 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
     public static class FormTemplateLayouts
     {
         private static readonly double[] CheckWeights = [0.8, 5, 1.2, 1.2, 2];
+        // Câu số bản của TT16/2014 PL III khi cơ quan, tổ chức là bên giao
+        private const string GIVER_AGENCY_CLOSING = "Biên bản này được lập thành 03 bản; bên giao (cơ quan, tổ chức) giữ 01 bản; bên nhận (Lưu trữ lịch sử) giữ 02 bản./.";
 
         public static readonly IReadOnlyDictionary<string, Action<FormRenderContext>> LAYOUTS = new Dictionary<string, Action<FormRenderContext>>
         {
@@ -143,14 +158,10 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
             c.Writer.Space(FormPdfConst.TITLE_SPACING);
         }
 
-        private static void Tt05Line(FormRenderContext c, string text)
+        // Dòng mục nội dung của mọi mẫu: cùng thụt đầu dòng, dòng xuống tiếp thẳng với chữ sau số thứ tự
+        private static void Item(FormRenderContext c, string text)
         {
-            c.Writer.Paragraph(text, FormPdfConst.BODY_SIZE, align: FormAlign.Left);
-        }
-
-        private static void KhoLine(FormRenderContext c, string text)
-        {
-            c.Writer.Paragraph(text, FormPdfConst.BODY_SIZE, firstIndentMm: FormPdfConst.FIRST_INDENT_MM);
+            c.Writer.Item(text, FormPdfConst.BODY_SIZE, FormPdfConst.FIRST_INDENT_MM);
         }
 
         private static void Table(FormRenderContext c, string field, IReadOnlyList<double> weights, double size = FormPdfConst.TABLE_SIZE)
@@ -185,19 +196,53 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
             return lines;
         }
 
-        // Biên bản hai bên: bên kia ký tay, họ tên lấy từ trường số liệu
-        private static void TwoPartySigners(FormRenderContext c, string otherHeading, string otherNameField, string archiveHeading)
+        private static void Basis(FormRenderContext c, params string[] lines)
+        {
+            foreach (var line in lines)
+            {
+                c.Writer.Paragraph(line, FormPdfConst.BODY_SIZE, italic: true, firstIndentMm: FormPdfConst.FIRST_INDENT_MM);
+            }
+        }
+
+        // Thành phần một bên của biên bản (TT16/2014 PL III): đại diện thứ nhất lấy từ dữ liệu, đại diện thứ hai để dòng chấm điền tay
+        private static void Party(FormRenderContext c, string heading, string partyName, string personField, string titleField)
+        {
+            c.Writer.Paragraph($"{heading}: {partyName}", FormPdfConst.BODY_SIZE, bold: true, firstIndentMm: FormPdfConst.FIRST_INDENT_MM);
+            Item(c, "Đại diện là:");
+            Item(c, $"1. Ông (bà): {c.Fill(personField)}; Chức vụ: {c.Fill(titleField)}");
+            Item(c, $"2. Ông (bà): {FormPdfConst.FILL_DOTS}; Chức vụ: {FormPdfConst.FILL_DOTS}");
+        }
+
+        // Phần mở của biên bản theo TT16/2014 PL III: căn cứ, "Chúng tôi gồm" bên giao / bên nhận, câu thống nhất lập biên bản
+        private static void MinutesOpening(FormRenderContext c, string secondBasis, (string Name, string Person, string Title) giver, (string Name, string Person, string Title) receiver)
+        {
+            Basis(c, FormPdfConst.TT05_BASIS, secondBasis);
+            Item(c, "Chúng tôi gồm:");
+            Party(c, "BÊN GIAO", giver.Name, giver.Person, giver.Title);
+            Party(c, "BÊN NHẬN", receiver.Name, receiver.Person, receiver.Title);
+            c.Writer.Paragraph("Thống nhất lập Biên bản với những nội dung cụ thể như sau:", FormPdfConst.BODY_SIZE, firstIndentMm: FormPdfConst.FIRST_INDENT_MM);
+        }
+
+        private static void MinutesClosing(FormRenderContext c, string text)
+        {
+            c.Writer.Paragraph(text, FormPdfConst.BODY_SIZE, firstIndentMm: FormPdfConst.FIRST_INDENT_MM);
+        }
+
+        // Chữ ký hai bên của biên bản (TT16/2014 PL III): bên giao bên trái, bên nhận bên phải, họ tên lấy từ dữ liệu
+        private static void MinutesSigners(FormRenderContext c, string giverField, string receiverField)
         {
             c.Writer.Space(FormPdfConst.PARAGRAPH_SPACING);
             c.Writer.Columns(
-                (FormPdfConst.SIGNER_COLUMN_RATIO,
-                [
-                    new(otherHeading, FormPdfConst.BODY_SIZE, Bold: true),
-                    new(FormPdfConst.KHO_SIGN_NOTE, FormPdfConst.BODY_SIZE, Italic: true),
-                    new(c.V(otherNameField), FormPdfConst.BODY_SIZE, Bold: true, SpaceBefore: FormPdfConst.SIGNATURE_SPACE),
-                ]),
-                (FormPdfConst.SIGNER_COLUMN_RATIO, ArchiveSigner(c, archiveHeading)));
+                (FormPdfConst.SIGNER_COLUMN_RATIO, MinutesSigner(c, "ĐẠI DIỆN BÊN GIAO", giverField)),
+                (FormPdfConst.SIGNER_COLUMN_RATIO, MinutesSigner(c, "ĐẠI DIỆN BÊN NHẬN", receiverField)));
         }
+
+        private static List<FormLine> MinutesSigner(FormRenderContext c, string heading, string nameField) =>
+        [
+            new(heading, FormPdfConst.BODY_SIZE, Bold: true),
+            new(FormPdfConst.MINUTES_SIGN_NOTE, FormPdfConst.BODY_SIZE, Italic: true),
+            new(c.Fill(nameField), FormPdfConst.BODY_SIZE, Bold: true, SpaceBefore: FormPdfConst.SIGNATURE_SPACE),
+        ];
 
         private static void SingleSigner(FormRenderContext c, IReadOnlyList<FormLine>? recipients = null)
         {
@@ -213,13 +258,13 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
         {
             Tt05Header(c);
             Title(c, "BIÊN BẢN", "KIỂM TRA TÀI LIỆU LƯU TRỮ SỐ");
-            Tt05Line(c, $"1. Thời gian: {c.V("ThoiGian")}");
-            Tt05Line(c, $"2. Người kiểm tra: {c.V("NguoiKiemTra")}");
-            Tt05Line(c, $"3. Địa chỉ tra tìm thiết bị lưu trữ: {c.V("DiaChiThietBi")}");
-            Tt05Line(c, $"4. Nội dung kiểm tra: {c.V("NoiDungKiemTra")}");
+            Item(c, $"1. Thời gian: {c.V("ThoiGian")}");
+            Item(c, $"2. Người kiểm tra: {c.V("NguoiKiemTra")}");
+            Item(c, $"3. Địa chỉ tra tìm thiết bị lưu trữ: {c.V("DiaChiThietBi")}");
+            Item(c, $"4. Nội dung kiểm tra: {c.V("NoiDungKiemTra")}");
             Table(c, "KetQuaKiemTra", CheckWeights);
-            Tt05Line(c, "5. Đề xuất phương án khắc phục:");
-            Tt05Line(c, c.V("DeXuatKhacPhuc"));
+            Item(c, "5. Đề xuất phương án khắc phục:");
+            Item(c, c.V("DeXuatKhacPhuc"));
             Tt05Signers(c, "NGƯỜI KIỂM TRA", "ĐẠI DIỆN ĐƠN VỊ");
         }
 
@@ -236,22 +281,22 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
         {
             Tt05Header(c);
             Title(c, "BIÊN BẢN", "SAO LƯU TÀI LIỆU LƯU TRỮ SỐ");
-            Tt05Line(c, $"1. Thời gian: {c.V("ThoiGian")}");
-            Tt05Line(c, $"2. Địa điểm: {c.V("DiaDiem")}");
-            Tt05Line(c, $"3. Người sao lưu: {c.V("NguoiSaoLuu")}");
-            Tt05Line(c, $"4. Mã phương tiện lưu trữ cũ: {c.V("MaPhuongTienCu")}");
-            Tt05Line(c, $"5. Mã phương tiện lưu trữ mới: {c.V("MaPhuongTienMoi")}");
-            Tt05Line(c, $"6. Phương thức sao lưu: {c.V("PhuongThucSaoLuu")}");
-            Tt05Line(c, "7. Dữ liệu tài liệu lưu trữ sao lưu:");
-            Tt05Line(c, $"7.1. Tên cơ sở dữ liệu: {c.V("TenCoSoDuLieu")}");
-            Tt05Line(c, $"7.2. Nội dung dữ liệu sao lưu: {c.V("NoiDungSaoLuu")}");
-            Tt05Line(c, $"7.3. Dung lượng sao lưu: {c.V("DungLuongSaoLuu")}");
-            Tt05Line(c, "8. Lỗi xảy ra trong quá trình sao lưu dữ liệu:");
-            Tt05Line(c, c.V("LoiSaoLuu"));
-            Tt05Line(c, "9. Giải pháp khắc phục:");
-            Tt05Line(c, c.V("GiaiPhapKhacPhuc"));
-            Tt05Line(c, "10. Kết quả:");
-            Tt05Line(c, c.V("KetQua"));
+            Item(c, $"1. Thời gian: {c.V("ThoiGian")}");
+            Item(c, $"2. Địa điểm: {c.V("DiaDiem")}");
+            Item(c, $"3. Người sao lưu: {c.V("NguoiSaoLuu")}");
+            Item(c, $"4. Mã phương tiện lưu trữ cũ: {c.V("MaPhuongTienCu")}");
+            Item(c, $"5. Mã phương tiện lưu trữ mới: {c.V("MaPhuongTienMoi")}");
+            Item(c, $"6. Phương thức sao lưu: {c.V("PhuongThucSaoLuu")}");
+            Item(c, "7. Dữ liệu tài liệu lưu trữ sao lưu:");
+            Item(c, $"7.1. Tên cơ sở dữ liệu: {c.V("TenCoSoDuLieu")}");
+            Item(c, $"7.2. Nội dung dữ liệu sao lưu: {c.V("NoiDungSaoLuu")}");
+            Item(c, $"7.3. Dung lượng sao lưu: {c.V("DungLuongSaoLuu")}");
+            Item(c, "8. Lỗi xảy ra trong quá trình sao lưu dữ liệu:");
+            Item(c, c.V("LoiSaoLuu"));
+            Item(c, "9. Giải pháp khắc phục:");
+            Item(c, c.V("GiaiPhapKhacPhuc"));
+            Item(c, "10. Kết quả:");
+            Item(c, c.V("KetQua"));
             Tt05Signers(c, "NGƯỜI SAO LƯU", "ĐẠI DIỆN ĐƠN VỊ");
         }
 
@@ -259,15 +304,15 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
         {
             Tt05Header(c);
             Title(c, "BIÊN BẢN", "Xử lý sự cố và phục hồi tài liệu lưu trữ số");
-            Tt05Line(c, $"1. Thời gian: {c.V("ThoiGian")}");
-            Tt05Line(c, $"2. Người phục hồi: {c.V("NguoiPhucHoi")}");
-            Tt05Line(c, $"3. Lý do phục hồi: {c.V("LyDoPhucHoi")}");
-            Tt05Line(c, $"4. Địa chỉ tra tìm thiết bị lưu trữ: {c.V("DiaChiThietBi")}");
-            Tt05Line(c, $"5. Tên, ngày tháng file phục hồi: {c.V("TenTepPhucHoi")}");
-            Tt05Line(c, "6. Nội dung phục hồi:");
+            Item(c, $"1. Thời gian: {c.V("ThoiGian")}");
+            Item(c, $"2. Người phục hồi: {c.V("NguoiPhucHoi")}");
+            Item(c, $"3. Lý do phục hồi: {c.V("LyDoPhucHoi")}");
+            Item(c, $"4. Địa chỉ tra tìm thiết bị lưu trữ: {c.V("DiaChiThietBi")}");
+            Item(c, $"5. Tên, ngày tháng file phục hồi: {c.V("TenTepPhucHoi")}");
+            Item(c, "6. Nội dung phục hồi:");
             Table(c, "NoiDungPhucHoi", CheckWeights);
-            Tt05Line(c, $"7. Lỗi xảy ra trong quá trình phục hồi: {c.V("LoiPhucHoi")}");
-            Tt05Line(c, $"8. Kết quả: {c.V("KetQua")}");
+            Item(c, $"7. Lỗi xảy ra trong quá trình phục hồi: {c.V("LoiPhucHoi")}");
+            Item(c, $"8. Kết quả: {c.V("KetQua")}");
             Tt05Signers(c, "NGƯỜI PHỤC HỒI", "ĐẠI DIỆN ĐƠN VỊ");
         }
 
@@ -280,18 +325,21 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
         {
             KhoHeader(c);
             KhoTitle(c, "BIÊN BẢN", "Thu nộp hồ sơ, tài liệu");
-            KhoLine(c, $"1. Mã đăng ký yêu cầu: {c.V("MaDangKy")}");
-            KhoLine(c, $"2. Mã cơ quan, tổ chức nộp: {c.V("MaCoQuanNop")}");
-            KhoLine(c, $"3. Tên cơ quan, tổ chức nộp: {c.V("TenCoQuanNop")}");
-            KhoLine(c, $"4. Số lần nộp: {c.V("SoLanNop")}");
-            KhoLine(c, $"5. Tổng số hồ sơ, tài liệu nộp theo đăng ký: {c.V("TongSoTheoDangKy")}");
-            KhoLine(c, $"6. Tổng số hồ sơ, tài liệu giao nhận: {c.V("TongSoGiaoNhan")}");
-            KhoLine(c, $"7. Tổng số dung lượng: {c.V("TongDungLuong")}");
-            KhoLine(c, $"8. Tổng số thiết bị: {c.V("TongSoThietBi")}; tình trạng, mô tả chi tiết thiết bị: {c.V("MoTaThietBi")}");
-            KhoLine(c, $"9. Thời gian giao nhận: {c.V("ThoiGianGiaoNhan")}");
-            KhoLine(c, $"10. Người giao: {c.V("NguoiGiao")}; người nhận: {c.V("NguoiNhan")}");
-            KhoLine(c, $"11. Ghi chú khác: {c.V("GhiChu")}");
-            TwoPartySigners(c, "ĐẠI DIỆN BÊN GIAO", "NguoiGiao", "ĐẠI DIỆN BÊN NHẬN");
+            MinutesOpening(c, $"Căn cứ {c.Fill(FormTemplateConst.FIELD_CAN_CU)};",
+                (c.V("TenCoQuanNop"), "NguoiGiao", "ChucVuNguoiGiao"), (c.T(FormTemplateConst.TEXT_ARCHIVE_NAME), "NguoiNhan", "ChucVuNguoiNhan"));
+            Item(c, $"1. Mã đăng ký yêu cầu: {c.V("MaDangKy")}");
+            Item(c, $"2. Mã cơ quan, tổ chức nộp: {c.V("MaCoQuanNop")}");
+            Item(c, $"3. Tên cơ quan, tổ chức nộp: {c.V("TenCoQuanNop")}");
+            Item(c, $"4. Số lần nộp: {c.V("SoLanNop")}");
+            Item(c, $"5. Tổng số hồ sơ, tài liệu nộp theo đăng ký: {c.V("TongSoTheoDangKy")}");
+            Item(c, $"6. Tổng số hồ sơ, tài liệu giao nhận: {c.V("TongSoGiaoNhan")}");
+            Item(c, $"7. Tổng số dung lượng: {c.V("TongDungLuong")}");
+            Item(c, $"8. Tổng số thiết bị: {c.V("TongSoThietBi")}; tình trạng, mô tả chi tiết thiết bị: {c.V("MoTaThietBi")}");
+            Item(c, $"9. Thời gian giao nhận: {c.V("ThoiGianGiaoNhan")}");
+            Item(c, $"10. Người giao: {c.V("NguoiGiao")}; người nhận: {c.V("NguoiNhan")}");
+            Item(c, $"11. Ghi chú khác: {c.V("GhiChu")}");
+            MinutesClosing(c, GIVER_AGENCY_CLOSING);
+            MinutesSigners(c, "NguoiGiao", "NguoiNhan");
         }
 
         // TT05 Đ25.2: biên bản lập sau phê duyệt, không có dung lượng / thiết bị
@@ -299,87 +347,126 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
         {
             KhoHeader(c);
             KhoTitle(c, "BIÊN BẢN", "Thu nộp hồ sơ, tài liệu");
-            KhoLine(c, $"1. Mã đăng ký yêu cầu: {c.V("MaDangKy")}");
-            KhoLine(c, $"2. Mã cơ quan, tổ chức: {c.V("MaCoQuanNop")}");
-            KhoLine(c, $"3. Tên cơ quan, tổ chức nộp: {c.V("TenCoQuanNop")}");
-            KhoLine(c, $"4. Số lần nộp: {c.V("SoLanNop")}");
-            KhoLine(c, $"5. Tổng số hồ sơ, tài liệu theo đăng ký: {c.V("TongSoTheoDangKy")}");
-            KhoLine(c, $"6. Tổng số hồ sơ, tài liệu thu nộp theo đăng ký: {c.V("TongSoThuNop")}");
-            KhoLine(c, $"7. Tổng số hồ sơ, tài liệu được duyệt: {c.V("TongSoDuocDuyet")}");
-            KhoLine(c, $"8. Tổng số hồ sơ, tài liệu trả lại: {c.V("TongSoTraLai")}");
-            KhoLine(c, $"9. Thời gian thu nộp: {c.V("ThoiGianThuNop")}");
-            KhoLine(c, $"10. Người thu nộp: {c.V("NguoiThuNop")}");
-            KhoLine(c, $"11. Ghi chú khác: {c.V("GhiChu")}");
-            TwoPartySigners(c, "ĐẠI DIỆN CƠ QUAN NỘP", "DaiDienCoQuanNop", "ĐẠI DIỆN LƯU TRỮ LỊCH SỬ");
+            MinutesOpening(c, $"Căn cứ {c.Fill(FormTemplateConst.FIELD_CAN_CU)};",
+                (c.V("TenCoQuanNop"), "DaiDienCoQuanNop", "ChucVuDaiDienCoQuanNop"), (c.T(FormTemplateConst.TEXT_ARCHIVE_NAME), "NguoiThuNop", "ChucVuNguoiThuNop"));
+            Item(c, $"1. Mã đăng ký yêu cầu: {c.V("MaDangKy")}");
+            Item(c, $"2. Mã cơ quan, tổ chức: {c.V("MaCoQuanNop")}");
+            Item(c, $"3. Tên cơ quan, tổ chức nộp: {c.V("TenCoQuanNop")}");
+            Item(c, $"4. Số lần nộp: {c.V("SoLanNop")}");
+            Item(c, $"5. Tổng số hồ sơ, tài liệu theo đăng ký: {c.V("TongSoTheoDangKy")}");
+            Item(c, $"6. Tổng số hồ sơ, tài liệu thu nộp theo đăng ký: {c.V("TongSoThuNop")}");
+            Item(c, $"7. Tổng số hồ sơ, tài liệu được duyệt: {c.V("TongSoDuocDuyet")}");
+            Item(c, $"8. Tổng số hồ sơ, tài liệu trả lại: {c.V("TongSoTraLai")}");
+            Item(c, $"9. Thời gian thu nộp: {c.V("ThoiGianThuNop")}");
+            Item(c, $"10. Người thu nộp: {c.V("NguoiThuNop")}");
+            Item(c, $"11. Ghi chú khác: {c.V("GhiChu")}");
+            MinutesClosing(c, GIVER_AGENCY_CLOSING);
+            MinutesSigners(c, "DaiDienCoQuanNop", "NguoiThuNop");
         }
 
-        // TT05 Đ25.5a chỉ nêu tên biên bản; nội dung kho tự soạn tối thiểu
+        // TT05 Đ25.5a chỉ nêu tên biên bản; bố cục và 8 mục theo TT16/2014 PL III. Mục số lượng đổi hộp / mét giá của tài liệu giấy
+        // sang số hồ sơ, tài liệu và dung lượng của tài liệu số (TT05 Đ22.2đ); bảng mục lục theo cột TT06/2025 PL I (bỏ hộp số, tờ đổi sang trang)
         private static void BbGiaoNhan(FormRenderContext c)
         {
             KhoHeader(c);
             KhoTitle(c, "BIÊN BẢN", "Giao nhận hồ sơ, tài liệu vào lưu trữ lịch sử");
-            KhoLine(c, $"1. Cơ quan, tổ chức nộp: {c.V("TenCoQuanNop")}");
-            KhoLine(c, $"2. Số lần nộp: {c.V("SoLanNop")}");
-            KhoLine(c, $"3. Căn cứ Quyết định phê duyệt hồ sơ, tài liệu nộp số: {c.V("SoQuyetDinh")}");
-            KhoLine(c, $"4. Tổng số hồ sơ, tài liệu giao nhận vào lưu trữ lịch sử: {c.V("TongSoGiaoNhan")}");
-            KhoLine(c, "5. Mục lục hồ sơ, tài liệu giao nhận:");
-            Table(c, "MucLucHoSo", [0.9, 2.6, 5, 1.2, 1.2]);
-            KhoLine(c, $"6. Thời gian giao nhận: {c.V("ThoiGianGiaoNhan")}");
-            TwoPartySigners(c, "ĐẠI DIỆN BÊN GIAO", "NguoiGiao", "ĐẠI DIỆN BÊN NHẬN");
+            MinutesOpening(c, $"Căn cứ Quyết định số {c.Fill("SoQuyetDinh")} phê duyệt hồ sơ, tài liệu nộp;",
+                (c.V("TenCoQuanNop"), "NguoiGiao", "ChucVuNguoiGiao"), (c.T(FormTemplateConst.TEXT_ARCHIVE_NAME), "NguoiNhan", "ChucVuNguoiNhan"));
+            Item(c, $"1. Tên phông (khối) tài liệu giao nộp: {c.Fill("TenPhong")}");
+            Item(c, $"2. Thời gian của tài liệu: {c.Fill("ThoiGianTaiLieu")}");
+            Item(c, "3. Số lượng tài liệu:");
+            Item(c, $"- Tổng số hồ sơ, tài liệu: {c.Fill("TongSoGiaoNhan")}");
+            Item(c, $"- Tổng dung lượng: {c.Fill("TongDungLuong")}");
+            Item(c, $"4. Số lượng Mục lục hồ sơ, tài liệu nộp lưu: {c.Fill("SoLuongMucLuc")}");
+            Table(c, "MucLucHoSo", [0.8, 2.8, 4.2, 2, 1.1, 1.4]);
+            Item(c, $"5. Cơ sở dữ liệu hồ sơ, tài liệu nộp lưu: {c.Fill("CoSoDuLieu")}");
+            Item(c, $"6. Các văn bản hướng dẫn chỉnh lý: {c.Fill("VanBanHuongDan")}");
+            Item(c, $"7. Danh mục tài liệu có đóng dấu chỉ các mức độ mật (nếu có): {c.Fill("DanhMucMat")}");
+            Item(c, $"8. Tình trạng vật lý của tài liệu giao nộp: {c.Fill("TinhTrangTaiLieu")}");
+            MinutesClosing(c, GIVER_AGENCY_CLOSING);
+            MinutesSigners(c, "NguoiGiao", "NguoiNhan");
+            c.Writer.Space(FormPdfConst.PARAGRAPH_SPACING);
+            c.Writer.Columns(
+                (FormPdfConst.SIGNER_COLUMN_RATIO,
+                [
+                    new("XÁC NHẬN CỦA CƠ QUAN, TỔ CHỨC", FormPdfConst.BODY_SIZE, Bold: true),
+                    new(FormPdfConst.MINUTES_CONFIRM_NOTE, FormPdfConst.BODY_SIZE, Italic: true),
+                ]),
+                (FormPdfConst.SIGNER_COLUMN_RATIO,
+                [
+                    new("XÁC NHẬN CỦA LƯU TRỮ LỊCH SỬ", FormPdfConst.BODY_SIZE, Bold: true),
+                    new("(hoặc của cơ quan chủ quản của Lưu trữ lịch sử)", FormPdfConst.BODY_SIZE, Italic: true),
+                    new(FormPdfConst.MINUTES_CONFIRM_NOTE, FormPdfConst.BODY_SIZE, Italic: true),
+                    new(c.T(FormTemplateConst.TEXT_SIGNER_TITLE), FormPdfConst.BODY_SIZE, Bold: true),
+                    new(c.T(FormTemplateConst.TEXT_SIGNER_NAME), FormPdfConst.BODY_SIZE, Bold: true, SpaceBefore: FormPdfConst.SIGNATURE_SPACE),
+                ]));
         }
 
-        // TT05 Đ25.4, 25.5a chỉ nêu tên biên bản; nội dung kho tự soạn tối thiểu. Lưu trữ lịch sử là bên giao trả lại
+        // TT05 Đ25.4, 25.5a chỉ nêu tên biên bản, không có mẫu: dùng cùng khung biên bản TT16/2014 PL III; lưu trữ lịch sử là bên giao trả lại
         private static void BbTraLai(FormRenderContext c)
         {
             KhoHeader(c);
             KhoTitle(c, "BIÊN BẢN", "Hồ sơ, tài liệu trả lại");
-            KhoLine(c, $"1. Cơ quan, tổ chức nộp: {c.V("TenCoQuanNop")}");
-            KhoLine(c, $"2. Số lần nộp: {c.V("SoLanNop")}");
-            KhoLine(c, "3. Danh sách hồ sơ, tài liệu trả lại:");
-            Table(c, "DanhSachTraLai", [0.9, 2.6, 4.5, 3.5]);
-            KhoLine(c, $"4. Hình thức trả lại: {c.V("HinhThucTraLai")}");
-            KhoLine(c, $"5. Thời gian: {c.V("ThoiGianTraLai")}");
-            KhoLine(c, $"6. Người giao: {c.V("NguoiGiao")}; người nhận: {c.V("NguoiNhan")}");
-            TwoPartySigners(c, "ĐẠI DIỆN BÊN NHẬN", "NguoiNhan", "ĐẠI DIỆN BÊN GIAO");
+            MinutesOpening(c, $"Căn cứ Quyết định số {c.Fill("SoQuyetDinh")} phê duyệt hồ sơ, tài liệu nộp;",
+                (c.T(FormTemplateConst.TEXT_ARCHIVE_NAME), "NguoiGiao", "ChucVuNguoiGiao"), (c.V("TenCoQuanNop"), "NguoiNhan", "ChucVuNguoiNhan"));
+            Item(c, $"1. Cơ quan, tổ chức nộp: {c.V("TenCoQuanNop")}");
+            Item(c, $"2. Số lần nộp: {c.V("SoLanNop")}");
+            Item(c, "3. Danh sách hồ sơ, tài liệu trả lại:");
+            Table(c, "DanhSachTraLai", [0.9, 3, 4.1, 3.5]);
+            Item(c, $"4. Hình thức trả lại: {c.V("HinhThucTraLai")}");
+            Item(c, $"5. Thời gian: {c.V("ThoiGianTraLai")}");
+            Item(c, $"6. Người giao: {c.V("NguoiGiao")}; người nhận: {c.V("NguoiNhan")}");
+            MinutesClosing(c, "Biên bản này được lập thành 03 bản; bên giao (Lưu trữ lịch sử) giữ 02 bản; bên nhận (cơ quan, tổ chức) giữ 01 bản./.");
+            MinutesSigners(c, "NguoiGiao", "NguoiNhan");
         }
 
-        // TT05 Đ25.1a: phê duyệt kèm Báo cáo kết quả xử lý nghiệp vụ, Mục lục được phê duyệt, Danh sách không đạt
+        // TT05 Đ25.1a: phê duyệt kèm Báo cáo kết quả xử lý nghiệp vụ, Mục lục được phê duyệt, Danh sách không đạt; thể thức NĐ 30/2020 Mẫu 1.2
         private static void QdPheDuyet(FormRenderContext c)
         {
             KhoHeader(c);
             KhoTitle(c, "QUYẾT ĐỊNH", "Về việc phê duyệt hồ sơ, tài liệu nộp");
             c.Writer.Paragraph($"{Upper(c.T(FormTemplateConst.TEXT_SIGNER_TITLE))} {Upper(c.T(FormTemplateConst.TEXT_ARCHIVE_NAME))}",
                 FormPdfConst.BODY_SIZE, bold: true, align: FormAlign.Center, spaceAfter: FormPdfConst.AUTHORITY_SPACING);
-            c.Writer.Paragraph("Căn cứ Thông tư số 05/2025/TT-BNV của Bộ trưởng Bộ Nội vụ quy định nghiệp vụ lưu trữ tài liệu lưu trữ số;",
-                FormPdfConst.BODY_SIZE, italic: true, firstIndentMm: FormPdfConst.FIRST_INDENT_MM);
-            c.Writer.Paragraph($"Xét Báo cáo kết quả xử lý nghiệp vụ số {c.V("SoBaoCao")} đối với hồ sơ, tài liệu nộp lần {c.V("SoLanNop")} của {c.V("TenCoQuanNop")}.",
-                FormPdfConst.BODY_SIZE, italic: true, firstIndentMm: FormPdfConst.FIRST_INDENT_MM);
+            Basis(c, FormPdfConst.ARCHIVE_LAW_BASIS, FormPdfConst.TT05_BASIS, $"Theo đề nghị của {c.TextOrDots(FormTemplateConst.TEXT_PROPOSER)}.");
             c.Writer.Paragraph("QUYẾT ĐỊNH:", FormPdfConst.BODY_SIZE, bold: true, align: FormAlign.Center);
-            KhoLine(c, $"Điều 1. Phê duyệt hồ sơ, tài liệu nộp lần {c.V("SoLanNop")} của {c.V("TenCoQuanNop")}, gồm {c.V("TongSoDuocDuyet")}, kèm theo Quyết định này:");
-            KhoLine(c, "1. Báo cáo kết quả xử lý nghiệp vụ;");
-            KhoLine(c, "2. Mục lục hồ sơ, tài liệu thu nộp được phê duyệt;");
-            KhoLine(c, "3. Danh sách hồ sơ, tài liệu không đạt.");
-            KhoLine(c, $"Điều 2. Quyết định này có hiệu lực kể từ ngày ký. {c.V("TenCoQuanNop")} và các đơn vị, cá nhân có liên quan chịu trách nhiệm thi hành Quyết định này.");
+            Item(c, $"Điều 1. Phê duyệt hồ sơ, tài liệu nộp lần {c.V("SoLanNop")} của {c.V("TenCoQuanNop")}, gồm {c.V("TongSoDuocDuyet")}, kèm theo Quyết định này:");
+            Item(c, $"1. Báo cáo kết quả xử lý nghiệp vụ số {c.V("SoBaoCao")};");
+            Item(c, "2. Mục lục hồ sơ, tài liệu thu nộp được phê duyệt;");
+            Item(c, "3. Danh sách hồ sơ, tài liệu không đạt.");
+            Item(c, "Điều 2. Quyết định này có hiệu lực kể từ ngày ký.");
+            Item(c, $"Điều 3. {c.V("TenCoQuanNop")} và các đơn vị, cá nhân có liên quan chịu trách nhiệm thi hành Quyết định này./.");
             SingleSigner(c,
             [
                 new("Nơi nhận:", FormPdfConst.RECIPIENT_TITLE_SIZE, Bold: true, Italic: true, Align: FormAlign.Left),
-                new("- Như Điều 2;", FormPdfConst.RECIPIENT_SIZE, Align: FormAlign.Left),
+                new("- Như Điều 3;", FormPdfConst.RECIPIENT_SIZE, Align: FormAlign.Left),
                 new("- Lưu: VT, hồ sơ thu nộp.", FormPdfConst.RECIPIENT_SIZE, Align: FormAlign.Left),
             ]);
         }
 
-        // TT05 Đ24.4: báo cáo xử lý nghiệp vụ trình người có thẩm quyền phê duyệt
+        // TT05 Đ24.4: viên chức nghiệp vụ lập báo cáo, trình người có thẩm quyền phê duyệt; thể thức NĐ 30/2020 Mẫu 1.4 (có Nơi nhận)
         private static void BcXuLy(FormRenderContext c)
         {
             KhoHeader(c);
             KhoTitle(c, "BÁO CÁO", $"Kết quả xử lý nghiệp vụ hồ sơ, tài liệu nộp lần {c.V("SoLanNop")} của {c.V("TenCoQuanNop")}");
-            KhoLine(c, $"1. Tổng số hồ sơ, tài liệu đề xuất thu nộp: {c.V("TongSoDeXuat")}");
-            KhoLine(c, $"2. Tổng số hồ sơ, tài liệu có kết quả đạt: {c.V("TongSoDat")}");
-            KhoLine(c, $"3. Tổng số hồ sơ, tài liệu không đạt: {c.V("TongSoKhongDat")}; lý do không đạt:");
-            Table(c, "DanhSachKhongDat", [0.9, 2.6, 4.5, 3.5]);
-            KhoLine(c, $"4. Đề xuất đối với cơ quan thu nộp: {c.V("DeXuatCoQuan")}");
-            KhoLine(c, $"5. Đề xuất đối với người phê duyệt: {c.V("DeXuatNguoiPheDuyet")}");
-            SingleSigner(c);
+            Item(c, $"1. Tổng số hồ sơ, tài liệu đề xuất thu nộp: {c.V("TongSoDeXuat")}");
+            Item(c, $"2. Tổng số hồ sơ, tài liệu có kết quả đạt: {c.V("TongSoDat")}");
+            Item(c, $"3. Tổng số hồ sơ, tài liệu không đạt: {c.V("TongSoKhongDat")}; lý do không đạt:");
+            Table(c, "DanhSachKhongDat", [0.9, 3, 4.1, 3.5]);
+            Item(c, $"4. Đề xuất đối với cơ quan thu nộp: {c.V("DeXuatCoQuan")}");
+            Item(c, $"5. Đề xuất đối với người phê duyệt: {c.V("DeXuatNguoiPheDuyet")}");
+            c.Writer.Space(FormPdfConst.PARAGRAPH_SPACING);
+            c.Writer.Columns(
+                (FormPdfConst.SIGNER_COLUMN_RATIO,
+                [
+                    new("Nơi nhận:", FormPdfConst.RECIPIENT_TITLE_SIZE, Bold: true, Italic: true, Align: FormAlign.Left),
+                    new("- Lãnh đạo đơn vị (để phê duyệt);", FormPdfConst.RECIPIENT_SIZE, Align: FormAlign.Left),
+                    new("- Lưu: VT, hồ sơ thu nộp.", FormPdfConst.RECIPIENT_SIZE, Align: FormAlign.Left),
+                ]),
+                (FormPdfConst.SIGNER_COLUMN_RATIO,
+                [
+                    new(Upper(c.Fill("ChucVuNguoiLap")), FormPdfConst.BODY_SIZE, Bold: true),
+                    new(c.Fill("NguoiLap"), FormPdfConst.BODY_SIZE, Bold: true, SpaceBefore: FormPdfConst.SIGNATURE_SPACE),
+                ]));
         }
 
         // TT05 Đ48.4b, c: bảng hồ sơ và bảng tài liệu hết giá trị
@@ -387,6 +474,8 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
         {
             KhoHeader(c);
             KhoTitle(c, "DANH MỤC", "Tài liệu lưu trữ số hết giá trị");
+            // TT06/2025 PL II ghi phông (khối) dưới tiêu đề danh mục
+            c.Writer.Paragraph($"Phông (khối): {c.Fill("TenPhong")}", FormPdfConst.BODY_SIZE, bold: true, align: FormAlign.Center);
             c.Writer.Paragraph("I. HỒ SƠ", FormPdfConst.BODY_SIZE, bold: true, align: FormAlign.Left);
             Table(c, "DanhSachHoSo", [0.8, 3.4, 3.4, 1.4, 1.1, 1.1, 1.6, 1.2], FormPdfConst.WIDE_TABLE_SIZE);
             c.Writer.Paragraph("II. TÀI LIỆU", FormPdfConst.BODY_SIZE, bold: true, align: FormAlign.Left);

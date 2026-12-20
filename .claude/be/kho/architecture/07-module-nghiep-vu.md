@@ -12,12 +12,32 @@ Service của từng module nghiệp vụ kho, nằm trên khuôn chung ở [03-
 | `SigningBatchService` | Lô ký PDF tải lên (phẳng: chỉ giữ tên file, trùng tên bỏ qua), mở / đóng phiên chứng thư, xem file đã ký, ZIP |
 | `SigningRunner` (singleton) | Vòng ký nền: lấy file, gửi hash cho plugin qua long-poll, nhận chữ ký, nhúng TSA / OCSP; `RecoverAsync` khi khởi động trả lô dở về tạm dừng |
 | `PluginService`, `SignatureToolService` | Phát bộ cài plugin, đối chiếu phiên bản; Kiểm tra chữ ký PDF bất kỳ |
+| `SystemSigningService` | Ký văn bản trên kho bằng lô ký thường (token qua plugin): tệp chưa ký của một lần nạp gói, văn bản hệ thống sinh (`CreateBatch`); giao bản đã ký cho đối tượng nghiệp vụ |
 
 - Quyền xem lô: người tạo và quản trị. ZIP chạy tác vụ nền `SIGNING_BATCH_ZIP` nhưng giữ route / DTO của sh: `jobId` là id tác vụ,
   trạng thái đổi về 0–3 (`SigningBatchConst.ZIP_STATUS_*`).
 - `SigningRunner` ghi bằng scope `KhoDbContext` riêng và `ExecuteUpdate` có điều kiện trạng thái, đếm file đã ký / lỗi trong cùng
   transaction với lần đổi trạng thái file.
 - `SigningBatchCleanupJob` (2:30 sáng): lô còn Mới quá hạn bỏ dở thì xoá mềm và xoá thư mục MinIO của lô.
+
+### Ký văn bản trên kho
+
+- Quyền `Function.DigitalSignature.SystemSign` (Viên chức lưu trữ, Lãnh đạo, Viên chức phục vụ độc giả): mở màn Ký số / Lịch sử ký số
+  / Mẫu chữ ký (API lô ký và mẫu nhận key này cạnh key cũ), không tự tải file lên lô. Mẫu mặc định là mẫu TT05 có sẵn.
+- Lần nạp gói: `CreateForAccession` tạo lô rỗng rồi chạy tác vụ nền `SYSTEM_SIGNING_PREPARE`: kiểm từng tệp văn bản của hồ sơ Đang lưu /
+  Chờ duyệt, tệp đã có chữ ký số (`IPdfSignerExternal.HasSignature`) giữ nguyên, tệp chưa ký chép vào lô (tên file = mã định danh văn
+  bản). Chỉ lấy tệp `.pdf`; tệp tải lỗi bỏ qua và đếm "không đọc được", không làm hỏng cả tác vụ. Không còn tệp chưa ký thì
+  xoá mềm lô rỗng. Một lần nạp chỉ một lô chưa xong (`5663`); lô còn đang chuẩn bị thì chưa cho ký (`5665`), tránh runner chốt Xong khi
+  chưa đủ tệp.
+- Bảng `kyso.SystemSigningItem` nối file của lô với đối tượng (`RefType`, `RefId`): một đối tượng ký được nhiều lần (ký lại).
+- `SigningRunner` chốt một file Đã ký thì gọi `ApplySignedFile`: lấy `ISystemSigningTargetService` keyed theo `RefType` để đối tượng nhận
+  bản đã ký; lỗi ghi `ApplyError`, file vẫn Đã ký. Module khác (biên bản thu nộp, bản sao xác thực) thêm `RefType` + target của mình,
+  gọi `CreateBatch` với tệp nguồn trên MinIO, đọc bản đã ký bằng `FindLatestSignedObjectKey`.
+- Target văn bản lưu trữ `ArchiveDocumentSigningService`: chép bản đã ký thành `<tệp gốc>_v<n>.pdf` (xoá lô ký không mất tệp lưu trữ),
+  tệp cũ vào `baoquan.ArchiveDocumentVersion` (lần đầu Ký số, sau đó Ký lại), cập nhật `ObjectKey` / `FileSize` / `Sha256`, bật
+  `AipOutdated`, sự kiện PREMIS `digital signature generation`.
+  Lưu ý: ký đổi `Sha256` của văn bản nên văn bản có tệp dùng chung nhiều hồ sơ (`DocumentFileLink` theo `FondsId + Sha256`) sau khi ký
+  không còn khớp dòng liên kết; tệp thuộc nhiều hồ sơ đang là hướng phát triển, chưa xử lý.
 
 ## Danh mục (`Module/Category`)
 
@@ -54,6 +74,19 @@ tiêu đề, dòng cao hơn trang tách tiếp. `Render(code, data)` cho luồng
 `RenderDocx(code, data)` dựng cùng bố cục ra DOCX (OpenXml) để sửa tiếp trong Word: `FormTemplateLayouts` vẽ qua lớp trừu tượng `FormWriter`,
 hai lớp con `FormPdfWriter` / `FormDocxWriter`; bản DOCX vẫn đo chữ bằng PDFsharp (gạch dưới quốc hiệu, độ rộng cột) nên cũng giữ khoá. Số trang
 là trường PAGE ở header, trang đầu không đánh số; bảng lặp tiêu đề khi sang trang, dòng không tách.
+
+Nguồn bố cục từng mẫu kho soạn (mẫu TT05 PL VII giữ nguyên):
+
+| Mẫu | Nguồn |
+|---|---|
+| 4 biên bản (`BB_NHANGOI`, `BB_THUNOP`, `BB_GIAONHAN`, `BB_TRALAI`) | Mục nội dung đúng TT05 (Đ22.2đ, Đ25.2, Đ25.4–5a); khung TT16/2014 Phụ lục III: căn cứ (TT05 + `CanCu` hoặc Quyết định phê duyệt), "Chúng tôi gồm" bên giao / bên nhận (người thứ nhất từ dữ liệu, người thứ hai dòng chấm), câu lập 03 bản, ký "Đại diện bên giao / bên nhận" |
+| `BB_GIAONHAN` | Đủ 8 mục TT16 PL III (hộp / mét giá đổi sang số hồ sơ, dung lượng); bảng mục lục theo cột TT06/2025 PL I (bỏ hộp số, tờ sang trang); thêm hàng xác nhận của cơ quan và của lưu trữ lịch sử |
+| `QD_PHEDUYET` | NĐ 30/2020 Mẫu 1.2: căn cứ Luật Lưu trữ 2024 + TT05 (ghi ngày 14/5/2025), "Theo đề nghị của" là ô chữ riêng `NguoiDeNghi` (chỉ mẫu này, `TextKeysOf(code, source)`), Điều 2 hiệu lực, Điều 3 thi hành |
+| `BC_XULY` | NĐ 30/2020 Mẫu 1.4: người ký là viên chức lập (`NguoiLap` = người tiếp nhận hồ sơ, chức vụ dòng chấm), có Nơi nhận |
+| `DM_HETGT` | Cột TT05 Đ48.4b, c; dòng "Phông (khối)" theo TT06/2025 PL II (danh mục nhiều phông ghi các phông) |
+
+Văn bản thật thiếu ô điền tay (`FormRenderContext.Fill`) in dòng chấm, xem trước vẫn in `{{TenTruong}}`. Seeder đồng bộ lại cột `Basis` của mẫu
+đã có theo `DEFINITIONS` (màn quản trị không sửa cột này).
 
 
 ## Đóng gói (`Module/Packaging`)

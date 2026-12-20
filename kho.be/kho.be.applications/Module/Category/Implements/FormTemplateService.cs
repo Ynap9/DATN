@@ -55,7 +55,7 @@ namespace kho.be.applications.Module.Category.Implements
             var template = GetTemplate(code);
             var values = ReadTextValues(template);
             var result = ToListDto(template, new FindFormTemplateByCodeDto());
-            result.TextFields = FormTemplateConst.TextKeysOf(template.Source)
+            result.TextFields = FormTemplateConst.TextKeysOf(template.Code, template.Source)
                 .Select(k => new ViewFormTextFieldDto { Key = k, Label = FormTemplateConst.TEXT_LABELS[k], Value = values.GetValueOrDefault(k, string.Empty) })
                 .ToList();
             result.DataFields = (FormTemplateConst.Find(template.Code)?.DataFields ?? [])
@@ -69,7 +69,7 @@ namespace kho.be.applications.Module.Category.Implements
         {
             _logger.LogInformation($"{nameof(UpdateTexts)} code={code} dto={JsonSerializer.Serialize(dto)}");
             var template = GetTemplate(code);
-            var keys = FormTemplateConst.TextKeysOf(template.Source);
+            var keys = FormTemplateConst.TextKeysOf(template.Code, template.Source);
             var newValues = NormalizeTexts(keys, dto.TextValues ?? []);
             if (keys.Any(k => string.IsNullOrEmpty(newValues.GetValueOrDefault(k))))
             {
@@ -101,7 +101,7 @@ namespace kho.be.applications.Module.Category.Implements
             var values = ReadTextValues(template);
             if (dto.TextValues != null)
             {
-                foreach (var (key, value) in NormalizeTexts(FormTemplateConst.TextKeysOf(template.Source), dto.TextValues))
+                foreach (var (key, value) in NormalizeTexts(FormTemplateConst.TextKeysOf(template.Code, template.Source), dto.TextValues))
                 {
                     values[key] = value;
                 }

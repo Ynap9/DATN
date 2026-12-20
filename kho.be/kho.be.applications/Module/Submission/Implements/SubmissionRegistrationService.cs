@@ -561,12 +561,16 @@ namespace kho.be.applications.Module.Submission.Implements
             await NotifyAgencyAsync(registration, NotificationConst.TYPE_SUBMISSION_REGISTRATION_REJECTED, historyNote);
         }
 
-        // Phông Mở có cơ quan hình thành là cơ quan của người đang đăng nhập
+        // Phông Mở có cơ quan hình thành là cơ quan của người đang đăng nhập; SuperAdmin không thuộc cơ quan nào thì danh sách rỗng
         public List<RegistrationFondsDto> FindFondsForRegistration()
         {
             _logger.LogInformation($"{nameof(FindFondsForRegistration)}");
-            var agencyId = FindCurrentAgencyId() ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorAgencyNotActive);
-            return OpenFondsOfAgency(agencyId);
+            var agencyId = FindCurrentAgencyId();
+            if (agencyId == null && _permissionService.IsSuperAdmin(getCurrentUserId()))
+            {
+                return [];
+            }
+            return OpenFondsOfAgency(agencyId ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorAgencyNotActive));
         }
 
         // Phông Mở của cơ quan của một đăng ký, để viên chức gắn khi Đồng ý
@@ -578,10 +582,14 @@ namespace kho.be.applications.Module.Submission.Implements
             return OpenFondsOfAgency(registration.AgencyId);
         }
 
-        // Cơ quan của tài khoản đang đăng nhập (màn lập đăng ký hiện b, c)
-        public RegistrationAgencyDto FindCurrentAgency()
+        // Cơ quan của tài khoản đang đăng nhập (màn lập đăng ký hiện b, c); SuperAdmin không thuộc cơ quan nào thì null để vẫn mở được màn
+        public RegistrationAgencyDto? FindCurrentAgency()
         {
             _logger.LogInformation($"{nameof(FindCurrentAgency)}");
+            if (FindCurrentAgencyId() == null && _permissionService.IsSuperAdmin(getCurrentUserId()))
+            {
+                return null;
+            }
             var agency = GetActiveAgencyOfCurrentUser();
             return new RegistrationAgencyDto { Id = agency.Id, Code = agency.Code, Name = agency.Name, ShortName = agency.ShortName };
         }
@@ -727,12 +735,16 @@ namespace kho.be.applications.Module.Submission.Implements
             return agency;
         }
 
-        // Cơ quan nộp thấy mọi đăng ký của cơ quan mình; viên chức thấy mọi đăng ký trừ Nháp
+        // Cơ quan nộp thấy mọi đăng ký của cơ quan mình; SuperAdmin thấy mọi đăng ký; viên chức thấy mọi đăng ký trừ Nháp
         private IQueryable<SubmissionRegistration> VisibleRegistrations(int? currentAgencyId)
         {
             if (currentAgencyId != null)
             {
                 return _khoDbContext.SubmissionRegistrations.Where(r => r.AgencyId == currentAgencyId);
+            }
+            if (_permissionService.IsSuperAdmin(getCurrentUserId()))
+            {
+                return _khoDbContext.SubmissionRegistrations;
             }
             if (_permissionService.HasAnyPermission(getCurrentUserId(), ViewPermissions))
             {

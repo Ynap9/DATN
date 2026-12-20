@@ -503,6 +503,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
                 await transaction.CommitAsync();
             }
             running.CountSigned();
+            await ApplySystemSigningAsync(running, item.File.Id);
             // File đã chốt Đã ký: dọn bản nguồn lỗi thì chỉ ghi log, bản nguồn còn sót được dọn khi xoá lô
             try
             {
@@ -511,6 +512,20 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, $"{nameof(SaveSignedFileAsync)}, id={running.Id}, fileId={item.File.Id}, không xoá được file nguồn");
+            }
+        }
+
+        // File của lô ký văn bản trên kho: giao bản đã ký cho đối tượng nghiệp vụ; lỗi chỉ ghi log, file vẫn Đã ký và lỗi lưu ở dòng nối
+        private async Task ApplySystemSigningAsync(RunningBatch running, int signingBatchFileId)
+        {
+            try
+            {
+                using var scope = _serviceScopeFactory.CreateScope();
+                await scope.ServiceProvider.GetRequiredService<ISystemSigningService>().ApplySignedFile(signingBatchFileId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"{nameof(ApplySystemSigningAsync)}, id={running.Id}, fileId={signingBatchFileId}");
             }
         }
 

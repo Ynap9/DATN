@@ -25,7 +25,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpGet("paging")]
-        [Permission(PermissionConstants.FUNCTION_TEMPLATE_VIEW)]
+        [Permission(PermissionConstants.FUNCTION_TEMPLATE_VIEW, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public ApiResponse FindPaging([FromQuery] FindPagingTemplateDto dto)
         {
             try
@@ -40,7 +40,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpGet("sample-file")]
-        [Permission(PermissionConstants.FUNCTION_TEMPLATE_VIEW)]
+        [Permission(PermissionConstants.FUNCTION_TEMPLATE_VIEW, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public IActionResult GetSampleFile()
         {
             try
@@ -55,7 +55,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpGet("{id}")]
-        [Permission(PermissionConstants.FUNCTION_TEMPLATE_VIEW)]
+        [Permission(PermissionConstants.FUNCTION_TEMPLATE_VIEW, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public ApiResponse FindById([FromRoute] int id)
         {
             try
@@ -70,7 +70,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpPost("")]
-        [Permission(PermissionConstants.FUNCTION_TEMPLATE_CREATE)]
+        [Permission(PermissionConstants.FUNCTION_TEMPLATE_CREATE, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public ApiResponse Create([FromBody] CreateTemplateDto dto)
         {
             try
@@ -85,7 +85,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpPut("{id}")]
-        [Permission(PermissionConstants.FUNCTION_TEMPLATE_UPDATE)]
+        [Permission(PermissionConstants.FUNCTION_TEMPLATE_UPDATE, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public ApiResponse Update([FromRoute] int id, [FromBody] UpdateTemplateDto dto)
         {
             try
@@ -100,7 +100,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpPut("{id}/config")]
-        [Permission(PermissionConstants.FUNCTION_TEMPLATE_UPDATE)]
+        [Permission(PermissionConstants.FUNCTION_TEMPLATE_UPDATE, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public async Task<ApiResponse> UpdateConfig([FromRoute] int id, [FromForm] UpdateConfigTemplateDto dto)
         {
             try
@@ -115,7 +115,7 @@ namespace kho.be.api.Controllers.Module.DigitalSignature
         }
 
         [HttpDelete("{id}")]
-        [Permission(PermissionConstants.FUNCTION_TEMPLATE_DELETE)]
+        [Permission(PermissionConstants.FUNCTION_TEMPLATE_DELETE, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public async Task<ApiResponse> Delete([FromRoute] int id)
         {
             try

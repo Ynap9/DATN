@@ -176,9 +176,6 @@ namespace kho.be.shared.Constants.Archive
         public const string ELEMENT_ORGAN_NAME = "organName";
         public const string ELEMENT_SUBJECT = "subject";
 
-        // Thẻ văn bản của SIP không có trong AIP_hoso: bỏ khi dựng AIP
-        public static readonly IReadOnlyList<string> AIP_DROPPED_DOCUMENT_ELEMENTS = [ELEMENT_DOC_ID, ELEMENT_MAINTENANCE, ELEMENT_RISK_RECOVERY, ELEMENT_RISK_RECOVERY_STATUS];
-
         // 6 cột cố định của bảng văn bản khi chưa chọn loại; codeNumber hiện ghép "số / ký hiệu"
         public static readonly IReadOnlyList<string> DEFAULT_DOCUMENT_COLUMNS = [ELEMENT_DOC_ID, ELEMENT_CODE_NUMBER, ELEMENT_ISSUED_DATE, ELEMENT_SUBJECT, ELEMENT_ORGAN_NAME, ELEMENT_TYPE_NAME];
         public const string CODE_NUMBER_NOTATION_FORMAT = "{0}/{1}";
@@ -194,8 +191,6 @@ namespace kho.be.shared.Constants.Archive
         public const string DATE_VALUE_FORMAT = "dd/MM/yyyy";
         public const string BOOLEAN_TRUE = "1";
         public const string BOOLEAN_FALSE = "0";
-
-        public const int DOCUMENT_PAGE_SIZE = 50;
 
         // Câu ghi vào sự kiện PREMIS / cảnh báo
         public const string EVENT_RECEIVED_FORMAT = "Tiếp nhận SIP {0}";

@@ -9,6 +9,7 @@ import { IArchiveDossier, IArchiveTree } from '@/models/archive-dossier.model';
 import { ArchiveDossierService } from '@/services/archive-dossier.service';
 import { SharedService } from '@/services/shared.service';
 import {
+    ARCHIVE_DATA_LABEL,
     ARCHIVE_DOSSIER_STATUS,
     ARCHIVE_DOSSIER_STATUSES,
     ARCHIVE_DOSSIER_URL,
@@ -16,8 +17,11 @@ import {
     ARCHIVE_MODES,
     archiveDuplicateUrl,
     archiveGroupLabel,
+    dossierDocumentUrl,
     findBadge,
+    FONDS_URL,
 } from '@/shared/constants/archive.constants';
+import { SIGNING_BATCH_URL, SIGNING_FONDS_ID_PARAM } from '@/shared/constants/digital-signature.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { PUBLISH_LEVELS, publishLevelBadge } from '@/shared/constants/usage.constants';
 import { IPublishProposeDialogData, PublishProposeDialogComponent } from '../../usage/publish/publish-propose-dialog/publish-propose-dialog.component';
@@ -26,6 +30,11 @@ import { DossierImportDialogComponent } from './dossier-import-dialog/dossier-im
 import { DossierMoveGroupDialogComponent, IDossierMoveGroupDialogData } from './dossier-move-group-dialog/dossier-move-group-dialog.component';
 
 const RIGHT = 'text-align: right';
+
+const DOSSIER_ACTIONS = {
+    DOCUMENTS: 'documents',
+    VIEW: 'view',
+} as const;
 
 type DossierRow = IArchiveDossier & { yearText: string; maintenanceText: string; expiryText: string; modeText: string };
 
@@ -59,7 +68,13 @@ export class DossierListComponent extends BaseComponent {
     // Người duyệt công bố hạ mức (tự duyệt ngay)
     readonly canLower = this._sharedService.isGranted(PermissionConstants.FUNCTION_PUBLISH_APPROVE);
     readonly publishLevels = PUBLISH_LEVELS;
-    readonly breadcrumbs: MenuItem[] = [{ label: 'Tài liệu lưu trữ' }, { label: 'Hồ sơ lưu trữ' }];
+    // Vào từ Dữ liệu lưu trữ (/fonds/:fondsId/dossier): chỉ phông đó, cây chỉ còn nhóm phân loại của phông; không có thì mọi phông
+    readonly fondsId = Number(this._activatedRoute.snapshot.paramMap.get('fondsId')) || null;
+    readonly canViewFonds = this._sharedService.isGranted(PermissionConstants.MENU_FONDS) || this._sharedService.isGranted(PermissionConstants.FUNCTION_FONDS_VIEW);
+    // Màn Ký số chọn phông qua API phông nên cần cả quyền xem phông
+    readonly canSignArchive = this._sharedService.isGranted(PermissionConstants.FUNCTION_SYSTEM_SIGN) && this.canViewFonds;
+    title = 'Hồ sơ lưu trữ';
+    breadcrumbs: MenuItem[] = [{ label: 'Tài liệu lưu trữ' }, { label: 'Hồ sơ lưu trữ' }];
     readonly modes = ARCHIVE_MODES;
     readonly maintenances = ARCHIVE_MAINTENANCES;
     readonly statuses = ARCHIVE_DOSSIER_STATUSES;
@@ -110,7 +125,12 @@ export class DossierListComponent extends BaseComponent {
             )
             .subscribe((res) => {
                 if (!this.isResponseSucceed(res)) return;
-                this.nodes = this.flatten(res.data);
+                const fonds = this.fondsId ? res.data.fonds.filter((item) => item.id === this.fondsId) : res.data.fonds;
+                this.nodes = this.flatten({ ...res.data, fonds });
+                if (this.fondsId && fonds.length) {
+                    this.title = fonds[0].name;
+                    this.breadcrumbs = [{ label: 'Tài liệu lưu trữ' }, { label: ARCHIVE_DATA_LABEL, routerLink: FONDS_URL }, { label: fonds[0].code }];
+                }
                 this.pendingDuplicateCount = res.data.pendingDuplicateCount;
                 if (selectFirst && this.nodes.length) {
                     this.selectedKey = this.nodes[0].key;
@@ -163,9 +183,9 @@ export class DossierListComponent extends BaseComponent {
         this.search();
     }
 
-    // Chip Chờ xử lý trùng: lọc trạng thái này trên mọi phông
+    // Chip Chờ xử lý trùng: lọc trạng thái này trên mọi phông (đang ở một phông thì trong phông đó)
     showPendingDuplicates() {
-        this.selectedKey = null;
+        this.selectedKey = this.fondsId ? (this.nodes[0]?.key ?? null) : null;
         this.selectedRows = [];
         this.status.setValue(ARCHIVE_DOSSIER_STATUS.PENDING_DUPLICATE);
         this.onStatusChange();
@@ -206,11 +226,26 @@ export class DossierListComponent extends BaseComponent {
         this.load();
     }
 
-    // Hồ sơ chờ xử lý trùng mở màn so trùng, còn lại mở chi tiết
+    // Bấm mã hồ sơ xuống văn bản của hồ sơ; hồ sơ chờ xử lý trùng mở màn so trùng
     onAction(event: ITableEvent<DossierRow>) {
-        if (event.type !== TableEventTypes.CELL_CLICK || !event.row) return;
         const dossier = event.row;
-        this.router.navigateByUrl(dossier.status === ARCHIVE_DOSSIER_STATUS.PENDING_DUPLICATE ? archiveDuplicateUrl(dossier.id) : `${ARCHIVE_DOSSIER_URL}/${dossier.id}`);
+        if (!dossier) return;
+        if (dossier.status === ARCHIVE_DOSSIER_STATUS.PENDING_DUPLICATE && (event.type === TableEventTypes.CELL_CLICK || event.type === DOSSIER_ACTIONS.DOCUMENTS)) {
+            this.router.navigateByUrl(archiveDuplicateUrl(dossier.id));
+        } else if (event.type === TableEventTypes.CELL_CLICK || event.type === DOSSIER_ACTIONS.DOCUMENTS) {
+            this.router.navigateByUrl(dossierDocumentUrl(dossier.id));
+        } else if (event.type === DOSSIER_ACTIONS.VIEW) {
+            this.router.navigateByUrl(`${ARCHIVE_DOSSIER_URL}/${dossier.id}`);
+        }
+    }
+
+    openFondsInfo() {
+        this.router.navigate([FONDS_URL, this.fondsId]);
+    }
+
+    // Sang màn Ký số, nguồn kho lưu trữ chọn sẵn phông này
+    openSigning() {
+        this.router.navigate([SIGNING_BATCH_URL], { queryParams: { [SIGNING_FONDS_ID_PARAM]: this.fondsId } });
     }
 
     // Đóng hộp (kể cả giữa chừng) thì tải lại cây và bảng vì hồ sơ có thể đã vào kho
@@ -313,6 +348,15 @@ export class DossierListComponent extends BaseComponent {
         if (this.status?.value !== ARCHIVE_DOSSIER_STATUS.ACTIVE) {
             columns.push({ header: 'Trạng thái', field: 'status', cellViewType: CellViewTypes.BADGE, badge: (row) => findBadge(ARCHIVE_DOSSIER_STATUSES, row.status) });
         }
+        columns.push({
+            header: 'Thao tác',
+            cellViewType: CellViewTypes.ACTIONS,
+            headerContainerStyle: 'width: 90px; text-align: center',
+            actions: [
+                { type: DOSSIER_ACTIONS.DOCUMENTS, label: 'Xem văn bản', icon: 'pi pi-file' },
+                { type: DOSSIER_ACTIONS.VIEW, label: 'Thông tin hồ sơ', icon: 'pi pi-info-circle' },
+            ],
+        });
         return columns;
     }
 }

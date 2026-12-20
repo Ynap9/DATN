@@ -7,16 +7,22 @@
 
 | Đường dẫn | Màn | Quyền |
 |---|---|---|
-| `/kho/archive/fonds` | Phông lưu trữ: tìm + lọc loại / cơ quan / trạng thái, thời gian tài liệu và số hồ sơ BE tự tính | `Menu.BaoQuan.Fonds` + `Function.BaoQuan.Fonds.View` |
-| `/kho/archive/fonds/:id` | Chi tiết phông, `?tab=agencyHistory \| fondsHistory \| classification \| valuationGuide \| accessions` (mặc định `classification`) | như trên |
-| `/kho/archive/dossier` | Hồ sơ lưu trữ: cây Phông → nhóm + bảng, nút Nạp gói, chip Chờ xử lý trùng | `Menu.BaoQuan.Dossier` hoặc `Function.BaoQuan.Archive.View` |
-| `/kho/archive/dossier/:id` | Chi tiết hồ sơ, `?tab=spec \| documents \| events \| edit-logs`, `&documentId=` chọn sẵn văn bản | như trên |
+| `/kho/archive/fonds` | Dữ liệu lưu trữ cấp phông: tìm + lọc loại / cơ quan / trạng thái, thời gian tài liệu và số hồ sơ BE tự tính; bấm mã / tên phông xuống hồ sơ | quyền phông hoặc `Menu.BaoQuan.Dossier` / `Function.BaoQuan.Archive.View` |
+| `/kho/archive/fonds/:id` | Thông tin phông, `?tab=agencyHistory \| fondsHistory \| classification \| valuationGuide \| accessions` (mặc định `classification`) | `Menu.BaoQuan.Fonds` + `Function.BaoQuan.Fonds.View` |
+| `/kho/archive/fonds/:fondsId/dossier` | Hồ sơ của phông: `dossier-list` chỉ phông đó, cây chỉ nhóm phân loại của phông; nút Thông tin phông, Ký văn bản chưa ký, Nạp gói | `Menu.BaoQuan.Dossier` hoặc `Function.BaoQuan.Archive.View` |
+| `/kho/archive/dossier/:id/document` | Văn bản của hồ sơ: bảng văn bản phân trang, nút Thông tin hồ sơ | như trên |
+| `/kho/archive/dossier/:id` | Thông tin hồ sơ, `?tab=spec \| events \| edit-logs`; `?tab=documents` cũ chuyển sang màn văn bản của hồ sơ | như trên |
+| `/kho/archive/dossier` | Hồ sơ mọi phông (không còn mục menu; quay về từ màn so trùng), chip Chờ xử lý trùng | như trên |
 | `/kho/archive/dossier/:id/duplicate` | So trùng | như trên |
-| `/kho/archive/document` | Văn bản lưu trữ + hộp Lọc theo trường | `Menu.BaoQuan.Document` hoặc `Function.BaoQuan.Archive.View` |
-| `/kho/archive/document/:id` | Sửa đặc tả văn bản (mở từ tab Tài liệu) | menu Hồ sơ, menu Văn bản hoặc `Function.BaoQuan.Archive.View` |
+| `/kho/archive/document` | Văn bản lưu trữ + hộp Lọc theo trường (không còn mục menu, route giữ) | `Menu.BaoQuan.Document` hoặc `Function.BaoQuan.Archive.View` |
+| `/kho/archive/document/:id` | Xem và sửa văn bản (mở từ màn văn bản của hồ sơ, Quay lại về màn đó) | menu Hồ sơ, menu Văn bản hoặc `Function.BaoQuan.Archive.View` |
 | `/kho/archive/topic` | Chuyên đề: trái danh sách (tên + số hồ sơ), phải chi tiết + bảng hồ sơ tham chiếu (cột Trạng thái, Xem xét hủy tag đỏ) | `Menu.BaoQuan.Topic` hoặc `Function.BaoQuan.Topic.View` |
 
-Nhóm menu "Tài liệu lưu trữ" đứng sau "Tổng quan", mục Phông lưu trữ đầu nhóm, Chuyên đề cuối nhóm. Thêm / sửa / đóng phông, đổi kiểu phân loại, sửa
+Nhóm menu "Tài liệu lưu trữ" đứng sau "Tổng quan": Dữ liệu lưu trữ (một lối vào đi theo cấp Phông → Hồ sơ → Văn bản, hiện khi có quyền phông
+hoặc quyền xem hồ sơ), Chuyên đề, Kiểm tra tài liệu, Sổ phương tiện. Thao tác mỗi dòng là nút "…" của DataTable (`CellViewTypes.ACTIONS`):
+phông có Xem hồ sơ, Thông tin phông, Sửa; hồ sơ có Xem văn bản, Thông tin hồ sơ; văn bản có Xem và sửa văn bản, Tệp có ở nhiều hồ sơ (chỉ dòng có dấu).
+Người chỉ có quyền xem hồ sơ thì danh sách phông lấy từ cây hồ sơ (`archive/dossier/tree`), lọc tên và cắt trang trên trình duyệt, ẩn lọc loại / cơ quan / trạng thái
+và mục Thông tin phông; nút Ký văn bản chưa ký cần `Function.DigitalSignature.SystemSign` và quyền xem phông (màn Ký số chọn phông qua API phông). Thêm / sửa / đóng phông, đổi kiểu phân loại, sửa
 cây nhóm theo `Function.BaoQuan.Fonds.Update`. Nút Nạp gói theo `Function.BaoQuan.Archive.Import`; ba nút quyết trùng
 theo `Function.BaoQuan.Archive.Duplicate`. Ô lọc trạng thái hồ sơ chỉ hiện khi có `Function.BaoQuan.ArchiveInternal.View`; thiếu thì chỉ xem hồ sơ Đang lưu. Sửa đặc tả, Khôi phục, Cập nhật AIP theo `Function.BaoQuan.Archive.Update` và hồ sơ
 Đang lưu; thiếu một trong hai thì ẩn nút, màn văn bản chỉ đọc. Thêm / sửa / xoá chuyên đề, gắn / bỏ hồ sơ và nút "Thêm vào
@@ -31,11 +37,11 @@ chuyên đề" ở phần đầu chi tiết hồ sơ theo `Function.BaoQuan.Topi
 | `fonds-detail` | Phần đầu (đặc tả, số "(tự tính)", khối Đóng phông khi đã đóng) + 5 tab; 3 tab mô tả dùng `fonds-empty-tab` (đợt nền chưa có thu nộp) |
 | `fonds-group-tree` | Kiểu phân loại lưu ngay khi đổi (lỗi thì trả ô về cũ); cây trải phẳng thụt lề theo cấp (`fonds-group-name-cell`), menu Thêm nhóm con (ẩn ở cấp 3) / Sửa tên / Lên / Xuống / Xoá, nhóm hệ thống không có thao tác; số nhóm không tính Chưa phân loại (như BE `groupCount`) |
 | `fonds-close-dialog`, `fonds-group-form-dialog`, `fonds-accession-tab` | Đóng phông (ngày mặc định hôm nay, lý do bắt buộc, hỏi lại "Đóng rồi không mở lại được"); thêm / đổi tên nhóm; bảng Các lần nộp từ `archive/import/by-fonds/{id}` |
-| `features/archive/dossier/dossier-list.component` | Cây trải phẳng (mở / đóng theo `expanded`), chọn nhóm cha lấy cả nhóm con (BE lọc); cột Trạng thái chỉ hiện khi lọc khác Đang lưu; có quyền sửa và đứng ở một phông thì có ô chọn (giữ qua trang nhờ `selectionPageOnly`, chỉ hồ sơ Đang lưu, đổi nút cây thì bỏ chọn) + nút "Chuyển nhóm (n)" |
+| `features/archive/dossier/dossier-list.component` | Có `:fondsId` thì chỉ phông đó (tiêu đề tên phông, breadcrumb về Dữ liệu lưu trữ, ẩn chip Chờ xử lý trùng vì số đếm mọi phông); bấm mã hồ sơ xuống văn bản, hồ sơ chờ trùng mở so trùng; cây trải phẳng (mở / đóng theo `expanded`), chọn nhóm cha lấy cả nhóm con (BE lọc); cột Trạng thái chỉ hiện khi lọc khác Đang lưu; có quyền sửa và đứng ở một phông thì có ô chọn (giữ qua trang nhờ `selectionPageOnly`, chỉ hồ sơ Đang lưu, đổi nút cây thì bỏ chọn) + nút "Chuyển nhóm (n)" |
 | `dossier-move-group-dialog` | Chuyển nhóm phân loại: cây nhóm của phông kèm số hồ sơ, nhóm còn nhóm con không chọn được, mọi hồ sơ đã ở nhóm đích thì khoá Chuyển; lý do bắt buộc; xong nơi mở tải lại |
 | `dossier-import-dialog` | Chọn phông Mở, cơ quan tự điền + khoá theo phông (sưu tập thì chọn); nhiều ZIP; tải lên có % → theo dõi tác vụ qua SignalR (mất kết nối thì `pollWhileDisconnected`) → bảng kết quả từng ZIP, chi tiết lỗi tách cột Tệp \| Lỗi, khối cảnh báo vàng |
-| `dossier-detail` | Phần đầu + 4 tab; Đặc tả lưới 2 cột, danh mục "mã · tên", rỗng "Trống", dòng "Sửa lần cuối … · n lần sửa"; nút Chuyển nhóm (cùng hộp, xong tải lại cả tab Lịch sử sửa); nút Cập nhật AIP khi `aipOutdated` → hỏi → theo dõi tác vụ (SignalR, mất kết nối thì hỏi lại) → xong tải lại phần đầu |
-| `dossier-documents` | Danh sách 50 / lần, cuộn gần đáy tải tiếp; văn bản chọn sẵn chưa có thì tải tiếp tới khi gặp; URL PDF tạm lấy mới mỗi lần chọn; dấu "Tệp có ở nhiều hồ sơ" / "Hồ sơ gốc" (một lần gọi `file-link/dossier/{id}`) dưới dòng ngày và ở dòng thông tin; chỉ dấu dưới PDF bấm được (dòng trái đã là nút) |
+| `dossier-detail` | Thông tin hồ sơ: phần đầu + 3 tab (Đặc tả, Lịch sử xử lý, Lịch sử sửa); breadcrumb Dữ liệu lưu trữ › phông › hồ sơ; Đặc tả lưới 2 cột, danh mục "mã · tên", rỗng "Trống", dòng "Sửa lần cuối … · n lần sửa"; nút Chuyển nhóm (cùng hộp, xong tải lại cả tab Lịch sử sửa); nút Cập nhật AIP khi `aipOutdated` → hỏi → theo dõi tác vụ (SignalR, mất kết nối thì hỏi lại) → xong tải lại phần đầu |
+| `dossier-document-page` | Văn bản của hồ sơ: bảng STT \| Mã văn bản \| Trích yếu \| Ngày \| Trang, phân trang 25; bấm mã mở `document-edit`; dấu tệp thuộc nhiều hồ sơ tải một lần (`file-link/dossier/{id}`), dòng có dấu thêm mục mở `document-file-link-dialog` (sửa được khi có quyền sửa và hồ sơ Đang lưu); nhãn trạng thái chỉ hiện khi hồ sơ khác Đang lưu. API văn bản của hồ sơ không có từ khoá nên màn không có ô tìm |
 | `document-file-link-dialog` | Tệp thuộc nhiều hồ sơ: bảng radio Hồ sơ \| Phông \| Vào kho, gốc hiện tại chọn sẵn và khoá Đặt; lý do bắt buộc; không có quyền sửa thì chỉ xem (nút Đóng); đặt lỗi thì tải lại bảng; đóng hộp nơi mở luôn tải lại dấu |
 | `dossier-event-tab` | Sự kiện PREMIS (N07): lọc loại, phạm vi; chân ghi "chỉ thêm" + số sự kiện |
 | `dossier-edit-dialog` | Sửa đặc tả hồ sơ: 13 ô theo `ARCHIVE_DOSSIER_EDIT_FIELDS`, 6 ô sao bắt buộc; năm hết hạn tính lại ngay theo `ARCHIVE_MAINTENANCE_YEARS`; lý do bắt buộc; mã 2143 hiện khối đỏ "Không lưu được" trong hộp, 2142 toast vàng |
