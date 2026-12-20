@@ -28,6 +28,8 @@ namespace kho.be.shared.Constants.Core
         public const string KIND_SUBMISSION_PACKAGE_CHECK = "SUBMISSION_PACKAGE_CHECK";
         public const string KIND_SUBMISSION_RETURN_ZIP = "SUBMISSION_RETURN_ZIP";
         public const string KIND_SUBMISSION_PROCESS_ZIP = "SUBMISSION_PROCESS_ZIP";
+        public const string KIND_USAGE_COPY_ISSUE = "USAGE_COPY_ISSUE";
+        public const string KIND_USAGE_DIP_BUILD = "USAGE_DIP_BUILD";
         public const string KIND_BACKUP_RUN = "BACKUP_RUN";
         public const string KIND_BACKUP_RESTORE = "BACKUP_RESTORE";
         public const string KIND_SIGNATURE_CHECK = "SIGNATURE_CHECK";

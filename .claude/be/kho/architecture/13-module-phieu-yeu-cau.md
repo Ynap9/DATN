@@ -78,4 +78,4 @@ Mã lỗi 3121–3149: 3121 không thấy / không được xem, 3122 chưa có 
 3132 tệp bằng chứng sai, 3133 không huỷ được, 3134 phiếu đã đóng, 3135 dòng không xét lại được, 3136 thiếu lý do từ chối, 3137 không có
 dòng để trình QLNN, 3138 dòng không ở Trình QLNN, 3139 QLNN không đồng ý thiếu ý kiến, 3140 chưa đủ ý kiến để trình đợt, 3141 không có
 đợt chờ, 3142 đang có đợt chờ, 3143 thiếu lý do trả lại, 3144 chưa có dòng được duyệt, 3145 đã xác nhận thu, 3146 loại phiếu của KT-G,
-3147 chọn trùng, 3148 dòng không thuộc đợt, 3149 không có tệp bằng chứng.
+3147 chọn trùng, 3148 dòng không thuộc đợt, 3149 không có tệp bằng chứng, 3150 dòng DIP có khoảng trang. Bản cấp: [14-module-ban-cap.md](14-module-ban-cap.md).

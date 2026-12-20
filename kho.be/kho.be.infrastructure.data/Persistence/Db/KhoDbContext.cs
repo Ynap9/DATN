@@ -81,6 +81,7 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<Reader> Readers { get; set; }
         public DbSet<UsageRequest> UsageRequests { get; set; }
         public DbSet<UsageRequestItem> UsageRequestItems { get; set; }
+        public DbSet<UsageCopy> UsageCopies { get; set; }
         public DbSet<AccessLog> AccessLogs { get; set; }
         public DbSet<SubmissionRegistration> SubmissionRegistrations { get; set; }
         public DbSet<SubmissionCatalogItem> SubmissionCatalogItems { get; set; }
@@ -353,6 +354,13 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.HasQueryFilter(e => !e.Deleted);
                 entity.Property(e => e.Deleted).HasDefaultValue(false);
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<UsageCopy>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(UsageCopy.AuthNo)], UsageCopy.UniqueAuthNoIndexName).IsUnique().HasFilter($"[{nameof(UsageCopy.AuthNo)}] IS NOT NULL");
             });
             modelBuilder.Entity<Reader>(entity =>
             {
