@@ -77,6 +77,18 @@
     }
 }
 
+.data-table-loading {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--app-muted);
+
+    i {
+        font-size: 18px;
+        color: var(--app-accent);
+    }
+}
+
 .data-table-empty-value {
     color: var(--app-faint);
 }

@@ -1,9 +1,42 @@
-<ul class="layout-menu">
-        @for (item of model; track item.label) {
-            @if (!item.separator) {
-                <li app-menuitem [item]="item" [root]="true"></li>
-            } @else {
-                <li class="menu-separator"></li>
+@if (!menu.isFlat) {
+<label class="kho-nav-search">
+    <i class="pi pi-search"></i>
+    <input #searchInput type="text" placeholder="Tìm chức năng" aria-label="Tìm chức năng" [value]="query()"
+        (input)="query.set($any($event.target).value)" (keydown)="onSearchKeydown($event)" />
+    <kbd>Ctrl K</kbd>
+</label>
+}
+
+<ng-template #entryLink let-entry>
+    <a class="kho-nav-item" [routerLink]="entry.link" [class.active-route]="menu.isActive(entry)" [attr.title]="entry.label">
+        <i [class]="entry.icon"></i>
+        <span>{{ entry.label }}</span>
+    </a>
+</ng-template>
+
+<nav class="kho-nav" aria-label="Menu chính">
+    @if (searchResults(); as results) {
+        @for (entry of results; track entry.label) {
+            <ng-container *ngTemplateOutlet="entryLink; context: { $implicit: entry }"></ng-container>
+        } @empty {
+            <p class="kho-nav-empty">Không có chức năng phù hợp</p>
+        }
+    } @else {
+        @for (group of menu.groups; track group.label ?? '') {
+            @if (group.label && !menu.isFlat) {
+            <button type="button" class="kho-nav-group" [class.open]="isOpen(group.label)" [class.has-active]="hasActive(group.items)"
+                [attr.aria-expanded]="isOpen(group.label)" (click)="toggleGroup(group.label)">
+                <span>{{ group.label }}</span>
+                <i class="pi" [class.pi-chevron-down]="isOpen(group.label)" [class.pi-chevron-right]="!isOpen(group.label)"></i>
+            </button>
+            }
+            @if (menu.isFlat || isOpen(group.label)) {
+            <div class="kho-nav-items" [class.sub]="group.label && !menu.isFlat">
+                @for (entry of group.items; track entry.label) {
+                <ng-container *ngTemplateOutlet="entryLink; context: { $implicit: entry }"></ng-container>
+                }
+            </div>
             }
         }
-    </ul>
+    }
+</nav>
