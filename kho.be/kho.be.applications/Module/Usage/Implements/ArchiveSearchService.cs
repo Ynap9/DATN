@@ -250,10 +250,22 @@ namespace kho.be.applications.Module.Usage.Implements
                 .ToList();
         }
 
-        // Đối tượng độc giả của người đang tra cứu; chưa có đăng ký độc giả nên mọi người coi là trong nước, bên ngoài
+        // Đối tượng độc giả lấy từ đăng ký đã duyệt của người đang tra cứu; người không có (viên chức, tài khoản cấp tay) coi là trong nước, bên ngoài
         public ReaderScopeDto FindCurrentReaderScope()
         {
-            return new ReaderScopeDto(ReaderConst.NATIONALITY_DOMESTIC, ReaderConst.ORGANIZATION_EXTERNAL);
+            var userId = _requestContext.UserId;
+            var scope = userId == null ? null : _khoDbContext.Readers
+                .Where(r => r.UserId == userId && r.Status == ReaderConst.STATUS_APPROVED)
+                .OrderByDescending(r => r.Id)
+                .Select(r => new ReaderScopeDto(r.Nationality, r.OrganizationScope))
+                .FirstOrDefault();
+            return scope ?? new ReaderScopeDto(ReaderConst.NATIONALITY_DOMESTIC, ReaderConst.ORGANIZATION_EXTERNAL);
+        }
+
+        // Trong các hồ sơ cho trước, hồ sơ nào người đang tra cứu thấy được (để lập phiếu yêu cầu)
+        public List<int> FindVisibleDossierIds(List<int> dossierIds)
+        {
+            return FindPublicDossierQuery(FindCurrentReaderScope()).Where(d => dossierIds.Contains(d.Id)).Select(d => d.Id).ToList();
         }
 
         // Hồ sơ độc giả thấy được: Đang lưu, mức từ mục lục trở lên, khoanh vùng null (cả hai) hoặc đúng trục của độc giả
