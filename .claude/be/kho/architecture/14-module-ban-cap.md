@@ -3,7 +3,7 @@
 > **Phần 14** · trước: [13-module-phieu-yeu-cau.md](13-module-phieu-yeu-cau.md) · liên quan: [09-module-su-dung.md](09-module-su-dung.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-21 (KHO-KT-E).
 
 Từ dòng phiếu đã duyệt ([13](13-module-phieu-yeu-cau.md)) cấp bản đọc, bản sao, bản sao có xác thực, gói DIP, bản giấy (TT05 Đ37, 40–43).
-`UsageCopyService`, `UsageDipService`, `UsageCopySigningService`, `UsageCopyNotifier`, job `UsageCopyPurgeJob`.
+`UsageCopyService`, `UsageDipService`, `UsageCopySigningService` (báo bản sẵn sàng qua `UsageCopyService.NotifyCopiesReady`), job `UsageCopyPurgeJob`.
 
 ## Bảng `sudung.UsageCopy`
 

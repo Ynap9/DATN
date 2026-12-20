@@ -325,7 +325,6 @@ builder.Services.AddScoped<IReaderService, ReaderService>();
 builder.Services.AddScoped<IUsageRequestService, UsageRequestService>();
 builder.Services.AddScoped<IUsageCopyService, UsageCopyService>();
 builder.Services.AddScoped<IUsageDipService, UsageDipService>();
-builder.Services.AddScoped<UsageCopyNotifier>();
 builder.Services.AddScoped<UsageCopyPurgeJob>();
 builder.Services.AddScoped<IAccessLogService, AccessLogService>();
 builder.Services.AddScoped<IArchiveSearchService, ArchiveSearchService>();

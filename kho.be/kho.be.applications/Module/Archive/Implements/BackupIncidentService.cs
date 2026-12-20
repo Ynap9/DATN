@@ -19,6 +19,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Globalization;
 using System.Text.Json;
+using kho.be.shared.Utils;
 
 namespace kho.be.applications.Module.Archive.Implements
 {
@@ -100,7 +101,29 @@ namespace kho.be.applications.Module.Archive.Implements
             var run = _khoDbContext.BackupRuns
                 .Where(r => r.Status == BackupConst.STATUS_PASSED && r.PurgedDate == null && r.StartedDate < incident.OccurredDate)
                 .OrderByDescending(r => r.StartedDate).ThenByDescending(r => r.Id).FirstOrDefault();
-            return run == null ? null : ToRunView(run);
+            if (run == null)
+            {
+                return null;
+            }
+            return new ViewBackupRunDto
+            {
+                Id = run.Id,
+                Kind = run.Kind,
+                KindName = BackupConst.KIND_NAMES[run.Kind],
+                Trigger = run.Trigger,
+                TriggerName = BackupConst.TRIGGER_NAMES[run.Trigger],
+                Status = run.Status,
+                StatusName = BackupConst.STATUS_NAMES[run.Status],
+                StartedDate = run.StartedDate,
+                FinishedDate = run.FinishedDate,
+                ObjectCount = run.ObjectCount,
+                TotalBytes = run.TotalBytes,
+                DatabaseBytes = run.DatabaseBytes,
+                HasDatabaseFile = run.DatabaseFileKey != null && run.PurgedDate == null,
+                BackupPrefix = run.BackupPrefix,
+                BaseRunId = run.BaseRunId,
+                PurgedDate = run.PurgedDate,
+            };
         }
 
         // Phục hồi tệp (Đ31.4–31.5) bằng tác vụ nền: lượt phải Đạt, còn tệp, trước sự cố; không chạy khi đang sao lưu hoặc sự cố đang phục hồi
@@ -128,7 +151,20 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.BackupErrorSecondaryNotConfigured);
             }
-            var run = GetUsableRun(dto.RunId, incident);
+            // Lượt dùng phục hồi: Đạt, còn tệp, bắt đầu trước thời điểm sự cố
+            var run = _khoDbContext.BackupRuns.FirstOrDefault(r => r.Id == dto.RunId) ?? throw new UserFriendlyException(ErrorCodes.BackupErrorRunNotFound);
+            if (run.Status != BackupConst.STATUS_PASSED)
+            {
+                throw new UserFriendlyException(ErrorCodes.BackupErrorRunNotPassed);
+            }
+            if (run.PurgedDate != null)
+            {
+                throw new UserFriendlyException(ErrorCodes.BackupErrorRunPurged);
+            }
+            if (run.StartedDate >= incident.OccurredDate)
+            {
+                throw new UserFriendlyException(ErrorCodes.BackupErrorRunAfterIncident);
+            }
             var dossierIds = dto.DossierIds?.Distinct().ToList();
             if (dossierIds != null)
             {
@@ -267,7 +303,7 @@ namespace kho.be.applications.Module.Archive.Implements
         {
             _logger.LogInformation($"{nameof(RecordDatabaseRestore)} incidentId={incidentId}, dto={JsonSerializer.Serialize(dto)}");
             var incident = GetIncident(incidentId);
-            var result = BackupFormat.Clean(dto.Result);
+            var result = StringUtils.TrimToNull(dto.Result);
             if (result == null || result.Length > BackupConst.TEXT_MAX_LENGTH || dto.RestoredDate == default || dto.RestoredDate > GetVietnamTime().AddDays(1))
             {
                 throw new UserFriendlyException(ErrorCodes.BackupErrorInvalidInput);
@@ -305,18 +341,18 @@ namespace kho.be.applications.Module.Archive.Implements
                     // Kết quả phục hồi CSDL là chữ tự do (không biết Bình thường / Lỗi) nên ghi vào cột ghi chú kèm ngày
                     "2", BackupConst.INCIDENT_DATABASE_ROW, String.Empty, String.Empty,
                     incident.DatabaseRestoredDate == null ? String.Empty
-                        : String.Format(BackupConst.INCIDENT_DATABASE_NOTE_FORMAT, BackupFormat.DateTime(incident.DatabaseRestoredDate), incident.DatabaseRestoreResult),
+                        : String.Format(BackupConst.INCIDENT_DATABASE_NOTE_FORMAT, BackupService.FormatDateTime(incident.DatabaseRestoredDate), incident.DatabaseRestoreResult),
                 },
             };
             var restorers = new[] { incident.RestoredByName, incident.DatabaseRestoredByName }.Where(n => !String.IsNullOrEmpty(n)).Distinct();
             var data = new Dictionary<string, object?>
             {
-                ["ThoiGian"] = BackupFormat.Range(incident.OccurredDate, incident.RestoredDate ?? incident.DatabaseRestoredDate),
-                ["NguoiPhucHoi"] = BackupFormat.OrEmpty(String.Join(BackupConst.LIST_SEPARATOR, restorers)),
+                ["ThoiGian"] = BackupService.FormatRange(incident.OccurredDate, incident.RestoredDate ?? incident.DatabaseRestoredDate),
+                ["NguoiPhucHoi"] = BackupService.OrEmptyText(String.Join(BackupConst.LIST_SEPARATOR, restorers)),
                 ["LyDoPhucHoi"] = String.Format(BackupConst.INCIDENT_REASON_FORMAT, incident.CauseTypeName, incident.Description),
-                ["DiaChiThietBi"] = BackupFormat.OrEmpty(incident.Device),
+                ["DiaChiThietBi"] = BackupService.OrEmptyText(incident.Device),
                 ["TenTepPhucHoi"] = run == null ? BackupConst.EMPTY_TEXT
-                    : String.Format(BackupConst.INCIDENT_FILE_FORMAT, run.Id, BackupFormat.DateTime(run.StartedDate), run.BackupPrefix),
+                    : String.Format(BackupConst.INCIDENT_FILE_FORMAT, run.Id, BackupService.FormatDateTime(run.StartedDate), run.BackupPrefix),
                 ["NoiDungPhucHoi"] = rows,
                 ["LoiPhucHoi"] = failed.Count == 0 ? BackupConst.NO_ERROR
                     : String.Join(BackupConst.NOTE_SEPARATOR, failed.Take(BackupConst.CHECK_LIST_LIMIT).Select(f => String.Format(BackupConst.FAILED_FILE_FORMAT, f.ObjectKey, f.ResultName))),
@@ -332,12 +368,12 @@ namespace kho.be.applications.Module.Archive.Implements
 
         private void Apply(BackupIncident incident, SaveBackupIncidentDto dto)
         {
-            var description = BackupFormat.Clean(dto.Description);
-            var isolation = BackupFormat.Clean(dto.Isolation);
-            var scope = BackupFormat.Clean(dto.Scope);
-            var device = BackupFormat.Clean(dto.Device);
-            var checkResult = BackupFormat.Clean(dto.CheckResult);
-            var result = BackupFormat.Clean(dto.Result);
+            var description = StringUtils.TrimToNull(dto.Description);
+            var isolation = StringUtils.TrimToNull(dto.Isolation);
+            var scope = StringUtils.TrimToNull(dto.Scope);
+            var device = StringUtils.TrimToNull(dto.Device);
+            var checkResult = StringUtils.TrimToNull(dto.CheckResult);
+            var result = StringUtils.TrimToNull(dto.Result);
             if (description == null || !BackupConst.CAUSE_NAMES.ContainsKey(dto.CauseType) || dto.OccurredDate == default
                 || dto.OccurredDate > GetVietnamTime().AddDays(1)
                 || new[] { description, isolation, scope, checkResult, result }.Any(v => v?.Length > BackupConst.TEXT_MAX_LENGTH)
@@ -362,25 +398,6 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 incident.CreatedBy = getCurrentUserId();
             }
-        }
-
-        // Lượt dùng phục hồi: Đạt, còn tệp, bắt đầu trước thời điểm sự cố
-        private BackupRun GetUsableRun(int runId, BackupIncident incident)
-        {
-            var run = _khoDbContext.BackupRuns.FirstOrDefault(r => r.Id == runId) ?? throw new UserFriendlyException(ErrorCodes.BackupErrorRunNotFound);
-            if (run.Status != BackupConst.STATUS_PASSED)
-            {
-                throw new UserFriendlyException(ErrorCodes.BackupErrorRunNotPassed);
-            }
-            if (run.PurgedDate != null)
-            {
-                throw new UserFriendlyException(ErrorCodes.BackupErrorRunPurged);
-            }
-            if (run.StartedDate >= incident.OccurredDate)
-            {
-                throw new UserFriendlyException(ErrorCodes.BackupErrorRunAfterIncident);
-            }
-            return run;
         }
 
         // Tệp có trong lượt chọn và các lượt nền của nó tới lượt Đầy đủ: lượt mới hơn thắng (bản gần thời điểm sự cố nhất)
@@ -408,29 +425,9 @@ namespace kho.be.applications.Module.Archive.Implements
         private BackupIncident GetIncident(int incidentId) =>
             _khoDbContext.BackupIncidents.FirstOrDefault(i => i.Id == incidentId) ?? throw new UserFriendlyException(ErrorCodes.BackupErrorIncidentNotFound);
 
-        private ViewBackupRunDto ToRunView(BackupRun run) => new()
-        {
-            Id = run.Id,
-            Kind = run.Kind,
-            KindName = BackupConst.KIND_NAMES[run.Kind],
-            Trigger = run.Trigger,
-            TriggerName = BackupConst.TRIGGER_NAMES[run.Trigger],
-            Status = run.Status,
-            StatusName = BackupConst.STATUS_NAMES[run.Status],
-            StartedDate = run.StartedDate,
-            FinishedDate = run.FinishedDate,
-            ObjectCount = run.ObjectCount,
-            TotalBytes = run.TotalBytes,
-            DatabaseBytes = run.DatabaseBytes,
-            HasDatabaseFile = run.DatabaseFileKey != null && run.PurgedDate == null,
-            BackupPrefix = run.BackupPrefix,
-            BaseRunId = run.BaseRunId,
-            PurgedDate = run.PurgedDate,
-        };
-
         private List<ViewBackupIncidentDto> ToViews(List<BackupIncident> incidents, bool withFiles)
         {
-            var names = BackupFormat.UserNames(_khoDbContext, incidents.SelectMany(i => new[] { i.CreatedBy, i.RestoredBy, i.DatabaseRestoredBy }));
+            var names = BackupService.FindUserNames(_khoDbContext, incidents.SelectMany(i => new[] { i.CreatedBy, i.RestoredBy, i.DatabaseRestoredBy }));
             var runIds = incidents.Where(i => i.RestoreRunId != null).Select(i => i.RestoreRunId!.Value).Distinct().ToList();
             var runs = _khoDbContext.BackupRuns.IgnoreQueryFilters().Where(r => runIds.Contains(r.Id)).ToDictionary(r => r.Id, r => r);
             return incidents.Select(i => new ViewBackupIncidentDto
@@ -445,20 +442,20 @@ namespace kho.be.applications.Module.Archive.Implements
                 Device = i.Device,
                 RestoreRunId = i.RestoreRunId,
                 RestoreRunName = i.RestoreRunId != null && runs.TryGetValue(i.RestoreRunId.Value, out var run)
-                    ? String.Format(BackupConst.INCIDENT_FILE_FORMAT, run.Id, BackupFormat.DateTime(run.StartedDate), BackupConst.KIND_NAMES[run.Kind]) : null,
+                    ? String.Format(BackupConst.INCIDENT_FILE_FORMAT, run.Id, BackupService.FormatDateTime(run.StartedDate), BackupConst.KIND_NAMES[run.Kind]) : null,
                 BackgroundTaskId = i.BackgroundTaskId,
-                RestoredByName = i.RestoredDate != null ? BackupFormat.NameOf(names, i.RestoredBy) : null,
+                RestoredByName = i.RestoredDate != null ? BackupService.GetUserName(names, i.RestoredBy) : null,
                 RestoredDate = i.RestoredDate,
                 RestoredFileCount = i.RestoredFileCount,
                 FailedFileCount = i.FailedFileCount,
                 CheckResult = i.CheckResult,
                 Result = i.Result,
-                DatabaseRestoredByName = i.DatabaseRestoredBy != null ? BackupFormat.NameOf(names, i.DatabaseRestoredBy) : null,
+                DatabaseRestoredByName = i.DatabaseRestoredBy != null ? BackupService.GetUserName(names, i.DatabaseRestoredBy) : null,
                 DatabaseRestoredDate = i.DatabaseRestoredDate,
                 DatabaseRestoreResult = i.DatabaseRestoreResult,
                 Status = i.Status,
                 StatusName = BackupConst.INCIDENT_STATUS_NAMES[i.Status],
-                CreatedByName = BackupFormat.NameOf(names, i.CreatedBy),
+                CreatedByName = BackupService.GetUserName(names, i.CreatedBy),
                 CreatedDate = i.CreatedDate,
                 RestoreFiles = withFiles && i.RestoreDetailJson != null ? JsonSerializer.Deserialize<List<BackupRestoreFileDto>>(i.RestoreDetailJson) : null,
             }).ToList();

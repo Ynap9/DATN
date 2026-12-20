@@ -27,7 +27,7 @@ Job (`BackgroundJob:Jobs`): `BackupIncremental` `0 1 * * *`, `BackupFull` `0 3 1
 - Nâng loại: Gia tăng mà lượt Đầy đủ (2 / 3) gần nhất chưa có / không Đạt / đã dọn → thành Đầy đủ tháng (bản DIFFERENTIAL cần bản FULL
   làm nền). Job tháng thành loại 3 khi lượt loại 3 Đạt gần nhất quá 3 năm hoặc chưa có.
 - Gia tăng: lượt nền = lượt Đạt còn tệp gần nhất (`BaseRunId`); chép object có `LastModified` sau lúc lượt nền **bắt đầu** trừ 10 phút.
-- Nhịp sống: `HeartbeatDate` ghi ≤ 30 giây / lần, kể cả trong lệnh SQL / tải tệp dài (`RunProgress.KeepAliveAsync`). Lượt Đang chạy mất
+- Nhịp sống: `HeartbeatDate` ghi ≤ 30 giây / lần, kể cả trong lệnh SQL / tải tệp dài (`BackupRunProgressDto.KeepAliveAsync`). Lượt Đang chạy mất
   nhịp sống > 15 phút hoặc tác vụ nền đã chốt → `RecoverInterrupted` chốt Lỗi "gián đoạn" (gọi ở Start, job, dọn, danh sách).
 
 ## Khoá ghi (`kho.be.api/Filters/BackupLockFilter`)
@@ -70,7 +70,7 @@ Bẫy: DBA chạy `BACKUP DATABASE` FULL ngoài hệ thống sẽ đổi nền c
 Bẫy: đồng hồ MinIO lệch máy chạy API (đo được chậm khoảng 5 giây) và `LastModified` cắt tới giây. Đừng bỏ khoảng lùi 10 phút của Gia tăng.
 Bẫy: MinIO đòi Content-MD5 cho `DeleteObjects` mà SDK mới không gửi, nên xoá từng object. Cloudflare chặn yêu cầu > 100 MB, nên tệp > 64 MB tải từng phần.
 Bẫy: Cloudflare trả 520 chập chờn mà SDK S3 không tự thử lại mã này, nên mỗi lần gửi object / phần thử tối đa 3 lần với lỗi 5xx (`StorageConst.PUT_ATTEMPTS`).
-Bẫy: ô biểu mẫu trống in `{{TenTruong}}` (cho màn sửa mẫu), nên biên bản thật truyền "—" (`BackupFormat.OrEmpty`).
+Bẫy: ô biểu mẫu trống in `{{TenTruong}}` (cho màn sửa mẫu), nên biên bản thật truyền "—" (`BackupService.OrEmptyText`).
 
 ## Đã kiểm
 
