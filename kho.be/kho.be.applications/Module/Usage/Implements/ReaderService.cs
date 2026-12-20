@@ -88,7 +88,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 var extension = Path.GetExtension(fileName);
                 if (dto.Attachment.Length == 0 || dto.Attachment.Length > ReaderConst.ATTACHMENT_MAX_BYTES
                     || !ReaderConst.ATTACHMENT_MIME_TYPES.TryGetValue(extension, out var contentType)
-                    || !await HasSignatureAsync(dto.Attachment.OpenReadStream(), AttachmentSignatures[extension]))
+                    || !await FileUtils.HasSignatureAsync(dto.Attachment.OpenReadStream(), AttachmentSignatures[extension]))
                 {
                     throw new UserFriendlyException(ErrorCodes.UsageErrorReaderAttachmentInvalid);
                 }
@@ -544,16 +544,6 @@ namespace kho.be.applications.Module.Usage.Implements
             if (errors.Count > 0)
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorReaderValueInvalid, String.Join(ReaderConst.ERROR_SEPARATOR, errors));
-            }
-        }
-
-        private static async Task<bool> HasSignatureAsync(Stream stream, byte[] signature)
-        {
-            await using (stream)
-            {
-                var buffer = new byte[signature.Length];
-                var read = await stream.ReadAtLeastAsync(buffer, buffer.Length, false);
-                return read == buffer.Length && buffer.SequenceEqual(signature);
             }
         }
     }

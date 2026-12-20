@@ -214,7 +214,9 @@ namespace kho.be.applications.Module.Usage.Implements
                     String.Format(PublishConst.AUDIT_CREATE_FORMAT, request.Code, rows.Count), null,
                     new { request.Code, Level = level, NationalityScope = nationalityScope, OrganizationScope = organizationScope, Reason = reason, DossierIds = dossierIds });
                 // Luật Lưu trữ 2024 Đ43: người có thẩm quyền quyết định công bố; hạ mức (vd. công bố nhầm) không phải chờ người khác duyệt
-                if (canApprove && rows.All(IsLowering))
+                if (canApprove && rows.All(row => row.NewLevel <= row.OldLevel
+                    && (row.NewLevel == PublishConst.LEVEL_HIDDEN
+                        || (IsNotWider(row.OldNationalityScope, row.NewNationalityScope) && IsNotWider(row.OldOrganizationScope, row.NewOrganizationScope)))))
                 {
                     autoApproved = true;
                     result = ApplyRequest(request, rows, currentUserId, null, now);
@@ -370,14 +372,6 @@ namespace kho.be.applications.Module.Usage.Implements
                 String.Format(PublishConst.AUDIT_APPROVE_FORMAT, request.Code, result.AppliedCount, result.SkippedCount),
                 new { Status = PublishConst.STATUS_PENDING }, new { request.Status, DecisionNote = note });
             return result;
-        }
-
-        // Hạ mức: mức mới không cao hơn và khoanh vùng không rộng hơn (về Ẩn thì luôn là hạ)
-        private static bool IsLowering(PublishRequestDossier row)
-        {
-            return row.NewLevel <= row.OldLevel
-                && (row.NewLevel == PublishConst.LEVEL_HIDDEN
-                    || (IsNotWider(row.OldNationalityScope, row.NewNationalityScope) && IsNotWider(row.OldOrganizationScope, row.NewOrganizationScope)));
         }
 
         // Khoanh vùng null = cả hai nên mọi giá trị đều không rộng hơn; đang khoanh một giá trị thì phải giữ đúng giá trị đó

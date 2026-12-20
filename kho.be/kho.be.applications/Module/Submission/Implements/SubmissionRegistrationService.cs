@@ -358,16 +358,9 @@ namespace kho.be.applications.Module.Submission.Implements
             _logger.LogInformation($"{nameof(UploadRequestLetter)} registrationId={registrationId}, fileName={dto.File?.FileName}, size={dto.File?.Length}");
             var registration = GetEditableRegistration(registrationId);
             var fileName = dto.File == null ? String.Empty : Path.GetFileName(dto.File.FileName);
-            var header = new byte[PdfSignature.Length];
-            var headerLength = 0;
-            if (dto.File != null)
-            {
-                await using var headerStream = dto.File.OpenReadStream();
-                headerLength = await headerStream.ReadAtLeastAsync(header, header.Length, false);
-            }
             if (dto.File == null || dto.File.Length == 0 || dto.File.Length > ArchiveConst.MAX_UPLOAD_BYTES
                 || !String.Equals(Path.GetExtension(fileName), ArchiveConst.PDF_EXTENSION, StringComparison.OrdinalIgnoreCase)
-                || headerLength < header.Length || !header.SequenceEqual(PdfSignature))
+                || !await FileUtils.HasSignatureAsync(dto.File.OpenReadStream(), PdfSignature))
             {
                 throw new UserFriendlyException(ErrorCodes.SubmissionErrorRequestLetterNotPdf);
             }

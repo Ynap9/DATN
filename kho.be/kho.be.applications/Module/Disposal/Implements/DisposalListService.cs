@@ -277,8 +277,11 @@ namespace kho.be.applications.Module.Disposal.Implements
             item.Note = note.Length > 0 ? note : null;
             item.ModifiedBy = userId;
             item.ModifiedDate = GetVietnamTime();
+            var itemCode = item.DocumentId != null
+                ? _khoDbContext.ArchiveDocuments.Where(x => x.Id == item.DocumentId).Select(x => x.DocId).First()
+                : _khoDbContext.ArchiveDossiers.Where(d => d.Id == item.DossierId).Select(d => d.FileCode).First();
             AddAuditLog(AuditLogConstants.ACTION_DISPOSAL_LIST_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
-                String.Format(DisposalConst.AUDIT_NOTE_FORMAT, FindItemCode(item)), new { Note = oldNote }, new { item.Note });
+                String.Format(DisposalConst.AUDIT_NOTE_FORMAT, itemCode), new { Note = oldNote }, new { item.Note });
             _khoDbContext.SaveChanges();
         }
 
@@ -470,13 +473,15 @@ namespace kho.be.applications.Module.Disposal.Implements
             var dossierCodeGroup = FindMaintenanceCodeGroup(PackageSchemaConst.METADATA_PACKAGE);
             var documentCodeGroup = FindMaintenanceCodeGroup(PackageSchemaConst.METADATA_TEXT);
             var codeNames = _packageConfigService.FindCodeNames(new[] { dossierCodeGroup, documentCodeGroup }.OfType<string>().Distinct().ToList());
+            var fondsIds = rows.Select(r => r.FondsId).Distinct().ToList();
+            var fondsNames = _khoDbContext.Fonds.Where(f => fondsIds.Contains(f.Id)).OrderBy(f => f.Code).Select(f => f.Name).ToList();
             var data = new Dictionary<string, object?>
             {
                 [FormTemplateConst.FIELD_SO_KY_HIEU] = symbolNo,
                 [FormTemplateConst.FIELD_DIA_DANH] = placeName,
                 [FormTemplateConst.FIELD_NGAY_LAP] = GetVietnamTime().Date,
                 // Danh mục cả năm có thể gồm nhiều phông: ghi tên các phông, cách dấu chấm phẩy
-                ["TenPhong"] = String.Join(DisposalConst.EXPORT_FONDS_SEPARATOR, FindFondsNames(rows.Select(r => r.FondsId).Distinct().ToList())),
+                ["TenPhong"] = String.Join(DisposalConst.EXPORT_FONDS_SEPARATOR, fondsNames),
                 ["DanhSachHoSo"] = dossierRows.Select((r, index) => new[]
                 {
                     (index + 1).ToString(CultureInfo.InvariantCulture),
@@ -510,11 +515,6 @@ namespace kho.be.applications.Module.Disposal.Implements
                 ContentType = FormPdfConst.DOCX_CONTENT_TYPE,
                 Content = _formTemplateService.RenderDocx(FormTemplateConst.CODE_DM_HETGT, data),
             };
-        }
-
-        private List<string> FindFondsNames(List<int> fondsIds)
-        {
-            return _khoDbContext.Fonds.Where(f => fondsIds.Contains(f.Id)).OrderBy(f => f.Code).Select(f => f.Name).ToList();
         }
 
         // Thêm dòng Xem xét hủy; dòng cả hồ sơ mà hồ sơ có mã hồ sơ giấy thì điền sẵn ghi chú tài liệu giấy (TT05 Đ48.5)
@@ -669,13 +669,6 @@ namespace kho.be.applications.Module.Disposal.Implements
         {
             return String.Join(DisposalConst.TITLE_SEPARATOR, new[] { values.GetValueOrDefault(ArchiveConst.ELEMENT_TYPE_NAME), values.GetValueOrDefault(ArchiveConst.ELEMENT_SUBJECT) }
                 .Where(v => !String.IsNullOrWhiteSpace(v)));
-        }
-
-        private string FindItemCode(DisposalListItem item)
-        {
-            return item.DocumentId != null
-                ? _khoDbContext.ArchiveDocuments.Where(x => x.Id == item.DocumentId).Select(x => x.DocId).First()
-                : _khoDbContext.ArchiveDossiers.Where(d => d.Id == item.DossierId).Select(d => d.FileCode).First();
         }
     }
 }
