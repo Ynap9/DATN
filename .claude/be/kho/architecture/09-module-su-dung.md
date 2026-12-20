@@ -107,8 +107,8 @@ Một chỗ lọc chung `FindPublicDossierQuery`, mọi API đều đi qua nó:
 - `Status` Đang lưu, `PublishLevel ≥ 2`;
 - khoanh vùng khớp **cả hai trục**: cột null (cả hai) hoặc bằng đúng giá trị của độc giả.
 
-`FindCurrentReaderScope()` trả đối tượng độc giả. Lô 1 chưa có đăng ký độc giả nên mọi người coi là Trong nước + Bên ngoài; đổi
-cách xác định độc giả thì chỉ sửa hàm này. Chuyên đề lọc tương tự: `IsPublic` và hai khoanh vùng của `Topic`.
+`FindCurrentReaderScope()` trả đối tượng độc giả. Hàm lấy từ đăng ký Đã duyệt gắn với tài khoản đang tra cứu
+([12-module-doc-gia.md](12-module-doc-gia.md)). Người không có đăng ký (viên chức, tài khoản cấp tay) coi là Trong nước + Bên ngoài. Lập phiếu yêu cầu dùng cùng bộ lọc qua `FindVisibleDossierIds` ([13-module-phieu-yeu-cau.md](13-module-phieu-yeu-cau.md)). Chuyên đề lọc tương tự: `IsPublic` và hai khoanh vùng của `Topic`.
 
 Lưu ý: hồ sơ ẩn, khác trạng thái hoặc khác khoanh vùng trả `3041` **như không tồn tại**, kể cả khi gõ thẳng id; không có mã lỗi riêng
 "không đủ quyền" để độc giả không dò được hồ sơ nào đang có.

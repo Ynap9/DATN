@@ -318,6 +318,8 @@ builder.Services.AddScoped<ITopicService, TopicService>();
 builder.Services.AddScoped<IStorageMediumService, StorageMediumService>();
 builder.Services.AddScoped<IIntegrityCheckService, IntegrityCheckService>();
 builder.Services.AddScoped<IPublishRequestService, PublishRequestService>();
+builder.Services.AddScoped<IReaderService, ReaderService>();
+builder.Services.AddScoped<IUsageRequestService, UsageRequestService>();
 builder.Services.AddScoped<IAccessLogService, AccessLogService>();
 builder.Services.AddScoped<IArchiveSearchService, ArchiveSearchService>();
 builder.Services.AddScoped<ISubmissionRegistrationService, SubmissionRegistrationService>();
