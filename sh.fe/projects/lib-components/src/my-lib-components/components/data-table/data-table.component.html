@@ -1,4 +1,4 @@
-<p-table [value]="data() || []" [dataKey]="dataKey()" [loading]="loading()" [rowHover]="true" [stripedRows]="true" [scrollable]="hasFrozen()"
+<p-table [value]="bodyLoading() ? [] : data() || []" [dataKey]="dataKey()" [loading]="!loadingInBody && loading()" [rowHover]="true" [stripedRows]="true" [scrollable]="hasFrozen()"
     [resizableColumns]="true" columnResizeMode="expand" (onColResize)="onColumnResize($event)"
     [selection]="selection()" (selectionChange)="selection.set($event)" [rowSelectable]="isRowSelectable" [selectionPageOnly]="selectionPageOnly()"
     (onRowReorder)="rowReorder.emit({ dragIndex: $event.dragIndex!, dropIndex: $event.dropIndex! })"
@@ -167,7 +167,11 @@
     <ng-template #emptymessage>
         <tr>
             <td [attr.colspan]="visibleColumns().length + leadingColumnCount()" class="data-table-empty">
-                <ng-content select="[tableEmpty]">Không có dữ liệu</ng-content>
+                @if (bodyLoading()) {
+                    <span class="data-table-loading"><i class="pi pi-spin pi-spinner"></i>Đang tải dữ liệu</span>
+                } @else {
+                    <ng-content select="[tableEmpty]">Không có dữ liệu</ng-content>
+                }
             </td>
         </tr>
     </ng-template>

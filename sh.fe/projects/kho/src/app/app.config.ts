@@ -6,7 +6,7 @@ import { providePrimeNG } from 'primeng/config';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { DialogService } from 'primeng/dynamicdialog';
 import Aura from '@primeuix/themes/aura';
-import { APP_HOME_URL } from '@app/ui';
+import { APP_HOME_URL, DATA_TABLE_LOADING_IN_BODY } from '@app/ui';
 import { GlobalErrorHandler } from '@/core/error/global-error-handler';
 import { authInterceptor } from '@/core/http/auth.interceptor';
 import { baseUrlInterceptor } from '@/core/http/base-url.interceptor';
@@ -33,6 +33,7 @@ export const appConfig: ApplicationConfig = {
         { provide: ErrorHandler, useClass: GlobalErrorHandler },
         { provide: APP_MENU, useValue: APP_MENU_ITEMS },
         { provide: APP_HOME_URL, useValue: '/kho' },
+        { provide: DATA_TABLE_LOADING_IN_BODY, useValue: true },
         MessageService,
         DialogService,
         ConfirmationService,

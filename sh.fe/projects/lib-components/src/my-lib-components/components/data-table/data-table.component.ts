@@ -33,6 +33,9 @@ import { DataTableColumnSettings, IColumnSettingsDialogData } from './data-table
 
 export const TBL_CUSTOM_COMP_EMIT = new InjectionToken<OutputEmitterRef<ITableEvent>>('TBL_CUSTOM_COMP_EMIT');
 
+// Tuỳ chọn theo app: true thì khi đang tải giữ hàng tiêu đề, vòng quay nằm trong thân bảng; mặc định phủ mờ cả bảng như PrimeNG
+export const DATA_TABLE_LOADING_IN_BODY = new InjectionToken<boolean>('DATA_TABLE_LOADING_IN_BODY', { factory: () => false });
+
 const COLUMN_WIDTH_STORAGE_PREFIX = 'tbl_col_widths_';
 const COLUMN_SETTING_STORAGE_PREFIX = 'tbl_cols_';
 
@@ -60,11 +63,13 @@ export class DataTable implements OnInit, AfterViewInit {
     private readonly _injector = inject(Injector);
     private readonly _elementRef = inject(ElementRef);
     private readonly _dialogService = inject(DialogService);
+    readonly loadingInBody = inject(DATA_TABLE_LOADING_IN_BODY);
 
     columns = input.required<IColumn[]>();
     data = input.required<any[]>();
     dataKey = input('id');
     loading = input(false);
+    readonly bodyLoading = computed(() => this.loadingInBody && this.loading());
     pageNumber = input(1);
     pageSize = input(25);
     total = input(0);
