@@ -8,6 +8,7 @@ using kho.be.applications.Module.Core.Dtos.Notification;
 using kho.be.applications.Module.Core.Interfaces;
 using kho.be.applications.Module.Packaging.Interfaces;
 using kho.be.domain.Module.Archive.Entities;
+using kho.be.domain.Module.Packaging.Entities;
 using kho.be.infrastructure.data.Persistence.Db;
 using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Category;
@@ -15,16 +16,22 @@ using kho.be.shared.Constants.Core;
 using kho.be.shared.Constants.Packaging;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
+using kho.be.shared.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Globalization;
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text.Json;
+using System.Xml.Linq;
 
 namespace kho.be.applications.Module.Archive.Implements
 {
     public class ArchiveImportService : BaseService, IArchiveImportService
     {
+        private static readonly XNamespace MetsNamespace = PackageBuildConst.METS_NAMESPACE;
+        private static readonly XNamespace XlinkNamespace = PackageBuildConst.XLINK_NAMESPACE;
+        private static readonly XNamespace CsipNamespace = ArchiveConst.CSIP_NAMESPACE;
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly IBackgroundTaskService _backgroundTaskService;
         private readonly IPackageConfigService _packageConfigService;
@@ -118,7 +125,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 return (File: file, Package: new AccessionPackage
                 {
                     AccessionId = accession.Id,
-                    FileName = ArchivePackageWriter.Truncate(fileName, ArchiveConst.FILE_NAME_MAX_LENGTH),
+                    FileName = StringUtils.Truncate(fileName, ArchiveConst.FILE_NAME_MAX_LENGTH),
                     ObjectKey = objectKey,
                     Size = file.Length,
                     SortOrder = index + 1,
@@ -280,7 +287,7 @@ namespace kho.be.applications.Module.Archive.Implements
             await _fileStorageExternal.DeleteByPrefixAsync(String.Format(ArchiveConst.ACCESSION_FILES_PREFIX_FORMAT, accessionId));
 
             var fondsCode = _khoDbContext.Fonds.IgnoreQueryFilters().Where(f => f.Id == accession.FondsId).Select(f => f.Code).First();
-            var context = ArchivePackageWriter.BuildReadContext(_khoDbContext, _packageConfigService, fondsCode, false);
+            var context = BuildPackageReadContext(fondsCode, false);
 
             var packages = _khoDbContext.AccessionPackages.Where(p => p.AccessionId == accessionId).OrderBy(p => p.SortOrder).ToList();
             var reads = new List<(AccessionPackage Package, ArchivePackageReadResult? Read, ArchiveImportPackageResultDto Result)>();
@@ -301,7 +308,21 @@ namespace kho.be.applications.Module.Archive.Implements
                         await _fileStorageExternal.DownloadToAsync(package.ObjectKey, destination);
                     }
                     using var zip = ZipFile.OpenRead(tempPath);
-                    read = ArchivePackageReader.Read(zip, context);
+                    // Gói do kho tự đóng bọc một thư mục gốc: METS.xml nông nhất là gốc gói
+                    var entries = IndexZipEntries(zip);
+                    var rootMetsPath = entries.Keys
+                        .Where(p => p == PackageBuildConst.METS_FILE_NAME || p.EndsWith($"/{PackageBuildConst.METS_FILE_NAME}", StringComparison.Ordinal))
+                        .OrderBy(p => p.Count(c => c == '/'))
+                        .FirstOrDefault();
+                    if (rootMetsPath == null || rootMetsPath.Contains($"{PackageBuildConst.REPRESENTATION_FOLDER}/"))
+                    {
+                        read = new ArchivePackageReadResult();
+                        read.Errors.Add(AccessionConst.METS_MISSING);
+                    }
+                    else
+                    {
+                        read = ReadPackageAt(entries, rootMetsPath, context);
+                    }
                     packageResult.FileCode = read.FileCode;
                     packageResult.Errors = read.Errors;
                     packageResult.Warnings = read.Warnings;
@@ -320,7 +341,7 @@ namespace kho.be.applications.Module.Archive.Implements
                     {
                         // Tách PDF ngay trong lượt đọc này để khỏi tải ZIP lần hai
                         var fileCode = read.FileCode;
-                        await ArchivePackageWriter.UploadPdfsAsync(_fileStorageExternal, ArchivePackageReader.IndexEntries(zip), read,
+                        await UploadPackagePdfsAsync(entries, read,
                             docId => String.Format(ArchiveConst.DOCUMENT_FILE_KEY_FORMAT, accessionId, fileCode, docId),
                             () => progress.ReportAsync(progressPercent, progressText));
                         acceptedFileCodes[read.FileCode!] = package.FileName;
@@ -387,7 +408,7 @@ namespace kho.be.applications.Module.Archive.Implements
                             duplicateOfId != null ? ArchiveConst.STATUS_PENDING_DUPLICATE : ArchiveConst.STATUS_ACTIVE, duplicateOfId,
                             docId => String.Format(ArchiveConst.DOCUMENT_FILE_KEY_FORMAT, accessionId, fileCode, docId));
                     }).ToList();
-                    var dossiers = ArchivePackageWriter.WriteDossiers(_khoDbContext, _preservationEventService, accession, context, items, userId, now);
+                    var dossiers = WriteDossiersFromPackages(accession, context, items, userId, now);
                     for (var index = 0; index < passed.Count; index++)
                     {
                         newDossiers.Add((dossiers[index], passed[index].Read!, passed[index].Package, passed[index].Result));
@@ -515,6 +536,564 @@ namespace kho.be.applications.Module.Archive.Implements
                         SubjectName = dossier.FileCode,
                     });
                 }
+            }
+        }
+
+        // includeTailieu ở đường thu nộp (nhận thêm SIP_tailieu)
+        public ArchivePackageReadContext BuildPackageReadContext(string fondsCode, bool includeTailieu, string? registrationCode = null)
+        {
+            List<int> metadataTypes = [PackageSchemaConst.METADATA_PACKAGE, PackageSchemaConst.METADATA_TEXT];
+            var sipConfig = _packageConfigService.GetVerifyConfig(PackageConst.SIP_HOSO, metadataTypes);
+            var aipConfig = _packageConfigService.GetVerifyConfig(PackageConst.AIP_HOSO, metadataTypes);
+            var tailieuConfig = includeTailieu ? _packageConfigService.GetVerifyConfig(PackageConst.SIP_TAILIEU, metadataTypes) : null;
+            // Bảng mã của gói tài liệu có nhóm riêng (vd. nguồn gốc source) nên gộp vào bảng mã dùng chung
+            var codesByGroup = new Dictionary<string, HashSet<string>>(sipConfig.CodesByGroup);
+            foreach (var (group, codes) in tailieuConfig?.CodesByGroup ?? [])
+            {
+                codesByGroup.TryAdd(group, codes);
+            }
+            return new ArchivePackageReadContext(
+                fondsCode,
+                sipConfig.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_PACKAGE).Fields,
+                sipConfig.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_TEXT).Fields,
+                aipConfig.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_PACKAGE).Fields,
+                aipConfig.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_TEXT).Fields,
+                codesByGroup,
+                _khoDbContext.DocumentTypes.Select(t => t.Code).ToHashSet(),
+                tailieuConfig?.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_PACKAGE).Fields,
+                tailieuConfig?.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_TEXT).Fields,
+                registrationCode);
+        }
+
+        public Dictionary<string, ZipArchiveEntry> IndexZipEntries(ZipArchive zip)
+        {
+            return zip.Entries.Where(e => !e.FullName.EndsWith('/'))
+                .GroupBy(e => e.FullName.Replace('\\', '/'))
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        }
+
+        // ZIP thu nộp chứa nhiều gói: bỏ METS của representations và METS nằm trong thư mục của một gói khác
+        public List<string> FindPackageRoots(Dictionary<string, ZipArchiveEntry> entries)
+        {
+            var candidates = entries.Keys
+                .Where(p => (p == PackageBuildConst.METS_FILE_NAME || p.EndsWith($"/{PackageBuildConst.METS_FILE_NAME}", StringComparison.Ordinal)) && !p.Contains($"{PackageBuildConst.REPRESENTATION_FOLDER}/"))
+                .OrderBy(p => p.Count(c => c == '/')).ThenBy(p => p, StringComparer.Ordinal)
+                .ToList();
+            var roots = new List<string>();
+            foreach (var candidate in candidates)
+            {
+                if (!roots.Any(r => candidate.StartsWith(r[..^PackageBuildConst.METS_FILE_NAME.Length], StringComparison.Ordinal)))
+                {
+                    roots.Add(candidate);
+                }
+            }
+            return roots.OrderBy(p => p, StringComparer.Ordinal).ToList();
+        }
+
+        // Lỗi chặn gom vào Errors (không ném), cảnh báo vào Warnings
+        public ArchivePackageReadResult ReadPackageAt(Dictionary<string, ZipArchiveEntry> entries, string rootMetsPath, ArchivePackageReadContext context)
+        {
+            var result = new ArchivePackageReadResult();
+            var root = rootMetsPath[..^PackageBuildConst.METS_FILE_NAME.Length];
+
+            var rootMets = LoadPackageXml(entries, rootMetsPath, result);
+            if (rootMets == null)
+            {
+                return result;
+            }
+            // Gói tài liệu ghi TYPE="Collection" ở METS gốc; mọi giá trị khác đọc như gói hồ sơ
+            var packageFields = context.PackageFields;
+            var textFields = context.TextFields;
+            if ((string?)rootMets.Root?.Attribute("TYPE") == PackageBuildConst.METS_TYPES[PackageConst.SIP_TAILIEU])
+            {
+                if (context.TailieuPackageFields == null || context.TailieuTextFields == null)
+                {
+                    result.Errors.Add(AccessionConst.PACKAGE_TYPE_NOT_ALLOWED);
+                    return result;
+                }
+                result.PackageType = PackageConst.SIP_TAILIEU;
+                packageFields = context.TailieuPackageFields;
+                textFields = context.TailieuTextFields;
+            }
+            var header = rootMets.Root?.Element(MetsNamespace + "metsHdr");
+            result.FondsCode = header?.Elements(MetsNamespace + "agent").Elements(MetsNamespace + "note")
+                .FirstOrDefault(n => (string?)n.Attribute(CsipNamespace + "NOTETYPE") == PackageBuildConst.IDENTIFICATION_CODE)?.Value.Trim();
+            result.SubmissionAgreementCode = header?.Element(MetsNamespace + "altRecordID")?.Value.Trim();
+            var recordStatus = ((string?)header?.Attribute("RECORDSTATUS"))?.Trim();
+            if (!String.IsNullOrEmpty(recordStatus))
+            {
+                if (ArchiveConst.RECORD_STATUS_NAMES.ContainsKey(recordStatus))
+                {
+                    result.RecordStatus = recordStatus;
+                }
+                else
+                {
+                    result.Warnings.Add(String.Format(AccessionConst.RECORD_STATUS_INVALID_FORMAT, recordStatus));
+                }
+            }
+            if (String.IsNullOrEmpty(result.FondsCode))
+            {
+                result.Errors.Add(AccessionConst.FONDS_CODE_MISSING);
+            }
+            else if (!string.Equals(result.FondsCode, context.FondsCode, StringComparison.Ordinal))
+            {
+                result.Errors.Add(String.Format(AccessionConst.FONDS_CODE_MISMATCH_FORMAT, result.FondsCode, context.FondsCode));
+            }
+            var checksums = new Dictionary<string, (string Sha256, long Size)>(StringComparer.Ordinal);
+            var referencedPaths = new HashSet<string>(StringComparer.Ordinal);
+            CheckReferencedFiles(rootMets, root, entries, checksums, referencedPaths, result);
+            var representationMetsHref = rootMets.Descendants(MetsNamespace + "mptr")
+                .Select(m => (string?)m.Attribute(XlinkNamespace + "href"))
+                .FirstOrDefault(h => h != null);
+            var representationMetsPath = representationMetsHref != null ? root + representationMetsHref : null;
+            var representationMets = representationMetsPath != null && entries.ContainsKey(representationMetsPath)
+                ? LoadPackageXml(entries, representationMetsPath, result)
+                : null;
+            if (representationMets == null)
+            {
+                result.Errors.Add(AccessionConst.REPRESENTATION_METS_MISSING);
+                return result;
+            }
+            var representationRoot = representationMetsPath![..^PackageBuildConst.METS_FILE_NAME.Length];
+            CheckReferencedFiles(representationMets, representationRoot, entries, checksums, referencedPaths, result);
+
+            // EAD.xml của hồ sơ
+            var eadPath = $"{root}{PackageBuildConst.DESCRIPTIVE_FOLDER}/{ArchiveConst.EAD_FILE_NAME}";
+            if (!entries.ContainsKey(eadPath))
+            {
+                result.Errors.Add(AccessionConst.EAD_MISSING);
+            }
+            else
+            {
+                result.DossierValues = ReadSimpleDc(entries, eadPath, AccessionConst.DOSSIER_LABEL, packageFields, result) ?? new();
+                // Mã hồ sơ lấy từ EAD.xml: altRecordID theo TT05 là mã đăng ký yêu cầu nộp, không phải mã hồ sơ
+                var eadFileCode = result.DossierValues.GetValueOrDefault(ArchiveConst.ELEMENT_FILE_CODE)?.Trim();
+                result.FileCode = String.IsNullOrEmpty(eadFileCode) ? null : eadFileCode;
+                if (result.FileCode == null)
+                {
+                    result.Errors.Add(AccessionConst.FILE_CODE_MISSING);
+                }
+                // altRecordID chỉ cảnh báo: gói theo TT05 ghi mã đăng ký yêu cầu nộp, gói mẫu FPT ghi mã hồ sơ; khớp một trong hai là đúng
+                var agreementCode = result.SubmissionAgreementCode;
+                if (String.IsNullOrEmpty(agreementCode))
+                {
+                    result.Warnings.Add(AccessionConst.SUBMISSION_AGREEMENT_MISSING);
+                }
+                else if (result.FileCode != null && !String.Equals(agreementCode, result.FileCode, StringComparison.OrdinalIgnoreCase)
+                    && !String.Equals(agreementCode, context.RegistrationCode, StringComparison.OrdinalIgnoreCase))
+                {
+                    result.Warnings.Add(String.Format(AccessionConst.SUBMISSION_AGREEMENT_MISMATCH_FORMAT, agreementCode, result.FileCode,
+                        context.RegistrationCode == null ? String.Empty : String.Format(AccessionConst.SUBMISSION_AGREEMENT_REGISTRATION_FORMAT, context.RegistrationCode)));
+                }
+                ValidatePackageValues(result.PackageType, context, packageFields, result.DossierValues, AccessionConst.DOSSIER_LABEL, result.FileCode, result);
+                // SIP cho trống mà AIP_hoso bắt buộc (vd. Mức độ tin cậy): vẫn nạp, chưa dựng được AIP tới khi viên chức điền.
+                // Gói tài liệu chưa dựng AIP ở bước thu nộp nên không so
+                if (result.PackageType == PackageConst.SIP_HOSO)
+                {
+                    AddAipMissingWarnings(context.AipPackageFields, result.DossierValues, AccessionConst.DOSSIER_LABEL, result);
+                }
+            }
+
+            // EAD_DOC_<docId>.xml của từng văn bản, PDF cùng tên ở data/
+            var docPrefix = $"{representationRoot}{PackageBuildConst.DESCRIPTIVE_FOLDER}/{ArchiveConst.EAD_DOC_PREFIX}";
+            var docPaths = entries.Keys.Where(p => p.StartsWith(docPrefix, StringComparison.Ordinal) && p.EndsWith(ArchiveConst.XML_EXTENSION, StringComparison.OrdinalIgnoreCase)
+                    && !p[docPrefix.Length..].Contains('/'))
+                .OrderBy(p => p, StringComparer.Ordinal)
+                .ToList();
+            if (docPaths.Count == 0)
+            {
+                result.Errors.Add(AccessionConst.EAD_DOC_MISSING);
+            }
+            // Đặc tả ảnh / ghi âm, ghi hình (EAD_PIC_, EAD_MEDIA_) chưa nhận ở mọi đường nạp
+            var descriptivePrefix = $"{representationRoot}{PackageBuildConst.DESCRIPTIVE_FOLDER}/";
+            if (entries.Keys.Any(p => p.StartsWith(descriptivePrefix, StringComparison.Ordinal)
+                && ArchiveConst.UNSUPPORTED_DOC_PREFIXES.Any(prefix => p[descriptivePrefix.Length..].StartsWith(prefix, StringComparison.OrdinalIgnoreCase))))
+            {
+                result.Errors.Add(AccessionConst.PICTURE_MEDIA_UNSUPPORTED);
+            }
+            var docIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var docPath in docPaths)
+            {
+                var fileName = docPath[(docPath.LastIndexOf('/') + 1)..];
+                var docId = fileName[ArchiveConst.EAD_DOC_PREFIX.Length..^ArchiveConst.XML_EXTENSION.Length];
+                var values = ReadSimpleDc(entries, docPath, fileName, textFields, result);
+                if (values == null)
+                {
+                    continue;
+                }
+                var elementDocId = values.GetValueOrDefault(PackageSessionConst.DOC_ID, String.Empty);
+                if (elementDocId.Length > 0 && elementDocId != docId)
+                {
+                    result.Errors.Add(String.Format(AccessionConst.DOC_ID_FILE_MISMATCH_FORMAT, fileName, elementDocId));
+                }
+                if (!docIds.Add(docId))
+                {
+                    result.Errors.Add(String.Format(AccessionConst.DOC_ID_DUPLICATE_FORMAT, docId));
+                }
+                var lastDot = docId.LastIndexOf('.');
+                if (lastDot < 0 || !int.TryParse(docId[(lastDot + 1)..], out var orderNo))
+                {
+                    result.Errors.Add(String.Format(AccessionConst.DOC_ID_INVALID_FORMAT, docId));
+                    orderNo = 0;
+                }
+                var warningCountBefore = result.Warnings.Count;
+                ValidatePackageValues(result.PackageType, context, textFields, values, fileName, result.FileCode, result);
+                var typeName = values.GetValueOrDefault(ArchiveConst.ELEMENT_TYPE_NAME, String.Empty);
+                // Mã ngoài bảng mã thì luật giá trị đã báo; ở đây chỉ bắt mã hợp lệ mà kho chưa có Loại tài liệu tương ứng
+                var isTypeNameCode = context.CodesByGroup.TryGetValue(ArchiveConst.ELEMENT_TYPE_NAME, out var typeNameCodes) && typeNameCodes.Contains(typeName);
+                if (typeName.Length > 0 && isTypeNameCode && !context.DocumentTypeCodes.Contains(typeName))
+                {
+                    result.Errors.Add(String.Format(AccessionConst.TYPE_NAME_UNKNOWN_FORMAT, fileName, typeName));
+                }
+                var documentWarnings = result.Warnings.Skip(warningCountBefore).ToList();
+                // Cảnh báo dài quá cột thì cắt bớt
+                var warning = documentWarnings.Count > 0 ? string.Join("; ", documentWarnings) : null;
+                if (warning?.Length > ArchiveConst.WARNING_MAX_LENGTH)
+                {
+                    warning = warning[..ArchiveConst.WARNING_MAX_LENGTH];
+                }
+                if (result.PackageType == PackageConst.SIP_HOSO)
+                {
+                    AddAipMissingWarnings(context.AipTextFields, values, fileName, result);
+                }
+
+                var pdfPath = $"{representationRoot}{PackageBuildConst.DATA_FOLDER}/{docId}{ArchiveConst.PDF_EXTENSION}";
+                if (!entries.ContainsKey(pdfPath))
+                {
+                    result.Errors.Add(String.Format(AccessionConst.PDF_MISSING_FORMAT, docId));
+                }
+                else if (!referencedPaths.Contains(pdfPath))
+                {
+                    // PDF không khai trong fileSec thì không có mã băm để kiểm toàn vẹn
+                    result.Errors.Add(String.Format(AccessionConst.PDF_NOT_IN_METS_FORMAT, docId));
+                }
+                var checksum = checksums.GetValueOrDefault(pdfPath);
+                result.Documents.Add(new ArchivePackageDocument
+                {
+                    DocId = docId,
+                    OrderNo = orderNo,
+                    TypeName = typeName,
+                    Values = values,
+                    PdfEntryPath = pdfPath,
+                    Sha256 = checksum.Sha256 ?? String.Empty,
+                    Size = checksum.Size,
+                    Warning = warning,
+                });
+            }
+
+            // Gói tài liệu không có thời hạn / chế độ / số trang ở EAD.xml: thời hạn dài nhất (01 thắng mọi số năm), chế độ hạn chế nhất, tổng số trang
+            if (result.PackageType == PackageConst.SIP_TAILIEU)
+            {
+                var maintenances = result.Documents.Select(d => d.Values.GetValueOrDefault(ArchiveConst.ELEMENT_MAINTENANCE, String.Empty)).Where(v => v.Length > 0).ToList();
+                var maintenance = maintenances.Contains(ArchiveConst.IMPORT_MAINTENANCE)
+                    ? ArchiveConst.IMPORT_MAINTENANCE
+                    : maintenances.OrderByDescending(v => int.TryParse(v, out var years) ? years : 0).FirstOrDefault();
+                var mode = result.Documents.Select(d => d.Values.GetValueOrDefault(ArchiveConst.ELEMENT_MODE, String.Empty)).Where(v => v.Length > 0)
+                    .OrderByDescending(v => v, StringComparer.Ordinal).FirstOrDefault();
+                var numberOfPage = result.Documents.Sum(d => int.TryParse(d.Values.GetValueOrDefault(ArchiveConst.ELEMENT_NUMBER_OF_PAGE), out var pages) ? pages : 0);
+                if (maintenance != null)
+                {
+                    result.DossierValues[ArchiveConst.ELEMENT_MAINTENANCE] = maintenance;
+                }
+                if (mode != null)
+                {
+                    result.DossierValues[ArchiveConst.ELEMENT_MODE] = mode;
+                }
+                result.DossierValues[ArchiveConst.ELEMENT_NUMBER_OF_PAGE] = numberOfPage.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        
+            }
+            var totalDocText = result.DossierValues.GetValueOrDefault(ArchiveConst.ELEMENT_TOTAL_DOC);
+            if (int.TryParse(totalDocText, out var totalDoc) && totalDoc != docPaths.Count)
+            {
+                result.Errors.Add(String.Format(AccessionConst.TOTAL_DOC_MISMATCH_FORMAT, docPaths.Count, totalDoc));
+            }
+            // Gom tối đa MAX_ERRORS_PER_PACKAGE dòng, còn lại "và n lỗi nữa"
+            if (result.Errors.Count > AccessionConst.MAX_ERRORS_PER_PACKAGE)
+            {
+                var more = result.Errors.Count - AccessionConst.MAX_ERRORS_PER_PACKAGE;
+                result.Errors = result.Errors.Take(AccessionConst.MAX_ERRORS_PER_PACKAGE).ToList();
+                result.Errors.Add(String.Format(AccessionConst.MORE_ERRORS_FORMAT, more));
+            }
+            return result;
+        }
+
+        // Báo nhịp sống sau từng tệp cho watchdog
+        public async Task UploadPackagePdfsAsync(Dictionary<string, ZipArchiveEntry> entries,
+            ArchivePackageReadResult read, Func<string, string> documentObjectKey, Func<Task> heartbeat)
+        {
+            foreach (var document in read.Documents)
+            {
+                // Luồng giải nén không biết độ dài nên S3 từ chối: giải ra tệp tạm rồi mới tải lên
+                var pdfPath = Path.GetTempFileName();
+                try
+                {
+                    entries[document.PdfEntryPath].ExtractToFile(pdfPath, true);
+                    await using var content = File.OpenRead(pdfPath);
+                    await _fileStorageExternal.UploadPrivateAsync(content, documentObjectKey(document.DocId), ArchiveConst.PDF_MIME_TYPE);
+                }
+                finally
+                {
+                    File.Delete(pdfPath);
+                }
+                await heartbeat();
+            }
+        }
+
+        // Hồ sơ vào nhóm Chưa phân loại của phông, chờ dựng AIP; nơi gọi mở transaction và SaveChanges phần còn lại
+        public List<ArchiveDossier> WriteDossiersFromPackages(Accession accession, ArchivePackageReadContext context, List<ArchivePackageWriteItem> items, string? userId, DateTime now)
+        {
+            var unclassifiedGroupId = _khoDbContext.FondsGroups.Where(g => g.FondsId == accession.FondsId && g.IsSystem).Select(g => g.Id).First();
+            var documentTypeIds = _khoDbContext.DocumentTypes.Select(t => new { t.Id, t.Code }).ToDictionary(t => t.Code, t => t.Id);
+            var fieldIds = _khoDbContext.DocumentFields.Where(f => f.Source == DocumentTypeConst.SOURCE_TT05)
+                .Select(f => new { f.DocumentTypeId, f.Code, f.Id })
+                .AsEnumerable()
+                .ToDictionary(f => (f.DocumentTypeId, f.Code), f => f.Id);
+            var fieldDataTypes = context.TextFields.Concat(context.TailieuTextFields ?? [])
+                .GroupBy(f => f.ElementName)
+                .ToDictionary(g => g.Key, g => g.First().DataType);
+
+            var dossiers = new List<ArchiveDossier>();
+            foreach (var item in items)
+            {
+                var read = item.Read;
+                var values = read.DossierValues;
+                string? Optional(string element) => values.GetValueOrDefault(element) is { Length: > 0 } value ? value : null;
+                DateTime? ParseDate(string element) => DateTime.TryParseExact(values.GetValueOrDefault(element), ArchiveConst.DATE_VALUE_FORMAT,
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
+                int? ParseInt(string element) => int.TryParse(values.GetValueOrDefault(element), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
+                var isPackage = read.PackageType == PackageConst.SIP_TAILIEU;
+                var dossier = new ArchiveDossier
+                {
+                    FondsId = accession.FondsId,
+                    GroupId = unclassifiedGroupId,
+                    AccessionId = accession.Id,
+                    AccessionPackageId = item.Package.Id,
+                    AgencyId = accession.AgencyId,
+                    Status = item.Status,
+                    Kind = isPackage ? ArchiveConst.KIND_PACKAGE : ArchiveConst.KIND_DOSSIER,
+                    Source = isPackage ? Optional(ArchiveConst.ELEMENT_SOURCE) : null,
+                    FileCode = read.FileCode!,
+                    Title = values.GetValueOrDefault(ArchiveConst.ELEMENT_TITLE, String.Empty),
+                    Maintenance = values.GetValueOrDefault(ArchiveConst.ELEMENT_MAINTENANCE, String.Empty),
+                    Mode = values.GetValueOrDefault(ArchiveConst.ELEMENT_MODE, String.Empty),
+                    Language = values.GetValueOrDefault(ArchiveConst.ELEMENT_LANGUAGE, String.Empty),
+                    StartDate = ParseDate(ArchiveConst.ELEMENT_START_DATE),
+                    EndDate = ParseDate(ArchiveConst.ELEMENT_END_DATE),
+                    Keyword = Optional(ArchiveConst.ELEMENT_KEYWORD),
+                    TotalDoc = ParseInt(ArchiveConst.ELEMENT_TOTAL_DOC) ?? read.Documents.Count,
+                    NumberOfPaper = ParseInt(ArchiveConst.ELEMENT_NUMBER_OF_PAPER),
+                    NumberOfPage = ParseInt(ArchiveConst.ELEMENT_NUMBER_OF_PAGE) ?? 0,
+                    Format = Optional(ArchiveConst.ELEMENT_FORMAT),
+                    InforSign = Optional(ArchiveConst.ELEMENT_INFOR_SIGN),
+                    ConfidenceLevel = Optional(ArchiveConst.ELEMENT_CONFIDENCE_LEVEL),
+                    PaperFileCode = Optional(ArchiveConst.ELEMENT_PAPER_FILE_CODE),
+                    RiskRecovery = values.GetValueOrDefault(ArchiveConst.ELEMENT_RISK_RECOVERY) == ArchiveConst.BOOLEAN_TRUE,
+                    RiskRecoveryStatus = Optional(ArchiveConst.ELEMENT_RISK_RECOVERY_STATUS),
+                    Description = Optional(ArchiveConst.ELEMENT_DESCRIPTION),
+                    // Mọi đường nạp chỉ nhận thời hạn 01 Vĩnh viễn nên chưa có năm hết hạn
+                    ExpiryYear = null,
+                    DuplicateOfId = item.DuplicateOfId,
+                    RecordStatus = read.RecordStatus,
+                    AipOutdated = true,
+                    CreatedBy = userId,
+                    CreatedDate = now,
+                };
+                _khoDbContext.ArchiveDossiers.Add(dossier);
+                dossiers.Add(dossier);
+            }
+            _khoDbContext.SaveChanges();
+
+            var newDocuments = new List<(ArchiveDocument Document, ArchivePackageDocument Source)>();
+            for (var index = 0; index < items.Count; index++)
+            {
+                var dossier = dossiers[index];
+                foreach (var source in items[index].Read.Documents)
+                {
+                    var document = new ArchiveDocument
+                    {
+                        DossierId = dossier.Id,
+                        FondsId = dossier.FondsId,
+                        DocumentTypeId = documentTypeIds[source.TypeName],
+                        DocId = source.DocId,
+                        OrderNo = source.OrderNo,
+                        FileName = StringUtils.Truncate($"{source.DocId}{ArchiveConst.PDF_EXTENSION}", ArchiveConst.FILE_NAME_MAX_LENGTH),
+                        ObjectKey = items[index].DocumentObjectKey(source.DocId),
+                        FileSize = source.Size,
+                        Sha256 = source.Sha256,
+                        Warning = source.Warning,
+                        CreatedBy = userId,
+                        CreatedDate = now,
+                    };
+                    _khoDbContext.ArchiveDocuments.Add(document);
+                    newDocuments.Add((document, source));
+                }
+            }
+            _khoDbContext.SaveChanges();
+
+            foreach (var (document, source) in newDocuments)
+            {
+                foreach (var (code, value) in source.Values.Where(v => v.Value.Length > 0))
+                {
+                    if (!fieldIds.TryGetValue((document.DocumentTypeId, code), out var fieldId))
+                    {
+                        continue;
+                    }
+                    var dataType = fieldDataTypes.GetValueOrDefault(code);
+                    _khoDbContext.ArchiveDocumentDatas.Add(new ArchiveDocumentData
+                    {
+                        DocumentId = document.Id,
+                        FieldId = fieldId,
+                        Value = value,
+                        ShortValue = StringUtils.Truncate(value, ArchiveConst.SHORT_VALUE_MAX_LENGTH),
+                        DateValue = dataType == PackageSchemaFieldConst.DATA_TYPE_DATE
+                            && DateTime.TryParseExact(value, ArchiveConst.DATE_VALUE_FORMAT, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null,
+                        NumberValue = dataType == PackageSchemaFieldConst.DATA_TYPE_NUMBER
+                            && decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var number) ? number : null,
+                    });
+                }
+            }
+
+            for (var index = 0; index < items.Count; index++)
+            {
+                var dossier = dossiers[index];
+                var item = items[index];
+                _preservationEventService.Add(dossier.Id, PreservationEventConst.OBJECT_DOSSIER, dossier.Id, PreservationEventConst.TYPE_INFORMATION_PACKAGE_CREATION,
+                    String.Format(ArchiveConst.EVENT_RECEIVED_FORMAT, item.Package.FileName), PreservationEventConst.OUTCOME_SUCCESS, userId);
+                _preservationEventService.Add(dossier.Id, PreservationEventConst.OBJECT_DOSSIER, dossier.Id, PreservationEventConst.TYPE_FIXITY_CHECK,
+                    String.Format(ArchiveConst.EVENT_FIXITY_FORMAT, item.Read.VerifiedFileCount, item.Read.CheckedFileCount), PreservationEventConst.OUTCOME_SUCCESS, userId);
+            }
+            return dossiers;
+        }
+
+        // Tệp METS ghi ở dmdSec/mdRef và fileSec/fileGrp/file: phải có trong gói và khớp SHA-256; fileGrp Holeyfile / .fetch.txt là tài liệu liên kết
+        private void CheckReferencedFiles(XDocument mets, string baseFolder, Dictionary<string, ZipArchiveEntry> entries,
+            Dictionary<string, (string Sha256, long Size)> checksums, HashSet<string> referencedPaths, ArchivePackageReadResult result)
+        {
+            var references = new List<(string Href, string? Checksum)>();
+            references.AddRange(mets.Descendants(MetsNamespace + "dmdSec").Descendants(MetsNamespace + "mdRef")
+                .Select(m => ((string?)m.Attribute(XlinkNamespace + "href") ?? String.Empty, (string?)m.Attribute("CHECKSUM"))));
+            foreach (var fileGroup in mets.Descendants(MetsNamespace + "fileSec").Descendants(MetsNamespace + "fileGrp"))
+            {
+                if (((string?)fileGroup.Attribute("USE") ?? String.Empty).Contains(ArchiveConst.HOLEY_FILE_GROUP_USE, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!result.Errors.Contains(AccessionConst.LINKED_DOCUMENT_UNSUPPORTED))
+                    {
+                        result.Errors.Add(AccessionConst.LINKED_DOCUMENT_UNSUPPORTED);
+                    }
+                }
+                references.AddRange(fileGroup.Elements(MetsNamespace + "file")
+                    .Select(f => ((string?)f.Element(MetsNamespace + "FLocat")?.Attribute(XlinkNamespace + "href") ?? String.Empty, (string?)f.Attribute("CHECKSUM"))));
+            }
+
+            foreach (var (href, checksum) in references.Where(r => r.Href.Length > 0))
+            {
+                if (href.EndsWith(ArchiveConst.FETCH_FILE_SUFFIX, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!result.Errors.Contains(AccessionConst.LINKED_DOCUMENT_UNSUPPORTED))
+                    {
+                        result.Errors.Add(AccessionConst.LINKED_DOCUMENT_UNSUPPORTED);
+                    }
+                    continue;
+                }
+                var path = baseFolder + href;
+                referencedPaths.Add(path);
+                if (!entries.TryGetValue(path, out var entry))
+                {
+                    result.Errors.Add(String.Format(AccessionConst.FILE_MISSING_FORMAT, href));
+                    continue;
+                }
+                result.CheckedFileCount++;
+                if (String.IsNullOrEmpty(checksum))
+                {
+                    result.Errors.Add(String.Format(AccessionConst.CHECKSUM_MISSING_FORMAT, href));
+                    continue;
+                }
+                if (!checksums.TryGetValue(path, out var actual))
+                {
+                    using var stream = entry.Open();
+                    actual = (Convert.ToHexString(SHA256.HashData(stream)), entry.Length);
+                    checksums[path] = actual;
+                }
+                if (!string.Equals(actual.Sha256, checksum, StringComparison.OrdinalIgnoreCase))
+                {
+                    result.Errors.Add(String.Format(AccessionConst.CHECKSUM_MISMATCH_FORMAT, href));
+                    continue;
+                }
+                result.VerifiedFileCount++;
+            }
+        }
+
+        // simpledc không namespace: thẻ → giá trị (bỏ khoảng trắng hai đầu); thẻ không thuộc lược đồ là lỗi
+        private Dictionary<string, string>? ReadSimpleDc(Dictionary<string, ZipArchiveEntry> entries, string path, string label,
+            List<PackageSchemaField> fields, ArchivePackageReadResult result)
+        {
+            var document = LoadPackageXml(entries, path, result);
+            if (document?.Root == null)
+            {
+                return null;
+            }
+            var elementNames = fields.Select(f => f.ElementName).ToHashSet(StringComparer.Ordinal);
+            var values = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var element in document.Root.Elements())
+            {
+                var name = element.Name.LocalName;
+                if (!elementNames.Contains(name))
+                {
+                    result.Errors.Add(String.Format(AccessionConst.UNKNOWN_ELEMENT_FORMAT, label, name));
+                    continue;
+                }
+                values.TryAdd(name, element.Value.Trim());
+            }
+            return values;
+        }
+
+        // Thêm luật riêng của kho: thời hạn chỉ nhận 01, chặn tài liệu Mật
+        private void ValidatePackageValues(int packageType, ArchivePackageReadContext context, List<PackageSchemaField> fields, Dictionary<string, string> values,
+            string label, string? fileCode, ArchivePackageReadResult result)
+        {
+            var validation = _packageConfigService.ValidateFields(packageType, fields, e => values.GetValueOrDefault(e, String.Empty),
+                context.CodesByGroup, fileCode);
+            if (values.GetValueOrDefault(ArchiveConst.ELEMENT_MODE) == ArchiveConst.MODE_SECRET)
+            {
+                if (!result.Errors.Contains(AccessionConst.SECRET_MODE_BLOCKED))
+                {
+                    result.Errors.Add(AccessionConst.SECRET_MODE_BLOCKED);
+                }
+            }
+            result.Errors.AddRange(validation.Errors.Select(e => String.Format(AccessionConst.ELEMENT_ERROR_FORMAT, label, e)));
+            result.Warnings.AddRange(validation.Warnings.Select(w => String.Format(AccessionConst.ELEMENT_ERROR_FORMAT, label, w)));
+            var maintenance = values.GetValueOrDefault(ArchiveConst.ELEMENT_MAINTENANCE, String.Empty);
+            if (maintenance.Length > 0 && maintenance != ArchiveConst.IMPORT_MAINTENANCE)
+            {
+                result.Errors.Add(String.Format(AccessionConst.MAINTENANCE_NOT_PERMANENT_FORMAT, label, maintenance));
+            }
+        }
+
+        // Trường bắt buộc của AIP_hoso mà SIP để trống (trừ thẻ kho tự sinh khi dựng AIP)
+        private void AddAipMissingWarnings(List<PackageSchemaField> aipFields, Dictionary<string, string> values, string label, ArchivePackageReadResult result)
+        {
+            foreach (var field in aipFields.Where(f => f.Requirement == PackageSchemaFieldConst.REQUIRED
+                && !ArchiveConst.AIP_GENERATED_ELEMENTS.Contains(f.ElementName)))
+            {
+                if (values.GetValueOrDefault(field.ElementName, String.Empty).Length == 0)
+                {
+                    result.Warnings.Add(String.Format(AccessionConst.AIP_FIELD_MISSING_FORMAT, label, field.DisplayName, field.ElementName));
+                    result.HasAipMissingFields = true;
+                }
+            }
+        }
+
+        private XDocument? LoadPackageXml(Dictionary<string, ZipArchiveEntry> entries, string path, ArchivePackageReadResult result)
+        {
+            try
+            {
+                using var stream = entries[path].Open();
+                return XDocument.Load(stream);
+            }
+            catch (Exception ex) when (ex is System.Xml.XmlException or InvalidDataException)
+            {
+                result.Errors.Add(String.Format(AccessionConst.METS_INVALID_FORMAT, path, ex.Message));
+                return null;
             }
         }
     }

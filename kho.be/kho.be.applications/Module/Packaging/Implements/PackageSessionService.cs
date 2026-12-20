@@ -531,7 +531,7 @@ namespace kho.be.applications.Module.Packaging.Implements
 
         // Ghép Excel từng thư mục với file: mỗi thư mục tối đa 1 Excel, file dùng Excel gần nhất đi ngược lên thư mục cha;
         // mỗi dòng sheet gói là một gói, dòng sheet tài liệu khớp file theo tên file (bỏ đuôi) = mã tài liệu
-        private static PackageVerifyPlan BuildVerifyPlan(PackageSession session, PackageVerifyConfig config, List<PackageDocument> documents,
+        private PackageVerifyPlan BuildVerifyPlan(PackageSession session, PackageVerifyConfig config, List<PackageDocument> documents,
             List<PackageExcelWorkbook> workbooks, string? userId, DateTime now)
         {
             var packageSchema = config.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_PACKAGE);
@@ -766,9 +766,9 @@ namespace kho.be.applications.Module.Packaging.Implements
         }
 
         // Kiểm một dòng Excel bằng luật chung; đóng gói coi cảnh báo (dạng mã văn bản) là lỗi, giữ thứ tự thông báo như cũ
-        private static List<string> ValidateRow(int packageType, PackageSheetMatch match, SheetRow row, Dictionary<string, HashSet<string>> codesByGroup, string? packageCode)
+        private List<string> ValidateRow(int packageType, PackageSheetMatch match, SheetRow row, Dictionary<string, HashSet<string>> codesByGroup, string? packageCode)
         {
-            return PackageFieldValidator.Validate(packageType, match.Schema.Fields, elementName => GetCell(match, row, elementName), codesByGroup, packageCode).Messages;
+            return _packageConfigService.ValidateFields(packageType, match.Schema.Fields, elementName => GetCell(match, row, elementName), codesByGroup, packageCode).Messages;
         }
 
         // Tiêu đề so với tên hiển thị trường: bỏ phần trong ngoặc, bỏ dấu, chữ thường, chỉ giữ chữ số / chữ cái

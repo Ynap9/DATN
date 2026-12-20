@@ -48,13 +48,15 @@ namespace kho.be.applications.Module.Submission.Implements
         private readonly IPreservationEventService _preservationEventService;
         private readonly ISignatureValidatorExternal _signatureValidatorExternal;
         private readonly INotificationService _notificationService;
+        private readonly IArchiveImportService _archiveImportService;
 
         public SubmissionPackageService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SubmissionPackageService> logger, IRequestContext requestContext,
             TimeProvider timeProvider, IPermissionService permissionService, IFileStorageExternal fileStorageExternal, IBackgroundTaskService backgroundTaskService,
             IPackageConfigService packageConfigService, IPreservationEventService preservationEventService, ISignatureValidatorExternal signatureValidatorExternal,
-            INotificationService notificationService)
+            INotificationService notificationService, IArchiveImportService archiveImportService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
+            _archiveImportService = archiveImportService;
             _permissionService = permissionService;
             _fileStorageExternal = fileStorageExternal;
             _backgroundTaskService = backgroundTaskService;
@@ -137,7 +139,7 @@ namespace kho.be.applications.Module.Submission.Implements
             var nextSortOrder = (_khoDbContext.AccessionPackages.IgnoreQueryFilters().Where(p => p.AccessionId == accession.Id).Max(p => (int?)p.SortOrder) ?? 0) + 1;
             var uploads = dto.Files.Select((file, index) =>
             {
-                var fileName = ArchivePackageWriter.Truncate(Path.GetFileName(file.FileName), ArchiveConst.FILE_NAME_MAX_LENGTH);
+                var fileName = StringUtils.Truncate(Path.GetFileName(file.FileName), ArchiveConst.FILE_NAME_MAX_LENGTH);
                 var sortOrder = nextSortOrder + index;
                 return (File: file, Package: new AccessionPackage
                 {
@@ -293,7 +295,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 .Select(i => new CatalogEntry(i.Code, i.OrderNo, i.AccessMode, i.PageCount)).ToList();
             var catalogByCode = catalog.GroupBy(i => i.Code, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
             var expectedType = registration.CatalogType == SubmissionConst.CATALOG_TYPE_DOCUMENT ? PackageConst.SIP_TAILIEU : PackageConst.SIP_HOSO;
-            var context = ArchivePackageWriter.BuildReadContext(_khoDbContext, _packageConfigService, fondsCode, true, registration.Code);
+            var context = _archiveImportService.BuildPackageReadContext(fondsCode, true, registration.Code);
             var packages = _khoDbContext.AccessionPackages
                 .Where(p => parameters.PackageIds.Contains(p.Id) && p.Status == AccessionConst.PACKAGE_CHECKING)
                 .OrderBy(p => p.SortOrder).ToList();
@@ -388,7 +390,7 @@ namespace kho.be.applications.Module.Submission.Implements
             var now = GetVietnamTime();
             foreach (var file in dto.Files)
             {
-                var fileName = ArchivePackageWriter.Truncate(Path.GetFileName(file.FileName), SubmissionConst.FILE_NAME_MAX_LENGTH);
+                var fileName = StringUtils.Truncate(Path.GetFileName(file.FileName), SubmissionConst.FILE_NAME_MAX_LENGTH);
                 var attachment = new SubmissionAttachment
                 {
                     RegistrationId = registrationId,
@@ -401,7 +403,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 };
                 _khoDbContext.SubmissionAttachments.Add(attachment);
                 _khoDbContext.SaveChanges();
-                attachment.ObjectKey = ArchivePackageWriter.Truncate(String.Format(SubmissionConst.ATTACHMENT_KEY_FORMAT, registrationId, attachment.Id, fileName),
+                attachment.ObjectKey = StringUtils.Truncate(String.Format(SubmissionConst.ATTACHMENT_KEY_FORMAT, registrationId, attachment.Id, fileName),
                     SubmissionConst.OBJECT_KEY_MAX_LENGTH);
                 try
                 {
@@ -500,8 +502,8 @@ namespace kho.be.applications.Module.Submission.Implements
                     await _fileStorageExternal.DownloadToAsync(package.ObjectKey, destination);
                 }
                 using var zip = ZipFile.OpenRead(tempPath);
-                var entries = ArchivePackageReader.IndexEntries(zip);
-                var roots = ArchivePackageReader.FindPackageRoots(entries);
+                var entries = _archiveImportService.IndexZipEntries(zip);
+                var roots = _archiveImportService.FindPackageRoots(entries);
                 if (roots.Count == 0)
                 {
                     errors.Add(AccessionConst.METS_MISSING);
@@ -518,7 +520,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 var hasManyRoots = roots.Count > 1;
                 foreach (var root in roots)
                 {
-                    var read = ArchivePackageReader.ReadAt(entries, root, context);
+                    var read = _archiveImportService.ReadPackageAt(entries, root, context);
                     var folder = root.Contains('/') ? root[..root.IndexOf('/')] : package.FileName;
                     var label = read.FileCode ?? folder;
                     var readErrors = read.Errors;
@@ -544,7 +546,7 @@ namespace kho.be.applications.Module.Submission.Implements
                     foreach (var read in reads)
                     {
                         var fileCode = read.FileCode!;
-                        await ArchivePackageWriter.UploadPdfsAsync(_fileStorageExternal, entries, read,
+                        await _archiveImportService.UploadPackagePdfsAsync(entries, read,
                             docId => String.Format(SubmissionConst.SUBMISSION_FILE_KEY_FORMAT, registration.Id, fileCode, docId), heartbeat);
                     }
                 }
@@ -598,7 +600,7 @@ namespace kho.be.applications.Module.Submission.Implements
             using var transaction = _khoDbContext.Database.BeginTransaction();
             try
             {
-                ArchivePackageWriter.WriteDossiers(_khoDbContext, _preservationEventService, accession, context, items, userId, now);
+                _archiveImportService.WriteDossiersFromPackages(accession, context, items, userId, now);
                 package.Status = AccessionConst.PACKAGE_PASSED;
                 package.ErrorsJson = null;
                 _khoDbContext.SaveChanges();

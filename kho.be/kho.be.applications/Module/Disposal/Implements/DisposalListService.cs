@@ -80,7 +80,7 @@ namespace kho.be.applications.Module.Disposal.Implements
             _logger.LogInformation($"{nameof(ScanExpired)} listYear={result.ListYear}, userId={userId}");
             var dossierCodeGroup = FindMaintenanceCodeGroup(PackageSchemaConst.METADATA_PACKAGE);
             var documentCodeGroup = FindMaintenanceCodeGroup(PackageSchemaConst.METADATA_TEXT);
-            var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, new[] { dossierCodeGroup, documentCodeGroup }.OfType<string>().Distinct().ToList());
+            var codeNames = _packageConfigService.FindCodeNames(new[] { dossierCodeGroup, documentCodeGroup }.OfType<string>().Distinct().ToList());
 
             var expiredDossierIds = _khoDbContext.ArchiveDossiers
                 .Where(d => d.Status == ArchiveConst.STATUS_ACTIVE && d.ExpiryYear != null && d.ExpiryYear <= lastYear)
@@ -93,7 +93,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                     continue;
                 }
                 var reasonText = String.Format(DisposalConst.EXPIRED_REASON_FORMAT,
-                    ArchiveQueryHelper.FindCodeName(codeNames, dossierCodeGroup, dossier.Maintenance) ?? dossier.Maintenance, dossier.ExpiryYear);
+                    _packageConfigService.FindCodeName(codeNames, dossierCodeGroup, dossier.Maintenance) ?? dossier.Maintenance, dossier.ExpiryYear);
                 dossier.Status = ArchiveConst.STATUS_DISPOSAL_REVIEW;
                 dossier.ModifiedBy = userId;
                 dossier.ModifiedDate = now;
@@ -146,7 +146,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                 foreach (var document in group.OrderBy(x => x.Id))
                 {
                     var reasonText = String.Format(DisposalConst.EXPIRED_REASON_FORMAT,
-                        ArchiveQueryHelper.FindCodeName(codeNames, documentCodeGroup, document.Maintenance) ?? document.Maintenance, document.ExpiryYear);
+                        _packageConfigService.FindCodeName(codeNames, documentCodeGroup, document.Maintenance) ?? document.Maintenance, document.ExpiryYear);
                     AddItem(dossier, document.Id, DisposalConst.REASON_EXPIRED, reasonText, userId, now);
                 }
                 _khoDbContext.SaveChanges();
@@ -204,7 +204,7 @@ namespace kho.be.applications.Module.Disposal.Implements
             var documentValues = FindDocumentValues(page.Where(p => p.Item.DocumentId != null).Select(p => p.Item.DocumentId!.Value).ToList());
             var dossierCodeGroup = FindMaintenanceCodeGroup(PackageSchemaConst.METADATA_PACKAGE);
             var documentCodeGroup = FindMaintenanceCodeGroup(PackageSchemaConst.METADATA_TEXT);
-            var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, new[] { dossierCodeGroup, documentCodeGroup }.OfType<string>().Distinct().ToList());
+            var codeNames = _packageConfigService.FindCodeNames(new[] { dossierCodeGroup, documentCodeGroup }.OfType<string>().Distinct().ToList());
             var items = page.Select(p =>
             {
                 var item = new GetListDisposalListItemDto
@@ -228,7 +228,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                     item.Code = p.FileCode;
                     item.Title = p.Title;
                     item.Maintenance = p.Maintenance;
-                    item.MaintenanceName = ArchiveQueryHelper.FindCodeName(codeNames, dossierCodeGroup, p.Maintenance);
+                    item.MaintenanceName = _packageConfigService.FindCodeName(codeNames, dossierCodeGroup, p.Maintenance);
                     item.DocumentCount = p.DocumentCount;
                     item.NumberOfPage = p.NumberOfPage;
                 }
@@ -239,7 +239,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                     item.Code = p.DocId ?? String.Empty;
                     item.Title = BuildDocumentTitle(values);
                     item.Maintenance = values.GetValueOrDefault(ArchiveConst.ELEMENT_MAINTENANCE);
-                    item.MaintenanceName = ArchiveQueryHelper.FindCodeName(codeNames, documentCodeGroup, item.Maintenance);
+                    item.MaintenanceName = _packageConfigService.FindCodeName(codeNames, documentCodeGroup, item.Maintenance);
                     item.NumberOfPage = int.TryParse(values.GetValueOrDefault(ArchiveConst.ELEMENT_NUMBER_OF_PAGE), NumberStyles.None, CultureInfo.InvariantCulture, out var pages)
                         ? pages : null;
                 }
@@ -298,7 +298,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                 form.Maintenance = dossier.Maintenance;
                 form.ExpiryYear = dossier.ExpiryYear;
                 form.MaintenanceOptions = FindLongerMaintenances(codeGroup, dossier.Maintenance, null);
-                var values = ArchiveDossierValues.Build(dossier);
+                var values = _packageConfigService.BuildDossierElementValues(dossier);
                 var missingFields = schemaFields
                     .Where(f => ArchiveEditLogConst.DOSSIER_REQUIRED_ELEMENTS.Contains(f.ElementName) && f.ElementName != ArchiveConst.ELEMENT_MAINTENANCE
                         && values.GetValueOrDefault(f.ElementName, String.Empty).Length == 0)
@@ -327,7 +327,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                 form.MaintenanceOptions = FindLongerMaintenances(codeGroup, form.Maintenance, dossier.Maintenance);
             }
             form.MaintenanceName = form.Maintenance != null
-                ? ArchiveQueryHelper.FindCodeName(ArchiveQueryHelper.FindCodeNames(_khoDbContext, codeGroup != null ? [codeGroup] : []), codeGroup, form.Maintenance)
+                ? _packageConfigService.FindCodeName(_packageConfigService.FindCodeNames(codeGroup != null ? [codeGroup] : []), codeGroup, form.Maintenance)
                 : null;
             return form;
         }
@@ -360,7 +360,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                     throw new UserFriendlyException(ErrorCodes.DisposalErrorItemNotReview);
                 }
                 EnsureLongerMaintenance(dossier.Maintenance, maintenance);
-                var values = ArchiveDossierValues.Build(dossier);
+                var values = _packageConfigService.BuildDossierElementValues(dossier);
                 // Chỉ nhận giá trị cho trường bắt buộc đang trống, không sửa trường khác qua đường gia hạn
                 foreach (var (element, value) in dto.Values)
                 {
@@ -466,7 +466,7 @@ namespace kho.be.applications.Module.Disposal.Implements
             var documentValues = FindDocumentValues(documentRows.Select(r => r.DocumentId!.Value).ToList());
             var dossierCodeGroup = FindMaintenanceCodeGroup(PackageSchemaConst.METADATA_PACKAGE);
             var documentCodeGroup = FindMaintenanceCodeGroup(PackageSchemaConst.METADATA_TEXT);
-            var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, new[] { dossierCodeGroup, documentCodeGroup }.OfType<string>().Distinct().ToList());
+            var codeNames = _packageConfigService.FindCodeNames(new[] { dossierCodeGroup, documentCodeGroup }.OfType<string>().Distinct().ToList());
             var data = new Dictionary<string, object?>
             {
                 [FormTemplateConst.FIELD_SO_KY_HIEU] = symbolNo,
@@ -479,7 +479,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                     (index + 1).ToString(CultureInfo.InvariantCulture),
                     r.FileCode,
                     r.Title,
-                    ArchiveQueryHelper.FindCodeName(codeNames, dossierCodeGroup, r.Maintenance) ?? r.Maintenance,
+                    _packageConfigService.FindCodeName(codeNames, dossierCodeGroup, r.Maintenance) ?? r.Maintenance,
                     r.DocumentCount.ToString(CultureInfo.InvariantCulture),
                     r.NumberOfPage.ToString(CultureInfo.InvariantCulture),
                     r.ReasonText,
@@ -494,7 +494,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                         (index + 1).ToString(CultureInfo.InvariantCulture),
                         r.DocId ?? String.Empty,
                         BuildDocumentTitle(values),
-                        ArchiveQueryHelper.FindCodeName(codeNames, documentCodeGroup, maintenance) ?? maintenance ?? String.Empty,
+                        _packageConfigService.FindCodeName(codeNames, documentCodeGroup, maintenance) ?? maintenance ?? String.Empty,
                         values.GetValueOrDefault(ArchiveConst.ELEMENT_NUMBER_OF_PAGE) ?? String.Empty,
                         r.ReasonText,
                         r.Note ?? String.Empty,
@@ -641,10 +641,10 @@ namespace kho.be.applications.Module.Disposal.Implements
             var typeNameGroup = FindSchemaFields(PackageSchemaConst.METADATA_TEXT).FirstOrDefault(f => f.ElementName == ArchiveConst.ELEMENT_TYPE_NAME)?.CodeGroup;
             if (typeNameGroup != null)
             {
-                var typeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, [typeNameGroup]);
+                var typeNames = _packageConfigService.FindCodeNames([typeNameGroup]);
                 foreach (var documentValues in values.Values)
                 {
-                    if (ArchiveQueryHelper.FindCodeName(typeNames, typeNameGroup, documentValues.GetValueOrDefault(ArchiveConst.ELEMENT_TYPE_NAME)) is string typeName)
+                    if (_packageConfigService.FindCodeName(typeNames, typeNameGroup, documentValues.GetValueOrDefault(ArchiveConst.ELEMENT_TYPE_NAME)) is string typeName)
                     {
                         documentValues[ArchiveConst.ELEMENT_TYPE_NAME] = typeName;
                     }

@@ -22,12 +22,14 @@ namespace kho.be.applications.Module.Archive.Implements
     public class ArchiveDocumentService : BaseService, IArchiveDocumentService
     {
         private readonly IPackageConfigService _packageConfigService;
+        private readonly IFondsService _fondsService;
 
         public ArchiveDocumentService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveDocumentService> logger, IRequestContext requestContext, TimeProvider timeProvider,
-            IPackageConfigService packageConfigService)
+            IPackageConfigService packageConfigService, IFondsService fondsService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _packageConfigService = packageConfigService;
+            _fondsService = fondsService;
         }
 
         // Tìm văn bản của hồ sơ Đang lưu theo phông / nhóm / loại, từ khoá và điều kiện từng trường; trả cột và giá trị cho đúng trang
@@ -36,7 +38,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _logger.LogInformation($"{nameof(Search)} dto={JsonSerializer.Serialize(dto)}");
             var filterFields = FindFilterFields(new FindArchiveFilterFieldDto { DocumentTypeId = dto.DocumentTypeId }).ToDictionary(f => f.Code);
             var multipleValueCodes = FindTextSchemaFields().Where(f => f.AllowMultipleValues).Select(f => f.ElementName).ToHashSet();
-            var groupIds = dto.GroupId != null ? ArchiveQueryHelper.FindGroupWithDescendantIds(_khoDbContext, dto.GroupId.Value) : null;
+            var groupIds = dto.GroupId != null ? _fondsService.FindGroupWithDescendantIds(dto.GroupId.Value) : null;
 
             // Văn bản của hồ sơ Xem xét hủy vẫn xem được trong chi tiết hồ sơ nhưng không ra ở tìm kiếm
             var query = from x in _khoDbContext.ArchiveDocuments
@@ -164,7 +166,7 @@ namespace kho.be.applications.Module.Archive.Implements
                          .GroupBy(v => v.DocumentId)
                          .ToDictionary(g => g.Key, g => g.GroupBy(v => v.Code).ToDictionary(c => c.Key, c => c.First().Value));
             var textCodeGroups = FindTextSchemaFields().Where(f => f.CodeGroup != null).ToDictionary(f => f.ElementName, f => f.CodeGroup!);
-            var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, textCodeGroups.Values.Distinct().ToList());
+            var codeNames = _packageConfigService.FindCodeNames(textCodeGroups.Values.Distinct().ToList());
             var rows = page.Select(p =>
             {
                 var documentValues = values.GetValueOrDefault(p.Id) ?? [];
@@ -185,7 +187,7 @@ namespace kho.be.applications.Module.Archive.Implements
                             : String.Format(ArchiveConst.CODE_NUMBER_NOTATION_FORMAT, value, notation);
                     }
                     else if (value != null && textCodeGroups.TryGetValue(column.Code, out var codeGroup)
-                        && ArchiveQueryHelper.FindCodeName(codeNames, codeGroup, value) is string name)
+                        && _packageConfigService.FindCodeName(codeNames, codeGroup, value) is string name)
                     {
                         // Trường danh mục hiện "mã · tên", không có tên thì giữ mã
                         value = String.Format(ArchiveConst.CODE_NAME_FORMAT, value, name);

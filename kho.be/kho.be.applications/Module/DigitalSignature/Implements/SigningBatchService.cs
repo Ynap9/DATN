@@ -30,21 +30,21 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly ICertificateValidatorExternal _certificateValidatorExternal;
         private readonly ISigningQueueExternal _signingQueueExternal;
-        private readonly ISigningRunner _signingRunner;
+        private readonly ISigningRunService _signingRunService;
         private readonly IOptions<DigitalSignatureSettings> _digitalSignatureSettings;
         private readonly IPermissionService _permissionService;
         private readonly IBackgroundTaskService _backgroundTaskService;
 
         public SigningBatchService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SigningBatchService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IFileStorageExternal fileStorageExternal, ICertificateValidatorExternal certificateValidatorExternal, ISigningQueueExternal signingQueueExternal,
-            ISigningRunner signingRunner, IOptions<DigitalSignatureSettings> digitalSignatureSettings, IPermissionService permissionService,
+            ISigningRunService signingRunService, IOptions<DigitalSignatureSettings> digitalSignatureSettings, IPermissionService permissionService,
             IBackgroundTaskService backgroundTaskService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _fileStorageExternal = fileStorageExternal;
             _certificateValidatorExternal = certificateValidatorExternal;
             _signingQueueExternal = signingQueueExternal;
-            _signingRunner = signingRunner;
+            _signingRunService = signingRunService;
             _digitalSignatureSettings = digitalSignatureSettings;
             _permissionService = permissionService;
             _backgroundTaskService = backgroundTaskService;
@@ -305,7 +305,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             var currentUserId = getCurrentUserId();
             var now = GetVietnamTime();
             var signingBatch = FindOwnedSigningBatch(id);
-            _signingRunner.EnsureNotRunning(id);
+            _signingRunService.EnsureNotRunning(id);
             // Lô hệ thống đang được tác vụ nền thêm tệp: ký lúc này thì runner chốt Xong trước khi đủ tệp
             var refId = id.ToString();
             if (_khoDbContext.BackgroundTasks.Any(t => t.Kind == BackgroundTaskConst.KIND_SYSTEM_SIGNING_PREPARE && t.RefType == BackgroundTaskConst.REF_TYPE_SIGNING_BATCH
@@ -355,7 +355,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
                 oldData, new { signingBatch.Id, signingBatch.Status, RequeuedFiles = failedFiles.Count, PendingFiles = pendingFiles });
             _khoDbContext.SaveChanges();
 
-            _signingRunner.Start(signingBatch);
+            _signingRunService.Start(signingBatch);
             return _mapper.Map<FindSigningBatchByIdDto>(signingBatch);
         }
 
@@ -376,7 +376,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
                 null, new { signingBatch.Id, signingBatch.SignedFiles, signingBatch.FailedFiles });
             _khoDbContext.SaveChanges();
 
-            _signingRunner.Stop(id);
+            _signingRunService.Stop(id);
             _signingQueueExternal.CloseSession(id);
             return _mapper.Map<FindSigningBatchByIdDto>(signingBatch);
         }
@@ -400,7 +400,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
                 oldData, new { signingBatch.Id, signingBatch.Status, signingBatch.SignedFiles, signingBatch.FailedFiles });
             _khoDbContext.SaveChanges();
 
-            _signingRunner.Stop(id);
+            _signingRunService.Stop(id);
             _signingQueueExternal.CloseSession(id);
             await _fileStorageExternal.DeleteByPrefixAsync(BuildSourceObjectKeyPrefix(id));
             return _mapper.Map<FindSigningBatchByIdDto>(signingBatch);
@@ -432,7 +432,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
         public SigningBatchProgressDto GetProgress(int id)
         {
             var signingBatch = FindViewableSigningBatch(id);
-            return _signingRunner.GetProgress(id) ?? _mapper.Map<SigningBatchProgressDto>(signingBatch);
+            return _signingRunService.GetProgress(id) ?? _mapper.Map<SigningBatchProgressDto>(signingBatch);
         }
 
         // Plugin hỏi dài các yêu cầu ký đang chờ của lô

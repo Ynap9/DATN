@@ -62,7 +62,7 @@ namespace kho.be.applications.Module.Archive.Implements
             var textSchema = config.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_TEXT);
             var arcFileCode = $"{_archiveSettings.Code}.{dossier.FileCode}";
 
-            var dossierValues = ArchiveDossierValues.Build(dossier);
+            var dossierValues = _packageConfigService.BuildDossierElementValues(dossier);
             dossierValues[PackageSessionConst.ARC_FILE_CODE] = arcFileCode;
             var documents = _khoDbContext.ArchiveDocuments.AsNoTracking().Where(d => d.DossierId == dossierId).OrderBy(d => d.OrderNo).ToList();
             var documentIds = documents.Select(d => d.Id).ToList();

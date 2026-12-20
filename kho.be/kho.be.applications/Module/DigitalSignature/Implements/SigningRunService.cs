@@ -14,6 +14,7 @@ using kho.be.shared.Constants.DigitalSignature;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
 using kho.be.shared.Settings;
+using kho.be.shared.Utils;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
@@ -21,7 +22,7 @@ using System.Threading.Channels;
 
 namespace kho.be.applications.Module.DigitalSignature.Implements
 {
-    public class SigningRunner : ISigningRunner
+    public class SigningRunService : ISigningRunService
     {
         private readonly IServiceScopeFactory _serviceScopeFactory;
         private readonly IPdfSignerExternal _pdfSignerExternal;
@@ -31,17 +32,17 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
         private readonly ISignatureValidatorExternal _signatureValidatorExternal;
         private readonly ISigningEvidenceExternal _signingEvidenceExternal;
         private readonly IOptions<DigitalSignatureSettings> _digitalSignatureSettings;
-        private readonly ILogger<SigningRunner> _logger;
+        private readonly ILogger<SigningRunService> _logger;
         private readonly TimeProvider _timeProvider;
-        private readonly ConcurrentDictionary<int, RunningBatch> _runningBatches = new();
+        private readonly ConcurrentDictionary<int, SigningRunningBatch> _runningBatches = new();
         private readonly SemaphoreSlim _batchSlots = new(SigningBatchConst.MAX_RUNNING_BATCHES);
         private readonly SemaphoreSlim _prepareSlots = new(Environment.ProcessorCount);
         private readonly SemaphoreSlim _timestampSlots = new(SigningBatchConst.TSA_CONNECTIONS);
         private readonly SemaphoreSlim _finishSlots = new(SigningBatchConst.FINISH_SLOTS);
 
-        public SigningRunner(IServiceScopeFactory serviceScopeFactory, IPdfSignerExternal pdfSignerExternal, ITimestampExternal timestampExternal, ISigningQueueExternal signingQueueExternal,
+        public SigningRunService(IServiceScopeFactory serviceScopeFactory, IPdfSignerExternal pdfSignerExternal, ITimestampExternal timestampExternal, ISigningQueueExternal signingQueueExternal,
             ICertificateValidatorExternal certificateValidatorExternal, ISignatureValidatorExternal signatureValidatorExternal, ISigningEvidenceExternal signingEvidenceExternal,
-            IOptions<DigitalSignatureSettings> digitalSignatureSettings, ILogger<SigningRunner> logger, TimeProvider timeProvider)
+            IOptions<DigitalSignatureSettings> digitalSignatureSettings, ILogger<SigningRunService> logger, TimeProvider timeProvider)
         {
             _signingEvidenceExternal = signingEvidenceExternal;
             _certificateValidatorExternal = certificateValidatorExternal;
@@ -60,7 +61,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
         {
             _logger.LogInformation($"{nameof(Start)}, id={signingBatch.Id}");
             var budgetBytes = _digitalSignatureSettings.Value.Files.InflightMegabytes * SigningBatchConst.BYTES_PER_MEGABYTE / SigningBatchConst.MAX_RUNNING_BATCHES;
-            var running = new RunningBatch(signingBatch, budgetBytes);
+            var running = new SigningRunningBatch(signingBatch, budgetBytes);
             if (_runningBatches.TryAdd(signingBatch.Id, running))
             {
                 _ = Task.Run(() => RunAsync(running));
@@ -121,7 +122,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
                     .SetProperty(sb => sb.ModifiedDate, now));
         }
 
-        private async Task RunAsync(RunningBatch running)
+        private async Task RunAsync(SigningRunningBatch running)
         {
             try
             {
@@ -153,7 +154,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             }
         }
 
-        private async Task RunPipelineAsync(RunningBatch running)
+        private async Task RunPipelineAsync(SigningRunningBatch running)
         {
             using var storageScope = _serviceScopeFactory.CreateScope();
             var fileStorageExternal = storageScope.ServiceProvider.GetRequiredService<IFileStorageExternal>();
@@ -173,8 +174,8 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             using var certificate = context.Certificate;
             var token = running.Cancellation.Token;
             var claimed = Channel.CreateBounded<SigningBatchFile>(SigningBatchConst.REQUEST_BATCH_SIZE);
-            var prepared = Channel.CreateBounded<PreparedFile>(SigningBatchConst.PREFETCH_FILES);
-            var signed = Channel.CreateBounded<SignedFile>(SigningBatchConst.REQUEST_BATCH_SIZE);
+            var prepared = Channel.CreateBounded<SigningPreparedFile>(SigningBatchConst.PREFETCH_FILES);
+            var signed = Channel.CreateBounded<SigningSignedFile>(SigningBatchConst.REQUEST_BATCH_SIZE);
 
             var prepareTasks = StartWorkers(SigningBatchConst.PREPARE_WORKERS, () => PrepareAsync(running, context, fileStorageExternal, claimed.Reader, prepared.Writer, token), running);
             var signTasks = StartWorkers(SigningBatchConst.REQUEST_BATCH_SIZE, () => SignAsync(running, prepared.Reader, signed.Writer, token), running);
@@ -219,7 +220,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             _signingQueueExternal.CloseSession(running.Id);
         }
 
-        private async Task<PdfSigningContextDto> CreateContextAsync(RunningBatch running, IFileStorageExternal fileStorageExternal)
+        private async Task<PdfSigningContextDto> CreateContextAsync(SigningRunningBatch running, IFileStorageExternal fileStorageExternal)
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var khoDbContext = scope.ServiceProvider.GetRequiredService<KhoDbContext>();
@@ -254,7 +255,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
         }
 
         // Lấy từng đợt file chờ ký; tới hạn thì kiểm lại trạng thái chứng thư, lỗi thì tạm dừng lô
-        private async Task ClaimAsync(RunningBatch running, ChannelWriter<SigningBatchFile> writer, CancellationToken token)
+        private async Task ClaimAsync(SigningRunningBatch running, ChannelWriter<SigningBatchFile> writer, CancellationToken token)
         {
             try
             {
@@ -294,8 +295,8 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
         }
 
         // Chặng chuẩn bị: tải nguồn, xin RAM theo cỡ file, dựng bản nối chờ chữ ký
-        private async Task PrepareAsync(RunningBatch running, PdfSigningContextDto context, IFileStorageExternal fileStorageExternal, ChannelReader<SigningBatchFile> reader,
-            ChannelWriter<PreparedFile> writer, CancellationToken token)
+        private async Task PrepareAsync(SigningRunningBatch running, PdfSigningContextDto context, IFileStorageExternal fileStorageExternal, ChannelReader<SigningBatchFile> reader,
+            ChannelWriter<SigningPreparedFile> writer, CancellationToken token)
         {
             await foreach (var file in reader.ReadAllAsync(token))
             {
@@ -330,12 +331,12 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
                     continue;
                 }
                 running.Budget.Release(grantedBytes - heldBytes);
-                await writer.WriteAsync(new PreparedFile(file, preparedSignature, heldBytes), token);
+                await writer.WriteAsync(new SigningPreparedFile(file, preparedSignature, heldBytes), token);
             }
         }
 
         // Dữ liệu kiểm tra dài hạn lấy trước để ghi vào phần được ký; không lấy được thì file vẫn ký, bổ sung sau khi có dấu thời gian
-        private async Task<DssEvidenceDto?> CollectEvidenceBeforeSigningAsync(RunningBatch running, PdfSigningContextDto context, SigningBatchFile file, CancellationToken token)
+        private async Task<DssEvidenceDto?> CollectEvidenceBeforeSigningAsync(SigningRunningBatch running, PdfSigningContextDto context, SigningBatchFile file, CancellationToken token)
         {
             try
             {
@@ -349,7 +350,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
         }
 
         // Chặng ký: đưa signedAttributes cho plugin ký, file lỗi thì trả RAM đã giữ
-        private async Task SignAsync(RunningBatch running, ChannelReader<PreparedFile> reader, ChannelWriter<SignedFile> writer, CancellationToken token)
+        private async Task SignAsync(SigningRunningBatch running, ChannelReader<SigningPreparedFile> reader, ChannelWriter<SigningSignedFile> writer, CancellationToken token)
         {
             await foreach (var item in reader.ReadAllAsync(token))
             {
@@ -369,12 +370,12 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
                     await MarkFailedAsync(running, item.File, ex);
                     continue;
                 }
-                await writer.WriteAsync(new SignedFile(item.File, item.Prepared, signature, item.HeldBytes), token);
+                await writer.WriteAsync(new SigningSignedFile(item.File, item.Prepared, signature, item.HeldBytes), token);
             }
         }
 
         // Chặng hoàn tất: xin dấu thời gian, ghép CMS, lưu bản ký rồi trả RAM của file
-        private async Task FinishAsync(RunningBatch running, PdfSigningContextDto context, IFileStorageExternal fileStorageExternal, ChannelReader<SignedFile> reader, CancellationToken token)
+        private async Task FinishAsync(SigningRunningBatch running, PdfSigningContextDto context, IFileStorageExternal fileStorageExternal, ChannelReader<SigningSignedFile> reader, CancellationToken token)
         {
             await foreach (var item in reader.ReadAllAsync(token))
             {
@@ -435,7 +436,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             }
         }
 
-        private async Task SaveSignedFileAsync(RunningBatch running, PdfSigningContextDto context, IFileStorageExternal fileStorageExternal, SignedFile item, byte[] timestampToken,
+        private async Task SaveSignedFileAsync(SigningRunningBatch running, PdfSigningContextDto context, IFileStorageExternal fileStorageExternal, SigningSignedFile item, byte[] timestampToken,
             DateTime timestampReceivedUtc)
         {
             var signedPdf = _pdfSignerExternal.Complete(item.Prepared, item.Signature, timestampToken, context);
@@ -516,7 +517,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
         }
 
         // File của lô ký văn bản trên kho: giao bản đã ký cho đối tượng nghiệp vụ; lỗi chỉ ghi log, file vẫn Đã ký và lỗi lưu ở dòng nối
-        private async Task ApplySystemSigningAsync(RunningBatch running, int signingBatchFileId)
+        private async Task ApplySystemSigningAsync(SigningRunningBatch running, int signingBatchFileId)
         {
             try
             {
@@ -529,7 +530,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             }
         }
 
-        private async Task MarkFailedAsync(RunningBatch running, SigningBatchFile file, Exception exception)
+        private async Task MarkFailedAsync(SigningRunningBatch running, SigningBatchFile file, Exception exception)
         {
             _logger.LogWarning(exception, $"{nameof(MarkFailedAsync)}, id={running.Id}, fileId={file.Id}");
             var errorMessage = SigningBatchService.ToErrorMessage(exception);
@@ -554,7 +555,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             running.CountFailed();
         }
 
-        private async Task ReturnSigningFilesAsync(RunningBatch running)
+        private async Task ReturnSigningFilesAsync(SigningRunningBatch running)
         {
             var now = GetVietnamTime();
             using var scope = _serviceScopeFactory.CreateScope();
@@ -567,7 +568,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
         }
 
         // Chốt trạng thái cuối của lô; lô đã rời trạng thái đang ký (người dùng tạm dừng / huỷ) thì giữ nguyên
-        private async Task StopBatchAsync(RunningBatch running, Action<SigningBatch> stop)
+        private async Task StopBatchAsync(SigningRunningBatch running, Action<SigningBatch> stop)
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var khoDbContext = scope.ServiceProvider.GetRequiredService<KhoDbContext>();
@@ -585,7 +586,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             await khoDbContext.SaveChangesAsync();
         }
 
-        private void StopByError(SigningBatch signingBatch, RunningBatch running, UserFriendlyException exception)
+        private void StopByError(SigningBatch signingBatch, SigningRunningBatch running, UserFriendlyException exception)
         {
             if (exception.ErrorCode == ErrorCodes.DigitalSignatureErrorSigningSessionNotOpen)
             {
@@ -627,7 +628,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
         }
 
         // Lấy một đợt file chờ ký theo thứ tự rồi chuyển sang đang ký; chỉ runner của lô lấy file nên không tranh nhau
-        private async Task<List<SigningBatchFile>> ClaimFilesAsync(RunningBatch running)
+        private async Task<List<SigningBatchFile>> ClaimFilesAsync(SigningRunningBatch running)
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var khoDbContext = scope.ServiceProvider.GetRequiredService<KhoDbContext>();
@@ -660,12 +661,12 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             };
         }
 
-        private static List<Task> StartWorkers(int count, Func<Task> work, RunningBatch running)
+        private static List<Task> StartWorkers(int count, Func<Task> work, SigningRunningBatch running)
         {
             return Enumerable.Range(0, count).Select(_ => Guard(work, running)).ToList();
         }
 
-        private static async Task Guard(Func<Task> work, RunningBatch running)
+        private static async Task Guard(Func<Task> work, SigningRunningBatch running)
         {
             try
             {
@@ -693,60 +694,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
         private DateTime GetVietnamTime()
         {
             return TimeZoneInfo.ConvertTime(_timeProvider.GetUtcNow(), BaseService.VietnamTimeZone).DateTime;
-        }
-
-        private sealed record PreparedFile(SigningBatchFile File, PdfPreparedSignatureDto Prepared, long HeldBytes);
-
-        private sealed record SignedFile(SigningBatchFile File, PdfPreparedSignatureDto Prepared, byte[] Signature, long HeldBytes);
-
-        private sealed class RunningBatch(SigningBatch signingBatch, long budgetBytes)
-        {
-            private int _signedFiles = signingBatch.SignedFiles;
-            private int _failedFiles = signingBatch.FailedFiles;
-            private int _timestampFailures;
-
-            public int Id { get; } = signingBatch.Id;
-            public int TemplateId { get; } = signingBatch.TemplateId;
-            public string? CreatedBy { get; } = signingBatch.CreatedBy;
-            public int TotalFiles { get; } = signingBatch.TotalFiles;
-            public int SignedFiles => Volatile.Read(ref _signedFiles);
-            public int FailedFiles => Volatile.Read(ref _failedFiles);
-            public bool AllowSigningSignedPdf { get; set; }
-            public string? PauseReason { get; private set; }
-            public CancellationTokenSource Cancellation { get; } = new();
-            public ByteBudget Budget { get; } = new(budgetBytes);
-
-            public void CountSigned()
-            {
-                Interlocked.Increment(ref _signedFiles);
-            }
-
-            public void CountFailed()
-            {
-                Interlocked.Increment(ref _failedFiles);
-            }
-
-            public int CountTimestampFailure()
-            {
-                return Interlocked.Increment(ref _timestampFailures);
-            }
-
-            public void ResetTimestampFailures()
-            {
-                Interlocked.Exchange(ref _timestampFailures, 0);
-            }
-
-            // Runner đã bị dừng từ ngoài (người dùng tạm dừng / huỷ, phiên đã đóng) thì lỗi phiên của worker chỉ là hệ quả, không ghi lý do:
-            // ghi vào thì lúc thoát runner đóng phiên thêm lần nữa, trúng phiên mới người dùng vừa mở để ký tiếp
-            public void Pause(string reason)
-            {
-                if (Cancellation.IsCancellationRequested)
-                {
-                    return;
-                }
-                PauseReason ??= reason;
-                Cancellation.Cancel();
-            }
         }
     }
 }

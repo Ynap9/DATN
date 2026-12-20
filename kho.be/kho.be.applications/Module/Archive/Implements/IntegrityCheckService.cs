@@ -317,7 +317,7 @@ namespace kho.be.applications.Module.Archive.Implements
                     }
 
                     var values = documentValues.GetValueOrDefault(document.Id) ?? new Dictionary<string, string>();
-                    var documentErrors = PackageFieldValidator.Validate(PackageConst.AIP_HOSO, documentFields, e => values.GetValueOrDefault(e, String.Empty),
+                    var documentErrors = _packageConfigService.ValidateFields(PackageConst.AIP_HOSO, documentFields, e => values.GetValueOrDefault(e, String.Empty),
                         config.CodesByGroup, dossier.FileCode).Errors;
                     if (documentErrors.Count > 0)
                     {
@@ -333,8 +333,8 @@ namespace kho.be.applications.Module.Archive.Implements
                         dossier.AipObjectKey, IntegrityCheckConst.MISSING_AIP_MESSAGE));
                 }
 
-                var dossierValues = ArchiveDossierValues.Build(dossier);
-                var dossierErrors = PackageFieldValidator.Validate(PackageConst.AIP_HOSO, dossierFields, e => dossierValues.GetValueOrDefault(e, String.Empty),
+                var dossierValues = _packageConfigService.BuildDossierElementValues(dossier);
+                var dossierErrors = _packageConfigService.ValidateFields(PackageConst.AIP_HOSO, dossierFields, e => dossierValues.GetValueOrDefault(e, String.Empty),
                     config.CodesByGroup, dossier.FileCode).Errors;
                 if (documents.Count != dossier.TotalDoc)
                 {

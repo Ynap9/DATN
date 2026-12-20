@@ -45,7 +45,7 @@ namespace kho.be.applications.Module.Archive.Implements
         public PagingResult<ViewPreservationEventDto> FindByDossier(FindPagingPreservationEventDto dto)
         {
             _logger.LogInformation($"{nameof(FindByDossier)} dto={JsonSerializer.Serialize(dto)}");
-            ArchiveQueryHelper.EnsureDossierVisible(_khoDbContext, _permissionService, getCurrentUserId(), dto.DossierId);
+            _permissionService.EnsureDossierVisible(getCurrentUserId(), dto.DossierId);
             var query = from e in _khoDbContext.PreservationEvents
                         join u in _khoDbContext.Users on e.AgentUserId equals u.Id into agents
                         from u in agents.DefaultIfEmpty()

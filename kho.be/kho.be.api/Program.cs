@@ -286,7 +286,6 @@ builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<IBackgroundJobService, BackgroundJobService>();
 builder.Services.AddScoped<IBackgroundTaskService, BackgroundTaskService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
-builder.Services.AddScoped<NotificationWriter>();
 builder.Services.AddScoped<ISignalRService, SignalRService>();
 builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
 builder.Services.AddScoped<ITemplateService, TemplateService>();
@@ -297,7 +296,7 @@ builder.Services.AddKeyedScoped<ISystemSigningTargetService, SubmissionMinutesSi
 builder.Services.AddScoped<IPluginService, PluginService>();
 builder.Services.AddScoped<ISignatureToolService, SignatureToolService>();
 // Runner giữ lô đang ký trong RAM nên phải một bản cho cả tiến trình
-builder.Services.AddSingleton<ISigningRunner, SigningRunner>();
+builder.Services.AddSingleton<ISigningRunService, SigningRunService>();
 builder.Services.AddScoped<IPackageConfigService, PackageConfigService>();
 builder.Services.AddScoped<IPackageSessionService, PackageSessionService>();
 builder.Services.AddScoped<IPackageBuildService, PackageBuildService>();
@@ -479,7 +478,7 @@ using (var scope = app.Services.CreateScope())
     SeedFormTemplate.Seed(khoDbContext);
 }
 // Lô đang ký lúc máy chủ tắt không còn runner: đưa về tạm dừng để người dùng ký tiếp
-await app.Services.GetRequiredService<ISigningRunner>().RecoverAsync();
+await app.Services.GetRequiredService<ISigningRunService>().RecoverAsync();
 #endregion
 
 if (app.Environment.IsDevelopment())

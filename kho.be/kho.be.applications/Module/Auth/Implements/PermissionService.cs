@@ -4,6 +4,10 @@ using kho.be.applications.Base.Interfaces.Api;
 using kho.be.applications.Module.Auth.Dtos.Permission;
 using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.infrastructure.data.Persistence.Db;
+using kho.be.shared.Constants.Archive;
+using kho.be.shared.Constants.Auth;
+using kho.be.shared.HttpRequest.Error;
+using kho.be.shared.HttpRequest.Exception;
 using kho.be.shared.Utils;
 using Microsoft.Extensions.Logging;
 
@@ -68,6 +72,29 @@ namespace kho.be.applications.Module.Auth.Implements
         public bool IsSuperAdmin(string userId)
         {
             return PermissionTreeUtils.IsSuperAdmin(GetRoleNames(userId));
+        }
+
+        // Hồ sơ chưa Đang lưu chỉ người có quyền xem nội bộ hoặc viên chức tiếp nhận thu nộp mới xem
+        public bool CanViewInternalArchive(string userId)
+        {
+            return HasAnyPermission(userId, [PermissionConstants.FUNCTION_ARCHIVE_INTERNAL_VIEW, PermissionConstants.FUNCTION_SUBMISSION_RECEIVE]);
+        }
+
+        public void EnsureDossierVisible(string userId, int dossierId)
+        {
+            var status = _khoDbContext.ArchiveDossiers.Where(d => d.Id == dossierId).Select(d => (int?)d.Status).FirstOrDefault()
+                ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
+            if (status != ArchiveConst.STATUS_ACTIVE && !CanViewInternalArchive(userId))
+            {
+                throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
+            }
+        }
+
+        public void EnsureDocumentVisible(string userId, int documentId)
+        {
+            var dossierId = _khoDbContext.ArchiveDocuments.Where(d => d.Id == documentId).Select(d => (int?)d.DossierId).FirstOrDefault()
+                ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
+            EnsureDossierVisible(userId, dossierId);
         }
     }
 }

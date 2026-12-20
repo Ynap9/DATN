@@ -64,7 +64,7 @@ namespace kho.be.applications.Module.Archive.Implements
             }
             var dossier = _khoDbContext.ArchiveDossiers.FirstOrDefault(d => d.Id == dto.Id)
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
-            var newValues = ArchiveDossierValues.Build(dossier);
+            var newValues = _packageConfigService.BuildDossierElementValues(dossier);
             var input = new Dictionary<string, string?>
             {
                 [ArchiveConst.ELEMENT_TITLE] = dto.Title,
@@ -103,7 +103,7 @@ namespace kho.be.applications.Module.Archive.Implements
         public List<ViewArchiveEditLogDto> FindDossierEditLogs(int dossierId)
         {
             _logger.LogInformation($"{nameof(FindDossierEditLogs)} dossierId={dossierId}");
-            ArchiveQueryHelper.EnsureDossierVisible(_khoDbContext, _permissionService, getCurrentUserId(), dossierId);
+            _permissionService.EnsureDossierVisible(getCurrentUserId(), dossierId);
             var createdDate = _khoDbContext.ArchiveDossiers.Where(d => d.Id == dossierId).Select(d => new { d.CreatedDate }).FirstOrDefault()
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
             return BuildEditLogs(ArchiveEditLogConst.TARGET_DOSSIER, dossierId, createdDate.CreatedDate);
@@ -113,7 +113,7 @@ namespace kho.be.applications.Module.Archive.Implements
         public List<ViewArchiveEditLogDto> FindDocumentEditLogs(int documentId)
         {
             _logger.LogInformation($"{nameof(FindDocumentEditLogs)} documentId={documentId}");
-            ArchiveQueryHelper.EnsureDocumentVisible(_khoDbContext, _permissionService, getCurrentUserId(), documentId);
+            _permissionService.EnsureDocumentVisible(getCurrentUserId(), documentId);
             var createdDate = _khoDbContext.ArchiveDocuments.Where(d => d.Id == documentId).Select(d => new { d.CreatedDate }).FirstOrDefault()
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
             return BuildEditLogs(ArchiveEditLogConst.TARGET_DOCUMENT, documentId, createdDate.CreatedDate);
@@ -125,7 +125,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _logger.LogInformation($"{nameof(PreviewRestore)} logId={logId}");
             var log = _khoDbContext.ArchiveEditLogs.FirstOrDefault(l => l.Id == logId)
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorEditLogNotFound);
-            ArchiveQueryHelper.EnsureDossierVisible(_khoDbContext, _permissionService, getCurrentUserId(), log.DossierId);
+            _permissionService.EnsureDossierVisible(getCurrentUserId(), log.DossierId);
             if (log.Kind == ArchiveEditLogConst.KIND_MOVE_GROUP)
             {
                 throw new UserFriendlyException(ErrorCodes.ArchiveErrorEditLogNotRestorable);
@@ -137,7 +137,7 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 var dossier = _khoDbContext.ArchiveDossiers.AsNoTracking().FirstOrDefault(d => d.Id == log.TargetId)
                     ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
-                currentValues = ArchiveDossierValues.Build(dossier);
+                currentValues = _packageConfigService.BuildDossierElementValues(dossier);
                 schemaFields = _packageConfigService.GetVerifyConfig(PackageConst.SIP_HOSO, [PackageSchemaConst.METADATA_PACKAGE]).Schemas.First().Fields;
             }
             else
@@ -152,7 +152,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 schemaFields = _packageConfigService.GetVerifyConfig(PackageConst.SIP_HOSO, [PackageSchemaConst.METADATA_TEXT]).Schemas.First().Fields;
             }
             var fieldsByElement = schemaFields.GroupBy(f => f.ElementName).ToDictionary(g => g.Key, g => g.First());
-            var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, schemaFields.Where(f => f.CodeGroup != null).Select(f => f.CodeGroup!).Distinct().ToList());
+            var codeNames = _packageConfigService.FindCodeNames(schemaFields.Where(f => f.CodeGroup != null).Select(f => f.CodeGroup!).Distinct().ToList());
             return changes.Select(c => new ArchiveRestorePreviewItemDto
             {
                 Field = c.Field,
@@ -183,7 +183,7 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 var dossier = _khoDbContext.ArchiveDossiers.FirstOrDefault(d => d.Id == log.TargetId)
                     ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
-                var newValues = ArchiveDossierValues.Build(dossier);
+                var newValues = _packageConfigService.BuildDossierElementValues(dossier);
                 foreach (var change in changes)
                 {
                     newValues[change.Field] = change.OldValue ?? String.Empty;
@@ -220,7 +220,7 @@ namespace kho.be.applications.Module.Archive.Implements
         public FindArchiveDocumentForEditDto FindDocumentForEdit(int documentId)
         {
             _logger.LogInformation($"{nameof(FindDocumentForEdit)} documentId={documentId}");
-            ArchiveQueryHelper.EnsureDocumentVisible(_khoDbContext, _permissionService, getCurrentUserId(), documentId);
+            _permissionService.EnsureDocumentVisible(getCurrentUserId(), documentId);
             var item = (from x in _khoDbContext.ArchiveDocuments
                         join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
                         join f in _khoDbContext.Fonds.IgnoreQueryFilters() on d.FondsId equals f.Id
@@ -253,7 +253,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 .GroupBy(f => f.ElementName).ToDictionary(g => g.Key, g => g.First());
             var codeGroups = fields.Where(f => f.Source == DocumentTypeConst.SOURCE_TT05)
                 .Select(f => schemaFields.GetValueOrDefault(f.Code)?.CodeGroup).OfType<string>().Distinct().ToList();
-            var codesByGroup = ArchiveQueryHelper.FindCodeNames(_khoDbContext, codeGroups).GroupBy(c => c.Key.Group)
+            var codesByGroup = _packageConfigService.FindCodeNames(codeGroups).GroupBy(c => c.Key.Group)
                 .ToDictionary(g => g.Key, g => g.OrderBy(c => c.Key.Code).Select(c => new ArchiveFilterCodeDto { Code = c.Key.Code, Name = c.Value }).ToList());
             var editFields = fields.Select(f =>
             {
@@ -288,7 +288,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 FondsId = item.FondsId,
                 FondsCode = item.FondsCode,
                 FondsName = item.FondsName,
-                GroupPath = ArchiveQueryHelper.FindGroupPath(_khoDbContext, item.FondsId, item.GroupId),
+                GroupPath = _fondsService.FindGroupPath(item.FondsId, item.GroupId),
                 DocumentTypeId = document.DocumentTypeId,
                 DocumentTypeCode = item.TypeCode,
                 DocumentTypeName = item.TypeName,
@@ -318,7 +318,7 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.BadRequest, String.Format(ArchiveConst.REASON_TOO_LONG_FORMAT, ArchiveConst.DECISION_NOTE_MAX_LENGTH));
             }
-            var oldValues = ArchiveDossierValues.Build(dossier);
+            var oldValues = _packageConfigService.BuildDossierElementValues(dossier);
             var changed = ArchiveEditLogConst.DOSSIER_EDITABLE_ELEMENTS
                 .Where(e => oldValues.GetValueOrDefault(e, String.Empty) != newValues.GetValueOrDefault(e, String.Empty))
                 .ToList();
@@ -336,7 +336,7 @@ namespace kho.be.applications.Module.Archive.Implements
                         || ArchiveEditLogConst.DOSSIER_REQUIRED_ELEMENTS.Contains(f.ElementName)
                         || (f.Requirement == PackageSchemaFieldConst.CONDITIONAL && f.ConditionElement != null && changed.Contains(f.ConditionElement))))
                 .ToList();
-            var validation = PackageFieldValidator.Validate(PackageConst.SIP_HOSO, checkFields, e => newValues.GetValueOrDefault(e, String.Empty),
+            var validation = _packageConfigService.ValidateFields(PackageConst.SIP_HOSO, checkFields, e => newValues.GetValueOrDefault(e, String.Empty),
                 config.CodesByGroup, dossier.FileCode);
             // Sáu trường (*) luôn bắt buộc khi sửa, kể cả khi cấu hình gói để tùy chọn
             var requiredErrors = schemaFields
@@ -358,7 +358,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 throw new UserFriendlyException(ErrorCodes.ArchiveErrorStartAfterEnd);
             }
 
-            var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, schemaFields.Where(f => f.CodeGroup != null).Select(f => f.CodeGroup!).Distinct().ToList());
+            var codeNames = _packageConfigService.FindCodeNames(schemaFields.Where(f => f.CodeGroup != null).Select(f => f.CodeGroup!).Distinct().ToList());
             var fieldsByElement = schemaFields.GroupBy(f => f.ElementName).ToDictionary(g => g.Key, g => g.First());
             var maintenance = newValues.GetValueOrDefault(ArchiveConst.ELEMENT_MAINTENANCE, String.Empty);
             // Chỉ khi đổi thời hạn: hồ sơ không được ngắn hơn văn bản dài nhất; dữ liệu cũ lệch mà không đổi thời hạn vẫn lưu được
@@ -511,14 +511,14 @@ namespace kho.be.applications.Module.Archive.Implements
                     || f.Requirement == PackageSchemaFieldConst.REQUIRED
                     || (f.Requirement == PackageSchemaFieldConst.CONDITIONAL && f.ConditionElement != null && changedCodes.Contains(f.ConditionElement)))
                 .ToList();
-            var validation = PackageFieldValidator.Validate(PackageConst.SIP_HOSO, checkFields, c => newValues.GetValueOrDefault(c, String.Empty),
+            var validation = _packageConfigService.ValidateFields(PackageConst.SIP_HOSO, checkFields, c => newValues.GetValueOrDefault(c, String.Empty),
                 config.CodesByGroup, dossier.FileCode);
             if (validation.Errors.Count > 0)
             {
                 throw new UserFriendlyException(ErrorCodes.ArchiveErrorFieldValueInvalid, String.Join(ArchiveEditLogConst.ERROR_SEPARATOR, validation.Errors));
             }
 
-            var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, schemaByCode.Values.Where(f => f.CodeGroup != null).Select(f => f.CodeGroup!).Distinct().ToList());
+            var codeNames = _packageConfigService.FindCodeNames(schemaByCode.Values.Where(f => f.CodeGroup != null).Select(f => f.CodeGroup!).Distinct().ToList());
             // Chỉ khi đổi thời hạn văn bản: không được dài hơn thời hạn hồ sơ (07 Khác không so)
             if (changedCodes.Contains(ArchiveConst.ELEMENT_MAINTENANCE))
             {
@@ -735,7 +735,7 @@ namespace kho.be.applications.Module.Archive.Implements
         }
 
         // Chuỗi hiện của một giá trị thô: mã kèm tên "01 · Vĩnh viễn", 0-1 thành Có / Không, còn lại giữ nguyên; rỗng là null
-        private static string? FormatText(string? value, PackageSchemaField? field, Dictionary<(string Group, string Code), string> codeNames)
+        private string? FormatText(string? value, PackageSchemaField? field, Dictionary<(string Group, string Code), string> codeNames)
         {
             if (String.IsNullOrEmpty(value))
             {
@@ -745,7 +745,7 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 var codes = field.AllowMultipleValues ? value.Split(',', StringSplitOptions.TrimEntries) : [value];
                 return String.Join(ArchiveEditLogConst.FIELD_SEPARATOR, codes.Select(code =>
-                    ArchiveQueryHelper.FindCodeName(codeNames, field.CodeGroup, code) is string name ? String.Format(ArchiveConst.CODE_NAME_FORMAT, code, name) : code));
+                    _packageConfigService.FindCodeName(codeNames, field.CodeGroup, code) is string name ? String.Format(ArchiveConst.CODE_NAME_FORMAT, code, name) : code));
             }
             if (field?.DataType == PackageSchemaFieldConst.DATA_TYPE_BOOLEAN)
             {

@@ -6,14 +6,19 @@ using kho.be.applications.Base.Interfaces.External.DataReader;
 using kho.be.applications.Module.Packaging.Dtos.PackageConfig;
 using kho.be.applications.Module.Packaging.Dtos.PackageSession;
 using kho.be.applications.Module.Packaging.Interfaces;
+using kho.be.domain.Module.Archive.Entities;
+using kho.be.domain.Module.Packaging.Entities;
 using kho.be.infrastructure.data.Persistence.Db;
+using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Packaging;
 using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace kho.be.applications.Module.Packaging.Implements
 {
@@ -180,6 +185,118 @@ namespace kho.be.applications.Module.Packaging.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.PackagingErrorMetadataTypeInvalid);
             }
+        }
+
+        public Dictionary<(string Group, string Code), string> FindCodeNames(List<string> codeGroups)
+        {
+            return _khoDbContext.PackageCodeValues.Where(c => codeGroups.Contains(c.CodeGroup))
+                .Select(c => new { c.CodeGroup, c.Code, c.Name }).AsEnumerable()
+                .GroupBy(c => (c.CodeGroup, c.Code)).ToDictionary(g => g.Key, g => g.First().Name);
+        }
+
+        public string? FindCodeName(Dictionary<(string Group, string Code), string> codeNames, string? codeGroup, string? code)
+        {
+            return codeGroup != null && code != null && codeNames.TryGetValue((codeGroup, code), out var name) ? name : null;
+        }
+
+        // Giá trị 18 thẻ hồ sơ theo DB, định dạng như EAD: ngày dd/MM/yyyy, số nguyên, 0-1
+        public Dictionary<string, string> BuildDossierElementValues(ArchiveDossier dossier)
+        {
+            return new Dictionary<string, string>
+            {
+                [ArchiveConst.ELEMENT_TITLE] = dossier.Title,
+                [ArchiveConst.ELEMENT_MAINTENANCE] = dossier.Maintenance,
+                [ArchiveConst.ELEMENT_MODE] = dossier.Mode,
+                [ArchiveConst.ELEMENT_LANGUAGE] = dossier.Language,
+                [ArchiveConst.ELEMENT_START_DATE] = dossier.StartDate?.ToString(ArchiveConst.DATE_VALUE_FORMAT, CultureInfo.InvariantCulture) ?? String.Empty,
+                [ArchiveConst.ELEMENT_END_DATE] = dossier.EndDate?.ToString(ArchiveConst.DATE_VALUE_FORMAT, CultureInfo.InvariantCulture) ?? String.Empty,
+                [ArchiveConst.ELEMENT_KEYWORD] = dossier.Keyword ?? String.Empty,
+                [ArchiveConst.ELEMENT_TOTAL_DOC] = dossier.TotalDoc.ToString(CultureInfo.InvariantCulture),
+                [ArchiveConst.ELEMENT_NUMBER_OF_PAPER] = dossier.NumberOfPaper?.ToString(CultureInfo.InvariantCulture) ?? String.Empty,
+                [ArchiveConst.ELEMENT_NUMBER_OF_PAGE] = dossier.NumberOfPage.ToString(CultureInfo.InvariantCulture),
+                [ArchiveConst.ELEMENT_FORMAT] = dossier.Format ?? String.Empty,
+                [ArchiveConst.ELEMENT_INFOR_SIGN] = dossier.InforSign ?? String.Empty,
+                [ArchiveConst.ELEMENT_CONFIDENCE_LEVEL] = dossier.ConfidenceLevel ?? String.Empty,
+                [ArchiveConst.ELEMENT_PAPER_FILE_CODE] = dossier.PaperFileCode ?? String.Empty,
+                [ArchiveConst.ELEMENT_DESCRIPTION] = dossier.Description ?? String.Empty,
+                [ArchiveConst.ELEMENT_RISK_RECOVERY] = dossier.RiskRecovery ? ArchiveConst.BOOLEAN_TRUE : ArchiveConst.BOOLEAN_FALSE,
+                [ArchiveConst.ELEMENT_RISK_RECOVERY_STATUS] = dossier.RiskRecoveryStatus ?? String.Empty,
+            };
+        }
+
+        // Dạng mã văn bản của SIP chỉ là cảnh báo: đóng gói coi là lỗi, kho chỉ cảnh báo
+        public PackageFieldValidationResult ValidateFields(int packageType, IEnumerable<PackageSchemaField> fields, Func<string, string> getValue,
+            Dictionary<string, HashSet<string>> codesByGroup, string? packageCode)
+        {
+            var result = new PackageFieldValidationResult();
+            foreach (var field in fields)
+            {
+                var label = String.Format(PackageSessionConst.FIELD_LABEL_FORMAT, field.DisplayName, field.ElementName);
+                var value = getValue(field.ElementName);
+                if (value.Length == 0)
+                {
+                    var isRequired = field.Requirement == PackageSchemaFieldConst.REQUIRED
+                        || (field.Requirement == PackageSchemaFieldConst.CONDITIONAL
+                            && field.ConditionElement != null
+                            && (field.ConditionValues ?? String.Empty).Split(',', StringSplitOptions.TrimEntries)
+                                .Contains(getValue(field.ConditionElement)));
+                    if (isRequired)
+                    {
+                        result.AddError(String.Format(PackageSessionConst.FIELD_REQUIRED_FORMAT, label));
+                    }
+                    continue;
+                }
+
+                if (field.MaxLength.HasValue && value.Length > field.MaxLength.Value)
+                {
+                    result.AddError(String.Format(PackageSessionConst.FIELD_TOO_LONG_FORMAT, label, field.MaxLength));
+                }
+                if (field.DataType == PackageSchemaFieldConst.DATA_TYPE_NUMBER && !value.All(char.IsAsciiDigit))
+                {
+                    result.AddError(String.Format(PackageSessionConst.FIELD_NOT_NUMBER_FORMAT, label, value));
+                }
+                if (field.DataType == PackageSchemaFieldConst.DATA_TYPE_BOOLEAN && value != "1" && value != "0")
+                {
+                    result.AddError(String.Format(PackageSessionConst.FIELD_NOT_BOOLEAN_FORMAT, label, value));
+                }
+                if (field.DataType == PackageSchemaFieldConst.DATA_TYPE_DATE)
+                {
+                    var formats = GetDateFormats(packageType, field.ElementName);
+                    if (!DateTime.TryParseExact(value, formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+                    {
+                        result.AddError(String.Format(PackageSessionConst.FIELD_DATE_INVALID_FORMAT, label, string.Join(", ", formats), value));
+                    }
+                }
+                if (field.CodeGroup != null)
+                {
+                    var codes = codesByGroup.GetValueOrDefault(field.CodeGroup) ?? new HashSet<string>();
+                    var values = field.AllowMultipleValues ? value.Split(',', StringSplitOptions.TrimEntries) : new[] { value };
+                    var invalidValues = values.Where(v => !codes.Contains(v)).ToList();
+                    if (invalidValues.Count > 0)
+                    {
+                        result.AddError(String.Format(PackageSessionConst.FIELD_CODE_INVALID_FORMAT, label, string.Join(",", invalidValues)));
+                    }
+                }
+                if (field.ElementName == PackageSessionConst.DOC_CODE && packageType == PackageConst.SIP_HOSO
+                    && !Regex.IsMatch(value, $"^{Regex.Escape(packageCode ?? String.Empty)}\\.[0-9]{{{PackageSessionConst.DOC_ORDINAL_LENGTH}}}$"))
+                {
+                    result.AddWarning(String.Format(PackageSessionConst.SIP_HOSO_DOC_CODE_INVALID_FORMAT, label, packageCode, PackageSessionConst.DOC_ORDINAL_LENGTH, value));
+                }
+                if (field.ElementName == PackageSessionConst.DOC_CODE && packageType == PackageConst.SIP_TAILIEU
+                    && !Regex.IsMatch(value, $"\\.[0-9]{{{PackageSessionConst.DOC_ORDINAL_LENGTH}}}$"))
+                {
+                    result.AddWarning(String.Format(PackageSessionConst.SIP_TAILIEU_DOC_CODE_INVALID_FORMAT, label, PackageSessionConst.DOC_ORDINAL_LENGTH, value));
+                }
+            }
+            return result;
+        }
+
+        // AIP nhận ngày rút gọn (MM/yyyy, yyyy) ở thời gian bắt đầu / kết thúc / ngày văn bản
+        public string[] GetDateFormats(int packageType, string elementName)
+        {
+            var isShortDateAllowed = PackageSessionConst.SHORT_DATE_PACKAGE_TYPES.Contains(packageType)
+                && PackageSessionConst.SHORT_DATE_ELEMENTS.Contains(elementName);
+            return isShortDateAllowed ? PackageSessionConst.SHORT_DATE_FORMATS : PackageSessionConst.FULL_DATE_FORMATS;
         }
     }
 }

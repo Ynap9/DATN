@@ -1,6 +1,7 @@
 using AutoMapper;
 using kho.be.applications.Base;
 using kho.be.applications.Base.Interfaces.Api;
+using kho.be.applications.Module.Archive.Dtos.ArchiveDossier;
 using kho.be.applications.Module.Archive.Dtos.Fonds;
 using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.domain.Module.Archive.Entities;
@@ -12,6 +13,7 @@ using kho.be.shared.Constants.Packaging;
 using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -579,6 +581,36 @@ namespace kho.be.applications.Module.Archive.Implements
         private int CountGroupDossiers(int groupId)
         {
             return _khoDbContext.ArchiveDossiers.Count(d => d.GroupId == groupId);
+        }
+
+        public List<int> FindGroupWithDescendantIds(int groupId)
+        {
+            var fondsId = _khoDbContext.FondsGroups.Where(g => g.Id == groupId).Select(g => (int?)g.FondsId).FirstOrDefault()
+                ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorGroupNotFound);
+            var childrenByParent = _khoDbContext.FondsGroups.Where(g => g.FondsId == fondsId && g.ParentId != null)
+                .Select(g => new { g.Id, ParentId = g.ParentId!.Value }).AsEnumerable()
+                .GroupBy(g => g.ParentId).ToDictionary(g => g.Key, g => g.Select(x => x.Id).ToList());
+            var result = new List<int> { groupId };
+            for (var i = 0; i < result.Count; i++)
+            {
+                result.AddRange(childrenByParent.GetValueOrDefault(result[i]) ?? []);
+            }
+            return result;
+        }
+
+        // Lấy cả nhóm đã xoá mềm để đường dẫn của hồ sơ cũ không bị đứt
+        public List<ArchiveDossierGroupPathDto> FindGroupPath(int fondsId, int groupId)
+        {
+            var groups = _khoDbContext.FondsGroups.IgnoreQueryFilters().Where(g => g.FondsId == fondsId)
+                .Select(g => new { g.Id, g.ParentId, g.Name }).ToDictionary(g => g.Id);
+            var groupPath = new List<ArchiveDossierGroupPathDto>();
+            int? currentGroupId = groupId;
+            while (currentGroupId is int id && groups.TryGetValue(id, out var group) && groupPath.Count <= groups.Count)
+            {
+                groupPath.Insert(0, new ArchiveDossierGroupPathDto { Id = group.Id, Name = group.Name });
+                currentGroupId = group.ParentId;
+            }
+            return groupPath;
         }
     }
 }

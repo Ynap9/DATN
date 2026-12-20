@@ -354,7 +354,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 .ToDictionary(g => g.GroupId, g => g.Count);
             var result = new ViewArchiveTreeDto
             {
-                PendingDuplicateCount = ArchiveQueryHelper.CanViewInternal(_permissionService, getCurrentUserId())
+                PendingDuplicateCount = _permissionService.CanViewInternalArchive(getCurrentUserId())
                     ? _khoDbContext.ArchiveDossiers.Count(d => d.Status == ArchiveConst.STATUS_PENDING_DUPLICATE)
                     : 0,
             };
@@ -399,11 +399,11 @@ namespace kho.be.applications.Module.Archive.Implements
         {
             _logger.LogInformation($"{nameof(FindPaging)} dto={JsonSerializer.Serialize(dto)}");
             var status = dto.Status ?? ArchiveConst.STATUS_ACTIVE;
-            if (status != ArchiveConst.STATUS_ACTIVE && !ArchiveQueryHelper.CanViewInternal(_permissionService, getCurrentUserId()))
+            if (status != ArchiveConst.STATUS_ACTIVE && !_permissionService.CanViewInternalArchive(getCurrentUserId()))
             {
                 return new PagingResult<GetListArchiveDossierDto>();
             }
-            var groupIds = dto.GroupId != null ? ArchiveQueryHelper.FindGroupWithDescendantIds(_khoDbContext, dto.GroupId.Value) : null;
+            var groupIds = dto.GroupId != null ? _fondsService.FindGroupWithDescendantIds(dto.GroupId.Value) : null;
             var query = from d in _khoDbContext.ArchiveDossiers
                         join f in _khoDbContext.Fonds.IgnoreQueryFilters() on d.FondsId equals f.Id
                         where d.Status == status
@@ -437,11 +437,11 @@ namespace kho.be.applications.Module.Archive.Implements
             var items = query.Paging(dto).ToList();
             var total = query.Count();
             var codeGroups = FindDossierSchemaFields().Where(f => f.CodeGroup != null).ToDictionary(f => f.ElementName, f => f.CodeGroup!);
-            var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, codeGroups.Values.ToList());
+            var codeNames = _packageConfigService.FindCodeNames(codeGroups.Values.ToList());
             foreach (var item in items)
             {
-                item.MaintenanceName = ArchiveQueryHelper.FindCodeName(codeNames, codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_MAINTENANCE), item.Maintenance);
-                item.ModeName = ArchiveQueryHelper.FindCodeName(codeNames, codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_MODE), item.Mode);
+                item.MaintenanceName = _packageConfigService.FindCodeName(codeNames, codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_MAINTENANCE), item.Maintenance);
+                item.ModeName = _packageConfigService.FindCodeName(codeNames, codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_MODE), item.Mode);
                 item.StatusName = ArchiveConst.STATUS_NAMES.GetValueOrDefault(item.Status, String.Empty);
                 item.PublishLevelName = PublishConst.LEVEL_NAMES.GetValueOrDefault(item.PublishLevel, String.Empty);
             }
@@ -452,7 +452,7 @@ namespace kho.be.applications.Module.Archive.Implements
         public FindArchiveDossierByIdDto FindById(int id)
         {
             _logger.LogInformation($"{nameof(FindById)} id={id}");
-            ArchiveQueryHelper.EnsureDossierVisible(_khoDbContext, _permissionService, getCurrentUserId(), id);
+            _permissionService.EnsureDossierVisible(getCurrentUserId(), id);
             var item = (from d in _khoDbContext.ArchiveDossiers
                         join f in _khoDbContext.Fonds.IgnoreQueryFilters() on d.FondsId equals f.Id
                         join a in _khoDbContext.Accessions.IgnoreQueryFilters() on d.AccessionId equals a.Id
@@ -463,7 +463,7 @@ namespace kho.be.applications.Module.Archive.Implements
                        ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
             var dossier = item.Dossier;
             var schemaFields = FindDossierSchemaFields();
-            var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, schemaFields.Where(f => f.CodeGroup != null).Select(f => f.CodeGroup!).Distinct().ToList());
+            var codeNames = _packageConfigService.FindCodeNames(schemaFields.Where(f => f.CodeGroup != null).Select(f => f.CodeGroup!).Distinct().ToList());
             var codesByGroup = codeNames.GroupBy(c => c.Key.Group)
                 .ToDictionary(g => g.Key, g => g.OrderBy(c => c.Key.Code).Select(c => new ArchiveFilterCodeDto { Code = c.Key.Code, Name = c.Value }).ToList());
             // Số lần sửa đếm sửa + khôi phục; nhãn tab Lịch sử sửa đếm mọi dòng của hồ sơ (cả chuyển nhóm)
@@ -475,7 +475,7 @@ namespace kho.be.applications.Module.Archive.Implements
             var lastEditByName = lastEdit?.CreatedBy != null
                 ? _khoDbContext.Users.Where(u => u.Id == lastEdit.CreatedBy).Select(u => u.FullName).FirstOrDefault()
                 : null;
-            var values = ArchiveDossierValues.Build(dossier);
+            var values = _packageConfigService.BuildDossierElementValues(dossier);
             values[ArchiveConst.ELEMENT_FILE_CODE] = dossier.FileCode;
             var codeGroups = schemaFields.Where(f => f.CodeGroup != null).ToDictionary(f => f.ElementName, f => f.CodeGroup!);
             return new FindArchiveDossierByIdDto
@@ -485,13 +485,13 @@ namespace kho.be.applications.Module.Archive.Implements
                 FondsCode = item.FondsCode,
                 FondsName = item.FondsName,
                 GroupId = dossier.GroupId,
-                GroupPath = ArchiveQueryHelper.FindGroupPath(_khoDbContext, dossier.FondsId, dossier.GroupId),
+                GroupPath = _fondsService.FindGroupPath(dossier.FondsId, dossier.GroupId),
                 FileCode = dossier.FileCode,
                 Title = dossier.Title,
                 Mode = dossier.Mode,
-                ModeName = ArchiveQueryHelper.FindCodeName(codeNames, codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_MODE), dossier.Mode),
+                ModeName = _packageConfigService.FindCodeName(codeNames, codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_MODE), dossier.Mode),
                 Maintenance = dossier.Maintenance,
-                MaintenanceName = ArchiveQueryHelper.FindCodeName(codeNames, codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_MAINTENANCE), dossier.Maintenance),
+                MaintenanceName = _packageConfigService.FindCodeName(codeNames, codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_MAINTENANCE), dossier.Maintenance),
                 ExpiryYear = dossier.ExpiryYear,
                 Status = dossier.Status,
                 StatusName = ArchiveConst.STATUS_NAMES.GetValueOrDefault(dossier.Status, String.Empty),
@@ -524,7 +524,7 @@ namespace kho.be.applications.Module.Archive.Implements
                         Value = String.IsNullOrEmpty(value) ? null : value,
                         ValueName = f.CodeGroup != null && !String.IsNullOrEmpty(value)
                             ? String.Join(", ", (f.AllowMultipleValues ? value.Split(',', StringSplitOptions.TrimEntries) : [value])
-                                .Select(code => ArchiveQueryHelper.FindCodeName(codeNames, f.CodeGroup, code) ?? code))
+                                .Select(code => _packageConfigService.FindCodeName(codeNames, f.CodeGroup, code) ?? code))
                             : null,
                     };
                 }).ToList(),
@@ -535,7 +535,7 @@ namespace kho.be.applications.Module.Archive.Implements
         public PagingResult<GetListArchiveDossierDocumentDto> FindDocuments(int dossierId, FindPagingArchiveDossierDocumentDto dto)
         {
             _logger.LogInformation($"{nameof(FindDocuments)} dossierId={dossierId}, dto={JsonSerializer.Serialize(dto)}");
-            ArchiveQueryHelper.EnsureDossierVisible(_khoDbContext, _permissionService, getCurrentUserId(), dossierId);
+            _permissionService.EnsureDossierVisible(getCurrentUserId(), dossierId);
             var query = _khoDbContext.ArchiveDocuments.Where(x => x.DossierId == dossierId).OrderBy(x => x.OrderNo).ThenBy(x => x.Id)
                 .Select(x => new GetListArchiveDossierDocumentDto
                 {
@@ -565,7 +565,7 @@ namespace kho.be.applications.Module.Archive.Implements
         public ViewArchiveFileUrlDto FindDocumentFileUrl(int documentId)
         {
             _logger.LogInformation($"{nameof(FindDocumentFileUrl)} documentId={documentId}");
-            ArchiveQueryHelper.EnsureDocumentVisible(_khoDbContext, _permissionService, getCurrentUserId(), documentId);
+            _permissionService.EnsureDocumentVisible(getCurrentUserId(), documentId);
             var document = (from x in _khoDbContext.ArchiveDocuments
                             join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
                             where x.Id == documentId && d.Status != ArchiveConst.STATUS_REJECTED

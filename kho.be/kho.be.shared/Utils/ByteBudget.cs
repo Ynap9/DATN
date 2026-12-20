@@ -1,5 +1,6 @@
-namespace kho.be.applications.Module.DigitalSignature.Implements
+namespace kho.be.shared.Utils
 {
+    // Ngân sách RAM theo byte cho các file đang ký song song, cấp theo thứ tự đến
     public class ByteBudget
     {
         private readonly object _lock = new();

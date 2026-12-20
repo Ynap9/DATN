@@ -9,5 +9,8 @@ namespace kho.be.applications.Module.Auth.Interfaces
         List<string> GetRoleNames(string userId);
         bool IsAdmin(string userId);
         bool IsSuperAdmin(string userId);
+        bool CanViewInternalArchive(string userId);
+        void EnsureDossierVisible(string userId, int dossierId);
+        void EnsureDocumentVisible(string userId, int documentId);
     }
 }
