@@ -84,6 +84,8 @@ namespace kho.be.shared.Constants.Core
         public const string ACTION_ARCHIVE_FILE_LINK_SET = "Đặt hồ sơ gốc";
         public const string ACTION_ARCHIVE_DOSSIER_MOVE_GROUP = "Chuyển nhóm hồ sơ";
         public const string ACTION_INTEGRITY_CHECK_UPDATE = "Cập nhật kiểm tra tài liệu";
+        public const string ACTION_BACKUP = "Sao lưu dữ liệu";
+        public const string ACTION_BACKUP_INCIDENT = "Sự cố và phục hồi";
         public const string ACTION_STORAGE_MEDIUM_UPDATE = "Cập nhật sổ phương tiện lưu trữ";
         public const string ACTION_PUBLISH_UPDATE = "Cập nhật công bố tài liệu";
         public const string ACTION_DISPOSAL_LIST_SCAN = "Quét danh mục tài liệu hết giá trị";

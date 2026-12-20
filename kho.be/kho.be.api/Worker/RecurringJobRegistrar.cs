@@ -1,11 +1,13 @@
 using kho.be.applications.Base;
 using kho.be.applications.Base.Interfaces.External.BackgroundJob;
+using kho.be.applications.Module.Archive.Jobs;
 using kho.be.applications.Module.Category.Jobs;
 using kho.be.applications.Module.Core.Jobs;
 using kho.be.applications.Module.DigitalSignature.Jobs;
 using kho.be.applications.Module.Disposal.Jobs;
 using kho.be.applications.Module.Packaging.Jobs;
 using kho.be.applications.Module.Submission.Jobs;
+using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Category;
 using kho.be.shared.Constants.Core;
 using kho.be.shared.Constants.DigitalSignature;
@@ -51,6 +53,12 @@ namespace kho.be.api.Worker
                 job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.DisposalScan, BaseService.VietnamTimeZone);
             backgroundJobExternal.AddOrUpdateRecurring<SubmissionDueJob>(SubmissionDueConst.RECURRING_JOB_ID,
                 job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.SubmissionDue, BaseService.VietnamTimeZone);
+            backgroundJobExternal.AddOrUpdateRecurring<BackupJob>(BackupConst.RECURRING_INCREMENTAL_JOB_ID,
+                job => job.IncrementalAsync(), _backgroundJobSettings.Jobs.BackupIncremental, BaseService.VietnamTimeZone);
+            backgroundJobExternal.AddOrUpdateRecurring<BackupJob>(BackupConst.RECURRING_FULL_JOB_ID,
+                job => job.FullAsync(), _backgroundJobSettings.Jobs.BackupFull, BaseService.VietnamTimeZone);
+            backgroundJobExternal.AddOrUpdateRecurring<BackupJob>(BackupConst.RECURRING_PURGE_JOB_ID,
+                job => job.PurgeAsync(), _backgroundJobSettings.Jobs.BackupPurge, BaseService.VietnamTimeZone);
             return Task.CompletedTask;
         }
 

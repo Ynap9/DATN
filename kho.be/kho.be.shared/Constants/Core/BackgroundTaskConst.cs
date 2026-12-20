@@ -28,6 +28,8 @@ namespace kho.be.shared.Constants.Core
         public const string KIND_SUBMISSION_PACKAGE_CHECK = "SUBMISSION_PACKAGE_CHECK";
         public const string KIND_SUBMISSION_RETURN_ZIP = "SUBMISSION_RETURN_ZIP";
         public const string KIND_SUBMISSION_PROCESS_ZIP = "SUBMISSION_PROCESS_ZIP";
+        public const string KIND_BACKUP_RUN = "BACKUP_RUN";
+        public const string KIND_BACKUP_RESTORE = "BACKUP_RESTORE";
         public const string REF_TYPE_SIGNING_BATCH = "SIGNING_BATCH";
         public const string REF_TYPE_PACKAGE_SESSION = "PACKAGE_SESSION";
 
@@ -64,6 +66,8 @@ namespace kho.be.shared.Constants.Core
         public const string TITLE_SUBMISSION_PACKAGE_CHECK = "Kiểm gói thu nộp";
         public const string TITLE_SUBMISSION_RETURN_ZIP = "Nén hồ sơ không đạt";
         public const string TITLE_SUBMISSION_PROCESS_ZIP = "Nén hồ sơ quá trình thu nộp";
+        public const string TITLE_BACKUP_RUN = "Sao lưu dữ liệu";
+        public const string TITLE_BACKUP_RESTORE = "Phục hồi tệp từ bản sao lưu";
 
         public const string FAILED_MESSAGE = "Tác vụ lỗi do sự cố hệ thống, vui lòng chạy lại";
         public const string INTERRUPTED_MESSAGE = "Tác vụ bị gián đoạn, vui lòng chạy lại";

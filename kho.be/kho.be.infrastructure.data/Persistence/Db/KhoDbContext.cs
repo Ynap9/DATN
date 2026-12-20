@@ -73,6 +73,8 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<IntegrityCheckRun> IntegrityCheckRuns { get; set; }
         public DbSet<IntegrityCheckError> IntegrityCheckErrors { get; set; }
         public DbSet<StorageMedium> StorageMedia { get; set; }
+        public DbSet<BackupRun> BackupRuns { get; set; }
+        public DbSet<BackupIncident> BackupIncidents { get; set; }
         public DbSet<PublishRequest> PublishRequests { get; set; }
         public DbSet<PublishRequestDossier> PublishRequestDossiers { get; set; }
         public DbSet<AccessLog> AccessLogs { get; set; }
@@ -310,6 +312,19 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.Property(e => e.Deleted).HasDefaultValue(false);
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
                 entity.HasIndex([nameof(StorageMedium.Code)], StorageMedium.UniqueCodeIndexName).HasFilter("[Deleted] = 0");
+            });
+            modelBuilder.Entity<BackupRun>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+                entity.HasIndex([nameof(BackupRun.Status)], BackupRun.UniqueRunningIndexName).IsUnique().HasFilter("[Status] = 1 AND [Deleted] = 0");
+            });
+            modelBuilder.Entity<BackupIncident>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
             });
             modelBuilder.Entity<IntegrityCheckRun>(entity =>
             {

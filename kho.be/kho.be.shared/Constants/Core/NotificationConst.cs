@@ -24,6 +24,8 @@ namespace kho.be.shared.Constants.Core
         public const string TYPE_SUBMISSION_REPORTED = "SUBMISSION_REPORTED";
         public const string TYPE_SUBMISSION_DUE_REMINDED = "SUBMISSION_DUE_REMINDED";
         public const string TYPE_SUBMISSION_DUE_SUMMARY = "SUBMISSION_DUE_SUMMARY";
+        public const string TYPE_BACKUP_NOT_PASSED = "BACKUP_NOT_PASSED";
+        public const string TYPE_BACKUP_FAILED = "BACKUP_FAILED";
         public const string TYPE_DISPOSAL_LIST_SCANNED = "DISPOSAL_LIST_SCANNED";
 
         public const int TYPE_MAX_LENGTH = 50;
@@ -69,6 +71,8 @@ namespace kho.be.shared.Constants.Core
         public const string BODY_SUBMISSION_DUE_REMINDED_FORMAT = "{0}: {1}";
         public const string TITLE_SUBMISSION_DUE_SUMMARY = "Cơ quan đến hạn nộp tài liệu";
         public const string BODY_SUBMISSION_DUE_SUMMARY_FORMAT = "{0} cơ quan sắp / quá hạn nộp vào lưu trữ lịch sử: {1}";
+        public const string TITLE_BACKUP_NOT_PASSED = "Lượt sao lưu không đạt";
+        public const string TITLE_BACKUP_FAILED = "Lượt sao lưu lỗi";
         public const string BODY_HOLIDAY_GENERATED = "Đối chiếu thông báo lịch nghỉ của Bộ Nội vụ, sửa ngày lệch rồi bấm Xác nhận";
         public const string TITLE_INTEGRITY_CHECK_ERRORS = "Đợt kiểm tra tài liệu có lỗi";
         public const string TITLE_PUBLISH_REQUEST_CREATED = "Có đề xuất công bố chờ duyệt";
