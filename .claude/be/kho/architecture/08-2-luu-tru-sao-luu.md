@@ -69,6 +69,7 @@ Mã lỗi 2451–2466: khoá ghi, đang có lượt, chưa cấu hình bộ th�
 Bẫy: DBA chạy `BACKUP DATABASE` FULL ngoài hệ thống sẽ đổi nền của bản DIFFERENTIAL kế tiếp; bản sao lưu ngoài phải `WITH COPY_ONLY`.
 Bẫy: đồng hồ MinIO lệch máy chạy API (đo được chậm khoảng 5 giây) và `LastModified` cắt tới giây. Đừng bỏ khoảng lùi 10 phút của Gia tăng.
 Bẫy: MinIO đòi Content-MD5 cho `DeleteObjects` mà SDK mới không gửi, nên xoá từng object. Cloudflare chặn yêu cầu > 100 MB, nên tệp > 64 MB tải từng phần.
+Bẫy: Cloudflare trả 520 chập chờn mà SDK S3 không tự thử lại mã này, nên mỗi lần gửi object / phần thử tối đa 3 lần với lỗi 5xx (`StorageConst.PUT_ATTEMPTS`).
 Bẫy: ô biểu mẫu trống in `{{TenTruong}}` (cho màn sửa mẫu), nên biên bản thật truyền "—" (`BackupFormat.OrEmpty`).
 
 ## Đã kiểm

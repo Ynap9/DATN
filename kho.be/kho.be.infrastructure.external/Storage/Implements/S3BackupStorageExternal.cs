@@ -128,15 +128,41 @@ namespace kho.be.infrastructure.external.Storage.Implements
                 await PutMultipartAsync(content, backupKey, contentType, cancellationToken);
                 return;
             }
-            await _client.Value.PutObjectAsync(new PutObjectRequest
+            var start = content.CanSeek ? content.Position : 0;
+            await RetryAsync(backupKey, content.CanSeek, async () =>
             {
-                BucketName = _settings.Bucket,
-                Key = backupKey,
-                InputStream = content,
-                ContentType = contentType,
-                AutoCloseStream = false,
-                UseChunkEncoding = false,
+                if (content.CanSeek)
+                {
+                    content.Position = start;
+                }
+                await _client.Value.PutObjectAsync(new PutObjectRequest
+                {
+                    BucketName = _settings.Bucket,
+                    Key = backupKey,
+                    InputStream = content,
+                    ContentType = contentType,
+                    AutoCloseStream = false,
+                    UseChunkEncoding = false,
+                }, cancellationToken);
             }, cancellationToken);
+        }
+
+        // Gửi lại khi máy chủ trả lỗi 5xx; luồng không tua lại được thì chỉ gửi một lần
+        private async Task RetryAsync(string backupKey, bool canRetry, Func<Task> send, CancellationToken cancellationToken)
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    await send();
+                    return;
+                }
+                catch (AmazonS3Exception ex) when (canRetry && attempt < StorageConst.PUT_ATTEMPTS && (int)ex.StatusCode >= 500)
+                {
+                    _logger.LogWarning($"{nameof(RetryAsync)}, backupKey={backupKey}, attempt={attempt}, status={(int)ex.StatusCode}: gửi lại");
+                    await Task.Delay(StorageConst.PUT_RETRY_DELAY_MILLISECONDS, cancellationToken);
+                }
+            }
         }
 
         // Tải từng phần (bản CSDL lớn); lỗi giữa chừng thì huỷ phiên để không để lại phần rác trên bucket
@@ -165,18 +191,22 @@ namespace kho.be.infrastructure.external.Storage.Implements
                     {
                         break;
                     }
-                    using var part = new MemoryStream(buffer, 0, read, false);
-                    var response = await _client.Value.UploadPartAsync(new UploadPartRequest
+                    string? etag = null;
+                    await RetryAsync(backupKey, true, async () =>
                     {
-                        BucketName = _settings.Bucket,
-                        Key = backupKey,
-                        UploadId = uploadId,
-                        PartNumber = partNumber,
-                        InputStream = part,
-                        PartSize = read,
-                        UseChunkEncoding = false,
+                        using var part = new MemoryStream(buffer, 0, read, false);
+                        etag = (await _client.Value.UploadPartAsync(new UploadPartRequest
+                        {
+                            BucketName = _settings.Bucket,
+                            Key = backupKey,
+                            UploadId = uploadId,
+                            PartNumber = partNumber,
+                            InputStream = part,
+                            PartSize = read,
+                            UseChunkEncoding = false,
+                        }, cancellationToken)).ETag;
                     }, cancellationToken);
-                    parts.Add(new PartETag(partNumber, response.ETag));
+                    parts.Add(new PartETag(partNumber, etag));
                     partNumber++;
                 }
                 await _client.Value.CompleteMultipartUploadAsync(new CompleteMultipartUploadRequest

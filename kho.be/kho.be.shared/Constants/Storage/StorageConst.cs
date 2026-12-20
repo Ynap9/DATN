@@ -17,6 +17,9 @@ namespace kho.be.shared.Constants.Storage
         // Tệp lớn hơn ngưỡng tải từng phần: Cloudflare trước MinIO chặn yêu cầu trên 100 MB
         public const long MULTIPART_THRESHOLD_BYTES = 64L * 1024 * 1024;
         public const int MULTIPART_PART_BYTES = 16 * 1024 * 1024;
+        // Số lần gửi một object / một phần khi máy chủ trả lỗi 5xx (Cloudflare trả 520 chập chờn, SDK không tự thử lại mã này)
+        public const int PUT_ATTEMPTS = 3;
+        public const int PUT_RETRY_DELAY_MILLISECONDS = 2000;
         public const string DEFAULT_CONTENT_TYPE = "application/octet-stream";
         private static readonly IReadOnlyDictionary<string, string> CONTENT_TYPES = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
