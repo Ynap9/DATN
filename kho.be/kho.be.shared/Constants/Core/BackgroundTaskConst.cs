@@ -26,6 +26,7 @@ namespace kho.be.shared.Constants.Core
         public const string KIND_ARCHIVE_AIP_BUILD = "ARCHIVE_AIP_BUILD";
         public const string KIND_INTEGRITY_CHECK = "INTEGRITY_CHECK";
         public const string KIND_SUBMISSION_PACKAGE_CHECK = "SUBMISSION_PACKAGE_CHECK";
+        public const string KIND_SUBMISSION_RETURN_ZIP = "SUBMISSION_RETURN_ZIP";
         public const string REF_TYPE_SIGNING_BATCH = "SIGNING_BATCH";
         public const string REF_TYPE_PACKAGE_SESSION = "PACKAGE_SESSION";
 
@@ -60,6 +61,7 @@ namespace kho.be.shared.Constants.Core
         public const string TITLE_ARCHIVE_AIP_BUILD = "Cập nhật gói AIP";
         public const string TITLE_INTEGRITY_CHECK = "Kiểm tra tài liệu lưu trữ số";
         public const string TITLE_SUBMISSION_PACKAGE_CHECK = "Kiểm gói thu nộp";
+        public const string TITLE_SUBMISSION_RETURN_ZIP = "Nén hồ sơ không đạt";
 
         public const string FAILED_MESSAGE = "Tác vụ lỗi do sự cố hệ thống, vui lòng chạy lại";
         public const string INTERRUPTED_MESSAGE = "Tác vụ bị gián đoạn, vui lòng chạy lại";

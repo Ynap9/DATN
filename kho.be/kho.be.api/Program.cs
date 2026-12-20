@@ -293,6 +293,7 @@ builder.Services.AddScoped<ITemplateService, TemplateService>();
 builder.Services.AddScoped<ISigningBatchService, SigningBatchService>();
 builder.Services.AddScoped<ISystemSigningService, SystemSigningService>();
 builder.Services.AddKeyedScoped<ISystemSigningTargetService, ArchiveDocumentSigningService>(SystemSigningConst.REF_TYPE_ARCHIVE_DOCUMENT);
+builder.Services.AddKeyedScoped<ISystemSigningTargetService, SubmissionMinutesSigningService>(SystemSigningConst.REF_TYPE_SUBMISSION_MINUTES);
 builder.Services.AddScoped<IPluginService, PluginService>();
 builder.Services.AddScoped<ISignatureToolService, SignatureToolService>();
 // Runner giữ lô đang ký trong RAM nên phải một bản cho cả tiến trình
@@ -322,6 +323,7 @@ builder.Services.AddScoped<IArchiveSearchService, ArchiveSearchService>();
 builder.Services.AddScoped<ISubmissionRegistrationService, SubmissionRegistrationService>();
 builder.Services.AddScoped<ISubmissionPackageService, SubmissionPackageService>();
 builder.Services.AddScoped<ISubmissionReceiveService, SubmissionReceiveService>();
+builder.Services.AddScoped<ISubmissionApprovalService, SubmissionApprovalService>();
 builder.Services.AddScoped<IDocumentFileLinkService, DocumentFileLinkService>();
 builder.Services.AddScoped<IDisposalListService, DisposalListService>();
 
@@ -339,6 +341,7 @@ builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageVerifyBackgroundT
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_BUILD);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveImportBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_IMPORT);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SubmissionPackageCheckHandler>(BackgroundTaskConst.KIND_SUBMISSION_PACKAGE_CHECK);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SubmissionReturnZipHandler>(BackgroundTaskConst.KIND_SUBMISSION_RETURN_ZIP);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveAipBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_AIP_BUILD);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, IntegrityCheckBackgroundTaskHandler>(BackgroundTaskConst.KIND_INTEGRITY_CHECK);
 if (builder.Environment.IsDevelopment())

@@ -70,6 +70,7 @@ namespace kho.be.shared.Constants.Core
         public const string ACTION_SUBMISSION_ATTACHMENT = "Tài liệu kèm theo hồ sơ nộp";
         public const string ACTION_SUBMISSION_HANDOVER = "Biên bản thu nộp trực tiếp";
         public const string ACTION_SUBMISSION_RECEIVE = "Tiếp nhận, xử lý nghiệp vụ thu nộp";
+        public const string ACTION_SUBMISSION_APPROVAL = "Phê duyệt thu nộp";
         public const string ACTION_FONDS_CLOSE = "Đóng phông lưu trữ";
         public const string ACTION_ARCHIVE_IMPORT = "Nạp gói vào kho";
         public const string ACTION_ARCHIVE_DUPLICATE_DECIDE = "Quyết hồ sơ trùng";

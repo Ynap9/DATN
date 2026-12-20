@@ -46,6 +46,12 @@ namespace kho.be.applications.Module.Core.Implements
                 // SubjectName: mã đăng ký; ErrorMessage: tên cơ quan nộp
                 NotificationConst.TYPE_SUBMISSION_SUBMITTED_FOR_APPROVAL => (NotificationConst.TITLE_SUBMISSION_SUBMITTED_FOR_APPROVAL,
                     new[] { String.Format(NotificationConst.BODY_SUBMISSION_SUBMITTED_FOR_APPROVAL_FORMAT, text.SubjectName, text.ErrorMessage) }),
+                // SubjectName: mã đăng ký; ErrorMessage: số hồ sơ vào kho / không đạt
+                NotificationConst.TYPE_SUBMISSION_APPROVED => (NotificationConst.TITLE_SUBMISSION_APPROVED,
+                    new[] { String.Format(NotificationConst.BODY_SUBMISSION_APPROVED_FORMAT, text.SubjectName, text.ErrorMessage) }),
+                // SubjectName: mã đăng ký; ErrorMessage: lý do trả về
+                NotificationConst.TYPE_SUBMISSION_SENT_BACK => (NotificationConst.TITLE_SUBMISSION_SENT_BACK,
+                    new[] { String.Format(NotificationConst.BODY_SUBMISSION_SENT_BACK_FORMAT, text.SubjectName, text.ErrorMessage) }),
                 NotificationConst.TYPE_DISPOSAL_LIST_SCANNED => (NotificationConst.TITLE_DISPOSAL_LIST_SCANNED, new[] { text.Body }),
                 _ => (text.Title ?? type, new[] { text.Body }),
             };
