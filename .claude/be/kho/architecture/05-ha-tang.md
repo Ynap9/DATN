@@ -29,7 +29,7 @@ khiến mọi request bị trả 400. Nguồn CORS đặt ở `AllowedOrigins`, 
 
 - Lưu trong `KHO_DB`, schema `hangfire` (tự tạo khi khởi động). Server nghe queue `default` / `export` / `import` (import 1 worker).
 - Dashboard `/hangfire` chỉ mở ở Development.
-- Job định kỳ đăng ký trong `RecurringJobRegistrar`, lịch đọc từ `BackgroundJob:Jobs`.
+- Job định kỳ đăng ký trong `RecurringJobRegistrar`, lịch đọc từ `BackgroundJob:Jobs`. Job nhắc hạn nộp lưu trữ lịch sử `SubmissionDue` (`0 7 1 * *`): [10-4](10-4-thu-nop-ho-so-qua-trinh.md).
 
 Bẫy: không trỏ Hangfire của kho vào DB của sh.be. Hai server cùng nghe queue `default` sẽ nhận job của nhau và gọi handler không tồn tại.
 

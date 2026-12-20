@@ -30,8 +30,23 @@
 | `/kho/submission/receive` (+ `:registrationId`) | Tiếp nhận: danh sách từ Chờ tiếp nhận trở đi, hạn phê duyệt đỏ khi quá. Chi tiết: 10 thông tin Đ23.1, nút Tiếp nhận; khi Đang xử lý dải đếm, bảng hồ sơ Chờ duyệt (bấm mũi tên đầu dòng mở dòng con văn bản ngay dưới hồ sơ, một hồ sơ một lúc, bằng mở rộng dòng của `DataTable`: Đạt lưu ngay, Không đạt nhập lý do lưu khi rời ô, xem PDF trong hộp, Đánh Đạt các văn bản còn lại, Không đạt cả hồ sơ; bấm cột Trùng mở màn so trùng kèm `returnUrl`), hộp Báo cáo (`receive-report`, Lưu / Tải DOCX), Trình phê duyệt. Đã trình chỉ đọc. Màn so trùng nhận hồ sơ Chờ duyệt: quyết bằng quyền Receive qua API thu nộp | `Function.ThuNop.Receive` |
 | `**` | `AppNotFoundComponent` (404) | Không |
 
-Menu (`app.menu.ts`, token `APP_MENU`) lọc theo `permission`. Nhóm "Tài liệu lưu trữ" (sau "Tổng quan") có Dữ liệu lưu trữ, Chuyên đề, Kiểm tra tài liệu, Sổ phương tiện; nhóm "Khai thác" (sau "Hủy tài liệu") có Tra cứu, Công bố, Nhật ký truy cập (một nhóm: hai nhóm trùng nhãn làm `@for` của menu báo NG0955 trùng key); nhóm "Thu nộp" có Đăng ký nộp, Tiếp nhận; nhóm "Danh mục" (sau "Đóng gói") có Cơ quan nộp, Loại tài liệu, Biểu mẫu, Quy tắc nghiệp vụ; nhóm "Hủy tài liệu"
-(sau "Tài liệu lưu trữ") có Danh mục hết giá trị. Nút sửa / thêm / cấp tài khoản ẩn
+Menu (`app.menu.ts`, token `APP_MENU`, kiểu `AppMenuGroup[]`) chia theo phân hệ: Trang chủ đứng riêng, rồi Thu nộp (Đăng ký nộp, Tiếp nhận),
+Lưu trữ (Dữ liệu lưu trữ, Bảo quản, Hủy tài liệu), Khai thác (Tra cứu, Công bố, Sổ và nhật ký), Ký số (Ký số, Lịch sử ký số, Mẫu chữ ký,
+Kiểm tra chữ ký), Đóng gói (Kiểm tra & đóng gói, Cấu hình đóng gói), Hệ thống (Danh mục, Quản trị). Mặc định mở hết mọi phân hệ, bấm tên phân hệ để đóng / mở; phân hệ đã đóng nhớ ở `localStorage` (`kho_menu_closed_groups`), đổi sang màn thuộc phân hệ đang đóng thì tự mở lại. Mục có
+`tabs` gom nhiều màn cùng loại dữ liệu: bấm mục vào tab đầu tiên được quyền, `app-hub-tabs` (trên `router-outlet`) hiện hàng tab khi
+đang ở đúng màn danh sách của một tab và mục có từ 2 tab được quyền; màn chi tiết không hiện tab. `MenuService` (cấp ở `AppLayout`)
+lọc quyền tới từng tab, tính mục đang sáng (mặc định sáng cả màn con `routerLink/...`, `exact` cho Trang chủ, `match` cho đường dẫn
+con nằm ngoài, như hồ sơ / văn bản thuộc Dữ liệu lưu trữ). Người thấy không quá 5 mục (độc giả, cơ quan nộp) có menu phẳng, không
+tên phân hệ, không ô tìm. Ô "Tìm chức năng" (Ctrl K, Esc xoá) lọc theo tên mục và tên tab, bỏ dấu. Thanh bên thu gọn chỉ còn icon mọi mục.
+Màn mới thêm vào menu: thêm `tabs` vào mục cùng loại dữ liệu nếu có, không thì thêm mục vào đúng phân hệ.
+
+Form nhập: thêm class `kho-form` vào thẻ form (khai ở `styles.scss` của kho). Các ô `app-input-text`, `app-select`, `app-input-number`,
+`app-calendar`… trong lib tự vẽ nhãn mỗi loại một kiểu (cỡ chữ, khoảng cách, nhãn cùng dòng), đặt cạnh nhau trong lưới thì cột lệch;
+`kho-form` đưa mọi nhãn lên trên, cách đều 6px, ô rộng hết cột. Ô chỉ đọc (tự lấy / tự tính) viết `div.kho-field` gồm `span.kho-field-label`
+và `div.kho-field-value` (cao bằng ô nhập), chữ phụ trong ô dùng `span.kho-field-hint`. Không sửa nhãn trong lib vì sohoa đang dùng.
+Lưu ý: đặt ô xám tự vẽ (`text-xs` + `px-3 py-2`) cạnh ô của lib là nguyên nhân lệch dòng ở màn Đăng ký nộp; dùng `kho-field` thay vì tự vẽ.
+
+Nút sửa / thêm / cấp tài khoản ẩn
 theo `isGranted` của key `Update`; nút xoá tài khoản theo `Function.Auth.User.Delete` (gọi API xoá người dùng).
 
 Lưu ý: `isGranted` so key thô, không suy theo cây như BE. Vai trò nghiệp vụ chỉ được cấp key `Function.*`, nên mục menu và route
@@ -44,7 +59,7 @@ kết quả lần mới nhất: rời hai ô liên tiếp mà lần cũ về sau
 ## Phần dùng chung qua lib
 
 `DataTable`, `PageHeader` (kèm breadcrumb), `StatusBadge`, `TblAction`, `BaseComponent`, `SharedImports`, `IBaseResponse*`, model / hằng bảng
-lấy từ `@app/ui`, không còn bản chép trong kho. Nút trang chủ của page-header theo token `APP_HOME_URL` = `/kho` khai ở `app.config.ts`.
+lấy từ `@app/ui`, không còn bản chép trong kho. Nút trang chủ của page-header theo token `APP_HOME_URL` = `/kho` khai ở `app.config.ts`; bảng đang tải giữ hàng tiêu đề, vòng quay trong thân bảng (token `DATA_TABLE_LOADING_IN_BODY` = `true` cũng khai ở đó).
 
 ## Phần chép hẳn, đã sửa cho kho
 

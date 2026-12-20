@@ -67,7 +67,7 @@ namespace kho.be.applications.Module.Submission.Implements
                             SubmissionNo = r.SubmissionNo,
                             DossierCount = (from ac in _khoDbContext.Accessions
                                             join d in _khoDbContext.ArchiveDossiers on ac.Id equals d.AccessionId
-                                            where ac.RegistrationId == r.Id && d.Status == ArchiveConst.STATUS_PENDING_APPROVAL
+                                            where ac.RegistrationId == r.Id
                                             select d.Id).Count(),
                             Status = r.Status,
                             ApprovalDeadline = r.ApprovalDeadline,
@@ -405,12 +405,31 @@ namespace kho.be.applications.Module.Submission.Implements
             }
             var saved = ReadReport(registration) ?? new SaveProcessReportDto();
             CheckReportComplete(saved);
+            var data = BuildProcessReportData(registration, saved, GetVietnamTime().Date);
+            return new ExportFileDto
+            {
+                FileName = String.Format(SubmissionConst.REPORT_FILE_NAME_FORMAT, registration.Code ?? registration.Id.ToString(CultureInfo.InvariantCulture)),
+                ContentType = FormPdfConst.DOCX_CONTENT_TYPE,
+                Content = _formTemplateService.RenderDocx(FormTemplateConst.CODE_BC_XULY, data),
+            };
+        }
+
+        // Dữ liệu mẫu BC_XULY kèm Quyết định phê duyệt: ngày lập là ngày trình phê duyệt; phần viên chức nhập lấy từ báo cáo đã lưu
+        public Dictionary<string, object?> BuildApprovedProcessReportData(int registrationId)
+        {
+            var registration = GetReceiveRegistration(registrationId);
+            var saved = ReadReport(registration) ?? new SaveProcessReportDto();
+            return BuildProcessReportData(registration, saved, (registration.SubmittedForApprovalDate ?? GetVietnamTime()).Date);
+        }
+
+        private Dictionary<string, object?> BuildProcessReportData(SubmissionRegistration registration, SaveProcessReportDto saved, DateTime issueDate)
+        {
             var report = BuildProcessReport(registration);
-            var data = new Dictionary<string, object?>
+            return new Dictionary<string, object?>
             {
                 [FormTemplateConst.FIELD_SO_KY_HIEU] = saved.SymbolNo,
                 [FormTemplateConst.FIELD_DIA_DANH] = saved.PlaceName,
-                [FormTemplateConst.FIELD_NGAY_LAP] = GetVietnamTime().Date,
+                [FormTemplateConst.FIELD_NGAY_LAP] = issueDate,
                 ["TenCoQuanNop"] = report.AgencyName,
                 ["SoLanNop"] = report.SubmissionNo?.ToString(SubmissionConst.HANDOVER_SUBMISSION_NO_FORMAT, CultureInfo.InvariantCulture),
                 ["TongSoDeXuat"] = report.ProposedCount.ToString(CultureInfo.InvariantCulture),
@@ -423,12 +442,6 @@ namespace kho.be.applications.Module.Submission.Implements
                 ["DeXuatNguoiPheDuyet"] = saved.ApproverProposal,
                 // Viên chức tiếp nhận là người xử lý nghiệp vụ và lập báo cáo (TT05 Đ24.4); chức vụ không lưu nên in dòng chấm điền tay
                 ["NguoiLap"] = FindUserName(registration.ReceivedBy),
-            };
-            return new ExportFileDto
-            {
-                FileName = String.Format(SubmissionConst.REPORT_FILE_NAME_FORMAT, registration.Code ?? registration.Id.ToString(CultureInfo.InvariantCulture)),
-                ContentType = FormPdfConst.DOCX_CONTENT_TYPE,
-                Content = _formTemplateService.RenderDocx(FormTemplateConst.CODE_BC_XULY, data),
             };
         }
 
@@ -502,7 +515,24 @@ namespace kho.be.applications.Module.Submission.Implements
             });
         }
 
-        // Kết quả từng hồ sơ Chờ duyệt của lần nộp; tính trong bộ nhớ vì gộp đánh giá văn bản, đánh giá hồ sơ và quyết trùng
+        // Kết quả từng hồ sơ của một đăng ký (đạt / không đạt kèm lý do, lựa chọn trùng) cho bước phê duyệt và văn bản phê duyệt
+        public List<SubmissionDossierResultDto> FindDossierResults(int registrationId)
+        {
+            return BuildDossierResults(FindAccessionId(registrationId)).Select(d => new SubmissionDossierResultDto
+            {
+                Id = d.Id,
+                FileCode = d.FileCode,
+                Title = d.Title,
+                DocumentCount = d.DocumentCount,
+                DuplicateDecision = d.DuplicateDecision,
+                DecisionNote = d.DecisionNote,
+                Result = d.Result,
+                FailedReason = d.FailedReason,
+            }).ToList();
+        }
+
+        // Kết quả từng hồ sơ của lần nộp; tính trong bộ nhớ vì gộp đánh giá văn bản, đánh giá hồ sơ và quyết trùng. Trước phê duyệt mọi hồ
+        // sơ của lần nộp đều Chờ duyệt; sau phê duyệt hồ sơ đã sang Đang lưu / Không tiếp nhận nhưng kết quả vẫn tính từ đánh giá đã lưu
         private List<DossierResult> BuildDossierResults(int? accessionId)
         {
             if (accessionId == null)
@@ -510,7 +540,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 return [];
             }
             var dossiers = _khoDbContext.ArchiveDossiers
-                .Where(d => d.AccessionId == accessionId && d.Status == ArchiveConst.STATUS_PENDING_APPROVAL)
+                .Where(d => d.AccessionId == accessionId)
                 .OrderBy(d => d.FileCode).ThenBy(d => d.Id)
                 .Select(d => new DossierResult
                 {
@@ -645,10 +675,10 @@ namespace kho.be.applications.Module.Submission.Implements
                 ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorRegistrationNotFound);
         }
 
-        // Hồ sơ Chờ duyệt của một đăng ký thu nộp
+        // Hồ sơ của một đăng ký thu nộp (để xem: sau phê duyệt hồ sơ không còn Chờ duyệt)
         private ArchiveDossier GetReceiveDossier(int dossierId)
         {
-            var dossier = _khoDbContext.ArchiveDossiers.FirstOrDefault(d => d.Id == dossierId && d.Status == ArchiveConst.STATUS_PENDING_APPROVAL)
+            var dossier = _khoDbContext.ArchiveDossiers.FirstOrDefault(d => d.Id == dossierId)
                 ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorReceiveDossierInvalid);
             var registrationId = _khoDbContext.Accessions.Where(a => a.Id == dossier.AccessionId).Select(a => a.RegistrationId).FirstOrDefault();
             if (registrationId == null || !_khoDbContext.SubmissionRegistrations.Any(r => r.Id == registrationId && SubmissionConst.RECEIVE_STATUSES.Contains(r.Status)))
@@ -727,7 +757,7 @@ namespace kho.be.applications.Module.Submission.Implements
             }
         }
 
-        private static string FormatSize(long totalSize)
+        internal static string FormatSize(long totalSize)
         {
             var culture = CultureInfo.GetCultureInfo(SubmissionConst.HANDOVER_CULTURE);
             return totalSize >= SubmissionConst.BYTES_PER_GB
@@ -778,8 +808,7 @@ namespace kho.be.applications.Module.Submission.Implements
             });
         }
 
-        // Lãnh đạo lưu trữ nhận tin trình: có Registration.View mà không có Receive (kể cả được cấp qua key cha). Key phê duyệt do bước
-        // phê duyệt tạo sau
+        // Lãnh đạo lưu trữ nhận tin trình: người có quyền phê duyệt thu nộp (kể cả được cấp qua key cha)
         private List<string> FindApproverUserIds()
         {
             var permissions = _khoDbContext.Permissions.Select(p => new { p.Key, p.ParentKey }).AsEnumerable().Select(p => (p.Key, p.ParentKey)).ToList();
@@ -791,7 +820,7 @@ namespace kho.be.applications.Module.Submission.Implements
             var userKeys = _khoDbContext.UserRoles.Select(ur => new { ur.UserId, ur.RoleId }).ToList()
                 .GroupBy(ur => ur.UserId)
                 .ToDictionary(g => g.Key, g => g.SelectMany(ur => grantsByRole.GetValueOrDefault(ur.RoleId) ?? []).ToHashSet());
-            return userKeys.Where(u => u.Value.Contains(PermissionConstants.FUNCTION_REGISTRATION_VIEW) && !u.Value.Contains(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE))
+            return userKeys.Where(u => u.Value.Contains(PermissionConstants.FUNCTION_SUBMISSION_APPROVE))
                 .Select(u => u.Key)
                 .ToList();
         }

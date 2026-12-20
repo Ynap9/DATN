@@ -83,6 +83,7 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<SubmissionCatalogItem> SubmissionCatalogItems { get; set; }
         public DbSet<SubmissionStatusHistory> SubmissionStatusHistories { get; set; }
         public DbSet<SubmissionAttachment> SubmissionAttachments { get; set; }
+        public DbSet<kho.be.domain.Module.Submission.Entities.SubmissionMinutes> SubmissionMinutes { get; set; }
         public DbSet<SubmissionDocumentReview> SubmissionDocumentReviews { get; set; }
         public DbSet<DisposalListItem> DisposalListItems { get; set; }
 
@@ -252,6 +253,12 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
             });
             modelBuilder.Entity<SubmissionAttachment>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<kho.be.domain.Module.Submission.Entities.SubmissionMinutes>(entity =>
             {
                 entity.HasQueryFilter(e => !e.Deleted);
                 entity.Property(e => e.Deleted).HasDefaultValue(false);

@@ -93,6 +93,18 @@ namespace kho.be.domain.Module.Submission.Entities
         public DateTime? SubmittedForApprovalDate { get; set; }
         // Phần viên chức nhập của Báo cáo xử lý nghiệp vụ (TT05 Đ24.4), JSON nvarchar(max)
         public string? ReportJson { get; set; }
+        // Phê duyệt (TT05 Đ25.1): số, ngày quyết định và người duyệt; ZIP hồ sơ không đạt để cơ quan nộp tải về (Đ25.4b)
+        [MaxLength(SubmissionApprovalConst.DECISION_NO_MAX_LENGTH)]
+        public string? DecisionNo { get; set; }
+        [Column(TypeName = "date")]
+        public DateTime? DecisionDate { get; set; }
+        [MaxLength(450)]
+        public string? ApprovedBy { get; set; }
+        public DateTime? ApprovedDate { get; set; }
+        [MaxLength(SubmissionConst.OBJECT_KEY_MAX_LENGTH)]
+        public string? ReturnObjectKey { get; set; }
+        // Lần gửi báo cáo kết quả thu nộp cho cơ quan quản lý nhà nước (TT05 Đ25.5c)
+        public DateTime? ReportedDate { get; set; }
         [MaxLength(450)]
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }

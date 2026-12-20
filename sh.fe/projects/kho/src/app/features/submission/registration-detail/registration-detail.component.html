@@ -84,17 +84,17 @@
                 @if (isNew) {
                     <p class="mb-4 text-sm text-muted-color">Lưu nháp trước, rồi nhập mục lục và tải văn bản đề nghị.</p>
                 }
-                <form [formGroup]="form" class="flex flex-col gap-5">
+                <form [formGroup]="form" class="kho-form flex flex-col gap-5">
                     <section class="rounded-xl border border-[var(--app-line)] bg-white p-5">
-                        <h3 class="mb-4 font-semibold">Cơ quan nộp và phông <span class="ml-2 text-xs font-normal text-muted-color">TT05 Đ20.3 b, c, p, q</span></h3>
+                        <h3 class="mb-4 font-semibold">Cơ quan nộp và phông</h3>
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                            <div class="flex flex-col gap-1">
-                                <span class="text-xs text-muted-color">b) Tên cơ quan nộp</span>
-                                <div class="rounded-md bg-[var(--app-line)] px-3 py-2">{{ agencyName || '—' }}</div>
+                            <div class="kho-field">
+                                <span class="kho-field-label">b) Tên cơ quan nộp</span>
+                                <div class="kho-field-value">{{ agencyName || '—' }}</div>
                             </div>
-                            <div class="flex flex-col gap-1">
-                                <span class="text-xs text-muted-color">c) Mã cơ quan nộp</span>
-                                <div class="rounded-md bg-[var(--app-line)] px-3 py-2">{{ agencyCode || '—' }}</div>
+                            <div class="kho-field">
+                                <span class="kho-field-label">c) Mã cơ quan nộp</span>
+                                <div class="kho-field-value">{{ agencyCode || '—' }}</div>
                             </div>
                             <app-input-text label="Ký hiệu nộp" formControlName="submissionSymbol" placeholder="Không bắt buộc"
                                 [maxlength]="'' + maxLength.SUBMISSION_SYMBOL" />
@@ -110,7 +110,7 @@
                     </section>
 
                     <section class="rounded-xl border border-[var(--app-line)] bg-white p-5">
-                        <h3 class="mb-4 font-semibold">Khối tài liệu <span class="ml-2 text-xs font-normal text-muted-color">TT05 Đ20.3 d – l</span></h3>
+                        <h3 class="mb-4 font-semibold">Khối tài liệu</h3>
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                             <app-input-text class="sm:col-span-2 lg:col-span-3" label="e) Tóm tắt nội dung và thời gian khối tài liệu" formControlName="contentSummary"
                                 [textarea]="true" [rows]="3" [maxlength]="'' + maxLength.CONTENT_SUMMARY" />
@@ -122,15 +122,15 @@
                                 [showClear]="true" />
                             <app-input-text class="sm:col-span-2 lg:col-span-3" label="Ghi chú tài liệu giấy" formControlName="paperNote"
                                 [maxlength]="'' + maxLength.PAPER_NOTE" />
-                            <div class="flex flex-col gap-1">
-                                <span class="text-xs text-muted-color">g) Tổng số hồ sơ, tài liệu</span>
-                                <div class="rounded-md bg-[var(--app-line)] px-3 py-2">{{ detail?.totalItemCount ?? 0 | number }} · tự đếm từ mục lục</div>
+                            <div class="kho-field">
+                                <span class="kho-field-label">g) Tổng số hồ sơ, tài liệu</span>
+                                <div class="kho-field-value">{{ detail?.totalItemCount ?? 0 | number }}<span class="kho-field-hint">tự đếm từ mục lục</span></div>
                             </div>
-                            <div class="flex flex-col gap-1">
-                                <span class="text-xs text-muted-color">h) Tổng số trang</span>
-                                <div class="rounded-md bg-[var(--app-line)] px-3 py-2">
+                            <div class="kho-field">
+                                <span class="kho-field-label">h) Tổng số trang</span>
+                                <div class="kho-field-value">
                                     @if (detail?.totalPageCount !== null && detail?.totalPageCount !== undefined) {
-                                        {{ detail!.totalPageCount | number }} · tự cộng
+                                        {{ detail!.totalPageCount | number }}<span class="kho-field-hint">tự cộng</span>
                                     } @else {
                                         —
                                     }
@@ -140,13 +140,13 @@
                             <app-calendar label="l) Dự kiến thời gian nộp" formControlName="expectedSubmitDate" valueFormat="YYYY-MM-DD" [showClear]="true" />
                             <app-select label="m) Cách thức nộp" formControlName="submitMethod" [options]="submitMethods" optionLabel="label" optionValue="value"
                                 [showClear]="true" />
-                            <div class="flex flex-col gap-1">
-                                <span class="text-xs text-muted-color">đ) Số lần nộp</span>
-                                <div class="rounded-md bg-[var(--app-line)] px-3 py-2">
+                            <div class="kho-field">
+                                <span class="kho-field-label">đ) Số lần nộp</span>
+                                <div class="kho-field-value">
                                     @if (detail?.submissionNo) {
-                                        {{ detail!.submissionNo! < 10 ? '0' + detail!.submissionNo : detail!.submissionNo }} · tự tính
+                                        {{ detail!.submissionNo! < 10 ? '0' + detail!.submissionNo : detail!.submissionNo }}<span class="kho-field-hint">tự tính</span>
                                     } @else {
-                                        tự tính khi gửi
+                                        <span class="text-muted-color">tự tính khi gửi</span>
                                     }
                                 </div>
                             </div>
@@ -154,7 +154,7 @@
                     </section>
 
                     <section class="rounded-xl border border-[var(--app-line)] bg-white p-5">
-                        <h3 class="mb-4 font-semibold">Người đại diện <span class="ml-2 text-xs font-normal text-muted-color">TT05 Đ20.3 n, o</span></h3>
+                        <h3 class="mb-4 font-semibold">Người đại diện</h3>
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             <app-input-text label="Họ và tên" formControlName="contactName" [maxlength]="'' + maxLength.CONTACT_NAME" />
                             <app-input-text label="Chức vụ" formControlName="contactTitle" [maxlength]="'' + maxLength.CONTACT_TITLE" />
@@ -273,10 +273,12 @@
                     </p>
                 }
                 @if (detail?.canReview) {
-                    <div class="mt-4 flex flex-col gap-1">
-                        <label class="text-xs font-medium text-muted-color" for="review-note">Ý kiến chung (gửi kèm khi Trả lại để sửa)</label>
-                        <textarea id="review-note" pInputText rows="3" class="w-full" [maxlength]="maxLength.LONG_TEXT" [(ngModel)]="reviewNote"></textarea>
-                        <span class="text-xs text-muted-color">Ý kiến từng dòng tự lưu khi rời ô. Trả lại cần ít nhất một ý kiến dòng hoặc ý kiến chung.</span>
+                    <div class="kho-form mt-4">
+                        <div class="kho-field">
+                            <label class="kho-field-label" for="review-note">Ý kiến chung (gửi kèm khi Trả lại để sửa)</label>
+                            <textarea id="review-note" pInputText rows="3" class="w-full" [maxlength]="maxLength.LONG_TEXT" [(ngModel)]="reviewNote"></textarea>
+                            <span class="text-xs text-muted-color">Ý kiến từng dòng tự lưu khi rời ô. Trả lại cần ít nhất một ý kiến dòng hoặc ý kiến chung.</span>
+                        </div>
                     </div>
                 }
             </p-tabpanel>
@@ -338,11 +340,11 @@
 }
 
 <p-dialog [header]="'Đồng ý thu hồ sơ, tài liệu · ' + (detail?.code ?? '')" [(visible)]="agreeVisible" [modal]="true" [style]="{ width: '40rem' }">
-    <form [formGroup]="agreeForm" class="flex flex-col gap-4">
+    <form [formGroup]="agreeForm" class="kho-form flex flex-col gap-4">
         <app-select label="Phông" formControlName="fondsId" [options]="reviewFonds" optionLabel="name" optionValue="id" [required]="true"
             placeholder="Phông đang mở của cơ quan nộp" appendTo="body" />
         @if (!reviewFonds.length) {
-            <p class="-mt-2 text-xs text-muted-color">Cơ quan chưa có phông đang mở: tạo phông ở màn Phông lưu trữ rồi mở lại hộp này.</p>
+            <p class="-mt-3 text-xs text-muted-color">Cơ quan chưa có phông đang mở: tạo phông ở màn Phông lưu trữ rồi mở lại hộp này.</p>
         }
         <app-input-text label="Yêu cầu" formControlName="agreedRequirement" [required]="true" [maxlength]="'' + maxLength.AGREED_TEXT" />
         <app-input-text label="Phương tiện, cách thức nộp" formControlName="agreedMethod" [required]="true" [maxlength]="'' + maxLength.AGREED_TEXT" />
@@ -350,9 +352,9 @@
             <app-calendar label="Thời gian nộp từ" formControlName="agreedFromDate" valueFormat="YYYY-MM-DD" [required]="true" />
             <app-calendar label="đến" formControlName="agreedToDate" valueFormat="YYYY-MM-DD" [required]="true" />
         </div>
-        <div class="flex flex-col gap-1">
-            <span class="text-xs text-muted-color">Cấu trúc dữ liệu</span>
-            <div class="rounded-md bg-[var(--app-line)] px-3 py-2">{{ detail?.packageType }} (theo loại mục lục)</div>
+        <div class="kho-field">
+            <span class="kho-field-label">Cấu trúc dữ liệu</span>
+            <div class="kho-field-value">{{ detail?.packageType }} (theo loại mục lục)</div>
         </div>
         <p class="text-sm text-muted-color">Đồng ý thì mục lục khoá, cơ quan nộp được nộp gói.</p>
     </form>
@@ -363,7 +365,7 @@
 </p-dialog>
 
 <p-dialog [header]="'Từ chối thu hồ sơ, tài liệu · ' + (detail?.code ?? '')" [(visible)]="rejectVisible" [modal]="true" [style]="{ width: '40rem' }">
-    <div class="flex flex-col gap-3">
+    <div class="kho-form flex flex-col gap-3">
         @for (reason of rejectReasons; track reason.value) {
             <label class="flex items-start gap-2">
                 <p-radiobutton name="rejectReason" [value]="reason.value" [(ngModel)]="rejectReason" />
@@ -375,8 +377,8 @@
                 </span>
             </label>
         }
-        <div class="flex flex-col gap-1">
-            <label class="text-xs font-medium text-muted-color" for="reject-note">
+        <div class="kho-field">
+            <label class="kho-field-label" for="reject-note">
                 {{ selectedRejectReason?.noteLabel ?? 'Ghi chú' }}
                 @if (selectedRejectReason?.noteLabel) {
                     <span class="text-[var(--app-red)]">*</span>

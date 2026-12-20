@@ -31,6 +31,8 @@ tooltip, thông báo lỗi để form nào cũng giống nhau. Các ô chạy On
 `shared/const/app-table.const.ts` — cả hai đã export qua `public-api.ts`. `IColumn` là kiểu cột của `DataTable`
 (`shared/models/data-table.models.ts`), hằng `CellViewTypes` ở `shared/const/data-table.constants.ts`.
 `PageHeader` lấy đích nút trang chủ từ token `APP_HOME_URL`; app nào dùng page-header phải cấp token ở `app.config.ts`, thiếu là lỗi DI.
+`DataTable` đang tải mặc định phủ mờ cả bảng (`p-table [loading]`); app cấp token `DATA_TABLE_LOADING_IN_BODY = true` thì giữ hàng tiêu đề,
+thân bảng chỉ còn một dòng vòng quay "Đang tải dữ liệu" (kho bật, sohoa chưa bật).
 `shared/base/base.component.ts` (`BaseComponent`), `shared/import.shared.ts` (`SharedImports`), `shared/models/request-paging.base.models.ts`
 (envelope `IBaseResponse*`) cũng ở lib.
 
