@@ -230,7 +230,7 @@ namespace kho.be.applications.Module.Usage.Implements
                     Type = NotificationConst.TYPE_PUBLISH_REQUEST_CREATED,
                     RefType = PublishConst.REF_TYPE_REQUEST,
                     RefId = request.Id.ToString(CultureInfo.InvariantCulture),
-                    UserIds = FindApproverUserIds(),
+                    UserIds = _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_PUBLISH_APPROVE),
                     IncludeAdmins = true,
                     ActorUserId = currentUserId,
                     ExcludeActor = true,
@@ -422,20 +422,6 @@ namespace kho.be.applications.Module.Usage.Implements
             return items.Count > PublishConst.MESSAGE_FILE_CODE_LIMIT
                 ? String.Format(PublishConst.MESSAGE_MORE_FORMAT, shown, items.Count - PublishConst.MESSAGE_FILE_CODE_LIMIT)
                 : shown;
-        }
-
-        // Người có quyền duyệt công bố (kể cả được cấp qua key cha), không gồm SuperAdmin (gửi bằng IncludeAdmins)
-        private List<string> FindApproverUserIds()
-        {
-            var permissions = _khoDbContext.Permissions.Select(p => new { p.Key, p.ParentKey }).AsEnumerable().Select(p => (p.Key, p.ParentKey)).ToList();
-            var grants = (from r in _khoDbContext.Roles
-                          join rp in _khoDbContext.RolePermissions on r.Id equals rp.RoleId
-                          select new { RoleId = r.Id, rp.PermissionKey }).ToList();
-            var roleIds = grants.GroupBy(g => g.RoleId)
-                .Where(g => PermissionTreeUtils.ResolveGrantedKeys(permissions, g.Select(x => x.PermissionKey)).Contains(PermissionConstants.FUNCTION_PUBLISH_APPROVE))
-                .Select(g => g.Key)
-                .ToList();
-            return _khoDbContext.UserRoles.Where(ur => roleIds.Contains(ur.RoleId)).Select(ur => ur.UserId).Distinct().ToList();
         }
     }
 }

@@ -10,6 +10,7 @@ namespace kho.be.applications.Base.Interfaces.External.Storage
         Task<bool> ExistsAsync(string objectKey, CancellationToken cancellationToken = default);
         // Dung lượng object (byte); object không còn thì null, lỗi khác của kho vẫn ném
         Task<long?> TryGetSizeAsync(string objectKey, CancellationToken cancellationToken = default);
+        // Không ném lỗi: xoá hỏng chỉ ghi log
         Task DeleteAsync(string objectKey);
         Task DeleteByPrefixAsync(string objectKeyPrefix);
         // Kho file và bucket còn truy cập được không; lỗi của kho thì ném

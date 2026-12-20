@@ -55,10 +55,11 @@ namespace kho.be.applications.Module.Usage.Implements
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly IMailExternal _mailExternal;
         private readonly ILookupNormalizer _lookupNormalizer;
+        private readonly IPermissionService _permissionService;
 
         public ReaderService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ReaderService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IUserService userService, IBusinessRuleService businessRuleService, IWorkingDayService workingDayService, INotificationService notificationService,
-            IFileStorageExternal fileStorageExternal, IMailExternal mailExternal, ILookupNormalizer lookupNormalizer)
+            IFileStorageExternal fileStorageExternal, IMailExternal mailExternal, ILookupNormalizer lookupNormalizer, IPermissionService permissionService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _userService = userService;
@@ -68,6 +69,7 @@ namespace kho.be.applications.Module.Usage.Implements
             _fileStorageExternal = fileStorageExternal;
             _mailExternal = mailExternal;
             _lookupNormalizer = lookupNormalizer;
+            _permissionService = permissionService;
         }
 
         // Người chưa đăng nhập gửi đăng ký; hạn duyệt = ngày gửi + READER_ACCOUNT_ISSUE ngày làm việc, báo người có quyền duyệt
@@ -125,7 +127,7 @@ namespace kho.be.applications.Module.Usage.Implements
             {
                 if (objectKey != null)
                 {
-                    await DeleteObjectQuietlyAsync(objectKey);
+                    await _fileStorageExternal.DeleteAsync(objectKey);
                 }
                 // Hai đơn cùng số định danh gửi cùng lúc đều qua bước kiểm, chỉ chỉ mục lọc chặn được đơn sau
                 if (ex is DbUpdateException { InnerException: SqlException { Number: ExternalErrorCodes.SqlUniqueIndexViolation or ExternalErrorCodes.SqlUniqueConstraintViolation } })
@@ -140,7 +142,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 Type = NotificationConst.TYPE_READER_REGISTERED,
                 RefType = ReaderConst.REF_TYPE_READER,
                 RefId = reader.Id.ToString(CultureInfo.InvariantCulture),
-                UserIds = FindApproverUserIds(),
+                UserIds = _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_READER_APPROVE),
                 IncludeAdmins = true,
                 SubjectName = reader.FullName,
                 ErrorMessage = reader.Deadline.ToString(ReaderConst.DATE_FORMAT, CultureInfo.InvariantCulture),
@@ -179,7 +181,6 @@ namespace kho.be.applications.Module.Usage.Implements
             return new PagingResult<GetListReaderDto> { Items = items, TotalItems = total };
         }
 
-        // Chi tiết đăng ký kèm tài khoản đã cấp, người duyệt và lịch sử trạng thái
         public FindReaderByIdDto FindById(int id)
         {
             _logger.LogInformation($"{nameof(FindById)} id={id}");
@@ -301,7 +302,7 @@ namespace kho.be.applications.Module.Usage.Implements
         {
             _logger.LogInformation($"{nameof(Reject)} id={id}");
             var reader = GetPendingReader(id);
-            var reason = Normalize(dto.Reason) ?? throw new UserFriendlyException(ErrorCodes.UsageErrorReaderRejectReasonRequired);
+            var reason = StringUtils.TrimToNull(dto.Reason) ?? throw new UserFriendlyException(ErrorCodes.UsageErrorReaderRejectReasonRequired);
             CheckTextLengths((reason, ReaderConst.REJECT_REASON_MAX_LENGTH, ReaderConst.LABEL_REJECT_REASON));
             reader.RejectReason = reason;
             ChangeReviewStatus(reader, ReaderConst.STATUS_REJECTED, String.Format(ReaderConst.HISTORY_REJECT_FORMAT, reason),
@@ -374,7 +375,6 @@ namespace kho.be.applications.Module.Usage.Implements
             }
         }
 
-        // Link tải tệp kèm theo, sống ngắn
         public string FindAttachmentUrl(int id)
         {
             _logger.LogInformation($"{nameof(FindAttachmentUrl)} id={id}");
@@ -400,10 +400,10 @@ namespace kho.be.applications.Module.Usage.Implements
         // Kiểm và gán các ô khai; thiếu ô bắt buộc báo 3106, sai dạng / quá dài báo 3107, kèm danh sách ô lỗi
         private static void ApplyInfo(Reader reader, SaveReaderInfoDto dto, DateTime today)
         {
-            var fullName = Normalize(dto.FullName);
-            var nationalityName = dto.IsVietnamese ? ReaderConst.VIETNAM_NAME : Normalize(dto.NationalityName);
-            var identityNo = Normalize(dto.IdentityNo)?.ToUpperInvariant();
-            var email = Normalize(dto.Email);
+            var fullName = StringUtils.TrimToNull(dto.FullName);
+            var nationalityName = dto.IsVietnamese ? ReaderConst.VIETNAM_NAME : StringUtils.TrimToNull(dto.NationalityName);
+            var identityNo = StringUtils.TrimToNull(dto.IdentityNo)?.ToUpperInvariant();
+            var email = StringUtils.TrimToNull(dto.Email);
             var missing = new (string? Value, string Label)[]
             {
                 (fullName, ReaderConst.LABEL_FULL_NAME),
@@ -416,12 +416,12 @@ namespace kho.be.applications.Module.Usage.Implements
                 throw new UserFriendlyException(ErrorCodes.UsageErrorReaderRequired, String.Join(ReaderConst.ERROR_SEPARATOR, missing));
             }
 
-            var phoneNumber = Normalize(dto.PhoneNumber);
-            var address = Normalize(dto.Address);
-            var organization = Normalize(dto.Organization);
-            var priorityNote = Normalize(dto.PriorityNote);
-            var researchTopic = Normalize(dto.ResearchTopic);
-            var note = Normalize(dto.Note);
+            var phoneNumber = StringUtils.TrimToNull(dto.PhoneNumber);
+            var address = StringUtils.TrimToNull(dto.Address);
+            var organization = StringUtils.TrimToNull(dto.Organization);
+            var priorityNote = StringUtils.TrimToNull(dto.PriorityNote);
+            var researchTopic = StringUtils.TrimToNull(dto.ResearchTopic);
+            var note = StringUtils.TrimToNull(dto.Note);
             CheckTextLengths(
                 (fullName, ReaderConst.FULL_NAME_MAX_LENGTH, ReaderConst.LABEL_FULL_NAME),
                 (nationalityName, ReaderConst.NATIONALITY_NAME_MAX_LENGTH, ReaderConst.LABEL_NATIONALITY_NAME),
@@ -547,12 +547,6 @@ namespace kho.be.applications.Module.Usage.Implements
             }
         }
 
-        private static string? Normalize(string? value)
-        {
-            var trimmed = value?.Trim();
-            return String.IsNullOrEmpty(trimmed) ? null : trimmed;
-        }
-
         private static async Task<bool> HasSignatureAsync(Stream stream, byte[] signature)
         {
             await using (stream)
@@ -561,33 +555,6 @@ namespace kho.be.applications.Module.Usage.Implements
                 var read = await stream.ReadAtLeastAsync(buffer, buffer.Length, false);
                 return read == buffer.Length && buffer.SequenceEqual(signature);
             }
-        }
-
-        private async Task DeleteObjectQuietlyAsync(string objectKey)
-        {
-            try
-            {
-                await _fileStorageExternal.DeleteAsync(objectKey);
-            }
-            catch (Exception ex)
-            {
-                // Tệp mồ côi trên kho tệp không làm hỏng thao tác chính
-                _logger.LogWarning(ex, $"{nameof(DeleteObjectQuietlyAsync)} objectKey={objectKey}");
-            }
-        }
-
-        // Người duyệt được độc giả (kể cả được cấp qua key cha), không gồm SuperAdmin (gửi bằng IncludeAdmins)
-        private List<string> FindApproverUserIds()
-        {
-            var permissions = _khoDbContext.Permissions.Select(p => new { p.Key, p.ParentKey }).AsEnumerable().Select(p => (p.Key, p.ParentKey)).ToList();
-            var grants = (from r in _khoDbContext.Roles
-                          join rp in _khoDbContext.RolePermissions on r.Id equals rp.RoleId
-                          select new { RoleId = r.Id, rp.PermissionKey }).ToList();
-            var roleIds = grants.GroupBy(g => g.RoleId)
-                .Where(g => PermissionTreeUtils.ResolveGrantedKeys(permissions, g.Select(x => x.PermissionKey)).Contains(PermissionConstants.FUNCTION_READER_APPROVE))
-                .Select(g => g.Key)
-                .ToList();
-            return _khoDbContext.UserRoles.Where(ur => roleIds.Contains(ur.RoleId)).Select(ur => ur.UserId).Distinct().ToList();
         }
     }
 }

@@ -539,7 +539,6 @@ namespace kho.be.applications.Module.Archive.Implements
             }
         }
 
-        // includeTailieu ở đường thu nộp (nhận thêm SIP_tailieu)
         public ArchivePackageReadContext BuildPackageReadContext(string fondsCode, bool includeTailieu, string? registrationCode = null)
         {
             List<int> metadataTypes = [PackageSchemaConst.METADATA_PACKAGE, PackageSchemaConst.METADATA_TEXT];
@@ -817,7 +816,6 @@ namespace kho.be.applications.Module.Archive.Implements
             return result;
         }
 
-        // Báo nhịp sống sau từng tệp cho watchdog
         public async Task UploadPackagePdfsAsync(Dictionary<string, ZipArchiveEntry> entries,
             ArchivePackageReadResult read, Func<string, string> documentObjectKey, Func<Task> heartbeat)
         {

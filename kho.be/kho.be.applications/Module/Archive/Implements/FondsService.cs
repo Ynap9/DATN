@@ -510,7 +510,6 @@ namespace kho.be.applications.Module.Archive.Implements
                 .ToList();
         }
 
-        // Tên nhóm bắt buộc, tối đa độ dài cột
         private static string ValidateGroupName(string name)
         {
             name = name.Trim();
@@ -521,7 +520,6 @@ namespace kho.be.applications.Module.Archive.Implements
             return name;
         }
 
-        // Mã phông cho nội dung nhật ký của thao tác trên nhóm
         private string FindFondsCode(int fondsId)
         {
             return _khoDbContext.Fonds.Where(f => f.Id == fondsId).Select(f => f.Code).First();

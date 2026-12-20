@@ -135,7 +135,6 @@ namespace kho.be.applications.Module.Packaging.Implements
             return progress;
         }
 
-        // Danh sách gói đã dựng kèm link tải tạm 1 giờ
         public List<GetListPackageBuildDto> GetPackages(int id)
         {
             _logger.LogInformation($"{nameof(GetPackages)} id={id}");
@@ -324,7 +323,7 @@ namespace kho.be.applications.Module.Packaging.Implements
         private void FailRunningBuild(int id, string failReason, string? modifiedBy)
         {
             var now = GetVietnamTime();
-            var reason = PackageSessionService.Truncate(failReason, PackageSessionConst.REASON_MAX_LENGTH);
+            var reason = StringUtils.Truncate(failReason, PackageSessionConst.REASON_MAX_LENGTH);
             _khoDbContext.PackageSessions
                 .Where(ps => ps.Id == id && ps.BuildStatus == PackageSessionConst.RUNNING)
                 .ExecuteUpdate(u => u
@@ -360,11 +359,11 @@ namespace kho.be.applications.Module.Packaging.Implements
         // Lỗi dựng nối sau lỗi / cảnh báo bước kiểm; cắt bớt phần cũ để lỗi dựng không bị mất khi chạm trần độ dài
         private static void FailDossierBuild(PackageDossier dossier, string reason, string? modifiedBy, DateTime modifiedDate)
         {
-            var buildError = $"{PackageBuildConst.BUILD_ERROR_PREFIX}{PackageSessionService.Truncate(reason, PackageBuildConst.BUILD_ERROR_MAX_LENGTH)}";
+            var buildError = $"{PackageBuildConst.BUILD_ERROR_PREFIX}{StringUtils.Truncate(reason, PackageBuildConst.BUILD_ERROR_MAX_LENGTH)}";
             var maxVerifyLength = PackageSessionConst.ERROR_SUMMARY_MAX_LENGTH - buildError.Length - PackageSessionConst.REASON_SEPARATOR.Length;
             dossier.ErrorSummary = dossier.ErrorSummary == null
                 ? buildError
-                : $"{PackageSessionService.Truncate(dossier.ErrorSummary, maxVerifyLength)}{PackageSessionConst.REASON_SEPARATOR}{buildError}";
+                : $"{StringUtils.Truncate(dossier.ErrorSummary, maxVerifyLength)}{PackageSessionConst.REASON_SEPARATOR}{buildError}";
             dossier.ModifiedBy = modifiedBy;
             dossier.ModifiedDate = modifiedDate;
         }

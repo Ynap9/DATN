@@ -78,13 +78,13 @@ namespace kho.be.applications.Module.Usage.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorRequestInvalid, UsageRequestConst.KIND_INVALID);
             }
-            var purpose = Normalize(dto.Purpose) ?? throw new UserFriendlyException(ErrorCodes.UsageErrorRequestPurposeRequired);
-            var researchTopic = Normalize(dto.ResearchTopic) ?? reader.ResearchTopic;
+            var purpose = StringUtils.TrimToNull(dto.Purpose) ?? throw new UserFriendlyException(ErrorCodes.UsageErrorRequestPurposeRequired);
+            var researchTopic = StringUtils.TrimToNull(dto.ResearchTopic) ?? reader.ResearchTopic;
             if (!UsageRequestConst.DELIVERY_NAMES.ContainsKey(dto.DeliveryMethod))
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorRequestInvalid, UsageRequestConst.DELIVERY_INVALID);
             }
-            var deliveryAddress = Normalize(dto.DeliveryAddress);
+            var deliveryAddress = StringUtils.TrimToNull(dto.DeliveryAddress);
             if (dto.DeliveryMethod == UsageRequestConst.DELIVERY_POST && deliveryAddress == null)
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorRequestDeliveryAddressRequired);
@@ -183,12 +183,12 @@ namespace kho.be.applications.Module.Usage.Implements
             {
                 if (objectKey != null)
                 {
-                    await DeleteObjectQuietlyAsync(objectKey);
+                    await _fileStorageExternal.DeleteAsync(objectKey);
                 }
                 throw;
             }
 
-            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_SUBMITTED, FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW), true,
+            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_SUBMITTED, _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW), true,
                 request.Deadline.ToString(UsageRequestConst.DATE_FORMAT, CultureInfo.InvariantCulture));
             return new CreateUsageRequestResultDto { Id = request.Id, Code = request.Code, Deadline = request.Deadline };
         }
@@ -215,7 +215,6 @@ namespace kho.be.applications.Module.Usage.Implements
             }
         }
 
-        // Phiếu của độc giả đang đăng nhập, mới gửi trước
         public PagingResult<GetListUsageRequestDto> FindMyPaging(FindPagingMyUsageRequestDto dto)
         {
             _logger.LogInformation($"{nameof(FindMyPaging)} dto={JsonSerializer.Serialize(dto)}");
@@ -299,7 +298,6 @@ namespace kho.be.applications.Module.Usage.Implements
             return item;
         }
 
-        // Link tạm tới tệp bằng chứng ưu tiên
         public string FindEvidenceUrl(int id)
         {
             _logger.LogInformation($"{nameof(FindEvidenceUrl)} id={id}");
@@ -333,8 +331,8 @@ namespace kho.be.applications.Module.Usage.Implements
                     {
                         throw new UserFriendlyException(ErrorCodes.UsageErrorRequestItemNotReviewable);
                     }
-                    var opinion = Normalize(input.Opinion);
-                    var reason = Normalize(input.RejectReason);
+                    var opinion = StringUtils.TrimToNull(input.Opinion);
+                    var reason = StringUtils.TrimToNull(input.RejectReason);
                     CheckTextLengths((opinion, UsageRequestConst.OPINION_MAX_LENGTH, UsageRequestConst.LABEL_OPINION),
                         (reason, UsageRequestConst.OPINION_MAX_LENGTH, UsageRequestConst.LABEL_REASON));
                     if (input.Agree)
@@ -401,7 +399,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 _khoDbContext.SaveChanges();
                 transaction.Commit();
             }
-            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_STATE_SUBMITTED, FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_STATE_APPROVE),
+            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_STATE_SUBMITTED, _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_STATE_APPROVE),
                 false, String.Format(UsageRequestConst.HISTORY_SUBMIT_STATE_FORMAT, count));
         }
 
@@ -420,7 +418,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 List<(UsageRequestItem Item, bool Agree, string? Opinion)> decisions;
                 if (dto.GeneralAgree != null)
                 {
-                    var opinion = Normalize(dto.GeneralOpinion);
+                    var opinion = StringUtils.TrimToNull(dto.GeneralOpinion);
                     decisions = atState.Values.Select(i => (i, dto.GeneralAgree.Value, opinion)).ToList();
                 }
                 else
@@ -429,7 +427,7 @@ namespace kho.be.applications.Module.Usage.Implements
                     {
                         throw new UserFriendlyException(ErrorCodes.UsageErrorRequestItemNotAtState);
                     }
-                    decisions = dto.Items.Select(i => (atState[i.ItemId], i.Agree, Normalize(i.Opinion))).ToList();
+                    decisions = dto.Items.Select(i => (atState[i.ItemId], i.Agree, StringUtils.TrimToNull(i.Opinion))).ToList();
                 }
                 if (decisions.Count == 0)
                 {
@@ -459,7 +457,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 _khoDbContext.SaveChanges();
                 transaction.Commit();
             }
-            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_STATE_REVIEWED, FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW),
+            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_STATE_REVIEWED, _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW),
                 true, String.Format(UsageRequestConst.HISTORY_STATE_REVIEW_FORMAT, count));
         }
 
@@ -500,7 +498,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 _khoDbContext.SaveChanges();
                 transaction.Commit();
             }
-            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_BATCH_SUBMITTED, FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE),
+            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_BATCH_SUBMITTED, _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE),
                 true, String.Format(UsageRequestConst.HISTORY_SUBMIT_BATCH_FORMAT, batchNo, count));
         }
 
@@ -530,7 +528,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 var now = GetVietnamTime();
                 foreach (var reject in dto.RejectItems)
                 {
-                    var reason = Normalize(reject.Reason) ?? throw new UserFriendlyException(ErrorCodes.UsageErrorRequestRejectReasonRequired);
+                    var reason = StringUtils.TrimToNull(reject.Reason) ?? throw new UserFriendlyException(ErrorCodes.UsageErrorRequestRejectReasonRequired);
                     CheckTextLengths((reason, UsageRequestConst.OPINION_MAX_LENGTH, UsageRequestConst.LABEL_REASON));
                     var item = batchById[reject.ItemId];
                     item.Status = UsageRequestConst.ITEM_STATUS_REJECTED;
@@ -576,7 +574,7 @@ namespace kho.be.applications.Module.Usage.Implements
         {
             _logger.LogInformation($"{nameof(ReturnBatch)} id={id}");
             var currentUserId = getCurrentUserId();
-            var reason = Normalize(dto.Reason) ?? throw new UserFriendlyException(ErrorCodes.UsageErrorRequestReturnReasonRequired);
+            var reason = StringUtils.TrimToNull(dto.Reason) ?? throw new UserFriendlyException(ErrorCodes.UsageErrorRequestReturnReasonRequired);
             CheckTextLengths((reason, UsageRequestConst.OPINION_MAX_LENGTH, UsageRequestConst.LABEL_REASON));
             UsageRequest request;
             string note;
@@ -604,7 +602,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 _khoDbContext.SaveChanges();
                 transaction.Commit();
             }
-            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_BATCH_RETURNED, FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW),
+            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_BATCH_RETURNED, _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW),
                 true, note);
         }
 
@@ -977,20 +975,6 @@ namespace kho.be.applications.Module.Usage.Implements
             });
         }
 
-        // Người có quyền (kể cả được cấp qua key cha), không gồm SuperAdmin (gửi bằng IncludeAdmins)
-        private List<string> FindUserIdsWithPermission(string permissionKey)
-        {
-            var permissions = _khoDbContext.Permissions.Select(p => new { p.Key, p.ParentKey }).AsEnumerable().Select(p => (p.Key, p.ParentKey)).ToList();
-            var grants = (from r in _khoDbContext.Roles
-                          join rp in _khoDbContext.RolePermissions on r.Id equals rp.RoleId
-                          select new { RoleId = r.Id, rp.PermissionKey }).ToList();
-            var roleIds = grants.GroupBy(g => g.RoleId)
-                .Where(g => PermissionTreeUtils.ResolveGrantedKeys(permissions, g.Select(x => x.PermissionKey)).Contains(permissionKey))
-                .Select(g => g.Key)
-                .ToList();
-            return _khoDbContext.UserRoles.Where(ur => roleIds.Contains(ur.RoleId)).Select(ur => ur.UserId).Distinct().ToList();
-        }
-
         private static UserFriendlyException ListError(int errorCode, List<int> dossierIds)
         {
             var shown = String.Join(UsageRequestConst.ERROR_SEPARATOR, dossierIds.Order().Take(UsageRequestConst.ERROR_LIST_LIMIT));
@@ -1008,12 +992,6 @@ namespace kho.be.applications.Module.Usage.Implements
             }
         }
 
-        private static string? Normalize(string? value)
-        {
-            var trimmed = value?.Trim();
-            return String.IsNullOrEmpty(trimmed) ? null : trimmed;
-        }
-
         private static async Task<bool> HasSignatureAsync(Stream stream, byte[] signature)
         {
             await using (stream)
@@ -1021,19 +999,6 @@ namespace kho.be.applications.Module.Usage.Implements
                 var buffer = new byte[signature.Length];
                 var read = await stream.ReadAtLeastAsync(buffer, buffer.Length, false);
                 return read == buffer.Length && buffer.SequenceEqual(signature);
-            }
-        }
-
-        private async Task DeleteObjectQuietlyAsync(string objectKey)
-        {
-            try
-            {
-                await _fileStorageExternal.DeleteAsync(objectKey);
-            }
-            catch (Exception ex)
-            {
-                // Tệp mồ côi trên kho tệp không làm hỏng thao tác chính
-                _logger.LogWarning(ex, $"{nameof(DeleteObjectQuietlyAsync)} objectKey={objectKey}");
             }
         }
     }

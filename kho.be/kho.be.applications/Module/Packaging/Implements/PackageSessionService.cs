@@ -17,6 +17,7 @@ using kho.be.shared.Constants.Packaging;
 using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
+using kho.be.shared.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Globalization;
@@ -238,7 +239,6 @@ namespace kho.be.applications.Module.Packaging.Implements
             return result;
         }
 
-        // File của phiên theo đường dẫn, lọc theo gói / trạng thái
         public PagingResult<GetListPackageDocumentDto> FindDocumentPaging(int id, FindPagingPackageDocumentDto dto)
         {
             _logger.LogInformation($"{nameof(FindDocumentPaging)} id={id}, dto={JsonSerializer.Serialize(dto)}");
@@ -256,7 +256,6 @@ namespace kho.be.applications.Module.Packaging.Implements
             return new PagingResult<GetListPackageDocumentDto> { Items = items, TotalItems = total };
         }
 
-        // Huỷ phiên đang chờ / đang kiểm rồi dọn toàn bộ file của phiên trên kho file
         public async Task<PackageSessionProgressDto> Cancel(int id)
         {
             _logger.LogInformation($"{nameof(Cancel)} id={id}");
@@ -385,7 +384,7 @@ namespace kho.be.applications.Module.Packaging.Implements
         private void FailRunningSession(int id, string failReason, string? modifiedBy)
         {
             var now = GetVietnamTime();
-            var reason = Truncate(failReason, PackageSessionConst.REASON_MAX_LENGTH);
+            var reason = StringUtils.Truncate(failReason, PackageSessionConst.REASON_MAX_LENGTH);
             _khoDbContext.PackageSessions
                 .Where(ps => ps.Id == id && ps.Status == PackageSessionConst.RUNNING)
                 .ExecuteUpdate(u => u
@@ -415,12 +414,12 @@ namespace kho.be.applications.Module.Packaging.Implements
             document.DossierId = check.Dossier?.Id;
             document.FileRole = check.FileRole;
             document.MetadataType = check.MetadataType;
-            document.DocKey = check.DocKey == null ? null : Truncate(check.DocKey, PackageSessionConst.CODE_MAX_LENGTH);
+            document.DocKey = check.DocKey == null ? null : StringUtils.Truncate(check.DocKey, PackageSessionConst.CODE_MAX_LENGTH);
             document.Status = check.Errors.Count > 0
                 ? PackageSessionConst.FAILED
                 : check.Warnings.Count > 0 ? PackageSessionConst.WARNING : PackageSessionConst.PASSED;
             var reason = string.Join(PackageSessionConst.REASON_SEPARATOR, check.Errors.Concat(check.Warnings));
-            document.Reason = reason.Length == 0 ? null : Truncate(reason, PackageSessionConst.REASON_MAX_LENGTH);
+            document.Reason = reason.Length == 0 ? null : StringUtils.Truncate(reason, PackageSessionConst.REASON_MAX_LENGTH);
             document.ModifiedBy = modifiedBy;
             document.ModifiedDate = modifiedDate;
         }
@@ -433,7 +432,7 @@ namespace kho.be.applications.Module.Packaging.Implements
                 ? PackageSessionConst.FAILED
                 : dossierCheck.Warnings.Count > 0 || documents.Any(d => d.Status == PackageSessionConst.WARNING) ? PackageSessionConst.WARNING : PackageSessionConst.PASSED;
             var summary = string.Join(PackageSessionConst.REASON_SEPARATOR, dossierCheck.Errors.Concat(dossierCheck.Warnings));
-            dossier.ErrorSummary = summary.Length == 0 ? null : Truncate(summary, PackageSessionConst.ERROR_SUMMARY_MAX_LENGTH);
+            dossier.ErrorSummary = summary.Length == 0 ? null : StringUtils.Truncate(summary, PackageSessionConst.ERROR_SUMMARY_MAX_LENGTH);
             dossier.DocumentCount = documents.Count(d => d.FileRole == PackageSessionConst.FILE_ROLE_DATA);
             dossier.ModifiedBy = modifiedBy;
             dossier.ModifiedDate = modifiedDate;
@@ -595,7 +594,7 @@ namespace kho.be.applications.Module.Packaging.Implements
                     {
                         SessionId = session.Id,
                         ExcelDocumentId = workbook.Excel.Id,
-                        PackageCode = packageCode.Length == 0 ? null : Truncate(packageCode, PackageSessionConst.CODE_MAX_LENGTH),
+                        PackageCode = packageCode.Length == 0 ? null : StringUtils.Truncate(packageCode, PackageSessionConst.CODE_MAX_LENGTH),
                         RowIndex = row.SheetRowNumber,
                         FolderName = context.Folder,
                         Status = PackageSessionConst.PENDING,
@@ -856,7 +855,6 @@ namespace kho.be.applications.Module.Packaging.Implements
                 headers.Where((header, index) => header.Length > 0 && !usedColumnIndexes.Contains(index)).ToList()));
         }
 
-        // Dòng tài liệu khớp mã tài liệu, dùng khi dựng gói đọc lại Excel
         public static SheetRow FindDocumentRow(PackageSheetMatch match, IReadOnlyList<SheetRow> rows, string docKey)
         {
             return rows.FirstOrDefault(r => string.Equals(ResolveDocKey(match, r).Normalize(NormalizationForm.FormC), docKey, StringComparison.OrdinalIgnoreCase))
@@ -937,11 +935,6 @@ namespace kho.be.applications.Module.Packaging.Implements
         public static string BuildSessionObjectKeyPrefix(int sessionId)
         {
             return $"{PackageSessionConst.OBJECT_KEY_PREFIX}/{sessionId}/";
-        }
-
-        public static string Truncate(string value, int maxLength)
-        {
-            return value.Length > maxLength ? value[..maxLength] : value;
         }
 
         // Id + trạng thái tác vụ nền đang giữ khoá độc quyền của phiên; khoá bị xoá khi tác vụ chốt nên chỉ ra tác vụ chưa xong

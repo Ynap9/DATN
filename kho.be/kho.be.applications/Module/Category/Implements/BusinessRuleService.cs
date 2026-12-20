@@ -69,7 +69,6 @@ namespace kho.be.applications.Module.Category.Implements
             _khoDbContext.SaveChanges();
         }
 
-        // Giá trị số của quy tắc theo mã, cho các luồng tính hạn / giới hạn dùng chung
         public decimal? GetValue(string code)
         {
             var rule = _khoDbContext.BusinessRules.FirstOrDefault(r => r.Code == code)

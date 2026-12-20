@@ -148,7 +148,8 @@ namespace kho.be.infrastructure.external.Storage.Implements
             {
                 await _client.Value.DeleteObjectAsync(_s3Settings.Bucket, objectKey);
             }
-            catch (AmazonS3Exception ex)
+            // Tệp mồ côi trên kho tệp không làm hỏng thao tác đã lưu: mọi lỗi xoá chỉ ghi log
+            catch (Exception ex)
             {
                 _logger.LogWarning(ex, $"{nameof(DeleteAsync)}, objectKey={objectKey}");
             }

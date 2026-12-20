@@ -179,7 +179,6 @@ namespace kho.be.applications.Module.Core.Implements
             }
         }
 
-        // Thông báo của người đang đăng nhập, mới nhất trước
         public PagingResult<ViewNotificationDto> FindMyPaging(FindPagingMyNotificationDto dto)
         {
             _logger.LogInformation($"{nameof(FindMyPaging)} dto={JsonSerializer.Serialize(dto)}");

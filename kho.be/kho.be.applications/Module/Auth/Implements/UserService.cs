@@ -36,7 +36,6 @@ namespace kho.be.applications.Module.Auth.Implements
             _permissionService = permissionService;
         }
 
-        // Thông tin người đang đăng nhập kèm vai trò và quyền của từng vai trò
         public ViewMeDto GetMe()
         {
             _logger.LogInformation($"{nameof(GetMe)}");
@@ -266,7 +265,6 @@ namespace kho.be.applications.Module.Auth.Implements
             await _tokenRevocationService.RevokeUserTokensAsync(dto.UserId);
         }
 
-        // Tên vai trò còn hiệu lực của người dùng
         public List<string> GetRoleNames(string userId)
         {
             _logger.LogInformation($"{nameof(GetRoleNames)} userId={userId}");

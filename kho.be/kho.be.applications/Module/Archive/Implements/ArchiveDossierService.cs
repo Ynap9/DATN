@@ -394,7 +394,6 @@ namespace kho.be.applications.Module.Archive.Implements
             return result;
         }
 
-        // Phân trang hồ sơ theo phông / nhóm (gồm nhóm con), từ khoá mã / tiêu đề / từ khoá, chế độ, thời hạn, trạng thái (mặc định Đang lưu)
         public PagingResult<GetListArchiveDossierDto> FindPaging(FindPagingArchiveDossierDto dto)
         {
             _logger.LogInformation($"{nameof(FindPaging)} dto={JsonSerializer.Serialize(dto)}");
@@ -581,7 +580,6 @@ namespace kho.be.applications.Module.Archive.Implements
             };
         }
 
-        // URL tạm tải gói AIP mới nhất của hồ sơ
         public ViewArchiveFileUrlDto FindAipUrl(int dossierId)
         {
             _logger.LogInformation($"{nameof(FindAipUrl)} dossierId={dossierId}");
@@ -600,7 +598,6 @@ namespace kho.be.applications.Module.Archive.Implements
             };
         }
 
-        // 18 trường hồ sơ theo cấu hình SIP_hoso (nhãn, kiểu, nhóm mã), đúng thứ tự cấu hình
         private List<PackageSchemaField> FindDossierSchemaFields()
         {
             return _packageConfigService.GetVerifyConfig(PackageConst.SIP_HOSO, [PackageSchemaConst.METADATA_PACKAGE])

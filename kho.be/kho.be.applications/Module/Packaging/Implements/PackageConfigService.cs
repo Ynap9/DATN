@@ -60,7 +60,6 @@ namespace kho.be.applications.Module.Packaging.Implements
                 .ToList();
         }
 
-        // Trường metadata của một loại gói (lọc loại metadata, từ khoá theo tên hiển thị / thẻ), kèm danh mục mã của trường có mã
         public PagingResult<GetListPackageSchemaFieldDto> FindFieldPaging(FindPagingPackageSchemaFieldDto dto)
         {
             _logger.LogInformation($"{nameof(FindFieldPaging)} dto={JsonSerializer.Serialize(dto)}");
@@ -147,7 +146,6 @@ namespace kho.be.applications.Module.Packaging.Implements
                 .ToList();
         }
 
-        // Schema + trường + tập mã hợp lệ theo nhóm mã, dùng để kiểm và dựng gói
         public PackageVerifyConfig GetVerifyConfig(int packageType, List<int> metadataTypes)
         {
             var schemas = _khoDbContext.PackageSchemas.AsNoTracking()

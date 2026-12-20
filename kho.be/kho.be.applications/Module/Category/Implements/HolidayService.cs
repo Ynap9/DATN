@@ -205,7 +205,6 @@ namespace kho.be.applications.Module.Category.Implements
             _khoDbContext.SaveChanges();
         }
 
-        // Thêm tay một dòng Lễ / Nghỉ bù / Làm bù vào năm đã có lịch
         public void CreateHoliday(CreateHolidayDto dto)
         {
             _logger.LogInformation($"{nameof(CreateHoliday)} dto={JsonSerializer.Serialize(dto)}");
@@ -242,7 +241,6 @@ namespace kho.be.applications.Module.Category.Implements
             _khoDbContext.SaveChanges();
         }
 
-        // Xoá mềm một dòng
         public void DeleteHoliday(int id)
         {
             _logger.LogInformation($"{nameof(DeleteHoliday)} id={id}");
@@ -255,7 +253,6 @@ namespace kho.be.applications.Module.Category.Implements
             _khoDbContext.SaveChanges();
         }
 
-        // Quy tắc ngày lễ theo thứ tự thêm
         public List<ViewHolidayRuleDto> FindRules()
         {
             _logger.LogInformation($"{nameof(FindRules)}");

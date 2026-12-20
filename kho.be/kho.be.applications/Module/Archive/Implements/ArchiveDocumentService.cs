@@ -244,7 +244,6 @@ namespace kho.be.applications.Module.Archive.Implements
             return result;
         }
 
-        // Loại văn bản cho ô lọc của màn Văn bản lưu trữ
         public List<ViewArchiveDocumentTypeDto> FindDocumentTypes()
         {
             _logger.LogInformation($"{nameof(FindDocumentTypes)}");

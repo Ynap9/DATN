@@ -63,7 +63,6 @@ namespace kho.be.applications.Module.Archive.Implements
                 }).ToList();
         }
 
-        // Tệp của văn bản và mọi văn bản cùng tệp ở các hồ sơ Đang lưu cùng phông (hồ sơ, phông, ngày vào kho, bản gốc)
         public ViewSharedFileDto FindShared(int documentId)
         {
             _logger.LogInformation($"{nameof(FindShared)} documentId={documentId}");

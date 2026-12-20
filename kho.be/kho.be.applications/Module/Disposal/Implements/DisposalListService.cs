@@ -5,6 +5,7 @@ using kho.be.applications.Base.Interfaces.Api;
 using kho.be.applications.Module.Archive.Dtos.ArchiveEdit;
 using kho.be.applications.Module.Archive.Implements;
 using kho.be.applications.Module.Archive.Interfaces;
+using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Category.Interfaces;
 using kho.be.applications.Module.Core.Dtos.Notification;
 using kho.be.applications.Module.Core.Interfaces;
@@ -41,10 +42,11 @@ namespace kho.be.applications.Module.Disposal.Implements
         private readonly INotificationService _notificationService;
         private readonly IPackageConfigService _packageConfigService;
         private readonly IFormTemplateService _formTemplateService;
+        private readonly IPermissionService _permissionService;
 
         public DisposalListService(KhoDbContext khoDbContext, IMapper mapper, ILogger<DisposalListService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IArchiveEditService archiveEditService, IPreservationEventService preservationEventService, INotificationService notificationService,
-            IPackageConfigService packageConfigService, IFormTemplateService formTemplateService)
+            IPackageConfigService packageConfigService, IFormTemplateService formTemplateService, IPermissionService permissionService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _archiveEditService = archiveEditService;
@@ -52,6 +54,7 @@ namespace kho.be.applications.Module.Disposal.Implements
             _notificationService = notificationService;
             _packageConfigService = packageConfigService;
             _formTemplateService = formTemplateService;
+            _permissionService = permissionService;
         }
 
         // Hồ sơ cũ vừa sang Xem xét hủy vì bị thay thế: thêm dòng Trùng lặp; không SaveChanges, lưu cùng lần quyết trùng
@@ -165,7 +168,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                     Type = NotificationConst.TYPE_DISPOSAL_LIST_SCANNED,
                     RefType = DisposalConst.NOTIFY_REF_TYPE,
                     RefId = result.ListYear.ToString(CultureInfo.InvariantCulture),
-                    UserIds = FindUserIdsWithPermission(PermissionConstants.FUNCTION_DISPOSAL_LIST_UPDATE),
+                    UserIds = _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_DISPOSAL_LIST_UPDATE),
                     ActorUserId = _requestContext.UserId,
                     ExcludeActor = true,
                     Body = String.Format(DisposalConst.NOTIFY_BODY_FORMAT, result.ExpiredDossierCount, result.ExpiredDocumentCount, result.ListYear),
@@ -673,23 +676,6 @@ namespace kho.be.applications.Module.Disposal.Implements
             return item.DocumentId != null
                 ? _khoDbContext.ArchiveDocuments.Where(x => x.Id == item.DocumentId).Select(x => x.DocId).First()
                 : _khoDbContext.ArchiveDossiers.Where(d => d.Id == item.DossierId).Select(d => d.FileCode).First();
-        }
-
-        // Người được cấp một key (kể cả qua key cha), không gồm SuperAdmin
-        private List<string> FindUserIdsWithPermission(string permissionKey)
-        {
-            var permissions = _khoDbContext.Permissions.Select(p => new { p.Key, p.ParentKey }).AsEnumerable().Select(p => (p.Key, p.ParentKey)).ToList();
-            var roleIds = (from r in _khoDbContext.Roles
-                           join rp in _khoDbContext.RolePermissions on r.Id equals rp.RoleId
-                           select new { RoleId = r.Id, rp.PermissionKey }).ToList()
-                .GroupBy(g => g.RoleId)
-                .Where(g => PermissionTreeUtils.ResolveGrantedKeys(permissions, g.Select(x => x.PermissionKey)).Contains(permissionKey))
-                .Select(g => g.Key)
-                .ToList();
-            return (from ur in _khoDbContext.UserRoles
-                    join u in _khoDbContext.Users on ur.UserId equals u.Id
-                    where roleIds.Contains(ur.RoleId) && !u.Deleted
-                    select ur.UserId).Distinct().ToList();
         }
     }
 }

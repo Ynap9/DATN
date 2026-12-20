@@ -50,7 +50,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             };
         }
 
-        // Nội dung bộ cài plugin để tải về
         public PluginSetupFileDto GetSetupContent()
         {
             _logger.LogInformation($"{nameof(GetSetupContent)}");

@@ -20,7 +20,6 @@ namespace kho.be.applications.Module.Auth.Implements
         {
         }
 
-        // Danh sách phẳng mọi quyền, FE tự dựng cây
         public List<GetListPermissionDto> GetListPermission()
         {
             _logger.LogInformation($"{nameof(GetListPermission)}");
@@ -53,7 +52,6 @@ namespace kho.be.applications.Module.Auth.Implements
             return PermissionTreeUtils.HasAnyPermission(permissions, grantedKeys, permissionKeys);
         }
 
-        // Tên các vai trò còn hiệu lực của người dùng
         public List<string> GetRoleNames(string userId)
         {
             return (from ur in _khoDbContext.UserRoles
@@ -95,6 +93,23 @@ namespace kho.be.applications.Module.Auth.Implements
             var dossierId = _khoDbContext.ArchiveDocuments.Where(d => d.Id == documentId).Select(d => (int?)d.DossierId).FirstOrDefault()
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
             EnsureDossierVisible(userId, dossierId);
+        }
+
+        // Người dùng chưa xoá có quyền permissionKey, kể cả được cấp qua key cha
+        public List<string> FindUserIdsWithPermission(string permissionKey)
+        {
+            var permissions = _khoDbContext.Permissions.Select(p => new { p.Key, p.ParentKey }).AsEnumerable().Select(p => (p.Key, p.ParentKey)).ToList();
+            var roleIds = (from r in _khoDbContext.Roles
+                           join rp in _khoDbContext.RolePermissions on r.Id equals rp.RoleId
+                           select new { RoleId = r.Id, rp.PermissionKey }).ToList()
+                .GroupBy(g => g.RoleId)
+                .Where(g => PermissionTreeUtils.ResolveGrantedKeys(permissions, g.Select(x => x.PermissionKey)).Contains(permissionKey))
+                .Select(g => g.Key)
+                .ToList();
+            return (from ur in _khoDbContext.UserRoles
+                    join u in _khoDbContext.Users on ur.UserId equals u.Id
+                    where roleIds.Contains(ur.RoleId) && !u.Deleted
+                    select ur.UserId).Distinct().ToList();
         }
     }
 }

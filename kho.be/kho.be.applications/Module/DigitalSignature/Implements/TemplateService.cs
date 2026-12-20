@@ -67,7 +67,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return new PagingResult<GetListTemplateDto> { Items = rows.Select(r => r.Item).ToList(), TotalItems = total };
         }
 
-        // Chi tiết mẫu chữ ký kèm các khối đặt trên trang
         public FindTemplateByIdDto FindById(int id)
         {
             _logger.LogInformation($"{nameof(FindById)} id={id}");
@@ -113,7 +112,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             };
         }
 
-        // File PDF mẫu để đặt khối chữ ký trên màn cấu hình
         public ExportFileDto GetSampleFile()
         {
             _logger.LogInformation($"{nameof(GetSampleFile)}");
@@ -150,7 +148,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return FindById(template.Id);
         }
 
-        // Đổi tên mẫu chữ ký
         public void Update(int id, UpdateTemplateDto dto)
         {
             _logger.LogInformation($"{nameof(Update)} id={id}, dto={JsonSerializer.Serialize(dto)}");
@@ -203,7 +200,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return FindById(id);
         }
 
-        // Xoá mềm mẫu và các khối của mẫu, rồi xoá ảnh trên kho file
         public async Task Delete(int id)
         {
             _logger.LogInformation($"{nameof(Delete)} id={id}");

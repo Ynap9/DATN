@@ -14,6 +14,7 @@ using kho.be.shared.Constants.Core;
 using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
+using kho.be.shared.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
@@ -62,7 +63,6 @@ namespace kho.be.applications.Module.Category.Implements
             return new PagingResult<ViewAgencyDto> { Items = items, TotalItems = total };
         }
 
-        // Chi tiết một cơ quan nộp kèm số tài khoản
         public FindAgencyByIdDto FindById(int id)
         {
             _logger.LogInformation($"{nameof(FindById)} id={id}");
@@ -144,7 +144,6 @@ namespace kho.be.applications.Module.Category.Implements
             _khoDbContext.SaveChanges();
         }
 
-        // Chuyển cơ quan giữa đang hoạt động và ngừng nộp
         public void ChangeStatus(int id, int status)
         {
             _logger.LogInformation($"{nameof(ChangeStatus)} id={id} status={status}");
@@ -246,7 +245,6 @@ namespace kho.be.applications.Module.Category.Implements
             }
         }
 
-        // Phông có cơ quan là cơ quan hình thành (tab Phông của cơ quan), kèm số hồ sơ Đang lưu
         public List<GetListAgencyFondsDto> FindFonds(int agencyId)
         {
             _logger.LogInformation($"{nameof(FindFonds)} agencyId={agencyId}");
@@ -294,17 +292,12 @@ namespace kho.be.applications.Module.Category.Implements
             dto.Code = (dto.Code ?? "").Trim();
             dto.Name = (dto.Name ?? "").Trim();
             dto.ShortName = (dto.ShortName ?? "").Trim();
-            dto.ParentName = TrimToNull(dto.ParentName);
-            dto.Address = TrimToNull(dto.Address);
-            dto.ContactName = TrimToNull(dto.ContactName);
-            dto.Phone = TrimToNull(dto.Phone);
-            dto.Email = TrimToNull(dto.Email);
-            dto.Note = TrimToNull(dto.Note);
-        }
-
-        private static string? TrimToNull(string? value)
-        {
-            return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            dto.ParentName = StringUtils.TrimToNull(dto.ParentName);
+            dto.Address = StringUtils.TrimToNull(dto.Address);
+            dto.ContactName = StringUtils.TrimToNull(dto.ContactName);
+            dto.Phone = StringUtils.TrimToNull(dto.Phone);
+            dto.Email = StringUtils.TrimToNull(dto.Email);
+            dto.Note = StringUtils.TrimToNull(dto.Note);
         }
 
         private static void ValidateAgency(CreateAgencyDto dto)
@@ -369,6 +362,15 @@ namespace kho.be.applications.Module.Category.Implements
                 agency.Note,
                 agency.Status,
             };
+        }
+
+        // Xoá người dùng không gỡ dòng AgencyUser, AppUser lại không có query filter: phải bỏ tài khoản đã xoá ở đây
+        public List<string> FindActiveUserIds(int agencyId)
+        {
+            return (from au in _khoDbContext.AgencyUsers
+                    join u in _khoDbContext.Users on au.UserId equals u.Id
+                    where au.AgencyId == agencyId && !u.Deleted
+                    select au.UserId).ToList();
         }
     }
 }

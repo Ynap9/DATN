@@ -109,7 +109,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return signingBatch == null ? null : _mapper.Map<FindSigningBatchByIdDto>(signingBatch);
         }
 
-        // Danh sách file của lô theo thứ tự tải lên
         public List<GetListSigningBatchFileDto> GetFiles(int id)
         {
             _logger.LogInformation($"{nameof(GetFiles)} id={id}");
@@ -121,7 +120,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return _mapper.Map<List<GetListSigningBatchFileDto>>(files);
         }
 
-        // Tạo lô mới với mẫu chữ ký dùng được và tên thư mục bản ký
         public FindSigningBatchByIdDto Create(CreateSigningBatchDto dto)
         {
             _logger.LogInformation($"{nameof(Create)} dto={JsonSerializer.Serialize(dto)}");
@@ -290,7 +288,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return _mapper.Map<FindSigningBatchByIdDto>(signingBatch);
         }
 
-        // Đóng phiên ký của lô
         public void CloseSession(int id)
         {
             _logger.LogInformation($"{nameof(CloseSession)} id={id}");
@@ -406,7 +403,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return _mapper.Map<FindSigningBatchByIdDto>(signingBatch);
         }
 
-        // Xoá mềm lô cùng file của lô (lô và file chung một lần lưu), rồi dọn file nguồn và file đã ký trên kho file
         public async Task Delete(int id)
         {
             _logger.LogInformation($"{nameof(Delete)} id={id}");
@@ -435,14 +431,12 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return _signingRunService.GetProgress(id) ?? _mapper.Map<SigningBatchProgressDto>(signingBatch);
         }
 
-        // Plugin hỏi dài các yêu cầu ký đang chờ của lô
         public async Task<List<SignatureRequestDto>> TakeRequests(int id, CancellationToken cancellationToken)
         {
             FindOwnedSigningBatch(id);
             return await _signingQueueExternal.TakeRequestsAsync(id, cancellationToken);
         }
 
-        // Plugin gửi chữ ký rồi hỏi tiếp yêu cầu mới trong cùng lượt
         public async Task<List<SignatureRequestDto>> SubmitSignatures(int id, List<SignatureResultDto> results, CancellationToken cancellationToken)
         {
             _logger.LogInformation($"{nameof(SubmitSignatures)} id={id}, resultCount={results.Count}");
@@ -451,7 +445,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return await _signingQueueExternal.TakeRequestsAsync(id, cancellationToken);
         }
 
-        // Link tải tạm bản đã ký của một file
         public string GetSignedFileUrl(int id, int fileId)
         {
             _logger.LogInformation($"{nameof(GetSignedFileUrl)} id={id}, fileId={fileId}");
@@ -465,7 +458,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return _fileStorageExternal.GetTemporaryUrl(file.SignedObjectKey, file.FileName, TimeSpan.FromMinutes(SigningBatchConst.SIGNED_URL_MINUTES));
         }
 
-        // Đọc PDF nguồn của một file trong lô để người ký xem trước khối chữ ký trước khi mở phiên
         public async Task<ExportFileDto> GetSourceFile(int id, int fileId, CancellationToken cancellationToken)
         {
             _logger.LogInformation($"{nameof(GetSourceFile)} id={id}, fileId={fileId}");
