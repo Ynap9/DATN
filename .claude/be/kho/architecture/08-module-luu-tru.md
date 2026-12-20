@@ -170,4 +170,4 @@ Harness 58/58 trên LocalDB riêng (quyền mặc định, kiểm đầu vào, c
 nhật ký). HTTP trên 5275: 15 lời gọi đủ mã lỗi và đường thành công. Chưa kiểm: gọi bằng tài khoản Lãnh đạo qua HTTP (mới kiểm ở
 service), migration chưa áp KHO_DB.
 
-> **Tiếp:** [09-module-su-dung.md](09-module-su-dung.md) — module sử dụng: công bố hồ sơ, trưng bày chuyên đề.
+> **Tiếp:** [08-2-luu-tru-sao-luu.md](08-2-luu-tru-sao-luu.md) — sao lưu 2 bộ, khoá ghi, sự cố và phục hồi, xuất lịch sử hồ sơ; sau đó [09-module-su-dung.md](09-module-su-dung.md).

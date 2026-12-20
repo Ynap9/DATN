@@ -1,6 +1,7 @@
 using Asp.Versioning;
 using Asp.Versioning.ApiExplorer;
 using kho.be.api.Attributes;
+using kho.be.api.Filters;
 using kho.be.api.Middlewares;
 using kho.be.api.Services;
 using kho.be.api.Swagger;
@@ -187,6 +188,7 @@ var issuer = new Uri(authServerSettings.Authority);
 builder.Services.Configure<AuthServerSettings>(builder.Configuration.GetSection(AuthServerConstants.CONFIG_SECTION));
 builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
 builder.Services.Configure<S3Settings>(builder.Configuration.GetSection("S3"));
+builder.Services.Configure<BackupSettings>(builder.Configuration.GetSection("Backup"));
 builder.Services.Configure<SeedAdminSettings>(builder.Configuration.GetSection(SeedConst.ADMIN_CONFIG_SECTION));
 builder.Services.Configure<PluginSettings>(builder.Configuration.GetSection(PluginConst.CONFIG_SECTION));
 builder.Services.Configure<DigitalSignatureSettings>(builder.Configuration.GetSection(DigitalSignatureConst.CONFIG_SECTION));
@@ -336,6 +338,9 @@ builder.Services.AddScoped<ISubmissionDossierService, SubmissionDossierService>(
 builder.Services.AddScoped<ISubmissionDueService, SubmissionDueService>();
 builder.Services.AddScoped<IDocumentFileLinkService, DocumentFileLinkService>();
 builder.Services.AddScoped<IDisposalListService, DisposalListService>();
+builder.Services.AddScoped<IBackupService, BackupService>();
+builder.Services.AddScoped<IBackupIncidentService, BackupIncidentService>();
+builder.Services.AddScoped<IArchiveHistoryExportService, ArchiveHistoryExportService>();
 
 // jobs
 builder.Services.AddScoped<BackgroundTaskJob>();
@@ -348,6 +353,7 @@ builder.Services.AddScoped<PackageSessionCleanupJob>();
 builder.Services.AddScoped<HolidayGenerateJob>();
 builder.Services.AddScoped<DisposalScanJob>();
 builder.Services.AddScoped<SubmissionDueJob>();
+builder.Services.AddScoped<BackupJob>();
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageVerifyBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_VERIFY);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_BUILD);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveImportBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_IMPORT);
@@ -358,6 +364,8 @@ builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveAipBuildBackgroun
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, IntegrityCheckBackgroundTaskHandler>(BackgroundTaskConst.KIND_INTEGRITY_CHECK);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, UsageCopyBackgroundTaskHandler>(BackgroundTaskConst.KIND_USAGE_COPY_ISSUE);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, UsageCopyBackgroundTaskHandler>(BackgroundTaskConst.KIND_USAGE_DIP_BUILD);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, BackupRunBackgroundTaskHandler>(BackgroundTaskConst.KIND_BACKUP_RUN);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, BackupRestoreBackgroundTaskHandler>(BackgroundTaskConst.KIND_BACKUP_RESTORE);
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DevDelayBackgroundTaskHandler>(BackgroundTaskConst.KIND_DEV_DELAY);
@@ -366,6 +374,7 @@ if (builder.Environment.IsDevelopment())
 // third-party services
 builder.Services.AddScoped<IMailExternal, MailExternal>();
 builder.Services.AddScoped<IFileStorageExternal, S3FileStorageExternal>();
+builder.Services.AddScoped<IBackupStorageExternal, S3BackupStorageExternal>();
 builder.Services.AddScoped<IBackgroundJobExternal, HangfireBackgroundJobExternal>();
 builder.Services.AddSingleton<ISignalRExternal, SignalRExternal>();
 builder.Services.AddSingleton<ISystemHealthExternal, SystemHealthExternal>();
@@ -392,6 +401,8 @@ builder.Services.AddControllers(options =>
 {
     options.Conventions.Add(new ModuleGroupConvention());
     options.Conventions.Add(new DevelopmentOnlyConvention(builder.Environment.IsDevelopment()));
+    // Khoá ghi khi đang sao lưu chạy cho mọi action
+    options.Filters.Add<BackupLockFilter>();
 });
 
 // DB bắt buộc nên lỗi là Unhealthy (/health trả 503); kho file và tác vụ nền chỉ làm hỏng một phần chức năng nên Degraded

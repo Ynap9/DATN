@@ -14,6 +14,7 @@ namespace kho.be.shared.Constants.Archive
         public const string TYPE_DEACCESSION = "deaccession";
         public const string TYPE_APPRAISAL = "appraisal";
         public const string TYPE_DIGITAL_SIGNATURE_GENERATION = "digital signature generation";
+        public const string TYPE_REPLICATION = "replication";
 
         public static readonly IReadOnlyDictionary<string, string> TYPE_LABELS = new Dictionary<string, string>
         {
@@ -24,6 +25,7 @@ namespace kho.be.shared.Constants.Archive
             { TYPE_DEACCESSION, "Không tiếp nhận hồ sơ trùng" },
             { TYPE_APPRAISAL, "Đưa vào Xem xét hủy" },
             { TYPE_DIGITAL_SIGNATURE_GENERATION, "Ký số tệp" },
+            { TYPE_REPLICATION, "Phục hồi tệp từ bản sao lưu" },
         };
 
         public const int OUTCOME_SUCCESS = 1;

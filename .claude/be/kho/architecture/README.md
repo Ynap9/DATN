@@ -42,6 +42,7 @@ Khác sh.be: `applications → data` (sh.be ngược lại, data implement Repos
 | [06-conventions.md](06-conventions.md) | Quy ước code và cách thêm một chức năng mới |
 | [07-module-nghiep-vu.md](07-module-nghiep-vu.md) | Service từng module: ký số, danh mục, đóng gói |
 | [08-module-luu-tru.md](08-module-luu-tru.md) | Module lưu trữ: phông, nạp gói, hồ sơ, chuyên đề, kiểm tra tài liệu, sổ phương tiện lưu trữ |
+| [08-2-luu-tru-sao-luu.md](08-2-luu-tru-sao-luu.md) | Lưu trữ (tiếp): sao lưu 2 bộ, khoá ghi khi sao lưu, giữ theo chu kỳ, nhật ký / biên bản, sự cố + phục hồi tệp, xuất lịch sử hồ sơ |
 | [09-module-su-dung.md](09-module-su-dung.md) | Module sử dụng: mức công bố, đề xuất / duyệt công bố, trưng bày chuyên đề, nhật ký truy cập, tra cứu cho độc giả |
 | [10-module-thu-nop.md](10-module-thu-nop.md) | Module Thu nộp: đăng ký nộp, mục lục, cấp mã, xét của kho (trả lại / đồng ý / từ chối), nộp gói SIP |
 | [10-2-thu-nop-tiep-nhan.md](10-2-thu-nop-tiep-nhan.md) | Thu nộp (tiếp): thu nộp trực tiếp, tiếp nhận và xử lý nghiệp vụ |

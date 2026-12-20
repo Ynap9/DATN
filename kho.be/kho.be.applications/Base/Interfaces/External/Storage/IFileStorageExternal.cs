@@ -14,5 +14,7 @@ namespace kho.be.applications.Base.Interfaces.External.Storage
         Task DeleteByPrefixAsync(string objectKeyPrefix);
         // Kho file và bucket còn truy cập được không; lỗi của kho thì ném
         Task CheckBucketAsync(CancellationToken cancellationToken = default);
+        // Liệt kê object theo prefix (null / trống là cả bucket); modifiedAfterUtc có thì chỉ lấy object sửa sau mốc
+        IAsyncEnumerable<StorageObjectInfo> ListAsync(string? prefix, DateTime? modifiedAfterUtc = null, CancellationToken cancellationToken = default);
     }
 }
