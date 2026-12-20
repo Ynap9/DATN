@@ -50,13 +50,18 @@ public class XController : BaseController
   có `Archive.View`, `Topic.View` (không có `ArchiveInternal.View`); Lãnh đạo có các `View` của Bảo quản và Danh mục; Viên chức lưu trữ thêm `Registration.View` + `.Review`, Lãnh đạo thêm
   `Registration.View`, Cơ quan nộp có `Registration.Submit`.
 - Key lô 2 đợt 2 (khai sẵn, màn làm theo từng task): `ThuNop.Approve`, `ThuNop.Due.View`, `BaoQuan.Backup.*`, `BaoQuan.Signature.*`,
-  `Huy.Disposal.View / Propose / Appraise / Decide / Execute`, `SuDung.Reader.*`, `SuDung.Request.Create / Review / StateApprove`,
+  `Huy.Disposal.View / Propose / Appraise / Decide / Execute`, `SuDung.Reader.*`, `SuDung.Request.Create / Review / Approve / StateApprove`,
   `SuDung.Copy.Issue`, `SuDung.Info.Approve`, `SuDung.Tracking.View`, `SuDung.Ledger.View`, `Core.Dashboard.View`,
   `DigitalSignature.SystemSign`. Mặc định thêm: Viên chức lưu trữ `Due.View`, `Disposal.View / Propose / Execute`, `Dashboard.View`,
-  `SystemSign` (Backup / Signature tự có theo luật Bảo quản); Lãnh đạo `ThuNop.Approve`, `Disposal.View / Decide`, `Info.Approve`,
+  `SystemSign` (Backup / Signature tự có theo luật Bảo quản); Lãnh đạo `ThuNop.Approve`, `Disposal.View / Decide`, `Request.Approve`, `Info.Approve`,
   `Tracking.View`, `Ledger.View`, `Dashboard.View`, `SystemSign`; Phục vụ độc giả `Reader.*`, `Request.Review`, `Copy.Issue`,
   `Tracking.View`, `Ledger.View`, `SystemSign`; Độc giả `Request.Create`; Cơ quan quản lý nhà nước `Request.StateApprove`,
   `Disposal.View / Appraise`.
+
+Bẫy: màn nào chạy tác vụ nền rồi thăm dò `GET core/background-task/{id}` thì API đó phải nhận cả key của màn, không chỉ
+`Core.BackgroundTask.View`. Thiếu thì thanh tiến độ đứng 0% mà không báo lỗi (FE gọi `isResponseSucceed(res, false)`). Ví dụ: Lãnh đạo và
+Phục vụ độc giả ký văn bản hệ thống, nên API nhận thêm `DigitalSignature.SystemSign`. An toàn vì người không phải Admin chỉ xem được
+tác vụ của chính mình.
 
 Bẫy: đừng cấp key `Menu.*` làm quyền mặc định. Cây quyền coi chọn cha là có mọi con, nên cấp `Menu.DanhMuc.Agency` là cấp luôn
 `Agency.Update`. Mục menu FE vì vậy khai `[MENU_X, FUNCTION_X_VIEW]` để người chỉ có key `View` vẫn thấy mục.

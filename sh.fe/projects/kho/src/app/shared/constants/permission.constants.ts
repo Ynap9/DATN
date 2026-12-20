@@ -80,6 +80,7 @@ export const PermissionConstants = {
     MENU_USAGE_REQUEST: 'Menu.SuDung.Request',
     FUNCTION_USAGE_REQUEST_CREATE: 'Function.SuDung.Request.Create',
     FUNCTION_USAGE_REQUEST_REVIEW: 'Function.SuDung.Request.Review',
+    FUNCTION_USAGE_REQUEST_APPROVE: 'Function.SuDung.Request.Approve',
     FUNCTION_USAGE_REQUEST_STATE_APPROVE: 'Function.SuDung.Request.StateApprove',
     FUNCTION_COPY_ISSUE: 'Function.SuDung.Copy.Issue',
     FUNCTION_INFO_APPROVE: 'Function.SuDung.Info.Approve',

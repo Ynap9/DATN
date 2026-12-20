@@ -38,8 +38,9 @@ namespace kho.be.api.Controllers.Module.Core
             }
         }
 
+        // Người ký văn bản hệ thống theo dõi tiến độ chuẩn bị lô ký; người không phải Admin chỉ xem được tác vụ của chính mình
         [HttpGet("{id:int}")]
-        [Permission(PermissionConstants.FUNCTION_BACKGROUND_TASK_VIEW)]
+        [Permission(PermissionConstants.FUNCTION_BACKGROUND_TASK_VIEW, PermissionConstants.FUNCTION_SYSTEM_SIGN)]
         public ApiResponse FindById([FromRoute] int id)
         {
             try

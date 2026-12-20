@@ -48,7 +48,7 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
                     || p.Key == PermissionConstants.FUNCTION_DISPOSAL_LIST_VIEW
                     || p.Key == PermissionConstants.FUNCTION_SUBMISSION_APPROVE
                     || p.Key == PermissionConstants.FUNCTION_DISPOSAL_VIEW || p.Key == PermissionConstants.FUNCTION_DISPOSAL_DECIDE
-                    || p.Key == PermissionConstants.FUNCTION_INFO_APPROVE
+                    || p.Key == PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE || p.Key == PermissionConstants.FUNCTION_INFO_APPROVE
                     || p.Key == PermissionConstants.FUNCTION_TRACKING_VIEW || p.Key == PermissionConstants.FUNCTION_LEDGER_VIEW
                     || p.Key == PermissionConstants.FUNCTION_DASHBOARD_VIEW
                     || p.Key == PermissionConstants.FUNCTION_SYSTEM_SIGN),
