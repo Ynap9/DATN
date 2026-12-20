@@ -28,7 +28,15 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             _logger.LogInformation($"{nameof(CheckVersion)}, version={dto.Version}");
             var version = dto.Version?.Trim() ?? String.Empty;
             var supportedVersions = ResolveSupportedPluginVersions(_pluginSetupExternal.GetSupportedVersions());
-            var reason = ResolveUnsupportedPluginReason(version, supportedVersions);
+            string? reason = null;
+            if (version.Length == 0)
+            {
+                reason = PluginConst.VERSION_MISSING_REASON;
+            }
+            else if (!supportedVersions.Any(v => string.Equals(v.Trim(), version, StringComparison.OrdinalIgnoreCase)))
+            {
+                reason = string.Format(PluginConst.VERSION_UNSUPPORTED_REASON, version);
+            }
 
             return new PluginVersionDto
             {
@@ -60,17 +68,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
         public static IReadOnlyList<string> ResolveSupportedPluginVersions(IReadOnlyList<string> configuredVersions)
         {
             return configuredVersions.Count > 0 ? configuredVersions : PluginConst.DEFAULT_SUPPORTED_VERSIONS;
-        }
-
-        private static string? ResolveUnsupportedPluginReason(string version, IReadOnlyList<string> supportedVersions)
-        {
-            if (version.Length == 0)
-            {
-                return PluginConst.VERSION_MISSING_REASON;
-            }
-            return supportedVersions.Any(v => string.Equals(v.Trim(), version, StringComparison.OrdinalIgnoreCase))
-                ? null
-                : string.Format(PluginConst.VERSION_UNSUPPORTED_REASON, version);
         }
     }
 }

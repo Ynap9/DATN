@@ -124,11 +124,16 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
         {
             _logger.LogInformation($"{nameof(Create)} dto={JsonSerializer.Serialize(dto)}");
             EnsureSigningTemplate(dto.TemplateId);
+            var signedFolderName = new string((dto.SignedFolderName ?? String.Empty).Where(c => c != '/' && c != '\\' && !char.IsControl(c)).ToArray()).Trim();
+            if (signedFolderName.Length == 0)
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSignedFolderNameRequired);
+            }
             var signingBatch = new SigningBatch
             {
                 TemplateId = dto.TemplateId,
                 Status = SigningBatchConst.NEW,
-                SignedFolderName = NormalizeSignedFolderName(dto.SignedFolderName),
+                SignedFolderName = signedFolderName,
             };
             _khoDbContext.SigningBatches.Add(signingBatch);
             AddAuditLog(AuditLogConstants.ACTION_SIGNING_BATCH_CREATE, AuditLogConstants.ACTION_TYPE_CREATE, $"Tạo lô ký {signingBatch.SignedFolderName}",
@@ -158,7 +163,23 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             var accepted = new List<(Microsoft.AspNetCore.Http.IFormFile FormFile, int Order, string SourceObjectKey)>();
             foreach (var formFile in dto.Files)
             {
-                var rejectReason = FindRejectReason(formFile.FileName, formFile.Length, maxFileBytes, fileNames);
+                string? rejectReason = null;
+                if (formFile.Length <= 0)
+                {
+                    rejectReason = SigningBatchConst.SKIP_REASON_EMPTY;
+                }
+                else if (!formFile.FileName.EndsWith(SigningBatchConst.PDF_EXTENSION, StringComparison.OrdinalIgnoreCase))
+                {
+                    rejectReason = SigningBatchConst.SKIP_REASON_NOT_PDF;
+                }
+                else if (formFile.Length > maxFileBytes)
+                {
+                    rejectReason = string.Format(SigningBatchConst.SKIP_REASON_TOO_LARGE, maxFileBytes / SigningBatchConst.BYTES_PER_MEGABYTE);
+                }
+                else if (!fileNames.Add(formFile.FileName))
+                {
+                    rejectReason = SigningBatchConst.SKIP_REASON_DUPLICATE;
+                }
                 if (rejectReason != null)
                 {
                     skippedFiles.Add(new SkippedFileDto { FileName = formFile.FileName, Reason = rejectReason });
@@ -563,35 +584,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorTemplateNotConfigured);
             }
-        }
-
-        // Tên thư mục bản ký bỏ ký tự đường dẫn / điều khiển, không được rỗng
-        private static string NormalizeSignedFolderName(string? signedFolderName)
-        {
-            var normalizedName = new string((signedFolderName ?? String.Empty).Where(c => c != '/' && c != '\\' && !char.IsControl(c)).ToArray()).Trim();
-            if (normalizedName.Length == 0)
-            {
-                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSignedFolderNameRequired);
-            }
-            return normalizedName;
-        }
-
-        // Lý do bỏ qua file: rỗng, không phải PDF, quá cỡ, trùng tên với file đã có trong lô
-        private static string? FindRejectReason(string fileName, long length, long maxLength, HashSet<string> acceptedFileNames)
-        {
-            if (length <= 0)
-            {
-                return SigningBatchConst.SKIP_REASON_EMPTY;
-            }
-            if (!fileName.EndsWith(SigningBatchConst.PDF_EXTENSION, StringComparison.OrdinalIgnoreCase))
-            {
-                return SigningBatchConst.SKIP_REASON_NOT_PDF;
-            }
-            if (length > maxLength)
-            {
-                return string.Format(SigningBatchConst.SKIP_REASON_TOO_LARGE, maxLength / SigningBatchConst.BYTES_PER_MEGABYTE);
-            }
-            return acceptedFileNames.Add(fileName) ? null : SigningBatchConst.SKIP_REASON_DUPLICATE;
         }
 
         // Chỉ đọc và tải: chủ lô hoặc Admin; thao tác ghi vẫn qua FindOwnedSigningBatch

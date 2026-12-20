@@ -80,7 +80,7 @@ namespace kho.be.applications.Module.Category.Implements
                 Email = agency.Email,
                 Note = agency.Note,
                 Status = agency.Status,
-                AccountCount = CountAccounts(agency.Id),
+                AccountCount = FindActiveUserIds(agency.Id).Count,
                 HasAccession = HasAccession(agency.Id),
             };
         }
@@ -277,14 +277,6 @@ namespace kho.be.applications.Module.Category.Implements
         {
             return _khoDbContext.Agencies.FirstOrDefault(a => a.Id == id)
                 ?? throw new UserFriendlyException(ErrorCodes.CategoryErrorAgencyNotFound);
-        }
-
-        private int CountAccounts(int agencyId)
-        {
-            return (from au in _khoDbContext.AgencyUsers
-                    join u in _khoDbContext.Users on au.UserId equals u.Id
-                    where au.AgencyId == agencyId && !u.Deleted
-                    select au.Id).Count();
         }
 
         private static void Normalize(CreateAgencyDto dto)

@@ -94,7 +94,18 @@ namespace kho.be.applications.Module.Category.Implements
             var newHolidays = new List<Holiday>();
             foreach (var rule in rules.Where(r => !editedHolidayRuleIds.Contains(r.Id)))
             {
-                var fromDate = FindRuleStartDate(rule, year);
+                DateTime? fromDate;
+                if (rule.CalendarType == HolidayConst.CALENDAR_SOLAR)
+                {
+                    fromDate = rule.Day <= DateTime.DaysInMonth(year, rule.Month) ? new DateTime(year, rule.Month, rule.Day) : null;
+                }
+                else
+                {
+                    // Ngày âm của năm trước có thể rơi vào đầu năm dương này
+                    fromDate = new[] { year - 1, year }
+                        .Select(lunarYear => LunarCalendarUtils.LunarToSolar(rule.Day, rule.Month, lunarYear))
+                        .FirstOrDefault(date => date?.Year == year);
+                }
                 if (fromDate == null)
                 {
                     _logger.LogWarning($"{nameof(Generate)} year={year} ruleId={rule.Id}: ngày bắt đầu không có trong năm, bỏ qua");
@@ -379,18 +390,6 @@ namespace kho.be.applications.Module.Category.Implements
                 throw new UserFriendlyException(ErrorCodes.CategoryErrorRuleNotFound);
             }
             return settings;
-        }
-
-        // Dương lịch: ngày đó năm Y; âm lịch: thử năm âm Y−1 rồi Y, lấy ngày rơi vào năm Y (28 Chạp năm âm trước nằm đầu năm Y)
-        private static DateTime? FindRuleStartDate(HolidayRule rule, int year)
-        {
-            if (rule.CalendarType == HolidayConst.CALENDAR_SOLAR)
-            {
-                return rule.Day <= DateTime.DaysInMonth(year, rule.Month) ? new DateTime(year, rule.Month, rule.Day) : null;
-            }
-            return new[] { year - 1, year }
-                .Select(lunarYear => LunarCalendarUtils.LunarToSolar(rule.Day, rule.Month, lunarYear))
-                .FirstOrDefault(date => date?.Year == year);
         }
 
         private void ApplyHolidayInfo(Holiday holiday, DateTime fromDate, DateTime toDate, string name, int kind)

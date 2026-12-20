@@ -56,7 +56,14 @@ namespace kho.be.applications.Module.Packaging.Implements
         {
             _logger.LogInformation($"{nameof(Create)} dto={JsonSerializer.Serialize(dto)}");
             PackageConfigService.EnsureValidPackageType(dto.PackageType);
-            EnsureValidSessionMetadataTypes(dto.MetadataTypes);
+            // Phiên phải có metadata gói và ít nhất một loại tài liệu, không trùng loại
+            PackageConfigService.EnsureValidMetadataTypes(dto.MetadataTypes);
+            if (dto.MetadataTypes.Distinct().Count() != dto.MetadataTypes.Count
+                || !dto.MetadataTypes.Contains(PackageSchemaConst.METADATA_PACKAGE)
+                || dto.MetadataTypes.Count < 2)
+            {
+                throw new UserFriendlyException(ErrorCodes.PackagingErrorMetadataTypeInvalid);
+            }
 
             var now = GetVietnamTime();
             var session = new PackageSession
@@ -87,7 +94,21 @@ namespace kho.be.applications.Module.Packaging.Implements
             var now = GetVietnamTime();
 
             var session = FindSession(id);
-            var relativePaths = NormalizeUploadPaths(dto.Files.Count, dto.RelativePaths);
+            // Đường dẫn tương đối đủ cho từng file, luôn nằm trong một thư mục gốc, không có ".."; chuẩn hoá dấu "/" và Unicode dựng sẵn
+            if (dto.Files.Count == 0 || dto.Files.Count > PackageSessionConst.MAX_FILES_PER_UPLOAD)
+            {
+                throw new UserFriendlyException(ErrorCodes.PackagingErrorUploadFileCountInvalid);
+            }
+
+            var normalizedPaths = dto.RelativePaths
+                .Select(path => string.Join('/', path.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    .Normalize(NormalizationForm.FormC))
+                .ToList();
+            if (normalizedPaths.Count != dto.Files.Count || normalizedPaths.Any(path => !path.Contains('/') || path.Split('/').Contains("..")))
+            {
+                throw new UserFriendlyException(ErrorCodes.PackagingErrorRelativePathsRequired);
+            }
+            var relativePaths = normalizedPaths;
             if (session.Status != PackageSessionConst.PENDING)
             {
                 throw new UserFriendlyException(ErrorCodes.PackagingErrorSessionNotPending);
@@ -313,7 +334,213 @@ namespace kho.be.applications.Module.Packaging.Implements
                     workbooks.Add(new PackageExcelWorkbook(excel, sheets));
                 }
 
-                var plan = BuildVerifyPlan(session, config, documents, workbooks, userId, GetVietnamTime());
+                // Ghép Excel từng thư mục với file: mỗi thư mục tối đa 1 Excel, file dùng Excel gần nhất đi ngược lên thư mục cha;
+                // mỗi dòng sheet gói là một gói, dòng sheet tài liệu khớp file theo tên file (bỏ đuôi) = mã tài liệu
+                var packageSchema = config.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_PACKAGE);
+                var documentSchemas = config.Schemas.Where(s => s.MetadataType != PackageSchemaConst.METADATA_PACKAGE).ToList();
+                var packageCodeElement = PackageSessionConst.PACKAGE_CODE_ELEMENTS.FirstOrDefault(e => packageSchema.Fields.Any(f => f.ElementName == e)) ?? String.Empty;
+                var checks = documents.ToDictionary(d => d.Id, d => new PackageDocumentCheck(d));
+
+                var excelByFolder = new Dictionary<string, PackageDocument?>(StringComparer.OrdinalIgnoreCase);
+                foreach (var folderExcels in workbooks.Select(w => w.Excel).GroupBy(e => GetFolder(e.RelativePath), StringComparer.OrdinalIgnoreCase))
+                {
+                    var isUnique = folderExcels.Count() == 1;
+                    excelByFolder[folderExcels.Key] = isUnique ? folderExcels.First() : null;
+                    foreach (var excel in folderExcels.Where(_ => !isUnique))
+                    {
+                        checks[excel.Id].Errors.Add(String.Format(PackageSessionConst.FOLDER_MULTIPLE_EXCEL_FORMAT, folderExcels.Key, folderExcels.Count()));
+                    }
+                }
+
+                var excelContexts = new Dictionary<int, PackageExcelContext>();
+                var reports = new List<PackageExcelReport>();
+                foreach (var workbook in workbooks.Where(w => excelByFolder[GetFolder(w.Excel.RelativePath)] != null))
+                {
+                    var excelErrors = checks[workbook.Excel.Id].Errors;
+                    var context = new PackageExcelContext(workbook.Excel, GetFolder(workbook.Excel.RelativePath));
+                    var sheetReports = new List<PackageSheetReport>();
+                    if (workbook.Sheets == null)
+                    {
+                        excelErrors.Add(PackageSessionConst.EXCEL_UNREADABLE_MESSAGE);
+                    }
+                    foreach (var schema in workbook.Sheets == null ? new List<PackageVerifySchema>() : config.Schemas)
+                    {
+                        if (!workbook.Sheets!.TryGetValue(schema.Name, out var table))
+                        {
+                            excelErrors.Add(String.Format(PackageSessionConst.SHEET_MISSING_FORMAT, schema.Name));
+                            continue;
+                        }
+                        var match = MatchSheetColumns(schema, table.Headers);
+                        sheetReports.Add(match.Report);
+                        if (match.Report.MissingRequired.Count > 0)
+                        {
+                            excelErrors.Add(String.Format(PackageSessionConst.SHEET_MISSING_REQUIRED_FORMAT, schema.Name, string.Join(", ", match.Report.MissingRequired)));
+                        }
+                        context.Sheets[schema.MetadataType] = (match, table.Rows.Where(r => r.Cells.Any(c => NormalizeImportValue(c).Length > 0)).ToList());
+                    }
+                    reports.Add(new PackageExcelReport(workbook.Excel.Id, workbook.Excel.RelativePath, excelErrors, sheetReports));
+                    if (excelErrors.Count > 0)
+                    {
+                        continue;
+                    }
+
+                    var (packageMatch, packageRows) = context.Sheets[PackageSchemaConst.METADATA_PACKAGE];
+                    if (session.PackageType == PackageConst.DIP && packageRows.Count != 1)
+                    {
+                        excelErrors.Add(String.Format(PackageSessionConst.DIP_PACKAGE_ROW_COUNT_FORMAT, packageSchema.Name, packageRows.Count));
+                        continue;
+                    }
+                    foreach (var row in packageRows)
+                    {
+                        var packageCode = GetCell(packageMatch, row, packageCodeElement);
+                        var dossier = new PackageDossier
+                        {
+                            SessionId = session.Id,
+                            ExcelDocumentId = workbook.Excel.Id,
+                            PackageCode = packageCode.Length == 0 ? null : StringUtils.Truncate(packageCode, PackageSessionConst.CODE_MAX_LENGTH),
+                            RowIndex = row.SheetRowNumber,
+                            FolderName = context.Folder,
+                            Status = PackageSessionConst.PENDING,
+                            CreatedBy = userId,
+                            CreatedDate = GetVietnamTime(),
+                        };
+                        var dossierCheck = new PackageDossierCheck(dossier);
+                        dossierCheck.Errors.AddRange(ValidateRow(session.PackageType, packageMatch, row, config.CodesByGroup, null)
+                            .Select(e => String.Format(PackageSessionConst.ROW_ERROR_FORMAT, row.SheetRowNumber, e)));
+                        if (packageCode.Length == 0)
+                        {
+                            dossierCheck.Errors.Add(String.Format(PackageSessionConst.PACKAGE_CODE_EMPTY_FORMAT, row.SheetRowNumber));
+                        }
+                        context.Dossiers.Add(dossierCheck);
+                    }
+                    foreach (var duplicates in context.Dossiers.Where(d => d.Dossier.PackageCode != null).GroupBy(d => d.Dossier.PackageCode!, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+                    {
+                        foreach (var dossierCheck in duplicates)
+                        {
+                            dossierCheck.Errors.Add(String.Format(PackageSessionConst.PACKAGE_CODE_DUPLICATE_FORMAT, duplicates.Key, string.Join(", ", duplicates.Select(d => d.Dossier.RowIndex))));
+                        }
+                    }
+
+                    foreach (var schema in documentSchemas)
+                    {
+                        var (match, rows) = context.Sheets[schema.MetadataType];
+                        foreach (var row in rows)
+                        {
+                            var docKey = ResolveDocKey(match, row).Normalize(NormalizationForm.FormC);
+                            var (dossierCheck, dossierError) = FindDossier(context, packageSchema, match, row, docKey);
+                            context.Rows.Add(new PackageDocumentRow(match, row, docKey, dossierCheck, dossierError));
+                        }
+                    }
+                    excelContexts[workbook.Excel.Id] = context;
+                }
+
+                foreach (var check in checks.Values.Where(c => c.FileRole != PackageSessionConst.FILE_ROLE_EXCEL))
+                {
+                    var folder = GetFolder(check.Document.RelativePath);
+                    PackageDocument? excel = null;
+                    var hasExcel = false;
+                    while (!hasExcel)
+                    {
+                        hasExcel = excelByFolder.TryGetValue(folder, out excel);
+                        if (folder.Length == 0)
+                        {
+                            break;
+                        }
+                        folder = GetFolder(folder);
+                    }
+                    if (!hasExcel)
+                    {
+                        check.Errors.Add(PackageSessionConst.EXCEL_NOT_FOUND_MESSAGE);
+                        continue;
+                    }
+                    if (excel == null || !excelContexts.TryGetValue(excel.Id, out var context))
+                    {
+                        check.Errors.Add(excel == null
+                            ? PackageSessionConst.EXCEL_INVALID_MESSAGE
+                            : String.Format(PackageSessionConst.EXCEL_INVALID_WITH_PATH_FORMAT, excel.RelativePath));
+                        continue;
+                    }
+
+                    var fileStem = Path.GetFileNameWithoutExtension(check.Document.FileName).Trim().Normalize(NormalizationForm.FormC);
+                    var dipDossier = session.PackageType == PackageConst.DIP ? context.Dossiers[0] : null;
+                    if (dipDossier != null && check.Document.Extension == PackageSessionConst.PDF_EXTENSION
+                        && string.Equals(GetFolder(check.Document.RelativePath), context.Folder, StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(fileStem, dipDossier.Dossier.PackageCode, StringComparison.OrdinalIgnoreCase))
+                    {
+                        check.FileRole = PackageSessionConst.FILE_ROLE_DIP_AUTH;
+                        check.Dossier = dipDossier.Dossier;
+                        dipDossier.HasAuthFile = true;
+                        if (check.Document.PdfAPart == null)
+                        {
+                            check.Warnings.Add(PackageSessionConst.DIP_AUTH_NOT_PDFA_MESSAGE);
+                        }
+                        continue;
+                    }
+
+                    var matchedRows = context.Rows.Where(r => string.Equals(r.DocKey, fileStem, StringComparison.OrdinalIgnoreCase)).ToList();
+                    if (matchedRows.Count == 0)
+                    {
+                        check.Errors.Add(String.Format(PackageSessionConst.ROW_NOT_FOUND_FORMAT, fileStem));
+                        continue;
+                    }
+                    if (matchedRows.Count > 1)
+                    {
+                        check.Errors.Add(String.Format(PackageSessionConst.DOC_KEY_MULTIPLE_ROWS_FORMAT, fileStem,
+                            string.Join(", ", matchedRows.Select(r => String.Format(PackageSessionConst.SHEET_ROW_FORMAT, r.Match.Schema.Name, r.Row.SheetRowNumber)))));
+                        continue;
+                    }
+
+                    var documentRow = matchedRows[0];
+                    documentRow.HasFile = true;
+                    check.MetadataType = documentRow.Match.Schema.MetadataType;
+                    check.DocKey = documentRow.DocKey;
+                    if (documentRow.DossierCheck == null)
+                    {
+                        check.Errors.Add(documentRow.DossierError!);
+                        continue;
+                    }
+                    check.Dossier = documentRow.DossierCheck.Dossier;
+                    check.Errors.AddRange(ValidateRow(session.PackageType, documentRow.Match, documentRow.Row, config.CodesByGroup, check.Dossier.PackageCode)
+                        .Select(e => String.Format(PackageSessionConst.SHEET_ROW_ERROR_FORMAT, documentRow.Match.Schema.Name, documentRow.Row.SheetRowNumber, e)));
+                    if (check.Document.Extension == PackageSessionConst.PDF_EXTENSION && !check.Document.IsSigned)
+                    {
+                        check.Warnings.Add(PackageSessionConst.PDF_NOT_SIGNED_MESSAGE);
+                    }
+                    if (check.Document.Extension == PackageSessionConst.PDF_EXTENSION && check.Document.PdfAPart == null)
+                    {
+                        check.Warnings.Add(PackageSessionConst.PDF_NOT_PDFA_MESSAGE);
+                    }
+                }
+
+                var dataChecks = checks.Values.Where(c => c.FileRole == PackageSessionConst.FILE_ROLE_DATA && c.Dossier != null).ToList();
+                foreach (var duplicates in dataChecks.GroupBy(c => (c.Dossier, c.DocKey!.ToUpperInvariant())).Where(g => g.Count() > 1))
+                {
+                    foreach (var check in duplicates)
+                    {
+                        check.Errors.Add(String.Format(PackageSessionConst.DOC_KEY_DUPLICATE_FORMAT, check.DocKey, check.Dossier!.PackageCode,
+                            string.Join(", ", duplicates.Select(d => d.Document.RelativePath))));
+                    }
+                }
+
+                foreach (var context in excelContexts.Values)
+                {
+                    foreach (var documentRow in context.Rows.Where(r => !r.HasFile && r.DossierCheck != null))
+                    {
+                        documentRow.DossierCheck!.Warnings.Add(String.Format(PackageSessionConst.ROW_WITHOUT_FILE_FORMAT,
+                            documentRow.Match.Schema.Name, documentRow.Row.SheetRowNumber, documentRow.DocKey));
+                    }
+                    foreach (var dossierCheck in context.Dossiers.Where(d => session.PackageType == PackageConst.DIP && !d.HasAuthFile))
+                    {
+                        dossierCheck.Errors.Add(String.Format(PackageSessionConst.DIP_AUTH_MISSING_FORMAT, dossierCheck.Dossier.PackageCode, PackageSessionConst.PDF_EXTENSION));
+                    }
+                }
+
+                var documentChecks = checks.Values.ToList();
+                var plan = new PackageVerifyPlan(
+                    excelContexts.Values.SelectMany(c => c.Dossiers).ToList(),
+                    documentChecks,
+                    reports,
+                    documentChecks.Any(c => c.Dossier == null && c.Errors.Count > 0));
                 _khoDbContext.PackageDossiers.AddRange(plan.Dossiers.Select(d => d.Dossier));
                 session.MatchReport = JsonSerializer.Serialize(plan.ExcelReports);
                 _khoDbContext.SaveChanges();
@@ -327,7 +554,19 @@ namespace kho.be.applications.Module.Packaging.Implements
                     var now = GetVietnamTime();
                     foreach (var check in batch)
                     {
-                        CompleteDocument(check, userId, now);
+                        // Ghi kết quả kiểm một file: có lỗi là failed, chỉ cảnh báo là warning, còn lại passed; lỗi trước cảnh báo trong lý do
+                        var document = check.Document;
+                        document.DossierId = check.Dossier?.Id;
+                        document.FileRole = check.FileRole;
+                        document.MetadataType = check.MetadataType;
+                        document.DocKey = check.DocKey == null ? null : StringUtils.Truncate(check.DocKey, PackageSessionConst.CODE_MAX_LENGTH);
+                        document.Status = check.Errors.Count > 0
+                            ? PackageSessionConst.FAILED
+                            : check.Warnings.Count > 0 ? PackageSessionConst.WARNING : PackageSessionConst.PASSED;
+                        var reason = string.Join(PackageSessionConst.REASON_SEPARATOR, check.Errors.Concat(check.Warnings));
+                        document.Reason = reason.Length == 0 ? null : StringUtils.Truncate(reason, PackageSessionConst.REASON_MAX_LENGTH);
+                        document.ModifiedBy = userId;
+                        document.ModifiedDate = now;
                     }
                     var doneDocuments = batch.Where(c => c.FileRole != PackageSessionConst.FILE_ROLE_EXCEL).ToList();
                     session.DoneDocument += doneDocuments.Count;
@@ -407,23 +646,6 @@ namespace kho.be.applications.Module.Packaging.Implements
             return _khoDbContext.PackageSessions.AsNoTracking().Where(ps => ps.Id == id).Select(ps => ps.Status).FirstOrDefault();
         }
 
-        // Ghi kết quả kiểm một file: có lỗi là failed, chỉ cảnh báo là warning, còn lại passed; lỗi trước cảnh báo trong lý do
-        private static void CompleteDocument(PackageDocumentCheck check, string? modifiedBy, DateTime modifiedDate)
-        {
-            var document = check.Document;
-            document.DossierId = check.Dossier?.Id;
-            document.FileRole = check.FileRole;
-            document.MetadataType = check.MetadataType;
-            document.DocKey = check.DocKey == null ? null : StringUtils.Truncate(check.DocKey, PackageSessionConst.CODE_MAX_LENGTH);
-            document.Status = check.Errors.Count > 0
-                ? PackageSessionConst.FAILED
-                : check.Warnings.Count > 0 ? PackageSessionConst.WARNING : PackageSessionConst.PASSED;
-            var reason = string.Join(PackageSessionConst.REASON_SEPARATOR, check.Errors.Concat(check.Warnings));
-            document.Reason = reason.Length == 0 ? null : StringUtils.Truncate(reason, PackageSessionConst.REASON_MAX_LENGTH);
-            document.ModifiedBy = modifiedBy;
-            document.ModifiedDate = modifiedDate;
-        }
-
         // Kết quả một gói: lỗi của gói hoặc có file lỗi là failed; cảnh báo hoặc có file cảnh báo là warning; còn lại passed
         private static void CompleteDossier(PackageDossierCheck dossierCheck, List<PackageDocument> documents, string? modifiedBy, DateTime modifiedDate)
         {
@@ -441,37 +663,6 @@ namespace kho.be.applications.Module.Packaging.Implements
         #endregion
 
         #region Tải lên
-
-        // Phiên phải có metadata gói và ít nhất một loại tài liệu, không trùng loại
-        private static void EnsureValidSessionMetadataTypes(List<int> metadataTypes)
-        {
-            PackageConfigService.EnsureValidMetadataTypes(metadataTypes);
-            if (metadataTypes.Distinct().Count() != metadataTypes.Count
-                || !metadataTypes.Contains(PackageSchemaConst.METADATA_PACKAGE)
-                || metadataTypes.Count < 2)
-            {
-                throw new UserFriendlyException(ErrorCodes.PackagingErrorMetadataTypeInvalid);
-            }
-        }
-
-        // Đường dẫn tương đối đủ cho từng file, luôn nằm trong một thư mục gốc, không có ".."; chuẩn hoá dấu "/" và Unicode dựng sẵn
-        private static List<string> NormalizeUploadPaths(int fileCount, List<string> relativePaths)
-        {
-            if (fileCount == 0 || fileCount > PackageSessionConst.MAX_FILES_PER_UPLOAD)
-            {
-                throw new UserFriendlyException(ErrorCodes.PackagingErrorUploadFileCountInvalid);
-            }
-
-            var normalizedPaths = relativePaths
-                .Select(path => string.Join('/', path.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                    .Normalize(NormalizationForm.FormC))
-                .ToList();
-            if (normalizedPaths.Count != fileCount || normalizedPaths.Any(path => !path.Contains('/') || path.Split('/').Contains("..")))
-            {
-                throw new UserFriendlyException(ErrorCodes.PackagingErrorRelativePathsRequired);
-            }
-            return normalizedPaths;
-        }
 
         // Phân vai file theo đuôi: Excel metadata, file tài liệu đúng loại metadata của phiên (DIP nhận thêm PDF xác thực), còn lại từ chối hoặc bỏ qua
         private static PackageUploadCheck CheckUploadFile(int packageType, List<int> metadataTypes, string relativePath, long sizeBytes)
@@ -527,218 +718,6 @@ namespace kho.be.applications.Module.Packaging.Implements
         #endregion
 
         #region Kiểm
-
-        // Ghép Excel từng thư mục với file: mỗi thư mục tối đa 1 Excel, file dùng Excel gần nhất đi ngược lên thư mục cha;
-        // mỗi dòng sheet gói là một gói, dòng sheet tài liệu khớp file theo tên file (bỏ đuôi) = mã tài liệu
-        private PackageVerifyPlan BuildVerifyPlan(PackageSession session, PackageVerifyConfig config, List<PackageDocument> documents,
-            List<PackageExcelWorkbook> workbooks, string? userId, DateTime now)
-        {
-            var packageSchema = config.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_PACKAGE);
-            var documentSchemas = config.Schemas.Where(s => s.MetadataType != PackageSchemaConst.METADATA_PACKAGE).ToList();
-            var packageCodeElement = PackageSessionConst.PACKAGE_CODE_ELEMENTS.FirstOrDefault(e => packageSchema.Fields.Any(f => f.ElementName == e)) ?? String.Empty;
-            var checks = documents.ToDictionary(d => d.Id, d => new PackageDocumentCheck(d));
-
-            var excelByFolder = new Dictionary<string, PackageDocument?>(StringComparer.OrdinalIgnoreCase);
-            foreach (var folderExcels in workbooks.Select(w => w.Excel).GroupBy(e => GetFolder(e.RelativePath), StringComparer.OrdinalIgnoreCase))
-            {
-                var isUnique = folderExcels.Count() == 1;
-                excelByFolder[folderExcels.Key] = isUnique ? folderExcels.First() : null;
-                foreach (var excel in folderExcels.Where(_ => !isUnique))
-                {
-                    checks[excel.Id].Errors.Add(String.Format(PackageSessionConst.FOLDER_MULTIPLE_EXCEL_FORMAT, folderExcels.Key, folderExcels.Count()));
-                }
-            }
-
-            var excelContexts = new Dictionary<int, PackageExcelContext>();
-            var reports = new List<PackageExcelReport>();
-            foreach (var workbook in workbooks.Where(w => excelByFolder[GetFolder(w.Excel.RelativePath)] != null))
-            {
-                var excelErrors = checks[workbook.Excel.Id].Errors;
-                var context = new PackageExcelContext(workbook.Excel, GetFolder(workbook.Excel.RelativePath));
-                var sheetReports = new List<PackageSheetReport>();
-                if (workbook.Sheets == null)
-                {
-                    excelErrors.Add(PackageSessionConst.EXCEL_UNREADABLE_MESSAGE);
-                }
-                foreach (var schema in workbook.Sheets == null ? new List<PackageVerifySchema>() : config.Schemas)
-                {
-                    if (!workbook.Sheets!.TryGetValue(schema.Name, out var table))
-                    {
-                        excelErrors.Add(String.Format(PackageSessionConst.SHEET_MISSING_FORMAT, schema.Name));
-                        continue;
-                    }
-                    var match = MatchSheetColumns(schema, table.Headers);
-                    sheetReports.Add(match.Report);
-                    if (match.Report.MissingRequired.Count > 0)
-                    {
-                        excelErrors.Add(String.Format(PackageSessionConst.SHEET_MISSING_REQUIRED_FORMAT, schema.Name, string.Join(", ", match.Report.MissingRequired)));
-                    }
-                    context.Sheets[schema.MetadataType] = (match, table.Rows.Where(r => r.Cells.Any(c => NormalizeImportValue(c).Length > 0)).ToList());
-                }
-                reports.Add(new PackageExcelReport(workbook.Excel.Id, workbook.Excel.RelativePath, excelErrors, sheetReports));
-                if (excelErrors.Count > 0)
-                {
-                    continue;
-                }
-
-                var (packageMatch, packageRows) = context.Sheets[PackageSchemaConst.METADATA_PACKAGE];
-                if (session.PackageType == PackageConst.DIP && packageRows.Count != 1)
-                {
-                    excelErrors.Add(String.Format(PackageSessionConst.DIP_PACKAGE_ROW_COUNT_FORMAT, packageSchema.Name, packageRows.Count));
-                    continue;
-                }
-                foreach (var row in packageRows)
-                {
-                    var packageCode = GetCell(packageMatch, row, packageCodeElement);
-                    var dossier = new PackageDossier
-                    {
-                        SessionId = session.Id,
-                        ExcelDocumentId = workbook.Excel.Id,
-                        PackageCode = packageCode.Length == 0 ? null : StringUtils.Truncate(packageCode, PackageSessionConst.CODE_MAX_LENGTH),
-                        RowIndex = row.SheetRowNumber,
-                        FolderName = context.Folder,
-                        Status = PackageSessionConst.PENDING,
-                        CreatedBy = userId,
-                        CreatedDate = now,
-                    };
-                    var dossierCheck = new PackageDossierCheck(dossier);
-                    dossierCheck.Errors.AddRange(ValidateRow(session.PackageType, packageMatch, row, config.CodesByGroup, null)
-                        .Select(e => String.Format(PackageSessionConst.ROW_ERROR_FORMAT, row.SheetRowNumber, e)));
-                    if (packageCode.Length == 0)
-                    {
-                        dossierCheck.Errors.Add(String.Format(PackageSessionConst.PACKAGE_CODE_EMPTY_FORMAT, row.SheetRowNumber));
-                    }
-                    context.Dossiers.Add(dossierCheck);
-                }
-                foreach (var duplicates in context.Dossiers.Where(d => d.Dossier.PackageCode != null).GroupBy(d => d.Dossier.PackageCode!, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
-                {
-                    foreach (var dossierCheck in duplicates)
-                    {
-                        dossierCheck.Errors.Add(String.Format(PackageSessionConst.PACKAGE_CODE_DUPLICATE_FORMAT, duplicates.Key, string.Join(", ", duplicates.Select(d => d.Dossier.RowIndex))));
-                    }
-                }
-
-                foreach (var schema in documentSchemas)
-                {
-                    var (match, rows) = context.Sheets[schema.MetadataType];
-                    foreach (var row in rows)
-                    {
-                        var docKey = ResolveDocKey(match, row).Normalize(NormalizationForm.FormC);
-                        var (dossierCheck, dossierError) = FindDossier(context, packageSchema, match, row, docKey);
-                        context.Rows.Add(new PackageDocumentRow(match, row, docKey, dossierCheck, dossierError));
-                    }
-                }
-                excelContexts[workbook.Excel.Id] = context;
-            }
-
-            foreach (var check in checks.Values.Where(c => c.FileRole != PackageSessionConst.FILE_ROLE_EXCEL))
-            {
-                var folder = GetFolder(check.Document.RelativePath);
-                PackageDocument? excel = null;
-                var hasExcel = false;
-                while (!hasExcel)
-                {
-                    hasExcel = excelByFolder.TryGetValue(folder, out excel);
-                    if (folder.Length == 0)
-                    {
-                        break;
-                    }
-                    folder = GetFolder(folder);
-                }
-                if (!hasExcel)
-                {
-                    check.Errors.Add(PackageSessionConst.EXCEL_NOT_FOUND_MESSAGE);
-                    continue;
-                }
-                if (excel == null || !excelContexts.TryGetValue(excel.Id, out var context))
-                {
-                    check.Errors.Add(excel == null
-                        ? PackageSessionConst.EXCEL_INVALID_MESSAGE
-                        : String.Format(PackageSessionConst.EXCEL_INVALID_WITH_PATH_FORMAT, excel.RelativePath));
-                    continue;
-                }
-
-                var fileStem = Path.GetFileNameWithoutExtension(check.Document.FileName).Trim().Normalize(NormalizationForm.FormC);
-                var dipDossier = session.PackageType == PackageConst.DIP ? context.Dossiers[0] : null;
-                if (dipDossier != null && check.Document.Extension == PackageSessionConst.PDF_EXTENSION
-                    && string.Equals(GetFolder(check.Document.RelativePath), context.Folder, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(fileStem, dipDossier.Dossier.PackageCode, StringComparison.OrdinalIgnoreCase))
-                {
-                    check.FileRole = PackageSessionConst.FILE_ROLE_DIP_AUTH;
-                    check.Dossier = dipDossier.Dossier;
-                    dipDossier.HasAuthFile = true;
-                    if (check.Document.PdfAPart == null)
-                    {
-                        check.Warnings.Add(PackageSessionConst.DIP_AUTH_NOT_PDFA_MESSAGE);
-                    }
-                    continue;
-                }
-
-                var matchedRows = context.Rows.Where(r => string.Equals(r.DocKey, fileStem, StringComparison.OrdinalIgnoreCase)).ToList();
-                if (matchedRows.Count == 0)
-                {
-                    check.Errors.Add(String.Format(PackageSessionConst.ROW_NOT_FOUND_FORMAT, fileStem));
-                    continue;
-                }
-                if (matchedRows.Count > 1)
-                {
-                    check.Errors.Add(String.Format(PackageSessionConst.DOC_KEY_MULTIPLE_ROWS_FORMAT, fileStem,
-                        string.Join(", ", matchedRows.Select(r => String.Format(PackageSessionConst.SHEET_ROW_FORMAT, r.Match.Schema.Name, r.Row.SheetRowNumber)))));
-                    continue;
-                }
-
-                var documentRow = matchedRows[0];
-                documentRow.HasFile = true;
-                check.MetadataType = documentRow.Match.Schema.MetadataType;
-                check.DocKey = documentRow.DocKey;
-                if (documentRow.DossierCheck == null)
-                {
-                    check.Errors.Add(documentRow.DossierError!);
-                    continue;
-                }
-                check.Dossier = documentRow.DossierCheck.Dossier;
-                check.Errors.AddRange(ValidateRow(session.PackageType, documentRow.Match, documentRow.Row, config.CodesByGroup, check.Dossier.PackageCode)
-                    .Select(e => String.Format(PackageSessionConst.SHEET_ROW_ERROR_FORMAT, documentRow.Match.Schema.Name, documentRow.Row.SheetRowNumber, e)));
-                if (check.Document.Extension == PackageSessionConst.PDF_EXTENSION && !check.Document.IsSigned)
-                {
-                    check.Warnings.Add(PackageSessionConst.PDF_NOT_SIGNED_MESSAGE);
-                }
-                if (check.Document.Extension == PackageSessionConst.PDF_EXTENSION && check.Document.PdfAPart == null)
-                {
-                    check.Warnings.Add(PackageSessionConst.PDF_NOT_PDFA_MESSAGE);
-                }
-            }
-
-            var dataChecks = checks.Values.Where(c => c.FileRole == PackageSessionConst.FILE_ROLE_DATA && c.Dossier != null).ToList();
-            foreach (var duplicates in dataChecks.GroupBy(c => (c.Dossier, c.DocKey!.ToUpperInvariant())).Where(g => g.Count() > 1))
-            {
-                foreach (var check in duplicates)
-                {
-                    check.Errors.Add(String.Format(PackageSessionConst.DOC_KEY_DUPLICATE_FORMAT, check.DocKey, check.Dossier!.PackageCode,
-                        string.Join(", ", duplicates.Select(d => d.Document.RelativePath))));
-                }
-            }
-
-            foreach (var context in excelContexts.Values)
-            {
-                foreach (var documentRow in context.Rows.Where(r => !r.HasFile && r.DossierCheck != null))
-                {
-                    documentRow.DossierCheck!.Warnings.Add(String.Format(PackageSessionConst.ROW_WITHOUT_FILE_FORMAT,
-                        documentRow.Match.Schema.Name, documentRow.Row.SheetRowNumber, documentRow.DocKey));
-                }
-                foreach (var dossierCheck in context.Dossiers.Where(d => session.PackageType == PackageConst.DIP && !d.HasAuthFile))
-                {
-                    dossierCheck.Errors.Add(String.Format(PackageSessionConst.DIP_AUTH_MISSING_FORMAT, dossierCheck.Dossier.PackageCode, PackageSessionConst.PDF_EXTENSION));
-                }
-            }
-
-            var documentChecks = checks.Values.ToList();
-            return new PackageVerifyPlan(
-                excelContexts.Values.SelectMany(c => c.Dossiers).ToList(),
-                documentChecks,
-                reports,
-                documentChecks.Any(c => c.Dossier == null && c.Errors.Count > 0));
-        }
 
         // Gói của một dòng tài liệu: Excel chỉ 1 gói thì lấy gói đó; sheet có arcFileCode thì khớp đúng mã; còn lại lấy gói có mã là tiền tố dài nhất của mã tài liệu
         private static (PackageDossierCheck? DossierCheck, string? Error) FindDossier(PackageExcelContext context, PackageVerifySchema packageSchema, PackageSheetMatch match,
