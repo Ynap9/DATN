@@ -1,6 +1,6 @@
 # Module sử dụng: đăng ký độc giả
 
-> **Phần 12** · trước: [11-module-huy.md](11-module-huy.md) · liên quan: [09-module-su-dung.md](09-module-su-dung.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-20 (KHO-KT-A).
+> **Phần 12** · trước: [11-module-huy.md](11-module-huy.md) · tiếp: [13-module-phieu-yeu-cau.md](13-module-phieu-yeu-cau.md) · liên quan: [09-module-su-dung.md](09-module-su-dung.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-20 (KHO-KT-A).
 
 Người ngoài tự đăng ký sử dụng tài liệu (TT05 Đ35.2, mẫu TT06 PL V). Viên chức phục vụ độc giả duyệt thì cấp tài khoản vai trò
 `DocGia`. Bảng `sudung.Reader`, service `ReaderService`, route `api/v1/usage/reader`, hằng `ReaderConst`.

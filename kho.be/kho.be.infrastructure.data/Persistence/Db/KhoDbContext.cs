@@ -76,6 +76,8 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<PublishRequest> PublishRequests { get; set; }
         public DbSet<PublishRequestDossier> PublishRequestDossiers { get; set; }
         public DbSet<Reader> Readers { get; set; }
+        public DbSet<UsageRequest> UsageRequests { get; set; }
+        public DbSet<UsageRequestItem> UsageRequestItems { get; set; }
         public DbSet<AccessLog> AccessLogs { get; set; }
         public DbSet<SubmissionRegistration> SubmissionRegistrations { get; set; }
         public DbSet<SubmissionCatalogItem> SubmissionCatalogItems { get; set; }
@@ -312,6 +314,18 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
             });
             modelBuilder.Entity<PublishRequest>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<UsageRequest>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<UsageRequestItem>(entity =>
             {
                 entity.HasQueryFilter(e => !e.Deleted);
                 entity.Property(e => e.Deleted).HasDefaultValue(false);

@@ -191,6 +191,36 @@ namespace kho.be.shared.HttpRequest.Error
         public const int UsageErrorReaderIdentityLocked = 3112;
         public const int UsageErrorReaderAttachmentNotFound = 3113;
 
+        public const int UsageErrorRequestNotFound = 3121;
+        public const int UsageErrorRequestReaderNotApproved = 3122;
+        public const int UsageErrorRequestInvalid = 3123;
+        public const int UsageErrorRequestPurposeRequired = 3124;
+        public const int UsageErrorRequestNoItems = 3125;
+        public const int UsageErrorRequestTooManyDossiers = 3126;
+        public const int UsageErrorRequestDossierNotVisible = 3127;
+        public const int UsageErrorRequestDossierSecret = 3128;
+        public const int UsageErrorRequestDocumentNotFound = 3129;
+        public const int UsageErrorRequestPageRangeInvalid = 3130;
+        public const int UsageErrorRequestDeliveryAddressRequired = 3131;
+        public const int UsageErrorRequestEvidenceInvalid = 3132;
+        public const int UsageErrorRequestNotCancelable = 3133;
+        public const int UsageErrorRequestClosed = 3134;
+        public const int UsageErrorRequestItemNotReviewable = 3135;
+        public const int UsageErrorRequestRejectReasonRequired = 3136;
+        public const int UsageErrorRequestNothingForState = 3137;
+        public const int UsageErrorRequestItemNotAtState = 3138;
+        public const int UsageErrorRequestStateOpinionRequired = 3139;
+        public const int UsageErrorRequestBatchNotReady = 3140;
+        public const int UsageErrorRequestNoPendingBatch = 3141;
+        public const int UsageErrorRequestBatchPending = 3142;
+        public const int UsageErrorRequestReturnReasonRequired = 3143;
+        public const int UsageErrorRequestPaidNotAllowed = 3144;
+        public const int UsageErrorRequestPaidConfirmed = 3145;
+        public const int UsageErrorRequestKindNotSupported = 3146;
+        public const int UsageErrorRequestDuplicateItem = 3147;
+        public const int UsageErrorRequestItemNotInBatch = 3148;
+        public const int UsageErrorRequestEvidenceNotFound = 3149;
+
         public const int CategoryErrorAgencyCodeExists = 4001;
         public const int CategoryErrorAgencyHasAccession = 4002;
         public const int CategoryErrorAgencyInactive = 4003;

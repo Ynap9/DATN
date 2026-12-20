@@ -12,5 +12,6 @@ namespace kho.be.applications.Module.Usage.Interfaces
         List<GetListPublicTopicDto> FindPublicTopics();
         List<GetListPublicFondsDto> FindPublicFonds();
         ReaderScopeDto FindCurrentReaderScope();
+        List<int> FindVisibleDossierIds(List<int> dossierIds);
     }
 }

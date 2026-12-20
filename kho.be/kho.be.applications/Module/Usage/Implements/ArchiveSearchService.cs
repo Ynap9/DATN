@@ -262,6 +262,12 @@ namespace kho.be.applications.Module.Usage.Implements
             return scope ?? new ReaderScopeDto(ReaderConst.NATIONALITY_DOMESTIC, ReaderConst.ORGANIZATION_EXTERNAL);
         }
 
+        // Trong các hồ sơ cho trước, hồ sơ nào người đang tra cứu thấy được (để lập phiếu yêu cầu)
+        public List<int> FindVisibleDossierIds(List<int> dossierIds)
+        {
+            return FindPublicDossierQuery(FindCurrentReaderScope()).Where(d => dossierIds.Contains(d.Id)).Select(d => d.Id).ToList();
+        }
+
         // Hồ sơ độc giả thấy được: Đang lưu, mức từ mục lục trở lên, khoanh vùng null (cả hai) hoặc đúng trục của độc giả
         private IQueryable<ArchiveDossier> FindPublicDossierQuery(ReaderScopeDto scope)
         {
