@@ -26,6 +26,8 @@ namespace kho.be.shared.Constants.Core
         public const string KIND_ARCHIVE_AIP_BUILD = "ARCHIVE_AIP_BUILD";
         public const string KIND_INTEGRITY_CHECK = "INTEGRITY_CHECK";
         public const string KIND_SUBMISSION_PACKAGE_CHECK = "SUBMISSION_PACKAGE_CHECK";
+        public const string KIND_USAGE_COPY_ISSUE = "USAGE_COPY_ISSUE";
+        public const string KIND_USAGE_DIP_BUILD = "USAGE_DIP_BUILD";
         public const string REF_TYPE_SIGNING_BATCH = "SIGNING_BATCH";
         public const string REF_TYPE_PACKAGE_SESSION = "PACKAGE_SESSION";
 

@@ -62,7 +62,7 @@ không có API sửa / xoá: nhật ký chỉ đọc.
 | Cột | Ghi gì |
 |---|---|
 | `UserId`, `UserName` | Người mở; `UserName` chụp **họ tên** lúc ghi (không có thì tên đăng nhập), để tài khoản đổi tên / bị xoá vẫn đọc được |
-| `Action` | `AccessLogConst.ACTION_*`: 1 xem văn bản nội bộ, 2 xem gói AIP, 3 độc giả xem văn bản công bố |
+| `Action` | `AccessLogConst.ACTION_*`: 1 xem văn bản nội bộ, 2 xem gói AIP, 3 độc giả xem văn bản công bố, 4 độc giả đọc theo phiếu |
 | `DossierId`, `DocumentId`, `FileCode`, `DocId` | Chụp mã lúc ghi: hồ sơ thêm phụ tố về sau thì dòng cũ vẫn giữ đúng mã đã mở |
 | `IpAddress` | `IRequestContext.IpAddress` (xem [03-applications.md](03-applications.md)), tối đa 45 ký tự cho IPv6 |
 | `CreatedDate` | Giờ Việt Nam như mọi bảng kho; có index cùng `UserId`, `DossierId` |
@@ -76,6 +76,7 @@ Gọi **sau** khi đã kiểm quyền / kiểm thấy văn bản và **trước*
 | `ArchiveEditService.FindDocumentForEdit` (màn sửa đặc tả hiện PDF ngay khi mở, nạp lại sau lưu / khôi phục cũng tính) | 1 |
 | `ArchiveDossierService.FindAipUrl` | 2 |
 | `ArchiveSearchService.FindPublicReadingCopy` (bản đọc cho độc giả, xem mục Tra cứu bên dưới) | 3 |
+| `UsageCopyService.OpenReadingCopy` (bản đọc theo phiếu, xem [14-module-ban-cap.md](14-module-ban-cap.md)) | 4 |
 
 ## API `api/v1/usage/access-log`
 

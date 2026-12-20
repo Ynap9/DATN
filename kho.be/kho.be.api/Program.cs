@@ -40,6 +40,7 @@ using kho.be.applications.Module.Submission.Jobs;
 using kho.be.applications.Module.Submission.Interfaces;
 using kho.be.applications.Module.Usage.Implements;
 using kho.be.applications.Module.Usage.Interfaces;
+using kho.be.applications.Module.Usage.Jobs;
 using kho.be.applications.Module.Packaging.Jobs;
 using kho.be.domain.Module.Auth.Entities;
 using kho.be.infrastructure.data.Base;
@@ -293,6 +294,7 @@ builder.Services.AddScoped<ITemplateService, TemplateService>();
 builder.Services.AddScoped<ISigningBatchService, SigningBatchService>();
 builder.Services.AddScoped<ISystemSigningService, SystemSigningService>();
 builder.Services.AddKeyedScoped<ISystemSigningTargetService, ArchiveDocumentSigningService>(SystemSigningConst.REF_TYPE_ARCHIVE_DOCUMENT);
+builder.Services.AddKeyedScoped<ISystemSigningTargetService, UsageCopySigningService>(SystemSigningConst.REF_TYPE_USAGE_COPY);
 builder.Services.AddScoped<IPluginService, PluginService>();
 builder.Services.AddScoped<ISignatureToolService, SignatureToolService>();
 // Runner giữ lô đang ký trong RAM nên phải một bản cho cả tiến trình
@@ -319,6 +321,10 @@ builder.Services.AddScoped<IIntegrityCheckService, IntegrityCheckService>();
 builder.Services.AddScoped<IPublishRequestService, PublishRequestService>();
 builder.Services.AddScoped<IReaderService, ReaderService>();
 builder.Services.AddScoped<IUsageRequestService, UsageRequestService>();
+builder.Services.AddScoped<IUsageCopyService, UsageCopyService>();
+builder.Services.AddScoped<IUsageDipService, UsageDipService>();
+builder.Services.AddScoped<UsageCopyNotifier>();
+builder.Services.AddScoped<UsageCopyPurgeJob>();
 builder.Services.AddScoped<IAccessLogService, AccessLogService>();
 builder.Services.AddScoped<IArchiveSearchService, ArchiveSearchService>();
 builder.Services.AddScoped<ISubmissionRegistrationService, SubmissionRegistrationService>();
@@ -343,6 +349,8 @@ builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveImportBackgroundT
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SubmissionPackageCheckHandler>(BackgroundTaskConst.KIND_SUBMISSION_PACKAGE_CHECK);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveAipBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_AIP_BUILD);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, IntegrityCheckBackgroundTaskHandler>(BackgroundTaskConst.KIND_INTEGRITY_CHECK);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, UsageCopyBackgroundTaskHandler>(BackgroundTaskConst.KIND_USAGE_COPY_ISSUE);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, UsageCopyBackgroundTaskHandler>(BackgroundTaskConst.KIND_USAGE_DIP_BUILD);
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DevDelayBackgroundTaskHandler>(BackgroundTaskConst.KIND_DEV_DELAY);
