@@ -22,7 +22,7 @@ namespace kho.be.applications.Module.Submission.Interfaces
         Task RejectRegistration(int id, RejectRegistrationDto dto);
         List<RegistrationFondsDto> FindFondsForRegistration();
         List<RegistrationFondsDto> FindFondsForReview(int registrationId);
-        RegistrationAgencyDto FindCurrentAgency();
+        RegistrationAgencyDto? FindCurrentAgency();
         List<RegistrationAgencyOptionDto> FindAgencyOptions();
         Task DeleteRegistration(int id);
         FindHandoverDto FindHandover(int registrationId);

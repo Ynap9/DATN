@@ -45,6 +45,14 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
                 Setting(BusinessRuleConst.CODE_HOLIDAY_RUN_DATE, "Ngày chạy sinh lịch năm sau hằng năm", BusinessRuleConst.DEFAULT_HOLIDAY_RUN_DATE),
                 Setting(BusinessRuleConst.CODE_HOLIDAY_COMPENSATORY_ENABLED, "Nghỉ bù khi lễ trùng cuối tuần", bool.TrueString.ToLowerInvariant()),
                 Setting(BusinessRuleConst.CODE_HOLIDAY_NOTIFY_ROLE, "Vai trò nhận thông báo khi sinh xong", RoleConstants.ROLE_KHO_ADMIN),
+                Rule(BusinessRuleConst.GROUP_KHAI_THAC, BusinessRuleConst.CODE_COPY_DOWNLOAD_DURATION, "Thời hạn tải bản sao", 15,
+                    BusinessRuleConst.UNIT_CALENDAR_DAY, BusinessRuleConst.DAY_TYPE_CALENDAR, "TT05 Đ40.5"),
+                Rule(BusinessRuleConst.GROUP_KHAI_THAC, BusinessRuleConst.CODE_INFO_CATALOG_MAX_FIELDS, "Số trường tin tối đa của danh mục cung cấp", 4,
+                    BusinessRuleConst.UNIT_FIELD, null, "TT05 Đ44.1b"),
+                Rule(BusinessRuleConst.GROUP_BAO_QUAN, BusinessRuleConst.CODE_SIGNATURE_EXPIRY_WARNING, "Báo chứng thư chữ ký số sắp hết hạn", 60,
+                    BusinessRuleConst.UNIT_CALENDAR_DAY, BusinessRuleConst.DAY_TYPE_CALENDAR, null),
+                Rule(BusinessRuleConst.GROUP_BAO_QUAN, BusinessRuleConst.CODE_BACKUP_RETENTION_MONTHS, "Thời gian giữ bản sao lưu đầy đủ hằng tháng", 12,
+                    BusinessRuleConst.UNIT_MONTH, null, null),
             };
             var defaultHolidayRules = new List<HolidayRule>
             {

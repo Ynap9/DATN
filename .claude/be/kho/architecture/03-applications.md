@@ -69,7 +69,7 @@ S3, mail, SignalR, Hangfire handler. Interface bắt buộc trả `Task` (`IHeal
 Thêm Kind: hằng `KIND_X` ở `BackgroundTaskConst`, viết handler trong `Module/<X>/Jobs`, đăng ký
 `AddKeyedScoped<IBackgroundTaskHandler, XHandler>(KIND_X)`, thêm tiêu đề vào `BackgroundTaskService.BuildTitle`.
 
-- Kind đang có: `DEV_DELAY`, `SIGNING_BATCH_ZIP` (`RefType = SIGNING_BATCH`), `PACKAGE_VERIFY`, `PACKAGE_BUILD`
+- Kind đang có: `DEV_DELAY`, `SIGNING_BATCH_ZIP` (`RefType = SIGNING_BATCH`), `SYSTEM_SIGNING_PREPARE` (`RefType = Accession`), `PACKAGE_VERIFY`, `PACKAGE_BUILD`
   (`RefType = PACKAGE_SESSION`), `ARCHIVE_IMPORT` (queue `import`, `RefType = Accession`), `ARCHIVE_AIP_BUILD` (`RefType = Dossier`).
 - `SucceedsInOwnTransaction = true` (nạp gói): handler tự gọi `SucceedInTransaction` trong transaction ghi dữ liệu, chốt Thành công
   cùng lúc dữ liệu vào DB; việc sau commit (dựng AIP, thông báo) phải tự bắt lỗi, ném ra thì job coi là lỗi và chạy lại.

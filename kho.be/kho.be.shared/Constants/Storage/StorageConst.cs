@@ -2,11 +2,6 @@ namespace kho.be.shared.Constants.Storage
 {
     public static class StorageConst
     {
-        // Thư mục trong bucket kho: gói nộp vào, gói lưu trữ, gói khai thác, bản sao lưu
-        public const string PREFIX_SIP = "sip/";
-        public const string PREFIX_AIP = "aip/";
-        public const string PREFIX_DIP = "dip/";
-        public const string PREFIX_BACKUP = "backup/";
 
         public const string EMBEDDED_FILES_NAMESPACE = "kho.be.infrastructure.external.Storage.Files";
         public const string SIGNING_SAMPLE_FILE_NAME = "signing-sample.pdf";

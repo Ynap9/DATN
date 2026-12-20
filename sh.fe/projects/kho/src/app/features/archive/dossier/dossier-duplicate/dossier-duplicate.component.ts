@@ -14,7 +14,9 @@ import {
     ARCHIVE_DECISION_NOTE_MAX_LENGTH,
     ARCHIVE_DOSSIER_STATUS,
     ARCHIVE_DOSSIER_STATUSES,
+    ARCHIVE_DATA_LABEL,
     ARCHIVE_DOSSIER_URL,
+    FONDS_URL,
     DUPLICATE_COMPARE_RESULTS,
     DUPLICATE_DECISION,
     DUPLICATE_DECISIONS,
@@ -51,7 +53,7 @@ export class DossierDuplicateComponent extends BaseComponent {
 
     dossierId = 0;
     duplicate: IArchiveDuplicate | null = null;
-    breadcrumbs: MenuItem[] = [{ label: 'Tài liệu lưu trữ' }, { label: 'Hồ sơ lưu trữ', routerLink: ARCHIVE_DOSSIER_URL }, { label: 'Chờ xử lý trùng' }];
+    breadcrumbs: MenuItem[] = [{ label: 'Tài liệu lưu trữ' }, { label: ARCHIVE_DATA_LABEL, routerLink: FONDS_URL }, { label: 'Chờ xử lý trùng' }];
     reason = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(ARCHIVE_DECISION_NOTE_MAX_LENGTH)] });
     deciding = false;
     // Lựa chọn đang mở hộp lý do; null là hộp đóng

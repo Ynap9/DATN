@@ -222,6 +222,11 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.DigitalSignatureErrorOwnerNotConfirmed, "Phải xác nhận là chủ chứng thư số hoặc được cơ quan ủy quyền ký" },
             { ErrorCodes.DigitalSignatureErrorTemplateNotConfigured, "Mẫu chữ ký chưa có khối chữ ký nhìn thấy được: hãy mở cấu hình mẫu, đặt khối chữ ký số có bật hiển thị hoặc đặt chữ ký số vào ảnh dấu / chữ ký tay, rồi bấm lưu" },
             { ErrorCodes.DigitalSignatureErrorCertificateKeyTooShort, "Chứng thư số dùng khoá RSA ngắn hơn 3072 bit, không đủ điều kiện ký theo QCVN 16:2025/BQP" },
+            { ErrorCodes.DigitalSignatureErrorAccessionNotFound, "Không tìm thấy lần nạp gói" },
+            { ErrorCodes.DigitalSignatureErrorAccessionNoDocument, "Lần nạp gói không có văn bản nào trong kho để ký" },
+            { ErrorCodes.DigitalSignatureErrorAccessionHasOpenBatch, "Lần nạp gói đang có lô ký chưa xong, hãy ký xong hoặc huỷ lô đó trước" },
+            { ErrorCodes.DigitalSignatureErrorSystemSigningNoSource, "Chưa có văn bản nào để ký" },
+            { ErrorCodes.DigitalSignatureErrorSigningBatchPreparing, "Lô đang được chuẩn bị (hệ thống đang kiểm từng tệp), chờ chuẩn bị xong rồi ký" },
 
             { ErrorCodes.CategoryErrorDocumentTypeNotFound, "Không tìm thấy loại văn bản" },
             { ErrorCodes.CategoryErrorFieldCodeInvalid, "Mã trường phải là chữ Latin không dấu dạng camelCase, bắt đầu bằng chữ thường, tối đa 50 ký tự" },

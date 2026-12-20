@@ -112,7 +112,7 @@ export class SubmissionRegistrationService {
     }
 
     findCurrentAgency() {
-        return this.http.get<IBaseResponseWithData<IRegistrationAgency>>(`${this.api}/current-agency`);
+        return this.http.get<IBaseResponseWithData<IRegistrationAgency | null>>(`${this.api}/current-agency`);
     }
 
     findAgencies() {

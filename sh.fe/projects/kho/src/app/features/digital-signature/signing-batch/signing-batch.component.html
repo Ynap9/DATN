@@ -52,6 +52,46 @@
                         <span class="grid size-7 place-items-center rounded-lg bg-[#f7f9f8] text-[var(--app-muted)]"><i class="pi pi-folder-open text-sm"></i></span>
                         <p class="m-0 text-sm font-semibold">Nguồn file cần ký</p>
                     </header>
+                    @if (sources.length > 1) {
+                        <p-selectbutton size="small" [options]="sources" [ngModel]="source" optionLabel="label" optionValue="value" [allowEmpty]="false" (onChange)="onSourceChange($event.value)" />
+                    }
+                    @if (source === 'archive') {
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-semibold text-[var(--app-muted)]">Phông lưu trữ <b class="text-[var(--app-red)]">*</b></label>
+                            <app-select [options]="fondsList" optionLabel="name" optionValue="id" styleClass="w-full" placeholder="— Chọn phông —" [filter]="true"
+                                [(ngModel)]="fondsId" (ngModelChange)="onFondsChange()" />
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs font-semibold text-[var(--app-muted)]">Lần nạp gói <b class="text-[var(--app-red)]">*</b></label>
+                            <app-select [options]="accessions" optionLabel="label" optionValue="id" styleClass="w-full" placeholder="— Chọn lần nạp —"
+                                [disabled]="!fondsId" [(ngModel)]="accessionId" (ngModelChange)="onAccessionChange()" />
+                            @if (fondsId && !accessions.length) {
+                                <p class="m-0 text-xs text-[var(--app-muted)]">Phông chưa có lần nạp nào có văn bản.</p>
+                            }
+                        </div>
+                        @if (accessionSummary; as summary) {
+                            @if (summary.openSigningBatchId) {
+                                <div class="flex items-center gap-3 rounded-lg bg-[var(--app-blue-soft)] px-3 py-2 text-[13px]">
+                                    <span class="flex-1">Lần nạp đang có lô ký #{{ summary.openSigningBatchId }} chưa xong.</span>
+                                    <button pButton type="button" size="small" label="Mở lô ký" icon="pi pi-arrow-right" iconPos="right" (click)="openAccessionBatch(summary.openSigningBatchId)"></button>
+                                </div>
+                            } @else {
+                                <p class="m-0 text-[13px] leading-relaxed">
+                                    Có <b>{{ summary.documentCount }}</b> tệp PDF văn bản trong kho. Hệ thống kiểm từng tệp: tệp đã có chữ ký số giữ nguyên, tệp chưa ký đưa vào lô.
+                                    Ký xong, bản đã ký thành bản hiện hành, tệp cũ được giữ làm phiên bản trước.
+                                </p>
+                            }
+                        }
+                        @if (prepare; as task) {
+                            <div class="flex flex-col gap-1.5">
+                                <p-progressbar [value]="task.progress" />
+                                <span class="text-xs text-[var(--app-muted)]">{{ task.text || 'Đang chờ chạy...' }}</span>
+                            </div>
+                        }
+                        @if (prepareMessage) {
+                            <p class="m-0 rounded-lg bg-[#f7f9f8] px-3 py-2 text-[13px]">{{ prepareMessage }}</p>
+                        }
+                    } @else {
                     <div class="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-5 text-center"
                         [ngClass]="isDragging ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border-[var(--app-line-strong)] bg-[#fcfdfc]'"
                         (dragover)="$event.preventDefault(); isDragging = true" (dragleave)="isDragging = false" (drop)="onDropPending($event)">
@@ -73,6 +113,7 @@
                             <span><b>{{ pendingFiles.length }}</b> file PDF đã chọn</span>
                             <button pButton type="button" size="small" severity="danger" [text]="true" icon="pi pi-trash" label="Bỏ hết" (click)="pendingFiles = []"></button>
                         </div>
+                    }
                     }
                 </article>
 
@@ -99,22 +140,34 @@
                         }
                     </div>
                     <div class="flex flex-col gap-1.5">
-                        <label class="text-xs font-semibold text-[var(--app-muted)]">Tên đợt ký <b class="text-[var(--app-red)]">*</b></label>
-                        <input pInputText class="w-full" maxlength="500" [(ngModel)]="signedFolderName" placeholder="Ví dụ: Đợt ký 12/2026" />
-                        <p class="m-0 text-xs text-[var(--app-muted)]">Tên thư mục chứa các file đã ký.</p>
+                        <label class="text-xs font-semibold text-[var(--app-muted)]">Tên đợt ký @if (source === 'file') { <b class="text-[var(--app-red)]">*</b> }</label>
+                        @if (source === 'file') {
+                            <input pInputText class="w-full" maxlength="500" [(ngModel)]="signedFolderName" placeholder="Ví dụ: Đợt ký 12/2026" />
+                            <p class="m-0 text-xs text-[var(--app-muted)]">Tên thư mục chứa các file đã ký.</p>
+                        } @else {
+                            <input pInputText class="w-full" [disabled]="true" [ngModel]="accessionSummary ? 'Lần nạp ' + (accessionSummary.accessionNo ?? accessionSummary.accessionId) : ''" placeholder="Lấy theo lần nạp" />
+                            <p class="m-0 text-xs text-[var(--app-muted)]">Lô của lần nạp lấy số lần nạp làm tên đợt ký.</p>
+                        }
                     </div>
                     <p class="m-0 text-xs leading-relaxed text-[var(--app-muted)]">Chứng thư số chọn ở bước sau, plugin ký số trên máy bạn đọc từ token.</p>
                 </article>
             </section>
             <div class="flex items-center gap-3.5 rounded-[10px] border border-[var(--app-line)] bg-white px-4 py-2.5">
-                <span class="text-xs text-[var(--app-muted)]"><i class="pi pi-info-circle"></i> File đã chọn được tải lên ngay sau khi tạo lô, bước sau xem lại và thêm file.</span>
+                <span class="text-xs text-[var(--app-muted)]"><i class="pi pi-info-circle"></i>
+                    {{ source === 'archive' ? 'Chọn phông, lần nạp và mẫu rồi kiểm; tệp chưa ký được đưa vào lô, không phải tải lên.' : 'File đã chọn được tải lên ngay sau khi tạo lô, bước sau xem lại và thêm file.' }}</span>
                 <span class="flex-1"></span>
-                <button pButton type="button" label="Tạo lô và tiếp tục" icon="pi pi-arrow-right" iconPos="right" [loading]="creating"
-                    [disabled]="!templateId || !signedFolderName.trim()" (click)="createBatch()"></button>
+                @if (source === 'archive') {
+                    <button pButton type="button" label="Kiểm và tạo lô ký" icon="pi pi-arrow-right" iconPos="right" [loading]="creating || !!prepare"
+                        [disabled]="!templateId || !accessionSummary || !accessionSummary.documentCount || !!accessionSummary.openSigningBatchId" (click)="createAccessionBatch()"></button>
+                } @else {
+                    <button pButton type="button" label="Tạo lô và tiếp tục" icon="pi pi-arrow-right" iconPos="right" [loading]="creating"
+                        [disabled]="!canUpload || !templateId || !signedFolderName.trim()" (click)="createBatch()"></button>
+                }
             </div>
         }
 
         @case (2) {
+            @if (canUpload) {
             <div class="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center"
                 [ngClass]="isDragging ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border-[var(--app-line-strong)] bg-[#fcfdfc]'"
                 (dragover)="$event.preventDefault(); isDragging = true" (dragleave)="isDragging = false" (drop)="onDrop($event)">
@@ -124,6 +177,7 @@
                 <span class="text-[12.5px] text-[var(--app-muted)]">Mỗi lượt tối đa 200 file, tự chia lượt khi chọn nhiều hơn. Chỉ nhận PDF, không trùng tên.</span>
                 <button pButton type="button" severity="secondary" [outlined]="true" label="Chọn file" [disabled]="!!uploadStep" (click)="fileInput.click()"></button>
             </div>
+            }
 
             @if (uploadStep; as step) {
                 <div class="flex items-center gap-3 rounded-[10px] border border-[var(--app-line)] bg-white px-[18px] py-3">

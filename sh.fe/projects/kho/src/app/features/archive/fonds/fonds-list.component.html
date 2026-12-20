@@ -1,13 +1,15 @@
-<app-page-header title="Phông lưu trữ" [breadcrumbs]="breadcrumbs" />
+<app-page-header [title]="title" [breadcrumbs]="breadcrumbs" />
 
 <div class="flex flex-wrap items-center gap-3 mb-4">
     <input pInputText class="w-full sm:w-72" placeholder="Tìm theo mã, tên phông" [formControl]="keyword" />
+    @if (canViewFonds) {
     <app-select class="w-full sm:w-40" placeholder="Mọi loại" [formControl]="type" [options]="types" optionLabel="label" optionValue="value"
         [showClear]="true" (onChange)="search()" />
     <app-select class="w-full sm:w-60" placeholder="Mọi cơ quan" [formControl]="agencyId" [options]="agencies" optionLabel="name" optionValue="id"
         [filter]="true" [showClear]="true" (onChange)="search()" />
     <app-select class="w-full sm:w-44" placeholder="Mọi trạng thái" [formControl]="status" [options]="statuses" optionLabel="label" optionValue="value"
         [showClear]="true" (onChange)="search()" />
+    }
     @if (canUpdate) {
         <p-button class="ml-auto" icon="pi pi-plus" label="Thêm phông" (onClick)="openForm()" />
     }

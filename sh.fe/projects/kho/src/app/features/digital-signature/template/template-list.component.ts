@@ -30,10 +30,10 @@ export class TemplateListComponent extends BaseComponent {
     private readonly _destroyRef = inject(DestroyRef);
     private readonly _sharedService = inject(SharedService);
 
-    readonly canCreate = this._sharedService.isGranted(PermissionConstants.FUNCTION_TEMPLATE_CREATE);
+    readonly canCreate = this._sharedService.isGranted(PermissionConstants.FUNCTION_TEMPLATE_CREATE) || this._sharedService.isGranted(PermissionConstants.FUNCTION_SYSTEM_SIGN);
     private readonly _rowActions = [
-        ...(this._sharedService.isGranted(PermissionConstants.FUNCTION_TEMPLATE_UPDATE) ? [{ type: TEMPLATE_ACTIONS.RENAME, label: 'Đổi tên', icon: 'pi pi-pencil' }] : []),
-        ...(this._sharedService.isGranted(PermissionConstants.FUNCTION_TEMPLATE_DELETE) ? [{ type: TEMPLATE_ACTIONS.DELETE, label: 'Xóa', icon: 'pi pi-trash', severity: 'danger' as const }] : []),
+        ...(this._sharedService.isGranted(PermissionConstants.FUNCTION_TEMPLATE_UPDATE) || this._sharedService.isGranted(PermissionConstants.FUNCTION_SYSTEM_SIGN) ? [{ type: TEMPLATE_ACTIONS.RENAME, label: 'Đổi tên', icon: 'pi pi-pencil' }] : []),
+        ...(this._sharedService.isGranted(PermissionConstants.FUNCTION_TEMPLATE_DELETE) || this._sharedService.isGranted(PermissionConstants.FUNCTION_SYSTEM_SIGN) ? [{ type: TEMPLATE_ACTIONS.DELETE, label: 'Xóa', icon: 'pi pi-trash', severity: 'danger' as const }] : []),
     ];
 
     readonly breadcrumbs: MenuItem[] = [{ label: 'Ký số' }, { label: 'Mẫu chữ ký' }];

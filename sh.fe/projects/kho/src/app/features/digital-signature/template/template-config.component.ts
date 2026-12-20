@@ -38,7 +38,8 @@ export class TemplateConfigComponent extends BaseComponent {
     private readonly _destroyRef = inject(DestroyRef);
     private readonly _templateId = Number(this._activatedRoute.snapshot.paramMap.get('id'));
 
-    readonly canUpdate = inject(SharedService).isGranted(PermissionConstants.FUNCTION_TEMPLATE_UPDATE);
+    private readonly _sharedService = inject(SharedService);
+    readonly canUpdate = this._sharedService.isGranted(PermissionConstants.FUNCTION_TEMPLATE_UPDATE) || this._sharedService.isGranted(PermissionConstants.FUNCTION_SYSTEM_SIGN);
     readonly kind = TEMPLATE_POSITION_KIND;
     readonly fontOptions = TEMPLATE_FONTS.map((font) => ({ label: font, value: font }));
     readonly imageAccept = TEMPLATE_IMAGE_ACCEPT;

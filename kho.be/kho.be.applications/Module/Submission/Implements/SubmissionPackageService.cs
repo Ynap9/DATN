@@ -806,9 +806,11 @@ namespace kho.be.applications.Module.Submission.Implements
         private SubmissionRegistration GetVisibleRegistration(int registrationId, int? currentAgencyId)
         {
             var registration = _khoDbContext.SubmissionRegistrations.FirstOrDefault(r => r.Id == registrationId);
+            // SuperAdmin thấy mọi đăng ký, kể cả Nháp
             var visible = registration != null && (currentAgencyId != null
                 ? registration.AgencyId == currentAgencyId
-                : registration.Status != SubmissionConst.REGISTRATION_STATUS_DRAFT && _permissionService.HasAnyPermission(getCurrentUserId(), ViewPermissions));
+                : _permissionService.IsSuperAdmin(getCurrentUserId())
+                    || (registration.Status != SubmissionConst.REGISTRATION_STATUS_DRAFT && _permissionService.HasAnyPermission(getCurrentUserId(), ViewPermissions)));
             return visible ? registration! : throw new UserFriendlyException(ErrorCodes.SubmissionErrorRegistrationNotFound);
         }
 
