@@ -6,12 +6,15 @@ import { ConfirmDialog } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { AppTopbar } from '../app-topbar/app-topbar';
 import { AppSidebar } from '../app-sidebar/app-sidebar';
+import { AppHubTabs } from '../app-hub-tabs/app-hub-tabs';
+import { MenuService } from '../service/menu.service';
 import { NotificationStore } from '@/core/notification/notification.store';
 import { RealtimeService } from '@/core/realtime/realtime.service';
 
 @Component({
     selector: 'app-layout',
-    imports: [CommonModule, RouterOutlet, ToastModule, ConfirmDialog, AppTopbar, AppSidebar],
+    imports: [CommonModule, RouterOutlet, ToastModule, ConfirmDialog, AppTopbar, AppSidebar, AppHubTabs],
+    providers: [MenuService],
     templateUrl: './app-layout.html',
     styleUrl: './app-layout.scss',
 })
