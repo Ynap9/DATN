@@ -1620,6 +1620,58 @@ namespace kho.be.infrastructure.data.Migrations
                     b.ToTable("PreservationEvent", "baoquan");
                 });
 
+            modelBuilder.Entity("kho.be.domain.Module.Archive.Entities.SignatureCheckItem", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("BackgroundTaskId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CertificateNotAfterUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CheckedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DossierId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Issuer")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("SerialNumber")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("SignatureIndex")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SignerName")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "BackgroundTaskId", "Status" }, "IX_SignatureCheckItem_BackgroundTaskId_Status");
+
+                    b.ToTable("SignatureCheckItem", "baoquan");
+                });
+
             modelBuilder.Entity("kho.be.domain.Module.Archive.Entities.StorageMedium", b =>
                 {
                     b.Property<int>("Id")

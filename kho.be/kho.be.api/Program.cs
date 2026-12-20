@@ -335,6 +335,7 @@ builder.Services.AddScoped<IDisposalListService, DisposalListService>();
 builder.Services.AddScoped<IBackupService, BackupService>();
 builder.Services.AddScoped<IBackupIncidentService, BackupIncidentService>();
 builder.Services.AddScoped<IArchiveHistoryExportService, ArchiveHistoryExportService>();
+builder.Services.AddScoped<ISignatureCheckService, SignatureCheckService>();
 
 // jobs
 builder.Services.AddScoped<BackgroundTaskJob>();
@@ -348,6 +349,7 @@ builder.Services.AddScoped<HolidayGenerateJob>();
 builder.Services.AddScoped<DisposalScanJob>();
 builder.Services.AddScoped<SubmissionDueJob>();
 builder.Services.AddScoped<BackupJob>();
+builder.Services.AddScoped<SignatureCheckJob>();
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageVerifyBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_VERIFY);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_BUILD);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveImportBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_IMPORT);
@@ -358,6 +360,7 @@ builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveAipBuildBackgroun
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, IntegrityCheckBackgroundTaskHandler>(BackgroundTaskConst.KIND_INTEGRITY_CHECK);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, BackupRunBackgroundTaskHandler>(BackgroundTaskConst.KIND_BACKUP_RUN);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, BackupRestoreBackgroundTaskHandler>(BackgroundTaskConst.KIND_BACKUP_RESTORE);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SignatureCheckBackgroundTaskHandler>(BackgroundTaskConst.KIND_SIGNATURE_CHECK);
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DevDelayBackgroundTaskHandler>(BackgroundTaskConst.KIND_DEV_DELAY);

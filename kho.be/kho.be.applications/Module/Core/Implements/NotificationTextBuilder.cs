@@ -25,6 +25,7 @@ namespace kho.be.applications.Module.Core.Implements
                 NotificationConst.TYPE_INTEGRITY_CHECK_ERRORS => (NotificationConst.TITLE_INTEGRITY_CHECK_ERRORS, new[] { text.Body }),
                 NotificationConst.TYPE_BACKUP_NOT_PASSED => (NotificationConst.TITLE_BACKUP_NOT_PASSED, new[] { text.Body }),
                 NotificationConst.TYPE_BACKUP_FAILED => (NotificationConst.TITLE_BACKUP_FAILED, new[] { text.Body }),
+                NotificationConst.TYPE_SIGNATURE_CHECK_WARNING => (NotificationConst.TITLE_SIGNATURE_CHECK_WARNING, new[] { text.Body }),
                 NotificationConst.TYPE_PUBLISH_REQUEST_CREATED => (NotificationConst.TITLE_PUBLISH_REQUEST_CREATED, new[] { text.Body }),
                 NotificationConst.TYPE_PUBLISH_REQUEST_DECIDED => (NotificationConst.TITLE_PUBLISH_REQUEST_DECIDED, new[] { text.Body }),
                 // SubjectName: mã đăng ký; ErrorMessage: tên cơ quan (khi gửi) hoặc ghi chú / lý do của kho
