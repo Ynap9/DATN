@@ -12,6 +12,8 @@ namespace kho.be.shared.Constants.Archive
         public const int STATUS_REJECTED = 4;
         // Hồ sơ thu nộp đã qua kiểm gói, chờ xử lý nghiệp vụ và phê duyệt; chưa vào kho
         public const int STATUS_PENDING_APPROVAL = 5;
+        // Đã thực hiện huỷ theo quyết định (TT05 Đ50.3): giữ dòng đặc tả để lưu vết, tệp và gói đã xoá
+        public const int STATUS_DESTROYED = 6;
 
         public static readonly IReadOnlyDictionary<int, string> STATUS_NAMES = new Dictionary<int, string>
         {
@@ -20,6 +22,7 @@ namespace kho.be.shared.Constants.Archive
             [STATUS_DISPOSAL_REVIEW] = "Xem xét hủy",
             [STATUS_REJECTED] = "Không tiếp nhận",
             [STATUS_PENDING_APPROVAL] = "Chờ duyệt",
+            [STATUS_DESTROYED] = "Đã hủy",
         };
 
         // Một dòng ArchiveDossier là hồ sơ (SIP_hoso) hoặc gói tài liệu (SIP_tailieu)

@@ -10,6 +10,8 @@ namespace kho.be.applications.Base.Dtos.DigitalSignature
         public string? SerialNumber { get; set; }
         public string? Issuer { get; set; }
         public int? KeyBits { get; set; }
+        // Hạn chứng thư người ký, để kiểm chữ ký định kỳ báo sắp hết hạn và ký lại trước khi hết hiệu lực
+        public DateTime? CertificateNotAfterUtc { get; set; }
         public DateTime? TimestampUtc { get; set; }
         public string PadesLevel { get; set; } = string.Empty;
         public bool SigningTimeAttributePresent { get; set; }
