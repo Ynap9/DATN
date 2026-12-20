@@ -20,6 +20,7 @@ namespace kho.be.shared.Constants.Core
         public const string TYPE_SUBMISSION_RECEIVED = "SUBMISSION_RECEIVED";
         public const string TYPE_SUBMISSION_SUBMITTED_FOR_APPROVAL = "SUBMISSION_SUBMITTED_FOR_APPROVAL";
         public const string TYPE_DISPOSAL_LIST_SCANNED = "DISPOSAL_LIST_SCANNED";
+        public const string TYPE_READER_REGISTERED = "READER_REGISTERED";
 
         public const int TYPE_MAX_LENGTH = 50;
         public const int TITLE_MAX_LENGTH = 200;
@@ -57,5 +58,7 @@ namespace kho.be.shared.Constants.Core
         public const string TITLE_INTEGRITY_CHECK_ERRORS = "Đợt kiểm tra tài liệu có lỗi";
         public const string TITLE_PUBLISH_REQUEST_CREATED = "Có đề xuất công bố chờ duyệt";
         public const string TITLE_PUBLISH_REQUEST_DECIDED = "Đề xuất công bố đã được xử lý";
+        public const string TITLE_READER_REGISTERED = "Có độc giả đăng ký chờ duyệt";
+        public const string BODY_READER_REGISTERED_FORMAT = "Độc giả {0}, hạn duyệt {1}";
     }
 }

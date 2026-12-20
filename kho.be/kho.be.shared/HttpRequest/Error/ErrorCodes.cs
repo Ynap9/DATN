@@ -177,6 +177,20 @@ namespace kho.be.shared.HttpRequest.Error
         public const int UsageErrorAccessLogDateRangeInvalid = 3061;
         public const int UsageErrorAccessLogExportTooMany = 3062;
 
+        public const int UsageErrorReaderNotFound = 3101;
+        public const int UsageErrorReaderIdentityRegistered = 3102;
+        public const int UsageErrorReaderNotPending = 3103;
+        public const int UsageErrorReaderRejectReasonRequired = 3104;
+        public const int UsageErrorReaderAttachmentInvalid = 3105;
+        public const int UsageErrorReaderRequired = 3106;
+        public const int UsageErrorReaderValueInvalid = 3107;
+        public const int UsageErrorReaderEmailUsed = 3108;
+        public const int UsageErrorReaderUserNameUsed = 3109;
+        public const int UsageErrorReaderRejectMailFailed = 3110;
+        public const int UsageErrorReaderNotEditable = 3111;
+        public const int UsageErrorReaderIdentityLocked = 3112;
+        public const int UsageErrorReaderAttachmentNotFound = 3113;
+
         public const int CategoryErrorAgencyCodeExists = 4001;
         public const int CategoryErrorAgencyHasAccession = 4002;
         public const int CategoryErrorAgencyInactive = 4003;
