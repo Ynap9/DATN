@@ -46,7 +46,40 @@ namespace kho.be.applications.Module.Core.Implements
                 // SubjectName: mã đăng ký; ErrorMessage: tên cơ quan nộp
                 NotificationConst.TYPE_SUBMISSION_SUBMITTED_FOR_APPROVAL => (NotificationConst.TITLE_SUBMISSION_SUBMITTED_FOR_APPROVAL,
                     new[] { String.Format(NotificationConst.BODY_SUBMISSION_SUBMITTED_FOR_APPROVAL_FORMAT, text.SubjectName, text.ErrorMessage) }),
+                // SubjectName: mã đăng ký; ErrorMessage: số hồ sơ vào kho / không đạt
+                NotificationConst.TYPE_SUBMISSION_APPROVED => (NotificationConst.TITLE_SUBMISSION_APPROVED,
+                    new[] { String.Format(NotificationConst.BODY_SUBMISSION_APPROVED_FORMAT, text.SubjectName, text.ErrorMessage) }),
+                // SubjectName: mã đăng ký; ErrorMessage: lý do trả về
+                NotificationConst.TYPE_SUBMISSION_SENT_BACK => (NotificationConst.TITLE_SUBMISSION_SENT_BACK,
+                    new[] { String.Format(NotificationConst.BODY_SUBMISSION_SENT_BACK_FORMAT, text.SubjectName, text.ErrorMessage) }),
+                // SubjectName: mã đăng ký; ErrorMessage: cơ quan nộp, quyết định, số hồ sơ vào kho / không đạt
+                NotificationConst.TYPE_SUBMISSION_REPORTED => (NotificationConst.TITLE_SUBMISSION_REPORTED,
+                    new[] { String.Format(NotificationConst.BODY_SUBMISSION_REPORTED_FORMAT, text.SubjectName, text.ErrorMessage) }),
+                // SubjectName: tên cơ quan; ErrorMessage: năm tài liệu, hạn, trạng thái hạn
+                NotificationConst.TYPE_SUBMISSION_DUE_REMINDED => (NotificationConst.TITLE_SUBMISSION_DUE_REMINDED,
+                    new[] { String.Format(NotificationConst.BODY_SUBMISSION_DUE_REMINDED_FORMAT, text.SubjectName, text.ErrorMessage) }),
+                // SubjectName: số cơ quan; ErrorMessage: tên các cơ quan
+                NotificationConst.TYPE_SUBMISSION_DUE_SUMMARY => (NotificationConst.TITLE_SUBMISSION_DUE_SUMMARY,
+                    new[] { String.Format(NotificationConst.BODY_SUBMISSION_DUE_SUMMARY_FORMAT, text.SubjectName, text.ErrorMessage) }),
                 NotificationConst.TYPE_DISPOSAL_LIST_SCANNED => (NotificationConst.TITLE_DISPOSAL_LIST_SCANNED, new[] { text.Body }),
+                // SubjectName: họ tên độc giả; ErrorMessage: hạn duyệt
+                NotificationConst.TYPE_READER_REGISTERED => (NotificationConst.TITLE_READER_REGISTERED,
+                    new[] { String.Format(NotificationConst.BODY_READER_REGISTERED_FORMAT, text.SubjectName, text.ErrorMessage) }),
+                // SubjectName: mã phiếu; ErrorMessage: trạng thái / kết quả / lý do
+                NotificationConst.TYPE_USAGE_REQUEST_SUBMITTED => (NotificationConst.TITLE_USAGE_REQUEST_SUBMITTED,
+                    new[] { String.Format(NotificationConst.BODY_USAGE_REQUEST_FORMAT, text.SubjectName), text.ErrorMessage }),
+                NotificationConst.TYPE_USAGE_REQUEST_STATE_SUBMITTED => (NotificationConst.TITLE_USAGE_REQUEST_STATE_SUBMITTED,
+                    new[] { String.Format(NotificationConst.BODY_USAGE_REQUEST_FORMAT, text.SubjectName), text.ErrorMessage }),
+                NotificationConst.TYPE_USAGE_REQUEST_STATE_REVIEWED => (NotificationConst.TITLE_USAGE_REQUEST_STATE_REVIEWED,
+                    new[] { String.Format(NotificationConst.BODY_USAGE_REQUEST_FORMAT, text.SubjectName), text.ErrorMessage }),
+                NotificationConst.TYPE_USAGE_REQUEST_BATCH_SUBMITTED => (NotificationConst.TITLE_USAGE_REQUEST_BATCH_SUBMITTED,
+                    new[] { String.Format(NotificationConst.BODY_USAGE_REQUEST_FORMAT, text.SubjectName), text.ErrorMessage }),
+                NotificationConst.TYPE_USAGE_REQUEST_BATCH_RETURNED => (NotificationConst.TITLE_USAGE_REQUEST_BATCH_RETURNED,
+                    new[] { String.Format(NotificationConst.BODY_USAGE_REQUEST_FORMAT, text.SubjectName), text.ErrorMessage }),
+                NotificationConst.TYPE_USAGE_REQUEST_STATUS => (NotificationConst.TITLE_USAGE_REQUEST_STATUS,
+                    new[] { String.Format(NotificationConst.BODY_USAGE_REQUEST_FORMAT, text.SubjectName), text.ErrorMessage }),
+                NotificationConst.TYPE_USAGE_REQUEST_RESULT => (NotificationConst.TITLE_USAGE_REQUEST_RESULT,
+                    new[] { String.Format(NotificationConst.BODY_USAGE_REQUEST_FORMAT, text.SubjectName), text.ErrorMessage }),
                 _ => (text.Title ?? type, new[] { text.Body }),
             };
             var body = String.Join(NotificationConst.SENTENCE_SEPARATOR, sentences.Where(s => !String.IsNullOrWhiteSpace(s)));

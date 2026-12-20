@@ -13,7 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace kho.be.api.Controllers.Module.Submission
 {
-    // Tiếp nhận và xử lý nghiệp vụ hồ sơ thu nộp: mọi API cần Receive
+    // Tiếp nhận và xử lý nghiệp vụ hồ sơ thu nộp: mọi API cần Receive; các API xem kết quả (trừ danh sách) cho cả Lãnh đạo phê duyệt
     [Route("api/v{version:apiVersion}/submission/receive")]
     [ApiVersion(ApiVersionConstants.V1)]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -41,7 +41,7 @@ namespace kho.be.api.Controllers.Module.Submission
         }
 
         [HttpGet("{id}/summary")]
-        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE)]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE, PermissionConstants.FUNCTION_SUBMISSION_APPROVE)]
         public ApiResponse FindReceiveSummary([FromRoute] int id)
         {
             try
@@ -70,7 +70,7 @@ namespace kho.be.api.Controllers.Module.Submission
         }
 
         [HttpGet("{id}/dossiers")]
-        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE)]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE, PermissionConstants.FUNCTION_SUBMISSION_APPROVE)]
         public ApiResponse FindReceiveDossiers([FromRoute] int id, [FromQuery] FindPagingReceiveDossierDto dto)
         {
             try
@@ -84,7 +84,7 @@ namespace kho.be.api.Controllers.Module.Submission
         }
 
         [HttpGet("dossier/{id}/documents")]
-        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE)]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE, PermissionConstants.FUNCTION_SUBMISSION_APPROVE)]
         public ApiResponse FindReceiveDocuments([FromRoute] int id)
         {
             try
@@ -143,7 +143,7 @@ namespace kho.be.api.Controllers.Module.Submission
         }
 
         [HttpGet("{id}/report")]
-        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE)]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE, PermissionConstants.FUNCTION_SUBMISSION_APPROVE)]
         public ApiResponse FindProcessReport([FromRoute] int id)
         {
             try
@@ -172,7 +172,7 @@ namespace kho.be.api.Controllers.Module.Submission
         }
 
         [HttpGet("{id}/report/file")]
-        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE)]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE, PermissionConstants.FUNCTION_SUBMISSION_APPROVE)]
         public IActionResult ExportProcessReport([FromRoute] int id)
         {
             try

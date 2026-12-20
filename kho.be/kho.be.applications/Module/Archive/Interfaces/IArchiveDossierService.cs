@@ -9,6 +9,8 @@ namespace kho.be.applications.Module.Archive.Interfaces
         FindArchiveDuplicateDto FindDuplicate(int dossierId);
         Task Decide(int dossierId, DecideArchiveDuplicateDto dto);
         void ApplySuffixFileCode(ArchiveDossier dossier, string reason, string userId, DateTime now);
+        ArchiveDossier? ReplaceOldDossier(ArchiveDossier newDossier, string reason, string userId, DateTime now);
+        Task NotifyDisposalReviewAsync(ArchiveDossier oldDossier, string actorUserId);
         List<string> FindDuplicateHandlerUserIds();
         ViewArchiveTreeDto FindTree();
         PagingResult<GetListArchiveDossierDto> FindPaging(FindPagingArchiveDossierDto dto);

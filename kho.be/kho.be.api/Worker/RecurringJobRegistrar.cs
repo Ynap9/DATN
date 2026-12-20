@@ -5,10 +5,12 @@ using kho.be.applications.Module.Core.Jobs;
 using kho.be.applications.Module.DigitalSignature.Jobs;
 using kho.be.applications.Module.Disposal.Jobs;
 using kho.be.applications.Module.Packaging.Jobs;
+using kho.be.applications.Module.Submission.Jobs;
 using kho.be.shared.Constants.Category;
 using kho.be.shared.Constants.Core;
 using kho.be.shared.Constants.DigitalSignature;
 using kho.be.shared.Constants.Disposal;
+using kho.be.shared.Constants.Submission;
 using kho.be.shared.Constants.Packaging;
 using kho.be.shared.Settings;
 using Microsoft.Extensions.Options;
@@ -47,6 +49,8 @@ namespace kho.be.api.Worker
                 job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.HolidayGenerate, BaseService.VietnamTimeZone);
             backgroundJobExternal.AddOrUpdateRecurring<DisposalScanJob>(DisposalConst.SCAN_RECURRING_JOB_ID,
                 job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.DisposalScan, BaseService.VietnamTimeZone);
+            backgroundJobExternal.AddOrUpdateRecurring<SubmissionDueJob>(SubmissionDueConst.RECURRING_JOB_ID,
+                job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.SubmissionDue, BaseService.VietnamTimeZone);
             return Task.CompletedTask;
         }
 

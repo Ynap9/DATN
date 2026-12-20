@@ -19,7 +19,20 @@ namespace kho.be.shared.Constants.Core
         public const string TYPE_SUBMISSION_READY_TO_RECEIVE = "SUBMISSION_READY_TO_RECEIVE";
         public const string TYPE_SUBMISSION_RECEIVED = "SUBMISSION_RECEIVED";
         public const string TYPE_SUBMISSION_SUBMITTED_FOR_APPROVAL = "SUBMISSION_SUBMITTED_FOR_APPROVAL";
+        public const string TYPE_SUBMISSION_APPROVED = "SUBMISSION_APPROVED";
+        public const string TYPE_SUBMISSION_SENT_BACK = "SUBMISSION_SENT_BACK";
+        public const string TYPE_SUBMISSION_REPORTED = "SUBMISSION_REPORTED";
+        public const string TYPE_SUBMISSION_DUE_REMINDED = "SUBMISSION_DUE_REMINDED";
+        public const string TYPE_SUBMISSION_DUE_SUMMARY = "SUBMISSION_DUE_SUMMARY";
         public const string TYPE_DISPOSAL_LIST_SCANNED = "DISPOSAL_LIST_SCANNED";
+        public const string TYPE_READER_REGISTERED = "READER_REGISTERED";
+        public const string TYPE_USAGE_REQUEST_SUBMITTED = "USAGE_REQUEST_SUBMITTED";
+        public const string TYPE_USAGE_REQUEST_STATE_SUBMITTED = "USAGE_REQUEST_STATE_SUBMITTED";
+        public const string TYPE_USAGE_REQUEST_STATE_REVIEWED = "USAGE_REQUEST_STATE_REVIEWED";
+        public const string TYPE_USAGE_REQUEST_BATCH_SUBMITTED = "USAGE_REQUEST_BATCH_SUBMITTED";
+        public const string TYPE_USAGE_REQUEST_BATCH_RETURNED = "USAGE_REQUEST_BATCH_RETURNED";
+        public const string TYPE_USAGE_REQUEST_STATUS = "USAGE_REQUEST_STATUS";
+        public const string TYPE_USAGE_REQUEST_RESULT = "USAGE_REQUEST_RESULT";
 
         public const int TYPE_MAX_LENGTH = 50;
         public const int TITLE_MAX_LENGTH = 200;
@@ -53,9 +66,30 @@ namespace kho.be.shared.Constants.Core
         public const string TITLE_SUBMISSION_SUBMITTED_FOR_APPROVAL = "Có hồ sơ thu nộp trình phê duyệt";
         public const string TITLE_DISPOSAL_LIST_SCANNED = "Có tài liệu hết thời hạn lưu trữ vào danh mục";
         public const string BODY_SUBMISSION_SUBMITTED_FOR_APPROVAL_FORMAT = "Đăng ký {0} của {1} đã xử lý nghiệp vụ, chờ phê duyệt";
+        public const string TITLE_SUBMISSION_APPROVED = "Hồ sơ thu nộp đã được phê duyệt";
+        public const string BODY_SUBMISSION_APPROVED_FORMAT = "Đăng ký {0} đã được phê duyệt: {1}";
+        public const string BODY_SUBMISSION_APPROVED_RESULT_FORMAT = "{0} hồ sơ vào kho, {1} hồ sơ không đạt";
+        public const string TITLE_SUBMISSION_SENT_BACK = "Hồ sơ thu nộp bị trả về xử lý tiếp";
+        public const string BODY_SUBMISSION_SENT_BACK_FORMAT = "Đăng ký {0} bị trả về: {1}";
+        public const string TITLE_SUBMISSION_REPORTED = "Báo cáo kết quả thu nộp";
+        public const string BODY_SUBMISSION_REPORTED_FORMAT = "Kho lưu trữ gửi báo cáo kết quả thu nộp đăng ký {0}: {1}";
+        public const string TITLE_SUBMISSION_DUE_REMINDED = "Nhắc hạn nộp tài liệu vào lưu trữ lịch sử";
+        public const string BODY_SUBMISSION_DUE_REMINDED_FORMAT = "{0}: {1}";
+        public const string TITLE_SUBMISSION_DUE_SUMMARY = "Cơ quan đến hạn nộp tài liệu";
+        public const string BODY_SUBMISSION_DUE_SUMMARY_FORMAT = "{0} cơ quan sắp / quá hạn nộp vào lưu trữ lịch sử: {1}";
         public const string BODY_HOLIDAY_GENERATED = "Đối chiếu thông báo lịch nghỉ của Bộ Nội vụ, sửa ngày lệch rồi bấm Xác nhận";
         public const string TITLE_INTEGRITY_CHECK_ERRORS = "Đợt kiểm tra tài liệu có lỗi";
         public const string TITLE_PUBLISH_REQUEST_CREATED = "Có đề xuất công bố chờ duyệt";
         public const string TITLE_PUBLISH_REQUEST_DECIDED = "Đề xuất công bố đã được xử lý";
+        public const string TITLE_READER_REGISTERED = "Có độc giả đăng ký chờ duyệt";
+        public const string BODY_READER_REGISTERED_FORMAT = "Độc giả {0}, hạn duyệt {1}";
+        public const string TITLE_USAGE_REQUEST_SUBMITTED = "Có phiếu yêu cầu đọc / sao chờ xét";
+        public const string TITLE_USAGE_REQUEST_STATE_SUBMITTED = "Có tài liệu tiếp cận có điều kiện trình cho ý kiến";
+        public const string TITLE_USAGE_REQUEST_STATE_REVIEWED = "Cơ quan QLNN đã cho ý kiến phiếu yêu cầu";
+        public const string TITLE_USAGE_REQUEST_BATCH_SUBMITTED = "Có phiếu yêu cầu trình duyệt";
+        public const string TITLE_USAGE_REQUEST_BATCH_RETURNED = "Lãnh đạo trả lại phiếu yêu cầu";
+        public const string TITLE_USAGE_REQUEST_STATUS = "Phiếu yêu cầu của bạn đổi trạng thái";
+        public const string TITLE_USAGE_REQUEST_RESULT = "Có kết quả phiếu yêu cầu";
+        public const string BODY_USAGE_REQUEST_FORMAT = "Phiếu {0}";
     }
 }

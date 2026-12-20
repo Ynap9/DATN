@@ -36,6 +36,8 @@ namespace kho.be.domain.Module.Category.Entities
         [MaxLength(AgencyConst.NOTE_MAX_LENGTH)]
         public string? Note { get; set; }
         public int Status { get; set; }
+        // Lần cuối job tháng nhắc cơ quan sắp / quá hạn nộp vào lưu trữ lịch sử; mỗi kỳ hạn nhắc một lần
+        public DateTime? LastDueRemindedDate { get; set; }
         [MaxLength(450)]
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }
