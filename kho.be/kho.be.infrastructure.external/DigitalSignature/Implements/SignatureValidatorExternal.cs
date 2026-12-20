@@ -114,6 +114,7 @@ namespace kho.be.infrastructure.external.DigitalSignature.Implements
                     report.SignerOrganization = CertificateNameReader.ReadOrganization(signerCertificate);
                     report.SerialNumber = signerCertificate.SerialNumber;
                     report.Issuer = signerCertificate.Issuer;
+                    report.CertificateNotAfterUtc = signerCertificate.NotAfter.ToUniversalTime();
                     report.KeyBits = signerCertificate.GetRSAPublicKey()?.KeySize;
                     var signingCertificate = signedAttributes.FirstOrDefault(a => a.Oid.Value == PdfSigningConst.OID_SIGNING_CERTIFICATE_V2)?.Values.Cast<AsnEncodedData>().FirstOrDefault();
                     var certificateHash = signingCertificate == null ? null : ReadSigningCertificateHash(signingCertificate.RawData);

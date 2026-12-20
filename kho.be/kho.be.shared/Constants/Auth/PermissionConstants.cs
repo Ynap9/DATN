@@ -92,6 +92,7 @@ namespace kho.be.shared.Constants.Auth
         public const string MENU_USAGE_REQUEST = "Menu.SuDung.Request";
         public const string FUNCTION_USAGE_REQUEST_CREATE = "Function.SuDung.Request.Create";
         public const string FUNCTION_USAGE_REQUEST_REVIEW = "Function.SuDung.Request.Review";
+        public const string FUNCTION_USAGE_REQUEST_APPROVE = "Function.SuDung.Request.Approve";
         public const string FUNCTION_USAGE_REQUEST_STATE_APPROVE = "Function.SuDung.Request.StateApprove";
         public const string FUNCTION_COPY_ISSUE = "Function.SuDung.Copy.Issue";
         public const string FUNCTION_INFO_APPROVE = "Function.SuDung.Info.Approve";
