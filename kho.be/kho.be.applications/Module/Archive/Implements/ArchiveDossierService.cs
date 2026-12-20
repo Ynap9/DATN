@@ -187,30 +187,9 @@ namespace kho.be.applications.Module.Archive.Implements
                 }
                 else if (dto.Decision == ArchiveConst.DUPLICATE_DECISION_REPLACE)
                 {
-                    // Hồ sơ cũ lấy lại theo mã lúc quyết (không tin DuplicateOfId: hai hồ sơ có thể cùng chờ trùng một hồ sơ cũ)
-                    oldDossier = _khoDbContext.ArchiveDossiers
-                        .FirstOrDefault(d => d.FileCode == newDossier.FileCode && d.Status == ArchiveConst.STATUS_ACTIVE && d.Id != newDossier.Id);
                     _preservationEventService.Add(newDossier.Id, PreservationEventConst.OBJECT_DOSSIER, newDossier.Id, PreservationEventConst.TYPE_ACCESSION,
                         String.Format(ArchiveConst.EVENT_DECISION_FORMAT, reason), PreservationEventConst.OUTCOME_SUCCESS, currentUserId);
-                    if (oldDossier != null)
-                    {
-                        // Hồ sơ thay thế nằm đúng nhóm phân loại của hồ sơ cũ; khác phông thì nhóm cũ không dùng được, giữ Chưa phân loại
-                        if (oldDossier.FondsId == newDossier.FondsId)
-                        {
-                            newDossier.GroupId = oldDossier.GroupId;
-                        }
-                        // TT05 Đ48.2: hồ sơ trùng lặp chuyển Xem xét hủy, vẫn xem được, không sửa được; chuyên đề giữ tham chiếu.
-                        // Hồ sơ cũ đang là hồ sơ gốc của tệp thì gỡ các liên kết đó, lưu cùng lần quyết này; viên chức chọn lại hồ sơ gốc
-                        oldDossier.Status = ArchiveConst.STATUS_DISPOSAL_REVIEW;
-                        oldDossier.ModifiedBy = currentUserId;
-                        oldDossier.ModifiedDate = now;
-                        _documentFileLinkService.RemoveByOriginalDossier(oldDossier.Id);
-                        _preservationEventService.Add(oldDossier.Id, PreservationEventConst.OBJECT_DOSSIER, oldDossier.Id, PreservationEventConst.TYPE_APPRAISAL,
-                            String.Format(ArchiveConst.EVENT_DISPOSAL_FORMAT, newDossier.FileCode, reason), PreservationEventConst.OUTCOME_SUCCESS, currentUserId);
-                        _disposalListService.AddForDuplicate(oldDossier.Id, newDossier.Id);
-                        // Lưu hồ sơ cũ ra khỏi Đang lưu trước: index một mã một hồ sơ Đang lưu kiểm theo từng câu lệnh
-                        _khoDbContext.SaveChanges();
-                    }
+                    oldDossier = ReplaceOldDossier(newDossier, reason, currentUserId, now);
                     newDossier.Status = ArchiveConst.STATUS_ACTIVE;
                     newDossier.AipOutdated = true;
                 }
@@ -251,16 +230,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 }
                 if (oldDossier != null)
                 {
-                    await _notificationService.NotifyAsync(new NotifyRequestDto
-                    {
-                        Type = NotificationConst.TYPE_ARCHIVE_DISPOSAL_REVIEW,
-                        RefType = ArchiveConst.REF_TYPE_DOSSIER,
-                        RefId = oldDossier.Id.ToString(CultureInfo.InvariantCulture),
-                        UserIds = FindDuplicateHandlerUserIds(),
-                        IncludeAdmins = true,
-                        ActorUserId = currentUserId,
-                        SubjectName = oldDossier.FileCode,
-                    });
+                    await NotifyDisposalReviewAsync(oldDossier, currentUserId);
                 }
             }
             else
@@ -274,6 +244,51 @@ namespace kho.be.applications.Module.Archive.Implements
                     _logger.LogError(ex, $"{nameof(Decide)} delete files dossierId={newDossier.Id}");
                 }
             }
+        }
+
+        // Tiếp nhận thay thế: hồ sơ Đang lưu cùng mã sang Xem xét hủy (TT05 Đ48.2), hồ sơ mới lấy nhóm phân loại của hồ sơ cũ. Lưu hồ sơ cũ
+        // ra khỏi Đang lưu ngay (người gọi phải đang mở transaction), người gọi chốt trạng thái hồ sơ mới. Không còn hồ sơ cũ thì trả null
+        public ArchiveDossier? ReplaceOldDossier(ArchiveDossier newDossier, string reason, string userId, DateTime now)
+        {
+            // Hồ sơ cũ lấy lại theo mã lúc quyết (không tin DuplicateOfId: hai hồ sơ có thể cùng chờ trùng một hồ sơ cũ)
+            var oldDossier = _khoDbContext.ArchiveDossiers
+                .FirstOrDefault(d => d.FileCode == newDossier.FileCode && d.Status == ArchiveConst.STATUS_ACTIVE && d.Id != newDossier.Id);
+            if (oldDossier == null)
+            {
+                return null;
+            }
+            // Hồ sơ thay thế nằm đúng nhóm phân loại của hồ sơ cũ; khác phông thì nhóm cũ không dùng được, giữ Chưa phân loại
+            if (oldDossier.FondsId == newDossier.FondsId)
+            {
+                newDossier.GroupId = oldDossier.GroupId;
+            }
+            // TT05 Đ48.2: hồ sơ trùng lặp chuyển Xem xét hủy, vẫn xem được, không sửa được; chuyên đề giữ tham chiếu.
+            // Hồ sơ cũ đang là hồ sơ gốc của tệp thì gỡ các liên kết đó, lưu cùng lần quyết này; viên chức chọn lại hồ sơ gốc
+            oldDossier.Status = ArchiveConst.STATUS_DISPOSAL_REVIEW;
+            oldDossier.ModifiedBy = userId;
+            oldDossier.ModifiedDate = now;
+            _documentFileLinkService.RemoveByOriginalDossier(oldDossier.Id);
+            _preservationEventService.Add(oldDossier.Id, PreservationEventConst.OBJECT_DOSSIER, oldDossier.Id, PreservationEventConst.TYPE_APPRAISAL,
+                String.Format(ArchiveConst.EVENT_DISPOSAL_FORMAT, newDossier.FileCode, reason), PreservationEventConst.OUTCOME_SUCCESS, userId);
+            _disposalListService.AddForDuplicate(oldDossier.Id, newDossier.Id);
+            // Lưu hồ sơ cũ ra khỏi Đang lưu trước: index một mã một hồ sơ Đang lưu kiểm theo từng câu lệnh
+            _khoDbContext.SaveChanges();
+            return oldDossier;
+        }
+
+        // Báo người xử lý trùng + Admin: hồ sơ cũ vừa sang Xem xét hủy vì bị thay thế
+        public async Task NotifyDisposalReviewAsync(ArchiveDossier oldDossier, string actorUserId)
+        {
+            await _notificationService.NotifyAsync(new NotifyRequestDto
+            {
+                Type = NotificationConst.TYPE_ARCHIVE_DISPOSAL_REVIEW,
+                RefType = ArchiveConst.REF_TYPE_DOSSIER,
+                RefId = oldDossier.Id.ToString(CultureInfo.InvariantCulture),
+                UserIds = FindDuplicateHandlerUserIds(),
+                IncludeAdmins = true,
+                ActorUserId = actorUserId,
+                SubjectName = oldDossier.FileCode,
+            });
         }
 
         // Thêm phụ tố (CV 903/VTLTNN-QLII mục 3d): hồ sơ mới mang mã <mã>.<n>, mã văn bản đổi theo; hồ sơ cũ giữ nguyên. Chỉ đổi mã và ghi

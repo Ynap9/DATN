@@ -19,5 +19,7 @@ namespace kho.be.applications.Module.Submission.Interfaces
         void SaveProcessReport(int registrationId, SaveProcessReportDto dto);
         ExportFileDto ExportProcessReport(int registrationId);
         Task SubmitForApproval(int registrationId);
+        List<SubmissionDossierResultDto> FindDossierResults(int registrationId);
+        Dictionary<string, object?> BuildApprovedProcessReportData(int registrationId);
     }
 }
