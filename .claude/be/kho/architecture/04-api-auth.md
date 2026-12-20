@@ -23,7 +23,8 @@ public class XController : BaseController
 - Namespace `kho.be.api.Controllers.Module.<Module>`: `ModuleGroupConvention` lấy tên module làm nhóm Swagger. Module mới thì thêm
   tên vào `SwaggerConstants.MODULES`.
 - Mọi lỗi trả HTTP 200 kèm `ApiResponse` `Status = 0`, `Code` lấy từ `ErrorCodes`. Chỉ 401 / 403 của xác thực mới là HTTP thật.
-- `[DevelopmentOnly]`: action bị gỡ khỏi route khi không chạy Development (`dev-delay`, `dev-notify`).
+- `[DevelopmentOnly]`: action bị gỡ khỏi route khi không chạy Development (`dev-delay`, `dev-notify`, `backup/dev-job`).
+- Filter toàn cục `BackupLockFilter` (`kho.be.api/Filters`): đang sao lưu thì chặn POST / PUT / DELETE bằng mã 2451, xem [08-2](08-2-luu-tru-sao-luu.md).
 - `UseForwardedHeaders` (đứng đầu pipeline) nhận `X-Forwarded-For` / `-Proto` chỉ từ proxy khai trong `ForwardedHeaders:KnownProxies`
   / `KnownNetworks` (cách nhau `;`); mặc định chỉ tin loopback. Triển khai sau nginx / Docker mà không khai thì IP ghi ra là IP proxy.
 

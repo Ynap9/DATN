@@ -29,7 +29,7 @@ khiến mọi request bị trả 400. Nguồn CORS đặt ở `AllowedOrigins`, 
 
 - Lưu trong `KHO_DB`, schema `hangfire` (tự tạo khi khởi động). Server nghe queue `default` / `export` / `import` (import 1 worker).
 - Dashboard `/hangfire` chỉ mở ở Development.
-- Job định kỳ đăng ký trong `RecurringJobRegistrar`, lịch đọc từ `BackgroundJob:Jobs`. Job nhắc hạn nộp lưu trữ lịch sử `SubmissionDue` (`0 7 1 * *`): [10-4](10-4-thu-nop-ho-so-qua-trinh.md).
+- Job định kỳ đăng ký trong `RecurringJobRegistrar`, lịch đọc từ `BackgroundJob:Jobs`. Job nhắc hạn nộp lưu trữ lịch sử `SubmissionDue` (`0 7 1 * *`): [10-4](10-4-thu-nop-ho-so-qua-trinh.md). Job sao lưu `BackupIncremental` / `BackupFull` / `BackupPurge`: [08-2](08-2-luu-tru-sao-luu.md).
 
 Bẫy: không trỏ Hangfire của kho vào DB của sh.be. Hai server cùng nghe queue `default` sẽ nhận job của nhau và gọi handler không tồn tại.
 
@@ -43,6 +43,9 @@ Hub `/hubs/notification`, xác thực JwtBearer, policy CORS riêng. Sự kiện
 Bucket `kho`, thư mục `sip/`, `aip/`, `dip/`, `backup/` (`StorageConst`); ký số ghi `digital-signature/template`,
 `digital-signature/signing-batch/<lô>/{source,signed,zip}`; đóng gói ghi `packaging/<phiên>/{source,packages}`. Upload dùng `UseChunkEncoding = false` vì MinIO nằm sau
 Cloudflare. Code không tự tạo bucket (sh.be cũng không tạo); chưa có bucket thì health báo `minio` Degraded.
+
+Bộ sao lưu thứ hai là bucket riêng (`Backup:Secondary`, khoá đặt trong user-secrets như `S3`), client riêng `S3BackupStorageExternal`;
+cấu hình và bẫy MinIO / Cloudflare ở [08-2](08-2-luu-tru-sao-luu.md).
 
 ## Mail
 
