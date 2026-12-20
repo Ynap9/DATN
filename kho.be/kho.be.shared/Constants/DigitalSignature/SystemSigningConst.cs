@@ -7,6 +7,10 @@ namespace kho.be.shared.Constants.DigitalSignature
     public static class SystemSigningConst
     {
         public const string REF_TYPE_ARCHIVE_DOCUMENT = "ArchiveDocument";
+        // Văn bản hệ thống sinh của lô 2: biên bản / quyết định thu nộp, bản sao có xác thực và DIP, kết quả cung cấp thông tin
+        public const string REF_TYPE_SUBMISSION_MINUTES = "SubmissionMinutes";
+        public const string REF_TYPE_USAGE_COPY = "UsageCopy";
+        public const string REF_TYPE_USAGE_INFO_RESULT = "UsageInfoResult";
         public const int REF_TYPE_MAX_LENGTH = 50;
         public const int APPLY_ERROR_MAX_LENGTH = 1000;
 

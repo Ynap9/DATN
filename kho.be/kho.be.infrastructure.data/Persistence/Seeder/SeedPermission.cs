@@ -68,6 +68,7 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.MENU_USAGE_REQUEST, "Menu phiếu yêu cầu sử dụng tài liệu", PermissionConstants.MENU_SU_DUNG, PermissionConstants.MODULE_SU_DUNG),
             (PermissionConstants.FUNCTION_USAGE_REQUEST_CREATE, "Độc giả lập và gửi phiếu yêu cầu đọc, sao, cung cấp thông tin", PermissionConstants.MENU_USAGE_REQUEST, PermissionConstants.MODULE_SU_DUNG),
             (PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW, "Tiếp nhận, xét duyệt phiếu yêu cầu và trình tài liệu có điều kiện", PermissionConstants.MENU_USAGE_REQUEST, PermissionConstants.MODULE_SU_DUNG),
+            (PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE, "Lãnh đạo lưu trữ phê duyệt phiếu yêu cầu đọc, sao sau ý kiến của viên chức phục vụ độc giả", PermissionConstants.MENU_USAGE_REQUEST, PermissionConstants.MODULE_SU_DUNG),
             (PermissionConstants.FUNCTION_USAGE_REQUEST_STATE_APPROVE, "Cơ quan quản lý nhà nước xét duyệt tài liệu tiếp cận có điều kiện", PermissionConstants.MENU_USAGE_REQUEST, PermissionConstants.MODULE_SU_DUNG),
             (PermissionConstants.FUNCTION_COPY_ISSUE, "Cấp bản đọc, bản sao, bản sao có xác thực và gói DIP", PermissionConstants.MENU_USAGE_REQUEST, PermissionConstants.MODULE_SU_DUNG),
             (PermissionConstants.FUNCTION_INFO_APPROVE, "Phê duyệt kết quả cung cấp thông tin trước khi trả độc giả", PermissionConstants.MENU_USAGE_REQUEST, PermissionConstants.MODULE_SU_DUNG),

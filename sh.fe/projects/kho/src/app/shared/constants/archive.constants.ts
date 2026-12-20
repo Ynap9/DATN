@@ -38,6 +38,7 @@ export const ARCHIVE_DOSSIER_STATUS = {
     REJECTED: 4,
     // Hồ sơ thu nộp chờ phê duyệt; không có trong bộ lọc Hồ sơ lưu trữ
     PENDING_APPROVAL: 5,
+    DESTROYED: 6,
 } as const;
 
 export const ARCHIVE_DOSSIER_STATUSES: { value: number; label: string; tone: BadgeTone }[] = [
@@ -45,6 +46,7 @@ export const ARCHIVE_DOSSIER_STATUSES: { value: number; label: string; tone: Bad
     { value: ARCHIVE_DOSSIER_STATUS.PENDING_DUPLICATE, label: 'Chờ xử lý trùng', tone: 'amber' },
     { value: ARCHIVE_DOSSIER_STATUS.DISPOSAL_REVIEW, label: 'Xem xét hủy', tone: 'red' },
     { value: ARCHIVE_DOSSIER_STATUS.REJECTED, label: 'Không tiếp nhận', tone: 'gray' },
+    { value: ARCHIVE_DOSSIER_STATUS.DESTROYED, label: 'Đã hủy', tone: 'gray' },
 ];
 
 // Trạng thái lần nộp: khớp AccessionConst.STATUS_* của BE
