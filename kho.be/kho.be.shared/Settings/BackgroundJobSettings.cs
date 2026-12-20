@@ -16,6 +16,7 @@ namespace kho.be.shared.Settings
         public string SigningBatchCleanup { get; set; } = "30 2 * * *";
         public string HolidayGenerate { get; set; } = "0 1 * * *";
         public string DisposalScan { get; set; } = "0 1 1 1 *";
+        public string SubmissionDue { get; set; } = "0 7 1 * *";
         public string UsageCopyPurge { get; set; } = "30 1 * * *";
     }
 }

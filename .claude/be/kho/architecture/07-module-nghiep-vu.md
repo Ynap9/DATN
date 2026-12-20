@@ -32,7 +32,7 @@ Service của từng module nghiệp vụ kho, nằm trên khuôn chung ở [03-
 - Bảng `kyso.SystemSigningItem` nối file của lô với đối tượng (`RefType`, `RefId`): một đối tượng ký được nhiều lần (ký lại).
 - `SigningRunner` chốt một file Đã ký thì gọi `ApplySignedFile`: lấy `ISystemSigningTargetService` keyed theo `RefType` để đối tượng nhận
   bản đã ký; lỗi ghi `ApplyError`, file vẫn Đã ký. Module khác (biên bản thu nộp, bản sao xác thực) thêm `RefType` + target của mình,
-  gọi `CreateBatch` với tệp nguồn trên MinIO, đọc bản đã ký bằng `FindLatestSignedObjectKey`.
+  gọi `CreateBatch` với tệp nguồn trên MinIO, đọc bản đã ký bằng `FindLatestSignedObjectKey`; target `SubmissionMinutes`: [10-3](10-3-thu-nop-phe-duyet.md).
 - Target văn bản lưu trữ `ArchiveDocumentSigningService`: chép bản đã ký thành `<tệp gốc>_v<n>.pdf` (xoá lô ký không mất tệp lưu trữ),
   tệp cũ vào `baoquan.ArchiveDocumentVersion` (lần đầu Ký số, sau đó Ký lại), cập nhật `ObjectKey` / `FileSize` / `Sha256`, bật
   `AipOutdated`, sự kiện PREMIS `digital signature generation`.

@@ -83,3 +83,55 @@ body .p-toast {
     0%   { background-position: 100% 50%; }
     100% { background-position: 0 50%; }
 }
+
+// Form của kho: các ô nhập dùng chung vẽ nhãn mỗi loại một kiểu (khác cỡ chữ, khoảng cách, nhãn nằm cùng dòng), nên cột lệch nhau.
+// Thêm class kho-form vào thẻ form để mọi ô nhãn trên, cách đều, cao bằng nhau; ô chỉ đọc dùng kho-field / kho-field-label / kho-field-value
+.kho-form {
+    app-input-text,
+    app-select,
+    app-multi-select,
+    app-input-number,
+    app-calendar,
+    app-password,
+    .kho-field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    :is(app-input-text, app-select, app-multi-select, app-input-number, app-calendar, app-password) > label,
+    .kho-field-label {
+        display: block;
+        margin: 0 !important;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.3;
+        color: var(--app-ink);
+    }
+
+    app-input-text > div {
+        margin-top: 0 !important;
+    }
+
+    :is(app-input-text, app-select, app-multi-select, app-input-number, app-calendar, app-password) :is(.p-inputtext, .p-select, .p-multiselect, .p-inputnumber, .p-datepicker, .p-password) {
+        width: 100%;
+    }
+
+    .kho-field-value {
+        display: flex;
+        align-items: center;
+        min-height: 36px;
+        padding: 0 12px;
+        border: 1px solid var(--app-line);
+        border-radius: 6px;
+        background: #f5f7f6;
+        color: var(--app-ink);
+    }
+
+    .kho-field-hint {
+        margin-left: 6px;
+        font-size: 12px;
+        color: var(--app-muted);
+    }
+}

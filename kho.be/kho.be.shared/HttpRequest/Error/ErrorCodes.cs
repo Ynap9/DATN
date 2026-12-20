@@ -120,6 +120,25 @@ namespace kho.be.shared.HttpRequest.Error
         public const int SubmissionErrorDuplicateNotPending = 1128;
         public const int SubmissionErrorDossierRejectedByDuplicate = 1129;
         public const int SubmissionErrorReviewDocumentInvalid = 1130;
+        public const int SubmissionErrorNotProposed = 1171;
+        public const int SubmissionErrorDecisionNoRequired = 1172;
+        public const int SubmissionErrorDecisionDateRequired = 1173;
+        public const int SubmissionErrorSendBackReasonRequired = 1174;
+        public const int SubmissionErrorApprovalFileCodeActive = 1175;
+        public const int SubmissionErrorNotApproved = 1176;
+        public const int SubmissionErrorMinutesInputMissing = 1177;
+        public const int SubmissionErrorMinutesSigned = 1178;
+        public const int SubmissionErrorMinutesNotFound = 1179;
+        public const int SubmissionErrorMinutesInputInvalid = 1180;
+        public const int SubmissionErrorMinutesNotGenerated = 1181;
+        public const int SubmissionErrorMinutesNotArchiveSigned = 1182;
+        public const int SubmissionErrorMinutesNoAgencySign = 1183;
+        public const int SubmissionErrorAgencySignedInvalid = 1184;
+        public const int SubmissionErrorMinutesBothSigned = 1185;
+        public const int SubmissionErrorMinutesStaleBatch = 1186;
+        public const int SubmissionErrorNoFailedDossier = 1187;
+        public const int SubmissionErrorProcessDossierNotCompleted = 1221;
+        public const int SubmissionErrorNoStateManager = 1222;
 
         public const int ArchiveErrorTopicNameExists = 2202;
         public const int ArchiveErrorTopicDossierNotActive = 2203;

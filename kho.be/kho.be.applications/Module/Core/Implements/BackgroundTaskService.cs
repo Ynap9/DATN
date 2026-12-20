@@ -352,6 +352,8 @@ namespace kho.be.applications.Module.Core.Implements
                 BackgroundTaskConst.KIND_ARCHIVE_AIP_BUILD => BackgroundTaskConst.TITLE_ARCHIVE_AIP_BUILD,
                 BackgroundTaskConst.KIND_INTEGRITY_CHECK => BackgroundTaskConst.TITLE_INTEGRITY_CHECK,
                 BackgroundTaskConst.KIND_SUBMISSION_PACKAGE_CHECK => BackgroundTaskConst.TITLE_SUBMISSION_PACKAGE_CHECK,
+                BackgroundTaskConst.KIND_SUBMISSION_RETURN_ZIP => BackgroundTaskConst.TITLE_SUBMISSION_RETURN_ZIP,
+                BackgroundTaskConst.KIND_SUBMISSION_PROCESS_ZIP => BackgroundTaskConst.TITLE_SUBMISSION_PROCESS_ZIP,
                 _ => kind,
             };
         }
