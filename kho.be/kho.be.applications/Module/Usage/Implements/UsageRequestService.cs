@@ -48,10 +48,11 @@ namespace kho.be.applications.Module.Usage.Implements
         private readonly INotificationService _notificationService;
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly IArchiveSearchService _archiveSearchService;
+        private readonly IUsageCopyService _usageCopyService;
 
         public UsageRequestService(KhoDbContext khoDbContext, IMapper mapper, ILogger<UsageRequestService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IPermissionService permissionService, IBusinessRuleService businessRuleService, IWorkingDayService workingDayService, INotificationService notificationService,
-            IFileStorageExternal fileStorageExternal, IArchiveSearchService archiveSearchService)
+            IFileStorageExternal fileStorageExternal, IArchiveSearchService archiveSearchService, IUsageCopyService usageCopyService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _permissionService = permissionService;
@@ -60,6 +61,7 @@ namespace kho.be.applications.Module.Usage.Implements
             _notificationService = notificationService;
             _fileStorageExternal = fileStorageExternal;
             _archiveSearchService = archiveSearchService;
+            _usageCopyService = usageCopyService;
         }
 
         // Độc giả gửi giỏ thành phiếu Chờ xét; hạn xét = ngày nhận + số ngày làm việc lớn nhất của các dòng (TT06 Đ25)
@@ -130,6 +132,11 @@ namespace kho.be.applications.Module.Usage.Implements
                 if (dto.Items.Any(i => (i.FromPage == null) != (i.ToPage == null) || i.FromPage < 1 || i.ToPage < i.FromPage))
                 {
                     throw new UserFriendlyException(ErrorCodes.UsageErrorRequestPageRangeInvalid);
+                }
+                // Gói DIP phải giữ chữ ký gốc (TT05 Đ42.1) nên cấp nguyên văn bản
+                if (dto.Items.Any(i => i.AuthType == UsageRequestConst.AUTH_DIP && i.FromPage != null))
+                {
+                    throw new UserFriendlyException(ErrorCodes.UsageErrorRequestDipPageRange);
                 }
                 var documentIds = dto.Items.Select(i => i.DocumentId!.Value).ToList();
                 var documents = _khoDbContext.ArchiveDocuments.Where(d => documentIds.Contains(d.Id)).ToDictionary(d => d.Id, d => d.DossierId);
@@ -715,6 +722,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 if (request.Kind == UsageRequestConst.KIND_READ && granted > 0)
                 {
                     request.ReadUntil = now.Date.AddDays((int)(_businessRuleService.GetValue(BusinessRuleConst.CODE_READING_COPY_DURATION) ?? 0));
+                    _usageCopyService.SyncReadingCopies(request, batch.Where(i => UsageRequestConst.ITEM_GRANTED_STATUSES.Contains(i.Status)).ToList(), currentUserId, now);
                 }
                 note = String.Format(UsageRequestConst.HISTORY_APPROVE_BATCH_FORMAT, batchNo, granted, batch.Count - granted);
                 if (items.All(i => i.ApprovedDate != null))

@@ -42,6 +42,7 @@ Khác sh.be: `applications → data` (sh.be ngược lại, data implement Repos
 | [06-conventions.md](06-conventions.md) | Quy ước code và cách thêm một chức năng mới |
 | [07-module-nghiep-vu.md](07-module-nghiep-vu.md) | Service từng module: ký số, danh mục, đóng gói |
 | [08-module-luu-tru.md](08-module-luu-tru.md) | Module lưu trữ: phông, nạp gói, hồ sơ, chuyên đề, kiểm tra tài liệu, sổ phương tiện lưu trữ |
+| [08-2-luu-tru-sao-luu.md](08-2-luu-tru-sao-luu.md) | Lưu trữ (tiếp): sao lưu 2 bộ, khoá ghi khi sao lưu, giữ theo chu kỳ, nhật ký / biên bản, sự cố + phục hồi tệp, xuất lịch sử hồ sơ |
 | [09-module-su-dung.md](09-module-su-dung.md) | Module sử dụng: mức công bố, đề xuất / duyệt công bố, trưng bày chuyên đề, nhật ký truy cập, tra cứu cho độc giả |
 | [10-module-thu-nop.md](10-module-thu-nop.md) | Module Thu nộp: đăng ký nộp, mục lục, cấp mã, xét của kho (trả lại / đồng ý / từ chối), nộp gói SIP |
 | [10-2-thu-nop-tiep-nhan.md](10-2-thu-nop-tiep-nhan.md) | Thu nộp (tiếp): thu nộp trực tiếp, tiếp nhận và xử lý nghiệp vụ |
@@ -50,6 +51,7 @@ Khác sh.be: `applications → data` (sh.be ngược lại, data implement Repos
 | [11-module-huy.md](11-module-huy.md) | Module Hủy tài liệu: danh mục hết giá trị, quét hằng năm, gia hạn, kết xuất DM_HETGT |
 | [12-module-doc-gia.md](12-module-doc-gia.md) | Đăng ký độc giả: tự đăng ký, duyệt cấp tài khoản DocGia, từ chối, hai trục đối tượng |
 | [13-module-phieu-yeu-cau.md](13-module-phieu-yeu-cau.md) | Phiếu yêu cầu đọc / sao: xét từng dòng, trình QLNN tài liệu có điều kiện, Lãnh đạo duyệt theo đợt |
+| [14-module-ban-cap.md](14-module-ban-cap.md) | Bản cấp: bản đọc theo phiếu, bản sao, bản sao có xác thực (ký K02), gói DIP, bản giấy, job xoá sau hạn |
 | [09-module-su-dung.md](09-module-su-dung.md) | Tra cứu cho độc giả: lọc hồ sơ công bố, mục lục, bản đọc toàn văn đóng tên lưu trữ |
 | [08-module-luu-tru.md](08-module-luu-tru.md) | Sổ phương tiện lưu trữ: hạn chuyển đổi = hết độ bền − 1 năm, cờ vàng / đỏ, đổi trạng thái, chặn xoá |
 

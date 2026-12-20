@@ -350,6 +350,8 @@ namespace kho.be.applications.Module.Core.Implements
                 BackgroundTaskConst.KIND_SUBMISSION_PACKAGE_CHECK => BackgroundTaskConst.TITLE_SUBMISSION_PACKAGE_CHECK,
                 BackgroundTaskConst.KIND_SUBMISSION_RETURN_ZIP => BackgroundTaskConst.TITLE_SUBMISSION_RETURN_ZIP,
                 BackgroundTaskConst.KIND_SUBMISSION_PROCESS_ZIP => BackgroundTaskConst.TITLE_SUBMISSION_PROCESS_ZIP,
+                BackgroundTaskConst.KIND_BACKUP_RUN => BackgroundTaskConst.TITLE_BACKUP_RUN,
+                BackgroundTaskConst.KIND_BACKUP_RESTORE => BackgroundTaskConst.TITLE_BACKUP_RESTORE,
                 _ => kind,
             };
         }

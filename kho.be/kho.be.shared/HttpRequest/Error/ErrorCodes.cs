@@ -167,6 +167,23 @@ namespace kho.be.shared.HttpRequest.Error
         public const int ArchiveErrorStorageMediumNotInUse = 2437;
         public const int ArchiveErrorStorageMediumRequired = 2438;
 
+        public const int BackupErrorLocked = 2451;
+        public const int BackupErrorRunning = 2452;
+        public const int BackupErrorSecondaryNotConfigured = 2453;
+        public const int BackupErrorDatabasePathInvalid = 2454;
+        public const int BackupErrorWaitTimeout = 2455;
+        public const int BackupErrorRunNotFound = 2456;
+        public const int BackupErrorKindInvalid = 2457;
+        public const int BackupErrorRunNotPassed = 2458;
+        public const int BackupErrorRunPurged = 2459;
+        public const int BackupErrorIncidentNotFound = 2460;
+        public const int BackupErrorIncidentRestoring = 2461;
+        public const int BackupErrorRunNotFinished = 2462;
+        public const int BackupErrorDateRangeInvalid = 2463;
+        public const int BackupErrorInvalidInput = 2464;
+        public const int BackupErrorRunAfterIncident = 2465;
+        public const int BackupErrorNoDatabaseFile = 2466;
+
         public const int DisposalErrorItemNotFound = 4401;
         public const int DisposalErrorItemExists = 4402;
         public const int DisposalErrorItemNotReview = 4403;
@@ -239,6 +256,20 @@ namespace kho.be.shared.HttpRequest.Error
         public const int UsageErrorRequestDuplicateItem = 3147;
         public const int UsageErrorRequestItemNotInBatch = 3148;
         public const int UsageErrorRequestEvidenceNotFound = 3149;
+        public const int UsageErrorRequestDipPageRange = 3150;
+        public const int UsageErrorCopyNotFound = 3161;
+        public const int UsageErrorCopyNotServed = 3162;
+        public const int UsageErrorCopyReadNotAllowed = 3163;
+        public const int UsageErrorCopyReadExpired = 3164;
+        public const int UsageErrorCopyItemInvalid = 3165;
+        public const int UsageErrorCopyAlreadyIssued = 3166;
+        public const int UsageErrorCopyNotReady = 3167;
+        public const int UsageErrorCopyDownloadExpired = 3168;
+        public const int UsageErrorCopyNotSignable = 3169;
+        public const int UsageErrorCopyNotPackable = 3170;
+        public const int UsageErrorCopyNoItems = 3171;
+        public const int UsageErrorCopyFailed = 3172;
+        public const int UsageErrorCopyInvalid = 3173;
 
         public const int CategoryErrorAgencyCodeExists = 4001;
         public const int CategoryErrorAgencyHasAccession = 4002;

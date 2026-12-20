@@ -3,6 +3,7 @@ using Amazon.S3.Model;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using kho.be.applications.Base.Interfaces.External.Storage;
+using kho.be.infrastructure.external.Storage.Base;
 using kho.be.shared.Constants.Storage;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
@@ -187,6 +188,16 @@ namespace kho.be.infrastructure.external.Storage.Implements
         public async Task CheckBucketAsync(CancellationToken cancellationToken = default)
         {
             await _client.Value.ListObjectsV2Async(new ListObjectsV2Request { BucketName = _s3Settings.Bucket, MaxKeys = 1 }, cancellationToken);
+        }
+
+        public async IAsyncEnumerable<StorageObjectInfo> ListAsync(string? prefix, DateTime? modifiedAfterUtc = null,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            _logger.LogInformation($"{nameof(ListAsync)}, prefix={prefix}, modifiedAfterUtc={modifiedAfterUtc:O}");
+            await foreach (var item in S3ListHelper.ListAsync(_client.Value, _s3Settings.Bucket, prefix, modifiedAfterUtc, cancellationToken))
+            {
+                yield return item;
+            }
         }
 
         private AmazonS3Client CreateClient()

@@ -6,12 +6,14 @@ namespace kho.be.shared.Constants.Usage
         public const int ACTION_VIEW_DOCUMENT = 1;
         public const int ACTION_VIEW_AIP = 2;
         public const int ACTION_READER_VIEW = 3;
+        public const int ACTION_REQUEST_READ = 4;
 
         public static readonly IReadOnlyDictionary<int, string> ACTION_NAMES = new Dictionary<int, string>
         {
             [ACTION_VIEW_DOCUMENT] = "Xem văn bản nội bộ",
             [ACTION_VIEW_AIP] = "Xem gói AIP",
             [ACTION_READER_VIEW] = "Độc giả xem văn bản công bố",
+            [ACTION_REQUEST_READ] = "Độc giả đọc theo phiếu",
         };
 
         public const int USER_NAME_MAX_LENGTH = 250;

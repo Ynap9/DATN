@@ -76,6 +76,8 @@ namespace kho.be.applications.Module.Core.Implements
                         NotificationConst.TYPE_HOLIDAY_GENERATED => (NotificationConst.TITLE_HOLIDAY_GENERATED,
                             new[] { dto.SubjectName, NotificationConst.BODY_HOLIDAY_GENERATED }),
                         NotificationConst.TYPE_INTEGRITY_CHECK_ERRORS => (NotificationConst.TITLE_INTEGRITY_CHECK_ERRORS, new[] { dto.Body }),
+                        NotificationConst.TYPE_BACKUP_NOT_PASSED => (NotificationConst.TITLE_BACKUP_NOT_PASSED, new[] { dto.Body }),
+                        NotificationConst.TYPE_BACKUP_FAILED => (NotificationConst.TITLE_BACKUP_FAILED, new[] { dto.Body }),
                         NotificationConst.TYPE_PUBLISH_REQUEST_CREATED => (NotificationConst.TITLE_PUBLISH_REQUEST_CREATED, new[] { dto.Body }),
                         NotificationConst.TYPE_PUBLISH_REQUEST_DECIDED => (NotificationConst.TITLE_PUBLISH_REQUEST_DECIDED, new[] { dto.Body }),
                         // SubjectName: mã đăng ký; ErrorMessage: tên cơ quan (khi gửi) hoặc ghi chú / lý do của kho
@@ -132,6 +134,8 @@ namespace kho.be.applications.Module.Core.Implements
                         NotificationConst.TYPE_USAGE_REQUEST_STATUS => (NotificationConst.TITLE_USAGE_REQUEST_STATUS,
                             new[] { String.Format(NotificationConst.BODY_USAGE_REQUEST_FORMAT, dto.SubjectName), dto.ErrorMessage }),
                         NotificationConst.TYPE_USAGE_REQUEST_RESULT => (NotificationConst.TITLE_USAGE_REQUEST_RESULT,
+                            new[] { String.Format(NotificationConst.BODY_USAGE_REQUEST_FORMAT, dto.SubjectName), dto.ErrorMessage }),
+                        NotificationConst.TYPE_USAGE_COPY_READY => (NotificationConst.TITLE_USAGE_COPY_READY,
                             new[] { String.Format(NotificationConst.BODY_USAGE_REQUEST_FORMAT, dto.SubjectName), dto.ErrorMessage }),
                         _ => (dto.Title ?? dto.Type, new[] { dto.Body }),
                     };
