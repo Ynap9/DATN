@@ -46,6 +46,7 @@ Khác sh.be: `applications → data` (sh.be ngược lại, data implement Repos
 | [10-module-thu-nop.md](10-module-thu-nop.md) | Module Thu nộp: đăng ký nộp, mục lục, cấp mã, xét của kho (trả lại / đồng ý / từ chối), nộp gói SIP |
 | [10-2-thu-nop-tiep-nhan.md](10-2-thu-nop-tiep-nhan.md) | Thu nộp (tiếp): thu nộp trực tiếp, tiếp nhận và xử lý nghiệp vụ |
 | [10-3-thu-nop-phe-duyet.md](10-3-thu-nop-phe-duyet.md) | Thu nộp (tiếp): phê duyệt, văn bản phê duyệt, ký số, ZIP trả lại hồ sơ không đạt |
+| [10-4-thu-nop-ho-so-qua-trinh.md](10-4-thu-nop-ho-so-qua-trinh.md) | Thu nộp (tiếp): hồ sơ quá trình + ZIP, báo cáo QLNN, nguồn nộp đến hạn, job nhắc đầu tháng |
 | [11-module-huy.md](11-module-huy.md) | Module Hủy tài liệu: danh mục hết giá trị, quét hằng năm, gia hạn, kết xuất DM_HETGT |
 | [09-module-su-dung.md](09-module-su-dung.md) | Tra cứu cho độc giả: lọc hồ sơ công bố, mục lục, bản đọc toàn văn đóng tên lưu trữ |
 | [08-module-luu-tru.md](08-module-luu-tru.md) | Sổ phương tiện lưu trữ: hạn chuyển đổi = hết độ bền − 1 năm, cờ vàng / đỏ, đổi trạng thái, chặn xoá |

@@ -52,6 +52,15 @@ namespace kho.be.applications.Module.Core.Implements
                 // SubjectName: mã đăng ký; ErrorMessage: lý do trả về
                 NotificationConst.TYPE_SUBMISSION_SENT_BACK => (NotificationConst.TITLE_SUBMISSION_SENT_BACK,
                     new[] { String.Format(NotificationConst.BODY_SUBMISSION_SENT_BACK_FORMAT, text.SubjectName, text.ErrorMessage) }),
+                // SubjectName: mã đăng ký; ErrorMessage: cơ quan nộp, quyết định, số hồ sơ vào kho / không đạt
+                NotificationConst.TYPE_SUBMISSION_REPORTED => (NotificationConst.TITLE_SUBMISSION_REPORTED,
+                    new[] { String.Format(NotificationConst.BODY_SUBMISSION_REPORTED_FORMAT, text.SubjectName, text.ErrorMessage) }),
+                // SubjectName: tên cơ quan; ErrorMessage: năm tài liệu, hạn, trạng thái hạn
+                NotificationConst.TYPE_SUBMISSION_DUE_REMINDED => (NotificationConst.TITLE_SUBMISSION_DUE_REMINDED,
+                    new[] { String.Format(NotificationConst.BODY_SUBMISSION_DUE_REMINDED_FORMAT, text.SubjectName, text.ErrorMessage) }),
+                // SubjectName: số cơ quan; ErrorMessage: tên các cơ quan
+                NotificationConst.TYPE_SUBMISSION_DUE_SUMMARY => (NotificationConst.TITLE_SUBMISSION_DUE_SUMMARY,
+                    new[] { String.Format(NotificationConst.BODY_SUBMISSION_DUE_SUMMARY_FORMAT, text.SubjectName, text.ErrorMessage) }),
                 NotificationConst.TYPE_DISPOSAL_LIST_SCANNED => (NotificationConst.TITLE_DISPOSAL_LIST_SCANNED, new[] { text.Body }),
                 _ => (text.Title ?? type, new[] { text.Body }),
             };

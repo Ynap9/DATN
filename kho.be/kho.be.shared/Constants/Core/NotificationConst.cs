@@ -21,6 +21,9 @@ namespace kho.be.shared.Constants.Core
         public const string TYPE_SUBMISSION_SUBMITTED_FOR_APPROVAL = "SUBMISSION_SUBMITTED_FOR_APPROVAL";
         public const string TYPE_SUBMISSION_APPROVED = "SUBMISSION_APPROVED";
         public const string TYPE_SUBMISSION_SENT_BACK = "SUBMISSION_SENT_BACK";
+        public const string TYPE_SUBMISSION_REPORTED = "SUBMISSION_REPORTED";
+        public const string TYPE_SUBMISSION_DUE_REMINDED = "SUBMISSION_DUE_REMINDED";
+        public const string TYPE_SUBMISSION_DUE_SUMMARY = "SUBMISSION_DUE_SUMMARY";
         public const string TYPE_DISPOSAL_LIST_SCANNED = "DISPOSAL_LIST_SCANNED";
 
         public const int TYPE_MAX_LENGTH = 50;
@@ -60,6 +63,12 @@ namespace kho.be.shared.Constants.Core
         public const string BODY_SUBMISSION_APPROVED_RESULT_FORMAT = "{0} hồ sơ vào kho, {1} hồ sơ không đạt";
         public const string TITLE_SUBMISSION_SENT_BACK = "Hồ sơ thu nộp bị trả về xử lý tiếp";
         public const string BODY_SUBMISSION_SENT_BACK_FORMAT = "Đăng ký {0} bị trả về: {1}";
+        public const string TITLE_SUBMISSION_REPORTED = "Báo cáo kết quả thu nộp";
+        public const string BODY_SUBMISSION_REPORTED_FORMAT = "Kho lưu trữ gửi báo cáo kết quả thu nộp đăng ký {0}: {1}";
+        public const string TITLE_SUBMISSION_DUE_REMINDED = "Nhắc hạn nộp tài liệu vào lưu trữ lịch sử";
+        public const string BODY_SUBMISSION_DUE_REMINDED_FORMAT = "{0}: {1}";
+        public const string TITLE_SUBMISSION_DUE_SUMMARY = "Cơ quan đến hạn nộp tài liệu";
+        public const string BODY_SUBMISSION_DUE_SUMMARY_FORMAT = "{0} cơ quan sắp / quá hạn nộp vào lưu trữ lịch sử: {1}";
         public const string BODY_HOLIDAY_GENERATED = "Đối chiếu thông báo lịch nghỉ của Bộ Nội vụ, sửa ngày lệch rồi bấm Xác nhận";
         public const string TITLE_INTEGRITY_CHECK_ERRORS = "Đợt kiểm tra tài liệu có lỗi";
         public const string TITLE_PUBLISH_REQUEST_CREATED = "Có đề xuất công bố chờ duyệt";

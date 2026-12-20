@@ -1,8 +1,8 @@
 # Module Thu nộp (`Module/Submission`)
 
-> **Phần 10/11** · trước: [09-module-su-dung.md](09-module-su-dung.md) · tiếp: [11-module-huy.md](11-module-huy.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-20 (thêm KHO-TN-F phê duyệt, tách 3 file).
+> **Phần 10/11** · trước: [09-module-su-dung.md](09-module-su-dung.md) · tiếp: [11-module-huy.md](11-module-huy.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-20 (thêm KHO-TN-F phê duyệt, tách 4 file).
 
-Module tách 3 file đọc theo thứ tự: file này (đăng ký nộp, nộp gói SIP, mã lỗi) → [10-2-thu-nop-tiep-nhan.md](10-2-thu-nop-tiep-nhan.md) (thu nộp trực tiếp, tiếp nhận + xử lý) → [10-3-thu-nop-phe-duyet.md](10-3-thu-nop-phe-duyet.md) (phê duyệt, văn bản, ký, trả lại).
+Module tách 4 file đọc theo thứ tự: file này (đăng ký nộp, nộp gói SIP, mã lỗi) → [10-2-thu-nop-tiep-nhan.md](10-2-thu-nop-tiep-nhan.md) (thu nộp trực tiếp, tiếp nhận + xử lý) → [10-3-thu-nop-phe-duyet.md](10-3-thu-nop-phe-duyet.md) (phê duyệt, văn bản, ký, trả lại) → [10-4-thu-nop-ho-so-qua-trinh.md](10-4-thu-nop-ho-so-qua-trinh.md) (hồ sơ quá trình, báo cáo, nguồn đến hạn).
 
 ## Đăng ký nộp
 
@@ -80,7 +80,7 @@ kiểm, tải PDF, ghi hồ sơ + văn bản + 2 sự kiện PREMIS) dùng chung
 1001–1013 theo task; thêm 1014 (thông tin không hợp lệ: năm ngoài 1900..năm nay, đổi loại mục lục khi có dòng, sai dạng dòng nhập
 tay) và 1015 (không tìm thấy dòng mục lục khi ghi ý kiến). TN-B: 1051 trạng thái không cho nộp gói, 1052 gói không xoá được, 1053
 không thấy gói, 1054 chỉ nhận ZIP, 1055 khoảng số sai, 1056 tệp kèm theo sai loại, 1057 hết được sửa tài liệu kèm theo. TN-D: 1101 đăng ký Trực tuyến không nộp hộ, 1102 chưa có gói Hợp lệ để lập biên bản,
-1103 biên bản chỉ cho đăng ký Trực tiếp. TN-E: 1121–1130, TN-F: 1171–1187 (bảng ở hai file sau).
+1103 biên bản chỉ cho đăng ký Trực tiếp. TN-E: 1121–1130, TN-F: 1171–1187, TN-G: 1221–1222 (bảng ở các file sau).
 
 Lưu ý: cơ quan nộp không có `Function.BackgroundTask.View`, nên FE theo dõi gói Đang kiểm bằng SignalR (người tạo tác vụ được đẩy)
 và tải lại `GET {registrationId}`; đừng gọi `background-task/{id}` từ màn của cơ quan (403).

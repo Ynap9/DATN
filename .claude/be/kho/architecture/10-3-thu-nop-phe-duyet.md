@@ -1,6 +1,6 @@
 # Thu nộp: phê duyệt, văn bản phê duyệt, trả lại
 
-> **Phần 10.3/3 của module Thu nộp** · trước: [10-2-thu-nop-tiep-nhan.md](10-2-thu-nop-tiep-nhan.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-20 (KHO-TN-F, TT05 Đ25).
+> **Phần 10.3/4 của module Thu nộp** · trước: [10-2-thu-nop-tiep-nhan.md](10-2-thu-nop-tiep-nhan.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-20 (KHO-TN-F, TT05 Đ25).
 
 ## Phê duyệt (`SubmissionApprovalService`, `api/v1/submission/approval`)
 
@@ -64,3 +64,5 @@ Root thử qua biến môi trường `DigitalSignature__Trust__Cas__<n>__*` và 
 1171 chưa Đã trình, 1172 / 1173 thiếu số / ngày quyết định, 1174 thiếu lý do trả về, 1175 trùng mã hồ sơ Đang lưu, 1176 chưa duyệt,
 1177 thiếu ô bắt buộc, 1178 văn bản đã ký, 1179 không thấy văn bản, 1180 ô không hợp lệ, 1181 chưa sinh, 1182–1186 ký số (mục trên),
 1187 không có hồ sơ Không đạt.
+
+> **Tiếp:** [10-4-thu-nop-ho-so-qua-trinh.md](10-4-thu-nop-ho-so-qua-trinh.md) — hồ sơ quá trình, báo cáo QLNN, nguồn nộp đến hạn và job nhắc.

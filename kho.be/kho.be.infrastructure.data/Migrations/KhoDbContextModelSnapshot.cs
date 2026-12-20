@@ -1907,6 +1907,9 @@ namespace kho.be.infrastructure.data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<DateTime?>("LastDueRemindedDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("ModifiedBy")
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
@@ -4182,6 +4185,9 @@ namespace kho.be.infrastructure.data.Migrations
 
                     b.Property<string>("ReportJson")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ReportedDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("RequestLetterFileName")
                         .HasMaxLength(255)

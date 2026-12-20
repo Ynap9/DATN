@@ -719,13 +719,13 @@ namespace kho.be.applications.Module.Submission.Implements
         }
 
         // Tên trong ZIP bỏ ký tự đường dẫn / điều khiển
-        private static string SafeEntryName(string name)
+        internal static string SafeEntryName(string name)
         {
             var safe = new string(name.Select(c => c is '/' or '\\' || char.IsControl(c) ? SubmissionApprovalConst.RETURN_EMPTY_NAME[0] : c).ToArray()).Trim();
             return safe.Length == 0 ? SubmissionApprovalConst.RETURN_EMPTY_NAME : safe;
         }
 
-        private static string UniqueName(HashSet<string> used, string name, int discriminator)
+        internal static string UniqueName(HashSet<string> used, string name, int discriminator)
         {
             if (used.Add(name))
             {
@@ -769,7 +769,7 @@ namespace kho.be.applications.Module.Submission.Implements
             return _khoDbContext.AgencyUsers.Where(au => au.UserId == currentUserId).Select(au => (int?)au.AgencyId).FirstOrDefault();
         }
 
-        private static string MinutesFileName(int kind, SubmissionRegistration registration, string suffix = "") =>
+        internal static string MinutesFileName(int kind, SubmissionRegistration registration, string suffix = "") =>
             String.Format(SubmissionApprovalConst.MINUTES_FILE_NAME_FORMAT, SubmissionApprovalConst.MINUTES_FILE_PREFIXES[kind],
                 (registration.Code ?? registration.Id.ToString(CultureInfo.InvariantCulture)) + suffix);
 

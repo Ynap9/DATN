@@ -1,6 +1,6 @@
 # Thu nộp: thu nộp trực tiếp, tiếp nhận và xử lý
 
-> **Phần 10.2/3 của module Thu nộp** · trước: [10-module-thu-nop.md](10-module-thu-nop.md) · mục lục: [README.md](README.md). Tách ra 2026-12-20.
+> **Phần 10.2/4 của module Thu nộp** · trước: [10-module-thu-nop.md](10-module-thu-nop.md) · mục lục: [README.md](README.md). Tách ra 2026-12-20.
 
 ## Thu nộp trực tiếp (TN-D, TT05 Đ22.2)
 

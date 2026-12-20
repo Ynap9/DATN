@@ -103,6 +103,8 @@ namespace kho.be.domain.Module.Submission.Entities
         public DateTime? ApprovedDate { get; set; }
         [MaxLength(SubmissionConst.OBJECT_KEY_MAX_LENGTH)]
         public string? ReturnObjectKey { get; set; }
+        // Lần gửi báo cáo kết quả thu nộp cho cơ quan quản lý nhà nước (TT05 Đ25.5c)
+        public DateTime? ReportedDate { get; set; }
         [MaxLength(450)]
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }

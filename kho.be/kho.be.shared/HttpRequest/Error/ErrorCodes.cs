@@ -137,6 +137,8 @@ namespace kho.be.shared.HttpRequest.Error
         public const int SubmissionErrorMinutesBothSigned = 1185;
         public const int SubmissionErrorMinutesStaleBatch = 1186;
         public const int SubmissionErrorNoFailedDossier = 1187;
+        public const int SubmissionErrorProcessDossierNotCompleted = 1221;
+        public const int SubmissionErrorNoStateManager = 1222;
 
         public const int ArchiveErrorTopicNameExists = 2202;
         public const int ArchiveErrorTopicDossierNotActive = 2203;

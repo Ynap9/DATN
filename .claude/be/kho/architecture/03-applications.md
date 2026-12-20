@@ -70,7 +70,7 @@ Thêm Kind: hằng `KIND_X` ở `BackgroundTaskConst`, viết handler trong `Mod
 `AddKeyedScoped<IBackgroundTaskHandler, XHandler>(KIND_X)`, thêm tiêu đề vào `BackgroundTaskService.BuildTitle`.
 
 - Kind đang có: `DEV_DELAY`, `SIGNING_BATCH_ZIP` (`RefType = SIGNING_BATCH`), `SYSTEM_SIGNING_PREPARE` (`RefType = Accession`), `PACKAGE_VERIFY`, `PACKAGE_BUILD`
-  (`RefType = PACKAGE_SESSION`), `ARCHIVE_IMPORT` (queue `import`, `RefType = Accession`), `ARCHIVE_AIP_BUILD` (`RefType = Dossier`), `SUBMISSION_RETURN_ZIP` (`RefType = Registration`).
+  (`RefType = PACKAGE_SESSION`), `ARCHIVE_IMPORT` (queue `import`, `RefType = Accession`), `ARCHIVE_AIP_BUILD` (`RefType = Dossier`), `SUBMISSION_RETURN_ZIP`, `SUBMISSION_PROCESS_ZIP` (`RefType = Registration`).
 - `SucceedsInOwnTransaction = true` (nạp gói): handler tự gọi `SucceedInTransaction` trong transaction ghi dữ liệu, chốt Thành công
   cùng lúc dữ liệu vào DB; việc sau commit (dựng AIP, thông báo) phải tự bắt lỗi, ném ra thì job coi là lỗi và chạy lại.
 - `IBackgroundTaskHandler.OnFinishedAsync(task)` (mặc định không làm gì): gọi khi tác vụ chốt Xong / Lỗi, trước khi gửi thông báo;
