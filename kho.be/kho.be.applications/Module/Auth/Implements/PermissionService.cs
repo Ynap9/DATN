@@ -63,5 +63,11 @@ namespace kho.be.applications.Module.Auth.Implements
         {
             return PermissionTreeUtils.IsAdmin(GetRoleNames(userId));
         }
+
+        // Quản trị hệ thống: có mọi quyền và thấy mọi dữ liệu
+        public bool IsSuperAdmin(string userId)
+        {
+            return PermissionTreeUtils.IsSuperAdmin(GetRoleNames(userId));
+        }
     }
 }

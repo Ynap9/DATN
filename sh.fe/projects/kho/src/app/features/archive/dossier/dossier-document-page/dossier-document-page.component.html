@@ -1,0 +1,13 @@
+<app-page-header [title]="dossier?.fileCode ?? ''" [breadcrumbs]="breadcrumbs">
+    <p-button icon="pi pi-info-circle" label="Thông tin hồ sơ" severity="secondary" [outlined]="true" (onClick)="openDossierInfo()" />
+</app-page-header>
+
+@if (statusBadge; as badge) {
+    <div class="mb-3 -mt-2">
+        <app-status-badge [badge]="badge" />
+    </div>
+}
+
+<app-data-table [columns]="columns" [data]="documents" [loading]="documentLoading" [pageNumber]="pageNumber" [pageSize]="pageSize"
+    [total]="totalRecords" (pageChange)="onPageChange($event)" (action)="onAction($event)" />
+<div class="mt-3 text-right text-sm text-muted-color">{{ totalRecords }} văn bản</div>

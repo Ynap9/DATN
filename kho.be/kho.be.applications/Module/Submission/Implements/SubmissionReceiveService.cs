@@ -421,6 +421,8 @@ namespace kho.be.applications.Module.Submission.Implements
                 // Đề xuất với cơ quan nộp không bắt buộc (TT05 Đ24.4 "nếu có"): trống in "Không", mẫu in {{TenTruong}} cho trường không có giá trị
                 ["DeXuatCoQuan"] = saved.AgencyProposal ?? SubmissionConst.HANDOVER_NOTE_EMPTY,
                 ["DeXuatNguoiPheDuyet"] = saved.ApproverProposal,
+                // Viên chức tiếp nhận là người xử lý nghiệp vụ và lập báo cáo (TT05 Đ24.4); chức vụ không lưu nên in dòng chấm điền tay
+                ["NguoiLap"] = FindUserName(registration.ReceivedBy),
             };
             return new ExportFileDto
             {
@@ -562,6 +564,12 @@ namespace kho.be.applications.Module.Submission.Implements
                     : SubmissionConst.REVIEW_RESULT_PASSED;
             }
             return dossiers;
+        }
+
+        private string? FindUserName(string? userId)
+        {
+            return userId == null ? null : _khoDbContext.Users.Where(u => u.Id == userId)
+                .Select(u => u.FullName != null && u.FullName != String.Empty ? u.FullName : u.UserName).FirstOrDefault();
         }
 
         private ProcessReportDto BuildProcessReport(SubmissionRegistration registration)

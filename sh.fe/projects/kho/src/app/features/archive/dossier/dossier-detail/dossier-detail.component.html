@@ -42,7 +42,6 @@
     <p-tabs [value]="activeTab" (valueChange)="onTabChange($event)">
         <p-tablist>
             <p-tab [value]="tabs.SPEC">Đặc tả</p-tab>
-            <p-tab [value]="tabs.DOCUMENTS">Tài liệu <span class="ml-1 text-xs text-muted-color">{{ dossier.documentCount }}</span></p-tab>
             <p-tab [value]="tabs.EVENTS">Lịch sử xử lý</p-tab>
             <p-tab [value]="tabs.EDIT_LOGS">Lịch sử sửa <span class="ml-1 text-xs text-muted-color">{{ dossier.editLogCount }}</span></p-tab>
         </p-tablist>
@@ -72,11 +71,6 @@
                         </div>
                     }
                 </div>
-            </p-tabpanel>
-            <p-tabpanel [value]="tabs.DOCUMENTS">
-                @if (activeTab === tabs.DOCUMENTS) {
-                    <app-dossier-documents [dossierId]="dossier.id" [documentId]="documentId" [canEdit]="canEdit" />
-                }
             </p-tabpanel>
             <p-tabpanel [value]="tabs.EVENTS">
                 @if (activeTab === tabs.EVENTS) {

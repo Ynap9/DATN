@@ -5,6 +5,7 @@ namespace kho.be.shared.Constants.Category
         public const string GROUP_THU_NOP = "THU_NOP";
         public const string GROUP_KHAI_THAC = "KHAI_THAC";
         public const string GROUP_HOI_DAP = "HOI_DAP";
+        public const string GROUP_BAO_QUAN = "BAO_QUAN";
         // Cài đặt sinh lịch nghỉ: giá trị ở TextValue, không hiện ở tab Hạn và giới hạn
         public const string GROUP_HOLIDAY = "HOLIDAY";
 
@@ -13,6 +14,7 @@ namespace kho.be.shared.Constants.Category
             [GROUP_THU_NOP] = "Thu nộp",
             [GROUP_KHAI_THAC] = "Khai thác",
             [GROUP_HOI_DAP] = "Hỏi đáp",
+            [GROUP_BAO_QUAN] = "Bảo quản",
             [GROUP_HOLIDAY] = "Ngày nghỉ",
         };
 
@@ -29,6 +31,11 @@ namespace kho.be.shared.Constants.Category
         public const string CODE_READING_COPY_DURATION = "READING_COPY_DURATION";
         public const string CODE_READING_COPY_PURGE = "READING_COPY_PURGE";
         public const string CODE_QA_REJECT_THRESHOLD = "QA_REJECT_THRESHOLD";
+        public const string CODE_COPY_DOWNLOAD_DURATION = "COPY_DOWNLOAD_DURATION";
+        public const string CODE_INFO_CATALOG_MAX_FIELDS = "INFO_CATALOG_MAX_FIELDS";
+        public const string CODE_SIGNATURE_EXPIRY_WARNING = "SIGNATURE_EXPIRY_WARNING";
+        // TT05 Đ30.1 chỉ quy định tần suất sao lưu, không quy định thời gian giữ: mốc giữ bản đầy đủ hằng tháng do cơ quan tự đặt
+        public const string CODE_BACKUP_RETENTION_MONTHS = "BACKUP_RETENTION_MONTHS";
 
         public const string CODE_HOLIDAY_RUN_DATE = "HOLIDAY_RUN_DATE";
         public const string CODE_HOLIDAY_COMPENSATORY_ENABLED = "HOLIDAY_COMPENSATORY_ENABLED";
@@ -39,6 +46,7 @@ namespace kho.be.shared.Constants.Category
         public const string UNIT_MONTH = "tháng";
         public const string UNIT_YEAR = "năm";
         public const string UNIT_DOSSIER = "hồ sơ";
+        public const string UNIT_FIELD = "trường tin";
 
         // Cách đếm hạn của quy tắc tính bằng ngày; quy tắc không tính bằng ngày để trống
         public const int DAY_TYPE_CALENDAR = 1;

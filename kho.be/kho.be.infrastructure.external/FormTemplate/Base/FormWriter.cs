@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using kho.be.shared.Constants.Category;
 
 namespace kho.be.infrastructure.external.FormTemplate.Base
@@ -9,6 +10,12 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
 
         public abstract void Paragraph(string text, double size, bool bold = false, bool italic = false, FormAlign align = FormAlign.Justify,
             double firstIndentMm = 0, double spaceAfter = FormPdfConst.PARAGRAPH_SPACING);
+
+        // Mục đánh số căn trái, thụt đầu dòng; dòng xuống tiếp thẳng với chữ sau số thứ tự
+        public abstract void Item(string text, double size, double indentMm);
+
+        // Số thứ tự đầu mục kèm khoảng trắng sau nó ("1. ", "2.1. ", "a) ", "- "); không có thì rỗng
+        protected static string ItemPrefix(string text) => Regex.Match(text, @"^(\d+(\.\d+)*\.|[a-zđ]\)|[IVX]+\.|-)\s+").Value;
 
         public abstract void Rule(string text, double size, bool bold, double ratio);
 

@@ -174,8 +174,9 @@ export class RegistrationDetailComponent extends BaseComponent {
                         this.router.navigate([REGISTRATION_URL]);
                         return;
                     }
-                    this.agencyName = res.data.name;
-                    this.agencyCode = res.data.code;
+                    // SuperAdmin không thuộc cơ quan nộp nào: BE trả null, màn vẫn mở để xem
+                    this.agencyName = res.data?.name ?? '';
+                    this.agencyCode = res.data?.code ?? '';
                 });
             this.loadFonds();
             return;

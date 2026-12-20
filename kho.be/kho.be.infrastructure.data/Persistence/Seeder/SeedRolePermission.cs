@@ -25,19 +25,37 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
                     || p.Key == PermissionConstants.FUNCTION_REGISTRATION_VIEW
                     || p.Key == PermissionConstants.FUNCTION_REGISTRATION_REVIEW
                     || p.Key == PermissionConstants.FUNCTION_SUBMISSION_RECEIVE
-                    || p.Key == PermissionConstants.FUNCTION_DISPOSAL_LIST_VIEW || p.Key == PermissionConstants.FUNCTION_DISPOSAL_LIST_UPDATE),
+                    || p.Key == PermissionConstants.FUNCTION_DISPOSAL_LIST_VIEW || p.Key == PermissionConstants.FUNCTION_DISPOSAL_LIST_UPDATE
+                    || p.Key == PermissionConstants.FUNCTION_SUBMISSION_DUE_VIEW
+                    || p.Key == PermissionConstants.FUNCTION_DISPOSAL_VIEW || p.Key == PermissionConstants.FUNCTION_DISPOSAL_PROPOSE
+                    || p.Key == PermissionConstants.FUNCTION_DISPOSAL_EXECUTE
+                    || p.Key == PermissionConstants.FUNCTION_DASHBOARD_VIEW
+                    || p.Key == PermissionConstants.FUNCTION_SYSTEM_SIGN),
             [RoleConstants.ROLE_READER_SERVICE] = p => p.Key == PermissionConstants.FUNCTION_ARCHIVE_VIEW
                 || p.Key == PermissionConstants.FUNCTION_TOPIC_VIEW || p.Key == PermissionConstants.FUNCTION_PUBLISH_VIEW
-                || p.Key == PermissionConstants.FUNCTION_SEARCH,
-            [RoleConstants.ROLE_READER] = p => p.Key == PermissionConstants.FUNCTION_SEARCH,
+                || p.Key == PermissionConstants.FUNCTION_SEARCH
+                || p.Key == PermissionConstants.FUNCTION_READER_VIEW || p.Key == PermissionConstants.FUNCTION_READER_APPROVE
+                || p.Key == PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW || p.Key == PermissionConstants.FUNCTION_COPY_ISSUE
+                || p.Key == PermissionConstants.FUNCTION_TRACKING_VIEW || p.Key == PermissionConstants.FUNCTION_LEDGER_VIEW
+                || p.Key == PermissionConstants.FUNCTION_SYSTEM_SIGN,
+            [RoleConstants.ROLE_READER] = p => p.Key == PermissionConstants.FUNCTION_SEARCH || p.Key == PermissionConstants.FUNCTION_USAGE_REQUEST_CREATE,
             // Lãnh đạo lưu trữ duyệt công bố (Luật Lưu trữ 2024 Đ43), không đề xuất
             [RoleConstants.ROLE_ARCHIVE_LEADER] = p => IsFunction(p)
                 && ((IsView(p) && (p.Module == PermissionConstants.MODULE_BAO_QUAN || p.Module == PermissionConstants.MODULE_DANH_MUC))
                     || p.Key == PermissionConstants.FUNCTION_PUBLISH_VIEW || p.Key == PermissionConstants.FUNCTION_PUBLISH_APPROVE
                     || p.Key == PermissionConstants.FUNCTION_ACCESS_LOG_VIEW
                     || p.Key == PermissionConstants.FUNCTION_REGISTRATION_VIEW
-                    || p.Key == PermissionConstants.FUNCTION_DISPOSAL_LIST_VIEW),
+                    || p.Key == PermissionConstants.FUNCTION_DISPOSAL_LIST_VIEW
+                    || p.Key == PermissionConstants.FUNCTION_SUBMISSION_APPROVE
+                    || p.Key == PermissionConstants.FUNCTION_DISPOSAL_VIEW || p.Key == PermissionConstants.FUNCTION_DISPOSAL_DECIDE
+                    || p.Key == PermissionConstants.FUNCTION_INFO_APPROVE
+                    || p.Key == PermissionConstants.FUNCTION_TRACKING_VIEW || p.Key == PermissionConstants.FUNCTION_LEDGER_VIEW
+                    || p.Key == PermissionConstants.FUNCTION_DASHBOARD_VIEW
+                    || p.Key == PermissionConstants.FUNCTION_SYSTEM_SIGN),
             [RoleConstants.ROLE_AGENCY] = p => p.Key == PermissionConstants.FUNCTION_REGISTRATION_SUBMIT,
+            // Cơ quan quản lý nhà nước về lưu trữ xét tài liệu tiếp cận có điều kiện (TT05 Đ36.1d) và thẩm định huỷ (TT05 Đ50)
+            [RoleConstants.ROLE_STATE_MANAGER] = p => p.Key == PermissionConstants.FUNCTION_USAGE_REQUEST_STATE_APPROVE
+                || p.Key == PermissionConstants.FUNCTION_DISPOSAL_VIEW || p.Key == PermissionConstants.FUNCTION_DISPOSAL_APPRAISE,
         };
 
         // SuperAdmin và Quản trị kho nhận mọi quyền còn thiếu (kể cả quyền mới thêm); không gỡ quyền đã cấp.

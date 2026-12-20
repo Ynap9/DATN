@@ -12,6 +12,19 @@ export function archiveIntegrityRunUrl(runId: number) {
     return `${ARCHIVE_INTEGRITY_URL}/run/${runId}`;
 }
 
+// Dữ liệu lưu trữ đi theo cấp: hồ sơ của một phông
+export function fondsDossierUrl(fondsId: number) {
+    return `${FONDS_URL}/${fondsId}/dossier`;
+}
+
+// Dữ liệu lưu trữ đi theo cấp: văn bản của một hồ sơ
+export function dossierDocumentUrl(dossierId: number) {
+    return `${ARCHIVE_DOSSIER_URL}/${dossierId}/document`;
+}
+
+// Tên mục menu và gốc breadcrumb của luồng Phông → Hồ sơ → Văn bản
+export const ARCHIVE_DATA_LABEL = 'Dữ liệu lưu trữ';
+
 // Đường dẫn màn so trùng của một hồ sơ chờ xử lý trùng
 export function archiveDuplicateUrl(dossierId: number) {
     return `${ARCHIVE_DOSSIER_URL}/${dossierId}/duplicate`;
@@ -137,9 +150,6 @@ export const RECORD_STATUS_NAMES: Record<string, string> = {
     TEST: 'Kiểm tra',
     OTHER: 'Khác',
 };
-
-// Cỡ một lần tải danh sách văn bản của hồ sơ (cuộn tới cuối tải tiếp)
-export const ARCHIVE_DOCUMENT_PAGE_SIZE = 50;
 
 // Tổng dung lượng tối đa các ZIP một lần nạp: khớp ArchiveConst.MAX_UPLOAD_BYTES của BE
 export const ARCHIVE_IMPORT_MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024;

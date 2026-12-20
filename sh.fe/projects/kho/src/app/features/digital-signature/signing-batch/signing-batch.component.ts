@@ -3,19 +3,32 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { AppSelectComponent, BaseComponent, ITableAction, SharedImports, StatusBadge, TblAction, PageHeader } from '@app/ui';
 import { MenuItem } from 'primeng/api';
+import { ProgressBarModule } from 'primeng/progressbar';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { firstValueFrom } from 'rxjs';
+import { IViewFondsAccession, IViewFondsListItem } from '@/models/fonds.model';
 import { IPluginCertificate } from '@/models/plugin.model';
+import { IAccessionSigningSummary } from '@/models/system-signing.model';
+import { BackgroundTaskService } from '@/services/background-task.service';
+import { FondsService } from '@/services/fonds.service';
+import { SystemSigningService } from '@/services/system-signing.service';
+import { BACKGROUND_TASK_STATUS } from '@/shared/constants/background-task.constants';
 import { ISkippedSigningFile, IViewSigningBatch, IViewSigningBatchFile } from '@/models/signing-batch.model';
 import { ITemplatePosition, IViewTemplate, IViewTemplateDetail } from '@/models/template.model';
 import { DownloadService } from '@/core/http/download.service';
 import { readErrorResponse } from '@/shared/utils/file-response';
 import { PluginAgentService } from '@/services/plugin-agent.service';
 import { SigningBatchService } from '@/services/signing-batch.service';
+import { SharedService } from '@/services/shared.service';
+import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { TemplateService } from '@/services/template.service';
 import {
     getSigningBatchStatusBadge,
     PADES_LEVEL_B_T,
     PADES_LEVEL_HINT,
+    SIGNING_ACCESSION_ID_PARAM,
+    SIGNING_BATCH_ID_PARAM,
+    SIGNING_FONDS_ID_PARAM,
     SIGNING_BATCH_STATUS,
     SIGNING_FILE_STATUS,
     SIGNING_UPLOAD_CHUNK_SIZE,
@@ -31,6 +44,7 @@ import { SigningRunService } from './signing-run.service';
 import { TemplatePageCanvasComponent } from '../template/template-page-canvas/template-page-canvas.component';
 
 const FILE_REFRESH_INTERVAL_MS = 3000;
+const PREPARE_POLL_INTERVAL_MS = 2000;
 const FILES_PAGE_SIZE = 20;
 
 // allowsSigning chỉ nói KeyUsage cho ký; hết hạn, thiếu khoá bí mật hay khoá không nằm trên token thì plugin báo ở reason
@@ -39,6 +53,8 @@ export function canUseCertificate(certificate: IPluginCertificate) {
 }
 
 type FileFilter = 'all' | 'done' | 'pending' | 'failed';
+// Từ máy: tải PDF lên; Từ kho lưu trữ: hệ thống lấy tệp chưa ký của một lần nạp gói
+type BatchSource = 'file' | 'archive';
 
 const FILE_ACTIONS = {
     EVIDENCE: 'evidence',
@@ -60,6 +76,8 @@ function defaultSignedFolderName() {
         AppSelectComponent,
         TemplatePageCanvasComponent,
         TblAction,
+        SelectButtonModule,
+        ProgressBarModule,
     ],
     templateUrl: './signing-batch.component.html',
 })
@@ -69,6 +87,30 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     private readonly _batchService = inject(SigningBatchService);
     private readonly _agent = inject(PluginAgentService);
     private readonly _destroyRef = inject(DestroyRef);
+    // Người chỉ có quyền ký văn bản trên kho ký lô hệ thống dựng sẵn, không tự tải file lên
+    private readonly _sharedService = inject(SharedService);
+    private readonly _fondsService = inject(FondsService);
+    private readonly _systemSigningService = inject(SystemSigningService);
+    private readonly _backgroundTaskService = inject(BackgroundTaskService);
+    readonly canUpload = this._sharedService.isGranted(PermissionConstants.FUNCTION_SIGNING_BATCH_CREATE);
+    // Nguồn kho lưu trữ cần chọn được phông để tìm lần nạp
+    readonly canSignArchive =
+        this._sharedService.isGranted(PermissionConstants.FUNCTION_SYSTEM_SIGN) && this._sharedService.isGranted(PermissionConstants.FUNCTION_FONDS_VIEW);
+    readonly sources = [
+        ...(this.canUpload ? [{ value: 'file' as BatchSource, label: 'Từ máy' }] : []),
+        ...(this.canSignArchive ? [{ value: 'archive' as BatchSource, label: 'Từ kho lưu trữ' }] : []),
+    ];
+    source: BatchSource = this.canUpload ? 'file' : 'archive';
+    fondsList: IViewFondsListItem[] = [];
+    fondsId: number | null = null;
+    accessions: (IViewFondsAccession & { label: string })[] = [];
+    accessionId: number | null = null;
+    accessionSummary: IAccessionSigningSummary | null = null;
+    // Tác vụ nền kiểm từng tệp của lần nạp; xong thì mở lô hoặc báo không còn tệp chưa ký
+    prepare: { taskId: number; batchId: number; progress: number; text: string | null } | null = null;
+    prepareMessage: string | null = null;
+    private _prepareTimer?: ReturnType<typeof setInterval>;
+    private _prepareRequestId = crypto.randomUUID();
 
     readonly pluginState = inject(PluginStateService);
     readonly run = inject(SigningRunService);
@@ -252,13 +294,22 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
                 if (this.isResponseSucceed(res)) {
                     this.templates = res.data.items;
                     this.templateId ??= this.templates[0]?.id ?? null;
+                    if (this.source === 'archive') this.selectArchiveTemplate();
                 }
             });
 
-        // Vòng ký có thể đang chạy từ lần vào trước (service gốc): lấy lại lô đó thay vì hỏi máy chủ
+        // Vòng ký có thể đang chạy từ lần vào trước (service gốc): lấy lại lô đó thay vì hỏi máy chủ.
+        // Lô hệ thống dựng sẵn (ký văn bản trên kho) mở theo batchId trên đường dẫn
+        const batchId = Number(this._activatedRoute.snapshot.queryParamMap.get(SIGNING_BATCH_ID_PARAM));
         if (this.run.batch) {
             this.openBatch(this.run.batch);
+        } else if (batchId) {
+            this._batchService
+                .findById(batchId)
+                .pipe(takeUntilDestroyed(this._destroyRef))
+                .subscribe((res) => this.isResponseSucceed(res) && this.openBatch(res.data));
         } else {
+            this.preselectAccession();
             this._batchService
                 .findRunning()
                 .pipe(takeUntilDestroyed(this._destroyRef))
@@ -273,6 +324,136 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
         if (this._filesTimer) {
             clearInterval(this._filesTimer);
         }
+        if (this._prepareTimer) {
+            clearInterval(this._prepareTimer);
+        }
+    }
+
+    onSourceChange(source: BatchSource) {
+        this.source = source;
+        if (source !== 'archive') return;
+        this.selectArchiveTemplate();
+        if (!this.fondsList.length) {
+            this._fondsService
+                .findPaging({ pageNumber: this.START_PAGE_NUMBER, pageSize: -1, keyword: '' })
+                .pipe(takeUntilDestroyed(this._destroyRef))
+                .subscribe((res) => this.isResponseSucceed(res) && (this.fondsList = res.data.items));
+        }
+    }
+
+    // Văn bản lưu trữ mặc định ký bằng mẫu TT05 có sẵn (góc trên bên phải trang đầu), người dùng chọn mẫu khác được
+    private selectArchiveTemplate() {
+        this.templateId = (this.templates.find((template) => template.kind === TEMPLATE_KIND.ARCHIVE) ?? this.templates[0])?.id ?? this.templateId;
+    }
+
+    // Mở từ tab Lần nạp của phông (?fondsId=&accessionId=): chọn sẵn nguồn kho lưu trữ, phông và lần nạp
+    private preselectAccession() {
+        const query = this._activatedRoute.snapshot.queryParamMap;
+        const fondsId = Number(query.get(SIGNING_FONDS_ID_PARAM));
+        const accessionId = Number(query.get(SIGNING_ACCESSION_ID_PARAM));
+        if (!this.canSignArchive || !fondsId) {
+            if (this.source === 'archive') this.onSourceChange('archive');
+            return;
+        }
+        this.onSourceChange('archive');
+        this.fondsId = fondsId;
+        this.onFondsChange(accessionId || null);
+    }
+
+    onFondsChange(accessionId: number | null = null) {
+        this.accessions = [];
+        this.accessionId = null;
+        this.accessionSummary = null;
+        this.prepareMessage = null;
+        if (!this.fondsId) return;
+        this._fondsService
+            .findAccessions(this.fondsId)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!this.isResponseSucceed(res)) return;
+                this.accessions = res.data
+                    .filter((accession) => accession.documentCount > 0)
+                    .map((accession) => ({
+                        ...accession,
+                        label: `Lần nạp ${accession.accessionNo ?? '#' + accession.id} · ${accession.agencyName} · ${accession.documentCount} văn bản`,
+                    }));
+                if (accessionId && this.accessions.some((accession) => accession.id === accessionId)) {
+                    this.accessionId = accessionId;
+                    this.onAccessionChange();
+                }
+            });
+    }
+
+    onAccessionChange() {
+        this.accessionSummary = null;
+        this.prepareMessage = null;
+        if (!this.accessionId) return;
+        this._systemSigningService
+            .findAccessionSummary(this.accessionId)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => this.isResponseSucceed(res) && (this.accessionSummary = res.data));
+    }
+
+    openAccessionBatch(batchId: number) {
+        this._batchService
+            .findById(batchId)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!this.isResponseSucceed(res)) return;
+                this.stage = 2;
+                this.openBatch(res.data);
+            });
+    }
+
+    // Tạo lô rỗng rồi chờ tác vụ nền đưa tệp chưa ký vào; tệp đã có chữ ký giữ nguyên
+    createAccessionBatch() {
+        if (!this.templateId || !this.accessionId) return;
+        this.creating = true;
+        this.prepareMessage = null;
+        this._systemSigningService
+            .createForAccession({ accessionId: this.accessionId, templateId: this.templateId, requestId: this._prepareRequestId })
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                this.creating = false;
+                if (!this.isResponseSucceed(res)) return;
+                this.prepare = { taskId: res.data.backgroundTaskId, batchId: res.data.signingBatchId, progress: 0, text: null };
+                this._prepareTimer = setInterval(() => this.pollPrepare(), PREPARE_POLL_INTERVAL_MS);
+            });
+    }
+
+    private pollPrepare() {
+        const prepare = this.prepare;
+        if (!prepare) return;
+        this._backgroundTaskService
+            .findById(prepare.taskId)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!this.isResponseSucceed(res, false)) return;
+                prepare.progress = res.data.progress;
+                prepare.text = res.data.progressText;
+                const done = res.data.status === BACKGROUND_TASK_STATUS.SUCCEEDED || res.data.status === BACKGROUND_TASK_STATUS.FAILED;
+                if (!done) return;
+                clearInterval(this._prepareTimer);
+                this._prepareRequestId = crypto.randomUUID();
+                if (res.data.status === BACKGROUND_TASK_STATUS.FAILED) {
+                    this.prepare = null;
+                    this.prepareMessage = res.data.errorMessage;
+                    return;
+                }
+                // Không còn tệp chưa ký thì máy chủ bỏ lô rỗng: không tìm thấy lô nghĩa là không có gì để ký
+                this._batchService
+                    .findById(prepare.batchId)
+                    .pipe(takeUntilDestroyed(this._destroyRef))
+                    .subscribe((batch) => {
+                        this.prepare = null;
+                        if (batch.status === 1 && batch.data.totalFiles > 0) {
+                            this.stage = 2;
+                            this.openBatch(batch.data);
+                        } else {
+                            this.prepareMessage = `${prepare.text ?? ''}. Không có tệp chưa ký nào để đưa vào lô.`;
+                        }
+                    });
+            });
     }
 
     onPickPending(event: Event) {

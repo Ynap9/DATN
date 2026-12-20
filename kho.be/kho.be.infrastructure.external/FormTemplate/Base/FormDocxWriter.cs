@@ -48,6 +48,17 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
             _body.Append(paragraph);
         }
 
+        // Mục đánh số căn trái, thụt đầu dòng; dòng xuống tiếp thẳng với chữ sau số thứ tự (thụt treo của Word)
+        public override void Item(string text, double size, double indentMm)
+        {
+            var paragraph = NewParagraph(FormAlign.Left, TakeSpace(), FormPdfConst.PARAGRAPH_SPACING, 0);
+            var prefix = TextWidth(ItemPrefix(text), size, false);
+            paragraph.ParagraphProperties!.InsertBefore(new Indentation { Left = Twips(Mm(indentMm) + prefix).ToString(), Hanging = Twips(prefix).ToString() },
+                paragraph.ParagraphProperties.GetFirstChild<Justification>());
+            AppendText(paragraph, text, size, false, false);
+            _body.Append(paragraph);
+        }
+
         // Đường kẻ giữa trang dưới đoạn vừa in, dài theo tỉ lệ bề ngang dòng chữ (trích yếu, NĐ 30/2020)
         public override void Rule(string text, double size, bool bold, double ratio)
         {
@@ -353,7 +364,7 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
 
         private static TableCell TextCell(double width, string? text, double size, bool header, FormAlign align, int gridSpan = 1, VerticalMerge? verticalMerge = null)
         {
-            var cell = NewCell(width, gridSpan, verticalMerge, middle: header);
+            var cell = NewCell(width, gridSpan, verticalMerge, middle: true);
             var paragraph = NewParagraph(align, 0, 0, 0);
             AppendText(paragraph, text, size, header, false);
             cell.Append(paragraph);

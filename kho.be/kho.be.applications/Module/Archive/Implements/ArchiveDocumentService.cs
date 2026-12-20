@@ -34,8 +34,6 @@ namespace kho.be.applications.Module.Archive.Implements
         public SearchArchiveDocumentResultDto Search(SearchArchiveDocumentDto dto)
         {
             _logger.LogInformation($"{nameof(Search)} dto={JsonSerializer.Serialize(dto)}");
-            var pageSize = dto.PageSize > 0 ? dto.PageSize : ArchiveConst.DOCUMENT_PAGE_SIZE;
-            var pageNumber = dto.PageNumber > 0 ? dto.PageNumber : 1;
             var filterFields = FindFilterFields(new FindArchiveFilterFieldDto { DocumentTypeId = dto.DocumentTypeId }).ToDictionary(f => f.Code);
             var multipleValueCodes = FindTextSchemaFields().Where(f => f.AllowMultipleValues).Select(f => f.ElementName).ToHashSet();
             var groupIds = dto.GroupId != null ? ArchiveQueryHelper.FindGroupWithDescendantIds(_khoDbContext, dto.GroupId.Value) : null;
@@ -130,7 +128,7 @@ namespace kho.be.applications.Module.Archive.Implements
                         join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
                         orderby d.FileCode, x.OrderNo, x.Id
                         select new { x.Id, x.DossierId, x.DocId, x.DocumentTypeId })
-                       .Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList();
+                       .Skip((dto.PageNumber - 1) * dto.PageSize).Take(dto.PageSize).ToList();
             // Cột bảng: chưa chọn loại → 6 cột cố định (số và ký hiệu gộp một cột); chọn loại → trường bật Hiện trên bảng của loại
             List<ArchiveDocumentColumnDto> columns;
             if (dto.DocumentTypeId != null)

@@ -48,13 +48,10 @@ namespace kho.be.applications.Module.Usage.Implements
         public PagingResult<GetListPublicDossierDto> SearchDossiers(FindPagingPublicDossierDto dto)
         {
             _logger.LogInformation($"{nameof(SearchDossiers)} dto={JsonSerializer.Serialize(dto)}");
+            // API mở cho độc giả: Paging coi cỡ trang -1 là lấy hết, nên chặn trần để không tải cả mục lục công bố một lượt
             if (dto.PageSize <= 0 || dto.PageSize > ArchiveSearchConst.PAGE_SIZE_MAX)
             {
                 dto.PageSize = ArchiveSearchConst.PAGE_SIZE_MAX;
-            }
-            if (dto.PageNumber < 1)
-            {
-                dto.PageNumber = 1;
             }
             var scope = FindCurrentReaderScope();
             var keyword = dto.Keyword?.Trim();

@@ -306,6 +306,13 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             var now = GetVietnamTime();
             var signingBatch = FindOwnedSigningBatch(id);
             _signingRunner.EnsureNotRunning(id);
+            // Lô hệ thống đang được tác vụ nền thêm tệp: ký lúc này thì runner chốt Xong trước khi đủ tệp
+            var refId = id.ToString();
+            if (_khoDbContext.BackgroundTasks.Any(t => t.Kind == BackgroundTaskConst.KIND_SYSTEM_SIGNING_PREPARE && t.RefType == BackgroundTaskConst.REF_TYPE_SIGNING_BATCH
+                && t.RefId == refId && SystemSigningConst.PREPARE_UNFINISHED_TASK_STATUSES.Contains(t.Status)))
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSigningBatchPreparing);
+            }
             if (!SigningBatchConst.SESSION_OPENABLE_STATUSES.Contains(signingBatch.Status))
             {
                 throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSigningBatchNotSignable);
