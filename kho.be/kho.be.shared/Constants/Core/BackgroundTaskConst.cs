@@ -19,6 +19,7 @@ namespace kho.be.shared.Constants.Core
         public const int DEV_DELAY_MAX_SECONDS = 600;
 
         public const string KIND_SIGNING_BATCH_ZIP = "SIGNING_BATCH_ZIP";
+        public const string KIND_SYSTEM_SIGNING_PREPARE = "SYSTEM_SIGNING_PREPARE";
         public const string KIND_PACKAGE_VERIFY = "PACKAGE_VERIFY";
         public const string KIND_PACKAGE_BUILD = "PACKAGE_BUILD";
         public const string KIND_ARCHIVE_IMPORT = "ARCHIVE_IMPORT";
@@ -27,7 +28,7 @@ namespace kho.be.shared.Constants.Core
         public const string KIND_SUBMISSION_PACKAGE_CHECK = "SUBMISSION_PACKAGE_CHECK";
         public const string REF_TYPE_SIGNING_BATCH = "SIGNING_BATCH";
         public const string REF_TYPE_PACKAGE_SESSION = "PACKAGE_SESSION";
-        public const string SIGNING_BATCH_EXCLUSIVE_KEY_FORMAT = "SIGNING_BATCH:{0}";
+
         public const string PACKAGE_SESSION_EXCLUSIVE_KEY_FORMAT = "PACKAGE_SESSION:{0}";
         public const string DEV_DELAY_FAIL_MESSAGE = "Giả lỗi tạm thời lần {0}";
         public const string DEV_DELAY_PROGRESS_FORMAT = "Đã chạy {0}/{1} giây";
@@ -52,6 +53,7 @@ namespace kho.be.shared.Constants.Core
 
         public const string TITLE_DEV_DELAY = "Tác vụ kiểm thử";
         public const string TITLE_SIGNING_BATCH_ZIP = "Nén file đã ký";
+        public const string TITLE_SYSTEM_SIGNING_PREPARE = "Chuẩn bị lô ký văn bản chưa ký";
         public const string TITLE_PACKAGE_VERIFY = "Kiểm phiên đóng gói";
         public const string TITLE_PACKAGE_BUILD = "Dựng gói TT05";
         public const string TITLE_ARCHIVE_IMPORT = "Nạp gói vào kho";

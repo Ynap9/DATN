@@ -521,10 +521,6 @@ namespace kho.be.applications.Module.Archive.Implements
         {
             _logger.LogInformation($"{nameof(FindDocuments)} dossierId={dossierId}, dto={JsonSerializer.Serialize(dto)}");
             ArchiveQueryHelper.EnsureDossierVisible(_khoDbContext, _permissionService, getCurrentUserId(), dossierId);
-            if (dto.PageSize <= 0)
-            {
-                dto.PageSize = ArchiveConst.DOCUMENT_PAGE_SIZE;
-            }
             var query = _khoDbContext.ArchiveDocuments.Where(x => x.DossierId == dossierId).OrderBy(x => x.OrderNo).ThenBy(x => x.Id)
                 .Select(x => new GetListArchiveDossierDocumentDto
                 {

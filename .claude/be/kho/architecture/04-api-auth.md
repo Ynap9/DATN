@@ -48,7 +48,15 @@ public class XController : BaseController
   Cơ quan quản lý nhà nước về lưu trữ. Quyền mặc định ở `SeedRolePermission.BusinessRoleRules`, chỉ gồm key `Function.*`: Viên chức
   lưu trữ có mọi `Function` của Bảo quản trừ `Archive.Import`, các `View` của Danh mục và `Core.BackgroundTask.View`; Phục vụ độc giả
   có `Archive.View`, `Topic.View` (không có `ArchiveInternal.View`); Lãnh đạo có các `View` của Bảo quản và Danh mục; Viên chức lưu trữ thêm `Registration.View` + `.Review`, Lãnh đạo thêm
-  `Registration.View`, Cơ quan nộp có `Registration.Submit`; Độc giả và Cơ quan quản lý chưa có quyền.
+  `Registration.View`, Cơ quan nộp có `Registration.Submit`.
+- Key lô 2 đợt 2 (khai sẵn, màn làm theo từng task): `ThuNop.Approve`, `ThuNop.Due.View`, `BaoQuan.Backup.*`, `BaoQuan.Signature.*`,
+  `Huy.Disposal.View / Propose / Appraise / Decide / Execute`, `SuDung.Reader.*`, `SuDung.Request.Create / Review / StateApprove`,
+  `SuDung.Copy.Issue`, `SuDung.Info.Approve`, `SuDung.Tracking.View`, `SuDung.Ledger.View`, `Core.Dashboard.View`,
+  `DigitalSignature.SystemSign`. Mặc định thêm: Viên chức lưu trữ `Due.View`, `Disposal.View / Propose / Execute`, `Dashboard.View`,
+  `SystemSign` (Backup / Signature tự có theo luật Bảo quản); Lãnh đạo `ThuNop.Approve`, `Disposal.View / Decide`, `Info.Approve`,
+  `Tracking.View`, `Ledger.View`, `Dashboard.View`, `SystemSign`; Phục vụ độc giả `Reader.*`, `Request.Review`, `Copy.Issue`,
+  `Tracking.View`, `Ledger.View`, `SystemSign`; Độc giả `Request.Create`; Cơ quan quản lý nhà nước `Request.StateApprove`,
+  `Disposal.View / Appraise`.
 
 Bẫy: đừng cấp key `Menu.*` làm quyền mặc định. Cây quyền coi chọn cha là có mọi con, nên cấp `Menu.DanhMuc.Agency` là cấp luôn
 `Agency.Update`. Mục menu FE vì vậy khai `[MENU_X, FUNCTION_X_VIEW]` để người chỉ có key `View` vẫn thấy mục.

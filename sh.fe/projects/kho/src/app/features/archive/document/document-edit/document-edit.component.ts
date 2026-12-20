@@ -11,10 +11,10 @@ import { PdfViewerComponent } from '@/shared/components/pdf-viewer/pdf-viewer.co
 import {
     ARCHIVE_DECISION_NOTE_MAX_LENGTH,
     ARCHIVE_DOSSIER_STATUS,
-    ARCHIVE_DOSSIER_URL,
     ARCHIVE_EDIT_ERROR,
     ARCHIVE_FIELD_SOURCE_INTERNAL,
     archiveDocumentEditUrl,
+    dossierDocumentUrl,
 } from '@/shared/constants/archive.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { ArchiveFieldInputComponent, archiveRequiredValidator, toArchiveControlValue, toArchiveRawValue } from '../../shared/archive-field-input.component';
@@ -114,7 +114,7 @@ export class DocumentEditComponent extends BaseComponent {
 
     back() {
         if (!this.document) return;
-        this.router.navigate([ARCHIVE_DOSSIER_URL, this.document.dossierId], { queryParams: { tab: 'documents', documentId: this.document.id } });
+        this.router.navigateByUrl(dossierDocumentUrl(this.document.dossierId));
     }
 
     openHistory() {

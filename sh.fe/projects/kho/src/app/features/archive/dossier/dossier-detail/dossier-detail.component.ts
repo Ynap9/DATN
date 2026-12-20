@@ -14,8 +14,18 @@ import { REALTIME_EVENT } from '@/shared/constants/realtime.constants';
 import { pollWhileDisconnected } from '@/shared/utils/realtime-poll';
 import { IArchiveDossierDetail, IArchiveDossierField } from '@/models/archive-dossier.model';
 import { ArchiveDossierService } from '@/services/archive-dossier.service';
-import { ARCHIVE_DOSSIER_STATUS, ARCHIVE_DOSSIER_STATUSES, ARCHIVE_DOSSIER_URL, ARCHIVE_BOOLEAN_TRUE, ARCHIVE_FIELD_DATA_TYPE, codeWithName, findBadge } from '@/shared/constants/archive.constants';
-import { DossierDocumentsComponent } from '../dossier-documents/dossier-documents.component';
+import {
+    ARCHIVE_BOOLEAN_TRUE,
+    ARCHIVE_DATA_LABEL,
+    ARCHIVE_DOSSIER_STATUS,
+    ARCHIVE_DOSSIER_STATUSES,
+    ARCHIVE_FIELD_DATA_TYPE,
+    codeWithName,
+    dossierDocumentUrl,
+    findBadge,
+    FONDS_URL,
+    fondsDossierUrl,
+} from '@/shared/constants/archive.constants';
 import { DossierEditDialogComponent } from '../dossier-edit-dialog/dossier-edit-dialog.component';
 import { DossierEditLogComponent } from '../dossier-edit-log/dossier-edit-log.component';
 import { DossierEventTabComponent } from '../dossier-event-tab/dossier-event-tab.component';
@@ -24,16 +34,17 @@ import { DossierMoveGroupDialogComponent, IDossierMoveGroupDialogData } from '..
 
 export const DOSSIER_TABS = {
     SPEC: 'spec',
-    DOCUMENTS: 'documents',
     EVENTS: 'events',
     EDIT_LOGS: 'edit-logs',
 } as const;
 
-// Chi tiết hồ sơ: phần đầu (mã, chế độ, thời hạn, dấu AIP / Xem xét hủy, nút Chuyển nhóm, Cập nhật AIP) + tab Đặc tả (Sửa đặc tả), Tài liệu, Lịch sử xử lý,
-// Lịch sử sửa; tab chọn theo query ?tab=
+// Thông tin hồ sơ: phần đầu (mã, chế độ, thời hạn, dấu AIP / Xem xét hủy, nút Chuyển nhóm, Cập nhật AIP) + tab Đặc tả (Sửa đặc tả), Lịch sử xử lý,
+// Lịch sử sửa; tab chọn theo query ?tab=. Văn bản của hồ sơ là màn riêng (cấp dưới hồ sơ trong Dữ liệu lưu trữ)
+const LEGACY_DOCUMENTS_TAB = 'documents';
+
 @Component({
     selector: 'app-dossier-detail',
-    imports: [SharedImports, PageHeader, StatusBadge, TabsModule, DossierDocumentsComponent, DossierEventTabComponent, DossierEditLogComponent],
+    imports: [SharedImports, PageHeader, StatusBadge, TabsModule, DossierEventTabComponent, DossierEditLogComponent],
     templateUrl: './dossier-detail.component.html',
 })
 export class DossierDetailComponent extends BaseComponent {
@@ -54,13 +65,16 @@ export class DossierDetailComponent extends BaseComponent {
     dossier: IArchiveDossierDetail | null = null;
     breadcrumbs: MenuItem[] = [];
     activeTab: string = DOSSIER_TABS.SPEC;
-    documentId: number | null = null;
 
     override ngOnInit(): void {
         this._activatedRoute.queryParamMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe((params) => {
             const tab = params.get('tab');
+            // Đường dẫn cũ mở tab Tài liệu (thông báo, dấu trang) chuyển sang màn văn bản của hồ sơ
+            if (tab === LEGACY_DOCUMENTS_TAB) {
+                this.router.navigateByUrl(dossierDocumentUrl(Number(this._activatedRoute.snapshot.paramMap.get('id'))), { replaceUrl: true });
+                return;
+            }
             this.activeTab = Object.values(DOSSIER_TABS).some((value) => value === tab) ? tab! : DOSSIER_TABS.SPEC;
-            this.documentId = Number(params.get('documentId')) || null;
         });
         this._activatedRoute.paramMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe((params) => this.load(Number(params.get('id'))));
     }
@@ -98,7 +112,7 @@ export class DossierDetailComponent extends BaseComponent {
     }
 
     onTabChange(value: string | number | undefined) {
-        this.router.navigate([], { relativeTo: this._activatedRoute, queryParams: { tab: String(value), documentId: null }, queryParamsHandling: 'merge', replaceUrl: true });
+        this.router.navigate([], { relativeTo: this._activatedRoute, queryParams: { tab: String(value) }, queryParamsHandling: 'merge', replaceUrl: true });
     }
 
     openEdit() {
@@ -165,9 +179,10 @@ export class DossierDetailComponent extends BaseComponent {
                     this.dossier = res.data;
                     this.breadcrumbs = [
                         { label: 'Tài liệu lưu trữ' },
-                        { label: 'Hồ sơ lưu trữ', routerLink: ARCHIVE_DOSSIER_URL },
-                        { label: res.data.fondsCode },
-                        { label: res.data.fileCode },
+                        { label: ARCHIVE_DATA_LABEL, routerLink: FONDS_URL },
+                        { label: res.data.fondsCode, routerLink: fondsDossierUrl(res.data.fondsId) },
+                        { label: res.data.fileCode, routerLink: dossierDocumentUrl(res.data.id) },
+                        { label: 'Thông tin hồ sơ' },
                     ];
                 },
                 error: () => (this.loading = false),

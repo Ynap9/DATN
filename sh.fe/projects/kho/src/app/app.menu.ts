@@ -1,7 +1,7 @@
 import { IsActiveMatchOptions } from '@angular/router';
 import { MenuItem } from 'primeng/api';
 import { ACCESS_LOG_URL } from '@/shared/constants/access-log.constants';
-import { ARCHIVE_DOCUMENT_URL, ARCHIVE_DOSSIER_URL, ARCHIVE_INTEGRITY_URL, ARCHIVE_STORAGE_MEDIUM_URL, ARCHIVE_TOPIC_URL, FONDS_URL } from '@/shared/constants/archive.constants';
+import { ARCHIVE_DATA_LABEL, ARCHIVE_INTEGRITY_URL, ARCHIVE_STORAGE_MEDIUM_URL, ARCHIVE_TOPIC_URL, FONDS_URL } from '@/shared/constants/archive.constants';
 import { BACKGROUND_TASK_URL } from '@/shared/constants/background-task.constants';
 import { AGENCY_URL, BUSINESS_RULE_URL, DOCUMENT_TYPE_URL, FORM_TEMPLATE_URL } from '@/shared/constants/category.constants';
 import { DISPOSAL_LIST_URL } from '@/shared/constants/disposal.constants';
@@ -50,25 +50,13 @@ export const APP_MENU_ITEMS: MenuItem[] = [
     {
         label: 'Tài liệu lưu trữ',
         items: [
+            // Một lối vào đi theo cấp Phông → Hồ sơ → Văn bản; hồ sơ và văn bản là cấp con của phông, không có mục riêng
             {
-                label: 'Phông lưu trữ',
+                label: ARCHIVE_DATA_LABEL,
                 icon: 'pi pi-folder',
                 routerLink: [FONDS_URL],
                 routerLinkActiveOptions: ACTIVE_WITH_CHILD_ROUTES,
-                permission: [PermissionConstants.MENU_FONDS, PermissionConstants.FUNCTION_FONDS_VIEW],
-            },
-            {
-                label: 'Hồ sơ lưu trữ',
-                icon: 'pi pi-list',
-                routerLink: [ARCHIVE_DOSSIER_URL],
-                routerLinkActiveOptions: ACTIVE_WITH_CHILD_ROUTES,
-                permission: [PermissionConstants.MENU_DOSSIER, PermissionConstants.FUNCTION_ARCHIVE_VIEW],
-            },
-            {
-                label: 'Văn bản lưu trữ',
-                icon: 'pi pi-file',
-                routerLink: [ARCHIVE_DOCUMENT_URL],
-                permission: [PermissionConstants.MENU_DOCUMENT, PermissionConstants.FUNCTION_ARCHIVE_VIEW],
+                permission: [PermissionConstants.MENU_FONDS, PermissionConstants.FUNCTION_FONDS_VIEW, PermissionConstants.MENU_DOSSIER, PermissionConstants.FUNCTION_ARCHIVE_VIEW],
             },
             {
                 label: 'Chuyên đề',
@@ -133,10 +121,10 @@ export const APP_MENU_ITEMS: MenuItem[] = [
                 icon: 'pi pi-pen-to-square',
                 routerLink: [TEMPLATE_URL],
                 routerLinkActiveOptions: ACTIVE_WITH_CHILD_ROUTES,
-                permission: [PermissionConstants.MENU_TEMPLATE, PermissionConstants.FUNCTION_TEMPLATE_VIEW],
+                permission: [PermissionConstants.MENU_TEMPLATE, PermissionConstants.FUNCTION_TEMPLATE_VIEW, PermissionConstants.FUNCTION_SYSTEM_SIGN],
             },
-            { label: 'Ký số', icon: 'pi pi-signature', routerLink: [SIGNING_BATCH_URL], permission: PermissionConstants.MENU_SIGNING_BATCH },
-            { label: 'Lịch sử ký số', icon: 'pi pi-history', routerLink: [SIGNING_BATCH_LIST_URL], permission: PermissionConstants.MENU_SIGNING_BATCH },
+            { label: 'Ký số', icon: 'pi pi-signature', routerLink: [SIGNING_BATCH_URL], permission: [PermissionConstants.MENU_SIGNING_BATCH, PermissionConstants.FUNCTION_SYSTEM_SIGN] },
+            { label: 'Lịch sử ký số', icon: 'pi pi-history', routerLink: [SIGNING_BATCH_LIST_URL], permission: [PermissionConstants.MENU_SIGNING_BATCH, PermissionConstants.FUNCTION_SYSTEM_SIGN] },
             { label: 'Kiểm tra chữ ký', icon: 'pi pi-shield', routerLink: [SIGNATURE_CHECK_URL], permission: PermissionConstants.FUNCTION_DIGITAL_SIGNATURE_VERIFY },
         ],
     },

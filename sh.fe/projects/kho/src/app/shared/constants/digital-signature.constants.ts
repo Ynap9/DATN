@@ -4,6 +4,11 @@ export const TEMPLATE_URL = '/kho/digital-signature/template';
 export const SIGNING_BATCH_URL = '/kho/digital-signature/signing-batch';
 export const SIGNING_BATCH_LIST_URL = '/kho/digital-signature/signing-batch-list';
 export const SIGNATURE_CHECK_URL = '/kho/digital-signature/signature-check';
+// Mở sẵn một lô ở màn Ký số (lô hệ thống dựng cho văn bản trên kho)
+export const SIGNING_BATCH_ID_PARAM = 'batchId';
+// Mở màn Ký số với nguồn kho lưu trữ chọn sẵn phông và lần nạp (từ tab Lần nạp của phông)
+export const SIGNING_FONDS_ID_PARAM = 'fondsId';
+export const SIGNING_ACCESSION_ID_PARAM = 'accessionId';
 
 // Theo TemplateConst (BE): kiểu mẫu chọn lúc tạo, không đổi sau
 export const TEMPLATE_KIND = {
@@ -84,6 +89,7 @@ export const PADES_LEVEL_HINT = 'Chưa đủ dữ liệu kiểm lâu dài';
 
 // Mã lỗi BE ký số mà FE xử lý riêng
 export const SIGNING_ERROR_CODE = {
+    BATCH_NOT_FOUND: 5604,
     SESSION_NOT_OPEN: 5619,
     CERTIFICATE_REVOKED: 5636,
     CERTIFICATE_STATUS_UNAVAILABLE: 5637,

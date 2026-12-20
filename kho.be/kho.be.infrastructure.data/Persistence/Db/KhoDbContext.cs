@@ -40,6 +40,7 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<TemplatePosition> TemplatePositions { get; set; }
         public DbSet<SigningBatch> SigningBatches { get; set; }
         public DbSet<SigningBatchFile> SigningBatchFiles { get; set; }
+        public DbSet<SystemSigningItem> SystemSigningItems { get; set; }
         public DbSet<PackageSchema> PackageSchemas { get; set; }
         public DbSet<PackageSchemaField> PackageSchemaFields { get; set; }
         public DbSet<PackageCodeValue> PackageCodeValues { get; set; }
@@ -51,6 +52,7 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<AccessionPackage> AccessionPackages { get; set; }
         public DbSet<ArchiveDossier> ArchiveDossiers { get; set; }
         public DbSet<ArchiveDocument> ArchiveDocuments { get; set; }
+        public DbSet<ArchiveDocumentVersion> ArchiveDocumentVersions { get; set; }
         public DbSet<ArchiveDocumentData> ArchiveDocumentDatas { get; set; }
         public DbSet<ArchiveEditLog> ArchiveEditLogs { get; set; }
         public DbSet<Agency> Agencies { get; set; }
@@ -141,6 +143,14 @@ namespace kho.be.infrastructure.data.Persistence.Db
             {
                 entity.HasQueryFilter(e => !e.Deleted);
                 entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<SystemSigningItem>(entity =>
+            {
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
+            });
+            modelBuilder.Entity<ArchiveDocumentVersion>(entity =>
+            {
                 entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
             });
             modelBuilder.Entity<PackageSchema>(entity =>

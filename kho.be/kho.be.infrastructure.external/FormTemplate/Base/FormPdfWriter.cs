@@ -164,6 +164,24 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
             _y += spaceAfter;
         }
 
+        // Mục đánh số căn trái, thụt đầu dòng; dòng xuống tiếp thẳng với chữ sau số thứ tự
+        public override void Item(string text, double size, double indentMm)
+        {
+            var font = Font(size);
+            var lineHeight = LineHeight(font);
+            var indent = Mm(indentMm);
+            var hanging = indent + _gfx.MeasureString(ItemPrefix(text), font).Width;
+            // Dòng đầu rộng Width - indent, các dòng sau rộng Width - hanging
+            var lines = WrapLines(text, font, Width - hanging, indent - hanging);
+            for (var i = 0; i < lines.Count; i++)
+            {
+                EnsureSpace(lineHeight);
+                DrawLine(lines[i].Text, font, Left + (i == 0 ? indent : hanging), Width, FormAlign.Left, false);
+                _y += lineHeight;
+            }
+            _y += FormPdfConst.PARAGRAPH_SPACING;
+        }
+
         // Đường kẻ giữa trang dưới một đoạn vừa in, dài theo tỉ lệ dòng chữ dài nhất của đoạn đó (trích yếu, NĐ 30/2020)
         public override void Rule(string text, double size, bool bold, double ratio)
         {
@@ -316,9 +334,9 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
                     var x = Left;
                     for (var i = 0; i < columns.Count; i++)
                     {
-                        // Cột hẹp (số thứ tự, đánh dấu x) căn giữa
+                        // Cột hẹp (số thứ tự, đánh dấu x) căn giữa; ô ít dòng hơn ô cao nhất thì căn giữa theo chiều dọc
                         var align = weights[i] <= FormPdfConst.NARROW_COLUMN_WEIGHT ? FormAlign.Center : FormAlign.Left;
-                        DrawCellLines(cells[i].Skip(offset).Take(take).ToList(), font, x, _y, widths[i], height, align, false);
+                        DrawCellLines(cells[i].Skip(offset).Take(take).ToList(), font, x, _y, widths[i], height, align, true);
                         x += widths[i];
                     }
                     _y += height;

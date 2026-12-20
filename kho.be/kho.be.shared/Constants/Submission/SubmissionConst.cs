@@ -133,7 +133,6 @@ namespace kho.be.shared.Constants.Submission
         public const int TOTAL_SIZE_PRECISION = 18;
         public const int TOTAL_SIZE_SCALE = 2;
         public const int YEAR_MIN = 1900;
-        public const int YEAR_MAX = 9999;
 
         public const int CATALOG_CODE_MAX_LENGTH = 100;
         public const int CATALOG_TITLE_MAX_LENGTH = 1000;
@@ -216,7 +215,7 @@ namespace kho.be.shared.Constants.Submission
         public const string LABEL_PAPER_NOTE = "Ghi chú tài liệu giấy";
         public const string LABEL_SPECIAL_NOTE = "o) Ghi chú đặc biệt";
         public const string LABEL_DIGITIZATION_PROJECT = "Dự án số hoá nguồn";
-        public const string LABEL_EXPECTED_SUBMIT_DATE = FIELD_EXPECTED_SUBMIT_DATE;
+
         public const string LABEL_TOTAL_SIZE = FIELD_TOTAL_SIZE;
         public const string LABEL_REVIEW_NOTE = "Ý kiến chung";
         public const string LABEL_COMMENT = "Ý kiến";
@@ -224,7 +223,7 @@ namespace kho.be.shared.Constants.Submission
         public const string LABEL_AGREED_METHOD = "Phương tiện, cách thức nộp";
         public const string LABEL_AGREED_TIME = "Thời gian nộp";
         public const string LABEL_REJECT_NOTE = "Ghi chú lý do từ chối";
-        public const string AGREE_FIELD_REQUIRED_FORMAT = "Thiếu {0}";
+
         public const string AGREED_TIME_ORDER = "Thời gian nộp: ngày bắt đầu sau ngày kết thúc";
         public const string CHANGE_CATALOG_TYPE_HAS_ITEMS = "Đổi loại mục lục khi đã có dòng: lưu mục lục trống trước rồi đổi loại";
 
@@ -256,7 +255,7 @@ namespace kho.be.shared.Constants.Submission
         public const string AUDIT_PACKAGE_DELETE_FORMAT = "Xoá gói lỗi {1} của đăng ký {0}";
         // Câu lỗi / cảnh báo trong gói (ghi ở ErrorsJson / WarningsJson, không phải mã lỗi)
         public const string PACKAGE_FOLDER_FORMAT = "{0}: {1}";
-        public const string PACKAGE_UPLOAD_FAILED = "Tải gói lên không thành công, vui lòng nộp lại";
+
         public const string PACKAGE_INTERRUPTED = "Kiểm gói bị gián đoạn, vui lòng xoá gói và nộp lại";
         public const string PACKAGE_TYPE_MISMATCH_FORMAT = "Đăng ký có mục lục {0} chỉ nhận gói {1}";
         public const string PACKAGE_CODE_NOT_IN_CATALOG_FORMAT = "Mã {0} không có trong mục lục đã đồng ý";

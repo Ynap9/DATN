@@ -9,8 +9,7 @@ import { IArchiveTreeFonds } from '@/models/archive-dossier.model';
 import { IArchiveDocumentCondition, IArchiveDocumentType, IArchiveFilterField } from '@/models/archive-document.model';
 import { ArchiveDocumentService } from '@/services/archive-document.service';
 import { ArchiveDossierService } from '@/services/archive-dossier.service';
-import { ARCHIVE_DOSSIER_URL, ARCHIVE_FIELD_DATA_TYPE, ARCHIVE_OPERATOR, ARCHIVE_OPERATOR_LABELS, archiveGroupLabel } from '@/shared/constants/archive.constants';
-import { DOSSIER_TABS } from '../dossier/dossier-detail/dossier-detail.component';
+import { ARCHIVE_FIELD_DATA_TYPE, archiveDocumentEditUrl, ARCHIVE_OPERATOR, ARCHIVE_OPERATOR_LABELS, archiveGroupLabel } from '@/shared/constants/archive.constants';
 import { DocumentFilterDialogComponent } from './document-filter-dialog.component';
 
 type DocumentRow = { id: number; dossierId: number } & Record<string, string | number | null>;
@@ -169,10 +168,10 @@ export class DocumentListComponent extends BaseComponent {
         this.load();
     }
 
-    // Bấm dòng mở chi tiết hồ sơ, tab Tài liệu, chọn sẵn văn bản
+    // Bấm dòng mở màn xem và sửa văn bản
     onAction(event: ITableEvent<DocumentRow>) {
         if (event.type !== TableEventTypes.CELL_CLICK || !event.row) return;
-        this.router.navigate([ARCHIVE_DOSSIER_URL, event.row.dossierId], { queryParams: { tab: DOSSIER_TABS.DOCUMENTS, documentId: event.row.id } });
+        this.router.navigateByUrl(archiveDocumentEditUrl(event.row.id));
     }
 
     private loadFilterFields(dropMissing: boolean) {

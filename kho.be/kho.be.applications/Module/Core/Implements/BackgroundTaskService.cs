@@ -345,6 +345,7 @@ namespace kho.be.applications.Module.Core.Implements
             {
                 BackgroundTaskConst.KIND_DEV_DELAY => BackgroundTaskConst.TITLE_DEV_DELAY,
                 BackgroundTaskConst.KIND_SIGNING_BATCH_ZIP => BackgroundTaskConst.TITLE_SIGNING_BATCH_ZIP,
+                BackgroundTaskConst.KIND_SYSTEM_SIGNING_PREPARE => BackgroundTaskConst.TITLE_SYSTEM_SIGNING_PREPARE,
                 BackgroundTaskConst.KIND_PACKAGE_VERIFY => BackgroundTaskConst.TITLE_PACKAGE_VERIFY,
                 BackgroundTaskConst.KIND_PACKAGE_BUILD => BackgroundTaskConst.TITLE_PACKAGE_BUILD,
                 BackgroundTaskConst.KIND_ARCHIVE_IMPORT => BackgroundTaskConst.TITLE_ARCHIVE_IMPORT,

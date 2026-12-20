@@ -11,15 +11,17 @@ namespace kho.be.shared.Constants.Disposal
             [REASON_EXPIRED] = "Hết thời hạn lưu trữ",
         };
 
-        // Đã huỷ dành cho bước huỷ thật (Hội đồng xét huỷ, quyết định huỷ — TT05 Đ49 / Đ50)
+        // Đã huỷ dành cho bước huỷ thật (quyết định huỷ — TT05 Đ50); Giữ lại: không huỷ, không đổi thời hạn (NĐ 113 Đ20.3)
         public const int STATUS_REVIEW = 1;
         public const int STATUS_EXTENDED = 2;
         public const int STATUS_DESTROYED = 3;
+        public const int STATUS_RETAINED = 4;
         public static readonly IReadOnlyDictionary<int, string> STATUS_NAMES = new Dictionary<int, string>
         {
             [STATUS_REVIEW] = "Xem xét hủy",
             [STATUS_EXTENDED] = "Đã gia hạn",
             [STATUS_DESTROYED] = "Đã huỷ",
+            [STATUS_RETAINED] = "Giữ lại",
         };
 
         public const string LEVEL_DOSSIER = "dossier";
@@ -47,6 +49,7 @@ namespace kho.be.shared.Constants.Disposal
         public const string NOTIFY_BODY_FORMAT = "Đã đưa {0} hồ sơ, {1} tài liệu vào danh mục năm {2}";
 
         public const string EXPORT_FILE_NAME_FORMAT = "DanhMucHetGiaTri_{0}.docx";
+        public const string EXPORT_FONDS_SEPARATOR = "; ";
         public const string TITLE_SEPARATOR = " ";
 
         public const string SCAN_RECURRING_JOB_ID = "disposal-scan";

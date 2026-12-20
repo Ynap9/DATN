@@ -458,6 +458,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                             d.NumberOfPage,
                             DocumentCount = _khoDbContext.ArchiveDocuments.Count(c => c.DossierId == d.Id),
                             DocId = x != null ? x.DocId : null,
+                            d.FondsId,
                         }).ToList();
             var dossierRows = rows.Where(r => r.DocumentId == null).ToList();
             var listedDossierIds = dossierRows.Select(r => r.DossierId).ToHashSet();
@@ -471,6 +472,8 @@ namespace kho.be.applications.Module.Disposal.Implements
                 [FormTemplateConst.FIELD_SO_KY_HIEU] = symbolNo,
                 [FormTemplateConst.FIELD_DIA_DANH] = placeName,
                 [FormTemplateConst.FIELD_NGAY_LAP] = GetVietnamTime().Date,
+                // Danh mục cả năm có thể gồm nhiều phông: ghi tên các phông, cách dấu chấm phẩy
+                ["TenPhong"] = String.Join(DisposalConst.EXPORT_FONDS_SEPARATOR, FindFondsNames(rows.Select(r => r.FondsId).Distinct().ToList())),
                 ["DanhSachHoSo"] = dossierRows.Select((r, index) => new[]
                 {
                     (index + 1).ToString(CultureInfo.InvariantCulture),
@@ -504,6 +507,11 @@ namespace kho.be.applications.Module.Disposal.Implements
                 ContentType = FormPdfConst.DOCX_CONTENT_TYPE,
                 Content = _formTemplateService.RenderDocx(FormTemplateConst.CODE_DM_HETGT, data),
             };
+        }
+
+        private List<string> FindFondsNames(List<int> fondsIds)
+        {
+            return _khoDbContext.Fonds.Where(f => fondsIds.Contains(f.Id)).OrderBy(f => f.Code).Select(f => f.Name).ToList();
         }
 
         // Thêm dòng Xem xét hủy; dòng cả hồ sơ mà hồ sơ có mã hồ sơ giấy thì điền sẵn ghi chú tài liệu giấy (TT05 Đ48.5)

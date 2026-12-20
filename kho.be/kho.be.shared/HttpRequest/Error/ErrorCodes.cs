@@ -257,6 +257,11 @@ namespace kho.be.shared.HttpRequest.Error
         public const int DigitalSignatureErrorOwnerNotConfirmed = 5651;
         public const int DigitalSignatureErrorTemplateNotConfigured = 5652;
         public const int DigitalSignatureErrorCertificateKeyTooShort = 5653;
+        public const int DigitalSignatureErrorAccessionNotFound = 5661;
+        public const int DigitalSignatureErrorAccessionNoDocument = 5662;
+        public const int DigitalSignatureErrorAccessionHasOpenBatch = 5663;
+        public const int DigitalSignatureErrorSystemSigningNoSource = 5664;
+        public const int DigitalSignatureErrorSigningBatchPreparing = 5665;
 
         public const int PackagingErrorPackageTypeInvalid = 6701;
         public const int PackagingErrorMetadataTypeInvalid = 6702;
