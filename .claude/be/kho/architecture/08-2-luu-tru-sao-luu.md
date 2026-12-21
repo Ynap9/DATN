@@ -27,6 +27,8 @@ Job (`BackgroundJob:Jobs`): `BackupIncremental` `0 1 * * *`, `BackupFull` `0 3 1
 - Nâng loại: Gia tăng mà lượt Đầy đủ (2 / 3) gần nhất chưa có / không Đạt / đã dọn → thành Đầy đủ tháng (bản DIFFERENTIAL cần bản FULL
   làm nền). Job tháng thành loại 3 khi lượt loại 3 Đạt gần nhất quá 3 năm hoặc chưa có.
 - Gia tăng: lượt nền = lượt Đạt còn tệp gần nhất (`BaseRunId`); chép object có `LastModified` sau lúc lượt nền **bắt đầu** trừ 10 phút.
+- Tệp lỗi của lượt Không đạt không lưu CSDL: `FindRunFileErrors` so lại manifest với bộ thứ hai lúc mở màn (thiếu / lệch dung lượng), nên
+  có thể khác lúc kiểm nếu bộ thứ hai đổi sau đó. Lượt đã dọn trả rỗng, chỉ còn `CheckNote`.
 - Nhịp sống: `HeartbeatDate` ghi ≤ 30 giây / lần, kể cả trong lệnh SQL / tải tệp dài (`BackupRunProgressDto.KeepAliveAsync`). Lượt Đang chạy mất
   nhịp sống > 15 phút hoặc tác vụ nền đã chốt → `RecoverInterrupted` chốt Lỗi "gián đoạn" (gọi ở Start, job, dọn, danh sách).
 
@@ -51,13 +53,17 @@ nó; mọi lượt Lỗi (chỉ còn tệp dở). Lượt loại 3 Đạt / Khô
 - Trạng thái: 1 Mới ghi · 2 Đang phục hồi · 3 Đã phục hồi · 4 Lỗi. `SuggestRestoreRun` = lượt Đạt còn tệp bắt đầu **trước** sự cố.
 - `RestoreFiles` (tác vụ `BACKUP_RESTORE`): cả lượt hoặc theo hồ sơ (văn bản + AIP). Tìm tệp trong lượt chọn rồi lần ngược `BaseRunId`
   tới lượt Đầy đủ (bản mới nhất thắng). Kiểm SHA-256 với `ArchiveDocument.Sha256` (tệp khác: SHA của manifest) **trước** khi ghi; lệch
-  thì giữ tệp đang có. Kết quả từng tệp ở `RestoreDetailJson`; PREMIS `replication` mỗi hồ sơ (thiếu / lệch → Không thành công).
-- Phục hồi CSDL làm ngoài hệ thống: `database-url` (link tạm `.bak`, cần `Backup.Update`) + `RecordDatabaseRestore`. Biên bản PL7_04.
+  thì giữ tệp đang có. Kết quả từng tệp ở `RestoreDetailJson` (chọn hồ sơ thì ghi dần 2 giây / lần để màn có tiến độ từng hồ sơ, tệp chưa
+  tới là `0`; cả lượt chỉ ghi khi xong), `incident/{id}` trả thêm `RestoreDossiers` gộp theo hồ sơ; PREMIS `replication` mỗi hồ sơ (thiếu / lệch → Không thành công).
+- Huỷ tài liệu gỡ tệp và tên tệp khỏi mọi lượt còn giữ (`RemoveObjectsAsync`) nên phục hồi cả lượt không đưa tệp đã huỷ về; chọn hồ sơ
+  Đã hủy thì `4452`. Số tệp / dung lượng ghi ở lượt giữ như lúc sao lưu.
+- Phục hồi CSDL làm ngoài hệ thống: `database-url` (link tạm `.bak`, cần `Backup.Update`) + `RecordDatabaseRestore` (sự cố Mới ghi thành
+  Đã phục hồi, Lỗi giữ nguyên). Biên bản PL7_04.
 
 ## API `api/v1/archive/backup` (View xem / xuất, Update chạy / nhập / phục hồi / link `.bak`)
 
-`run/paging` · `run/{id}` · `POST run` · `PUT run/{id}/report` · `run/{id}/database-url` · `run/{id}/report-export` · `log-export` ·
-`quarter-export` · `process-zip` · `incident/paging` · `incident/{id}` · `POST incident` · `PUT incident/{id}` · `incident/{id}/suggest-run` ·
+`run/paging` (`purged` tách Đạt / Đã dọn) · `run/{id}` · `run/{id}/errors` · `POST run` · `PUT run/{id}/report` · `run/{id}/database-url` · `run/{id}/report-export` · `log-export` ·
+`quarter-export` · `process-zip` · `incident/paging` (`unrestored`) · `incident/{id}` · `POST incident` · `PUT incident/{id}` · `incident/{id}/suggest-run` ·
 `POST incident/{id}/restore` · `PUT incident/{id}/database-restore` · `incident/{id}/report-export` · `POST dev-job?kind=` (chỉ Development).
 Lịch sử hồ sơ: `GET api/v1/archive/dossier/{id}/history-export` (`Archive.View`) → PDF PREMIS + sửa đặc tả + 5.000 lượt truy cập gần nhất.
 
@@ -70,6 +76,8 @@ Bẫy: DBA chạy `BACKUP DATABASE` FULL ngoài hệ thống sẽ đổi nền c
 Bẫy: đồng hồ MinIO lệch máy chạy API (đo được chậm khoảng 5 giây) và `LastModified` cắt tới giây. Đừng bỏ khoảng lùi 10 phút của Gia tăng.
 Bẫy: MinIO đòi Content-MD5 cho `DeleteObjects` mà SDK mới không gửi, nên xoá từng object. Cloudflare chặn yêu cầu > 100 MB, nên tệp > 64 MB tải từng phần.
 Bẫy: Cloudflare trả 520 chập chờn mà SDK S3 không tự thử lại mã này, nên mỗi lần gửi object / phần thử tối đa 3 lần với lỗi 5xx (`StorageConst.PUT_ATTEMPTS`).
+Bẫy: kết quả phục hồi ghi dần bằng `ExecuteUpdate`, nên phục hồi lại cùng lượt mà kết quả giống lần trước thì EF không lưu bản cuối. Vì vậy
+`RestoreFiles` xoá `RestoreDetailJson` trước khi tạo tác vụ; đừng bỏ dòng đó.
 Bẫy: ô biểu mẫu trống in `{{TenTruong}}` (cho màn sửa mẫu), nên biên bản thật truyền "—" (`BackupService.OrEmptyText`).
 
 ## Đã kiểm

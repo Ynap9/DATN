@@ -8,6 +8,7 @@ using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.shared.Constants.Auth;
 using kho.be.shared.Constants.Versioning;
 using kho.be.shared.HttpRequest;
+using kho.be.shared.HttpRequest.BaseRequest;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -50,6 +51,20 @@ namespace kho.be.api.Controllers.Module.Archive
             try
             {
                 return new(_backupService.FindRun(id));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("run/{id:int}/errors")]
+        [Permission(PermissionConstants.FUNCTION_BACKUP_VIEW)]
+        public async Task<ApiResponse> FindRunFileErrors([FromRoute] int id, [FromQuery] BaseRequestPagingDto dto)
+        {
+            try
+            {
+                return new(await _backupService.FindRunFileErrors(id, dto));
             }
             catch (Exception ex)
             {

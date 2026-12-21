@@ -80,6 +80,7 @@ namespace kho.be.applications.Module.Archive.Implements
             var toDate = dto.ToDate?.Date.AddDays(1);
             var query = _khoDbContext.BackupIncidents
                 .Where(i => (dto.Status == null || i.Status == dto.Status)
+                    && (dto.Unrestored != true || i.Status != BackupConst.INCIDENT_STATUS_RESTORED)
                     && (dto.FromDate == null || i.OccurredDate >= dto.FromDate.Value.Date) && (toDate == null || i.OccurredDate < toDate)
                     && (String.IsNullOrEmpty(dto.Keyword) || i.Description.Contains(dto.Keyword)))
                 .OrderByDescending(i => i.Id);
@@ -90,7 +91,18 @@ namespace kho.be.applications.Module.Archive.Implements
         public ViewBackupIncidentDto FindById(int incidentId)
         {
             _logger.LogInformation($"{nameof(FindById)} incidentId={incidentId}");
-            return ToViews([GetIncident(incidentId)], true).First();
+            var view = ToViews([GetIncident(incidentId)], true).First();
+            var dossierIds = (view.RestoreFiles ?? []).Where(f => f.DossierId != null).Select(f => f.DossierId!.Value).Distinct().ToList();
+            var codes = _khoDbContext.ArchiveDossiers.IgnoreQueryFilters().Where(d => dossierIds.Contains(d.Id)).ToDictionary(d => d.Id, d => d.FileCode);
+            view.RestoreDossiers = view.RestoreFiles?.GroupBy(f => f.DossierId).Select(g => new BackupRestoreDossierDto
+            {
+                DossierId = g.Key,
+                FileCode = g.Key != null ? codes.GetValueOrDefault(g.Key.Value) : null,
+                FileCount = g.Count(),
+                RestoredCount = g.Count(f => f.Result == BackupConst.RESTORE_RESULT_OK),
+                FailedCount = g.Count(f => f.Result is not (BackupConst.RESTORE_RESULT_OK or BackupConst.RESTORE_RESULT_PENDING)),
+            }).OrderBy(d => d.FileCode == null).ThenBy(d => d.FileCode, StringComparer.Ordinal).ToList();
+            return view;
         }
 
         // Đ31.4: lượt Đạt gần nhất, còn tệp, bắt đầu TRƯỚC thời điểm sự cố; không có thì null
@@ -172,8 +184,14 @@ namespace kho.be.applications.Module.Archive.Implements
                 {
                     throw new UserFriendlyException(ErrorCodes.BackupErrorInvalidInput);
                 }
+                if (_khoDbContext.ArchiveDossiers.Any(d => dossierIds.Contains(d.Id) && d.Status == ArchiveConst.STATUS_DESTROYED))
+                {
+                    throw new UserFriendlyException(ErrorCodes.DisposalErrorDossierDestroyed);
+                }
             }
             incident.RestoreRunId = run.Id;
+            // Xoá kết quả lần trước: job ghi dần bằng câu lệnh riêng, còn bản cũ trong DbContext thì kết quả cuối giống lần trước sẽ không được lưu
+            incident.RestoreDetailJson = null;
             incident.Status = BackupConst.INCIDENT_STATUS_RESTORING;
             incident.ModifiedBy = currentUserId;
             incident.ModifiedDate = GetVietnamTime();
@@ -235,11 +253,21 @@ namespace kho.be.applications.Module.Archive.Implements
                 }
             }
 
-            var files = new List<BackupRestoreFileDto>();
-            var index = 0;
-            foreach (var (key, target) in targets.OrderBy(t => t.Key, StringComparer.Ordinal))
+            var files = targets.OrderBy(t => t.Key, StringComparer.Ordinal).Select(t => new BackupRestoreFileDto
             {
-                var file = new BackupRestoreFileDto { ObjectKey = key, DossierId = target.DossierId };
+                ObjectKey = t.Key,
+                DossierId = t.Value.DossierId,
+                Result = BackupConst.RESTORE_RESULT_PENDING,
+                ResultName = BackupConst.RESTORE_RESULT_NAMES[BackupConst.RESTORE_RESULT_PENDING],
+            }).ToList();
+            // Chọn hồ sơ thì ghi dần kết quả để màn hiện tiến độ từng hồ sơ; cả lượt quá nhiều tệp nên chỉ ghi khi xong
+            var savedAt = DateTime.UtcNow;
+            SaveRestoreDetail(incident.Id, parameters.DossierIds != null ? files : null);
+            var index = 0;
+            foreach (var file in files)
+            {
+                var key = file.ObjectKey;
+                var target = targets[key];
                 if (!sources.TryGetValue(key, out var source))
                 {
                     file.Result = BackupConst.RESTORE_RESULT_MISSING;
@@ -260,8 +288,12 @@ namespace kho.be.applications.Module.Archive.Implements
                     }
                 }
                 file.ResultName = BackupConst.RESTORE_RESULT_NAMES[file.Result];
-                files.Add(file);
                 index++;
+                if (parameters.DossierIds != null && DateTime.UtcNow - savedAt >= TimeSpan.FromSeconds(BackupConst.RESTORE_SAVE_INTERVAL_SECONDS))
+                {
+                    SaveRestoreDetail(incident.Id, files);
+                    savedAt = DateTime.UtcNow;
+                }
                 await progress.ReportAsync(index * 100 / targets.Count, String.Format(BackupConst.PROGRESS_RESTORE_FORMAT, index, targets.Count));
             }
 
@@ -298,7 +330,7 @@ namespace kho.be.applications.Module.Archive.Implements
                     .SetProperty(i => i.ModifiedDate, now));
         }
 
-        // Ghi phục hồi CSDL làm bằng SQL Server ngoài hệ thống: người ghi, ngày, kết quả
+        // Ghi phục hồi CSDL làm bằng SQL Server ngoài hệ thống: người ghi, ngày, kết quả. Sự cố Mới ghi (không cần phục hồi tệp) thành Đã phục hồi
         public void RecordDatabaseRestore(int incidentId, RecordDatabaseRestoreDto dto)
         {
             _logger.LogInformation($"{nameof(RecordDatabaseRestore)} incidentId={incidentId}, dto={JsonSerializer.Serialize(dto)}");
@@ -308,7 +340,11 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.BackupErrorInvalidInput);
             }
-            var old = new { incident.DatabaseRestoredBy, incident.DatabaseRestoredDate, incident.DatabaseRestoreResult };
+            var old = new { incident.DatabaseRestoredBy, incident.DatabaseRestoredDate, incident.DatabaseRestoreResult, incident.Status };
+            if (incident.Status == BackupConst.INCIDENT_STATUS_NEW)
+            {
+                incident.Status = BackupConst.INCIDENT_STATUS_RESTORED;
+            }
             incident.DatabaseRestoredBy = getCurrentUserId();
             incident.DatabaseRestoredDate = dto.RestoredDate;
             incident.DatabaseRestoreResult = result;
@@ -316,7 +352,7 @@ namespace kho.be.applications.Module.Archive.Implements
             incident.ModifiedDate = GetVietnamTime();
             AddAuditLog(AuditLogConstants.ACTION_BACKUP_INCIDENT, AuditLogConstants.ACTION_TYPE_UPDATE,
                 String.Format(BackupConst.AUDIT_DATABASE_RESTORE_FORMAT, incident.Id), old,
-                new { incident.DatabaseRestoredBy, incident.DatabaseRestoredDate, incident.DatabaseRestoreResult });
+                new { incident.DatabaseRestoredBy, incident.DatabaseRestoredDate, incident.DatabaseRestoreResult, incident.Status });
             _khoDbContext.SaveChanges();
         }
 
@@ -420,6 +456,14 @@ namespace kho.be.applications.Module.Archive.Implements
                 currentId = run.Kind == BackupConst.KIND_INCREMENTAL ? run.BaseRunId : null;
             }
             return sources;
+        }
+
+        // Ghi bằng câu lệnh riêng: không đụng các trường khác của sự cố đang theo dõi trong DbContext
+        private void SaveRestoreDetail(int incidentId, List<BackupRestoreFileDto>? files)
+        {
+            var json = files == null ? null : JsonSerializer.Serialize(files);
+            _khoDbContext.BackupIncidents.Where(i => i.Id == incidentId && i.Status == BackupConst.INCIDENT_STATUS_RESTORING)
+                .ExecuteUpdate(u => u.SetProperty(i => i.RestoreDetailJson, json));
         }
 
         private BackupIncident GetIncident(int incidentId) =>

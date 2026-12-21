@@ -12,6 +12,7 @@ namespace kho.be.applications.Module.Auth.Interfaces
         bool CanViewInternalArchive(string userId);
         void EnsureDossierVisible(string userId, int dossierId);
         void EnsureDocumentVisible(string userId, int documentId);
+        void EnsureDossierNotDestroyed(int dossierId);
 
         List<string> FindUserIdsWithPermission(string permissionKey);
     }

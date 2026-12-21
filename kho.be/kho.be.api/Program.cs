@@ -291,6 +291,7 @@ builder.Services.AddScoped<IBackgroundTaskService, BackgroundTaskService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<ISignalRService, SignalRService>();
 builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 builder.Services.AddScoped<ITemplateService, TemplateService>();
 builder.Services.AddScoped<ISigningBatchService, SigningBatchService>();
 builder.Services.AddScoped<ISystemSigningService, SystemSigningService>();
@@ -341,6 +342,8 @@ builder.Services.AddScoped<ISubmissionDossierService, SubmissionDossierService>(
 builder.Services.AddScoped<ISubmissionDueService, SubmissionDueService>();
 builder.Services.AddScoped<IDocumentFileLinkService, DocumentFileLinkService>();
 builder.Services.AddScoped<IDisposalListService, DisposalListService>();
+builder.Services.AddScoped<IDisposalProposalService, DisposalProposalService>();
+builder.Services.AddScoped<IDisposalExecutionService, DisposalExecutionService>();
 builder.Services.AddScoped<IBackupService, BackupService>();
 builder.Services.AddScoped<IBackupIncidentService, BackupIncidentService>();
 builder.Services.AddScoped<IArchiveHistoryExportService, ArchiveHistoryExportService>();
@@ -372,6 +375,7 @@ builder.Services.AddKeyedScoped<IBackgroundTaskHandler, UsageCopyBackgroundTaskH
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, BackupRunBackgroundTaskHandler>(BackgroundTaskConst.KIND_BACKUP_RUN);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, BackupRestoreBackgroundTaskHandler>(BackgroundTaskConst.KIND_BACKUP_RESTORE);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SignatureCheckBackgroundTaskHandler>(BackgroundTaskConst.KIND_SIGNATURE_CHECK);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DisposalExecuteBackgroundTaskHandler>(BackgroundTaskConst.KIND_DISPOSAL_EXECUTE);
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DevDelayBackgroundTaskHandler>(BackgroundTaskConst.KIND_DEV_DELAY);

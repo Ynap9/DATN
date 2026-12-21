@@ -1,0 +1,117 @@
+<app-page-header [title]="summary?.code ?? 'Phê duyệt'" [breadcrumbs]="breadcrumbs">
+    @if (isProposed) {
+        <p-button label="Trả về xử lý tiếp" icon="pi pi-replay" severity="secondary" [outlined]="true" (onClick)="openSendBack()" />
+        <p-button label="Duyệt" icon="pi pi-check" (onClick)="openApprove()" />
+    }
+    @if (isCompleted && activeTab === tabs.MINUTES) {
+        @if (minutesTab(); as minutes) {
+            <p-button label="Sinh lại văn bản" icon="pi pi-refresh" severity="secondary" [outlined]="true" [loading]="minutes.generating" [disabled]="!minutes.hasDraft"
+                (onClick)="minutes.generateAll()" />
+            <p-button [label]="'Ký các văn bản đã chọn (' + minutes.selectedIds.size + ')'" icon="pi pi-pen-to-square" [disabled]="!minutes.selectedIds.size"
+                (onClick)="minutes.signSelected()" />
+        }
+    }
+</app-page-header>
+
+@if (summary) {
+    <div class="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-color">
+        <app-status-badge [badge]="statusBadge" />
+        <span>{{ summary.agencyName }}</span>
+        @if (isProposed) {
+            <span>· trình {{ summary.submittedForApprovalDate | date: 'dd/MM/yyyy' }}</span>
+            <span [style.color]="summary.isOverdue ? 'var(--app-red)' : null" [class.font-semibold]="summary.isOverdue">· hạn phê duyệt {{ summary.approvalDeadline | date: 'dd/MM/yyyy' }}</span>
+        } @else if (detail?.decisionNo) {
+            <span>· QĐ số {{ detail!.decisionNo }} ngày {{ detail!.decisionDate | date: 'dd/MM/yyyy' }}</span>
+        }
+    </div>
+
+    <p-tabs [value]="activeTab" (valueChange)="onTabChange($event)">
+        <p-tablist>
+            <p-tab [value]="tabs.INFO">Thông tin đăng ký</p-tab>
+            <p-tab [value]="tabs.CATALOG">Mục lục <span class="ml-1 text-xs text-muted-color">{{ detail?.totalItemCount }}</span></p-tab>
+            <p-tab [value]="tabs.RESULT">Kết quả xử lý</p-tab>
+            @if (isCompleted) {
+                <p-tab [value]="tabs.MINUTES">Văn bản <span class="ml-1 text-xs text-muted-color">{{ minutesCount }}</span></p-tab>
+            }
+            @if (isCompleted) {
+                <p-tab [value]="tabs.PROCESS">Hồ sơ quá trình</p-tab>
+            }
+            <p-tab [value]="tabs.HISTORY">Lịch sử</p-tab>
+        </p-tablist>
+        <p-tabpanels>
+            <p-tabpanel [value]="tabs.INFO">
+                <app-registration-view section="info" [summary]="summary" [detail]="detail" />
+            </p-tabpanel>
+
+            <p-tabpanel [value]="tabs.CATALOG">
+                <app-registration-view section="catalog" [summary]="summary" [detail]="detail" />
+            </p-tabpanel>
+
+            <!-- Kết quả xử lý nghiệp vụ: dùng lại bảng của màn Tiếp nhận, chỉ xem -->
+            <p-tabpanel [value]="tabs.RESULT">
+                <div class="mb-3 flex justify-end">
+                    <p-button label="Báo cáo xử lý nghiệp vụ" icon="pi pi-file" severity="secondary" [outlined]="true" (onClick)="reportVisible = true" />
+                </div>
+                <app-receive-detail [embeddedRegistrationId]="registrationId" />
+            </p-tabpanel>
+
+            @if (isCompleted) {
+                <p-tabpanel [value]="tabs.MINUTES">
+                    <app-approval-minutes [registrationId]="registrationId" (countChange)="minutesCount = $event" />
+                </p-tabpanel>
+            }
+
+            @if (isCompleted) {
+                <p-tabpanel [value]="tabs.PROCESS">
+                    <app-process-dossier [registrationId]="registrationId" />
+                </p-tabpanel>
+            }
+
+            <p-tabpanel [value]="tabs.HISTORY">
+                <app-registration-view section="history" [summary]="summary" [detail]="detail" />
+            </p-tabpanel>
+        </p-tabpanels>
+    </p-tabs>
+
+    <p-dialog header="Phê duyệt hồ sơ, tài liệu nộp" [(visible)]="approveVisible" [modal]="true" [draggable]="false" [closable]="!acting" [style]="{ width: '40rem' }"
+        [breakpoints]="{ '720px': '95vw' }">
+        <div class="mb-4 text-xs text-muted-color">{{ summary.code }} · TT05 Đ25.1</div>
+        <div class="mb-4 grid grid-cols-3 gap-4 rounded-xl border border-[var(--app-line)] px-4 py-3 text-sm">
+            <div><div class="text-xs text-muted-color">Đạt, đưa vào kho</div>{{ summary.passedCount }} hồ sơ</div>
+            <div><div class="text-xs text-muted-color">Không đạt, trả lại</div>{{ summary.failedCount }} hồ sơ</div>
+            <div><div class="text-xs text-muted-color">Hồ sơ trùng đã quyết</div>{{ summary.decidedDuplicateCount }}</div>
+        </div>
+        <form [formGroup]="form" class="kho-form grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <app-input-text label="Số quyết định" formControlName="decisionNo" [required]="true" [maxlength]="'' + maxLength.DECISION_NO" />
+            <app-calendar label="Ngày quyết định" formControlName="decisionDate" valueFormat="YYYY-MM-DD" [required]="true" />
+        </form>
+        <div class="mt-4 text-sm text-muted-color">
+            Duyệt thì {{ summary.passedCount }} hồ sơ sang Đang lưu và dựng AIP, {{ summary.failedCount }} hồ sơ sang Không tiếp nhận. Sau đó nhập ô và sinh quyết định,
+            các biên bản ở tab Văn bản.
+        </div>
+        <ng-template #footer>
+            <p-button label="Hủy" severity="secondary" [outlined]="true" [disabled]="acting" (onClick)="approveVisible = false" />
+            <p-button label="Duyệt" [loading]="acting" (onClick)="approve()" />
+        </ng-template>
+    </p-dialog>
+
+    <p-dialog header="Trả về xử lý tiếp" [(visible)]="sendBackVisible" [modal]="true" [draggable]="false" [closable]="!acting" [style]="{ width: '34rem' }"
+        [breakpoints]="{ '640px': '95vw' }">
+        <div class="kho-field">
+            <label class="kho-field-label" for="send-back-reason">Lý do <span class="text-[var(--app-red)]">*</span></label>
+            <textarea pInputText id="send-back-reason" class="w-full" rows="4" [attr.maxlength]="maxLength.SEND_BACK_REASON" [formControl]="sendBackReason"></textarea>
+            @if (sendBackReason.touched && !sendBackReason.value.trim()) {
+                <span class="text-xs text-[var(--app-red)]">Nhập lý do</span>
+            }
+        </div>
+        <div class="mt-3 text-sm text-muted-color">Đăng ký về Đang xử lý, người tiếp nhận sửa đánh giá rồi trình lại.</div>
+        <ng-template #footer>
+            <p-button label="Hủy" severity="secondary" [outlined]="true" [disabled]="acting" (onClick)="sendBackVisible = false" />
+            <p-button label="Trả về" [loading]="acting" (onClick)="sendBack()" />
+        </ng-template>
+    </p-dialog>
+
+    <app-receive-report [registrationId]="registrationId" [editable]="false" [(visible)]="reportVisible" />
+} @else if (loading) {
+    <div class="py-10 text-center text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tải</div>
+}

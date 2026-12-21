@@ -269,37 +269,33 @@ namespace kho.be.applications.Module.Archive.Implements
             _permissionService.EnsureDocumentVisible(getCurrentUserId(), documentId);
             var document = _khoDbContext.ArchiveDocuments.AsNoTracking().FirstOrDefault(x => x.Id == documentId)
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
-            var versions = (from v in _khoDbContext.ArchiveDocumentVersions.AsNoTracking()
+            // Dòng ArchiveDocumentVersion lưu tệp cũ kèm lý do / ngày / người của lần thay tệp đó, tức lần tạo ra phiên bản kế tiếp
+            var replaced = (from v in _khoDbContext.ArchiveDocumentVersions.AsNoTracking()
                             join u in _khoDbContext.Users.AsNoTracking() on v.CreatedBy equals u.Id into users
                             from u in users.DefaultIfEmpty()
                             where v.DocumentId == documentId
                             orderby v.VersionNo
-                            select new ViewDocumentVersionDto
-                            {
-                                VersionId = v.Id,
-                                VersionNo = v.VersionNo,
-                                Reason = v.Reason,
-                                CreatedDate = v.CreatedDate,
-                                CreatedByName = u == null ? v.CreatedBy : u.FullName,
-                                FileSize = v.FileSize,
-                                Sha256 = v.Sha256,
-                            }).ToList();
-            foreach (var version in versions)
-            {
-                version.ReasonName = SignatureCheckConst.VERSION_REASON_NAMES.GetValueOrDefault(version.Reason ?? 0);
-            }
-            // Dòng hiện hành: ngày / người là lần ghi tệp gần nhất (ký thì là người ký, chưa ký thì là lúc nạp)
-            var currentBy = document.ModifiedBy ?? document.CreatedBy;
+                            select new { v.Id, v.VersionNo, v.Reason, v.CreatedDate, CreatedByName = u == null ? v.CreatedBy : u.FullName, v.FileSize, v.Sha256 }).ToList();
+            var versions = replaced.Select(v => new ViewDocumentVersionDto { VersionId = v.Id, VersionNo = v.VersionNo, FileSize = v.FileSize, Sha256 = v.Sha256 }).ToList();
             versions.Add(new ViewDocumentVersionDto
             {
-                VersionNo = versions.Count == 0 ? 1 : versions[^1].VersionNo + 1,
+                VersionNo = replaced.Count == 0 ? 1 : replaced[^1].VersionNo + 1,
                 IsCurrent = true,
-                CreatedDate = document.ModifiedDate ?? document.CreatedDate,
-                CreatedByName = currentBy == null ? null
-                    : _khoDbContext.Users.Where(u => u.Id == currentBy).Select(u => u.FullName).FirstOrDefault() ?? currentBy,
                 FileSize = document.FileSize,
                 Sha256 = document.Sha256,
             });
+            // Phiên bản đầu là tệp lúc nạp gói
+            versions[0].ReasonName = SignatureCheckConst.VERSION_REASON_IMPORT_NAME;
+            versions[0].CreatedDate = document.CreatedDate;
+            versions[0].CreatedByName = _khoDbContext.Users.Where(u => u.Id == document.CreatedBy).Select(u => u.FullName).FirstOrDefault() ?? document.CreatedBy;
+            for (var index = 0; index < replaced.Count; index++)
+            {
+                versions[index + 1].Reason = replaced[index].Reason;
+                versions[index + 1].ReasonName = SignatureCheckConst.VERSION_REASON_NAMES.GetValueOrDefault(replaced[index].Reason);
+                versions[index + 1].CreatedDate = replaced[index].CreatedDate;
+                versions[index + 1].CreatedByName = replaced[index].CreatedByName;
+            }
+            versions.Reverse();
             return versions;
         }
 
@@ -316,6 +312,7 @@ namespace kho.be.applications.Module.Archive.Implements
                             select new { x.DossierId, x.FileName })
                            .FirstOrDefault()
                            ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
+            _permissionService.EnsureDossierNotDestroyed(document.DossierId);
             _accessLogService.Add(AccessLogConst.ACTION_VIEW_DOCUMENT, document.DossierId, version.DocumentId);
             return new ViewDocumentVersionFileUrlDto
             {

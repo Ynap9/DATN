@@ -44,11 +44,11 @@ namespace kho.be.api.Controllers.Module.Archive
 
         [HttpGet("run/latest")]
         [Permission(PermissionConstants.FUNCTION_SIGNATURE_CHECK_VIEW)]
-        public ApiResponse FindLatestRun()
+        public ApiResponse FindLatestRun([FromQuery] bool succeededOnly)
         {
             try
             {
-                return new(_signatureCheckService.FindLatestRun());
+                return new(_signatureCheckService.FindLatestRun(succeededOnly));
             }
             catch (Exception ex)
             {

@@ -135,6 +135,68 @@ namespace kho.be.infrastructure.external.DataReader.Implements
             };
         }
 
+        // Báo cáo nhiều sheet, mỗi sheet nhiều bảng xếp dọc cách nhau một dòng trống; ô giữ kiểu số để Excel cộng được
+        public ExportFileDto CreateWorkbook(string fileName, IReadOnlyList<ExcelSheetDto> sheets)
+        {
+            using var workbook = new XLWorkbook();
+            foreach (var sheet in sheets)
+            {
+                var worksheet = workbook.Worksheets.Add(ToSheetName(sheet.SheetName));
+                var rowIndex = SpreadsheetConst.EXCEL_FIRST_ROW_NUMBER;
+                var columnWidths = new Dictionary<int, double>();
+                if (sheet.Title != null)
+                {
+                    WriteTitle(worksheet, rowIndex, sheet.Title);
+                    rowIndex += 2;
+                }
+                foreach (var section in sheet.Sections)
+                {
+                    if (section.Title != null)
+                    {
+                        WriteTitle(worksheet, rowIndex, section.Title);
+                        rowIndex++;
+                    }
+                    WriteRow(worksheet, rowIndex, section.Headers, columnWidths);
+                    worksheet.Row(rowIndex).Style.Font.Bold = true;
+                    foreach (var row in section.Rows)
+                    {
+                        rowIndex++;
+                        WriteRow(worksheet, rowIndex, row, columnWidths);
+                    }
+                    rowIndex += 2;
+                }
+                foreach (var (columnIndex, width) in columnWidths)
+                {
+                    worksheet.Column(columnIndex).Width = Math.Clamp(width, SpreadsheetConst.EXCEL_MIN_COLUMN_WIDTH, SpreadsheetConst.EXCEL_MAX_COLUMN_WIDTH);
+                }
+            }
+
+            using var stream = new MemoryStream();
+            workbook.SaveAs(stream);
+            return new ExportFileDto
+            {
+                FileName = ToFileName(fileName),
+                ContentType = SpreadsheetConst.EXCEL_CONTENT_TYPE,
+                Content = stream.ToArray(),
+            };
+        }
+
+        // Câu tiêu đề dài tràn sang ô bên nên không tính vào độ rộng cột
+        private static void WriteTitle(IXLWorksheet worksheet, int rowIndex, string title)
+        {
+            worksheet.Cell(rowIndex, 1).SetValue(title).Style.Font.SetBold();
+        }
+
+        private static void WriteRow(IXLWorksheet worksheet, int rowIndex, IReadOnlyList<object> values, Dictionary<int, double> columnWidths)
+        {
+            for (var columnIndex = 1; columnIndex <= values.Count; columnIndex++)
+            {
+                var value = XLCellValue.FromObject(values[columnIndex - 1]);
+                worksheet.Cell(rowIndex, columnIndex).Value = value;
+                columnWidths[columnIndex] = Math.Max(columnWidths.GetValueOrDefault(columnIndex), value.ToString().Length + SpreadsheetConst.EXCEL_COLUMN_PADDING);
+            }
+        }
+
         // Tên sheet Excel tối đa 31 ký tự, không chứa ký tự cấm, không được rỗng
         private static string ToSheetName(string name)
         {

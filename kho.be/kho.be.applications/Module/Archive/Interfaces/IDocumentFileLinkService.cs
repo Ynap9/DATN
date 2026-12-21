@@ -8,5 +8,6 @@ namespace kho.be.applications.Module.Archive.Interfaces
         ViewSharedFileDto FindShared(int documentId);
         void SetOriginal(int documentId, SetOriginalDocumentDto dto);
         void RemoveByOriginalDossier(int dossierId);
+        void RemoveByDestroyed(int dossierId, int? documentId, string userId);
     }
 }

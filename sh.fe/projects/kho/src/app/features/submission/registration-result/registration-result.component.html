@@ -1,0 +1,77 @@
+<div class="mb-4 grid grid-cols-1 gap-4 rounded-xl border border-[var(--app-line)] bg-white px-5 py-4 text-sm sm:grid-cols-3">
+    <div>
+        <div class="text-xs text-muted-color">Quyết định</div>
+        {{ decisionNo }} ngày {{ decisionDate | date: 'dd/MM/yyyy' }}
+    </div>
+    @if (returnZip) {
+        <div>
+            <div class="text-xs text-muted-color">Đưa vào kho</div>
+            {{ returnZip.passedDossierCount }} hồ sơ
+        </div>
+        <div>
+            <div class="text-xs text-muted-color">Trả lại</div>
+            {{ returnZip.failedDossierCount }} hồ sơ
+            @if (isZipReady && returnZip.totalSize) {
+                · ZIP {{ formatFileSize(returnZip.totalSize) }}
+            } @else if (isZipRunning) {
+                · đang nén {{ returnZip.progress ?? 0 }}%
+            } @else if (returnZip.errorMessage) {
+                <span class="block text-xs text-[var(--app-red)]">{{ returnZip.errorMessage }}</span>
+            }
+        </div>
+    }
+</div>
+
+<div class="overflow-x-auto rounded-xl border border-[var(--app-line)] bg-white">
+    <table class="w-full text-sm">
+        <thead class="bg-[var(--app-line)] text-left">
+            <tr>
+                <th class="px-3 py-2">Văn bản</th>
+                <th class="px-3 py-2">Trạng thái</th>
+                <th class="px-3 py-2">Bản lưu trữ đã ký</th>
+                <th class="px-3 py-2">Bản cơ quan ký</th>
+                <th class="px-3 py-2"></th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (item of minutes; track item.id) {
+                <tr class="border-t border-[var(--app-line)]">
+                    <td class="px-3 py-2">{{ label(item.kind) }}</td>
+                    <td class="px-3 py-2"><app-status-badge [badge]="badge(item)" /></td>
+                    <td class="px-3 py-2">
+                        <p-button icon="pi pi-download" severity="secondary" size="small" [text]="true" pTooltip="Tải bản lưu trữ đã ký" ariaLabel="Tải bản lưu trữ đã ký"
+                            (onClick)="download(item, version.SIGNED)" />
+                    </td>
+                    <td class="px-3 py-2">
+                        @if (!item.needAgencySign) {
+                            <span class="text-muted-color">Không cần</span>
+                        } @else if (item.hasAgencySignedFile) {
+                            <p-button icon="pi pi-download" severity="secondary" size="small" [text]="true" pTooltip="Tải bản cơ quan ký" ariaLabel="Tải bản cơ quan ký"
+                                (onClick)="download(item, version.AGENCY_SIGNED)" />
+                        } @else {
+                            <span class="text-muted-color">Chưa tải lên</span>
+                        }
+                    </td>
+                    <td class="whitespace-nowrap px-3 py-2 text-right">
+                        @if (item.needAgencySign) {
+                            <p-button [label]="item.hasAgencySignedFile ? 'Tải lên lại' : 'Tải lên bản đã ký'" icon="pi pi-upload" size="small" [text]="item.hasAgencySignedFile"
+                                [outlined]="!item.hasAgencySignedFile" [loading]="uploadingId === item.id" [disabled]="uploadingId !== null" (onClick)="signedInput.click()" />
+                            <input #signedInput type="file" class="hidden" [accept]="accept" (change)="onSignedSelected($event, item)" />
+                        }
+                    </td>
+                </tr>
+            } @empty {
+                <tr>
+                    <td class="px-3 py-8 text-center text-muted-color" colspan="5">
+                        @if (loading) {
+                            <i class="pi pi-spin pi-spinner"></i>
+                        } @else {
+                            Lưu trữ chưa ký văn bản nào
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<div class="mt-3 text-sm text-muted-color">Tải bản lưu trữ đã ký về, ký số thêm phía cơ quan trên đúng tệp đó rồi tải lên lại. Bản in ký tay rồi quét không nhận.</div>

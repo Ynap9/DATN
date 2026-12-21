@@ -12,6 +12,7 @@ import {
 } from '@/models/archive-dossier.model';
 import { IArchiveEditLog, IArchiveRebuildAip, IMoveArchiveDossierGroup, IUpdateArchiveDossier } from '@/models/archive-edit.model';
 import { IBaseRequestPaging, IBaseResponse, IBaseResponsePaging, IBaseResponseWithData } from '@app/ui';
+import { DownloadService } from '@/core/http/download.service';
 import { apiUrl } from '@/shared/utils/api-url';
 
 @Injectable({
@@ -20,6 +21,7 @@ import { apiUrl } from '@/shared/utils/api-url';
 export class ArchiveDossierService {
     api = apiUrl('archive/dossier');
     http = inject(HttpClient);
+    private readonly _downloadService = inject(DownloadService);
 
     findTree() {
         return this.http.get<IBaseResponseWithData<IArchiveTree>>(`${this.api}/tree`);
@@ -44,6 +46,11 @@ export class ArchiveDossierService {
 
     findAipUrl(id: number) {
         return this.http.get<IBaseResponseWithData<IArchiveFileUrl>>(`${this.api}/${id}/aip-url`);
+    }
+
+    // PDF lịch sử hồ sơ (NĐ 113 Đ21.1); lỗi nghiệp vụ BE trả JSON thay cho tệp
+    exportHistory(id: number) {
+        return this._downloadService.get(`${this.api}/${id}/history-export`);
     }
 
     findDuplicate(id: number) {

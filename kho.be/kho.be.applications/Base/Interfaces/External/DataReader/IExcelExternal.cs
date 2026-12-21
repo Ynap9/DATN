@@ -8,5 +8,6 @@ namespace kho.be.applications.Base.Interfaces.External.DataReader
         ExportFileDto CreateTable(string fileName, string sheetName, IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string>> rows);
         ExportFileDto CreateTableWithCover(string fileName, IReadOnlyList<string> coverTopLines, string coverTitle, string coverBottomLine,
             string sheetName, IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string>> rows);
+        ExportFileDto CreateWorkbook(string fileName, IReadOnlyList<ExcelSheetDto> sheets);
     }
 }

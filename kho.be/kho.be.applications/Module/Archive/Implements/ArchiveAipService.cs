@@ -5,6 +5,7 @@ using kho.be.applications.Base.Interfaces.Api;
 using kho.be.applications.Base.Interfaces.External.Storage;
 using kho.be.applications.Module.Archive.Dtos.ArchiveImport;
 using kho.be.applications.Module.Archive.Interfaces;
+using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Core.Interfaces;
 using kho.be.applications.Module.Packaging.Interfaces;
 using kho.be.domain.Module.Archive.Entities;
@@ -30,17 +31,19 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IPackageArchiveExternal _packageArchiveExternal;
         private readonly IPreservationEventService _preservationEventService;
         private readonly IBackgroundTaskService _backgroundTaskService;
+        private readonly IPermissionService _permissionService;
         private readonly ArchiveSettings _archiveSettings;
 
         public ArchiveAipService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveAipService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IPackageConfigService packageConfigService, IPackageArchiveExternal packageArchiveExternal, IPreservationEventService preservationEventService,
-            IBackgroundTaskService backgroundTaskService, IOptions<ArchiveSettings> archiveSettings)
+            IBackgroundTaskService backgroundTaskService, IPermissionService permissionService, IOptions<ArchiveSettings> archiveSettings)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _packageConfigService = packageConfigService;
             _packageArchiveExternal = packageArchiveExternal;
             _preservationEventService = preservationEventService;
             _backgroundTaskService = backgroundTaskService;
+            _permissionService = permissionService;
             _archiveSettings = archiveSettings.Value;
         }
 
@@ -50,6 +53,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _logger.LogInformation($"{nameof(BuildAsync)} dossierId={dossierId}, userId={userId}");
             var dossier = _khoDbContext.ArchiveDossiers.AsNoTracking().FirstOrDefault(d => d.Id == dossierId)
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
+            _permissionService.EnsureDossierNotDestroyed(dossierId);
             // Mốc phiên bản: có người sửa đặc tả trong lúc dựng thì gói vừa dựng đã cũ, cờ AipOutdated phải giữ
             var startModifiedDate = dossier.ModifiedDate;
             if (String.IsNullOrWhiteSpace(_archiveSettings.Code))

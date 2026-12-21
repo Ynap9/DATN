@@ -46,6 +46,8 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IPermissionService _permissionService;
         private readonly BackupSettings _backupSettings;
         private readonly S3Settings _s3Settings;
+        // Manifest đã đọc của các lượt trong một lần thực hiện huỷ: huỷ nhiều dòng không tải lại manifest từng dòng
+        private readonly Dictionary<int, BackupManifestDto> _manifests = [];
 
         public BackupService(KhoDbContext khoDbContext, IMapper mapper, ILogger<BackupService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IBackupStorageExternal backupStorageExternal, IFileStorageExternal fileStorageExternal, IBackgroundTaskService backgroundTaskService,
@@ -227,14 +229,11 @@ namespace kho.be.applications.Module.Archive.Implements
 
                 await reporter.ReportAsync(BackupConst.PROGRESS_CHECK_PERCENT, BackupConst.PROGRESS_CHECK);
                 // Đ30.3d: mọi object trong manifest có trên bộ thứ hai và cùng dung lượng; bản CSDL có, cùng dung lượng, đạt VERIFYONLY
-                var listed = new Dictionary<string, long>();
-                await foreach (var item in _backupStorageExternal.ListAsync(run.BackupPrefix!))
-                {
-                    listed[item.Key] = item.Size;
-                }
+                var listed = await ListRunObjectsAsync(run);
+                var fileErrors = FindFileErrors(run, manifest, listed);
                 var notes = new List<string>();
-                var missing = manifest.Objects.Where(o => !listed.ContainsKey(run.BackupPrefix + o.Key)).Select(o => o.Key).ToList();
-                var sizeMismatch = manifest.Objects.Where(o => listed.TryGetValue(run.BackupPrefix + o.Key, out var size) && size != o.Size).Select(o => o.Key).ToList();
+                var missing = fileErrors.Where(e => e.Kind == BackupConst.FILE_ERROR_MISSING).Select(e => e.ObjectKey).ToList();
+                var sizeMismatch = fileErrors.Where(e => e.Kind == BackupConst.FILE_ERROR_SIZE).Select(e => e.ObjectKey).ToList();
                 if (missing.Count > 0)
                 {
                     notes.Add(String.Format(BackupConst.CHECK_MISSING_FORMAT, missing.Count, String.Join(BackupConst.LIST_SEPARATOR, missing.Take(BackupConst.CHECK_LIST_LIMIT))));
@@ -343,6 +342,60 @@ namespace kho.be.applications.Module.Archive.Implements
             return new BackupPurgeResultDto { PurgedCount = targets.Count, RecoveredCount = recovered };
         }
 
+        // Huỷ tài liệu: xoá hẳn các object (theo khoá và theo prefix) khỏi mọi lượt còn giữ trên bộ thứ hai, gỡ tên khỏi manifest để phục hồi không
+        // tìm bản đã huỷ. Số tệp / dung lượng của lượt giữ như lúc sao lưu. Tệp .bak không sửa được, chỉ hết theo chu kỳ giữ. Lỗi kho thì ném
+        public async Task RemoveObjectsAsync(IReadOnlyCollection<string> keys, string prefix)
+        {
+            _logger.LogInformation($"{nameof(RemoveObjectsAsync)} keyCount={keys.Count}, prefix={prefix}");
+            var keySet = keys.ToHashSet(StringComparer.Ordinal);
+            var runs = _khoDbContext.BackupRuns.AsNoTracking()
+                .Where(r => r.Status != BackupConst.STATUS_RUNNING && r.PurgedDate == null && r.BackupPrefix != null)
+                .Select(r => new { r.Id, r.BackupPrefix, r.ManifestKey }).ToList();
+            foreach (var run in runs)
+            {
+                // Lượt lỗi chưa kịp ghi manifest vẫn có thể còn tệp dở
+                if (run.ManifestKey == null)
+                {
+                    foreach (var key in keySet)
+                    {
+                        await _backupStorageExternal.DeleteAsync(run.BackupPrefix + key);
+                    }
+                    await _backupStorageExternal.DeleteByPrefixAsync(run.BackupPrefix + prefix);
+                    continue;
+                }
+                if (!_manifests.TryGetValue(run.Id, out var manifest))
+                {
+                    manifest = JsonSerializer.Deserialize<BackupManifestDto>(await _backupStorageExternal.DownloadAsync(run.ManifestKey))!;
+                    _manifests[run.Id] = manifest;
+                }
+                var removed = manifest.Objects.Where(o => keySet.Contains(o.Key) || o.Key.StartsWith(prefix, StringComparison.Ordinal)).ToList();
+                if (removed.Count == 0)
+                {
+                    continue;
+                }
+                foreach (var item in removed)
+                {
+                    await _backupStorageExternal.DeleteAsync(run.BackupPrefix + item.Key);
+                }
+                var remaining = manifest.Objects.Except(removed).ToList();
+                var updated = new BackupManifestDto
+                {
+                    RunId = manifest.RunId,
+                    Kind = manifest.Kind,
+                    BaseRunId = manifest.BaseRunId,
+                    StartedDate = manifest.StartedDate,
+                    DatabaseFileKey = manifest.DatabaseFileKey,
+                    DatabaseBytes = manifest.DatabaseBytes,
+                    Objects = remaining,
+                };
+                await using (var stream = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(updated)))
+                {
+                    await _backupStorageExternal.UploadAsync(stream, run.ManifestKey, BackupConst.MANIFEST_CONTENT_TYPE);
+                }
+                _manifests[run.Id] = updated;
+            }
+        }
+
         // Có lượt Đang chạy còn nhịp sống: bộ lọc khoá ghi dùng (lượt mất nhịp sống quá hạn coi như đã dừng)
         public bool IsWriteLocked()
         {
@@ -358,6 +411,7 @@ namespace kho.be.applications.Module.Archive.Implements
             var toDate = dto.ToDate?.Date.AddDays(1);
             var query = _khoDbContext.BackupRuns
                 .Where(r => (dto.Kind == null || r.Kind == dto.Kind) && (dto.Status == null || r.Status == dto.Status)
+                    && (dto.Purged == null || (r.PurgedDate != null) == dto.Purged)
                     && (dto.FromDate == null || r.StartedDate >= dto.FromDate.Value.Date) && (toDate == null || r.StartedDate < toDate))
                 .OrderByDescending(r => r.Id);
             var items = ToViews(query.Paging(dto).ToList());
@@ -369,6 +423,20 @@ namespace kho.be.applications.Module.Archive.Implements
         {
             _logger.LogInformation($"{nameof(FindRun)} runId={runId}");
             return ToViews([GetRun(runId)]).First();
+        }
+
+        // Tệp lỗi của lượt Không đạt (Đ30.3d): so lại manifest với bộ thứ hai. Lượt đã dọn tệp thì không so được, chỉ còn ghi chú kiểm
+        public async Task<PagingResult<BackupRunFileErrorDto>> FindRunFileErrors(int runId, BaseRequestPagingDto dto)
+        {
+            _logger.LogInformation($"{nameof(FindRunFileErrors)} runId={runId}, dto={JsonSerializer.Serialize(dto)}");
+            var run = GetRun(runId);
+            if (run.Status != BackupConst.STATUS_NOT_PASSED || run.PurgedDate != null || run.ManifestKey == null)
+            {
+                return new PagingResult<BackupRunFileErrorDto> { Items = [], TotalItems = 0 };
+            }
+            var manifest = JsonSerializer.Deserialize<BackupManifestDto>(await _backupStorageExternal.DownloadAsync(run.ManifestKey))!;
+            var errors = FindFileErrors(run, manifest, await ListRunObjectsAsync(run));
+            return new PagingResult<BackupRunFileErrorDto> { Items = errors.AsQueryable().Paging(dto).ToList(), TotalItems = errors.Count };
         }
 
         // Link tải tệp .bak của lượt để phục hồi CSDL bằng SQL Server ngoài hệ thống (Đ31)
@@ -647,6 +715,40 @@ namespace kho.be.applications.Module.Archive.Implements
             await reporter.KeepAliveAsync(command.ExecuteNonQueryAsync());
         }
 
+        // Tệp đang có của lượt trên bộ thứ hai: key đầy đủ → dung lượng
+        private async Task<Dictionary<string, long>> ListRunObjectsAsync(BackupRun run)
+        {
+            var listed = new Dictionary<string, long>();
+            await foreach (var item in _backupStorageExternal.ListAsync(run.BackupPrefix!))
+            {
+                listed[item.Key] = item.Size;
+            }
+            return listed;
+        }
+
+        private static List<BackupRunFileErrorDto> FindFileErrors(BackupRun run, BackupManifestDto manifest, Dictionary<string, long> listed)
+        {
+            var errors = new List<BackupRunFileErrorDto>();
+            foreach (var item in manifest.Objects)
+            {
+                var exists = listed.TryGetValue(run.BackupPrefix + item.Key, out var size);
+                if (exists && size == item.Size)
+                {
+                    continue;
+                }
+                var kind = exists ? BackupConst.FILE_ERROR_SIZE : BackupConst.FILE_ERROR_MISSING;
+                errors.Add(new BackupRunFileErrorDto
+                {
+                    ObjectKey = item.Key,
+                    PrimarySize = item.Size,
+                    SecondarySize = exists ? size : null,
+                    Kind = kind,
+                    KindName = BackupConst.FILE_ERROR_NAMES[kind],
+                });
+            }
+            return errors;
+        }
+
         // Chốt Lỗi bằng câu lệnh riêng: không phụ thuộc thay đổi dở trên DbContext của lượt
         private void MarkError(int runId, string message)
         {
@@ -699,6 +801,12 @@ namespace kho.be.applications.Module.Archive.Implements
                 TotalBytes = r.TotalBytes,
                 DatabaseBytes = r.DatabaseBytes,
                 HasDatabaseFile = r.DatabaseFileKey != null && r.PurgedDate == null && r.Status is not (BackupConst.STATUS_RUNNING or BackupConst.STATUS_ERROR),
+                DatabaseFileName = r.DatabaseFileKey != null ? Path.GetFileName(r.DatabaseFileKey) : null,
+                DatabaseVerified = r.Status == BackupConst.STATUS_PASSED ? true
+                    : r.Status == BackupConst.STATUS_NOT_PASSED ? r.CheckNote?.Contains(BackupConst.CHECK_DATABASE_MISSING) != true
+                        && r.CheckNote?.Contains(String.Format(BackupConst.CHECK_VERIFY_FAILED_FORMAT, String.Empty)) != true
+                    : null,
+                Bucket = StringUtils.TrimToNull(_backupSettings.Secondary.Bucket),
                 BackupPrefix = r.BackupPrefix,
                 BaseRunId = r.BaseRunId,
                 StorageMediumId = r.StorageMediumId,

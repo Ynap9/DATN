@@ -1,0 +1,92 @@
+<app-page-header title="Kiểm chữ ký định kỳ" [breadcrumbs]="breadcrumbs">
+    @if (canUpdate) {
+        <p-button
+            icon="pi pi-play"
+            label="Kiểm ngay"
+            severity="secondary"
+            [outlined]="true"
+            [loading]="starting"
+            [disabled]="!!running"
+            (onClick)="start()"
+        />
+    }
+    @if (canResign) {
+        <p-button
+            icon="pi pi-pen-to-square"
+            [label]="selectedDocumentIds.length ? 'Ký lại (' + selectedDocumentIds.length + ')' : 'Ký lại'"
+            [disabled]="!selectedDocumentIds.length"
+            (onClick)="openResign()"
+        />
+    }
+</app-page-header>
+
+@if (running) {
+    <div class="mb-4 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-4">
+        <div class="mb-2 text-sm">{{ running.progressText || 'Lượt kiểm đang chờ chạy' }}</div>
+        <p-progressbar [value]="running.progress" />
+    </div>
+}
+@if (failed) {
+    <div class="mb-4 rounded-xl border border-[var(--app-red)] bg-[var(--app-red-soft)] px-4 py-3 text-sm">
+        Lượt kiểm {{ failed.createdDate | date: 'dd/MM/yyyy HH:mm' }} bị lỗi: {{ failed.errorMessage || 'không rõ nguyên nhân' }}
+    </div>
+}
+
+@if (run) {
+    <div class="mb-3 text-sm text-muted-color">
+        Lượt gần nhất: {{ timeText }} · {{ run.documentCount | number }} văn bản · kiểm thu hồi trực tuyến
+    </div>
+    <div class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4 2xl:grid-cols-8">
+        @for (card of cards; track card.value) {
+            <div class="flex flex-col gap-1 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] px-4 py-3">
+                <span class="text-xs text-muted-color">{{ card.label }}</span>
+                <b class="text-xl" [class]="card.colorClass">{{ card.count | number }}</b>
+            </div>
+        }
+    </div>
+
+    <div class="mb-4 flex flex-wrap items-center gap-3">
+        <p-multiselect
+            class="w-full sm:w-72"
+            placeholder="Mọi trạng thái"
+            [formControl]="status"
+            [options]="statuses"
+            optionLabel="label"
+            optionValue="value"
+            [maxSelectedLabels]="statuses.length"
+            [showClear]="true"
+            scrollHeight="320px"
+            appendTo="body"
+        />
+        <app-select
+            class="w-full sm:w-64"
+            placeholder="Mọi phông"
+            [formControl]="fondsId"
+            [options]="fondsOptions"
+            optionLabel="label"
+            optionValue="value"
+            [showClear]="true"
+        />
+        <input pInputText class="w-full sm:w-72" placeholder="Mã, trích yếu, người ký" [formControl]="keyword" />
+    </div>
+
+    <app-data-table
+        [columns]="columns"
+        [data]="rows"
+        [loading]="loading"
+        [pageNumber]="pageNumber"
+        [pageSize]="pageSize"
+        [total]="totalRecords"
+        [rowsPerPageOptions]="[20, 50, 100]"
+        [selectable]="canResign"
+        [selectionPageOnly]="true"
+        [(selection)]="selection"
+        [rowDisabledReason]="lockReason"
+        (pageChange)="onPageChange($event)"
+        (action)="onAction($event)"
+    />
+} @else if (loaded && !running) {
+    <div class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] py-10 text-center text-muted-color">
+        Chưa có lượt kiểm nào. Kho tự kiểm mỗi tháng một lần{{ canUpdate ? ', hoặc bấm Kiểm ngay' : '' }}.
+    </div>
+}

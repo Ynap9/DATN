@@ -6,11 +6,15 @@ namespace kho.be.shared.Constants.Submission
         public const int FILE_GROUP_MINUTES = 1;
         public const int FILE_GROUP_REQUEST_LETTER = 2;
         public const int FILE_GROUP_ATTACHMENT = 3;
+        public const int FILE_GROUP_CATALOG = 4;
+        public const int FILE_GROUP_REPORT = 5;
         public static readonly IReadOnlyDictionary<int, string> FILE_GROUP_NAMES = new Dictionary<int, string>
         {
             { FILE_GROUP_MINUTES, "Văn bản phê duyệt" },
             { FILE_GROUP_REQUEST_LETTER, "Văn bản đề nghị" },
             { FILE_GROUP_ATTACHMENT, "Tài liệu kèm theo" },
+            { FILE_GROUP_CATALOG, "Mục lục đăng ký" },
+            { FILE_GROUP_REPORT, "Báo cáo kết quả xử lý nghiệp vụ" },
         };
         // Thư mục trong ZIP theo nhóm tệp, mục lục đặt ở gốc
         public static readonly IReadOnlyDictionary<int, string> ZIP_FOLDERS = new Dictionary<int, string>
@@ -18,6 +22,8 @@ namespace kho.be.shared.Constants.Submission
             { FILE_GROUP_MINUTES, "01_VanBanPheDuyet" },
             { FILE_GROUP_REQUEST_LETTER, "02_VanBanDeNghi" },
             { FILE_GROUP_ATTACHMENT, "03_TaiLieuKemTheo" },
+            { FILE_GROUP_CATALOG, "04_MucLucDangKy" },
+            { FILE_GROUP_REPORT, "05_BaoCaoXuLy" },
         };
         public const string ZIP_ENTRY_FORMAT = "{0}/{1}";
         public const string INDEX_FILE_NAME = "00_MucLuc.pdf";
@@ -46,6 +52,12 @@ namespace kho.be.shared.Constants.Submission
         public const string VERSION_ARCHIVE_SIGNED = "Lưu trữ đã ký";
         public const string VERSION_GENERATED = "Bản chưa ký";
         public const string VERSION_NOT_GENERATED = "Chưa sinh";
+
+        // Các bước xử lý: lịch sử trạng thái kèm ghi chú, thêm mốc ký văn bản
+        public const string STEP_NOTE_FORMAT = "{0}: {1}";
+        public const string STEP_ARCHIVE_SIGNED_FORMAT = "Lưu trữ ký {0}";
+        public const string STEP_AGENCY_SIGNED_FORMAT = "Cơ quan nộp ký {0}";
+        public const string FILE_CONTENT_TYPE = "application/octet-stream";
 
         // PDF mục lục: bảng tệp, trang sau là diễn biến xử lý
         public const string INDEX_TITLE = "MỤC LỤC HỒ SƠ QUÁ TRÌNH THU NỘP";

@@ -1,0 +1,12 @@
+<app-page-header title="Nguồn nộp đến hạn" [breadcrumbs]="breadcrumbs">
+    <p-button label="Xuất Excel" icon="pi pi-download" severity="secondary" [outlined]="true" [loading]="exporting" (onClick)="export()" />
+</app-page-header>
+
+<div class="flex flex-wrap items-center gap-3 mb-4">
+    <input pInputText class="w-full sm:w-72" placeholder="Tìm theo mã, tên cơ quan" [formControl]="keyword" />
+    <app-select class="w-full sm:w-56" placeholder="Mọi tình trạng" [formControl]="status" [options]="statuses" optionLabel="label" optionValue="value"
+        [showClear]="true" (onChange)="search()" />
+</div>
+
+<app-data-table [columns]="columns" [data]="rows" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize"
+    [total]="totalRecords" [rowsPerPageOptions]="[20, 50, 100]" (pageChange)="onPageChange($event)" />

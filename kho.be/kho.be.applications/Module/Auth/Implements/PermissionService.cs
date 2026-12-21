@@ -95,6 +95,15 @@ namespace kho.be.applications.Module.Auth.Implements
             EnsureDossierVisible(userId, dossierId);
         }
 
+        // Hồ sơ Đã hủy chỉ còn đặc tả và lịch sử, tệp và gói AIP đã xoá: mọi đường mở tệp phải báo hồ sơ đã huỷ
+        public void EnsureDossierNotDestroyed(int dossierId)
+        {
+            if (_khoDbContext.ArchiveDossiers.Any(d => d.Id == dossierId && d.Status == ArchiveConst.STATUS_DESTROYED))
+            {
+                throw new UserFriendlyException(ErrorCodes.DisposalErrorDossierDestroyed);
+            }
+        }
+
         // Người dùng chưa xoá có quyền permissionKey, kể cả được cấp qua key cha
         public List<string> FindUserIdsWithPermission(string permissionKey)
         {

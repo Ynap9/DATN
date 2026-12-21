@@ -1,5 +1,6 @@
 @if (dossier) {
     <app-page-header [title]="dossier.fileCode" [breadcrumbs]="breadcrumbs">
+        <p-button label="Xuất lịch sử" icon="pi pi-file-pdf" severity="secondary" [outlined]="true" [loading]="exportingHistory" (onClick)="exportHistory()" />
         @if (canEdit) {
             <p-button label="Chuyển nhóm" icon="pi pi-arrow-right-arrow-left" severity="secondary" [outlined]="true" (onClick)="openMoveGroup()" />
         }

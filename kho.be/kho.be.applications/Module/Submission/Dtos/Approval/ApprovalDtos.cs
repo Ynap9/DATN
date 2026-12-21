@@ -6,6 +6,7 @@ namespace kho.be.applications.Module.Submission.Dtos.Approval
     {
         // Đã trình hoặc Hoàn thành; trống là cả hai
         public int? Status { get; set; }
+        public int? Year { get; set; }
     }
 
     // Một dòng danh sách Phê duyệt
@@ -16,8 +17,11 @@ namespace kho.be.applications.Module.Submission.Dtos.Approval
         public string AgencyName { get; set; } = String.Empty;
         public int? SubmissionNo { get; set; }
         public int DossierCount { get; set; }
+        public int PassedCount { get; set; }
+        public int FailedCount { get; set; }
         public int Status { get; set; }
         public string StatusName { get; set; } = String.Empty;
+        public DateTime? ReceivedDate { get; set; }
         public DateTime? SubmittedForApprovalDate { get; set; }
         public DateTime? ApprovalDeadline { get; set; }
         // Đã trình mà quá hạn phê duyệt 60 ngày (TT05 Đ25.6)
@@ -53,6 +57,10 @@ namespace kho.be.applications.Module.Submission.Dtos.Approval
         public bool NeedAgencySign { get; set; }
         // Lô ký gần nhất đã tạo cho văn bản (mở màn Ký số theo lô)
         public int? SigningBatchId { get; set; }
+        public string? SignedByName { get; set; }
+        public DateTime? SignedDate { get; set; }
+        public string? AgencySignedByName { get; set; }
+        public DateTime? AgencySignedDate { get; set; }
         public DateTime? ModifiedDate { get; set; }
         public List<MinutesInputFieldDto> Fields { get; set; } = new();
     }
@@ -98,15 +106,26 @@ namespace kho.be.applications.Module.Submission.Dtos.Approval
         public string FileName { get; set; } = String.Empty;
     }
 
+    // Kết quả tác vụ nền nén hồ sơ không đạt
+    public class SubmissionReturnZipResultDto
+    {
+        public string ObjectKey { get; set; } = String.Empty;
+        public int DossierCount { get; set; }
+        public int DocumentCount { get; set; }
+        public long? TotalSize { get; set; }
+    }
+
     // Trạng thái ZIP hồ sơ không đạt; Sẵn sàng tải thì kèm link tạm
     public class ViewReturnZipDto
     {
         public int Status { get; set; }
         public string StatusName { get; set; } = String.Empty;
+        public int PassedDossierCount { get; set; }
         public int FailedDossierCount { get; set; }
         public int? BackgroundTaskId { get; set; }
         public int? Progress { get; set; }
         public string? FileName { get; set; }
+        public long? TotalSize { get; set; }
         public string? DownloadUrl { get; set; }
         public string? ErrorMessage { get; set; }
     }

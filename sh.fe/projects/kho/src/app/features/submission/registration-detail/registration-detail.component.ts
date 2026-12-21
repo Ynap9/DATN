@@ -50,12 +50,14 @@ import { SharedService } from '@/services/shared.service';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { RegistrationHandoverComponent } from '../registration-handover/registration-handover.component';
 import { RegistrationPackagesComponent } from '../registration-packages/registration-packages.component';
+import { RegistrationResultComponent } from '../registration-result/registration-result.component';
 
 const TABS = {
     INFO: 'info',
     CATALOG: 'catalog',
     LETTER: 'letter',
     PACKAGES: 'packages',
+    RESULT: 'result',
     HISTORY: 'history',
 } as const;
 
@@ -85,6 +87,7 @@ function trimOrNull(value: string | null | undefined): string | null {
         AppCalendarComponent,
         RegistrationPackagesComponent,
         RegistrationHandoverComponent,
+        RegistrationResultComponent,
     ],
     templateUrl: './registration-detail.component.html',
 })
@@ -97,6 +100,8 @@ export class RegistrationDetailComponent extends BaseComponent {
     // Viên chức tiếp nhận nộp hộ gói và lập biên bản khi đăng ký nộp Trực tiếp (TT05 Đ22.2)
     readonly canReceive = this._sharedService.isGranted(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE);
     handoverVisible = false;
+    readonly isAgency = this._sharedService.isGranted(PermissionConstants.FUNCTION_REGISTRATION_SUBMIT);
+    readonly resultTab = viewChild(RegistrationResultComponent);
 
     readonly tabs = TABS;
     readonly maxLength = REGISTRATION_MAX_LENGTH;
@@ -191,6 +196,11 @@ export class RegistrationDetailComponent extends BaseComponent {
     // Tab Gói đã nộp hiện từ khi kho Đồng ý (TN-B)
     get showPackagesTab() {
         return !!this.detail && PACKAGE_TAB_STATUSES.includes(this.detail.status);
+    }
+
+    // Khối Kết quả dành cho cơ quan nộp khi đăng ký Hoàn thành; kho xem ở màn Phê duyệt
+    get showResultTab() {
+        return this.isAgency && this.detail?.status === REGISTRATION_STATUS.COMPLETED;
     }
 
     get isDirect() {

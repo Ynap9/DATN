@@ -98,6 +98,7 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
             [FormTemplateConst.CODE_QD_PHEDUYET] = QdPheDuyet,
             [FormTemplateConst.CODE_BC_XULY] = BcXuLy,
             [FormTemplateConst.CODE_DM_HETGT] = DmHetGiaTri,
+            [FormTemplateConst.CODE_KQ_THAMDINH] = KqThamDinh,
         };
 
         #region Phần dùng chung
@@ -470,6 +471,30 @@ namespace kho.be.infrastructure.external.FormTemplate.Base
         }
 
         // TT05 Đ48.4b, c: bảng hồ sơ và bảng tài liệu hết giá trị
+        private static void KqThamDinh(FormRenderContext c)
+        {
+            c.Writer.Columns(
+                (FormPdfConst.HEADER_LEFT_RATIO, [new(c.T(FormTemplateConst.TEXT_GOVERNING_BODY), FormPdfConst.AGENCY_SIZE, Bold: true, Underline: true)]),
+                (1 - FormPdfConst.HEADER_LEFT_RATIO,
+                [
+                    new(FormPdfConst.NATIONAL_NAME, FormPdfConst.NATIONAL_SIZE, Bold: true),
+                    new(FormPdfConst.MOTTO, FormPdfConst.MOTTO_SIZE, Bold: true, Underline: true),
+                ]));
+            KhoTitle(c, "KẾT QUẢ THẨM ĐỊNH", "Đề nghị huỷ tài liệu lưu trữ số hết giá trị");
+            Item(c, $"1. Đề nghị: {c.V("MaDeNghi")}, danh mục tài liệu hết giá trị năm {c.V("NamDanhMuc")}");
+            Item(c, $"2. Người thẩm định: {c.V("NguoiThamDinh")}; ngày thẩm định: {c.V("NgayThamDinh")}");
+            Item(c, $"3. Ý kiến chung: {c.V("YKienChung")}");
+            Item(c, $"4. Ý kiến từng hồ sơ, tài liệu: đồng ý huỷ {c.V("SoDongDongY")}, không đồng ý {c.V("SoDongKhongDongY")}");
+            Table(c, "KetQuaThamDinh", [0.8, 3, 3.6, 2.6, 1.6, 2.6], FormPdfConst.WIDE_TABLE_SIZE);
+            c.Writer.Columns(
+                (FormPdfConst.SIGNER_COLUMN_RATIO, []),
+                (FormPdfConst.SIGNER_COLUMN_RATIO,
+                [
+                    new("NGƯỜI THẨM ĐỊNH", FormPdfConst.BODY_SIZE, Bold: true),
+                    new(c.Fill("NguoiThamDinh"), FormPdfConst.BODY_SIZE, Bold: true, SpaceBefore: FormPdfConst.SIGNATURE_SPACE),
+                ]));
+        }
+
         private static void DmHetGiaTri(FormRenderContext c)
         {
             KhoHeader(c);

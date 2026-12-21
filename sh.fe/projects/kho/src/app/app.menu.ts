@@ -1,13 +1,15 @@
 import { AppMenuGroup } from '@/core/layout/model/layout.models';
 import { ACCESS_LOG_URL } from '@/shared/constants/access-log.constants';
 import { ARCHIVE_DATA_LABEL, ARCHIVE_DOCUMENT_URL, ARCHIVE_DOSSIER_URL, ARCHIVE_INTEGRITY_URL, ARCHIVE_STORAGE_MEDIUM_URL, ARCHIVE_TOPIC_URL, FONDS_URL } from '@/shared/constants/archive.constants';
+import { ARCHIVE_SIGNATURE_CHECK_URL } from '@/shared/constants/archive-signature-check.constants';
+import { ARCHIVE_BACKUP_URL } from '@/shared/constants/backup.constants';
 import { BACKGROUND_TASK_URL } from '@/shared/constants/background-task.constants';
 import { AGENCY_URL, BUSINESS_RULE_URL, DOCUMENT_TYPE_URL, FORM_TEMPLATE_URL } from '@/shared/constants/category.constants';
 import { DISPOSAL_LIST_URL } from '@/shared/constants/disposal.constants';
 import { SIGNATURE_CHECK_URL, SIGNING_BATCH_LIST_URL, SIGNING_BATCH_URL, TEMPLATE_URL } from '@/shared/constants/digital-signature.constants';
 import { PACKAGE_CONFIG_URL, PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
-import { RECEIVE_URL, REGISTRATION_URL } from '@/shared/constants/submission.constants';
+import { APPROVAL_URL, RECEIVE_URL, REGISTRATION_URL, SUBMISSION_DUE_URL } from '@/shared/constants/submission.constants';
 import { USAGE_LEDGER_URL, USAGE_MY_REQUEST_URL, USAGE_PUBLISH_URL, USAGE_READER_URL, USAGE_REQUEST_URL, USAGE_SEARCH_URL, USAGE_TRACKING_URL } from '@/shared/constants/usage.constants';
 
 // Menu theo phân hệ (mặc định mở hết, đóng / mở được từng phân hệ); màn cùng loại dữ liệu gom vào một mục, chuyển bằng tab trên đầu màn
@@ -30,11 +32,17 @@ export const APP_MENU_ITEMS: AppMenuGroup[] = [
             {
                 label: 'Đăng ký nộp',
                 icon: 'pi pi-file-import',
-                routerLink: REGISTRATION_URL,
-                permission: [
-                    PermissionConstants.MENU_SUBMISSION_REGISTRATION,
-                    PermissionConstants.FUNCTION_REGISTRATION_SUBMIT,
-                    PermissionConstants.FUNCTION_REGISTRATION_VIEW,
+                tabs: [
+                    {
+                        label: 'Đăng ký nộp',
+                        routerLink: REGISTRATION_URL,
+                        permission: [
+                            PermissionConstants.MENU_SUBMISSION_REGISTRATION,
+                            PermissionConstants.FUNCTION_REGISTRATION_SUBMIT,
+                            PermissionConstants.FUNCTION_REGISTRATION_VIEW,
+                        ],
+                    },
+                    { label: 'Nguồn nộp đến hạn', routerLink: SUBMISSION_DUE_URL, permission: [PermissionConstants.MENU_SUBMISSION_DUE, PermissionConstants.FUNCTION_SUBMISSION_DUE_VIEW] },
                 ],
             },
             {
@@ -43,6 +51,7 @@ export const APP_MENU_ITEMS: AppMenuGroup[] = [
                 routerLink: RECEIVE_URL,
                 permission: [PermissionConstants.MENU_SUBMISSION_REGISTRATION, PermissionConstants.FUNCTION_SUBMISSION_RECEIVE],
             },
+            { label: 'Phê duyệt', icon: 'pi pi-check-circle', routerLink: APPROVAL_URL, permission: PermissionConstants.FUNCTION_SUBMISSION_APPROVE },
         ],
     },
     {
@@ -67,6 +76,12 @@ export const APP_MENU_ITEMS: AppMenuGroup[] = [
                 icon: 'pi pi-shield',
                 tabs: [
                     { label: 'Kiểm tra tài liệu', routerLink: ARCHIVE_INTEGRITY_URL, permission: [PermissionConstants.MENU_INTEGRITY, PermissionConstants.FUNCTION_INTEGRITY_VIEW] },
+                    {
+                        label: 'Kiểm chữ ký định kỳ',
+                        routerLink: ARCHIVE_SIGNATURE_CHECK_URL,
+                        permission: [PermissionConstants.MENU_SIGNATURE_CHECK, PermissionConstants.FUNCTION_SIGNATURE_CHECK_VIEW],
+                    },
+                    { label: 'Sao lưu', routerLink: ARCHIVE_BACKUP_URL, permission: [PermissionConstants.MENU_BACKUP, PermissionConstants.FUNCTION_BACKUP_VIEW] },
                     {
                         label: 'Sổ phương tiện',
                         routerLink: ARCHIVE_STORAGE_MEDIUM_URL,

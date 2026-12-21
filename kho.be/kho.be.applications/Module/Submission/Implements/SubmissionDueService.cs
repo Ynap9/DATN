@@ -1,6 +1,8 @@
 using AutoMapper;
 using kho.be.applications.Base;
+using kho.be.applications.Base.Dtos.DataReader;
 using kho.be.applications.Base.Interfaces.Api;
+using kho.be.applications.Base.Interfaces.External.DataReader;
 using kho.be.applications.Base.Interfaces.External.Mail;
 using kho.be.applications.Module.Core.Dtos.Notification;
 using kho.be.applications.Module.Core.Interfaces;
@@ -28,13 +30,16 @@ namespace kho.be.applications.Module.Submission.Implements
         private readonly IBusinessRuleService _businessRuleService;
         private readonly INotificationService _notificationService;
         private readonly IMailExternal _mailExternal;
+        private readonly IExcelExternal _excelExternal;
 
         public SubmissionDueService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SubmissionDueService> logger, IRequestContext requestContext,
-            TimeProvider timeProvider, IBusinessRuleService businessRuleService, INotificationService notificationService, IMailExternal mailExternal)
+            TimeProvider timeProvider, IBusinessRuleService businessRuleService, INotificationService notificationService, IMailExternal mailExternal,
+            IExcelExternal excelExternal)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _notificationService = notificationService;
             _mailExternal = mailExternal;
+            _excelExternal = excelExternal;
             _businessRuleService = businessRuleService;
         }
 
@@ -50,8 +55,26 @@ namespace kho.be.applications.Module.Submission.Implements
             return new PagingResult<ViewSubmissionDueDto> { Items = rows.AsQueryable().Paging(dto).ToList(), TotalItems = rows.Count };
         }
 
+        // Xuất Excel mọi dòng khớp bộ lọc đang xem
+        public ExportFileDto ExportDue(FindPagingSubmissionDueDto dto)
+        {
+            _logger.LogInformation($"{nameof(ExportDue)} dto={JsonSerializer.Serialize(dto)}");
+            dto.PageSize = -1;
+            var rows = FindDuePaging(dto).Items.Select(r => (IReadOnlyList<string>)
+            [
+                r.AgencyCode, r.AgencyName, r.DueYear.ToString(CultureInfo.InvariantCulture),
+                r.Deadline.ToString(SubmissionDueConst.DATE_FORMAT, CultureInfo.InvariantCulture), r.StatusName,
+                r.Status == SubmissionDueConst.STATUS_REGISTERED ? r.LastRegistrationCode ?? String.Empty : String.Empty,
+                r.LastDueRemindedDate?.ToString(SubmissionDueConst.DATE_FORMAT, CultureInfo.InvariantCulture) ?? String.Empty,
+            ]).ToList();
+            return _excelExternal.CreateTable(String.Format(SubmissionDueConst.EXPORT_FILE_NAME_FORMAT,
+                GetVietnamTime().ToString(SubmissionDueConst.EXPORT_FILE_DATE_FORMAT, CultureInfo.InvariantCulture)),
+                SubmissionDueConst.EXPORT_SHEET_NAME, SubmissionDueConst.EXPORT_HEADERS, rows);
+        }
+
         // Năm cần nộp = năm sau năm tài liệu lớn nhất trong các đăng ký đã gửi, không bị từ chối; chưa có đăng ký thì năm nay − số năm quy tắc.
-        // Hạn = 31/12 của (năm cần nộp + số năm quy tắc); quá hạn, còn trong số tháng cảnh báo là Đến hạn, còn lại là Đã nộp
+        // Hạn = 31/12 của (năm cần nộp + số năm quy tắc); quá hạn, còn trong số tháng cảnh báo là Đến hạn; còn lại là Đã có đăng ký khi
+        // đăng ký gần nhất chưa Hoàn thành, đã Hoàn thành là Chưa đến hạn
         public List<ViewSubmissionDueDto> FindDueAgencies(DateTime today)
         {
             var years = (int)(_businessRuleService.GetValue(BusinessRuleConst.CODE_SUBMISSION_HISTORICAL_DEADLINE_YEARS) ?? 0);
@@ -60,7 +83,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 .Select(a => new { a.Id, a.Code, a.Name, a.Email, a.LastDueRemindedDate }).ToList();
             var latest = _khoDbContext.SubmissionRegistrations
                 .Where(r => r.FirstSubmittedDate != null && r.Status != SubmissionConst.REGISTRATION_STATUS_REJECTED)
-                .Select(r => new { r.AgencyId, r.CurrentArchiveYear, r.Code, r.Id })
+                .Select(r => new { r.AgencyId, r.CurrentArchiveYear, r.Code, r.Id, r.Status })
                 .ToList()
                 .GroupBy(r => r.AgencyId)
                 .ToDictionary(g => g.Key, g => g.OrderByDescending(r => r.CurrentArchiveYear).ThenByDescending(r => r.Id).First());
@@ -71,7 +94,8 @@ namespace kho.be.applications.Module.Submission.Implements
                 var deadline = new DateTime(dueYear + years, SubmissionConst.DEADLINE_MONTH, SubmissionConst.DEADLINE_DAY);
                 var status = today > deadline ? SubmissionDueConst.STATUS_OVERDUE
                     : today.AddMonths(months) > deadline ? SubmissionDueConst.STATUS_DUE_SOON
-                    : SubmissionDueConst.STATUS_SUBMITTED;
+                    : last != null && last.Status != SubmissionConst.REGISTRATION_STATUS_COMPLETED ? SubmissionDueConst.STATUS_REGISTERED
+                    : SubmissionDueConst.STATUS_NOT_DUE;
                 return new ViewSubmissionDueDto
                 {
                     AgencyId = a.Id,
@@ -83,7 +107,7 @@ namespace kho.be.applications.Module.Submission.Implements
                     DueYear = dueYear,
                     Deadline = deadline,
                     Status = status,
-                    StatusName = SubmissionDueConst.STATUS_NAMES[status],
+                    StatusName = String.Format(SubmissionDueConst.STATUS_NAMES[status], months),
                     LastDueRemindedDate = a.LastDueRemindedDate,
                 };
             })
@@ -99,7 +123,7 @@ namespace kho.be.applications.Module.Submission.Implements
             var now = GetVietnamTime();
             var months = (int)(_businessRuleService.GetValue(BusinessRuleConst.CODE_SUBMISSION_DEADLINE_WARNING) ?? 0);
             var targets = FindDueAgencies(now.Date)
-                .Where(r => r.Status != SubmissionDueConst.STATUS_SUBMITTED)
+                .Where(r => r.Status is SubmissionDueConst.STATUS_OVERDUE or SubmissionDueConst.STATUS_DUE_SOON)
                 .Where(r => r.LastDueRemindedDate == null || r.LastDueRemindedDate.Value.Date < r.Deadline.AddMonths(-months))
                 .ToList();
             _logger.LogInformation($"{nameof(RemindDue)} agencies={targets.Count}");

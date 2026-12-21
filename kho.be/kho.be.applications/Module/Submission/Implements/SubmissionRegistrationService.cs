@@ -218,6 +218,8 @@ namespace kho.be.applications.Module.Submission.Implements
                 RejectReasonName = registration.RejectReason == null ? null : SubmissionConst.REJECT_REASON_NAMES.GetValueOrDefault(registration.RejectReason.Value),
                 RejectNote = registration.RejectNote,
                 ReviewedDate = registration.ReviewedDate,
+                DecisionNo = registration.DecisionNo,
+                DecisionDate = registration.DecisionDate,
                 CreatedDate = registration.CreatedDate,
                 CanEdit = canEdit,
                 CanSubmit = canEdit,
@@ -341,7 +343,13 @@ namespace kho.be.applications.Module.Submission.Implements
             _logger.LogInformation($"{nameof(ExportCatalog)} registrationId={registrationId}");
             var registration = VisibleRegistrations(FindCurrentAgencyId()).FirstOrDefault(r => r.Id == registrationId)
                 ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorRegistrationNotFound);
-            var items = _khoDbContext.SubmissionCatalogItems.Where(i => i.RegistrationId == registrationId).OrderBy(i => i.OrderNo).ToList();
+            return BuildCatalogFile(registration);
+        }
+
+        // Dựng tệp mục lục, không xét phạm vi người xem: dùng chung cho xuất mục lục và hồ sơ quá trình (tác vụ nền không có người đăng nhập)
+        public ExportFileDto BuildCatalogFile(SubmissionRegistration registration)
+        {
+            var items = _khoDbContext.SubmissionCatalogItems.Where(i => i.RegistrationId == registration.Id).OrderBy(i => i.OrderNo).ToList();
             string Text(int? value) => value?.ToString(CultureInfo.InvariantCulture) ?? String.Empty;
             string Date(DateTime? value) => value?.ToString(SubmissionConst.CATALOG_EXPORT_DATE_FORMAT, CultureInfo.InvariantCulture) ?? String.Empty;
             var isDossier = registration.CatalogType == SubmissionConst.CATALOG_TYPE_DOSSIER;

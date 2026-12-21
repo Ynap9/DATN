@@ -21,6 +21,7 @@ namespace kho.be.shared.Constants.DataReader
         public const double EXCEL_COVER_FONT_SIZE = 13;
         public const double EXCEL_COVER_TITLE_FONT_SIZE = 20;
         public const int EXCEL_COVER_TITLE_GAP_ROWS = 8;
+        public const double EXCEL_COLUMN_PADDING = 2;
 
         public const string FILE_EXPIRED_MESSAGE = "File không tồn tại hoặc đã hết hạn";
         public const string FILE_NOT_EXCEL_MESSAGE = "Không đọc được file, chỉ nhận file Excel .xlsx";

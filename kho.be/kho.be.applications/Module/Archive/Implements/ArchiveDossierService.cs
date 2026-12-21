@@ -465,12 +465,12 @@ namespace kho.be.applications.Module.Archive.Implements
             var codeNames = _packageConfigService.FindCodeNames(schemaFields.Where(f => f.CodeGroup != null).Select(f => f.CodeGroup!).Distinct().ToList());
             var codesByGroup = codeNames.GroupBy(c => c.Key.Group)
                 .ToDictionary(g => g.Key, g => g.OrderBy(c => c.Key.Code).Select(c => new ArchiveFilterCodeDto { Code = c.Key.Code, Name = c.Value }).ToList());
-            // Số lần sửa đếm sửa + khôi phục; nhãn tab Lịch sử sửa đếm mọi dòng của hồ sơ (cả chuyển nhóm)
+            // Số lần sửa đếm sửa + khôi phục; nhãn tab Lịch sử sửa đếm mọi dòng của hồ sơ (cả chuyển nhóm, giữ lại)
             var editLogs = _khoDbContext.ArchiveEditLogs
                 .Where(l => l.TargetType == ArchiveEditLogConst.TARGET_DOSSIER && l.TargetId == dossier.Id)
                 .Select(l => new { l.Kind, l.CreatedDate, l.CreatedBy })
                 .ToList();
-            var lastEdit = editLogs.Where(l => l.Kind != ArchiveEditLogConst.KIND_MOVE_GROUP).OrderByDescending(l => l.CreatedDate).FirstOrDefault();
+            var lastEdit = editLogs.Where(l => !ArchiveEditLogConst.NON_EDIT_KINDS.Contains(l.Kind)).OrderByDescending(l => l.CreatedDate).FirstOrDefault();
             var lastEditByName = lastEdit?.CreatedBy != null
                 ? _khoDbContext.Users.Where(u => u.Id == lastEdit.CreatedBy).Select(u => u.FullName).FirstOrDefault()
                 : null;
@@ -504,7 +504,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 AccessionNo = item.AccessionNo,
                 AgencyName = item.AgencyName,
                 DocumentCount = _khoDbContext.ArchiveDocuments.Count(x => x.DossierId == dossier.Id),
-                EditCount = editLogs.Count(l => l.Kind != ArchiveEditLogConst.KIND_MOVE_GROUP),
+                EditCount = editLogs.Count(l => !ArchiveEditLogConst.NON_EDIT_KINDS.Contains(l.Kind)),
                 EditLogCount = editLogs.Count,
                 LastEditDate = lastEdit?.CreatedDate,
                 LastEditByName = lastEditByName,
@@ -571,6 +571,7 @@ namespace kho.be.applications.Module.Archive.Implements
                             select new { x.ObjectKey, x.FileName, x.DossierId })
                            .FirstOrDefault()
                            ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
+            _permissionService.EnsureDossierNotDestroyed(document.DossierId);
             _accessLogService.Add(AccessLogConst.ACTION_VIEW_DOCUMENT, document.DossierId, documentId);
             return new ViewArchiveFileUrlDto
             {
@@ -585,6 +586,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _logger.LogInformation($"{nameof(FindAipUrl)} dossierId={dossierId}");
             var dossier = _khoDbContext.ArchiveDossiers.Where(d => d.Id == dossierId).Select(d => new { d.FileCode, d.AipObjectKey }).FirstOrDefault()
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
+            _permissionService.EnsureDossierNotDestroyed(dossierId);
             if (dossier.AipObjectKey == null)
             {
                 throw new UserFriendlyException(ErrorCodes.ArchiveErrorAipNotBuilt);
