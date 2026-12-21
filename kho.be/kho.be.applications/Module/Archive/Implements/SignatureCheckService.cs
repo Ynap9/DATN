@@ -129,7 +129,45 @@ namespace kho.be.applications.Module.Archive.Implements
                     _logger.LogWarning(ex, $"{nameof(RunFromTask)} documentId={document.Id}");
                     readError = ex.Message;
                 }
-                foreach (var item in BuildItems(reports, readError, warningDays, checkedDate, _timeProvider.GetUtcNow().UtcDateTime))
+                var items = new List<SignatureCheckItem>();
+                if (readError != null)
+                {
+                    items.Add(new SignatureCheckItem
+                    {
+                        Status = SignatureCheckConst.STATUS_ERROR,
+                        Message = Cut(String.Format(SignatureCheckConst.MESSAGE_READ_ERROR_FORMAT, readError), SignatureCheckConst.MESSAGE_MAX_LENGTH),
+                        CheckedDate = checkedDate,
+                    });
+                }
+                else if (reports == null || reports.Count == 0)
+                {
+                    items.Add(new SignatureCheckItem
+                    {
+                        Status = SignatureCheckConst.STATUS_NO_SIGNATURE,
+                        Message = SignatureCheckConst.MESSAGE_NO_SIGNATURE,
+                        CheckedDate = checkedDate,
+                    });
+                }
+                else
+                {
+                    var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
+                    foreach (var report in reports)
+                    {
+                        var (status, message) = Classify(report, warningDays, nowUtc);
+                        items.Add(new SignatureCheckItem
+                        {
+                            SignatureIndex = report.Index,
+                            SignerName = Cut(report.SignerName, SignatureCheckConst.SIGNER_MAX_LENGTH),
+                            SerialNumber = Cut(report.SerialNumber, SignatureCheckConst.SERIAL_MAX_LENGTH),
+                            Issuer = Cut(report.Issuer, SignatureCheckConst.ISSUER_MAX_LENGTH),
+                            CertificateNotAfterUtc = report.CertificateNotAfterUtc,
+                            Status = status,
+                            Message = Cut(message, SignatureCheckConst.MESSAGE_MAX_LENGTH),
+                            CheckedDate = checkedDate,
+                        });
+                    }
+                }
+                foreach (var item in items)
                 {
                     item.BackgroundTaskId = backgroundTaskId;
                     item.DossierId = document.DossierId;
@@ -149,7 +187,19 @@ namespace kho.be.applications.Module.Archive.Implements
             var warnings = result.Counts.Where(c => SignatureCheckConst.WARNING_STATUSES.Contains(c.Status) && c.Count > 0).ToList();
             if (warnings.Count > 0)
             {
-                await NotifyWarningAsync(backgroundTaskId, warnings);
+                var subject = String.Format(SignatureCheckConst.NOTIFY_SUBJECT_FORMAT, backgroundTaskId);
+                var counts = String.Join(SignatureCheckConst.MESSAGE_JOINER,
+                    warnings.Select(w => String.Format(SignatureCheckConst.NOTIFY_COUNT_FORMAT, w.StatusName, w.Count)));
+                await _notificationService.NotifyAsync(new NotifyRequestDto
+                {
+                    Type = NotificationConst.TYPE_SIGNATURE_CHECK_WARNING,
+                    RefType = SignatureCheckConst.REF_TYPE_CHECK,
+                    RefId = backgroundTaskId.ToString(CultureInfo.InvariantCulture),
+                    BackgroundTaskId = backgroundTaskId,
+                    UserIds = _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_SIGNATURE_CHECK_UPDATE),
+                    IncludeAdmins = true,
+                    Body = String.Format(SignatureCheckConst.NOTIFY_BODY_FORMAT, subject, counts),
+                });
             }
             return result;
         }
@@ -337,44 +387,6 @@ namespace kho.be.applications.Module.Archive.Implements
             };
         }
 
-        // Một văn bản: mỗi chữ ký một dòng; chưa ký / đọc lỗi một dòng
-        private static List<SignatureCheckItem> BuildItems(List<SignatureReportDto>? reports, string? readError, int warningDays, DateTime checkedDate, DateTime nowUtc)
-        {
-            if (readError != null)
-            {
-                return [new SignatureCheckItem
-                {
-                    Status = SignatureCheckConst.STATUS_ERROR,
-                    Message = Cut(String.Format(SignatureCheckConst.MESSAGE_READ_ERROR_FORMAT, readError), SignatureCheckConst.MESSAGE_MAX_LENGTH),
-                    CheckedDate = checkedDate,
-                }];
-            }
-            if (reports == null || reports.Count == 0)
-            {
-                return [new SignatureCheckItem
-                {
-                    Status = SignatureCheckConst.STATUS_NO_SIGNATURE,
-                    Message = SignatureCheckConst.MESSAGE_NO_SIGNATURE,
-                    CheckedDate = checkedDate,
-                }];
-            }
-            return reports.Select(report =>
-            {
-                var (status, message) = Classify(report, warningDays, nowUtc);
-                return new SignatureCheckItem
-                {
-                    SignatureIndex = report.Index,
-                    SignerName = Cut(report.SignerName, SignatureCheckConst.SIGNER_MAX_LENGTH),
-                    SerialNumber = Cut(report.SerialNumber, SignatureCheckConst.SERIAL_MAX_LENGTH),
-                    Issuer = Cut(report.Issuer, SignatureCheckConst.ISSUER_MAX_LENGTH),
-                    CertificateNotAfterUtc = report.CertificateNotAfterUtc,
-                    Status = status,
-                    Message = Cut(message, SignatureCheckConst.MESSAGE_MAX_LENGTH),
-                    CheckedDate = checkedDate,
-                };
-            }).ToList();
-        }
-
         // Trạng thái nặng nhất thoả điều kiện: Bị thu hồi > Không hợp lệ > Đã hết hạn > Sắp hết hạn > Không xác định > Hợp lệ.
         // Thu hồi trước lúc ký làm điều kiện hiệu lực FAIL, thu hồi sau lúc ký chỉ là cảnh báo; cả hai đều cần ký lại
         public static (int Status, string? Message) Classify(SignatureReportDto report, int warningDays, DateTime nowUtc)
@@ -446,23 +458,6 @@ namespace kho.be.applications.Module.Archive.Implements
             return SignatureCheckConst.STATUS_NAMES.OrderBy(s => s.Key)
                 .Select(s => new SignatureCheckCountDto { Status = s.Key, StatusName = s.Value, Count = counts.GetValueOrDefault(s.Key) })
                 .ToList();
-        }
-
-        private async Task NotifyWarningAsync(int backgroundTaskId, List<SignatureCheckCountDto> warnings)
-        {
-            var subject = String.Format(SignatureCheckConst.NOTIFY_SUBJECT_FORMAT, backgroundTaskId);
-            var counts = String.Join(SignatureCheckConst.MESSAGE_JOINER,
-                warnings.Select(w => String.Format(SignatureCheckConst.NOTIFY_COUNT_FORMAT, w.StatusName, w.Count)));
-            await _notificationService.NotifyAsync(new NotifyRequestDto
-            {
-                Type = NotificationConst.TYPE_SIGNATURE_CHECK_WARNING,
-                RefType = SignatureCheckConst.REF_TYPE_CHECK,
-                RefId = backgroundTaskId.ToString(CultureInfo.InvariantCulture),
-                BackgroundTaskId = backgroundTaskId,
-                UserIds = _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_SIGNATURE_CHECK_UPDATE),
-                IncludeAdmins = true,
-                Body = String.Format(SignatureCheckConst.NOTIFY_BODY_FORMAT, subject, counts),
-            });
         }
 
         private static string? Cut(string? value, int maxLength) => value == null || value.Length <= maxLength ? value : value[..maxLength];
