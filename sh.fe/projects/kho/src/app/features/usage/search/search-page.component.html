@@ -1,4 +1,11 @@
-<app-page-header title="Tra cứu tài liệu" [breadcrumbs]="breadcrumbs" />
+<app-page-header title="Tra cứu tài liệu" [breadcrumbs]="breadcrumbs">
+    @if (canRequest) {
+        <p-button icon="pi pi-file-edit" [label]="'Phiếu đang lập (' + cartService.count() + ')'" severity="secondary" [outlined]="true" (onClick)="cartVisible = true" />
+    }
+</app-page-header>
+@if (canRequest) {
+    <app-usage-cart-panel [(visible)]="cartVisible" />
+}
 
 <form class="mb-4 flex flex-wrap items-center gap-3" (ngSubmit)="search()">
     <p-iconfield class="w-full lg:min-w-80 lg:flex-1">
