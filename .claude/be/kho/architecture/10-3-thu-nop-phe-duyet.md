@@ -1,6 +1,6 @@
 # Thu nộp: phê duyệt, văn bản phê duyệt, trả lại
 
-> **Phần 10.3/4 của module Thu nộp** · trước: [10-2-thu-nop-tiep-nhan.md](10-2-thu-nop-tiep-nhan.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-20 (KHO-TN-F, TT05 Đ25).
+> **Phần 10.3/4 của module Thu nộp** · trước: [10-2-thu-nop-tiep-nhan.md](10-2-thu-nop-tiep-nhan.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-21 (KHO-TN-F, TT05 Đ25).
 
 ## Phê duyệt (`SubmissionApprovalService`, `api/v1/submission/approval`)
 
@@ -9,7 +9,7 @@ Mọi API cần `Function.ThuNop.Approve` (Lãnh đạo), trừ các API xem / t
 
 | API | Việc |
 |---|---|
-| `GET paging` | Đăng ký Đã trình / Hoàn thành (`APPROVAL_STATUSES`), cờ quá hạn chỉ khi còn Đã trình |
+| `GET paging` | Đăng ký Đã trình / Hoàn thành (`APPROVAL_STATUSES`), lọc năm, số hồ sơ đạt / không đạt, ngày tiếp nhận, cờ quá hạn chỉ khi còn Đã trình |
 | `POST {id}/approve` | Đã trình → Hoàn thành (1171), bắt số + ngày quyết định (1172 / 1173), lưu `DecisionNo` / `DecisionDate` / `ApprovedBy` / `ApprovedDate` |
 | `POST {id}/send-back` | Đã trình → Đang xử lý, bắt lý do (1174), ghi lịch sử, báo viên chức tiếp nhận |
 
@@ -23,12 +23,13 @@ Mọi API cần `Function.ThuNop.Approve` (Lãnh đạo), trừ các API xem / t
 
 ## Văn bản phê duyệt (`thunop.SubmissionMinutes`)
 
-Duyệt tạo sẵn các dòng Nháp: 1 Quyết định, 2 Biên bản thu nộp, 3 Mục lục, 4 Biên bản giao nhận, và 5 Biên bản trả lại khi có hồ sơ
-Không đạt. Đủ 5 loại cho **mọi** hình thức nộp, kể cả Trực tuyến. Trạng thái: 1 Nháp, 2 Lưu trữ đã ký, 3 Hai bên đã ký.
+Duyệt tạo sẵn các dòng Nháp: 1 Quyết định, 2 Biên bản thu nộp, 3 Biên bản nhận gói (`BB_NHANGOI`, chỉ khi nộp Trực tiếp), 4 Biên bản giao
+nhận, 5 Biên bản trả lại (chỉ khi có hồ sơ Không đạt). Dòng Nháp loại 3 của đăng ký Trực tuyến tạo trước 2026-12-21 bị
+`ApplicableMinutes` ẩn khỏi danh sách, sinh và hồ sơ quá trình; đã ký thì vẫn giữ. Trạng thái: 1 Nháp, 2 Lưu trữ đã ký, 3 Hai bên đã ký.
 
 | API | Việc |
 |---|---|
-| `GET {id}/minutes` | Danh sách kèm ô nhập tay (`MINUTES_INPUT_FIELDS`) và giá trị hiện tại |
+| `GET {id}/minutes` | Danh sách kèm ô nhập tay (`MINUTES_INPUT_FIELDS`) và giá trị hiện tại; người + ngày lưu trữ ký (lô ký áp gần nhất), người + ngày cơ quan nộp ký |
 | `PUT minutes/{id}/input` | Lưu ô nhập tay vào `InputJson` (1177 thiếu ô bắt buộc, 1180 ô lạ / quá dài) |
 | `POST {id}/minutes/generate?kind=` | Sinh PDF từ mẫu N08 (`MINUTES_TEMPLATE_CODES`), bỏ qua văn bản đã ký |
 | `GET minutes/{id}/file?version=` | Link tạm: 1 bản sinh, 2 bản lưu trữ đã ký, 3 bản hai bên đã ký |
@@ -56,7 +57,7 @@ Root thử qua biến môi trường `DigitalSignature__Trust__Cas__<n>__*` và 
 
 - Kind `SUBMISSION_RETURN_ZIP` (queue `export`, `RefType = Registration`, khoá độc quyền theo đăng ký): nén tệp văn bản của hồ sơ
   Không đạt, mỗi hồ sơ một thư mục mã hồ sơ, ra file tạm trên đĩa rồi lên MinIO, ghi `SubmissionRegistration.ReturnObjectKey`.
-- `GET {id}/return-zip` trả trạng thái (0 Chưa tạo, 1 Chờ nén, 2 Đang nén, 3 Sẵn sàng tải + link, 4 Lỗi). `POST` tạo khi chưa có
+- `GET {id}/return-zip` trả trạng thái (0 Chưa tạo, 1 Chờ nén, 2 Đang nén, 3 Sẵn sàng tải + link + dung lượng, 4 Lỗi) và số hồ sơ đạt / không đạt. `POST` tạo khi chưa có
   hoặc lỗi; đã có / đang nén thì chỉ trả trạng thái. Không có hồ sơ Không đạt báo 1187.
 
 ## Mã lỗi TN-F

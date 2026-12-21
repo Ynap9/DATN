@@ -7,7 +7,7 @@ import { DISPOSAL_LIST_URL } from '@/shared/constants/disposal.constants';
 import { SIGNATURE_CHECK_URL, SIGNING_BATCH_LIST_URL, SIGNING_BATCH_URL, TEMPLATE_URL } from '@/shared/constants/digital-signature.constants';
 import { PACKAGE_CONFIG_URL, PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
-import { RECEIVE_URL, REGISTRATION_URL } from '@/shared/constants/submission.constants';
+import { APPROVAL_URL, RECEIVE_URL, REGISTRATION_URL } from '@/shared/constants/submission.constants';
 import { USAGE_PUBLISH_URL, USAGE_SEARCH_URL } from '@/shared/constants/usage.constants';
 
 // Menu theo phân hệ (mặc định mở hết, đóng / mở được từng phân hệ); màn cùng loại dữ liệu gom vào một mục, chuyển bằng tab trên đầu màn
@@ -35,6 +35,7 @@ export const APP_MENU_ITEMS: AppMenuGroup[] = [
                 routerLink: RECEIVE_URL,
                 permission: [PermissionConstants.MENU_SUBMISSION_REGISTRATION, PermissionConstants.FUNCTION_SUBMISSION_RECEIVE],
             },
+            { label: 'Phê duyệt', icon: 'pi pi-check-circle', routerLink: APPROVAL_URL, permission: PermissionConstants.FUNCTION_SUBMISSION_APPROVE },
         ],
     },
     {

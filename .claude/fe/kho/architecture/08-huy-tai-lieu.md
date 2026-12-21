@@ -1,6 +1,6 @@
 # Màn Danh mục tài liệu hết giá trị (TT05 Đ48)
 
-> **Phần 8/8** · trước: [07-so-phuong-tien.md](07-so-phuong-tien.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-19 (KHO-GT-A).
+> **Phần 8/9** · trước: [07-so-phuong-tien.md](07-so-phuong-tien.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-19 (KHO-GT-A).
 
 Luật quét, gia hạn, kết xuất và mã lỗi ở BE [../../../be/kho/architecture/11-module-huy.md](../../../be/kho/architecture/11-module-huy.md).
 
@@ -25,3 +25,5 @@ chú theo `Function.Huy.DisposalList.Update`; Lãnh đạo chỉ xem, kết xu�
 
 Bảng theo thiết kế là bảng phẳng một cấp có cột Cấp (Hồ sơ / Tài liệu), không mở dòng; cột Ghi chú thêm so với thiết kế để thấy ghi chú
 TT05 Đ48.5 trên từng dòng. Tin `DISPOSAL_LIST_SCANNED` trên chuông có link "Xem danh mục" về `/kho/disposal/list?year=<năm>`.
+
+> **Tiếp:** [09-phe-duyet-thu-nop.md](09-phe-duyet-thu-nop.md) — màn Phê duyệt thu nộp và khối Kết quả của cơ quan nộp.

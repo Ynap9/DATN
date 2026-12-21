@@ -48,6 +48,7 @@ namespace kho.be.applications.Module.Submission.Dtos.Receive
         public int FailedCount { get; set; }
         public int UnreviewedCount { get; set; }
         public int UndecidedDuplicateCount { get; set; }
+        public int DecidedDuplicateCount { get; set; }
     }
 
     public class FindPagingReceiveDossierDto : BaseRequestPagingDto

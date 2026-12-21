@@ -218,6 +218,8 @@ namespace kho.be.applications.Module.Submission.Implements
                 RejectReasonName = registration.RejectReason == null ? null : SubmissionConst.REJECT_REASON_NAMES.GetValueOrDefault(registration.RejectReason.Value),
                 RejectNote = registration.RejectNote,
                 ReviewedDate = registration.ReviewedDate,
+                DecisionNo = registration.DecisionNo,
+                DecisionDate = registration.DecisionDate,
                 CreatedDate = registration.CreatedDate,
                 CanEdit = canEdit,
                 CanSubmit = canEdit,

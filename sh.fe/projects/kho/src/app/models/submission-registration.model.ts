@@ -121,6 +121,8 @@ export interface IRegistrationDetail {
     rejectReasonName?: string;
     rejectNote?: string;
     reviewedDate?: string;
+    decisionNo?: string;
+    decisionDate?: string;
     createdDate?: string;
     canEdit: boolean;
     canSubmit: boolean;

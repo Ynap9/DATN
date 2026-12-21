@@ -1,0 +1,31 @@
+# Màn Phê duyệt thu nộp và khối Kết quả (TT05 Đ25)
+
+> **Phần 9/9** · trước: [08-huy-tai-lieu.md](08-huy-tai-lieu.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-21 (KHO-TN-F).
+
+Luật duyệt, sinh văn bản, ký, ZIP trả lại và mã lỗi ở BE [10-3-thu-nop-phe-duyet.md](../../../be/kho/architecture/10-3-thu-nop-phe-duyet.md).
+Code ở `features/submission/approval-*`, `registration-result`; API ở `services/submission-approval.service.ts`; hằng ở
+`shared/constants/submission.constants.ts` (`APPROVAL_*`, `MINUTES_*`, `RETURN_ZIP_*`).
+
+## Màn của người duyệt (`Function.ThuNop.Approve`)
+
+| Màn | Nội dung |
+|---|---|
+| `approval-list` | Mặc định Đã trình, lọc trạng thái / năm / từ khoá. Không lọc sẵn năm vì đăng ký năm trước vẫn có thể chờ duyệt. Hạn phê duyệt đỏ khi quá, đã duyệt thì để trống |
+| `approval-detail` | Đã trình mở tab Kết quả xử lý, Hoàn thành mở tab Văn bản. Nút Duyệt (số + ngày quyết định) và Trả về xử lý tiếp (bắt lý do, xong về danh sách) chỉ khi Đã trình |
+| `approval-minutes` | Tab Văn bản: luôn đủ 5 dòng, văn bản không có thì ghi lý do Không áp dụng (nộp trực tuyến / không có hồ sơ trả lại) |
+
+- Tab Kết quả xử lý nhúng lại `receive-detail` qua input `embeddedRegistrationId`: ẩn đầu trang, 10 thông tin và mọi thao tác.
+- Nút bút chì mở hộp ô nhập tay của một văn bản; "Lưu và sinh văn bản" gọi lưu ô rồi sinh đúng văn bản đó. "Sinh lại văn bản" sinh mọi
+  văn bản Nháp, thiếu ô thì BE trả tên các ô thiếu.
+- Ký một hoặc nhiều văn bản: chọn mẫu chữ ký (mặc định mẫu chuẩn TT05), tạo lô rồi mở màn Ký số `?batchId=`. Văn bản Nháp đã có lô
+  hiện link mở lại lô. Xem / tải lấy bản mới nhất: hai bên ký, lưu trữ ký, rồi bản sinh.
+
+## Khối Kết quả của cơ quan nộp (`registration-result`)
+
+Tab "Kết quả" ở chi tiết đăng ký nộp, chỉ khi Hoàn thành và người xem có `Function.ThuNop.Registration.Submit`. Gồm số quyết định, số hồ sơ
+đưa vào kho / trả lại, văn bản lưu trữ đã ký, tải lên Biên bản giao nhận / trả lại đã ký thêm. Nút "Tải hồ sơ không đạt" nằm ở đầu trang;
+ZIP chưa có hoặc lỗi thì đổi thành "Nén hồ sơ không đạt". Đang nén thì hỏi lại mỗi 3 giây (`RETURN_ZIP_POLL_MS`), không nghe SignalR vì cơ
+quan nộp không có quyền xem tác vụ nền.
+
+Lưu ý: `pdf-viewer` dùng `pdfjs-dist` 6.5, cần `Map.getOrInsertComputed`. Chrome 130 chưa có hàm này nên mọi màn xem PDF báo "Không mở được tệp
+PDF này" dù link và CORS đều đúng; kiểm phiên bản trình duyệt trước khi sửa link hay CORS.

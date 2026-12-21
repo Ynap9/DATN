@@ -253,7 +253,7 @@ namespace kho.be.applications.Module.Submission.Implements
         private List<ProcessFile> FindFiles(SubmissionRegistration registration)
         {
             var files = new List<ProcessFile>();
-            foreach (var minutes in _khoDbContext.SubmissionMinutes.AsNoTracking().Where(m => m.RegistrationId == registration.Id).OrderBy(m => m.Kind).ToList())
+            foreach (var minutes in SubmissionApprovalService.ApplicableMinutes(_khoDbContext.SubmissionMinutes.AsNoTracking(), registration).OrderBy(m => m.Kind).ToList())
             {
                 var (objectKey, version, suffix) = minutes.SignedByAgencyObjectKey != null
                     ? (minutes.SignedByAgencyObjectKey, SubmissionDossierConst.VERSION_AGENCY_SIGNED, SubmissionApprovalConst.FILE_NAME_AGENCY_SUFFIX)

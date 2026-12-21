@@ -118,6 +118,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 FailedCount = dossiers.Count(d => d.Result == SubmissionConst.REVIEW_RESULT_FAILED),
                 UnreviewedCount = dossiers.Count(d => d.Result == null),
                 UndecidedDuplicateCount = dossiers.Count(d => d.IsDuplicate && d.DuplicateDecision == null),
+                DecidedDuplicateCount = dossiers.Count(d => d.DuplicateDecision != null),
             };
         }
 

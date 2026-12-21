@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, inject, Input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, Validators } from '@angular/forms';
 import { BaseComponent, CellViewTypes, DataTable, IColumn, ITableEvent, PageHeader, SharedImports, StatusBadge, TableEventTypes } from '@app/ui';
@@ -41,6 +41,9 @@ export class ReceiveDetailComponent extends BaseComponent {
     private readonly _receiveService = inject(SubmissionReceiveService);
     private readonly _archiveDossierService = inject(ArchiveDossierService);
     private readonly _destroyRef = inject(DestroyRef);
+
+    // Màn Phê duyệt nhúng bảng kết quả để xem: ẩn đầu trang, 10 thông tin và mọi thao tác
+    @Input() embeddedRegistrationId?: number;
 
     readonly reasonMaxLength = RECEIVE_MAX_LENGTH.REVIEW_REASON;
     readonly reviewResult = REVIEW_RESULT;
@@ -90,6 +93,12 @@ export class ReceiveDetailComponent extends BaseComponent {
     ];
 
     override ngOnInit(): void {
+        if (this.embeddedRegistrationId) {
+            this.registrationId = this.embeddedRegistrationId;
+            this.loadSummary();
+            this.loadDossiers();
+            return;
+        }
         this._activatedRoute.paramMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe((params) => {
             this.registrationId = Number(params.get('registrationId'));
             this.selectedDossier = null;
@@ -113,7 +122,7 @@ export class ReceiveDetailComponent extends BaseComponent {
 
     // Đánh giá, quyết trùng, sửa báo cáo, trình chỉ khi Đang xử lý
     get isProcessing() {
-        return this.summary?.status === REGISTRATION_STATUS.PROCESSING;
+        return !this.embeddedRegistrationId && this.summary?.status === REGISTRATION_STATUS.PROCESSING;
     }
 
     get isProposed() {
@@ -182,7 +191,7 @@ export class ReceiveDetailComponent extends BaseComponent {
                 if (this.selectedDossier?.id === dossier.id) this.selectedDossier = null;
                 break;
             case TableEventTypes.CELL_CLICK:
-                if (event.field === 'duplicateText' && dossier.isDuplicate) {
+                if (event.field === 'duplicateText' && dossier.isDuplicate && !this.embeddedRegistrationId) {
                     this.router.navigate([archiveDuplicateUrl(dossier.id)], { queryParams: { returnUrl: `${RECEIVE_URL}/${this.registrationId}` } });
                 }
                 break;

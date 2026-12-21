@@ -170,6 +170,8 @@ namespace kho.be.applications.Module.Submission.Dtos.Registration
         public string? RejectReasonName { get; set; }
         public string? RejectNote { get; set; }
         public DateTime? ReviewedDate { get; set; }
+        public string? DecisionNo { get; set; }
+        public DateTime? DecisionDate { get; set; }
         public DateTime? CreatedDate { get; set; }
         public bool CanEdit { get; set; }
         public bool CanSubmit { get; set; }
