@@ -4,7 +4,7 @@
 
 Độc giả lập phiếu đọc (theo hồ sơ) hoặc phiếu sao (theo văn bản). Lưu trữ cho ý kiến và trả kết quả **từng dòng** (TT05 Đ35–39,
 TT06 Đ21–25, mẫu TT06 PL VII). Bảng `sudung.UsageRequest` + `UsageRequestItem`, service `UsageRequestService`, route
-`api/v1/usage/request`, hằng `UsageRequestConst`. Phiếu cung cấp thông tin (`Kind` 3) dùng chung bảng nhưng thuộc KT-G; tạo ở đây báo `3146`.
+`api/v1/usage/request`, hằng `UsageRequestConst`. Phiếu cung cấp thông tin (`Kind` 3) dùng chung bảng nhưng có luồng riêng ở [15](15-module-cung-cap-thong-tin.md); tạo / xét ở đây báo `3146`.
 
 ## Luồng
 

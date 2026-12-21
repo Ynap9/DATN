@@ -45,7 +45,7 @@ namespace kho.be.api.Controllers.Module.Usage
         // Service lọc tiếp: độc giả chỉ phiếu của mình
         [HttpGet("request/{requestId:int}")]
         [Permission(PermissionConstants.FUNCTION_COPY_ISSUE, PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW, PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE,
-            PermissionConstants.FUNCTION_USAGE_REQUEST_CREATE)]
+            PermissionConstants.FUNCTION_USAGE_REQUEST_CREATE, PermissionConstants.FUNCTION_INFO_APPROVE)]
         public ApiResponse FindByRequest([FromRoute] int requestId)
         {
             try

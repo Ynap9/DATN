@@ -289,7 +289,6 @@ builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 builder.Services.AddScoped<IBackgroundJobService, BackgroundJobService>();
 builder.Services.AddScoped<IBackgroundTaskService, BackgroundTaskService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
-builder.Services.AddScoped<NotificationWriter>();
 builder.Services.AddScoped<ISignalRService, SignalRService>();
 builder.Services.AddScoped<ISystemHealthService, SystemHealthService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
@@ -299,10 +298,11 @@ builder.Services.AddScoped<ISystemSigningService, SystemSigningService>();
 builder.Services.AddKeyedScoped<ISystemSigningTargetService, ArchiveDocumentSigningService>(SystemSigningConst.REF_TYPE_ARCHIVE_DOCUMENT);
 builder.Services.AddKeyedScoped<ISystemSigningTargetService, SubmissionMinutesSigningService>(SystemSigningConst.REF_TYPE_SUBMISSION_MINUTES);
 builder.Services.AddKeyedScoped<ISystemSigningTargetService, UsageCopySigningService>(SystemSigningConst.REF_TYPE_USAGE_COPY);
+builder.Services.AddKeyedScoped<ISystemSigningTargetService, UsageInfoSigningService>(SystemSigningConst.REF_TYPE_USAGE_INFO_RESULT);
 builder.Services.AddScoped<IPluginService, PluginService>();
 builder.Services.AddScoped<ISignatureToolService, SignatureToolService>();
 // Runner giữ lô đang ký trong RAM nên phải một bản cho cả tiến trình
-builder.Services.AddSingleton<ISigningRunner, SigningRunner>();
+builder.Services.AddSingleton<ISigningRunService, SigningRunService>();
 builder.Services.AddScoped<IPackageConfigService, PackageConfigService>();
 builder.Services.AddScoped<IPackageSessionService, PackageSessionService>();
 builder.Services.AddScoped<IPackageBuildService, PackageBuildService>();
@@ -326,9 +326,12 @@ builder.Services.AddScoped<IPublishRequestService, PublishRequestService>();
 builder.Services.AddScoped<IReaderService, ReaderService>();
 builder.Services.AddScoped<IUsageRequestService, UsageRequestService>();
 builder.Services.AddScoped<IUsageCopyService, UsageCopyService>();
+builder.Services.AddScoped<IUsageInfoService, UsageInfoService>();
 builder.Services.AddScoped<IUsageDipService, UsageDipService>();
-builder.Services.AddScoped<UsageCopyNotifier>();
 builder.Services.AddScoped<UsageCopyPurgeJob>();
+builder.Services.AddScoped<ITrackingService, TrackingService>();
+builder.Services.AddScoped<ILedgerService, LedgerService>();
+builder.Services.AddScoped<TrackingRemindJob>();
 builder.Services.AddScoped<IAccessLogService, AccessLogService>();
 builder.Services.AddScoped<IArchiveSearchService, ArchiveSearchService>();
 builder.Services.AddScoped<ISubmissionRegistrationService, SubmissionRegistrationService>();
@@ -505,7 +508,7 @@ using (var scope = app.Services.CreateScope())
     SeedFormTemplate.Seed(khoDbContext);
 }
 // Lô đang ký lúc máy chủ tắt không còn runner: đưa về tạm dừng để người dùng ký tiếp
-await app.Services.GetRequiredService<ISigningRunner>().RecoverAsync();
+await app.Services.GetRequiredService<ISigningRunService>().RecoverAsync();
 #endregion
 
 if (app.Environment.IsDevelopment())

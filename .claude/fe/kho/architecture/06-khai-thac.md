@@ -36,7 +36,8 @@ Bẫy: `app-select` không có input `disabled`; khoá ô bằng `FormControl.di
   `/kho/usage/search`. Gõ ngược khoảng năm thì đảo lại trước khi gửi.
 - Bản đọc tải bằng `DownloadService.get` (blob), `Content-Type` không phải PDF thì đọc JSON lỗi và hiện câu báo trong khung xem. Không
   dùng URL tạm, không có nút tải / in (`pdf-viewer` vốn không có).
-- Độc giả chỉ có `Function.SuDung.Search` nên theo quyền menu chỉ còn mục Tra cứu; trang chủ `/kho` không gọi API nên không báo lỗi quyền.
+- Độc giả có `Function.SuDung.Search` và `Request.Create` nên menu còn Tra cứu và Phiếu của tôi; trang chủ `/kho` không gọi API nên không
+  báo lỗi quyền. Nút Thêm vào phiếu / Phiếu đang lập chỉ hiện khi có `Request.Create`, xem [09-doc-gia-va-phieu.md](09-doc-gia-va-phieu.md).
 
 Lưu ý: `history.state` đọc lúc bấm nút, không đọc ở hàm dựng component, vì lúc component tạo ra router có thể chưa ghi URL mới vào lịch sử.
 

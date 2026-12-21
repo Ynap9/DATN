@@ -8,6 +8,7 @@ using kho.be.applications.Module.Archive.Dtos.ArchiveImport;
 using kho.be.applications.Module.Archive.Implements;
 using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.applications.Module.Auth.Interfaces;
+using kho.be.applications.Module.Category.Interfaces;
 using kho.be.applications.Module.Core.Dtos.Notification;
 using kho.be.applications.Module.Core.Interfaces;
 using kho.be.applications.Module.Packaging.Interfaces;
@@ -48,13 +49,16 @@ namespace kho.be.applications.Module.Submission.Implements
         private readonly IPreservationEventService _preservationEventService;
         private readonly ISignatureValidatorExternal _signatureValidatorExternal;
         private readonly INotificationService _notificationService;
+        private readonly IArchiveImportService _archiveImportService;
+        private readonly IAgencyService _agencyService;
 
         public SubmissionPackageService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SubmissionPackageService> logger, IRequestContext requestContext,
             TimeProvider timeProvider, IPermissionService permissionService, IFileStorageExternal fileStorageExternal, IBackgroundTaskService backgroundTaskService,
             IPackageConfigService packageConfigService, IPreservationEventService preservationEventService, ISignatureValidatorExternal signatureValidatorExternal,
-            INotificationService notificationService)
+            INotificationService notificationService, IArchiveImportService archiveImportService, IAgencyService agencyService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
+            _archiveImportService = archiveImportService;
             _permissionService = permissionService;
             _fileStorageExternal = fileStorageExternal;
             _backgroundTaskService = backgroundTaskService;
@@ -62,6 +66,7 @@ namespace kho.be.applications.Module.Submission.Implements
             _preservationEventService = preservationEventService;
             _signatureValidatorExternal = signatureValidatorExternal;
             _notificationService = notificationService;
+            _agencyService = agencyService;
         }
 
         // Cơ quan nộp (hoặc viên chức khi nộp trực tiếp) tải một hoặc nhiều ZIP: tạo gói Đang kiểm, tải lên kho tệp rồi đưa cả lượt vào
@@ -108,8 +113,33 @@ namespace kho.be.applications.Module.Submission.Implements
             }
 
             var accession = _khoDbContext.Accessions.FirstOrDefault(a => a.RegistrationId == registrationId);
+            var accessionId = accession?.Id;
             var ranges = Enumerable.Range(0, dto.Files.Count).Select(i => i < dto.Ranges.Count ? dto.Ranges[i] : new PackageRangeDto()).ToList();
-            CheckRanges(registrationId, accession?.Id, ranges);
+            // Khoảng từ – đến: khai đủ cả hai hoặc bỏ trống cả hai, Từ ≤ Đến, trong số thứ tự mục lục, không chồng gói Đang kiểm / Hợp lệ
+            // khác của đăng ký và không chồng nhau trong cùng lượt tải
+            var orderNos = _khoDbContext.SubmissionCatalogItems.Where(i => i.RegistrationId == registrationId).Select(i => i.OrderNo).ToList();
+            var maxOrderNo = orderNos.Count > 0 ? orderNos.Max() : 0;
+            var taken = _khoDbContext.AccessionPackages
+                .Where(p => p.AccessionId == accessionId && p.FromNo != null && p.ToNo != null
+                    && (p.Status == AccessionConst.PACKAGE_CHECKING || p.Status == AccessionConst.PACKAGE_PASSED))
+                .Select(p => new { From = p.FromNo!.Value, To = p.ToNo!.Value }).ToList()
+                .Select(p => (p.From, p.To)).ToList();
+            foreach (var range in ranges)
+            {
+                if (range.FromNo == null && range.ToNo == null)
+                {
+                    continue;
+                }
+                if (range.FromNo == null || range.ToNo == null || range.FromNo < 1 || range.FromNo > range.ToNo || range.ToNo > maxOrderNo)
+                {
+                    throw new UserFriendlyException(ErrorCodes.SubmissionErrorPackageRangeInvalid);
+                }
+                if (taken.Any(t => range.FromNo <= t.To && t.From <= range.ToNo))
+                {
+                    throw new UserFriendlyException(ErrorCodes.SubmissionErrorPackageRangeInvalid);
+                }
+                taken.Add((range.FromNo.Value, range.ToNo.Value));
+            }
             // Báo bận trước khi tạo gì: kiểm gói dùng chung khoá với nạp gói của kho để hai lượt không cùng thấy "chưa trùng"
             var runningTaskId = _khoDbContext.BackgroundTasks.Where(t => t.ExclusiveKey == ArchiveConst.IMPORT_EXCLUSIVE_KEY).Select(t => (int?)t.Id).FirstOrDefault();
             if (runningTaskId != null)
@@ -137,7 +167,7 @@ namespace kho.be.applications.Module.Submission.Implements
             var nextSortOrder = (_khoDbContext.AccessionPackages.IgnoreQueryFilters().Where(p => p.AccessionId == accession.Id).Max(p => (int?)p.SortOrder) ?? 0) + 1;
             var uploads = dto.Files.Select((file, index) =>
             {
-                var fileName = ArchivePackageWriter.Truncate(Path.GetFileName(file.FileName), ArchiveConst.FILE_NAME_MAX_LENGTH);
+                var fileName = StringUtils.Truncate(Path.GetFileName(file.FileName), ArchiveConst.FILE_NAME_MAX_LENGTH);
                 var sortOrder = nextSortOrder + index;
                 return (File: file, Package: new AccessionPackage
                 {
@@ -204,7 +234,7 @@ namespace kho.be.applications.Module.Submission.Implements
                     .ExecuteUpdate(s => s.SetProperty(p => p.Deleted, true).SetProperty(p => p.DeletedDate, now));
                 foreach (var upload in uploads)
                 {
-                    await DeleteObjectQuietlyAsync(upload.Package.ObjectKey);
+                    await _fileStorageExternal.DeleteAsync(upload.Package.ObjectKey);
                 }
                 throw;
             }
@@ -278,7 +308,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 String.Format(SubmissionConst.AUDIT_PACKAGE_DELETE_FORMAT, registration.Code, package.FileName),
                 new { package.Id, package.AccessionId, package.FileName, package.SortOrder }, null);
             _khoDbContext.SaveChanges();
-            await DeleteObjectQuietlyAsync(package.ObjectKey);
+            await _fileStorageExternal.DeleteAsync(package.ObjectKey);
         }
 
         // Kiểm lần lượt các gói của một lượt tải, chốt từng gói (Hợp lệ ghi hồ sơ Chờ duyệt, Lỗi giữ lỗi), rồi đối chiếu mục lục.
@@ -290,10 +320,10 @@ namespace kho.be.applications.Module.Submission.Implements
             var accession = _khoDbContext.Accessions.First(a => a.RegistrationId == registration.Id);
             var fondsCode = _khoDbContext.Fonds.IgnoreQueryFilters().Where(f => f.Id == accession.FondsId).Select(f => f.Code).First();
             var catalog = _khoDbContext.SubmissionCatalogItems.Where(i => i.RegistrationId == registration.Id)
-                .Select(i => new CatalogEntry(i.Code, i.OrderNo, i.AccessMode, i.PageCount)).ToList();
+                .Select(i => new SubmissionCatalogEntryDto(i.Code, i.OrderNo, i.AccessMode, i.PageCount)).ToList();
             var catalogByCode = catalog.GroupBy(i => i.Code, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
             var expectedType = registration.CatalogType == SubmissionConst.CATALOG_TYPE_DOCUMENT ? PackageConst.SIP_TAILIEU : PackageConst.SIP_HOSO;
-            var context = ArchivePackageWriter.BuildReadContext(_khoDbContext, _packageConfigService, fondsCode, true, registration.Code);
+            var context = _archiveImportService.BuildPackageReadContext(fondsCode, true, registration.Code);
             var packages = _khoDbContext.AccessionPackages
                 .Where(p => parameters.PackageIds.Contains(p.Id) && p.Status == AccessionConst.PACKAGE_CHECKING)
                 .OrderBy(p => p.SortOrder).ToList();
@@ -339,8 +369,16 @@ namespace kho.be.applications.Module.Submission.Implements
             var reconcileText = missingCodes.Count > 0
                 ? String.Format(SubmissionConst.RECONCILE_MISSING_FORMAT, missingCodes.Count)
                 : SubmissionConst.RECONCILE_COMPLETE;
-            await NotifyAgencyAsync(registration, NotificationConst.TYPE_SUBMISSION_PACKAGE_CHECKED,
-                String.Format(SubmissionConst.CHECK_RESULT_FORMAT, result.PassedCount, result.FailedCount, reconcileText));
+            await _notificationService.NotifyAsync(new NotifyRequestDto
+            {
+                Type = NotificationConst.TYPE_SUBMISSION_PACKAGE_CHECKED,
+                RefType = SubmissionConst.REF_TYPE_REGISTRATION,
+                RefId = registration.Id.ToString(CultureInfo.InvariantCulture),
+                UserIds = _agencyService.FindActiveUserIds(registration.AgencyId),
+                IncludeAdmins = false,
+                SubjectName = registration.Code,
+                ErrorMessage = String.Format(SubmissionConst.CHECK_RESULT_FORMAT, result.PassedCount, result.FailedCount, reconcileText),
+            });
             if (becameComplete)
             {
                 var agencyName = _khoDbContext.Agencies.IgnoreQueryFilters().Where(a => a.Id == registration.AgencyId).Select(a => a.Name).First();
@@ -349,7 +387,7 @@ namespace kho.be.applications.Module.Submission.Implements
                     Type = NotificationConst.TYPE_SUBMISSION_READY_TO_RECEIVE,
                     RefType = SubmissionConst.REF_TYPE_REGISTRATION,
                     RefId = registration.Id.ToString(CultureInfo.InvariantCulture),
-                    UserIds = FindUserIdsWithPermission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE),
+                    UserIds = _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE),
                     IncludeAdmins = false,
                     SubjectName = registration.Code,
                     ErrorMessage = agencyName,
@@ -388,7 +426,7 @@ namespace kho.be.applications.Module.Submission.Implements
             var now = GetVietnamTime();
             foreach (var file in dto.Files)
             {
-                var fileName = ArchivePackageWriter.Truncate(Path.GetFileName(file.FileName), SubmissionConst.FILE_NAME_MAX_LENGTH);
+                var fileName = StringUtils.Truncate(Path.GetFileName(file.FileName), SubmissionConst.FILE_NAME_MAX_LENGTH);
                 var attachment = new SubmissionAttachment
                 {
                     RegistrationId = registrationId,
@@ -401,7 +439,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 };
                 _khoDbContext.SubmissionAttachments.Add(attachment);
                 _khoDbContext.SaveChanges();
-                attachment.ObjectKey = ArchivePackageWriter.Truncate(String.Format(SubmissionConst.ATTACHMENT_KEY_FORMAT, registrationId, attachment.Id, fileName),
+                attachment.ObjectKey = StringUtils.Truncate(String.Format(SubmissionConst.ATTACHMENT_KEY_FORMAT, registrationId, attachment.Id, fileName),
                     SubmissionConst.OBJECT_KEY_MAX_LENGTH);
                 try
                 {
@@ -423,7 +461,6 @@ namespace kho.be.applications.Module.Submission.Implements
             }
         }
 
-        // Tài liệu kèm theo của một đăng ký, theo loại rồi thời điểm tải
         public FindSubmissionAttachmentsDto FindAttachments(int registrationId)
         {
             _logger.LogInformation($"{nameof(FindAttachments)} registrationId={registrationId}");
@@ -454,7 +491,6 @@ namespace kho.be.applications.Module.Submission.Implements
             };
         }
 
-        // Link tải tạm của một tài liệu kèm theo
         public string FindAttachmentUrl(int id)
         {
             _logger.LogInformation($"{nameof(FindAttachmentUrl)} id={id}");
@@ -480,14 +516,12 @@ namespace kho.be.applications.Module.Submission.Implements
                 String.Format(SubmissionConst.AUDIT_ATTACHMENT_DELETE_FORMAT, registration.Code, attachment.FileName),
                 new { attachment.Id, attachment.RegistrationId, attachment.Kind, attachment.FileName }, null);
             _khoDbContext.SaveChanges();
-            await DeleteObjectQuietlyAsync(attachment.ObjectKey);
+            await _fileStorageExternal.DeleteAsync(attachment.ObjectKey);
         }
-
-        private sealed record CatalogEntry(string Code, int OrderNo, string? AccessMode, int? PageCount);
 
         // Kiểm một ZIP (một hoặc nhiều thư mục gói) rồi chốt: Hợp lệ thì tách PDF và ghi hồ sơ Chờ duyệt, Lỗi thì ghi lỗi
         private async Task CheckOnePackageAsync(SubmissionRegistration registration, Accession accession, AccessionPackage package, ArchivePackageReadContext context,
-            List<CatalogEntry> catalog, Dictionary<string, CatalogEntry> catalogByCode, int expectedType, string? userId, Func<Task> heartbeat)
+            List<SubmissionCatalogEntryDto> catalog, Dictionary<string, SubmissionCatalogEntryDto> catalogByCode, int expectedType, string? userId, Func<Task> heartbeat)
         {
             var errors = new List<string>();
             var warnings = new List<string>();
@@ -500,8 +534,8 @@ namespace kho.be.applications.Module.Submission.Implements
                     await _fileStorageExternal.DownloadToAsync(package.ObjectKey, destination);
                 }
                 using var zip = ZipFile.OpenRead(tempPath);
-                var entries = ArchivePackageReader.IndexEntries(zip);
-                var roots = ArchivePackageReader.FindPackageRoots(entries);
+                var entries = _archiveImportService.IndexZipEntries(zip);
+                var roots = _archiveImportService.FindPackageRoots(entries);
                 if (roots.Count == 0)
                 {
                     errors.Add(AccessionConst.METS_MISSING);
@@ -518,12 +552,47 @@ namespace kho.be.applications.Module.Submission.Implements
                 var hasManyRoots = roots.Count > 1;
                 foreach (var root in roots)
                 {
-                    var read = ArchivePackageReader.ReadAt(entries, root, context);
+                    var read = _archiveImportService.ReadPackageAt(entries, root, context);
                     var folder = root.Contains('/') ? root[..root.IndexOf('/')] : package.FileName;
                     var label = read.FileCode ?? folder;
                     var readErrors = read.Errors;
                     var readWarnings = read.Warnings;
-                    CheckAgainstCatalog(read, package, catalogByCode, expectedType, submitted, codesInZip, readErrors, readWarnings);
+                    // Đối chiếu một gói con với mục lục đã đồng ý và khoảng số đã khai; cảnh báo chế độ sử dụng / số trang lệch mục lục
+                    if (read.PackageType != expectedType && read.Errors.Count == 0)
+                    {
+                        var catalogType = expectedType == PackageConst.SIP_TAILIEU ? SubmissionConst.CATALOG_TYPE_DOCUMENT : SubmissionConst.CATALOG_TYPE_DOSSIER;
+                        readErrors.Add(String.Format(SubmissionConst.PACKAGE_TYPE_MISMATCH_FORMAT,
+                            SubmissionConst.CATALOG_TYPE_NAMES.GetValueOrDefault(catalogType, String.Empty).ToLowerInvariant(), PackageConst.PACKAGE_TYPE_CODES[expectedType]));
+                    }
+                    SubmissionCatalogEntryDto? item = null;
+                    if (!String.IsNullOrEmpty(read.FileCode) && !catalogByCode.TryGetValue(read.FileCode, out item))
+                    {
+                        readErrors.Add(String.Format(SubmissionConst.PACKAGE_CODE_NOT_IN_CATALOG_FORMAT, read.FileCode));
+                    }
+                    if (item != null)
+                    {
+                        if (!codesInZip.Add(read.FileCode))
+                        {
+                            readErrors.Add(String.Format(SubmissionConst.PACKAGE_CODE_DUPLICATE_IN_ZIP_FORMAT, read.FileCode));
+                        }
+                        if (submitted.TryGetValue(read.FileCode, out var sortOrder))
+                        {
+                            readErrors.Add(String.Format(SubmissionConst.PACKAGE_CODE_ALREADY_SUBMITTED_FORMAT, read.FileCode, sortOrder));
+                        }
+                        if (package.FromNo != null && package.ToNo != null && (item.OrderNo < package.FromNo || item.OrderNo > package.ToNo))
+                        {
+                            readErrors.Add(String.Format(SubmissionConst.PACKAGE_CODE_OUT_OF_RANGE_FORMAT, read.FileCode, item.OrderNo, package.FromNo, package.ToNo));
+                        }
+                        var mode = read.DossierValues.GetValueOrDefault(ArchiveConst.ELEMENT_MODE, String.Empty);
+                        if (mode.Length > 0 && !String.IsNullOrEmpty(item.AccessMode) && mode != item.AccessMode)
+                        {
+                            readWarnings.Add(String.Format(SubmissionConst.PACKAGE_ACCESS_MODE_DIFF_FORMAT, read.FileCode, mode, item.AccessMode));
+                        }
+                        if (item.PageCount != null && int.TryParse(read.DossierValues.GetValueOrDefault(ArchiveConst.ELEMENT_NUMBER_OF_PAGE), out var pages) && pages != item.PageCount)
+                        {
+                            readWarnings.Add(String.Format(SubmissionConst.PACKAGE_PAGE_COUNT_DIFF_FORMAT, read.FileCode, pages, item.PageCount));
+                        }
+                    }
                     await CheckSignaturesAsync(read, entries, readErrors, readWarnings, heartbeat);
                     errors.AddRange(readErrors.Select(e => hasManyRoots ? String.Format(SubmissionConst.PACKAGE_FOLDER_FORMAT, label, e) : e));
                     warnings.AddRange(readWarnings.Select(w => hasManyRoots ? String.Format(SubmissionConst.PACKAGE_FOLDER_FORMAT, label, w) : w));
@@ -544,7 +613,7 @@ namespace kho.be.applications.Module.Submission.Implements
                     foreach (var read in reads)
                     {
                         var fileCode = read.FileCode!;
-                        await ArchivePackageWriter.UploadPdfsAsync(_fileStorageExternal, entries, read,
+                        await _archiveImportService.UploadPackagePdfsAsync(entries, read,
                             docId => String.Format(SubmissionConst.SUBMISSION_FILE_KEY_FORMAT, registration.Id, fileCode, docId), heartbeat);
                     }
                 }
@@ -598,7 +667,7 @@ namespace kho.be.applications.Module.Submission.Implements
             using var transaction = _khoDbContext.Database.BeginTransaction();
             try
             {
-                ArchivePackageWriter.WriteDossiers(_khoDbContext, _preservationEventService, accession, context, items, userId, now);
+                _archiveImportService.WriteDossiersFromPackages(accession, context, items, userId, now);
                 package.Status = AccessionConst.PACKAGE_PASSED;
                 package.ErrorsJson = null;
                 _khoDbContext.SaveChanges();
@@ -615,48 +684,6 @@ namespace kho.be.applications.Module.Submission.Implements
                     await _fileStorageExternal.DeleteByPrefixAsync(String.Format(SubmissionConst.SUBMISSION_FILE_PREFIX_FORMAT, registration.Id, fileCode));
                 }
                 throw;
-            }
-        }
-
-        // Đối chiếu một gói con với mục lục đã đồng ý và khoảng số đã khai; cảnh báo chế độ sử dụng / số trang lệch mục lục
-        private static void CheckAgainstCatalog(ArchivePackageReadResult read, AccessionPackage package, Dictionary<string, CatalogEntry> catalogByCode, int expectedType,
-            Dictionary<string, int> submitted, HashSet<string> codesInZip, List<string> errors, List<string> warnings)
-        {
-            if (read.PackageType != expectedType && read.Errors.Count == 0)
-            {
-                var catalogType = expectedType == PackageConst.SIP_TAILIEU ? SubmissionConst.CATALOG_TYPE_DOCUMENT : SubmissionConst.CATALOG_TYPE_DOSSIER;
-                errors.Add(String.Format(SubmissionConst.PACKAGE_TYPE_MISMATCH_FORMAT,
-                    SubmissionConst.CATALOG_TYPE_NAMES.GetValueOrDefault(catalogType, String.Empty).ToLowerInvariant(), PackageConst.PACKAGE_TYPE_CODES[expectedType]));
-            }
-            if (String.IsNullOrEmpty(read.FileCode))
-            {
-                return;
-            }
-            if (!catalogByCode.TryGetValue(read.FileCode, out var item))
-            {
-                errors.Add(String.Format(SubmissionConst.PACKAGE_CODE_NOT_IN_CATALOG_FORMAT, read.FileCode));
-                return;
-            }
-            if (!codesInZip.Add(read.FileCode))
-            {
-                errors.Add(String.Format(SubmissionConst.PACKAGE_CODE_DUPLICATE_IN_ZIP_FORMAT, read.FileCode));
-            }
-            if (submitted.TryGetValue(read.FileCode, out var sortOrder))
-            {
-                errors.Add(String.Format(SubmissionConst.PACKAGE_CODE_ALREADY_SUBMITTED_FORMAT, read.FileCode, sortOrder));
-            }
-            if (package.FromNo != null && package.ToNo != null && (item.OrderNo < package.FromNo || item.OrderNo > package.ToNo))
-            {
-                errors.Add(String.Format(SubmissionConst.PACKAGE_CODE_OUT_OF_RANGE_FORMAT, read.FileCode, item.OrderNo, package.FromNo, package.ToNo));
-            }
-            var mode = read.DossierValues.GetValueOrDefault(ArchiveConst.ELEMENT_MODE, String.Empty);
-            if (mode.Length > 0 && !String.IsNullOrEmpty(item.AccessMode) && mode != item.AccessMode)
-            {
-                warnings.Add(String.Format(SubmissionConst.PACKAGE_ACCESS_MODE_DIFF_FORMAT, read.FileCode, mode, item.AccessMode));
-            }
-            if (item.PageCount != null && int.TryParse(read.DossierValues.GetValueOrDefault(ArchiveConst.ELEMENT_NUMBER_OF_PAGE), out var pages) && pages != item.PageCount)
-            {
-                warnings.Add(String.Format(SubmissionConst.PACKAGE_PAGE_COUNT_DIFF_FORMAT, read.FileCode, pages, item.PageCount));
             }
         }
 
@@ -706,35 +733,6 @@ namespace kho.be.applications.Module.Submission.Implements
             return String.Join(SubmissionConst.MESSAGE_SEPARATOR, reports.SelectMany(r => r.Conditions).Where(c => c.Status == status).Select(c => c.Message).Distinct());
         }
 
-        // Khoảng từ – đến: khai đủ cả hai hoặc bỏ trống cả hai, Từ ≤ Đến, trong số thứ tự mục lục, không chồng gói Đang kiểm / Hợp lệ
-        // khác của đăng ký và không chồng nhau trong cùng lượt tải
-        private void CheckRanges(int registrationId, int? accessionId, List<PackageRangeDto> ranges)
-        {
-            var orderNos = _khoDbContext.SubmissionCatalogItems.Where(i => i.RegistrationId == registrationId).Select(i => i.OrderNo).ToList();
-            var maxOrderNo = orderNos.Count > 0 ? orderNos.Max() : 0;
-            var taken = _khoDbContext.AccessionPackages
-                .Where(p => p.AccessionId == accessionId && p.FromNo != null && p.ToNo != null
-                    && (p.Status == AccessionConst.PACKAGE_CHECKING || p.Status == AccessionConst.PACKAGE_PASSED))
-                .Select(p => new { From = p.FromNo!.Value, To = p.ToNo!.Value }).ToList()
-                .Select(p => (p.From, p.To)).ToList();
-            foreach (var range in ranges)
-            {
-                if (range.FromNo == null && range.ToNo == null)
-                {
-                    continue;
-                }
-                if (range.FromNo == null || range.ToNo == null || range.FromNo < 1 || range.FromNo > range.ToNo || range.ToNo > maxOrderNo)
-                {
-                    throw new UserFriendlyException(ErrorCodes.SubmissionErrorPackageRangeInvalid);
-                }
-                if (taken.Any(t => range.FromNo <= t.To && t.From <= range.ToNo))
-                {
-                    throw new UserFriendlyException(ErrorCodes.SubmissionErrorPackageRangeInvalid);
-                }
-                taken.Add((range.FromNo.Value, range.ToNo.Value));
-            }
-        }
-
         // Số dòng mục lục, số hồ sơ đã nộp hợp lệ (Chờ duyệt) và các mã mục lục chưa nộp, theo thứ tự mục lục
         private (int CatalogCount, int SubmittedCount, List<string> MissingCodes) Reconcile(int registrationId, int? accessionId)
         {
@@ -763,26 +761,20 @@ namespace kho.be.applications.Module.Submission.Implements
             return _khoDbContext.AgencyUsers.Where(au => au.UserId == currentUserId).Select(au => (int?)au.AgencyId).FirstOrDefault();
         }
 
-        // Đăng ký của cơ quan nộp mà người gọi thuộc về (cơ quan Đang hoạt động), để ghi
-        private SubmissionRegistration GetOwnRegistration(int registrationId)
-        {
-            var agencyId = FindCurrentAgencyId();
-            var agency = agencyId == null ? null : _khoDbContext.Agencies.FirstOrDefault(a => a.Id == agencyId);
-            if (agency == null || agency.Status != AgencyConst.STATUS_ACTIVE)
-            {
-                throw new UserFriendlyException(ErrorCodes.SubmissionErrorAgencyNotActive);
-            }
-            return _khoDbContext.SubmissionRegistrations.FirstOrDefault(r => r.Id == registrationId && r.AgencyId == agency.Id)
-                ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorRegistrationNotFound);
-        }
-
         // Đăng ký để ghi gói / tài liệu kèm theo: tài khoản cơ quan nộp ghi đăng ký của cơ quan mình; viên chức có Receive ghi hộ đăng ký
         // đã gửi khi cách thức nộp Trực tiếp, đăng ký Trực tuyến thì từ chối (TT05 Đ22.2c)
         private SubmissionRegistration GetWritableRegistration(int registrationId)
         {
             if (FindCurrentAgencyId() != null || !_permissionService.HasAnyPermission(getCurrentUserId(), ReceivePermissions))
             {
-                return GetOwnRegistration(registrationId);
+                var agencyId = FindCurrentAgencyId();
+                var agency = agencyId == null ? null : _khoDbContext.Agencies.FirstOrDefault(a => a.Id == agencyId);
+                if (agency == null || agency.Status != AgencyConst.STATUS_ACTIVE)
+                {
+                    throw new UserFriendlyException(ErrorCodes.SubmissionErrorAgencyNotActive);
+                }
+                return _khoDbContext.SubmissionRegistrations.FirstOrDefault(r => r.Id == registrationId && r.AgencyId == agency.Id)
+                    ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorRegistrationNotFound);
             }
             var registration = _khoDbContext.SubmissionRegistrations
                 .FirstOrDefault(r => r.Id == registrationId && r.Status != SubmissionConst.REGISTRATION_STATUS_DRAFT)
@@ -828,58 +820,9 @@ namespace kho.be.applications.Module.Submission.Implements
             });
         }
 
-        // Người được cấp một key (kể cả qua key cha), không gồm SuperAdmin
-        private List<string> FindUserIdsWithPermission(string permissionKey)
-        {
-            var permissions = _khoDbContext.Permissions.Select(p => new { p.Key, p.ParentKey }).AsEnumerable().Select(p => (p.Key, p.ParentKey)).ToList();
-            var grants = (from r in _khoDbContext.Roles
-                          join rp in _khoDbContext.RolePermissions on r.Id equals rp.RoleId
-                          select new { RoleId = r.Id, rp.PermissionKey }).ToList();
-            var roleIds = grants.GroupBy(g => g.RoleId)
-                .Where(g => PermissionTreeUtils.ResolveGrantedKeys(permissions, g.Select(x => x.PermissionKey)).Contains(permissionKey))
-                .Select(g => g.Key)
-                .ToList();
-            return (from ur in _khoDbContext.UserRoles
-                    join u in _khoDbContext.Users on ur.UserId equals u.Id
-                    where roleIds.Contains(ur.RoleId) && !u.Deleted
-                    select ur.UserId).Distinct().ToList();
-        }
-
-        // Báo mọi tài khoản còn hoạt động của cơ quan nộp
-        private async Task NotifyAgencyAsync(SubmissionRegistration registration, string type, string? message)
-        {
-            var userIds = (from au in _khoDbContext.AgencyUsers
-                           join u in _khoDbContext.Users on au.UserId equals u.Id
-                           where au.AgencyId == registration.AgencyId && !u.Deleted
-                           select au.UserId).ToList();
-            await _notificationService.NotifyAsync(new NotifyRequestDto
-            {
-                Type = type,
-                RefType = SubmissionConst.REF_TYPE_REGISTRATION,
-                RefId = registration.Id.ToString(CultureInfo.InvariantCulture),
-                UserIds = userIds,
-                IncludeAdmins = false,
-                SubjectName = registration.Code,
-                ErrorMessage = message,
-            });
-        }
-
         private static List<string> ParseMessages(string? json)
         {
             return String.IsNullOrEmpty(json) ? new() : JsonSerializer.Deserialize<List<string>>(json) ?? new();
-        }
-
-        private async Task DeleteObjectQuietlyAsync(string objectKey)
-        {
-            try
-            {
-                await _fileStorageExternal.DeleteAsync(objectKey);
-            }
-            catch (Exception ex)
-            {
-                // Tệp mồ côi trên kho tệp không làm hỏng thao tác đã lưu
-                _logger.LogWarning(ex, $"{nameof(DeleteObjectQuietlyAsync)} objectKey={objectKey}");
-            }
         }
     }
 }

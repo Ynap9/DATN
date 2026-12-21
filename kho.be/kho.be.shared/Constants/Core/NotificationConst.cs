@@ -38,6 +38,11 @@ namespace kho.be.shared.Constants.Core
         public const string TYPE_USAGE_REQUEST_STATUS = "USAGE_REQUEST_STATUS";
         public const string TYPE_USAGE_REQUEST_RESULT = "USAGE_REQUEST_RESULT";
         public const string TYPE_USAGE_COPY_READY = "USAGE_COPY_READY";
+        public const string TYPE_USAGE_INFO_SUBMITTED = "USAGE_INFO_SUBMITTED";
+        public const string TYPE_USAGE_INFO_RESULT_SUBMITTED = "USAGE_INFO_RESULT_SUBMITTED";
+        public const string TYPE_USAGE_INFO_RESULT_RETURNED = "USAGE_INFO_RESULT_RETURNED";
+        public const string TYPE_TRACKING_DUE = "TRACKING_DUE";
+        public const string TYPE_TRACKING_OVERDUE = "TRACKING_OVERDUE";
 
         public const int TYPE_MAX_LENGTH = 50;
         public const int TITLE_MAX_LENGTH = 200;
@@ -99,7 +104,12 @@ namespace kho.be.shared.Constants.Core
         public const string TITLE_USAGE_REQUEST_BATCH_RETURNED = "Lãnh đạo trả lại phiếu yêu cầu";
         public const string TITLE_USAGE_REQUEST_STATUS = "Phiếu yêu cầu của bạn đổi trạng thái";
         public const string TITLE_USAGE_REQUEST_RESULT = "Có kết quả phiếu yêu cầu";
-        public const string TITLE_USAGE_COPY_READY = "Bản sao đã sẵn sàng";
+        public const string TITLE_USAGE_COPY_READY = "Bản cấp đã sẵn sàng";
+        public const string TITLE_USAGE_INFO_SUBMITTED = "Có phiếu cung cấp thông tin chờ xét";
+        public const string TITLE_USAGE_INFO_RESULT_SUBMITTED = "Có kết quả cung cấp thông tin chờ phê duyệt";
+        public const string TITLE_USAGE_INFO_RESULT_RETURNED = "Lãnh đạo trả lại kết quả cung cấp thông tin";
         public const string BODY_USAGE_REQUEST_FORMAT = "Phiếu {0}";
+        public const string TITLE_TRACKING_DUE = "Có việc hết hạn xử lý hôm nay";
+        public const string TITLE_TRACKING_OVERDUE = "Có việc đã quá hạn xử lý";
     }
 }

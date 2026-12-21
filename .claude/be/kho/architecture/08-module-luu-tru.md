@@ -28,7 +28,7 @@ loại cũ. `FindByDossier` gom sự kiện của hồ sơ và văn bản của 
 
 | Service (nạp gói, hồ sơ, chuyên đề) | Việc |
 |---|---|
-| `ArchiveImportService` + `ArchivePackageReader` | Nhận ZIP SIP_hoso, tác vụ `ARCHIVE_IMPORT` đọc / kiểm (SHA-256, thẻ, luật giá trị, thời hạn 01), tách PDF, ghi hồ sơ vào nhóm "Chưa phân loại" |
+| `ArchiveImportService` | Nhận ZIP SIP_hoso, tác vụ `ARCHIVE_IMPORT` đọc / kiểm (SHA-256, thẻ, luật giá trị, thời hạn 01), tách PDF, ghi hồ sơ vào nhóm "Chưa phân loại" |
 | `ArchiveAipService` | Dựng AIP_hoso từ giá trị DB + PDF đã tách, PREMIS đủ sự kiện; khoá `ARCHIVE_AIP_{id}` |
 | `ArchiveDossierService` | Cây kho, danh sách / chi tiết hồ sơ, văn bản của hồ sơ, URL tạm PDF / AIP, so trùng (kết quả so SHA-256, RECORDSTATUS gói khai, gợi ý, mã phụ tố dự kiến) và quyết Không tiếp nhận / Tiếp nhận thay thế / Tiếp nhận thêm phụ tố |
 | `ArchiveEditService` | Sửa đặc tả hồ sơ (13 trường, lý do bắt buộc) / văn bản (chỉ trường "Cho sửa", lý do tùy), lịch sử sửa, xem trước + khôi phục, khung màn sửa văn bản, chuyển nhóm nhiều hồ sơ, đưa Cập nhật AIP vào tác vụ nền |
@@ -58,7 +58,7 @@ loại cũ. `FindByDossier` gom sự kiện của hồ sơ và văn bản của 
   thì hồ sơ mới Chờ xử lý trùng, chưa dựng AIP. MinIO chỉ gọi ngoài transaction: PDF tách trước, ghi DB lỗi thì xoá prefix `files/`.
 - Chạy lại an toàn: lần nộp đã Thành công thì chỉ dựng AIP còn cũ; còn Đang xử lý thì xoá PDF lần trước rồi làm lại.
 - Sửa đặc tả: một `SaveChanges` gồm giá trị, dòng `ArchiveEditLog`, sự kiện PREMIS "metadata modification", nhật ký và `AipOutdated`; kiểm giá trị
-  bằng `PackageFieldValidator` (chỉ trường đổi + bắt buộc). Chỉ khi ĐỔI thời hạn mới so: hồ sơ không ngắn hơn văn bản dài nhất (`2143`),
+  bằng `PackageConfigService.ValidateFields` (chỉ trường đổi + bắt buộc). Chỉ khi ĐỔI thời hạn mới so: hồ sơ không ngắn hơn văn bản dài nhất (`2143`),
   văn bản không dài hơn hồ sơ (`2144`); mã 07 Khác không so. Khôi phục đặt về giá trị cũ của lần đó và qua đủ kiểm như lần sửa.
 - Chuyển nhóm: hồ sơ Đang lưu cùng phông sang nhóm nhỏ nhất hoặc Chưa phân loại (`2161`–`2166`), hồ sơ đã ở đích bỏ qua; mỗi hồ sơ một
   dòng `ArchiveEditLog` Chuyển nhóm, một dòng nhật ký; không ghi PREMIS, không đụng `AipOutdated` / `ModifiedDate` (nhóm không có trong AIP).

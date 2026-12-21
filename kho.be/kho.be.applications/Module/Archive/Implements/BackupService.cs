@@ -6,6 +6,7 @@ using kho.be.applications.Base.Interfaces.External.DataReader;
 using kho.be.applications.Base.Interfaces.External.Storage;
 using kho.be.applications.Module.Archive.Dtos.Backup;
 using kho.be.applications.Module.Archive.Interfaces;
+using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Category.Interfaces;
 using kho.be.applications.Module.Core.Dtos.Notification;
 using kho.be.applications.Module.Core.Interfaces;
@@ -19,6 +20,7 @@ using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
 using kho.be.shared.Settings;
+using kho.be.shared.Utils;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -41,6 +43,7 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IExcelExternal _excelExternal;
         private readonly IBusinessRuleService _businessRuleService;
         private readonly IBackupIncidentService _backupIncidentService;
+        private readonly IPermissionService _permissionService;
         private readonly BackupSettings _backupSettings;
         private readonly S3Settings _s3Settings;
         // Manifest đã đọc của các lượt trong một lần thực hiện huỷ: huỷ nhiều dòng không tải lại manifest từng dòng
@@ -49,8 +52,8 @@ namespace kho.be.applications.Module.Archive.Implements
         public BackupService(KhoDbContext khoDbContext, IMapper mapper, ILogger<BackupService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IBackupStorageExternal backupStorageExternal, IFileStorageExternal fileStorageExternal, IBackgroundTaskService backgroundTaskService,
             INotificationService notificationService, IFormTemplateService formTemplateService, IExcelExternal excelExternal,
-            IBusinessRuleService businessRuleService, IBackupIncidentService backupIncidentService, IOptions<BackupSettings> backupSettings,
-            IOptions<S3Settings> s3Settings)
+            IBusinessRuleService businessRuleService, IBackupIncidentService backupIncidentService, IPermissionService permissionService,
+            IOptions<BackupSettings> backupSettings, IOptions<S3Settings> s3Settings)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _backupStorageExternal = backupStorageExternal;
@@ -61,6 +64,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _excelExternal = excelExternal;
             _businessRuleService = businessRuleService;
             _backupIncidentService = backupIncidentService;
+            _permissionService = permissionService;
             _backupSettings = backupSettings.Value;
             _s3Settings = s3Settings.Value;
         }
@@ -156,11 +160,35 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 return ToResult(run);
             }
-            var reporter = new RunProgress(this, run.Id, progress);
+            var reporter = new BackupRunProgressDto(() =>
+            {
+                var heartbeatDate = GetVietnamTime();
+                _khoDbContext.BackupRuns.Where(r => r.Id == runId && r.Status == BackupConst.STATUS_RUNNING)
+                    .ExecuteUpdate(u => u.SetProperty(r => r.HeartbeatDate, heartbeatDate));
+            }, progress);
             try
             {
                 CheckConfig();
-                await WaitOtherTasksAsync(reporter);
+                // Chờ tới khi không còn tác vụ nền nào khác chưa xong (ký, dựng AIP, nạp gói, nén, nhập / xuất…), tối đa 30 phút. Tính cả tác vụ Chờ /
+                // Đang thử lại vì worker vẫn nhặt chúng giữa lượt; khoá ghi đã chặn tạo tác vụ mới nên số phải chờ không tăng thêm
+                var waitDeadline = GetVietnamTime().AddMinutes(BackupConst.WAIT_TASKS_TIMEOUT_MINUTES);
+                while (true)
+                {
+                    var running = _khoDbContext.BackgroundTasks.AsNoTracking()
+                        .Count(t => (t.Status == BackgroundTaskConst.STATUS_WAITING || t.Status == BackgroundTaskConst.STATUS_RUNNING
+                                || t.Status == BackgroundTaskConst.STATUS_RETRYING)
+                            && t.Kind != BackgroundTaskConst.KIND_BACKUP_RUN);
+                    if (running == 0)
+                    {
+                        break;
+                    }
+                    if (GetVietnamTime() > waitDeadline)
+                    {
+                        throw new UserFriendlyException(ErrorCodes.BackupErrorWaitTimeout);
+                    }
+                    await reporter.ReportAsync(0, String.Format(BackupConst.PROGRESS_WAITING_FORMAT, running));
+                    await Task.Delay(TimeSpan.FromSeconds(BackupConst.WAIT_POLL_SECONDS));
+                }
                 // Thư mục của lượt có thể còn tệp của lần chạy dở trước (tác vụ chạy lại): làm lại từ đầu
                 await reporter.KeepAliveAsync(_backupStorageExternal.DeleteByPrefixAsync(run.BackupPrefix!));
 
@@ -180,7 +208,7 @@ namespace kho.be.applications.Module.Archive.Implements
                         .AddMinutes(-BackupConst.INCREMENTAL_CLOCK_MARGIN_MINUTES);
                 }
                 var sources = new List<StorageObjectInfo>();
-                await foreach (var item in _fileStorageExternal.ListAsync(BackupFormat.Clean(_backupSettings.SourcePrefix), modifiedAfterUtc))
+                await foreach (var item in _fileStorageExternal.ListAsync(StringUtils.TrimToNull(_backupSettings.SourcePrefix), modifiedAfterUtc))
                 {
                     sources.Add(item);
                 }
@@ -200,9 +228,30 @@ namespace kho.be.applications.Module.Archive.Implements
                 }
 
                 await reporter.ReportAsync(BackupConst.PROGRESS_CHECK_PERCENT, BackupConst.PROGRESS_CHECK);
-                var notes = await CheckRunAsync(run, manifest, verifyError);
+                // Đ30.3d: mọi object trong manifest có trên bộ thứ hai và cùng dung lượng; bản CSDL có, cùng dung lượng, đạt VERIFYONLY
+                var listed = await ListRunObjectsAsync(run);
+                var fileErrors = FindFileErrors(run, manifest, listed);
+                var notes = new List<string>();
+                var missing = fileErrors.Where(e => e.Kind == BackupConst.FILE_ERROR_MISSING).Select(e => e.ObjectKey).ToList();
+                var sizeMismatch = fileErrors.Where(e => e.Kind == BackupConst.FILE_ERROR_SIZE).Select(e => e.ObjectKey).ToList();
+                if (missing.Count > 0)
+                {
+                    notes.Add(String.Format(BackupConst.CHECK_MISSING_FORMAT, missing.Count, String.Join(BackupConst.LIST_SEPARATOR, missing.Take(BackupConst.CHECK_LIST_LIMIT))));
+                }
+                if (sizeMismatch.Count > 0)
+                {
+                    notes.Add(String.Format(BackupConst.CHECK_SIZE_FORMAT, sizeMismatch.Count, String.Join(BackupConst.LIST_SEPARATOR, sizeMismatch.Take(BackupConst.CHECK_LIST_LIMIT))));
+                }
+                if (run.DatabaseFileKey == null || !listed.TryGetValue(run.DatabaseFileKey, out var databaseSize) || databaseSize != run.DatabaseBytes)
+                {
+                    notes.Add(BackupConst.CHECK_DATABASE_MISSING);
+                }
+                if (verifyError != null)
+                {
+                    notes.Add(String.Format(BackupConst.CHECK_VERIFY_FAILED_FORMAT, verifyError));
+                }
                 run.Status = notes.Count == 0 ? BackupConst.STATUS_PASSED : BackupConst.STATUS_NOT_PASSED;
-                run.CheckNote = BackupFormat.Limit(notes.Count == 0 ? String.Format(BackupConst.CHECK_PASSED_FORMAT, run.ObjectCount)
+                run.CheckNote = StringUtils.Truncate(notes.Count == 0 ? String.Format(BackupConst.CHECK_PASSED_FORMAT, run.ObjectCount)
                     : String.Join(BackupConst.NOTE_SEPARATOR, notes), BackupConst.TEXT_MAX_LENGTH);
                 run.FinishedDate = GetVietnamTime();
                 run.HeartbeatDate = run.FinishedDate;
@@ -420,9 +469,9 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.BackupErrorRunNotFinished);
             }
-            var location = BackupFormat.Clean(dto.Location);
-            var proposedFix = BackupFormat.Clean(dto.ProposedFix);
-            var result = BackupFormat.Clean(dto.Result);
+            var location = StringUtils.TrimToNull(dto.Location);
+            var proposedFix = StringUtils.TrimToNull(dto.ProposedFix);
+            var result = StringUtils.TrimToNull(dto.Result);
             if (location?.Length > BackupConst.SHORT_TEXT_MAX_LENGTH || proposedFix?.Length > BackupConst.TEXT_MAX_LENGTH || result?.Length > BackupConst.TEXT_MAX_LENGTH)
             {
                 throw new UserFriendlyException(ErrorCodes.BackupErrorInvalidInput);
@@ -444,7 +493,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _logger.LogInformation($"{nameof(ExportLog)} fromDate={fromDate:O}, toDate={toDate:O}");
             return new ExportFileDto
             {
-                FileName = String.Format(BackupConst.LOG_FILE_NAME_FORMAT, BackupFormat.FileDate(fromDate), BackupFormat.FileDate(toDate)),
+                FileName = String.Format(BackupConst.LOG_FILE_NAME_FORMAT, FormatFileDate(fromDate), FormatFileDate(toDate)),
                 ContentType = ArchiveConst.PDF_MIME_TYPE,
                 Content = RenderLog(fromDate, toDate),
             };
@@ -478,18 +527,18 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 BackupConst.QUARTER_ROW_RUN,
                 r.Id.ToString(CultureInfo.InvariantCulture),
-                BackupFormat.Range(r.StartedDate, r.FinishedDate),
+                FormatRange(r.StartedDate, r.FinishedDate),
                 $"{BackupConst.KIND_NAMES[r.Kind]} ({BackupConst.TRIGGER_NAMES[r.Trigger]})",
                 BackupConst.STATUS_NAMES[r.Status],
                 r.ObjectCount.ToString(CultureInfo.InvariantCulture),
-                BackupFormat.Bytes(r.TotalBytes + (r.DatabaseBytes ?? 0)),
+                FormatBytes(r.TotalBytes + (r.DatabaseBytes ?? 0)),
                 r.ErrorText ?? (r.Status == BackupConst.STATUS_PASSED ? String.Empty : r.CheckNote ?? String.Empty),
                 String.Join(BackupConst.NOTE_SEPARATOR, new[] { r.ProposedFix, r.Result }.Where(v => !String.IsNullOrEmpty(v))),
             }).Concat(incidents.Select(i => (IReadOnlyList<string>)new[]
             {
                 BackupConst.QUARTER_ROW_INCIDENT,
                 i.Id.ToString(CultureInfo.InvariantCulture),
-                BackupFormat.DateTime(i.OccurredDate),
+                FormatDateTime(i.OccurredDate),
                 BackupConst.CAUSE_NAMES[i.CauseType],
                 BackupConst.INCIDENT_STATUS_NAMES[i.Status],
                 i.RestoredFileCount.ToString(CultureInfo.InvariantCulture),
@@ -511,7 +560,7 @@ namespace kho.be.applications.Module.Archive.Implements
             using var buffer = new MemoryStream();
             using (var archive = new ZipArchive(buffer, ZipArchiveMode.Create, true))
             {
-                AddEntry(archive, String.Format(BackupConst.LOG_FILE_NAME_FORMAT, BackupFormat.FileDate(fromDate), BackupFormat.FileDate(toDate)), RenderLog(fromDate, toDate));
+                AddEntry(archive, String.Format(BackupConst.LOG_FILE_NAME_FORMAT, FormatFileDate(fromDate), FormatFileDate(toDate)), RenderLog(fromDate, toDate));
                 foreach (var run in _khoDbContext.BackupRuns.Where(r => r.StartedDate >= from && r.StartedDate < to && r.Status != BackupConst.STATUS_RUNNING)
                     .OrderBy(r => r.Id).ToList())
                 {
@@ -524,7 +573,7 @@ namespace kho.be.applications.Module.Archive.Implements
             }
             return new ExportFileDto
             {
-                FileName = String.Format(BackupConst.PROCESS_ZIP_FILE_NAME_FORMAT, BackupFormat.FileDate(fromDate), BackupFormat.FileDate(toDate)),
+                FileName = String.Format(BackupConst.PROCESS_ZIP_FILE_NAME_FORMAT, FormatFileDate(fromDate), FormatFileDate(toDate)),
                 ContentType = BackupConst.ZIP_CONTENT_TYPE,
                 Content = buffer.ToArray(),
             };
@@ -597,46 +646,22 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.BackupErrorSecondaryNotConfigured);
             }
-            var path = BackupFormat.Clean(_backupSettings.DatabaseBackupPath);
+            var path = StringUtils.TrimToNull(_backupSettings.DatabaseBackupPath);
             if (path == null || !Directory.Exists(path))
             {
                 throw new UserFriendlyException(ErrorCodes.BackupErrorDatabasePathInvalid);
             }
         }
 
-        // Chờ tới khi không còn tác vụ nền nào khác chưa xong (ký, dựng AIP, nạp gói, nén, nhập / xuất…), tối đa 30 phút. Tính cả tác vụ Chờ /
-        // Đang thử lại vì worker vẫn nhặt chúng giữa lượt; khoá ghi đã chặn tạo tác vụ mới nên số phải chờ không tăng thêm
-        private async Task WaitOtherTasksAsync(RunProgress reporter)
-        {
-            var deadline = GetVietnamTime().AddMinutes(BackupConst.WAIT_TASKS_TIMEOUT_MINUTES);
-            while (true)
-            {
-                var running = _khoDbContext.BackgroundTasks.AsNoTracking()
-                    .Count(t => (t.Status == BackgroundTaskConst.STATUS_WAITING || t.Status == BackgroundTaskConst.STATUS_RUNNING
-                            || t.Status == BackgroundTaskConst.STATUS_RETRYING)
-                        && t.Kind != BackgroundTaskConst.KIND_BACKUP_RUN);
-                if (running == 0)
-                {
-                    return;
-                }
-                if (GetVietnamTime() > deadline)
-                {
-                    throw new UserFriendlyException(ErrorCodes.BackupErrorWaitTimeout);
-                }
-                await reporter.ReportAsync(0, String.Format(BackupConst.PROGRESS_WAITING_FORMAT, running));
-                await Task.Delay(TimeSpan.FromSeconds(BackupConst.WAIT_POLL_SECONDS));
-            }
-        }
-
         // BACKUP DATABASE (FULL cho loại 2 / 3, DIFFERENTIAL cho loại 1) WITH CHECKSUM vào thư mục cấu hình, RESTORE VERIFYONLY, đưa lên bộ thứ hai rồi
         // xoá bản tạm. Lệnh chạy trên kết nối riêng để nhịp sống vẫn ghi được trong lúc sao lưu lâu. Trả lỗi VERIFYONLY (null là đạt)
-        private async Task<string?> BackupDatabaseAsync(BackupRun run, RunProgress reporter)
+        private async Task<string?> BackupDatabaseAsync(BackupRun run, BackupRunProgressDto reporter)
         {
             await reporter.ReportAsync(1, BackupConst.PROGRESS_DATABASE);
             var connectionString = _khoDbContext.Database.GetConnectionString()!;
             var databaseName = new SqlConnectionStringBuilder(connectionString).InitialCatalog;
             var fileName = String.Format(CultureInfo.InvariantCulture, BackupConst.DATABASE_FILE_NAME_FORMAT, databaseName, run.StartedDate, run.Kind);
-            var localPath = Path.Combine(BackupFormat.Clean(_backupSettings.DatabaseBackupPath)!, fileName);
+            var localPath = Path.Combine(StringUtils.TrimToNull(_backupSettings.DatabaseBackupPath)!, fileName);
             try
             {
                 var sql = run.Kind == BackupConst.KIND_INCREMENTAL ? BackupConst.SQL_BACKUP_DIFFERENTIAL : BackupConst.SQL_BACKUP_FULL;
@@ -680,7 +705,7 @@ namespace kho.be.applications.Module.Archive.Implements
 
         private const int StorageCopyBufferBytes = kho.be.shared.Constants.Storage.StorageConst.COPY_BUFFER_BYTES;
 
-        private static async Task ExecuteSqlAsync(string connectionString, string sql, string databaseName, string path, RunProgress reporter)
+        private static async Task ExecuteSqlAsync(string connectionString, string sql, string databaseName, string path, BackupRunProgressDto reporter)
         {
             await using var connection = new SqlConnection(connectionString);
             await connection.OpenAsync();
@@ -688,33 +713,6 @@ namespace kho.be.applications.Module.Archive.Implements
             command.Parameters.AddWithValue(BackupConst.SQL_PARAM_DATABASE, databaseName);
             command.Parameters.AddWithValue(BackupConst.SQL_PARAM_PATH, path);
             await reporter.KeepAliveAsync(command.ExecuteNonQueryAsync());
-        }
-
-        // Đ30.3d: mọi object trong manifest có trên bộ thứ hai và cùng dung lượng; bản CSDL có, cùng dung lượng, đạt VERIFYONLY
-        private async Task<List<string>> CheckRunAsync(BackupRun run, BackupManifestDto manifest, string? verifyError)
-        {
-            var listed = await ListRunObjectsAsync(run);
-            var errors = FindFileErrors(run, manifest, listed);
-            var notes = new List<string>();
-            var missing = errors.Where(e => e.Kind == BackupConst.FILE_ERROR_MISSING).Select(e => e.ObjectKey).ToList();
-            var sizeMismatch = errors.Where(e => e.Kind == BackupConst.FILE_ERROR_SIZE).Select(e => e.ObjectKey).ToList();
-            if (missing.Count > 0)
-            {
-                notes.Add(String.Format(BackupConst.CHECK_MISSING_FORMAT, missing.Count, String.Join(BackupConst.LIST_SEPARATOR, missing.Take(BackupConst.CHECK_LIST_LIMIT))));
-            }
-            if (sizeMismatch.Count > 0)
-            {
-                notes.Add(String.Format(BackupConst.CHECK_SIZE_FORMAT, sizeMismatch.Count, String.Join(BackupConst.LIST_SEPARATOR, sizeMismatch.Take(BackupConst.CHECK_LIST_LIMIT))));
-            }
-            if (run.DatabaseFileKey == null || !listed.TryGetValue(run.DatabaseFileKey, out var databaseSize) || databaseSize != run.DatabaseBytes)
-            {
-                notes.Add(BackupConst.CHECK_DATABASE_MISSING);
-            }
-            if (verifyError != null)
-            {
-                notes.Add(String.Format(BackupConst.CHECK_VERIFY_FAILED_FORMAT, verifyError));
-            }
-            return notes;
         }
 
         // Tệp đang có của lượt trên bộ thứ hai: key đầy đủ → dung lượng
@@ -755,19 +753,12 @@ namespace kho.be.applications.Module.Archive.Implements
         private void MarkError(int runId, string message)
         {
             var now = GetVietnamTime();
-            var text = BackupFormat.Limit(message, BackupConst.TEXT_MAX_LENGTH);
+            var text = StringUtils.Truncate(message, BackupConst.TEXT_MAX_LENGTH);
             _khoDbContext.BackupRuns.Where(r => r.Id == runId && r.Status == BackupConst.STATUS_RUNNING)
                 .ExecuteUpdate(u => u.SetProperty(r => r.Status, BackupConst.STATUS_ERROR)
                     .SetProperty(r => r.ErrorText, text)
                     .SetProperty(r => r.FinishedDate, now)
                     .SetProperty(r => r.HeartbeatDate, now));
-        }
-
-        private void Heartbeat(int runId)
-        {
-            var now = GetVietnamTime();
-            _khoDbContext.BackupRuns.Where(r => r.Id == runId && r.Status == BackupConst.STATUS_RUNNING)
-                .ExecuteUpdate(u => u.SetProperty(r => r.HeartbeatDate, now));
         }
 
         private async Task NotifyAsync(string type, int runId, string body)
@@ -777,7 +768,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 Type = type,
                 RefType = BackupConst.REF_TYPE_RUN,
                 RefId = runId.ToString(CultureInfo.InvariantCulture),
-                UserIds = ArchiveQueryHelper.FindUserIdsWithPermission(_khoDbContext, PermissionConstants.FUNCTION_BACKUP_UPDATE),
+                UserIds = _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_BACKUP_UPDATE),
                 IncludeAdmins = true,
                 Body = body,
             });
@@ -791,7 +782,7 @@ namespace kho.be.applications.Module.Archive.Implements
 
         private List<ViewBackupRunDto> ToViews(List<BackupRun> runs)
         {
-            var names = BackupFormat.UserNames(_khoDbContext, runs.Select(r => r.CreatedBy));
+            var names = FindUserNames(_khoDbContext, runs.Select(r => r.CreatedBy));
             var mediumIds = runs.Where(r => r.StorageMediumId != null).Select(r => r.StorageMediumId!.Value).Distinct().ToList();
             var media = _khoDbContext.StorageMedia.IgnoreQueryFilters().Where(m => mediumIds.Contains(m.Id)).ToDictionary(m => m.Id, m => m.Code);
             return runs.Select(r => new ViewBackupRunDto
@@ -815,7 +806,7 @@ namespace kho.be.applications.Module.Archive.Implements
                     : r.Status == BackupConst.STATUS_NOT_PASSED ? r.CheckNote?.Contains(BackupConst.CHECK_DATABASE_MISSING) != true
                         && r.CheckNote?.Contains(String.Format(BackupConst.CHECK_VERIFY_FAILED_FORMAT, String.Empty)) != true
                     : null,
-                Bucket = BackupFormat.Clean(_backupSettings.Secondary.Bucket),
+                Bucket = StringUtils.TrimToNull(_backupSettings.Secondary.Bucket),
                 BackupPrefix = r.BackupPrefix,
                 BaseRunId = r.BaseRunId,
                 StorageMediumId = r.StorageMediumId,
@@ -827,7 +818,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 Result = r.Result,
                 PurgedDate = r.PurgedDate,
                 CreatedBy = r.CreatedBy,
-                CreatedByName = BackupFormat.NameOf(names, r.CreatedBy),
+                CreatedByName = GetUserName(names, r.CreatedBy),
             }).ToList();
         }
 
@@ -838,9 +829,9 @@ namespace kho.be.applications.Module.Archive.Implements
             var rows = runs.Select((r, i) => new[]
             {
                 (i + 1).ToString(CultureInfo.InvariantCulture),
-                String.Format(BackupConst.LOG_CONTENT_FORMAT, r.KindName, r.TriggerName, r.ObjectCount, BackupFormat.Bytes(r.TotalBytes),
-                    BackupFormat.Bytes(r.DatabaseBytes), r.StatusName),
-                BackupFormat.Range(r.StartedDate, r.FinishedDate),
+                String.Format(BackupConst.LOG_CONTENT_FORMAT, r.KindName, r.TriggerName, r.ObjectCount, FormatBytes(r.TotalBytes),
+                    FormatBytes(r.DatabaseBytes), r.StatusName),
+                FormatRange(r.StartedDate, r.FinishedDate),
                 r.BackupPrefix ?? BackupConst.EMPTY_TEXT,
                 r.StorageMediumCode ?? BackupConst.EMPTY_TEXT,
                 r.CreatedByName,
@@ -858,17 +849,17 @@ namespace kho.be.applications.Module.Archive.Implements
             var databaseFile = entity.DatabaseFileKey != null ? Path.GetFileName(entity.DatabaseFileKey) : BackupConst.EMPTY_TEXT;
             var data = new Dictionary<string, object?>
             {
-                ["ThoiGian"] = BackupFormat.Range(run.StartedDate, run.FinishedDate),
-                ["DiaDiem"] = BackupFormat.OrEmpty(run.Location),
+                ["ThoiGian"] = FormatRange(run.StartedDate, run.FinishedDate),
+                ["DiaDiem"] = OrEmptyText(run.Location),
                 ["NguoiSaoLuu"] = run.CreatedByName,
                 ["MaPhuongTienCu"] = String.Format(BackupConst.REPORT_PRIMARY_FORMAT, _s3Settings.Bucket),
                 ["MaPhuongTienMoi"] = run.StorageMediumCode ?? BackupConst.EMPTY_TEXT,
                 ["PhuongThucSaoLuu"] = $"{run.KindName} ({run.TriggerName})",
                 ["TenCoSoDuLieu"] = databaseFile,
                 ["NoiDungSaoLuu"] = String.Format(BackupConst.REPORT_CONTENT_FORMAT, run.ObjectCount, databaseFile),
-                ["DungLuongSaoLuu"] = String.Format(BackupConst.REPORT_SIZE_FORMAT, BackupFormat.Bytes(run.TotalBytes), BackupFormat.Bytes(run.DatabaseBytes)),
-                ["LoiSaoLuu"] = BackupFormat.OrEmpty(run.ErrorText ?? (run.Status == BackupConst.STATUS_PASSED ? BackupConst.NO_ERROR : run.CheckNote)),
-                ["GiaiPhapKhacPhuc"] = BackupFormat.OrEmpty(run.ProposedFix),
+                ["DungLuongSaoLuu"] = String.Format(BackupConst.REPORT_SIZE_FORMAT, FormatBytes(run.TotalBytes), FormatBytes(run.DatabaseBytes)),
+                ["LoiSaoLuu"] = OrEmptyText(run.ErrorText ?? (run.Status == BackupConst.STATUS_PASSED ? BackupConst.NO_ERROR : run.CheckNote)),
+                ["GiaiPhapKhacPhuc"] = OrEmptyText(run.ProposedFix),
                 ["KetQua"] = run.Result ?? run.StatusName,
             };
             return _formTemplateService.Render(FormTemplateConst.CODE_PL7_03, data);
@@ -889,55 +880,56 @@ namespace kho.be.applications.Module.Archive.Implements
             entry.Write(content);
         }
 
-        // Tiến độ của lượt: ghi nhịp sống lên lượt (tối đa mỗi 30 giây) và chuyển tiếp cho tác vụ nền nếu có
-        private sealed class RunProgress : IBackgroundTaskProgress
+
+        // Định dạng dùng chung của nhật ký / biên bản sao lưu, sự cố và lịch sử hồ sơ
+        internal static string FormatBytes(long? bytes)
         {
-            private readonly BackupService _service;
-            private readonly int _runId;
-            private readonly IBackgroundTaskProgress? _inner;
-            private DateTime _lastHeartbeat = DateTime.MinValue;
-            private int _lastPercent;
-            private string? _lastText;
-
-            public RunProgress(BackupService service, int runId, IBackgroundTaskProgress? inner)
+            if (bytes == null)
             {
-                _service = service;
-                _runId = runId;
-                _inner = inner;
+                return BackupConst.EMPTY_TEXT;
             }
-
-            public async Task ReportAsync(int percent, string? text)
+            double value = bytes.Value;
+            var unit = 0;
+            while (value >= 1024 && unit < BackupConst.BYTE_UNITS.Length - 1)
             {
-                _lastPercent = percent;
-                _lastText = text;
-                var now = _service.GetVietnamTime();
-                if (now - _lastHeartbeat >= TimeSpan.FromSeconds(BackupConst.HEARTBEAT_INTERVAL_SECONDS))
-                {
-                    _service.Heartbeat(_runId);
-                    _lastHeartbeat = now;
-                }
-                if (_inner != null)
-                {
-                    await _inner.ReportAsync(percent, text);
-                }
+                value /= 1024;
+                unit++;
             }
+            return String.Format(CultureInfo.InvariantCulture, "{0:0.##} {1}", value, BackupConst.BYTE_UNITS[unit]);
+        }
 
-            // Lệnh chạy lâu (BACKUP DATABASE, tải tệp lớn) không tự báo tiến độ: báo lại tiến độ cuối mỗi 30 giây để watchdog tác vụ nền (10 phút)
-            // và khoá ghi (15 phút) không coi lượt đã chết. Lệnh không dùng DbContext của lượt nên báo song song được
-            public async Task<T> KeepAliveAsync<T>(Task<T> work)
-            {
-                await KeepAliveAsync((Task)work);
-                return await work;
-            }
+        internal static string FormatDateTime(DateTime? date)
+        {
+            return date?.ToString(BackupConst.DATE_TIME_FORMAT, CultureInfo.InvariantCulture) ?? BackupConst.EMPTY_TEXT;
+        }
 
-            public async Task KeepAliveAsync(Task work)
-            {
-                while (await Task.WhenAny(work, Task.Delay(TimeSpan.FromSeconds(BackupConst.HEARTBEAT_INTERVAL_SECONDS))) != work)
-                {
-                    await ReportAsync(_lastPercent, _lastText);
-                }
-                await work;
-            }
+        internal static string FormatRange(DateTime? from, DateTime? to)
+        {
+            return String.Format(BackupConst.TIME_RANGE_FORMAT, FormatDateTime(from), FormatDateTime(to));
+        }
+
+        internal static string FormatFileDate(DateTime date)
+        {
+            return date.ToString(BackupConst.FILE_DATE_FORMAT, CultureInfo.InvariantCulture);
+        }
+
+        // Ô biểu mẫu bỏ trống in "{{TenTruong}}" (cho màn sửa mẫu) nên biên bản thật in dấu gạch thay chỗ trống
+        internal static string OrEmptyText(string? value)
+        {
+            return String.IsNullOrWhiteSpace(value) ? BackupConst.EMPTY_TEXT : value;
+        }
+
+        // Họ tên (trống thì tên đăng nhập) theo Id; Id không thấy (job, tài khoản đã xoá cứng) trả "Hệ thống"
+        internal static Dictionary<string, string> FindUserNames(KhoDbContext khoDbContext, IEnumerable<string?> userIds)
+        {
+            var ids = userIds.Where(id => !String.IsNullOrEmpty(id)).Select(id => id!).Distinct().ToList();
+            return khoDbContext.Users.Where(u => ids.Contains(u.Id)).Select(u => new { u.Id, u.FullName, u.UserName }).ToList()
+                .ToDictionary(u => u.Id, u => String.IsNullOrEmpty(u.FullName) ? u.UserName ?? String.Empty : u.FullName);
+        }
+
+        internal static string GetUserName(Dictionary<string, string> names, string? userId)
+        {
+            return userId != null && names.TryGetValue(userId, out var name) ? name : BackupConst.SYSTEM_NAME;
         }
     }
 }

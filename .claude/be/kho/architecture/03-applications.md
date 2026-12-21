@@ -31,6 +31,40 @@ public PagingResult<ViewXDto> FindPaging(FindPagingXDto dto)
 - Không ghi log mật khẩu: log từng trường thay vì serialize cả DTO có mật khẩu (`CreateUserDto`, `ChangePasswordDto`).
 - Lỗi nghiệp vụ: `throw new UserFriendlyException(ErrorCodes.X[, "câu"])`.
 
+## Cách viết service (khuôn SmsMarketing)
+
+Mục tiêu: mở một hàm public là biết ngay nó làm gì, không phải nhảy qua hết hàm private này đến hàm private khác. Code có thể dài,
+chưa thật gọn, nhưng đọc một mạch từ trên xuống.
+
+- Mỗi hàm public viết liền một use case: kiểm đầu vào → truy vấn → đổi dữ liệu → `SaveChanges` → việc sau lưu (MinIO, thông báo).
+  Không chẻ bước thành hàm private chỉ để "gọn".
+- Hàm private chỉ khi đoạn đó được gọi **từ 2 chỗ trở lên** (tránh chép trùng), hoặc là một bước gọi ra ngoài dùng lại (đọc Excel, tải file).
+  Đoạn chỉ một chỗ gọi thì viết liền vào hàm đang dùng, kể cả đoạn dài.
+  Như `DanhBaService` của SMS: hơn 30 hàm public, private chỉ cho Google Sheet / đọc Excel.
+- Không `private class` / `private record` / tuple nhiều trường thay kiểu trong service; kiểu cần đặt tên thì đặt ở `Dtos/` của module.
+- `Implements/` chỉ chứa `<Ten>Service`. Không lớp helper, không `static class` tiện ích (hàm thuần không đụng DB như cắt chuỗi đặt ở `kho.be.shared/Utils`). Hàm nhiều service cùng dùng đặt ở service
+  sở hữu đối tượng đó, khai trên interface, nơi khác inject interface (xem bảng dưới); chọn chỗ đặt sao cho không tạo vòng DI.
+- Viết sao cho tự gõ lại được khi bảo vệ: mỗi hàm public theo cùng một khuôn (tìm bản ghi, không có thì ném lỗi → kiểm → gán →
+  nhật ký → `SaveChanges` → thông báo), tránh cú pháp khéo (lambda lồng sâu, biểu thức gộp dài).
+- Ngoại lệ: các chặng chạy song song của `SigningRunService` (chuẩn bị, ký, hoàn tất, mỗi chặng là một worker đọc channel) giữ hàm
+  riêng; hàm đọc Excel / chấm tiêu đề cột của `PackageSessionService`, `SubmissionRegistrationService` giữ hàm riêng.
+- Comment ít: không bắt buộc comment từng hàm. Chỉ viết một dòng khi luật nghiệp vụ hoặc lý do kỹ thuật không đọc ra được từ code
+  (vì sao khoá dòng, vì sao làm sau commit). Không thuật lại code, không dẫn số điều thông tư khi code đã rõ.
+
+| Hàm dùng chung | Đặt ở |
+|---|---|
+| Quyền xem hồ sơ chưa Đang lưu (`CanViewInternalArchive`, `EnsureDossierVisible`, `EnsureDocumentVisible`) | `PermissionService` |
+| Nhóm con cháu, đường dẫn nhóm (`FindGroupWithDescendantIds`, `FindGroupPath`) | `FondsService` |
+| Tên mã danh mục gói, giá trị 18 thẻ hồ sơ, kiểm giá trị trường theo lược đồ | `PackageConfigService` |
+| Đọc gói SIP / ghi hồ sơ từ gói | `ArchiveImportService` (thu nộp gọi qua `IArchiveImportService`) |
+| Chạy lô ký | `SigningRunService` (singleton) |
+| Ghi thông báo scope riêng, dựng câu theo `Type` | `NotificationService` |
+| Người có quyền X (kể cả cấp qua key cha, bỏ tài khoản đã xoá) | `PermissionService.FindUserIdsWithPermission` |
+| Tài khoản còn hoạt động của cơ quan nộp | `AgencyService.FindActiveUserIds` |
+| Cắt khoảng trắng / rỗng thành null, cắt độ dài, kiểm chữ ký đầu tệp | `StringUtils.TrimToNull`, `StringUtils.Truncate`, `FileUtils.HasSignatureAsync` (`kho.be.shared`) |
+
+Xoá tệp trên MinIO: `IFileStorageExternal.DeleteAsync` không ném lỗi (chỉ ghi log), nên service gọi thẳng, không bọc try / catch.
+
 ## Transaction
 
 Mặc định một `SaveChanges()`. Chỉ mở `_khoDbContext.Database.BeginTransaction()` khi nhiều lần ghi phải cùng thành công.
@@ -83,7 +117,7 @@ Bẫy: job định kỳ và handler chạy không có request nên `SaveChanges`
 
 ## Thông báo
 
-`NotificationService.NotifyAsync` ghi trong scope riêng (`NotificationWriter`), lỗi thì chỉ ghi log. Người nhận là `UserIds`, cộng mọi
-quản trị khi `IncludeAdmins`. Câu do `NotificationTextBuilder` dựng theo `Type`; Type chưa có mẫu thì dùng `Title` / `Body` truyền vào.
+`NotificationService.NotifyAsync` ghi trong scope riêng (DbContext mới), lỗi thì chỉ ghi log. Người nhận là `UserIds`, cộng mọi
+quản trị khi `IncludeAdmins`. Câu dựng theo `Type` ngay trong `NotificationService`; Type chưa có mẫu thì dùng `Title` / `Body` truyền vào.
 
 Service từng module nghiệp vụ: ký số, danh mục, đóng gói ở [07-module-nghiep-vu.md](07-module-nghiep-vu.md); lưu trữ ở [08-module-luu-tru.md](08-module-luu-tru.md).

@@ -67,7 +67,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return new PagingResult<GetListTemplateDto> { Items = rows.Select(r => r.Item).ToList(), TotalItems = total };
         }
 
-        // Chi tiết mẫu chữ ký kèm các khối đặt trên trang
         public FindTemplateByIdDto FindById(int id)
         {
             _logger.LogInformation($"{nameof(FindById)} id={id}");
@@ -113,7 +112,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             };
         }
 
-        // File PDF mẫu để đặt khối chữ ký trên màn cấu hình
         public ExportFileDto GetSampleFile()
         {
             _logger.LogInformation($"{nameof(GetSampleFile)}");
@@ -150,7 +148,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return FindById(template.Id);
         }
 
-        // Đổi tên mẫu chữ ký
         public void Update(int id, UpdateTemplateDto dto)
         {
             _logger.LogInformation($"{nameof(Update)} id={id}, dto={JsonSerializer.Serialize(dto)}");
@@ -174,7 +171,33 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             var oldImageObjectKeys = new[] { template.StampImageObjectKey, template.WetSignatureImageObjectKey };
             var isArchive = template.Kind == TemplateConst.KIND_ARCHIVE;
 
-            ApplyConfig(template, dto);
+            // Kẹp cường độ / nét / cỡ chữ vào khoảng cho phép, màu sai định dạng về mặc định, font ngoài danh sách về Times New Roman
+            template.SigningReason = dto.SigningReason;
+            template.SigningLocation = dto.SigningLocation;
+            template.IsShowDigitalSignature = dto.IsShowDigitalSignature;
+            template.IsDigitalSignatureInImage = dto.IsDigitalSignatureInImage;
+            template.AllowSigningSignedPdf = dto.AllowSigningSignedPdf;
+            template.StampIntensity = Math.Clamp(dto.StampIntensity, TemplateConst.MIN_INTENSITY, TemplateConst.MAX_INTENSITY);
+            template.WetSignatureIntensity = Math.Clamp(dto.WetSignatureIntensity, TemplateConst.MIN_INTENSITY, TemplateConst.MAX_INTENSITY);
+            template.WetSignatureStrokeWidth = Math.Clamp(dto.WetSignatureStrokeWidth, TemplateConst.MIN_STROKE_WIDTH, TemplateConst.MAX_STROKE_WIDTH);
+            template.DigitalSignatureColor = NormalizeColor(dto.DigitalSignatureColor) ?? TemplateConst.DEFAULT_DIGITAL_SIGNATURE_COLOR;
+            template.WetSignatureColor = NormalizeColor(dto.WetSignatureColor);
+            template.DigitalSignatureFont = TemplateConst.DIGITAL_SIGNATURE_FONTS
+                .FirstOrDefault(font => string.Equals(font, dto.DigitalSignatureFont?.Trim(), StringComparison.OrdinalIgnoreCase))
+                ?? TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT;
+            template.DigitalSignatureFontSize = Math.Clamp(dto.DigitalSignatureFontSize,
+                TemplateConst.MIN_DIGITAL_SIGNATURE_FONT_SIZE, TemplateConst.MAX_DIGITAL_SIGNATURE_FONT_SIZE);
+            if (template.Kind == TemplateConst.KIND_ARCHIVE)
+            {
+                // Tài liệu lưu trữ: dòng chữ ký số cố định chữ đen Times New Roman 10, không đặt chữ ký số vào ảnh
+                template.IsShowDigitalSignature = true;
+                template.IsDigitalSignatureInImage = false;
+                template.DigitalSignatureColor = TemplateConst.DEFAULT_DIGITAL_SIGNATURE_COLOR;
+                template.DigitalSignatureFont = TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT;
+                template.DigitalSignatureFontSize = TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT_SIZE;
+            }
+            template.ModifiedBy = getCurrentUserId();
+            template.ModifiedDate = GetVietnamTime();
             var positions = dto.Positions
                 .Where(p => !isArchive || p.Kind != TemplatePositionConst.DIGITAL_SIGNATURE)
                 .Select(p => CreatePosition(id, p.Kind, p.PageNumber, p.XRatio, p.YRatio, p.WidthRatio, p.HeightRatio))
@@ -183,7 +206,27 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             {
                 positions.Add(CreateArchiveSignaturePosition(id));
             }
-            await ChangeImagesAsync(template, dto);
+            // Ảnh mới đẩy lên kho file riêng tư; không gửi ảnh mà bật cờ xoá thì bỏ ảnh khỏi mẫu
+            EnsureValidImage(dto.StampImage);
+            EnsureValidImage(dto.WetSignatureImage);
+
+            if (dto.StampImage != null)
+            {
+                template.StampImageObjectKey = await UploadImageAsync(template.Id, TemplateConst.STAMP_IMAGE_NAME, dto.StampImage);
+            }
+            else if (dto.IsRemoveStampImage)
+            {
+                template.StampImageObjectKey = null;
+            }
+
+            if (dto.WetSignatureImage != null)
+            {
+                template.WetSignatureImageObjectKey = await UploadImageAsync(template.Id, TemplateConst.WET_SIGNATURE_IMAGE_NAME, dto.WetSignatureImage);
+            }
+            else if (dto.IsRemoveWetSignatureImage)
+            {
+                template.WetSignatureImageObjectKey = null;
+            }
 
             using (var transaction = _khoDbContext.Database.BeginTransaction())
             {
@@ -203,7 +246,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return FindById(id);
         }
 
-        // Xoá mềm mẫu và các khối của mẫu, rồi xoá ảnh trên kho file
         public async Task Delete(int id)
         {
             _logger.LogInformation($"{nameof(Delete)} id={id}");
@@ -232,62 +274,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
         {
             return _khoDbContext.Templates.FirstOrDefault(t => t.Id == id)
                 ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorTemplateNotFound);
-        }
-
-        // Kẹp cường độ / nét / cỡ chữ vào khoảng cho phép, màu sai định dạng về mặc định, font ngoài danh sách về Times New Roman
-        private void ApplyConfig(Template template, UpdateConfigTemplateDto dto)
-        {
-            template.SigningReason = dto.SigningReason;
-            template.SigningLocation = dto.SigningLocation;
-            template.IsShowDigitalSignature = dto.IsShowDigitalSignature;
-            template.IsDigitalSignatureInImage = dto.IsDigitalSignatureInImage;
-            template.AllowSigningSignedPdf = dto.AllowSigningSignedPdf;
-            template.StampIntensity = Math.Clamp(dto.StampIntensity, TemplateConst.MIN_INTENSITY, TemplateConst.MAX_INTENSITY);
-            template.WetSignatureIntensity = Math.Clamp(dto.WetSignatureIntensity, TemplateConst.MIN_INTENSITY, TemplateConst.MAX_INTENSITY);
-            template.WetSignatureStrokeWidth = Math.Clamp(dto.WetSignatureStrokeWidth, TemplateConst.MIN_STROKE_WIDTH, TemplateConst.MAX_STROKE_WIDTH);
-            template.DigitalSignatureColor = NormalizeColor(dto.DigitalSignatureColor) ?? TemplateConst.DEFAULT_DIGITAL_SIGNATURE_COLOR;
-            template.WetSignatureColor = NormalizeColor(dto.WetSignatureColor);
-            template.DigitalSignatureFont = TemplateConst.DIGITAL_SIGNATURE_FONTS
-                .FirstOrDefault(font => string.Equals(font, dto.DigitalSignatureFont?.Trim(), StringComparison.OrdinalIgnoreCase))
-                ?? TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT;
-            template.DigitalSignatureFontSize = Math.Clamp(dto.DigitalSignatureFontSize,
-                TemplateConst.MIN_DIGITAL_SIGNATURE_FONT_SIZE, TemplateConst.MAX_DIGITAL_SIGNATURE_FONT_SIZE);
-            if (template.Kind == TemplateConst.KIND_ARCHIVE)
-            {
-                // Tài liệu lưu trữ: dòng chữ ký số cố định chữ đen Times New Roman 10, không đặt chữ ký số vào ảnh
-                template.IsShowDigitalSignature = true;
-                template.IsDigitalSignatureInImage = false;
-                template.DigitalSignatureColor = TemplateConst.DEFAULT_DIGITAL_SIGNATURE_COLOR;
-                template.DigitalSignatureFont = TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT;
-                template.DigitalSignatureFontSize = TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT_SIZE;
-            }
-            template.ModifiedBy = getCurrentUserId();
-            template.ModifiedDate = GetVietnamTime();
-        }
-
-        // Ảnh mới đẩy lên kho file riêng tư; không gửi ảnh mà bật cờ xoá thì bỏ ảnh khỏi mẫu
-        private async Task ChangeImagesAsync(Template template, UpdateConfigTemplateDto dto)
-        {
-            EnsureValidImage(dto.StampImage);
-            EnsureValidImage(dto.WetSignatureImage);
-
-            if (dto.StampImage != null)
-            {
-                template.StampImageObjectKey = await UploadImageAsync(template.Id, TemplateConst.STAMP_IMAGE_NAME, dto.StampImage);
-            }
-            else if (dto.IsRemoveStampImage)
-            {
-                template.StampImageObjectKey = null;
-            }
-
-            if (dto.WetSignatureImage != null)
-            {
-                template.WetSignatureImageObjectKey = await UploadImageAsync(template.Id, TemplateConst.WET_SIGNATURE_IMAGE_NAME, dto.WetSignatureImage);
-            }
-            else if (dto.IsRemoveWetSignatureImage)
-            {
-                template.WetSignatureImageObjectKey = null;
-            }
         }
 
         private static void EnsureValidImage(IFormFile? image)

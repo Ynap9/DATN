@@ -214,7 +214,9 @@ namespace kho.be.applications.Module.Usage.Implements
                     String.Format(PublishConst.AUDIT_CREATE_FORMAT, request.Code, rows.Count), null,
                     new { request.Code, Level = level, NationalityScope = nationalityScope, OrganizationScope = organizationScope, Reason = reason, DossierIds = dossierIds });
                 // Luật Lưu trữ 2024 Đ43: người có thẩm quyền quyết định công bố; hạ mức (vd. công bố nhầm) không phải chờ người khác duyệt
-                if (canApprove && rows.All(IsLowering))
+                if (canApprove && rows.All(row => row.NewLevel <= row.OldLevel
+                    && (row.NewLevel == PublishConst.LEVEL_HIDDEN
+                        || (IsNotWider(row.OldNationalityScope, row.NewNationalityScope) && IsNotWider(row.OldOrganizationScope, row.NewOrganizationScope)))))
                 {
                     autoApproved = true;
                     result = ApplyRequest(request, rows, currentUserId, null, now);
@@ -230,7 +232,7 @@ namespace kho.be.applications.Module.Usage.Implements
                     Type = NotificationConst.TYPE_PUBLISH_REQUEST_CREATED,
                     RefType = PublishConst.REF_TYPE_REQUEST,
                     RefId = request.Id.ToString(CultureInfo.InvariantCulture),
-                    UserIds = FindApproverUserIds(),
+                    UserIds = _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_PUBLISH_APPROVE),
                     IncludeAdmins = true,
                     ActorUserId = currentUserId,
                     ExcludeActor = true,
@@ -372,14 +374,6 @@ namespace kho.be.applications.Module.Usage.Implements
             return result;
         }
 
-        // Hạ mức: mức mới không cao hơn và khoanh vùng không rộng hơn (về Ẩn thì luôn là hạ)
-        private static bool IsLowering(PublishRequestDossier row)
-        {
-            return row.NewLevel <= row.OldLevel
-                && (row.NewLevel == PublishConst.LEVEL_HIDDEN
-                    || (IsNotWider(row.OldNationalityScope, row.NewNationalityScope) && IsNotWider(row.OldOrganizationScope, row.NewOrganizationScope)));
-        }
-
         // Khoanh vùng null = cả hai nên mọi giá trị đều không rộng hơn; đang khoanh một giá trị thì phải giữ đúng giá trị đó
         private static bool IsNotWider(int? oldScope, int? newScope)
         {
@@ -422,20 +416,6 @@ namespace kho.be.applications.Module.Usage.Implements
             return items.Count > PublishConst.MESSAGE_FILE_CODE_LIMIT
                 ? String.Format(PublishConst.MESSAGE_MORE_FORMAT, shown, items.Count - PublishConst.MESSAGE_FILE_CODE_LIMIT)
                 : shown;
-        }
-
-        // Người có quyền duyệt công bố (kể cả được cấp qua key cha), không gồm SuperAdmin (gửi bằng IncludeAdmins)
-        private List<string> FindApproverUserIds()
-        {
-            var permissions = _khoDbContext.Permissions.Select(p => new { p.Key, p.ParentKey }).AsEnumerable().Select(p => (p.Key, p.ParentKey)).ToList();
-            var grants = (from r in _khoDbContext.Roles
-                          join rp in _khoDbContext.RolePermissions on r.Id equals rp.RoleId
-                          select new { RoleId = r.Id, rp.PermissionKey }).ToList();
-            var roleIds = grants.GroupBy(g => g.RoleId)
-                .Where(g => PermissionTreeUtils.ResolveGrantedKeys(permissions, g.Select(x => x.PermissionKey)).Contains(PermissionConstants.FUNCTION_PUBLISH_APPROVE))
-                .Select(g => g.Key)
-                .ToList();
-            return _khoDbContext.UserRoles.Where(ur => roleIds.Contains(ur.RoleId)).Select(ur => ur.UserId).Distinct().ToList();
         }
     }
 }

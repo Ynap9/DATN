@@ -70,7 +70,9 @@ namespace kho.be.applications.Module.Submission.Implements
             _logger.LogInformation($"{nameof(FindProcessDossier)} registrationId={registrationId}");
             var registration = GetCompletedRegistration(registrationId);
             var agencyName = _khoDbContext.Agencies.IgnoreQueryFilters().Where(a => a.Id == registration.AgencyId).Select(a => a.Name).FirstOrDefault();
-            var userNames = FindUserNames([registration.ReceivedBy, registration.ApprovedBy]);
+            var ids = new[] { registration.ReceivedBy, registration.ApprovedBy }.Where(id => id != null).Select(id => id!).Distinct().ToList();
+            var userNames = _khoDbContext.Users.Where(u => ids.Contains(u.Id)).ToList()
+                .ToDictionary(u => u.Id, u => String.IsNullOrEmpty(u.FullName) ? u.UserName ?? String.Empty : u.FullName);
             var histories = FindHistories(registration.Id);
             var files = FindFiles(registration).Select(f => f.View).ToList();
             var minutes = _approvalService.FindMinutes(registration.Id);
@@ -133,7 +135,6 @@ namespace kho.be.applications.Module.Submission.Implements
             };
         }
 
-        // Trạng thái ZIP hồ sơ quá trình theo tác vụ nén gần nhất của đăng ký
         public ViewProcessDossierZipDto FindProcessZip(int registrationId)
         {
             _logger.LogInformation($"{nameof(FindProcessZip)} registrationId={registrationId}");
@@ -176,7 +177,26 @@ namespace kho.be.applications.Module.Submission.Implements
                 var name = SubmissionApprovalService.UniqueName(usedNames, SubmissionApprovalService.SafeEntryName(file.View.FileName!), ++index);
                 file.EntryName = String.Format(SubmissionDossierConst.ZIP_ENTRY_FORMAT, SubmissionDossierConst.ZIP_FOLDERS[file.View.Group], name);
             }
-            var indexPdf = RenderIndex(registration, files);
+            // Mục lục: bảng tệp (đường dẫn trong ZIP, bản ký) rồi trang diễn biến xử lý
+            var agencyName = _khoDbContext.Agencies.IgnoreQueryFilters().Where(a => a.Id == registration.AgencyId).Select(a => a.Name).FirstOrDefault();
+            var subtitle = String.Format(SubmissionDossierConst.INDEX_SUBTITLE_FORMAT, registration.Code, agencyName);
+            var fileRows = files.Select((f, i) => new[]
+            {
+                (i + 1).ToString(CultureInfo.InvariantCulture), f.View.GroupName, f.View.Name, f.EntryName ?? SubmissionDossierConst.EMPTY_TEXT, f.View.Note ?? String.Empty,
+            }).ToList();
+            var historyRows = FindHistories(registration.Id).Select((h, i) => new[]
+            {
+                (i + 1).ToString(CultureInfo.InvariantCulture),
+                h.CreatedDate.ToString(SubmissionDossierConst.DATE_TIME_FORMAT, CultureInfo.InvariantCulture),
+                h.FromStatusName != null ? String.Format(SubmissionDossierConst.HISTORY_STATUS_FORMAT, h.FromStatusName, h.ToStatusName) : h.ToStatusName,
+                h.UserName ?? String.Empty,
+                h.Note ?? String.Empty,
+            }).ToList();
+            var fileList = _formTemplatePdfExternal.RenderList(SubmissionDossierConst.INDEX_TITLE, subtitle,
+                SubmissionDossierConst.INDEX_COLUMNS, SubmissionDossierConst.INDEX_WEIGHTS, OrEmpty(fileRows, SubmissionDossierConst.INDEX_COLUMNS.Count));
+            var historyList = _formTemplatePdfExternal.RenderList(SubmissionDossierConst.HISTORY_TITLE, subtitle,
+                SubmissionDossierConst.HISTORY_COLUMNS, SubmissionDossierConst.HISTORY_WEIGHTS, OrEmpty(historyRows, SubmissionDossierConst.HISTORY_COLUMNS.Count));
+            var indexPdf = _formTemplatePdfExternal.Merge([fileList, historyList]);
 
             await using var zipStream = new FileStream(Path.GetTempFileName(), FileMode.Create, FileAccess.ReadWrite, FileShare.None,
                 SubmissionDossierConst.ZIP_BUFFER_BYTES, FileOptions.DeleteOnClose | FileOptions.Asynchronous);
@@ -219,14 +239,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 .Where(key => key != parameters.ObjectKey).ToList();
             foreach (var key in oldKeys)
             {
-                try
-                {
-                    await _fileStorageExternal.DeleteAsync(key);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, $"{nameof(BuildProcessZipFromJob)} delete objectKey={key}");
-                }
+                await _fileStorageExternal.DeleteAsync(key);
             }
             return new { parameters.ObjectKey, FileCount = files.Count(f => f.EntryName != null) };
         }
@@ -310,11 +323,11 @@ namespace kho.be.applications.Module.Submission.Implements
 
         // Tệp của hồ sơ theo thứ tự lập: mục lục đăng ký, văn bản đề nghị, báo cáo xử lý, văn bản phê duyệt, tài liệu kèm theo. Mục lục và báo cáo
         // không lưu tệp nên dựng lại lúc tải (Build)
-        private List<ProcessFile> FindFiles(SubmissionRegistration registration)
+        private List<SubmissionProcessFileDto> FindFiles(SubmissionRegistration registration)
         {
-            var files = new List<ProcessFile>();
+            var files = new List<SubmissionProcessFileDto>();
             var code = registration.Code ?? registration.Id.ToString(CultureInfo.InvariantCulture);
-            files.Add(new ProcessFile(null, new ProcessDossierFileDto
+            files.Add(new SubmissionProcessFileDto(null, new ProcessDossierFileDto
             {
                 Group = SubmissionDossierConst.FILE_GROUP_CATALOG,
                 Name = SubmissionDossierConst.FILE_GROUP_NAMES[SubmissionDossierConst.FILE_GROUP_CATALOG],
@@ -324,7 +337,7 @@ namespace kho.be.applications.Module.Submission.Implements
             }, () => _registrationService.BuildCatalogFile(registration).Content));
             if (registration.RequestLetterObjectKey != null)
             {
-                files.Add(new ProcessFile(registration.RequestLetterObjectKey, new ProcessDossierFileDto
+                files.Add(new SubmissionProcessFileDto(registration.RequestLetterObjectKey, new ProcessDossierFileDto
                 {
                     Group = SubmissionDossierConst.FILE_GROUP_REQUEST_LETTER,
                     Name = SubmissionDossierConst.FILE_GROUP_NAMES[SubmissionDossierConst.FILE_GROUP_REQUEST_LETTER],
@@ -333,7 +346,7 @@ namespace kho.be.applications.Module.Submission.Implements
                     HasFile = true,
                 }));
             }
-            files.Add(new ProcessFile(null, new ProcessDossierFileDto
+            files.Add(new SubmissionProcessFileDto(null, new ProcessDossierFileDto
             {
                 Group = SubmissionDossierConst.FILE_GROUP_REPORT,
                 Name = SubmissionDossierConst.FILE_GROUP_NAMES[SubmissionDossierConst.FILE_GROUP_REPORT],
@@ -341,7 +354,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 Date = registration.SubmittedForApprovalDate,
                 HasFile = true,
             }, () => _formTemplateService.RenderDocx(FormTemplateConst.CODE_BC_XULY, _receiveService.BuildApprovedProcessReportData(registration.Id))));
-            foreach (var minutes in SubmissionApprovalService.ApplicableMinutes(_khoDbContext.SubmissionMinutes.AsNoTracking(), registration).OrderBy(m => m.Kind).ToList())
+            foreach (var minutes in _approvalService.FindApplicableMinutesQuery(registration).AsNoTracking().OrderBy(m => m.Kind).ToList())
             {
                 var (objectKey, version, suffix) = minutes.SignedByAgencyObjectKey != null
                     ? (minutes.SignedByAgencyObjectKey, SubmissionDossierConst.VERSION_AGENCY_SIGNED, SubmissionApprovalConst.FILE_NAME_AGENCY_SUFFIX)
@@ -350,7 +363,7 @@ namespace kho.be.applications.Module.Submission.Implements
                         : minutes.ObjectKey != null
                             ? (minutes.ObjectKey, SubmissionDossierConst.VERSION_GENERATED, String.Empty)
                             : ((string?)null, SubmissionDossierConst.VERSION_NOT_GENERATED, String.Empty);
-                files.Add(new ProcessFile(objectKey, new ProcessDossierFileDto
+                files.Add(new SubmissionProcessFileDto(objectKey, new ProcessDossierFileDto
                 {
                     Group = SubmissionDossierConst.FILE_GROUP_MINUTES,
                     Name = SubmissionApprovalConst.MINUTES_KIND_NAMES[minutes.Kind],
@@ -363,7 +376,7 @@ namespace kho.be.applications.Module.Submission.Implements
             foreach (var attachment in _khoDbContext.SubmissionAttachments.AsNoTracking().Where(a => a.RegistrationId == registration.Id)
                 .OrderBy(a => a.Kind).ThenBy(a => a.Id).ToList())
             {
-                files.Add(new ProcessFile(attachment.ObjectKey, new ProcessDossierFileDto
+                files.Add(new SubmissionProcessFileDto(attachment.ObjectKey, new ProcessDossierFileDto
                 {
                     Group = SubmissionDossierConst.FILE_GROUP_ATTACHMENT,
                     Name = SubmissionConst.ATTACHMENT_KIND_NAMES.GetValueOrDefault(attachment.Kind, String.Empty),
@@ -399,37 +412,6 @@ namespace kho.be.applications.Module.Submission.Implements
                 h.ToStatusName = SubmissionConst.REGISTRATION_STATUS_NAMES.GetValueOrDefault(h.ToStatus, String.Empty);
             });
             return histories;
-        }
-
-        private Dictionary<string, string> FindUserNames(IEnumerable<string?> userIds)
-        {
-            var ids = userIds.Where(id => id != null).Select(id => id!).Distinct().ToList();
-            return _khoDbContext.Users.Where(u => ids.Contains(u.Id)).ToList()
-                .ToDictionary(u => u.Id, u => String.IsNullOrEmpty(u.FullName) ? u.UserName ?? String.Empty : u.FullName);
-        }
-
-        // Mục lục: bảng tệp (đường dẫn trong ZIP, bản ký) rồi trang diễn biến xử lý
-        private byte[] RenderIndex(SubmissionRegistration registration, List<ProcessFile> files)
-        {
-            var agencyName = _khoDbContext.Agencies.IgnoreQueryFilters().Where(a => a.Id == registration.AgencyId).Select(a => a.Name).FirstOrDefault();
-            var subtitle = String.Format(SubmissionDossierConst.INDEX_SUBTITLE_FORMAT, registration.Code, agencyName);
-            var fileRows = files.Select((f, i) => new[]
-            {
-                (i + 1).ToString(CultureInfo.InvariantCulture), f.View.GroupName, f.View.Name, f.EntryName ?? SubmissionDossierConst.EMPTY_TEXT, f.View.Note ?? String.Empty,
-            }).ToList();
-            var historyRows = FindHistories(registration.Id).Select((h, i) => new[]
-            {
-                (i + 1).ToString(CultureInfo.InvariantCulture),
-                h.CreatedDate.ToString(SubmissionDossierConst.DATE_TIME_FORMAT, CultureInfo.InvariantCulture),
-                h.FromStatusName != null ? String.Format(SubmissionDossierConst.HISTORY_STATUS_FORMAT, h.FromStatusName, h.ToStatusName) : h.ToStatusName,
-                h.UserName ?? String.Empty,
-                h.Note ?? String.Empty,
-            }).ToList();
-            var fileList = _formTemplatePdfExternal.RenderList(SubmissionDossierConst.INDEX_TITLE, subtitle,
-                SubmissionDossierConst.INDEX_COLUMNS, SubmissionDossierConst.INDEX_WEIGHTS, OrEmpty(fileRows, SubmissionDossierConst.INDEX_COLUMNS.Count));
-            var historyList = _formTemplatePdfExternal.RenderList(SubmissionDossierConst.HISTORY_TITLE, subtitle,
-                SubmissionDossierConst.HISTORY_COLUMNS, SubmissionDossierConst.HISTORY_WEIGHTS, OrEmpty(historyRows, SubmissionDossierConst.HISTORY_COLUMNS.Count));
-            return _formTemplatePdfExternal.Merge([fileList, historyList]);
         }
 
         private static List<string[]> OrEmpty(List<string[]> rows, int columnCount)
@@ -475,21 +457,6 @@ namespace kho.be.applications.Module.Submission.Implements
                 }
             }
             return view;
-        }
-
-        private sealed class ProcessFile
-        {
-            public ProcessFile(string? objectKey, ProcessDossierFileDto view, Func<byte[]>? build = null)
-            {
-                ObjectKey = objectKey;
-                View = view;
-                Build = build;
-            }
-
-            public string? ObjectKey { get; }
-            public ProcessDossierFileDto View { get; }
-            public Func<byte[]>? Build { get; }
-            public string? EntryName { get; set; }
         }
     }
 }

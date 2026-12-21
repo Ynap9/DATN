@@ -5,6 +5,7 @@ using kho.be.applications.Base.Interfaces.Api;
 using kho.be.applications.Module.Archive.Dtos.ArchiveEdit;
 using kho.be.applications.Module.Archive.Implements;
 using kho.be.applications.Module.Archive.Interfaces;
+using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Category.Interfaces;
 using kho.be.applications.Module.Core.Dtos.Notification;
 using kho.be.applications.Module.Core.Interfaces;
@@ -41,10 +42,11 @@ namespace kho.be.applications.Module.Disposal.Implements
         private readonly INotificationService _notificationService;
         private readonly IPackageConfigService _packageConfigService;
         private readonly IFormTemplateService _formTemplateService;
+        private readonly IPermissionService _permissionService;
 
         public DisposalListService(KhoDbContext khoDbContext, IMapper mapper, ILogger<DisposalListService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IArchiveEditService archiveEditService, IPreservationEventService preservationEventService, INotificationService notificationService,
-            IPackageConfigService packageConfigService, IFormTemplateService formTemplateService)
+            IPackageConfigService packageConfigService, IFormTemplateService formTemplateService, IPermissionService permissionService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _archiveEditService = archiveEditService;
@@ -52,6 +54,7 @@ namespace kho.be.applications.Module.Disposal.Implements
             _notificationService = notificationService;
             _packageConfigService = packageConfigService;
             _formTemplateService = formTemplateService;
+            _permissionService = permissionService;
         }
 
         // Hồ sơ cũ vừa sang Xem xét hủy vì bị thay thế: thêm dòng Trùng lặp; không SaveChanges, lưu cùng lần quyết trùng
@@ -81,7 +84,7 @@ namespace kho.be.applications.Module.Disposal.Implements
             _logger.LogInformation($"{nameof(ScanExpired)} listYear={result.ListYear}, userId={userId}");
             var dossierCodeGroup = FindMaintenanceCodeGroup(PackageSchemaConst.METADATA_PACKAGE);
             var documentCodeGroup = FindMaintenanceCodeGroup(PackageSchemaConst.METADATA_TEXT);
-            var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, new[] { dossierCodeGroup, documentCodeGroup }.OfType<string>().Distinct().ToList());
+            var codeNames = _packageConfigService.FindCodeNames(new[] { dossierCodeGroup, documentCodeGroup }.OfType<string>().Distinct().ToList());
 
             var retainedThisYear = _khoDbContext.DisposalListItems.Where(i => i.Status == DisposalConst.STATUS_RETAINED && i.ListYear == result.ListYear);
 
@@ -97,7 +100,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                     continue;
                 }
                 var reasonText = String.Format(DisposalConst.EXPIRED_REASON_FORMAT,
-                    ArchiveQueryHelper.FindCodeName(codeNames, dossierCodeGroup, dossier.Maintenance) ?? dossier.Maintenance, dossier.ExpiryYear);
+                    _packageConfigService.FindCodeName(codeNames, dossierCodeGroup, dossier.Maintenance) ?? dossier.Maintenance, dossier.ExpiryYear);
                 reasonText = AppendRetainedReason(reasonText, dossier.Id, null);
                 dossier.Status = ArchiveConst.STATUS_DISPOSAL_REVIEW;
                 dossier.ModifiedBy = userId;
@@ -153,7 +156,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                 foreach (var document in group.OrderBy(x => x.Id))
                 {
                     var reasonText = String.Format(DisposalConst.EXPIRED_REASON_FORMAT,
-                        ArchiveQueryHelper.FindCodeName(codeNames, documentCodeGroup, document.Maintenance) ?? document.Maintenance, document.ExpiryYear);
+                        _packageConfigService.FindCodeName(codeNames, documentCodeGroup, document.Maintenance) ?? document.Maintenance, document.ExpiryYear);
                     AddItem(dossier, document.Id, DisposalConst.REASON_EXPIRED, AppendRetainedReason(reasonText, dossier.Id, document.Id), userId, now);
                 }
                 _khoDbContext.SaveChanges();
@@ -172,7 +175,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                     Type = NotificationConst.TYPE_DISPOSAL_LIST_SCANNED,
                     RefType = DisposalConst.NOTIFY_REF_TYPE,
                     RefId = result.ListYear.ToString(CultureInfo.InvariantCulture),
-                    UserIds = FindUserIdsWithPermission(PermissionConstants.FUNCTION_DISPOSAL_LIST_UPDATE),
+                    UserIds = _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_DISPOSAL_LIST_UPDATE),
                     ActorUserId = _requestContext.UserId,
                     ExcludeActor = true,
                     Body = String.Format(DisposalConst.NOTIFY_BODY_FORMAT, result.ExpiredDossierCount, result.ExpiredDocumentCount, result.ListYear),
@@ -237,7 +240,7 @@ namespace kho.be.applications.Module.Disposal.Implements
             var documentValues = FindDocumentValues(documentIds);
             var dossierCodeGroup = FindMaintenanceCodeGroup(PackageSchemaConst.METADATA_PACKAGE);
             var documentCodeGroup = FindMaintenanceCodeGroup(PackageSchemaConst.METADATA_TEXT);
-            var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, new[] { dossierCodeGroup, documentCodeGroup }.OfType<string>().Distinct().ToList());
+            var codeNames = _packageConfigService.FindCodeNames(new[] { dossierCodeGroup, documentCodeGroup }.OfType<string>().Distinct().ToList());
             var warnings = FindWarnings(listItems);
             return listItems.Select(listItem =>
             {
@@ -264,7 +267,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                     item.Code = dossier.FileCode;
                     item.Title = dossier.Title;
                     item.Maintenance = dossier.Maintenance;
-                    item.MaintenanceName = ArchiveQueryHelper.FindCodeName(codeNames, dossierCodeGroup, dossier.Maintenance);
+                    item.MaintenanceName = _packageConfigService.FindCodeName(codeNames, dossierCodeGroup, dossier.Maintenance);
                     item.DocumentCount = dossier.DocumentCount;
                     item.NumberOfPage = dossier.NumberOfPage;
                 }
@@ -275,7 +278,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                     item.Code = docIds.GetValueOrDefault(listItem.DocumentId.Value) ?? String.Empty;
                     item.Title = BuildDocumentTitle(values);
                     item.Maintenance = values.GetValueOrDefault(ArchiveConst.ELEMENT_MAINTENANCE);
-                    item.MaintenanceName = ArchiveQueryHelper.FindCodeName(codeNames, documentCodeGroup, item.Maintenance);
+                    item.MaintenanceName = _packageConfigService.FindCodeName(codeNames, documentCodeGroup, item.Maintenance);
                     item.NumberOfPage = int.TryParse(values.GetValueOrDefault(ArchiveConst.ELEMENT_NUMBER_OF_PAGE), NumberStyles.None, CultureInfo.InvariantCulture, out var pages)
                         ? pages : null;
                 }
@@ -331,7 +334,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                 form.Maintenance = dossier.Maintenance;
                 form.ExpiryYear = dossier.ExpiryYear;
                 form.MaintenanceOptions = FindLongerMaintenances(codeGroup, dossier.Maintenance, null);
-                var values = ArchiveDossierValues.Build(dossier);
+                var values = _packageConfigService.BuildDossierElementValues(dossier);
                 var missingFields = schemaFields
                     .Where(f => ArchiveEditLogConst.DOSSIER_REQUIRED_ELEMENTS.Contains(f.ElementName) && f.ElementName != ArchiveConst.ELEMENT_MAINTENANCE
                         && values.GetValueOrDefault(f.ElementName, String.Empty).Length == 0)
@@ -360,7 +363,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                 form.MaintenanceOptions = FindLongerMaintenances(codeGroup, form.Maintenance, dossier.Maintenance);
             }
             form.MaintenanceName = form.Maintenance != null
-                ? ArchiveQueryHelper.FindCodeName(ArchiveQueryHelper.FindCodeNames(_khoDbContext, codeGroup != null ? [codeGroup] : []), codeGroup, form.Maintenance)
+                ? _packageConfigService.FindCodeName(_packageConfigService.FindCodeNames(codeGroup != null ? [codeGroup] : []), codeGroup, form.Maintenance)
                 : null;
             return form;
         }
@@ -393,7 +396,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                     throw new UserFriendlyException(ErrorCodes.DisposalErrorItemNotReview);
                 }
                 EnsureLongerMaintenance(dossier.Maintenance, maintenance);
-                var values = ArchiveDossierValues.Build(dossier);
+                var values = _packageConfigService.BuildDossierElementValues(dossier);
                 // Chỉ nhận giá trị cho trường bắt buộc đang trống, không sửa trường khác qua đường gia hạn
                 foreach (var (element, value) in dto.Values)
                 {
@@ -609,20 +612,22 @@ namespace kho.be.applications.Module.Disposal.Implements
             var documentValues = FindDocumentValues(documentRows.Select(r => r.DocumentId!.Value).ToList());
             var dossierCodeGroup = FindMaintenanceCodeGroup(PackageSchemaConst.METADATA_PACKAGE);
             var documentCodeGroup = FindMaintenanceCodeGroup(PackageSchemaConst.METADATA_TEXT);
-            var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, new[] { dossierCodeGroup, documentCodeGroup }.OfType<string>().Distinct().ToList());
+            var codeNames = _packageConfigService.FindCodeNames(new[] { dossierCodeGroup, documentCodeGroup }.OfType<string>().Distinct().ToList());
+            var fondsIds = rows.Select(r => r.FondsId).Distinct().ToList();
+            var fondsNames = _khoDbContext.Fonds.Where(f => fondsIds.Contains(f.Id)).OrderBy(f => f.Code).Select(f => f.Name).ToList();
             var data = new Dictionary<string, object?>
             {
                 [FormTemplateConst.FIELD_SO_KY_HIEU] = symbolNo,
                 [FormTemplateConst.FIELD_DIA_DANH] = placeName,
                 [FormTemplateConst.FIELD_NGAY_LAP] = GetVietnamTime().Date,
                 // Danh mục cả năm có thể gồm nhiều phông: ghi tên các phông, cách dấu chấm phẩy
-                ["TenPhong"] = String.Join(DisposalConst.EXPORT_FONDS_SEPARATOR, FindFondsNames(rows.Select(r => r.FondsId).Distinct().ToList())),
+                ["TenPhong"] = String.Join(DisposalConst.EXPORT_FONDS_SEPARATOR, fondsNames),
                 ["DanhSachHoSo"] = dossierRows.Select((r, index) => new[]
                 {
                     (index + 1).ToString(CultureInfo.InvariantCulture),
                     r.FileCode,
                     r.Title,
-                    ArchiveQueryHelper.FindCodeName(codeNames, dossierCodeGroup, r.Maintenance) ?? r.Maintenance,
+                    _packageConfigService.FindCodeName(codeNames, dossierCodeGroup, r.Maintenance) ?? r.Maintenance,
                     r.DocumentCount.ToString(CultureInfo.InvariantCulture),
                     r.NumberOfPage.ToString(CultureInfo.InvariantCulture),
                     r.ReasonText,
@@ -637,7 +642,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                         (index + 1).ToString(CultureInfo.InvariantCulture),
                         r.DocId ?? String.Empty,
                         BuildDocumentTitle(values),
-                        ArchiveQueryHelper.FindCodeName(codeNames, documentCodeGroup, maintenance) ?? maintenance ?? String.Empty,
+                        _packageConfigService.FindCodeName(codeNames, documentCodeGroup, maintenance) ?? maintenance ?? String.Empty,
                         values.GetValueOrDefault(ArchiveConst.ELEMENT_NUMBER_OF_PAGE) ?? String.Empty,
                         r.ReasonText,
                         r.Note ?? String.Empty,
@@ -650,11 +655,6 @@ namespace kho.be.applications.Module.Disposal.Implements
                 ContentType = FormPdfConst.DOCX_CONTENT_TYPE,
                 Content = _formTemplateService.RenderDocx(FormTemplateConst.CODE_DM_HETGT, data),
             };
-        }
-
-        private List<string> FindFondsNames(List<int> fondsIds)
-        {
-            return _khoDbContext.Fonds.Where(f => fondsIds.Contains(f.Id)).OrderBy(f => f.Code).Select(f => f.Name).ToList();
         }
 
         // Thêm dòng Xem xét hủy; dòng cả hồ sơ mà hồ sơ có mã hồ sơ giấy thì điền sẵn ghi chú tài liệu giấy (TT05 Đ48.5)
@@ -845,10 +845,10 @@ namespace kho.be.applications.Module.Disposal.Implements
             var typeNameGroup = FindSchemaFields(PackageSchemaConst.METADATA_TEXT).FirstOrDefault(f => f.ElementName == ArchiveConst.ELEMENT_TYPE_NAME)?.CodeGroup;
             if (typeNameGroup != null)
             {
-                var typeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, [typeNameGroup]);
+                var typeNames = _packageConfigService.FindCodeNames([typeNameGroup]);
                 foreach (var documentValues in values.Values)
                 {
-                    if (ArchiveQueryHelper.FindCodeName(typeNames, typeNameGroup, documentValues.GetValueOrDefault(ArchiveConst.ELEMENT_TYPE_NAME)) is string typeName)
+                    if (_packageConfigService.FindCodeName(typeNames, typeNameGroup, documentValues.GetValueOrDefault(ArchiveConst.ELEMENT_TYPE_NAME)) is string typeName)
                     {
                         documentValues[ArchiveConst.ELEMENT_TYPE_NAME] = typeName;
                     }
@@ -864,14 +864,6 @@ namespace kho.be.applications.Module.Disposal.Implements
                     where v.DocumentId == documentId && f.Code == ArchiveConst.ELEMENT_ISSUED_DATE && v.DateValue != null
                     select (int?)v.DateValue!.Value.Year).FirstOrDefault();
         }
-
-        // Tên loại và trích yếu nội dung (TT05 Đ48.4c)
-        private static string BuildDocumentTitle(Dictionary<string, string> values)
-        {
-            return String.Join(DisposalConst.TITLE_SEPARATOR, new[] { values.GetValueOrDefault(ArchiveConst.ELEMENT_TYPE_NAME), values.GetValueOrDefault(ArchiveConst.ELEMENT_SUBJECT) }
-                .Where(v => !String.IsNullOrWhiteSpace(v)));
-        }
-
         private string FindItemCode(DisposalListItem item)
         {
             return item.DocumentId != null
@@ -879,21 +871,12 @@ namespace kho.be.applications.Module.Disposal.Implements
                 : _khoDbContext.ArchiveDossiers.Where(d => d.Id == item.DossierId).Select(d => d.FileCode).First();
         }
 
-        // Người được cấp một key (kể cả qua key cha), không gồm SuperAdmin
-        private List<string> FindUserIdsWithPermission(string permissionKey)
+
+        // Tên loại và trích yếu nội dung (TT05 Đ48.4c)
+        private static string BuildDocumentTitle(Dictionary<string, string> values)
         {
-            var permissions = _khoDbContext.Permissions.Select(p => new { p.Key, p.ParentKey }).AsEnumerable().Select(p => (p.Key, p.ParentKey)).ToList();
-            var roleIds = (from r in _khoDbContext.Roles
-                           join rp in _khoDbContext.RolePermissions on r.Id equals rp.RoleId
-                           select new { RoleId = r.Id, rp.PermissionKey }).ToList()
-                .GroupBy(g => g.RoleId)
-                .Where(g => PermissionTreeUtils.ResolveGrantedKeys(permissions, g.Select(x => x.PermissionKey)).Contains(permissionKey))
-                .Select(g => g.Key)
-                .ToList();
-            return (from ur in _khoDbContext.UserRoles
-                    join u in _khoDbContext.Users on ur.UserId equals u.Id
-                    where roleIds.Contains(ur.RoleId) && !u.Deleted
-                    select ur.UserId).Distinct().ToList();
+            return String.Join(DisposalConst.TITLE_SEPARATOR, new[] { values.GetValueOrDefault(ArchiveConst.ELEMENT_TYPE_NAME), values.GetValueOrDefault(ArchiveConst.ELEMENT_SUBJECT) }
+                .Where(v => !String.IsNullOrWhiteSpace(v)));
         }
     }
 }

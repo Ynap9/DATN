@@ -4,6 +4,7 @@ using kho.be.applications.Base.Dtos.DataReader;
 using kho.be.applications.Base.Interfaces.Api;
 using kho.be.applications.Module.Archive.Dtos.ArchiveDossier;
 using kho.be.applications.Module.Archive.Interfaces;
+using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Category.Interfaces;
 using kho.be.applications.Module.Core.Dtos.Notification;
 using kho.be.applications.Module.Core.Interfaces;
@@ -36,16 +37,20 @@ namespace kho.be.applications.Module.Submission.Implements
         private readonly IBusinessRuleService _businessRuleService;
         private readonly INotificationService _notificationService;
         private readonly IFormTemplateService _formTemplateService;
+        private readonly IPermissionService _permissionService;
+        private readonly IAgencyService _agencyService;
 
         public SubmissionReceiveService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SubmissionReceiveService> logger, IRequestContext requestContext,
             TimeProvider timeProvider, IArchiveDossierService archiveDossierService, IBusinessRuleService businessRuleService,
-            INotificationService notificationService, IFormTemplateService formTemplateService)
+            INotificationService notificationService, IFormTemplateService formTemplateService, IPermissionService permissionService, IAgencyService agencyService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _archiveDossierService = archiveDossierService;
             _businessRuleService = businessRuleService;
             _notificationService = notificationService;
             _formTemplateService = formTemplateService;
+            _permissionService = permissionService;
+            _agencyService = agencyService;
         }
 
         // Đăng ký từ Chờ tiếp nhận trở đi, tìm theo mã / cơ quan, lọc trạng thái; cờ quá hạn phê duyệt
@@ -146,7 +151,19 @@ namespace kho.be.applications.Module.Submission.Implements
                 String.Format(SubmissionConst.AUDIT_RECEIVE_FORMAT, registration.Code), new { Status = fromStatus },
                 new { registration.Status, registration.ReceivedDate, registration.ApprovalDeadline });
             _khoDbContext.SaveChanges();
-            await NotifyAgencyAsync(registration);
+            // Tin tiếp nhận báo mọi tài khoản còn hoạt động của cơ quan nộp (TT05 Đ23.2)
+            var userIds = _agencyService.FindActiveUserIds(registration.AgencyId);
+            await _notificationService.NotifyAsync(new NotifyRequestDto
+            {
+                Type = NotificationConst.TYPE_SUBMISSION_RECEIVED,
+                RefType = SubmissionConst.REF_TYPE_REGISTRATION,
+                RefId = registration.Id.ToString(CultureInfo.InvariantCulture),
+                UserIds = userIds,
+                IncludeAdmins = false,
+                ActorUserId = getCurrentUserId(),
+                ExcludeActor = true,
+                SubjectName = registration.Code,
+            });
         }
 
         // Hồ sơ Chờ duyệt của đăng ký, sắp theo mã: cờ trùng, cảnh báo của gói, số văn bản Đạt / Không đạt / chưa đánh giá, kết quả hồ sơ
@@ -188,7 +205,14 @@ namespace kho.be.applications.Module.Submission.Implements
         public List<ViewReceiveDocumentDto> FindReceiveDocuments(int dossierId)
         {
             _logger.LogInformation($"{nameof(FindReceiveDocuments)} dossierId={dossierId}");
-            var dossier = GetReceiveDossier(dossierId);
+            // Hồ sơ của một đăng ký thu nộp (để xem: sau phê duyệt hồ sơ không còn Chờ duyệt)
+            var dossier = _khoDbContext.ArchiveDossiers.FirstOrDefault(d => d.Id == dossierId)
+                ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorReceiveDossierInvalid);
+            var registrationId = _khoDbContext.Accessions.Where(a => a.Id == dossier.AccessionId).Select(a => a.RegistrationId).FirstOrDefault();
+            if (registrationId == null || !_khoDbContext.SubmissionRegistrations.Any(r => r.Id == registrationId && SubmissionConst.RECEIVE_STATUSES.Contains(r.Status)))
+            {
+                throw new UserFriendlyException(ErrorCodes.SubmissionErrorReceiveDossierInvalid);
+            }
             var items = _khoDbContext.ArchiveDocuments.Where(x => x.DossierId == dossier.Id).OrderBy(x => x.OrderNo).ThenBy(x => x.Id)
                 .Select(x => new ViewReceiveDocumentDto { Id = x.Id, DocId = x.DocId, OrderNo = x.OrderNo })
                 .ToList();
@@ -211,7 +235,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 item.NumberOfPage = values.GetValueOrDefault((item.Id, ArchiveConst.ELEMENT_NUMBER_OF_PAGE));
                 // Cảnh báo ghi mã văn bản lúc nộp, trước khi thêm phụ tố
                 var originalDocId = originalFileCode + item.DocId[item.DocId.LastIndexOf('.')..];
-                item.Warnings = warnings.Where(w => MentionsCode(w, originalDocId)).ToList();
+                item.Warnings = warnings.Where(w => Regex.IsMatch(w, $@"(?<![\w.]){Regex.Escape(originalDocId)}(?![\w.])", RegexOptions.IgnoreCase)).ToList();
                 if (reviews.TryGetValue(item.Id, out var review))
                 {
                     item.Result = review.Result;
@@ -365,10 +389,10 @@ namespace kho.be.applications.Module.Submission.Implements
             }
             var report = new SaveProcessReportDto
             {
-                SymbolNo = Normalize(dto.SymbolNo),
-                PlaceName = Normalize(dto.PlaceName),
-                AgencyProposal = Normalize(dto.AgencyProposal),
-                ApproverProposal = Normalize(dto.ApproverProposal),
+                SymbolNo = StringUtils.TrimToNull(dto.SymbolNo),
+                PlaceName = StringUtils.TrimToNull(dto.PlaceName),
+                AgencyProposal = StringUtils.TrimToNull(dto.AgencyProposal),
+                ApproverProposal = StringUtils.TrimToNull(dto.ApproverProposal),
             };
             CheckReportComplete(report);
             var tooLong = new[]
@@ -442,7 +466,8 @@ namespace kho.be.applications.Module.Submission.Implements
                 ["DeXuatCoQuan"] = saved.AgencyProposal ?? SubmissionConst.HANDOVER_NOTE_EMPTY,
                 ["DeXuatNguoiPheDuyet"] = saved.ApproverProposal,
                 // Viên chức tiếp nhận là người xử lý nghiệp vụ và lập báo cáo (TT05 Đ24.4); chức vụ không lưu nên in dòng chấm điền tay
-                ["NguoiLap"] = FindUserName(registration.ReceivedBy),
+                ["NguoiLap"] = registration.ReceivedBy == null ? null : _khoDbContext.Users.Where(u => u.Id == registration.ReceivedBy)
+                    .Select(u => u.FullName != null && u.FullName != String.Empty ? u.FullName : u.UserName).FirstOrDefault(),
             };
         }
 
@@ -507,7 +532,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 Type = NotificationConst.TYPE_SUBMISSION_SUBMITTED_FOR_APPROVAL,
                 RefType = SubmissionConst.REF_TYPE_REGISTRATION,
                 RefId = registration.Id.ToString(CultureInfo.InvariantCulture),
-                UserIds = FindApproverUserIds(),
+                UserIds = _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_SUBMISSION_APPROVE),
                 IncludeAdmins = false,
                 ActorUserId = currentUserId,
                 ExcludeActor = true,
@@ -534,7 +559,7 @@ namespace kho.be.applications.Module.Submission.Implements
 
         // Kết quả từng hồ sơ của lần nộp; tính trong bộ nhớ vì gộp đánh giá văn bản, đánh giá hồ sơ và quyết trùng. Trước phê duyệt mọi hồ
         // sơ của lần nộp đều Chờ duyệt; sau phê duyệt hồ sơ đã sang Đang lưu / Không tiếp nhận nhưng kết quả vẫn tính từ đánh giá đã lưu
-        private List<DossierResult> BuildDossierResults(int? accessionId)
+        private List<SubmissionReceiveDossierResultDto> BuildDossierResults(int? accessionId)
         {
             if (accessionId == null)
             {
@@ -543,7 +568,7 @@ namespace kho.be.applications.Module.Submission.Implements
             var dossiers = _khoDbContext.ArchiveDossiers
                 .Where(d => d.AccessionId == accessionId)
                 .OrderBy(d => d.FileCode).ThenBy(d => d.Id)
-                .Select(d => new DossierResult
+                .Select(d => new SubmissionReceiveDossierResultDto
                 {
                     Id = d.Id,
                     FileCode = d.FileCode,
@@ -597,12 +622,6 @@ namespace kho.be.applications.Module.Submission.Implements
             return dossiers;
         }
 
-        private string? FindUserName(string? userId)
-        {
-            return userId == null ? null : _khoDbContext.Users.Where(u => u.Id == userId)
-                .Select(u => u.FullName != null && u.FullName != String.Empty ? u.FullName : u.UserName).FirstOrDefault();
-        }
-
         private ProcessReportDto BuildProcessReport(SubmissionRegistration registration)
         {
             var dossiers = BuildDossierResults(FindAccessionId(registration.Id));
@@ -652,12 +671,6 @@ namespace kho.be.applications.Module.Submission.Implements
             return package.Warnings.Where(w => w.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).Select(w => w[prefix.Length..]).ToList();
         }
 
-        // Mã đứng riêng trong câu cảnh báo: ".1" không khớp nhầm ".10", mã hồ sơ không khớp nhầm mã văn bản
-        private static bool MentionsCode(string text, string code)
-        {
-            return Regex.IsMatch(text, $@"(?<![\w.]){Regex.Escape(code)}(?![\w.])", RegexOptions.IgnoreCase);
-        }
-
         // Cảnh báo ghi mã lúc nộp; hồ sơ đã thêm phụ tố thì bỏ khúc phụ tố cuối để khớp
         private static string OriginalFileCode(string fileCode, int? duplicateDecision)
         {
@@ -674,19 +687,6 @@ namespace kho.be.applications.Module.Submission.Implements
         {
             return _khoDbContext.SubmissionRegistrations.FirstOrDefault(r => r.Id == registrationId && SubmissionConst.RECEIVE_STATUSES.Contains(r.Status))
                 ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorRegistrationNotFound);
-        }
-
-        // Hồ sơ của một đăng ký thu nộp (để xem: sau phê duyệt hồ sơ không còn Chờ duyệt)
-        private ArchiveDossier GetReceiveDossier(int dossierId)
-        {
-            var dossier = _khoDbContext.ArchiveDossiers.FirstOrDefault(d => d.Id == dossierId)
-                ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorReceiveDossierInvalid);
-            var registrationId = _khoDbContext.Accessions.Where(a => a.Id == dossier.AccessionId).Select(a => a.RegistrationId).FirstOrDefault();
-            if (registrationId == null || !_khoDbContext.SubmissionRegistrations.Any(r => r.Id == registrationId && SubmissionConst.RECEIVE_STATUSES.Contains(r.Status)))
-            {
-                throw new UserFriendlyException(ErrorCodes.SubmissionErrorReceiveDossierInvalid);
-            }
-            return dossier;
         }
 
         // Đăng ký Đang xử lý chứa hồ sơ Chờ duyệt; đánh giá / quyết trùng chỉ làm khi Đang xử lý
@@ -728,7 +728,7 @@ namespace kho.be.applications.Module.Submission.Implements
             {
                 return null;
             }
-            var trimmed = Normalize(reason) ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorReviewReasonRequired);
+            var trimmed = StringUtils.TrimToNull(reason) ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorReviewReasonRequired);
             if (trimmed.Length > SubmissionConst.REVIEW_REASON_MAX_LENGTH)
             {
                 throw new UserFriendlyException(ErrorCodes.BadRequest, String.Format(SubmissionConst.REVIEW_REASON_TOO_LONG_FORMAT, SubmissionConst.REVIEW_REASON_MAX_LENGTH));
@@ -768,12 +768,6 @@ namespace kho.be.applications.Module.Submission.Implements
                     : String.Format(culture, SubmissionConst.HANDOVER_SIZE_KB_FORMAT, (double)totalSize / SubmissionConst.BYTES_PER_KB);
         }
 
-        private static string? Normalize(string? value)
-        {
-            var trimmed = value?.Trim();
-            return String.IsNullOrEmpty(trimmed) ? null : trimmed;
-        }
-
         private void AddHistory(int registrationId, int? fromStatus, int toStatus, string? note)
         {
             _khoDbContext.SubmissionStatusHistories.Add(new SubmissionStatusHistory
@@ -786,62 +780,6 @@ namespace kho.be.applications.Module.Submission.Implements
                 CreatedBy = getCurrentUserId(),
                 CreatedDate = GetVietnamTime(),
             });
-        }
-
-        // Tin tiếp nhận báo mọi tài khoản còn hoạt động của cơ quan nộp (TT05 Đ23.2)
-        private async Task NotifyAgencyAsync(SubmissionRegistration registration)
-        {
-            // Xoá người dùng không gỡ dòng AgencyUser, AppUser lại không có query filter: phải bỏ tài khoản đã xoá ở đây
-            var userIds = (from au in _khoDbContext.AgencyUsers
-                           join u in _khoDbContext.Users on au.UserId equals u.Id
-                           where au.AgencyId == registration.AgencyId && !u.Deleted
-                           select au.UserId).ToList();
-            await _notificationService.NotifyAsync(new NotifyRequestDto
-            {
-                Type = NotificationConst.TYPE_SUBMISSION_RECEIVED,
-                RefType = SubmissionConst.REF_TYPE_REGISTRATION,
-                RefId = registration.Id.ToString(CultureInfo.InvariantCulture),
-                UserIds = userIds,
-                IncludeAdmins = false,
-                ActorUserId = getCurrentUserId(),
-                ExcludeActor = true,
-                SubjectName = registration.Code,
-            });
-        }
-
-        // Lãnh đạo lưu trữ nhận tin trình: người có quyền phê duyệt thu nộp (kể cả được cấp qua key cha)
-        private List<string> FindApproverUserIds()
-        {
-            var permissions = _khoDbContext.Permissions.Select(p => new { p.Key, p.ParentKey }).AsEnumerable().Select(p => (p.Key, p.ParentKey)).ToList();
-            var grantsByRole = (from r in _khoDbContext.Roles
-                                join rp in _khoDbContext.RolePermissions on r.Id equals rp.RoleId
-                                select new { RoleId = r.Id, rp.PermissionKey }).ToList()
-                .GroupBy(g => g.RoleId)
-                .ToDictionary(g => g.Key, g => PermissionTreeUtils.ResolveGrantedKeys(permissions, g.Select(x => x.PermissionKey)));
-            var userKeys = _khoDbContext.UserRoles.Select(ur => new { ur.UserId, ur.RoleId }).ToList()
-                .GroupBy(ur => ur.UserId)
-                .ToDictionary(g => g.Key, g => g.SelectMany(ur => grantsByRole.GetValueOrDefault(ur.RoleId) ?? []).ToHashSet());
-            return userKeys.Where(u => u.Value.Contains(PermissionConstants.FUNCTION_SUBMISSION_APPROVE))
-                .Select(u => u.Key)
-                .ToList();
-        }
-
-        private class DossierResult
-        {
-            public int Id { get; set; }
-            public string FileCode { get; set; } = String.Empty;
-            public string Title { get; set; } = String.Empty;
-            public int? AccessionPackageId { get; set; }
-            public bool IsDuplicate { get; set; }
-            public int? DuplicateDecision { get; set; }
-            public string? DecisionNote { get; set; }
-            public int DocumentCount { get; set; }
-            public int PassedDocumentCount { get; set; }
-            public int FailedDocumentCount { get; set; }
-            public int UnreviewedDocumentCount { get; set; }
-            public string? DossierReason { get; set; }
-            public string? FailedReason { get; set; }
-            public int? Result { get; set; }
         }
     }
 }

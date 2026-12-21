@@ -1,3 +1,4 @@
+using kho.be.domain.Module.Submission.Entities;
 using kho.be.applications.Module.Archive.Dtos.ArchiveDossier;
 using kho.be.applications.Module.Submission.Dtos.Approval;
 using kho.be.shared.HttpRequest.BaseRequest;
@@ -12,6 +13,7 @@ namespace kho.be.applications.Module.Submission.Interfaces
         Task Approve(int registrationId, ApproveSubmissionDto dto);
         Task SendBack(int registrationId, SendBackSubmissionDto dto);
         List<ViewMinutesDto> FindMinutes(int registrationId);
+        IQueryable<SubmissionMinutes> FindApplicableMinutesQuery(SubmissionRegistration registration);
         ViewMinutesDto SaveMinutesInput(int minutesId, SaveMinutesInputDto dto);
         Task<List<ViewMinutesDto>> GenerateMinutes(int registrationId, int? kind);
         ViewArchiveFileUrlDto FindMinutesFileUrl(int minutesId, int version);

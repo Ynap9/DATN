@@ -185,19 +185,9 @@ namespace kho.be.applications.Module.Core.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.DashboardErrorPeriodTooLong);
             }
-            return _excelExternal.CreateWorkbook(String.Format(CultureInfo.InvariantCulture, DashboardConst.EXPORT_FILE_NAME_FORMAT, start, lastDate),
-            [
-                BuildArchiveSheet(start, end),
-                BuildSubmissionSheet(start, end),
-                BuildUsageSheet(start, end),
-                BuildPreservationSheet(start, end),
-                BuildDisposalSheet(start, end),
-            ]);
-        }
+            var received = CountReceivedDossiers(start, end);
 
-        // Số liệu quá khứ không được lưu nên các cột tài liệu là hiện trạng lúc xuất, riêng cột cuối tính trong kỳ
-        private ExcelSheetDto BuildArchiveSheet(DateTime start, DateTime end)
-        {
+            // Số liệu quá khứ không được lưu nên các cột tài liệu là hiện trạng lúc xuất, riêng cột cuối tính trong kỳ
             var fonds = _khoDbContext.Fonds.OrderBy(f => f.Code).Select(f => new { f.Id, f.Code, f.Name }).ToList();
             var dossiers = _khoDbContext.ArchiveDossiers.Where(d => d.Status == ArchiveConst.STATUS_ACTIVE)
                 .GroupBy(d => new { d.FondsId, d.Kind })
@@ -209,7 +199,7 @@ namespace kho.be.applications.Module.Core.Implements
                              group x by d.FondsId into g
                              select new { FondsId = g.Key, Count = g.Count(), Size = g.Sum(x => x.FileSize) })
                             .ToDictionary(g => g.FondsId);
-            var received = CountReceivedDossiers(start, end).ToLookup(r => r.FondsId);
+            var receivedByFonds = received.ToLookup(r => r.FondsId);
             var values = fonds.Select(f => new
             {
                 f.Code,
@@ -219,25 +209,21 @@ namespace kho.be.applications.Module.Core.Implements
                 Documents = documents.GetValueOrDefault(f.Id)?.Count ?? 0,
                 Pages = dossiers[f.Id].Sum(d => d.Pages),
                 Size = documents.GetValueOrDefault(f.Id)?.Size ?? 0,
-                Received = received[f.Id].Sum(r => r.Count),
+                Received = receivedByFonds[f.Id].Sum(r => r.Count),
             }).ToList();
-            var rows = values.Select(v => (IReadOnlyList<object>)[v.Code, v.Name, v.Dossiers, v.Packages, v.Documents, v.Pages, ToMegabytes(v.Size), v.Received]).ToList();
-            rows.Add([DashboardConst.TOTAL_NAME, String.Empty, values.Sum(v => v.Dossiers), values.Sum(v => v.Packages), values.Sum(v => v.Documents),
+            var archiveRows = values.Select(v => (IReadOnlyList<object>)[v.Code, v.Name, v.Dossiers, v.Packages, v.Documents, v.Pages, ToMegabytes(v.Size), v.Received]).ToList();
+            archiveRows.Add([DashboardConst.TOTAL_NAME, String.Empty, values.Sum(v => v.Dossiers), values.Sum(v => v.Packages), values.Sum(v => v.Documents),
                 values.Sum(v => v.Pages), ToMegabytes(values.Sum(v => v.Size)), values.Sum(v => v.Received)]);
-            return new ExcelSheetDto
+            var archiveSheet = new ExcelSheetDto
             {
                 SheetName = DashboardConst.SHEET_ARCHIVE,
                 Title = String.Format(DashboardConst.ARCHIVE_TITLE_FORMAT, FormatDateTime(GetVietnamTime()), FormatDate(start), FormatDate(end.AddDays(-1))),
-                Sections = [new ExcelSectionDto { Headers = DashboardConst.ARCHIVE_HEADERS, Rows = rows }],
+                Sections = [new ExcelSectionDto { Headers = DashboardConst.ARCHIVE_HEADERS, Rows = archiveRows }],
             };
-        }
 
-        private ExcelSheetDto BuildSubmissionSheet(DateTime start, DateTime end)
-        {
             var statuses = _khoDbContext.SubmissionRegistrations.Where(r => r.FirstSubmittedDate >= start && r.FirstSubmittedDate < end)
                 .GroupBy(r => r.Status).Select(g => new { Status = g.Key, Count = g.Count() }).ToDictionary(g => g.Status, g => g.Count);
-            var received = CountReceivedDossiers(start, end);
-            return new ExcelSheetDto
+            var submissionSheet = new ExcelSheetDto
             {
                 SheetName = DashboardConst.SHEET_SUBMISSION,
                 Title = FormatPeriod(start, end),
@@ -260,10 +246,7 @@ namespace kho.be.applications.Module.Core.Implements
                     BuildOnTimeSection(DashboardConst.TITLE_REGISTRATION_ON_TIME, FindRegistrationOnTime(start, end)),
                 ],
             };
-        }
 
-        private ExcelSheetDto BuildUsageSheet(DateTime start, DateTime end)
-        {
             var readers = _khoDbContext.Readers.Where(r => r.Status == ReaderConst.STATUS_APPROVED)
                 .GroupBy(r => new { r.Nationality, r.OrganizationScope })
                 .Select(g => new
@@ -280,7 +263,7 @@ namespace kho.be.applications.Module.Core.Implements
                               select (IReadOnlyList<object>)[nationality.Value, organization.Value, reader?.NewCount ?? 0, reader?.Total ?? 0])
                              .ToList();
             readerRows.Add([DashboardConst.TOTAL_NAME, String.Empty, readers.Sum(r => r.NewCount), readers.Sum(r => r.Total)]);
-            return new ExcelSheetDto
+            var usageSheet = new ExcelSheetDto
             {
                 SheetName = DashboardConst.SHEET_USAGE,
                 Title = FormatPeriod(start, end),
@@ -292,10 +275,7 @@ namespace kho.be.applications.Module.Core.Implements
                     new ExcelSectionDto { Title = DashboardConst.TITLE_READER, Headers = DashboardConst.READER_HEADERS, Rows = readerRows },
                 ],
             };
-        }
 
-        private ExcelSheetDto BuildPreservationSheet(DateTime start, DateTime end)
-        {
             var backups = _khoDbContext.BackupRuns.Where(r => r.StartedDate >= start && r.StartedDate < end)
                 .GroupBy(r => new { r.Kind, r.Status }).Select(g => new { g.Key.Kind, g.Key.Status, Count = g.Count() })
                 .ToDictionary(g => (g.Kind, g.Status), g => g.Count);
@@ -314,7 +294,7 @@ namespace kho.be.applications.Module.Core.Implements
             var incidents = _khoDbContext.BackupIncidents.Where(i => i.OccurredDate >= start && i.OccurredDate < end)
                 .GroupBy(i => new { i.CauseType, i.Status }).Select(g => new { g.Key.CauseType, g.Key.Status, Count = g.Count() })
                 .ToDictionary(g => (g.CauseType, g.Status), g => g.Count);
-            return new ExcelSheetDto
+            var preservationSheet = new ExcelSheetDto
             {
                 SheetName = DashboardConst.SHEET_PRESERVATION,
                 Title = FormatPeriod(start, end),
@@ -333,10 +313,7 @@ namespace kho.be.applications.Module.Core.Implements
                         BackupConst.INCIDENT_STATUS_NAMES, incidents),
                 ],
             };
-        }
 
-        private ExcelSheetDto BuildDisposalSheet(DateTime start, DateTime end)
-        {
             var proposals = _khoDbContext.DisposalProposals.Where(p => p.CreatedDate >= start && p.CreatedDate < end)
                 .GroupBy(p => p.Status).Select(g => new { Status = g.Key, Count = g.Count() }).ToDictionary(g => g.Status, g => g.Count);
             var executed = (from i in _khoDbContext.DisposalProposalItems
@@ -349,7 +326,7 @@ namespace kho.be.applications.Module.Core.Implements
                 .Select(r => (IReadOnlyList<object>)[r.Value, executed.GetValueOrDefault(r.Key)?.Dossiers ?? 0, executed.GetValueOrDefault(r.Key)?.Documents ?? 0])
                 .ToList();
             executedRows.Add([DashboardConst.TOTAL_NAME, executed.Values.Sum(e => e.Dossiers), executed.Values.Sum(e => e.Documents)]);
-            return new ExcelSheetDto
+            var disposalSheet = new ExcelSheetDto
             {
                 SheetName = DashboardConst.SHEET_DISPOSAL,
                 Title = FormatPeriod(start, end),
@@ -359,6 +336,9 @@ namespace kho.be.applications.Module.Core.Implements
                     new ExcelSectionDto { Title = DashboardConst.TITLE_DISPOSAL_EXECUTED, Headers = DashboardConst.DISPOSAL_EXECUTED_HEADERS, Rows = executedRows },
                 ],
             };
+
+            return _excelExternal.CreateWorkbook(String.Format(CultureInfo.InvariantCulture, DashboardConst.EXPORT_FILE_NAME_FORMAT, start, lastDate),
+                [archiveSheet, submissionSheet, usageSheet, preservationSheet, disposalSheet]);
         }
 
         private int CountCompletedRegistrations(DateTime start, DateTime end)
@@ -369,7 +349,7 @@ namespace kho.be.applications.Module.Core.Implements
 
         // Hồ sơ vào kho trong kỳ theo phông và loại: thu nộp tính từ ngày phê duyệt đăng ký, nạp gói tính từ ngày nạp,
         // hồ sơ nạp gói phải chờ xử lý trùng thì tính từ ngày quyết tiếp nhận
-        private List<ReceivedCount> CountReceivedDossiers(DateTime start, DateTime end)
+        private List<DashboardReceivedCountDto> CountReceivedDossiers(DateTime start, DateTime end)
         {
             return (from x in (from d in _khoDbContext.ArchiveDossiers
                                join a in _khoDbContext.Accessions on d.AccessionId equals a.Id into accessions
@@ -382,7 +362,7 @@ namespace kho.be.applications.Module.Core.Implements
                     group x by new { x.FondsId, x.Kind } into g
                     select new { g.Key.FondsId, g.Key.Kind, Count = g.Count() })
                    .AsEnumerable()
-                   .Select(g => new ReceivedCount(g.FondsId, g.Kind, g.Count))
+                   .Select(g => new DashboardReceivedCountDto { FondsId = g.FondsId, Kind = g.Kind, Count = g.Count })
                    .ToList();
         }
 
@@ -399,10 +379,10 @@ namespace kho.be.applications.Module.Core.Implements
         {
             var registrations = _khoDbContext.SubmissionRegistrations
                 .Where(r => r.FirstSubmittedDate >= start && r.FirstSubmittedDate < end && r.ResponseDeadline != null)
-                .Select(r => new DeadlineRow { Id = r.Id, Deadline = r.ResponseDeadline!.Value });
+                .Select(r => new DashboardDeadlineRowDto { Id = r.Id, Deadline = r.ResponseDeadline!.Value });
             var responses = _khoDbContext.SubmissionStatusHistories
                 .Where(h => h.RefType == SubmissionConst.REF_TYPE_REGISTRATION && h.FromStatus == SubmissionConst.REGISTRATION_STATUS_WAITING_CONFIRM)
-                .GroupBy(h => h.RefId).Select(g => new ResponseRow { RefId = g.Key, ResponseDate = g.Min(h => h.CreatedDate) });
+                .GroupBy(h => h.RefId).Select(g => new DashboardResponseRowDto { RefId = g.Key, ResponseDate = g.Min(h => h.CreatedDate) });
             return CountOnTime(registrations, responses);
         }
 
@@ -410,16 +390,16 @@ namespace kho.be.applications.Module.Core.Implements
         {
             var requests = _khoDbContext.UsageRequests
                 .Where(r => r.ReceivedDate >= start && r.ReceivedDate < end && r.Status != UsageRequestConst.STATUS_CANCELLED)
-                .Select(r => new DeadlineRow { Id = r.Id, Deadline = r.Deadline });
+                .Select(r => new DashboardDeadlineRowDto { Id = r.Id, Deadline = r.Deadline });
             var responses = _khoDbContext.SubmissionStatusHistories
                 .Where(h => h.RefType == UsageRequestConst.REF_TYPE_USAGE_REQUEST
                     && (h.ToStatus == UsageRequestConst.STATUS_DONE || h.ToStatus == UsageRequestConst.STATUS_REJECTED) && h.FromStatus != h.ToStatus)
-                .GroupBy(h => h.RefId).Select(g => new ResponseRow { RefId = g.Key, ResponseDate = g.Min(h => h.CreatedDate) });
+                .GroupBy(h => h.RefId).Select(g => new DashboardResponseRowDto { RefId = g.Key, ResponseDate = g.Min(h => h.CreatedDate) });
             return CountOnTime(requests, responses);
         }
 
         // Đã trả lời: đúng hạn khi trong ngày hạn; chưa trả lời: quá hạn thì tính trễ, còn hạn thì chưa tính
-        private DashboardOnTimeDto CountOnTime(IQueryable<DeadlineRow> items, IQueryable<ResponseRow> responses)
+        private DashboardOnTimeDto CountOnTime(IQueryable<DashboardDeadlineRowDto> items, IQueryable<DashboardResponseRowDto> responses)
         {
             var today = GetVietnamTime().Date;
             var result = (from i in items
@@ -438,14 +418,14 @@ namespace kho.be.applications.Module.Core.Implements
         }
 
         // Lỗi toàn vẹn chưa khắc phục; hồ sơ / tài liệu đã huỷ thì không còn gì để khắc phục
-        private IQueryable<PendingIntegrityError> QueryPendingIntegrityErrors()
+        private IQueryable<DashboardPendingIntegrityErrorDto> QueryPendingIntegrityErrors()
         {
             return from e in _khoDbContext.IntegrityCheckErrors
                    join r in _khoDbContext.IntegrityCheckRuns on e.RunId equals r.Id
                    join d in _khoDbContext.ArchiveDossiers on e.DossierId equals d.Id
                    where e.FixStatus == IntegrityCheckConst.FIX_PENDING && d.Status != ArchiveConst.STATUS_DESTROYED
                        && (e.DocumentId == null || _khoDbContext.ArchiveDocuments.Any(x => x.Id == e.DocumentId))
-                   select new PendingIntegrityError { Id = e.Id, RunId = e.RunId };
+                   select new DashboardPendingIntegrityErrorDto { Id = e.Id, RunId = e.RunId };
         }
 
         // Lượt kiểm chữ ký hoàn thành gần nhất (trong khoảng nếu có)
@@ -507,25 +487,5 @@ namespace kho.be.applications.Module.Core.Implements
 
         private static string FormatPeriod(DateTime start, DateTime end) =>
             String.Format(DashboardConst.PERIOD_FORMAT, FormatDate(start), FormatDate(end.AddDays(-1)));
-
-        private sealed record ReceivedCount(int FondsId, int Kind, int Count);
-
-        private sealed class DeadlineRow
-        {
-            public int Id { get; set; }
-            public DateTime Deadline { get; set; }
-        }
-
-        private sealed class ResponseRow
-        {
-            public int RefId { get; set; }
-            public DateTime ResponseDate { get; set; }
-        }
-
-        private sealed class PendingIntegrityError
-        {
-            public long Id { get; set; }
-            public int RunId { get; set; }
-        }
     }
 }

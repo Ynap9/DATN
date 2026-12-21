@@ -28,7 +28,6 @@ namespace kho.be.applications.Module.Core.Implements
             return _signalRExternal.CheckConnection();
         }
 
-        // Gửi sự kiện Ping tới mọi kết nối của chính mình để FE kiểm đường realtime
         public async Task<SignalRPingDto> Ping()
         {
             _logger.LogInformation($"{nameof(Ping)}");

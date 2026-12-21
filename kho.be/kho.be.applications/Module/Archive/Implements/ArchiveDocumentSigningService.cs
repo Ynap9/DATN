@@ -3,6 +3,7 @@ using kho.be.applications.Base;
 using kho.be.applications.Base.Interfaces.Api;
 using kho.be.applications.Base.Interfaces.External.Storage;
 using kho.be.applications.Module.Archive.Interfaces;
+using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.DigitalSignature.Dtos.SystemSigning;
 using kho.be.applications.Module.DigitalSignature.Interfaces;
 using kho.be.domain.Module.Archive.Entities;
@@ -21,13 +22,16 @@ namespace kho.be.applications.Module.Archive.Implements
     {
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly IPreservationEventService _preservationEventService;
+        private readonly IPermissionService _permissionService;
 
         public ArchiveDocumentSigningService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveDocumentSigningService> logger, IRequestContext requestContext,
-            TimeProvider timeProvider, IFileStorageExternal fileStorageExternal, IPreservationEventService preservationEventService)
+            TimeProvider timeProvider, IFileStorageExternal fileStorageExternal, IPreservationEventService preservationEventService,
+            IPermissionService permissionService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _fileStorageExternal = fileStorageExternal;
             _preservationEventService = preservationEventService;
+            _permissionService = permissionService;
         }
 
         // Chép bản đã ký sang cạnh tệp gốc (xoá lô ký không mất tệp lưu trữ), lần ký đầu là Ký số, các lần sau là Ký lại
@@ -38,7 +42,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
             var dossier = _khoDbContext.ArchiveDossiers.First(d => d.Id == document.DossierId);
             // Lô ký lập khi hồ sơ còn lưu có thể ký xong sau lúc huỷ: không ghi lại tệp cho hồ sơ đã huỷ
-            ArchiveQueryHelper.EnsureNotDestroyed(_khoDbContext, dossier.Id);
+            _permissionService.EnsureDossierNotDestroyed(dossier.Id);
             var versions = _khoDbContext.ArchiveDocumentVersions.Where(v => v.DocumentId == document.Id).OrderBy(v => v.VersionNo).ToList();
             var versionNo = versions.Count == 0 ? 1 : versions[^1].VersionNo + 1;
             var originalKey = versions.Count == 0 ? document.ObjectKey : versions[0].ObjectKey;

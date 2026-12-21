@@ -14,6 +14,13 @@ namespace kho.be.shared.Constants.DataReader
         public const int EXCEL_ADJUST_WIDTH_ROW_COUNT = 200;
         public const double EXCEL_MIN_COLUMN_WIDTH = 8;
         public const double EXCEL_MAX_COLUMN_WIDTH = 60;
+        // Tờ bìa sổ: các dòng chữ căn giữa trên một vùng gộp
+        public const string EXCEL_COVER_SHEET_NAME = "Bìa";
+        public const int EXCEL_COVER_COLUMN_COUNT = 9;
+        public const double EXCEL_COVER_COLUMN_WIDTH = 14;
+        public const double EXCEL_COVER_FONT_SIZE = 13;
+        public const double EXCEL_COVER_TITLE_FONT_SIZE = 20;
+        public const int EXCEL_COVER_TITLE_GAP_ROWS = 8;
         public const double EXCEL_COLUMN_PADDING = 2;
 
         public const string FILE_EXPIRED_MESSAGE = "File không tồn tại hoặc đã hết hạn";

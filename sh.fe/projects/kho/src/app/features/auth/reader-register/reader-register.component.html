@@ -1,0 +1,72 @@
+<p-toast></p-toast>
+<div class="login-wrapper">
+    <div class="login-left">
+        <div class="login-brand">
+            <img class="login-logo" src="logo.svg" alt="" />
+            <span class="login-brand__name">Kho lưu trữ <em>số</em></span>
+        </div>
+
+        <div class="login-card reader-register-card">
+            @if (submitted) {
+                <h1 class="login-title">Đã gửi đăng ký</h1>
+                <p class="login-subtitle">
+                    Lưu trữ lịch sử xét trong 01 ngày làm việc. Khi được duyệt, tên đăng nhập và mật khẩu gửi tới {{ submittedEmail }}.
+                </p>
+                <p-button label="Về trang đăng nhập" styleClass="login-btn" (onClick)="openLogin()" />
+            } @else {
+                <h1 class="login-title">Đăng ký độc giả</h1>
+                <p class="login-subtitle">Lưu trữ lịch sử xét trong 01 ngày làm việc và gửi tài khoản qua thư điện tử.</p>
+
+                <form [formGroup]="form" class="kho-form grid grid-cols-1 gap-4 sm:grid-cols-2" (ngSubmit)="submit()">
+                    <app-input-text class="sm:col-span-2" label="Họ và tên" formControlName="fullName" [required]="true" [maxlength]="'' + maxLength.FULL_NAME" />
+                    <app-calendar label="Ngày sinh" formControlName="birthDate" valueFormat="YYYY-MM-DD" [maxDate]="maxBirthDate" [showClear]="true" />
+                    <div class="kho-field">
+                        <span class="kho-field-label">Quốc tịch <span class="text-red-600">*</span></span>
+                        <div class="flex min-h-9 items-center gap-4">
+                            <label class="flex items-center gap-2"><p-radiobutton formControlName="isVietnamese" [value]="true" /> Việt Nam</label>
+                            <label class="flex items-center gap-2"><p-radiobutton formControlName="isVietnamese" [value]="false" /> Nước khác</label>
+                        </div>
+                    </div>
+                    @if (!form.controls.isVietnamese.value) {
+                        <app-input-text class="sm:col-span-2" label="Tên nước" formControlName="nationalityName" [required]="true" [maxlength]="'' + maxLength.NATIONALITY_NAME" />
+                    }
+                    <app-input-text label="Số định danh cá nhân / số hộ chiếu" formControlName="identityNo" [required]="true" [maxlength]="'' + maxLength.IDENTITY_NO" />
+                    <app-input-text label="Thư điện tử (nhận mật khẩu)" formControlName="email" [required]="true" [maxlength]="'' + maxLength.EMAIL" />
+                    <app-input-text label="Điện thoại" formControlName="phoneNumber" [maxlength]="'' + maxLength.PHONE" />
+                    <app-input-text label="Cơ quan công tác" formControlName="organization" [maxlength]="'' + maxLength.ORGANIZATION" />
+                    <app-input-text class="sm:col-span-2" label="Địa chỉ liên hệ" formControlName="address" [maxlength]="'' + maxLength.ADDRESS" />
+                    <app-input-text class="sm:col-span-2" label="Đối tượng ưu tiên" formControlName="priorityNote" [maxlength]="'' + maxLength.PRIORITY_NOTE" />
+                    <app-input-text class="sm:col-span-2" label="Chủ đề nghiên cứu" formControlName="researchTopic" [maxlength]="'' + maxLength.RESEARCH_TOPIC" />
+                    <app-input-text class="sm:col-span-2" label="Ghi chú" formControlName="note" [textarea]="true" [rows]="2" [maxlength]="'' + maxLength.NOTE" />
+                    <div class="kho-field sm:col-span-2">
+                        <span class="kho-field-label">Giấy giới thiệu / đề cương (PDF, ảnh, ≤ 10 MB)</span>
+                        <div class="reader-register-file">
+                            @if (attachment) {
+                                <i class="pi pi-paperclip"></i>
+                                <span class="min-w-0 flex-1 truncate">{{ attachment.name }}</span>
+                                <p-button icon="pi pi-times" severity="secondary" [text]="true" [rounded]="true" (onClick)="removeAttachment()" />
+                            } @else {
+                                <span class="flex-1 text-muted-color">Không bắt buộc</span>
+                                <label class="cursor-pointer font-semibold text-[#0e7c66]">
+                                    Chọn tệp
+                                    <input type="file" class="hidden" [accept]="attachmentAccept" (change)="onAttachmentSelected($event)" />
+                                </label>
+                            }
+                        </div>
+                    </div>
+                    <button pButton type="submit" class="login-btn sm:col-span-2" [icon]="loading ? 'pi pi-spin pi-spinner' : ''" label="Gửi đăng ký" [disabled]="loading"></button>
+                    <p class="m-0 text-center text-sm text-muted-color sm:col-span-2">
+                        Đã có tài khoản? <a class="cursor-pointer font-semibold text-[#0e7c66]" (click)="openLogin()">Đăng nhập</a>
+                    </p>
+                </form>
+            }
+        </div>
+    </div>
+
+    <div class="login-right">
+        <div class="login-right__inner">
+            <h2 class="login-right__title">Khai thác tài liệu lưu trữ</h2>
+            <p class="login-right__desc">Tra cứu hồ sơ đã công bố, lập phiếu đọc, phiếu sao và phiếu cung cấp thông tin trực tuyến.</p>
+        </div>
+    </div>
+</div>

@@ -6,6 +6,7 @@ using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Category.Interfaces;
 using kho.be.applications.Module.Core.Dtos.Notification;
 using kho.be.applications.Module.Core.Interfaces;
+using kho.be.applications.Module.Usage.Dtos.UsageInfo;
 using kho.be.applications.Module.Usage.Dtos.UsageRequest;
 using kho.be.applications.Module.Usage.Interfaces;
 using kho.be.domain.Module.Submission.Entities;
@@ -31,7 +32,8 @@ namespace kho.be.applications.Module.Usage.Implements
     // Phiếu yêu cầu đọc / sao: độc giả lập, viên chức xét từng dòng, dòng có điều kiện trình QLNN, Lãnh đạo duyệt theo đợt (TT05 Đ35–39, TT06 Đ21)
     public class UsageRequestService : BaseService, IUsageRequestService
     {
-        private static readonly string[] StaffPermissions = [PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW, PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE];
+        private static readonly string[] StaffPermissions =
+            [PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW, PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE, PermissionConstants.FUNCTION_INFO_APPROVE];
         private static readonly string[] StatePermissions = [PermissionConstants.FUNCTION_USAGE_REQUEST_STATE_APPROVE];
         // Kiểm chữ ký đầu tệp vì đuôi tệp do người gửi đặt
         private static readonly IReadOnlyDictionary<string, byte[]> EvidenceSignatures = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase)
@@ -80,13 +82,13 @@ namespace kho.be.applications.Module.Usage.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorRequestInvalid, UsageRequestConst.KIND_INVALID);
             }
-            var purpose = Normalize(dto.Purpose) ?? throw new UserFriendlyException(ErrorCodes.UsageErrorRequestPurposeRequired);
-            var researchTopic = Normalize(dto.ResearchTopic) ?? reader.ResearchTopic;
+            var purpose = StringUtils.TrimToNull(dto.Purpose) ?? throw new UserFriendlyException(ErrorCodes.UsageErrorRequestPurposeRequired);
+            var researchTopic = StringUtils.TrimToNull(dto.ResearchTopic) ?? reader.ResearchTopic;
             if (!UsageRequestConst.DELIVERY_NAMES.ContainsKey(dto.DeliveryMethod))
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorRequestInvalid, UsageRequestConst.DELIVERY_INVALID);
             }
-            var deliveryAddress = Normalize(dto.DeliveryAddress);
+            var deliveryAddress = StringUtils.TrimToNull(dto.DeliveryAddress);
             if (dto.DeliveryMethod == UsageRequestConst.DELIVERY_POST && deliveryAddress == null)
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorRequestDeliveryAddressRequired);
@@ -95,7 +97,76 @@ namespace kho.be.applications.Module.Usage.Implements
                 (researchTopic, UsageRequestConst.RESEARCH_TOPIC_MAX_LENGTH, UsageRequestConst.LABEL_RESEARCH_TOPIC),
                 (deliveryAddress, UsageRequestConst.DELIVERY_ADDRESS_MAX_LENGTH, UsageRequestConst.LABEL_DELIVERY_ADDRESS));
 
-            var rows = BuildItems(dto);
+            // Kiểm và dựng các dòng từ giỏ; phiếu sao lấy hồ sơ từ văn bản và kiểm khoảng trang với số trang khai của văn bản
+            if (dto.Items.Count == 0)
+            {
+                throw new UserFriendlyException(ErrorCodes.UsageErrorRequestNoItems);
+            }
+            List<UsageRequestItem> rows;
+            if (dto.Kind == UsageRequestConst.KIND_READ)
+            {
+                if (dto.Items.Any(i => i.DossierId == null))
+                {
+                    throw new UserFriendlyException(ErrorCodes.UsageErrorRequestNoItems);
+                }
+                if (dto.Items.Select(i => i.DossierId).Distinct().Count() != dto.Items.Count)
+                {
+                    throw new UserFriendlyException(ErrorCodes.UsageErrorRequestDuplicateItem);
+                }
+                rows = dto.Items.Select(i => new UsageRequestItem { DossierId = i.DossierId!.Value }).ToList();
+            }
+            else
+            {
+                if (dto.Items.Any(i => i.DocumentId == null))
+                {
+                    throw new UserFriendlyException(ErrorCodes.UsageErrorRequestNoItems);
+                }
+                if (dto.Items.Any(i => i.CopyFormat == null || !UsageRequestConst.COPY_FORMAT_NAMES.ContainsKey(i.CopyFormat.Value)
+                    || i.AuthType == null || !UsageRequestConst.AUTH_NAMES.ContainsKey(i.AuthType.Value)))
+                {
+                    throw new UserFriendlyException(ErrorCodes.UsageErrorRequestInvalid, UsageRequestConst.COPY_OPTION_INVALID);
+                }
+                if (dto.Items.Select(i => i.DocumentId).Distinct().Count() != dto.Items.Count)
+                {
+                    throw new UserFriendlyException(ErrorCodes.UsageErrorRequestDuplicateItem);
+                }
+                // Trống cả hai là sao cả văn bản; nhập thì phải đủ cặp, từ ≥ 1, đến ≥ từ
+                if (dto.Items.Any(i => (i.FromPage == null) != (i.ToPage == null) || i.FromPage < 1 || i.ToPage < i.FromPage))
+                {
+                    throw new UserFriendlyException(ErrorCodes.UsageErrorRequestPageRangeInvalid);
+                }
+                // Gói DIP phải giữ chữ ký gốc (TT05 Đ42.1) nên cấp nguyên văn bản
+                if (dto.Items.Any(i => i.AuthType == UsageRequestConst.AUTH_DIP && i.FromPage != null))
+                {
+                    throw new UserFriendlyException(ErrorCodes.UsageErrorRequestDipPageRange);
+                }
+                var documentIds = dto.Items.Select(i => i.DocumentId!.Value).ToList();
+                var documents = _khoDbContext.ArchiveDocuments.Where(d => documentIds.Contains(d.Id)).ToDictionary(d => d.Id, d => d.DossierId);
+                if (documents.Count != documentIds.Count)
+                {
+                    throw new UserFriendlyException(ErrorCodes.UsageErrorRequestDocumentNotFound);
+                }
+                var pageCounts = (from v in _khoDbContext.ArchiveDocumentDatas
+                                  join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
+                                  where documentIds.Contains(v.DocumentId) && f.Code == ArchiveConst.ELEMENT_NUMBER_OF_PAGE
+                                  select new { v.DocumentId, v.Value })
+                                 .AsEnumerable()
+                                 .GroupBy(v => v.DocumentId)
+                                 .ToDictionary(g => g.Key, g => int.TryParse(g.First().Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : (int?)null);
+                if (dto.Items.Any(i => i.ToPage != null && pageCounts.GetValueOrDefault(i.DocumentId!.Value) is int pages && i.ToPage > pages))
+                {
+                    throw new UserFriendlyException(ErrorCodes.UsageErrorRequestPageRangeInvalid);
+                }
+                rows = dto.Items.Select(i => new UsageRequestItem
+                {
+                    DossierId = documents[i.DocumentId!.Value],
+                    DocumentId = i.DocumentId,
+                    FromPage = i.FromPage,
+                    ToPage = i.ToPage,
+                    CopyFormat = i.CopyFormat,
+                    AuthType = i.AuthType,
+                }).ToList();
+            }
             var dossierIds = rows.Select(r => r.DossierId).Distinct().ToList();
             var dossiers = _khoDbContext.ArchiveDossiers.Where(d => dossierIds.Contains(d.Id))
                 .Select(d => new { d.Id, d.FileCode, d.Mode }).ToList();
@@ -123,12 +194,17 @@ namespace kho.be.applications.Module.Usage.Implements
                     String.Format(UsageRequestConst.ITEM_LIST_FORMAT, ErrorMessages.GetMessage(ErrorCodes.UsageErrorRequestTooManyDossiers), maxDossiers));
             }
             var modes = dossiers.ToDictionary(d => d.Id, d => d.Mode);
+            // Hạn xét lấy dòng lâu nhất: hồ sơ sử dụng có điều kiện theo hạn riêng, còn lại theo loại phiếu đọc / sao
+            var days = 0;
             foreach (var row in rows)
             {
                 row.ModeSnapshot = modes[row.DossierId];
+                var reviewCode = row.ModeSnapshot == PublishConst.MODE_CONDITIONAL ? BusinessRuleConst.CODE_REVIEW_CONDITIONAL
+                    : dto.Kind == UsageRequestConst.KIND_COPY ? BusinessRuleConst.CODE_REVIEW_COPY
+                    : BusinessRuleConst.CODE_REVIEW_PUBLIC;
+                days = Math.Max(days, (int)(_businessRuleService.GetValue(reviewCode) ?? 0));
             }
             var now = GetVietnamTime();
-            var days = rows.Max(r => ReviewDays(dto.Kind, r.ModeSnapshot));
 
             string? objectKey = null;
             string? evidenceFileName = null;
@@ -185,12 +261,12 @@ namespace kho.be.applications.Module.Usage.Implements
             {
                 if (objectKey != null)
                 {
-                    await DeleteObjectQuietlyAsync(objectKey);
+                    await _fileStorageExternal.DeleteAsync(objectKey);
                 }
                 throw;
             }
 
-            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_SUBMITTED, FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW), true,
+            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_SUBMITTED, _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW), true,
                 request.Deadline.ToString(UsageRequestConst.DATE_FORMAT, CultureInfo.InvariantCulture));
             return new CreateUsageRequestResultDto { Id = request.Id, Code = request.Code, Deadline = request.Deadline };
         }
@@ -217,7 +293,6 @@ namespace kho.be.applications.Module.Usage.Implements
             }
         }
 
-        // Phiếu của độc giả đang đăng nhập, mới gửi trước
         public PagingResult<GetListUsageRequestDto> FindMyPaging(FindPagingMyUsageRequestDto dto)
         {
             _logger.LogInformation($"{nameof(FindMyPaging)} dto={JsonSerializer.Serialize(dto)}");
@@ -266,6 +341,8 @@ namespace kho.be.applications.Module.Usage.Implements
                         from u in users.DefaultIfEmpty()
                         join pu in _khoDbContext.Users on r.PaidConfirmedBy equals pu.Id into payers
                         from pu in payers.DefaultIfEmpty()
+                        join au in _khoDbContext.Users on r.ResultApprovedBy equals au.Id into approvers
+                        from au in approvers.DefaultIfEmpty()
                         where r.Id == id
                         select new FindUsageRequestByIdDto
                         {
@@ -286,22 +363,145 @@ namespace kho.be.applications.Module.Usage.Implements
                             ReadUntil = r.ReadUntil,
                             PaidConfirmedByName = pu != null ? pu.FullName : null,
                             PaidConfirmedDate = r.PaidConfirmedDate,
+                            InfoForm = r.InfoForm,
+                            InfoTopic = r.InfoTopic,
+                            InfoDescription = r.InfoDescription,
+                            ResultFileName = r.ResultFileName,
+                            ResultNote = r.ResultNote,
+                            ResultApprovedByName = au != null ? au.FullName : null,
+                            ResultApprovedDate = r.ResultApprovedDate,
+                            ResultSigningBatchId = r.ResultSigningBatchId,
+                            IsResultSigned = r.ResultSignedObjectKey != null,
                         }).First();
             item.DeliveryMethodName = UsageRequestConst.DELIVERY_NAMES.GetValueOrDefault(item.DeliveryMethod, String.Empty);
-            item.Items = FindItems(id);
+            if (request.Kind == UsageRequestConst.KIND_INFO)
+            {
+                item.InfoFormName = UsageRequestConst.INFO_FORM_NAMES.GetValueOrDefault(request.InfoForm ?? 0);
+                item.RequiresSigning = UsageRequestConst.INFO_SIGNED_FORMS.Contains(request.InfoForm ?? 0);
+                item.CatalogFields = (request.CatalogFields == null ? [] : JsonSerializer.Deserialize<List<string>>(request.CatalogFields)!)
+                    .Select(c => new UsageInfoCatalogFieldDto { Code = c, Name = UsageRequestConst.CATALOG_FIELD_NAMES.GetValueOrDefault(c, c) })
+                    .ToList();
+                item.ResultExtras = request.ResultExtraObjectKeys == null ? [] : JsonSerializer.Deserialize<List<UsageInfoExtraFileDto>>(request.ResultExtraObjectKeys)!;
+            }
+            var items = (from i in _khoDbContext.UsageRequestItems
+                         join d in _khoDbContext.ArchiveDossiers.IgnoreQueryFilters() on i.DossierId equals d.Id
+                         join doc in _khoDbContext.ArchiveDocuments.IgnoreQueryFilters() on i.DocumentId equals doc.Id into docs
+                         from doc in docs.DefaultIfEmpty()
+                         join ru in _khoDbContext.Users on i.ReviewedBy equals ru.Id into reviewers
+                         from ru in reviewers.DefaultIfEmpty()
+                         join su in _khoDbContext.Users on i.StateBy equals su.Id into states
+                         from su in states.DefaultIfEmpty()
+                         where i.RequestId == id
+                         orderby d.FileCode, doc.OrderNo, i.Id
+                         select new UsageRequestItemDto
+                         {
+                             Id = i.Id,
+                             DossierId = i.DossierId,
+                             FileCode = d.FileCode,
+                             DossierTitle = d.Title,
+                             DocumentId = i.DocumentId,
+                             DocId = doc != null ? doc.DocId : null,
+                             FromPage = i.FromPage,
+                             ToPage = i.ToPage,
+                             CopyFormat = i.CopyFormat,
+                             AuthType = i.AuthType,
+                             IsConditional = i.ModeSnapshot == PublishConst.MODE_CONDITIONAL,
+                             Status = i.Status,
+                             ReviewOpinion = i.ReviewOpinion,
+                             RejectReason = i.RejectReason,
+                             ReviewedByName = ru != null ? ru.FullName : null,
+                             ReviewedDate = i.ReviewedDate,
+                             StateSubmittedDate = i.StateSubmittedDate,
+                             StateOpinion = i.StateOpinion,
+                             StateByName = su != null ? su.FullName : null,
+                             StateDate = i.StateDate,
+                             BatchNo = i.BatchNo,
+                             ApprovedDate = i.ApprovedDate,
+                         }).ToList();
+            foreach (var requestItem in items)
+            {
+                requestItem.StatusName = UsageRequestConst.ITEM_STATUS_NAMES.GetValueOrDefault(requestItem.Status, String.Empty);
+                requestItem.CopyFormatName = requestItem.CopyFormat == null ? null : UsageRequestConst.COPY_FORMAT_NAMES.GetValueOrDefault(requestItem.CopyFormat.Value);
+                requestItem.AuthTypeName = requestItem.AuthType == null ? null : UsageRequestConst.AUTH_NAMES.GetValueOrDefault(requestItem.AuthType.Value);
+                requestItem.IsGranted = requestItem.ApprovedDate == null ? null : UsageRequestConst.ITEM_GRANTED_STATUSES.Contains(requestItem.Status);
+            }
+            item.Items = items;
             item.ItemCount = item.Items.Count;
             item.AtStateCount = item.Items.Count(i => i.Status == UsageRequestConst.ITEM_STATUS_AT_STATE);
             item.PendingBatchNo = item.Items.Where(i => i.BatchNo != null && i.ApprovedDate == null).Select(i => i.BatchNo).FirstOrDefault();
             FillNames(item, GetVietnamTime().Date);
-            item.Histories = FindHistories(id);
+            var histories = (from h in _khoDbContext.SubmissionStatusHistories
+                             join u in _khoDbContext.Users on h.CreatedBy equals u.Id into users
+                             from u in users.DefaultIfEmpty()
+                             where h.RefType == UsageRequestConst.REF_TYPE_USAGE_REQUEST && h.RefId == id
+                             orderby h.CreatedDate, h.Id
+                             select new UsageRequestHistoryDto
+                             {
+                                 FromStatus = h.FromStatus,
+                                 ToStatus = h.ToStatus,
+                                 Note = h.Note,
+                                 CreatedByName = u != null ? u.FullName : null,
+                                 CreatedDate = h.CreatedDate,
+                             }).ToList();
+            foreach (var history in histories)
+            {
+                history.FromStatusName = history.FromStatus == null ? null : UsageRequestConst.STATUS_NAMES.GetValueOrDefault(history.FromStatus.Value);
+                history.ToStatusName = UsageRequestConst.STATUS_NAMES.GetValueOrDefault(history.ToStatus, String.Empty);
+            }
+            item.Histories = histories;
             if (isReaderView)
             {
-                MaskForReader(item);
+                // Độc giả chỉ thấy kết quả đã được Lãnh đạo duyệt; ý kiến nội bộ, người xét, đợt không hiện
+                foreach (var requestItem in item.Items)
+                {
+                    if (requestItem.ApprovedDate == null)
+                    {
+                        requestItem.Status = UsageRequestConst.ITEM_STATUS_WAITING;
+                        requestItem.StatusName = UsageRequestConst.ITEM_STATUS_NAMES[UsageRequestConst.ITEM_STATUS_WAITING];
+                        requestItem.RejectReason = null;
+                    }
+                    else if (requestItem.IsGranted == true)
+                    {
+                        requestItem.RejectReason = null;
+                    }
+                    requestItem.ReviewOpinion = null;
+                    requestItem.ReviewedByName = null;
+                    requestItem.ReviewedDate = null;
+                    requestItem.StateSubmittedDate = null;
+                    requestItem.StateOpinion = null;
+                    requestItem.StateByName = null;
+                    requestItem.StateDate = null;
+                    requestItem.BatchNo = null;
+                }
+                item.AtStateCount = 0;
+                item.PendingBatchNo = null;
+                item.PaidConfirmedByName = null;
+                // Kết quả cung cấp thông tin chỉ hiện khi đã trả; tệp kèm là tệp làm việc nội bộ
+                item.ResultExtras = [];
+                item.ResultSigningBatchId = null;
+                item.ResultApprovedByName = null;
+                if (item.Status != UsageRequestConst.STATUS_DONE)
+                {
+                    item.ResultFileName = null;
+                    item.ResultNote = null;
+                    item.ResultApprovedDate = null;
+                    item.IsResultSigned = false;
+                }
+                // Chỉ giữ các lần đổi trạng thái phiếu; sự kiện nội bộ (trình QLNN, trình / trả lại đợt) không hiện.
+                // Lý do từ chối phiếu cung cấp thông tin phải báo độc giả (TT05 Đ46) nên giữ ghi chú của lần sang Từ chối
+                item.Histories = item.Histories.Where(h => h.FromStatus != h.ToStatus).ToList();
+                foreach (var history in item.Histories)
+                {
+                    history.CreatedByName = null;
+                    if (!(item.Kind == UsageRequestConst.KIND_INFO && history.ToStatus == UsageRequestConst.STATUS_REJECTED))
+                    {
+                        history.Note = null;
+                    }
+                }
             }
             return item;
         }
 
-        // Link tạm tới tệp bằng chứng ưu tiên
         public string FindEvidenceUrl(int id)
         {
             _logger.LogInformation($"{nameof(FindEvidenceUrl)} id={id}");
@@ -325,7 +525,16 @@ namespace kho.be.applications.Module.Usage.Implements
             {
                 LockRequest(id);
                 request = GetOpenRequest(id);
-                var items = FindItemsForUpdate(id, dto.Items.Select(i => i.ItemId));
+                var ids = dto.Items.Select(i => i.ItemId).ToList();
+                if (ids.Count == 0 || ids.Distinct().Count() != ids.Count)
+                {
+                    throw new UserFriendlyException(ErrorCodes.UsageErrorRequestInvalid);
+                }
+                var items = _khoDbContext.UsageRequestItems.Where(i => i.RequestId == id && ids.Contains(i.Id)).ToDictionary(i => i.Id);
+                if (items.Count != ids.Count)
+                {
+                    throw new UserFriendlyException(ErrorCodes.UsageErrorRequestInvalid);
+                }
                 var now = GetVietnamTime();
                 foreach (var input in dto.Items)
                 {
@@ -335,8 +544,8 @@ namespace kho.be.applications.Module.Usage.Implements
                     {
                         throw new UserFriendlyException(ErrorCodes.UsageErrorRequestItemNotReviewable);
                     }
-                    var opinion = Normalize(input.Opinion);
-                    var reason = Normalize(input.RejectReason);
+                    var opinion = StringUtils.TrimToNull(input.Opinion);
+                    var reason = StringUtils.TrimToNull(input.RejectReason);
                     CheckTextLengths((opinion, UsageRequestConst.OPINION_MAX_LENGTH, UsageRequestConst.LABEL_OPINION),
                         (reason, UsageRequestConst.OPINION_MAX_LENGTH, UsageRequestConst.LABEL_REASON));
                     if (input.Agree)
@@ -367,7 +576,7 @@ namespace kho.be.applications.Module.Usage.Implements
             }
             if (statusChanged)
             {
-                await NotifyReaderStatusAsync(request);
+                await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_STATUS, [request.ReaderUserId], false, UsageRequestConst.STATUS_NAMES[request.Status]);
             }
         }
 
@@ -403,7 +612,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 _khoDbContext.SaveChanges();
                 transaction.Commit();
             }
-            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_STATE_SUBMITTED, FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_STATE_APPROVE),
+            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_STATE_SUBMITTED, _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_STATE_APPROVE),
                 false, String.Format(UsageRequestConst.HISTORY_SUBMIT_STATE_FORMAT, count));
         }
 
@@ -417,12 +626,12 @@ namespace kho.be.applications.Module.Usage.Implements
             using (var transaction = _khoDbContext.Database.BeginTransaction())
             {
                 LockRequest(id);
-                request = GetOpenRequest(id);
+                request = GetOpenRequest(id, true);
                 var atState = _khoDbContext.UsageRequestItems.Where(i => i.RequestId == id && i.Status == UsageRequestConst.ITEM_STATUS_AT_STATE).ToDictionary(i => i.Id);
                 List<(UsageRequestItem Item, bool Agree, string? Opinion)> decisions;
                 if (dto.GeneralAgree != null)
                 {
-                    var opinion = Normalize(dto.GeneralOpinion);
+                    var opinion = StringUtils.TrimToNull(dto.GeneralOpinion);
                     decisions = atState.Values.Select(i => (i, dto.GeneralAgree.Value, opinion)).ToList();
                 }
                 else
@@ -431,7 +640,7 @@ namespace kho.be.applications.Module.Usage.Implements
                     {
                         throw new UserFriendlyException(ErrorCodes.UsageErrorRequestItemNotAtState);
                     }
-                    decisions = dto.Items.Select(i => (atState[i.ItemId], i.Agree, Normalize(i.Opinion))).ToList();
+                    decisions = dto.Items.Select(i => (atState[i.ItemId], i.Agree, StringUtils.TrimToNull(i.Opinion))).ToList();
                 }
                 if (decisions.Count == 0)
                 {
@@ -461,7 +670,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 _khoDbContext.SaveChanges();
                 transaction.Commit();
             }
-            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_STATE_REVIEWED, FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW),
+            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_STATE_REVIEWED, _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW),
                 true, String.Format(UsageRequestConst.HISTORY_STATE_REVIEW_FORMAT, count));
         }
 
@@ -502,7 +711,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 _khoDbContext.SaveChanges();
                 transaction.Commit();
             }
-            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_BATCH_SUBMITTED, FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE),
+            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_BATCH_SUBMITTED, _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE),
                 true, String.Format(UsageRequestConst.HISTORY_SUBMIT_BATCH_FORMAT, batchNo, count));
         }
 
@@ -532,7 +741,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 var now = GetVietnamTime();
                 foreach (var reject in dto.RejectItems)
                 {
-                    var reason = Normalize(reject.Reason) ?? throw new UserFriendlyException(ErrorCodes.UsageErrorRequestRejectReasonRequired);
+                    var reason = StringUtils.TrimToNull(reject.Reason) ?? throw new UserFriendlyException(ErrorCodes.UsageErrorRequestRejectReasonRequired);
                     CheckTextLengths((reason, UsageRequestConst.OPINION_MAX_LENGTH, UsageRequestConst.LABEL_REASON));
                     var item = batchById[reject.ItemId];
                     item.Status = UsageRequestConst.ITEM_STATUS_REJECTED;
@@ -579,7 +788,7 @@ namespace kho.be.applications.Module.Usage.Implements
         {
             _logger.LogInformation($"{nameof(ReturnBatch)} id={id}");
             var currentUserId = getCurrentUserId();
-            var reason = Normalize(dto.Reason) ?? throw new UserFriendlyException(ErrorCodes.UsageErrorRequestReturnReasonRequired);
+            var reason = StringUtils.TrimToNull(dto.Reason) ?? throw new UserFriendlyException(ErrorCodes.UsageErrorRequestReturnReasonRequired);
             CheckTextLengths((reason, UsageRequestConst.OPINION_MAX_LENGTH, UsageRequestConst.LABEL_REASON));
             UsageRequest request;
             string note;
@@ -607,7 +816,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 _khoDbContext.SaveChanges();
                 transaction.Commit();
             }
-            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_BATCH_RETURNED, FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW),
+            await NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_BATCH_RETURNED, _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW),
                 true, note);
         }
 
@@ -641,85 +850,6 @@ namespace kho.be.applications.Module.Usage.Implements
             }
         }
 
-        // Kiểm và dựng các dòng từ giỏ; phiếu sao lấy hồ sơ từ văn bản và kiểm khoảng trang với số trang khai của văn bản
-        private List<UsageRequestItem> BuildItems(CreateUsageRequestDto dto)
-        {
-            if (dto.Items.Count == 0)
-            {
-                throw new UserFriendlyException(ErrorCodes.UsageErrorRequestNoItems);
-            }
-            if (dto.Kind == UsageRequestConst.KIND_READ)
-            {
-                if (dto.Items.Any(i => i.DossierId == null))
-                {
-                    throw new UserFriendlyException(ErrorCodes.UsageErrorRequestNoItems);
-                }
-                if (dto.Items.Select(i => i.DossierId).Distinct().Count() != dto.Items.Count)
-                {
-                    throw new UserFriendlyException(ErrorCodes.UsageErrorRequestDuplicateItem);
-                }
-                return dto.Items.Select(i => new UsageRequestItem { DossierId = i.DossierId!.Value }).ToList();
-            }
-
-            if (dto.Items.Any(i => i.DocumentId == null))
-            {
-                throw new UserFriendlyException(ErrorCodes.UsageErrorRequestNoItems);
-            }
-            if (dto.Items.Any(i => i.CopyFormat == null || !UsageRequestConst.COPY_FORMAT_NAMES.ContainsKey(i.CopyFormat.Value)
-                || i.AuthType == null || !UsageRequestConst.AUTH_NAMES.ContainsKey(i.AuthType.Value)))
-            {
-                throw new UserFriendlyException(ErrorCodes.UsageErrorRequestInvalid, UsageRequestConst.COPY_OPTION_INVALID);
-            }
-            if (dto.Items.Select(i => i.DocumentId).Distinct().Count() != dto.Items.Count)
-            {
-                throw new UserFriendlyException(ErrorCodes.UsageErrorRequestDuplicateItem);
-            }
-            // Trống cả hai là sao cả văn bản; nhập thì phải đủ cặp, từ ≥ 1, đến ≥ từ
-            if (dto.Items.Any(i => (i.FromPage == null) != (i.ToPage == null) || i.FromPage < 1 || i.ToPage < i.FromPage))
-            {
-                throw new UserFriendlyException(ErrorCodes.UsageErrorRequestPageRangeInvalid);
-            }
-            // Gói DIP phải giữ chữ ký gốc (TT05 Đ42.1) nên cấp nguyên văn bản
-            if (dto.Items.Any(i => i.AuthType == UsageRequestConst.AUTH_DIP && i.FromPage != null))
-            {
-                throw new UserFriendlyException(ErrorCodes.UsageErrorRequestDipPageRange);
-            }
-            var documentIds = dto.Items.Select(i => i.DocumentId!.Value).ToList();
-            var documents = _khoDbContext.ArchiveDocuments.Where(d => documentIds.Contains(d.Id)).ToDictionary(d => d.Id, d => d.DossierId);
-            if (documents.Count != documentIds.Count)
-            {
-                throw new UserFriendlyException(ErrorCodes.UsageErrorRequestDocumentNotFound);
-            }
-            var pageCounts = (from v in _khoDbContext.ArchiveDocumentDatas
-                              join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
-                              where documentIds.Contains(v.DocumentId) && f.Code == ArchiveConst.ELEMENT_NUMBER_OF_PAGE
-                              select new { v.DocumentId, v.Value })
-                             .AsEnumerable()
-                             .GroupBy(v => v.DocumentId)
-                             .ToDictionary(g => g.Key, g => int.TryParse(g.First().Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : (int?)null);
-            if (dto.Items.Any(i => i.ToPage != null && pageCounts.GetValueOrDefault(i.DocumentId!.Value) is int pages && i.ToPage > pages))
-            {
-                throw new UserFriendlyException(ErrorCodes.UsageErrorRequestPageRangeInvalid);
-            }
-            return dto.Items.Select(i => new UsageRequestItem
-            {
-                DossierId = documents[i.DocumentId!.Value],
-                DocumentId = i.DocumentId,
-                FromPage = i.FromPage,
-                ToPage = i.ToPage,
-                CopyFormat = i.CopyFormat,
-                AuthType = i.AuthType,
-            }).ToList();
-        }
-
-        private int ReviewDays(int kind, string mode)
-        {
-            var code = mode == PublishConst.MODE_CONDITIONAL ? BusinessRuleConst.CODE_REVIEW_CONDITIONAL
-                : kind == UsageRequestConst.KIND_COPY ? BusinessRuleConst.CODE_REVIEW_COPY
-                : BusinessRuleConst.CODE_REVIEW_PUBLIC;
-            return (int)(_businessRuleService.GetValue(code) ?? 0);
-        }
-
         private static bool IsConditional(UsageRequestItem item)
         {
             return item.ModeSnapshot == PublishConst.MODE_CONDITIONAL;
@@ -731,7 +861,7 @@ namespace kho.be.applications.Module.Usage.Implements
             var extension = Path.GetExtension(fileName);
             if (file.Length == 0 || file.Length > ReaderConst.ATTACHMENT_MAX_BYTES
                 || !ReaderConst.ATTACHMENT_MIME_TYPES.TryGetValue(extension, out var contentType)
-                || !await HasSignatureAsync(file.OpenReadStream(), EvidenceSignatures[extension]))
+                || !await FileUtils.HasSignatureAsync(file.OpenReadStream(), EvidenceSignatures[extension]))
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorRequestEvidenceInvalid);
             }
@@ -749,9 +879,14 @@ namespace kho.be.applications.Module.Usage.Implements
             _khoDbContext.Database.ExecuteSqlRaw(UsageRequestConst.REQUEST_LOCK_SQL, String.Format(CultureInfo.InvariantCulture, UsageRequestConst.REQUEST_LOCK_RESOURCE_FORMAT, id));
         }
 
-        private UsageRequest GetOpenRequest(int id)
+        // Phiếu cung cấp thông tin chỉ dùng chung bước QLNN cho ý kiến; các bước xét / trình / duyệt đợt của phiếu đọc / sao không áp cho nó
+        private UsageRequest GetOpenRequest(int id, bool allowInfo = false)
         {
             var request = _khoDbContext.UsageRequests.FirstOrDefault(r => r.Id == id) ?? throw new UserFriendlyException(ErrorCodes.UsageErrorRequestNotFound);
+            if (request.Kind == UsageRequestConst.KIND_INFO && !allowInfo)
+            {
+                throw new UserFriendlyException(ErrorCodes.UsageErrorRequestKindNotSupported);
+            }
             if (!UsageRequestConst.OPEN_STATUSES.Contains(request.Status))
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorRequestClosed);
@@ -782,21 +917,6 @@ namespace kho.be.applications.Module.Usage.Implements
             throw new UserFriendlyException(ErrorCodes.UsageErrorRequestNotFound);
         }
 
-        private Dictionary<int, UsageRequestItem> FindItemsForUpdate(int requestId, IEnumerable<int> itemIds)
-        {
-            var ids = itemIds.ToList();
-            if (ids.Count == 0 || ids.Distinct().Count() != ids.Count)
-            {
-                throw new UserFriendlyException(ErrorCodes.UsageErrorRequestInvalid);
-            }
-            var items = _khoDbContext.UsageRequestItems.Where(i => i.RequestId == requestId && ids.Contains(i.Id)).ToDictionary(i => i.Id);
-            if (items.Count != ids.Count)
-            {
-                throw new UserFriendlyException(ErrorCodes.UsageErrorRequestInvalid);
-            }
-            return items;
-        }
-
         private PagingResult<GetListUsageRequestDto> ToPaging(IQueryable<UsageRequest> requests, BaseRequestPagingDto paging, bool withReaderName)
         {
             var query = from r in requests
@@ -825,112 +945,6 @@ namespace kho.be.applications.Module.Usage.Implements
                 FillNames(item, today);
             }
             return new PagingResult<GetListUsageRequestDto> { Items = items, TotalItems = total };
-        }
-
-        private List<UsageRequestItemDto> FindItems(int requestId)
-        {
-            var items = (from i in _khoDbContext.UsageRequestItems
-                         join d in _khoDbContext.ArchiveDossiers.IgnoreQueryFilters() on i.DossierId equals d.Id
-                         join doc in _khoDbContext.ArchiveDocuments.IgnoreQueryFilters() on i.DocumentId equals doc.Id into docs
-                         from doc in docs.DefaultIfEmpty()
-                         join ru in _khoDbContext.Users on i.ReviewedBy equals ru.Id into reviewers
-                         from ru in reviewers.DefaultIfEmpty()
-                         join su in _khoDbContext.Users on i.StateBy equals su.Id into states
-                         from su in states.DefaultIfEmpty()
-                         where i.RequestId == requestId
-                         orderby d.FileCode, doc.OrderNo, i.Id
-                         select new UsageRequestItemDto
-                         {
-                             Id = i.Id,
-                             DossierId = i.DossierId,
-                             FileCode = d.FileCode,
-                             DossierTitle = d.Title,
-                             DocumentId = i.DocumentId,
-                             DocId = doc != null ? doc.DocId : null,
-                             FromPage = i.FromPage,
-                             ToPage = i.ToPage,
-                             CopyFormat = i.CopyFormat,
-                             AuthType = i.AuthType,
-                             IsConditional = i.ModeSnapshot == PublishConst.MODE_CONDITIONAL,
-                             Status = i.Status,
-                             ReviewOpinion = i.ReviewOpinion,
-                             RejectReason = i.RejectReason,
-                             ReviewedByName = ru != null ? ru.FullName : null,
-                             ReviewedDate = i.ReviewedDate,
-                             StateSubmittedDate = i.StateSubmittedDate,
-                             StateOpinion = i.StateOpinion,
-                             StateByName = su != null ? su.FullName : null,
-                             StateDate = i.StateDate,
-                             BatchNo = i.BatchNo,
-                             ApprovedDate = i.ApprovedDate,
-                         }).ToList();
-            foreach (var item in items)
-            {
-                item.StatusName = UsageRequestConst.ITEM_STATUS_NAMES.GetValueOrDefault(item.Status, String.Empty);
-                item.CopyFormatName = item.CopyFormat == null ? null : UsageRequestConst.COPY_FORMAT_NAMES.GetValueOrDefault(item.CopyFormat.Value);
-                item.AuthTypeName = item.AuthType == null ? null : UsageRequestConst.AUTH_NAMES.GetValueOrDefault(item.AuthType.Value);
-                item.IsGranted = item.ApprovedDate == null ? null : UsageRequestConst.ITEM_GRANTED_STATUSES.Contains(item.Status);
-            }
-            return items;
-        }
-
-        private List<UsageRequestHistoryDto> FindHistories(int requestId)
-        {
-            var histories = (from h in _khoDbContext.SubmissionStatusHistories
-                             join u in _khoDbContext.Users on h.CreatedBy equals u.Id into users
-                             from u in users.DefaultIfEmpty()
-                             where h.RefType == UsageRequestConst.REF_TYPE_USAGE_REQUEST && h.RefId == requestId
-                             orderby h.CreatedDate, h.Id
-                             select new UsageRequestHistoryDto
-                             {
-                                 FromStatus = h.FromStatus,
-                                 ToStatus = h.ToStatus,
-                                 Note = h.Note,
-                                 CreatedByName = u != null ? u.FullName : null,
-                                 CreatedDate = h.CreatedDate,
-                             }).ToList();
-            foreach (var history in histories)
-            {
-                history.FromStatusName = history.FromStatus == null ? null : UsageRequestConst.STATUS_NAMES.GetValueOrDefault(history.FromStatus.Value);
-                history.ToStatusName = UsageRequestConst.STATUS_NAMES.GetValueOrDefault(history.ToStatus, String.Empty);
-            }
-            return histories;
-        }
-
-        // Độc giả chỉ thấy kết quả đã được Lãnh đạo duyệt; ý kiến nội bộ, người xét, đợt không hiện
-        private static void MaskForReader(FindUsageRequestByIdDto request)
-        {
-            foreach (var item in request.Items)
-            {
-                if (item.ApprovedDate == null)
-                {
-                    item.Status = UsageRequestConst.ITEM_STATUS_WAITING;
-                    item.StatusName = UsageRequestConst.ITEM_STATUS_NAMES[UsageRequestConst.ITEM_STATUS_WAITING];
-                    item.RejectReason = null;
-                }
-                else if (item.IsGranted == true)
-                {
-                    item.RejectReason = null;
-                }
-                item.ReviewOpinion = null;
-                item.ReviewedByName = null;
-                item.ReviewedDate = null;
-                item.StateSubmittedDate = null;
-                item.StateOpinion = null;
-                item.StateByName = null;
-                item.StateDate = null;
-                item.BatchNo = null;
-            }
-            request.AtStateCount = 0;
-            request.PendingBatchNo = null;
-            request.PaidConfirmedByName = null;
-            // Chỉ giữ các lần đổi trạng thái phiếu; sự kiện nội bộ (trình QLNN, trình / trả lại đợt) không hiện
-            request.Histories = request.Histories.Where(h => h.FromStatus != h.ToStatus).ToList();
-            foreach (var history in request.Histories)
-            {
-                history.CreatedByName = null;
-                history.Note = null;
-            }
         }
 
         private static void FillNames(GetListUsageRequestDto item, DateTime today)
@@ -964,11 +978,6 @@ namespace kho.be.applications.Module.Usage.Implements
             });
         }
 
-        private Task NotifyReaderStatusAsync(UsageRequest request)
-        {
-            return NotifyAsync(request, NotificationConst.TYPE_USAGE_REQUEST_STATUS, [request.ReaderUserId], false, UsageRequestConst.STATUS_NAMES[request.Status]);
-        }
-
         private async Task NotifyAsync(UsageRequest request, string type, List<string> userIds, bool includeAdmins, string? message)
         {
             await _notificationService.NotifyAsync(new NotifyRequestDto
@@ -985,20 +994,6 @@ namespace kho.be.applications.Module.Usage.Implements
             });
         }
 
-        // Người có quyền (kể cả được cấp qua key cha), không gồm SuperAdmin (gửi bằng IncludeAdmins)
-        private List<string> FindUserIdsWithPermission(string permissionKey)
-        {
-            var permissions = _khoDbContext.Permissions.Select(p => new { p.Key, p.ParentKey }).AsEnumerable().Select(p => (p.Key, p.ParentKey)).ToList();
-            var grants = (from r in _khoDbContext.Roles
-                          join rp in _khoDbContext.RolePermissions on r.Id equals rp.RoleId
-                          select new { RoleId = r.Id, rp.PermissionKey }).ToList();
-            var roleIds = grants.GroupBy(g => g.RoleId)
-                .Where(g => PermissionTreeUtils.ResolveGrantedKeys(permissions, g.Select(x => x.PermissionKey)).Contains(permissionKey))
-                .Select(g => g.Key)
-                .ToList();
-            return _khoDbContext.UserRoles.Where(ur => roleIds.Contains(ur.RoleId)).Select(ur => ur.UserId).Distinct().ToList();
-        }
-
         private static UserFriendlyException ListError(int errorCode, List<int> dossierIds)
         {
             var shown = String.Join(UsageRequestConst.ERROR_SEPARATOR, dossierIds.Order().Take(UsageRequestConst.ERROR_LIST_LIMIT));
@@ -1013,35 +1008,6 @@ namespace kho.be.applications.Module.Usage.Implements
             if (errors.Count > 0)
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorRequestInvalid, String.Join(UsageRequestConst.ERROR_SEPARATOR, errors));
-            }
-        }
-
-        private static string? Normalize(string? value)
-        {
-            var trimmed = value?.Trim();
-            return String.IsNullOrEmpty(trimmed) ? null : trimmed;
-        }
-
-        private static async Task<bool> HasSignatureAsync(Stream stream, byte[] signature)
-        {
-            await using (stream)
-            {
-                var buffer = new byte[signature.Length];
-                var read = await stream.ReadAtLeastAsync(buffer, buffer.Length, false);
-                return read == buffer.Length && buffer.SequenceEqual(signature);
-            }
-        }
-
-        private async Task DeleteObjectQuietlyAsync(string objectKey)
-        {
-            try
-            {
-                await _fileStorageExternal.DeleteAsync(objectKey);
-            }
-            catch (Exception ex)
-            {
-                // Tệp mồ côi trên kho tệp không làm hỏng thao tác chính
-                _logger.LogWarning(ex, $"{nameof(DeleteObjectQuietlyAsync)} objectKey={objectKey}");
             }
         }
     }

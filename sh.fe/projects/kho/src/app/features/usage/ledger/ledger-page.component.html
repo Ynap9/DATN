@@ -1,0 +1,30 @@
+<app-page-header title="Sổ và nhật ký" [breadcrumbs]="breadcrumbs">
+    <p-button label="Xuất Excel" icon="pi pi-download" severity="secondary" [outlined]="true" (onClick)="exportVisible = true" />
+</app-page-header>
+
+<p-tabs [value]="activeKind" (valueChange)="onTabChange($event)" class="mb-4">
+    <p-tablist>
+        @for (kind of kinds; track kind.value) {
+            <p-tab [value]="kind.value">{{ kind.label }}</p-tab>
+        }
+    </p-tablist>
+</p-tabs>
+
+<div class="mb-4 flex flex-wrap items-center gap-3">
+    <app-calendar class="w-full sm:w-40" placeholder="Từ ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [formControl]="fromDate" />
+    <app-calendar class="w-full sm:w-40" placeholder="Đến ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [formControl]="toDate" />
+</div>
+
+<app-data-table [columns]="columns" [data]="rows" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize"
+    [total]="totalRecords" [rowsPerPageOptions]="[20, 50, 100]" (pageChange)="onPageChange($event)" />
+
+<p-dialog header="Xuất sổ ra Excel" [(visible)]="exportVisible" [modal]="true" [style]="{ width: '30rem' }">
+    <div class="kho-form">
+        <app-input-text label="Địa danh in ở tờ bìa" [required]="true" placeholder="Ví dụ: Quảng Ninh" [maxlength]="placeNameMaxLength" [formControl]="placeName" />
+        <p class="kho-field-hint m-0">Sổ xuất theo khoảng ngày đang lọc, tên cơ quan lấy từ biểu mẫu Quyết định phê duyệt.</p>
+    </div>
+    <ng-template #footer>
+        <p-button label="Huỷ" severity="secondary" [outlined]="true" (onClick)="exportVisible = false" />
+        <p-button label="Xuất Excel" icon="pi pi-download" [loading]="exporting" (onClick)="export()" />
+    </ng-template>
+</p-dialog>

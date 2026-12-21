@@ -113,18 +113,147 @@ namespace kho.be.applications.Module.Disposal.Implements
                 .OrderBy(i => i.DocumentId == null ? 0 : 1).ThenBy(i => i.Id).Select(i => i.Id).ToList();
             for (var index = 0; index < itemIds.Count; index++)
             {
+                var itemId = itemIds[index];
                 try
                 {
-                    await DestroyItemAsync(proposal, itemIds[index], userId);
+                    var item = _khoDbContext.DisposalProposalItems.First(i => i.Id == itemId);
+                    var listItem = _khoDbContext.DisposalListItems.First(i => i.Id == item.ListItemId);
+                    var dossier = _khoDbContext.ArchiveDossiers.First(d => d.Id == item.DossierId);
+                    var document = item.DocumentId == null ? null : _khoDbContext.ArchiveDocuments.IgnoreQueryFilters().First(x => x.Id == item.DocumentId);
+                    var detail = String.Format(CultureInfo.InvariantCulture, DisposalProposalConst.DESTROY_DETAIL_FORMAT, proposal.DecisionNo, proposal.DecisionDate, proposal.Code);
+                    // Tài liệu đã mất theo hồ sơ chứa nó (huỷ ở dòng trước hoặc đề nghị khác): chỉ ghi kết quả dòng
+                    if (document == null || (dossier.Status != ArchiveConst.STATUS_DESTROYED && !document.Deleted))
+                    {
+                        if (listItem.Status != DisposalConst.STATUS_REVIEW || (document == null && dossier.Status != ArchiveConst.STATUS_DISPOSAL_REVIEW))
+                        {
+                            throw new UserFriendlyException(ErrorCodes.DisposalErrorItemNotReview);
+                        }
+                        // Lần dựng đang chạy sẽ ghi một gói AIP mới sau khi đã xoá
+                        if (_archiveAipService.IsBuildTaskRunning(dossier.Id))
+                        {
+                            throw new UserFriendlyException(ErrorCodes.DisposalErrorAipBuilding);
+                        }
+                        AccessionPackage? package = null;
+                        if (document == null)
+                        {
+                            // ZIP gói nộp chứa hồ sơ: chỉ xoá khi mọi hồ sơ khác của gói đã huỷ / không tiếp nhận; ObjectKey trống là đã xoá
+                            package = _khoDbContext.AccessionPackages
+                                .Where(p => p.ObjectKey != String.Empty && (p.Id == dossier.AccessionPackageId || p.DossierId == dossier.Id)).FirstOrDefault();
+                            if (package != null && _khoDbContext.ArchiveDossiers.Any(d => d.Id != dossier.Id && (d.AccessionPackageId == package.Id || d.Id == package.DossierId)
+                                && d.Status != ArchiveConst.STATUS_DESTROYED && d.Status != ArchiveConst.STATUS_REJECTED))
+                            {
+                                package = null;
+                            }
+                        }
+                        // Xoá tệp hiện hành + mọi phiên bản của văn bản, mọi bản AIP của hồ sơ (gói AIP chứa cả tệp của tài liệu lẻ), ZIP gói nộp nếu cả gói đã huỷ;
+                        // ở kho file chính rồi ở mọi lượt sao lưu còn giữ
+                        var documents = _khoDbContext.ArchiveDocuments.IgnoreQueryFilters().AsNoTracking()
+                            .Where(x => x.DossierId == dossier.Id && (document == null || x.Id == document.Id)).Select(x => new { x.Id, x.ObjectKey }).ToList();
+                        var documentIds = documents.Select(x => x.Id).ToList();
+                        var keys = documents.Select(x => x.ObjectKey)
+                            .Concat(_khoDbContext.ArchiveDocumentVersions.Where(v => documentIds.Contains(v.DocumentId)).Select(v => v.ObjectKey).ToList())
+                            .Where(k => !String.IsNullOrEmpty(k)).Distinct().ToList();
+                        // Mỗi văn bản có tệp riêng; phòng dữ liệu cũ trỏ chung một tệp thì không xoá tệp mà văn bản khác còn dùng
+                        var otherDocuments = from x in _khoDbContext.ArchiveDocuments
+                                             join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
+                                             where !documentIds.Contains(x.Id) && d.Status != ArchiveConst.STATUS_DESTROYED
+                                             select x;
+                        var sharedKeys = otherDocuments.Where(x => keys.Contains(x.ObjectKey)).Select(x => x.ObjectKey)
+                            .Concat(from v in _khoDbContext.ArchiveDocumentVersions
+                                    join x in otherDocuments on v.DocumentId equals x.Id
+                                    where keys.Contains(v.ObjectKey)
+                                    select v.ObjectKey)
+                            .ToHashSet();
+                        keys.RemoveAll(sharedKeys.Contains);
+                        if (package != null)
+                        {
+                            keys.Add(package.ObjectKey);
+                        }
+                        var aipPrefix = String.Format(ArchiveConst.AIP_PREFIX_FORMAT, dossier.Id);
+
+                        foreach (var key in keys)
+                        {
+                            await _fileStorageExternal.DeleteAsync(key);
+                        }
+                        await _fileStorageExternal.DeleteByPrefixAsync(aipPrefix);
+                        // Hàm xoá của kho file chỉ ghi log khi lỗi nên phải hỏi lại: còn tệp thì dòng chưa được coi là đã huỷ
+                        foreach (var key in keys)
+                        {
+                            if (await _fileStorageExternal.ExistsAsync(key))
+                            {
+                                throw new UserFriendlyException(ErrorCodes.DisposalErrorFileNotDeleted);
+                            }
+                        }
+                        await foreach (var _ in _fileStorageExternal.ListAsync(aipPrefix))
+                        {
+                            throw new UserFriendlyException(ErrorCodes.DisposalErrorFileNotDeleted);
+                        }
+                        await _backupService.RemoveObjectsAsync(keys, aipPrefix);
+                        if (document == null)
+                        {
+                            // Giữ dòng đặc tả và dòng văn bản để lưu vết (TT05 Đ50.3b). Dòng tài liệu lẻ của hồ sơ còn Xem xét hủy thì đóng theo, trừ dòng đang ở
+                            // đề nghị chưa xong (đề nghị đó tự ghi kết quả)
+                            var withDossierNote = String.Format(DisposalProposalConst.DESTROY_WITH_DOSSIER_FORMAT, dossier.FileCode);
+                            var openDocumentItems = _khoDbContext.DisposalListItems
+                                .Where(i => i.DossierId == dossier.Id && i.DocumentId != null && i.Status == DisposalConst.STATUS_REVIEW
+                                    && !(from p in _khoDbContext.DisposalProposals
+                                         join pi in _khoDbContext.DisposalProposalItems on p.Id equals pi.ProposalId
+                                         where pi.ListItemId == i.Id && p.Status != DisposalProposalConst.STATUS_COMPLETED
+                                         select pi.Id).Any())
+                                .ToList();
+                            foreach (var openItem in openDocumentItems)
+                            {
+                                MarkDestroyed(openItem, withDossierNote, userId);
+                            }
+                            dossier.Status = ArchiveConst.STATUS_DESTROYED;
+                            dossier.AipObjectKey = null;
+                            dossier.AipOutdated = false;
+                            dossier.ModifiedBy = userId;
+                            dossier.ModifiedDate = GetVietnamTime();
+                        }
+                        else
+                        {
+                            // Xoá mềm văn bản, trừ số văn bản và số trang của hồ sơ để đặc tả khớp phần còn lại (kiểm toàn vẹn so hai số này); gói AIP phải dựng lại
+                            var now = GetVietnamTime();
+                            var pageText = (from v in _khoDbContext.ArchiveDocumentDatas
+                                            join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
+                                            where v.DocumentId == document.Id && f.Code == ArchiveConst.ELEMENT_NUMBER_OF_PAGE
+                                            select v.Value).FirstOrDefault();
+                            var pages = int.TryParse(pageText, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : 0;
+                            document.Deleted = true;
+                            document.DeletedBy = userId;
+                            document.DeletedDate = now;
+                            dossier.TotalDoc = Math.Max(0, dossier.TotalDoc - 1);
+                            dossier.NumberOfPage = Math.Max(0, dossier.NumberOfPage - pages);
+                            dossier.AipObjectKey = null;
+                            dossier.AipOutdated = true;
+                            dossier.ModifiedBy = userId;
+                            dossier.ModifiedDate = now;
+                        }
+                        if (package != null)
+                        {
+                            package.ObjectKey = String.Empty;
+                            package.ModifiedBy = userId;
+                            package.ModifiedDate = GetVietnamTime();
+                        }
+                        _documentFileLinkService.RemoveByDestroyed(dossier.Id, document?.Id, userId);
+                        _preservationEventService.Add(dossier.Id, document == null ? PreservationEventConst.OBJECT_DOSSIER : PreservationEventConst.OBJECT_DOCUMENT,
+                            document?.Id ?? dossier.Id, PreservationEventConst.TYPE_DELETION, String.Format(DisposalProposalConst.EVENT_DESTROY_FORMAT, detail, keys.Count),
+                            PreservationEventConst.OUTCOME_SUCCESS, userId);
+                    }
+                    MarkDestroyed(listItem, detail, userId);
+                    item.ExecuteStatus = DisposalProposalConst.EXECUTE_DESTROYED;
+                    item.ExecuteError = null;
+                    item.ExecutedDate = GetVietnamTime();
+                    _khoDbContext.SaveChanges();
                     result.DestroyedCount++;
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, $"{nameof(RunFromTask)} proposalId={proposalId}, itemId={itemIds[index]}");
+                    _logger.LogError(ex, $"{nameof(RunFromTask)} proposalId={proposalId}, itemId={itemId}");
                     // Bỏ thay đổi dở của dòng lỗi để lần lưu của dòng sau không ghi theo
                     _khoDbContext.ChangeTracker.Clear();
                     var message = ex is UserFriendlyException ? ex.Message : DisposalProposalConst.EXECUTE_ERROR_MESSAGE;
-                    var itemId = itemIds[index];
                     _khoDbContext.DisposalProposalItems.Where(i => i.Id == itemId).ExecuteUpdate(s => s
                         .SetProperty(i => i.ExecuteStatus, DisposalProposalConst.EXECUTE_ERROR)
                         .SetProperty(i => i.ExecuteError, message));
@@ -133,7 +262,26 @@ namespace kho.be.applications.Module.Disposal.Implements
                 await progress.ReportAsync((index + 1) * 100 / itemIds.Count,
                     String.Format(DisposalProposalConst.PROGRESS_EXECUTE_FORMAT, index + 1, itemIds.Count, result.ErrorCount));
             }
-            result.AipErrorCount = await RebuildAipsAsync(proposalId, userId);
+            // Dựng lại AIP của hồ sơ Đang lưu có tài liệu đã huỷ theo đề nghị mà gói chưa có. Dựng lỗi không làm hỏng việc huỷ: hồ sơ còn cờ
+            // AipOutdated để cập nhật AIP sau
+            var dossierIds = (from i in _khoDbContext.DisposalProposalItems
+                              join d in _khoDbContext.ArchiveDossiers on i.DossierId equals d.Id
+                              where i.ProposalId == proposalId && i.DocumentId != null && i.ExecuteStatus == DisposalProposalConst.EXECUTE_DESTROYED
+                                  && d.Status == ArchiveConst.STATUS_ACTIVE && d.AipOutdated && d.AipObjectKey == null
+                              select d.Id).Distinct().ToList();
+            foreach (var dossierId in dossierIds.Where(dossierId => !_archiveAipService.IsBuildTaskRunning(dossierId)))
+            {
+                try
+                {
+                    await _archiveAipService.BuildAsync(dossierId, userId);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, $"{nameof(RunFromTask)} proposalId={proposalId}, dossierId={dossierId}");
+                    _khoDbContext.ChangeTracker.Clear();
+                    result.AipErrorCount++;
+                }
+            }
 
             var finishedDate = GetVietnamTime();
             var isCompleted = !_khoDbContext.DisposalProposalItems.Any(i => i.ProposalId == proposalId && i.AppraisalResult == DisposalProposalConst.APPRAISAL_AGREED
@@ -153,96 +301,6 @@ namespace kho.be.applications.Module.Disposal.Implements
             return result;
         }
 
-        private async Task DestroyItemAsync(DisposalProposal proposal, int itemId, string userId)
-        {
-            var item = _khoDbContext.DisposalProposalItems.First(i => i.Id == itemId);
-            var listItem = _khoDbContext.DisposalListItems.First(i => i.Id == item.ListItemId);
-            var dossier = _khoDbContext.ArchiveDossiers.First(d => d.Id == item.DossierId);
-            var document = item.DocumentId == null ? null : _khoDbContext.ArchiveDocuments.IgnoreQueryFilters().First(x => x.Id == item.DocumentId);
-            var detail = String.Format(CultureInfo.InvariantCulture, DisposalProposalConst.DESTROY_DETAIL_FORMAT, proposal.DecisionNo, proposal.DecisionDate, proposal.Code);
-            // Tài liệu đã mất theo hồ sơ chứa nó (huỷ ở dòng trước hoặc đề nghị khác): chỉ ghi kết quả dòng
-            if (document == null || (dossier.Status != ArchiveConst.STATUS_DESTROYED && !document.Deleted))
-            {
-                if (listItem.Status != DisposalConst.STATUS_REVIEW || (document == null && dossier.Status != ArchiveConst.STATUS_DISPOSAL_REVIEW))
-                {
-                    throw new UserFriendlyException(ErrorCodes.DisposalErrorItemNotReview);
-                }
-                // Lần dựng đang chạy sẽ ghi một gói AIP mới sau khi đã xoá
-                if (_archiveAipService.IsBuildTaskRunning(dossier.Id))
-                {
-                    throw new UserFriendlyException(ErrorCodes.DisposalErrorAipBuilding);
-                }
-                var package = document == null ? FindDestroyablePackage(dossier) : null;
-                var fileCount = await DeleteFilesAsync(dossier, document, package);
-                if (document == null)
-                {
-                    DestroyDossier(dossier, userId);
-                }
-                else
-                {
-                    DestroyDocument(dossier, document, userId);
-                }
-                if (package != null)
-                {
-                    package.ObjectKey = String.Empty;
-                    package.ModifiedBy = userId;
-                    package.ModifiedDate = GetVietnamTime();
-                }
-                _documentFileLinkService.RemoveByDestroyed(dossier.Id, document?.Id, userId);
-                _preservationEventService.Add(dossier.Id, document == null ? PreservationEventConst.OBJECT_DOSSIER : PreservationEventConst.OBJECT_DOCUMENT,
-                    document?.Id ?? dossier.Id, PreservationEventConst.TYPE_DELETION, String.Format(DisposalProposalConst.EVENT_DESTROY_FORMAT, detail, fileCount),
-                    PreservationEventConst.OUTCOME_SUCCESS, userId);
-            }
-            MarkDestroyed(listItem, detail, userId);
-            item.ExecuteStatus = DisposalProposalConst.EXECUTE_DESTROYED;
-            item.ExecuteError = null;
-            item.ExecutedDate = GetVietnamTime();
-            _khoDbContext.SaveChanges();
-        }
-
-        // Giữ dòng đặc tả và dòng văn bản để lưu vết (TT05 Đ50.3b). Dòng tài liệu lẻ của hồ sơ còn Xem xét hủy thì đóng theo, trừ dòng đang ở
-        // đề nghị chưa xong (đề nghị đó tự ghi kết quả)
-        private void DestroyDossier(ArchiveDossier dossier, string userId)
-        {
-            var detail = String.Format(DisposalProposalConst.DESTROY_WITH_DOSSIER_FORMAT, dossier.FileCode);
-            var openDocumentItems = _khoDbContext.DisposalListItems
-                .Where(i => i.DossierId == dossier.Id && i.DocumentId != null && i.Status == DisposalConst.STATUS_REVIEW
-                    && !(from p in _khoDbContext.DisposalProposals
-                         join pi in _khoDbContext.DisposalProposalItems on p.Id equals pi.ProposalId
-                         where pi.ListItemId == i.Id && p.Status != DisposalProposalConst.STATUS_COMPLETED
-                         select pi.Id).Any())
-                .ToList();
-            foreach (var openItem in openDocumentItems)
-            {
-                MarkDestroyed(openItem, detail, userId);
-            }
-            dossier.Status = ArchiveConst.STATUS_DESTROYED;
-            dossier.AipObjectKey = null;
-            dossier.AipOutdated = false;
-            dossier.ModifiedBy = userId;
-            dossier.ModifiedDate = GetVietnamTime();
-        }
-
-        // Xoá mềm văn bản, trừ số văn bản và số trang của hồ sơ để đặc tả khớp phần còn lại (kiểm toàn vẹn so hai số này); gói AIP phải dựng lại
-        private void DestroyDocument(ArchiveDossier dossier, ArchiveDocument document, string userId)
-        {
-            var now = GetVietnamTime();
-            var pageText = (from v in _khoDbContext.ArchiveDocumentDatas
-                            join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
-                            where v.DocumentId == document.Id && f.Code == ArchiveConst.ELEMENT_NUMBER_OF_PAGE
-                            select v.Value).FirstOrDefault();
-            var pages = int.TryParse(pageText, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : 0;
-            document.Deleted = true;
-            document.DeletedBy = userId;
-            document.DeletedDate = now;
-            dossier.TotalDoc = Math.Max(0, dossier.TotalDoc - 1);
-            dossier.NumberOfPage = Math.Max(0, dossier.NumberOfPage - pages);
-            dossier.AipObjectKey = null;
-            dossier.AipOutdated = true;
-            dossier.ModifiedBy = userId;
-            dossier.ModifiedDate = now;
-        }
-
         private void MarkDestroyed(DisposalListItem listItem, string note, string userId)
         {
             var now = GetVietnamTime();
@@ -252,95 +310,6 @@ namespace kho.be.applications.Module.Disposal.Implements
             listItem.HandleNote = note;
             listItem.ModifiedBy = userId;
             listItem.ModifiedDate = now;
-        }
-
-        // Xoá tệp hiện hành + mọi phiên bản của văn bản, mọi bản AIP của hồ sơ (gói AIP chứa cả tệp của tài liệu lẻ), ZIP gói nộp nếu cả gói đã huỷ;
-        // ở kho file chính rồi ở mọi lượt sao lưu còn giữ. Trả số tệp văn bản và ZIP đã xoá
-        private async Task<int> DeleteFilesAsync(ArchiveDossier dossier, ArchiveDocument? document, AccessionPackage? package)
-        {
-            var documents = _khoDbContext.ArchiveDocuments.IgnoreQueryFilters().AsNoTracking()
-                .Where(x => x.DossierId == dossier.Id && (document == null || x.Id == document.Id)).Select(x => new { x.Id, x.ObjectKey }).ToList();
-            var documentIds = documents.Select(x => x.Id).ToList();
-            var keys = documents.Select(x => x.ObjectKey)
-                .Concat(_khoDbContext.ArchiveDocumentVersions.Where(v => documentIds.Contains(v.DocumentId)).Select(v => v.ObjectKey).ToList())
-                .Where(k => !String.IsNullOrEmpty(k)).Distinct().ToList();
-            // Mỗi văn bản có tệp riêng; phòng dữ liệu cũ trỏ chung một tệp thì không xoá tệp mà văn bản khác còn dùng
-            var otherDocuments = from x in _khoDbContext.ArchiveDocuments
-                                 join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
-                                 where !documentIds.Contains(x.Id) && d.Status != ArchiveConst.STATUS_DESTROYED
-                                 select x;
-            var sharedKeys = otherDocuments.Where(x => keys.Contains(x.ObjectKey)).Select(x => x.ObjectKey)
-                .Concat(from v in _khoDbContext.ArchiveDocumentVersions
-                        join x in otherDocuments on v.DocumentId equals x.Id
-                        where keys.Contains(v.ObjectKey)
-                        select v.ObjectKey)
-                .ToHashSet();
-            keys.RemoveAll(sharedKeys.Contains);
-            if (package != null)
-            {
-                keys.Add(package.ObjectKey);
-            }
-            var aipPrefix = String.Format(ArchiveConst.AIP_PREFIX_FORMAT, dossier.Id);
-
-            foreach (var key in keys)
-            {
-                await _fileStorageExternal.DeleteAsync(key);
-            }
-            await _fileStorageExternal.DeleteByPrefixAsync(aipPrefix);
-            // Hàm xoá của kho file chỉ ghi log khi lỗi nên phải hỏi lại: còn tệp thì dòng chưa được coi là đã huỷ
-            foreach (var key in keys)
-            {
-                if (await _fileStorageExternal.ExistsAsync(key))
-                {
-                    throw new UserFriendlyException(ErrorCodes.DisposalErrorFileNotDeleted);
-                }
-            }
-            await foreach (var _ in _fileStorageExternal.ListAsync(aipPrefix))
-            {
-                throw new UserFriendlyException(ErrorCodes.DisposalErrorFileNotDeleted);
-            }
-            await _backupService.RemoveObjectsAsync(keys, aipPrefix);
-            return keys.Count;
-        }
-
-        // ZIP gói nộp chứa hồ sơ: chỉ xoá khi mọi hồ sơ khác của gói đã huỷ / không tiếp nhận; ObjectKey trống là đã xoá
-        private AccessionPackage? FindDestroyablePackage(ArchiveDossier dossier)
-        {
-            var package = _khoDbContext.AccessionPackages
-                .Where(p => p.ObjectKey != String.Empty && (p.Id == dossier.AccessionPackageId || p.DossierId == dossier.Id)).FirstOrDefault();
-            if (package == null)
-            {
-                return null;
-            }
-            var hasRemaining = _khoDbContext.ArchiveDossiers.Any(d => d.Id != dossier.Id && (d.AccessionPackageId == package.Id || d.Id == package.DossierId)
-                && d.Status != ArchiveConst.STATUS_DESTROYED && d.Status != ArchiveConst.STATUS_REJECTED);
-            return hasRemaining ? null : package;
-        }
-
-        // Dựng lại AIP của hồ sơ Đang lưu có tài liệu đã huỷ theo đề nghị mà gói chưa có. Dựng lỗi không làm hỏng việc huỷ: hồ sơ còn cờ
-        // AipOutdated để cập nhật AIP sau. Trả số hồ sơ dựng lỗi
-        private async Task<int> RebuildAipsAsync(int proposalId, string userId)
-        {
-            var dossierIds = (from i in _khoDbContext.DisposalProposalItems
-                              join d in _khoDbContext.ArchiveDossiers on i.DossierId equals d.Id
-                              where i.ProposalId == proposalId && i.DocumentId != null && i.ExecuteStatus == DisposalProposalConst.EXECUTE_DESTROYED
-                                  && d.Status == ArchiveConst.STATUS_ACTIVE && d.AipOutdated && d.AipObjectKey == null
-                              select d.Id).Distinct().ToList();
-            var errorCount = 0;
-            foreach (var dossierId in dossierIds.Where(dossierId => !_archiveAipService.IsBuildTaskRunning(dossierId)))
-            {
-                try
-                {
-                    await _archiveAipService.BuildAsync(dossierId, userId);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, $"{nameof(RebuildAipsAsync)} proposalId={proposalId}, dossierId={dossierId}");
-                    _khoDbContext.ChangeTracker.Clear();
-                    errorCount++;
-                }
-            }
-            return errorCount;
         }
     }
 }

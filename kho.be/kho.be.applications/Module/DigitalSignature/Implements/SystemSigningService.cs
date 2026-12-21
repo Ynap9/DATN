@@ -180,7 +180,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             }
         }
 
-        // Bản đã ký mới nhất của một đối tượng (đã giao xong), để màn nghiệp vụ hiện / tải
         public string? FindLatestSignedObjectKey(string refType, int refId)
         {
             return (from x in _khoDbContext.SystemSigningItems.AsNoTracking()
@@ -204,7 +203,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             };
         }
 
-        // Dòng nối file đã lưu (có Id) với đối tượng nhận bản đã ký
         public static SystemSigningItem NewItem(SigningBatchFile file, string refType, int refId)
         {
             return new SystemSigningItem
@@ -222,7 +220,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             await fileStorageExternal.UploadPrivateAsync(content, objectKey, SigningBatchConst.PDF_CONTENT_TYPE);
         }
 
-        // Văn bản của lần nạp thuộc hồ sơ còn trong kho
         public static IQueryable<ArchiveDocument> FindSignableDocuments(KhoDbContext khoDbContext, int accessionId)
         {
             return from x in khoDbContext.ArchiveDocuments

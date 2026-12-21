@@ -24,7 +24,7 @@ Một lượt = một tác vụ nền `SIGNATURE_CHECK` (khoá độc quyền `S
   tính theo lô còn sống ở trạng thái chưa kết thúc và tệp chưa giao, nên lô đã huỷ / đã xoá thì chọn lại được. Đừng xét `SigningBatchId` có
   hay không. Kiểm và tạo lô nằm trong `ResignLock`, hai người gửi cùng lúc chỉ một người được. Ký xong, `ArchiveDocumentSigningService` (K02) chuyển tệp cũ sang
   `ArchiveDocumentVersion`, ghi bản mới `_v{n}`, bật `AipOutdated`, ghi PREMIS (lần đầu Ký số, các lần sau Ký lại).
-- `FindDocumentVersions`: mới nhất trước, dòng hiện hành (`VersionId` null) rồi các tệp cũ. Dòng `ArchiveDocumentVersion` n lưu tệp cũ kèm lý do,
+- `ArchiveDocumentService.FindDocumentVersions` (phiên bản là của văn bản nên ở service văn bản; route vẫn dưới `signature-check`): mới nhất trước, dòng hiện hành (`VersionId` null) rồi các tệp cũ. Dòng `ArchiveDocumentVersion` n lưu tệp cũ kèm lý do,
   ngày, người của lần thay nó, nên đó là thông tin của phiên bản n+1; phiên bản 1 là "Nạp gói" với ngày, người tạo văn bản.
   `FindVersionFileUrl`: URL tạm mở PDF phiên bản cũ, ghi `AccessLog` hành động 1 như mở văn bản. Hai API này theo `Archive.View`.
 

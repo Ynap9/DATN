@@ -43,7 +43,6 @@ namespace kho.be.applications.Module.Submission.Implements
             _businessRuleService = businessRuleService;
         }
 
-        // Danh sách cơ quan theo trạng thái hạn (Quá hạn trước, rồi hạn gần trước), tìm theo mã / tên cơ quan
         public PagingResult<ViewSubmissionDueDto> FindDuePaging(FindPagingSubmissionDueDto dto)
         {
             _logger.LogInformation($"{nameof(FindDuePaging)} dto={JsonSerializer.Serialize(dto)}");

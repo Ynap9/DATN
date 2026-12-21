@@ -45,12 +45,11 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly INotificationService _notificationService;
         private readonly IBusinessRuleService _businessRuleService;
         private readonly IPermissionService _permissionService;
-        private readonly IAccessLogService _accessLogService;
 
         public SignatureCheckService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SignatureCheckService> logger, IRequestContext requestContext,
             TimeProvider timeProvider, IFileStorageExternal fileStorageExternal, ISignatureValidatorExternal signatureValidatorExternal,
             ISystemSigningService systemSigningService, IBackgroundTaskService backgroundTaskService, INotificationService notificationService,
-            IBusinessRuleService businessRuleService, IPermissionService permissionService, IAccessLogService accessLogService)
+            IBusinessRuleService businessRuleService, IPermissionService permissionService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _fileStorageExternal = fileStorageExternal;
@@ -60,7 +59,6 @@ namespace kho.be.applications.Module.Archive.Implements
             _notificationService = notificationService;
             _businessRuleService = businessRuleService;
             _permissionService = permissionService;
-            _accessLogService = accessLogService;
         }
 
         // "Kiểm ngay": tạo lượt kiểm = một tác vụ nền; mỗi lúc chỉ một lượt (khoá độc quyền)
@@ -135,11 +133,49 @@ namespace kho.be.applications.Module.Archive.Implements
                 // Danh sách lấy từ đầu lượt: tài liệu / hồ sơ bị huỷ trong lúc lượt đang chạy đã xoá tệp, không phải tệp lỗi
                 var isDestroyed = readError != null && !_khoDbContext.ArchiveDocuments.Any(x => x.Id == document.Id
                     && _khoDbContext.ArchiveDossiers.Any(d => d.Id == x.DossierId && d.Status != ArchiveConst.STATUS_DESTROYED));
+                var items = new List<SignatureCheckItem>();
                 if (isDestroyed)
                 {
                     destroyedCount++;
                 }
-                foreach (var item in isDestroyed ? [] : BuildItems(reports, readError, warningDays, checkedDate, _timeProvider.GetUtcNow().UtcDateTime))
+                else if (readError != null)
+                {
+                    items.Add(new SignatureCheckItem
+                    {
+                        Status = SignatureCheckConst.STATUS_ERROR,
+                        Message = Cut(String.Format(SignatureCheckConst.MESSAGE_READ_ERROR_FORMAT, readError), SignatureCheckConst.MESSAGE_MAX_LENGTH),
+                        CheckedDate = checkedDate,
+                    });
+                }
+                else if (reports == null || reports.Count == 0)
+                {
+                    items.Add(new SignatureCheckItem
+                    {
+                        Status = SignatureCheckConst.STATUS_NO_SIGNATURE,
+                        Message = SignatureCheckConst.MESSAGE_NO_SIGNATURE,
+                        CheckedDate = checkedDate,
+                    });
+                }
+                else
+                {
+                    var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
+                    foreach (var report in reports)
+                    {
+                        var (status, message) = Classify(report, warningDays, nowUtc);
+                        items.Add(new SignatureCheckItem
+                        {
+                            SignatureIndex = report.Index,
+                            SignerName = Cut(report.SignerName, SignatureCheckConst.SIGNER_MAX_LENGTH),
+                            SerialNumber = Cut(report.SerialNumber, SignatureCheckConst.SERIAL_MAX_LENGTH),
+                            Issuer = Cut(report.Issuer, SignatureCheckConst.ISSUER_MAX_LENGTH),
+                            CertificateNotAfterUtc = report.CertificateNotAfterUtc,
+                            Status = status,
+                            Message = Cut(message, SignatureCheckConst.MESSAGE_MAX_LENGTH),
+                            CheckedDate = checkedDate,
+                        });
+                    }
+                }
+                foreach (var item in items)
                 {
                     item.BackgroundTaskId = backgroundTaskId;
                     item.DossierId = document.DossierId;
@@ -159,7 +195,19 @@ namespace kho.be.applications.Module.Archive.Implements
             var warnings = result.Counts.Where(c => SignatureCheckConst.WARNING_STATUSES.Contains(c.Status) && c.Count > 0).ToList();
             if (warnings.Count > 0)
             {
-                await NotifyWarningAsync(backgroundTaskId, warnings);
+                var subject = String.Format(SignatureCheckConst.NOTIFY_SUBJECT_FORMAT, backgroundTaskId);
+                var counts = String.Join(SignatureCheckConst.MESSAGE_JOINER,
+                    warnings.Select(w => String.Format(SignatureCheckConst.NOTIFY_COUNT_FORMAT, w.StatusName, w.Count)));
+                await _notificationService.NotifyAsync(new NotifyRequestDto
+                {
+                    Type = NotificationConst.TYPE_SIGNATURE_CHECK_WARNING,
+                    RefType = SignatureCheckConst.REF_TYPE_CHECK,
+                    RefId = backgroundTaskId.ToString(CultureInfo.InvariantCulture),
+                    BackgroundTaskId = backgroundTaskId,
+                    UserIds = _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_SIGNATURE_CHECK_UPDATE),
+                    IncludeAdmins = true,
+                    Body = String.Format(SignatureCheckConst.NOTIFY_BODY_FORMAT, subject, counts),
+                });
             }
             return result;
         }
@@ -315,104 +363,6 @@ namespace kho.be.applications.Module.Archive.Implements
             }
         }
 
-        // Lịch sử phiên bản của văn bản, mới nhất trước: dòng hiện hành rồi các tệp cũ; lý do / ngày / người là của lần tạo ra phiên bản đó
-        public List<ViewDocumentVersionDto> FindDocumentVersions(int documentId)
-        {
-            _logger.LogInformation($"{nameof(FindDocumentVersions)} documentId={documentId}");
-            ArchiveQueryHelper.EnsureDocumentVisible(_khoDbContext, _permissionService, getCurrentUserId(), documentId);
-            var document = _khoDbContext.ArchiveDocuments.AsNoTracking().FirstOrDefault(x => x.Id == documentId)
-                ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
-            // Dòng ArchiveDocumentVersion lưu tệp cũ kèm lý do / ngày / người của lần thay tệp đó, tức lần tạo ra phiên bản kế tiếp
-            var replaced = (from v in _khoDbContext.ArchiveDocumentVersions.AsNoTracking()
-                            join u in _khoDbContext.Users.AsNoTracking() on v.CreatedBy equals u.Id into users
-                            from u in users.DefaultIfEmpty()
-                            where v.DocumentId == documentId
-                            orderby v.VersionNo
-                            select new { v.Id, v.VersionNo, v.Reason, v.CreatedDate, CreatedByName = u == null ? v.CreatedBy : u.FullName, v.FileSize, v.Sha256 }).ToList();
-            var versions = replaced.Select(v => new ViewDocumentVersionDto { VersionId = v.Id, VersionNo = v.VersionNo, FileSize = v.FileSize, Sha256 = v.Sha256 }).ToList();
-            versions.Add(new ViewDocumentVersionDto
-            {
-                VersionNo = replaced.Count == 0 ? 1 : replaced[^1].VersionNo + 1,
-                IsCurrent = true,
-                FileSize = document.FileSize,
-                Sha256 = document.Sha256,
-            });
-            // Phiên bản đầu là tệp lúc nạp gói
-            versions[0].ReasonName = SignatureCheckConst.VERSION_REASON_IMPORT_NAME;
-            versions[0].CreatedDate = document.CreatedDate;
-            versions[0].CreatedByName = _khoDbContext.Users.Where(u => u.Id == document.CreatedBy).Select(u => u.FullName).FirstOrDefault() ?? document.CreatedBy;
-            for (var index = 0; index < replaced.Count; index++)
-            {
-                versions[index + 1].Reason = replaced[index].Reason;
-                versions[index + 1].ReasonName = SignatureCheckConst.VERSION_REASON_NAMES.GetValueOrDefault(replaced[index].Reason);
-                versions[index + 1].CreatedDate = replaced[index].CreatedDate;
-                versions[index + 1].CreatedByName = replaced[index].CreatedByName;
-            }
-            versions.Reverse();
-            return versions;
-        }
-
-        // URL tạm mở PDF phiên bản cũ, ghi nhật ký truy cập như mở văn bản
-        public ViewDocumentVersionFileUrlDto FindVersionFileUrl(int versionId)
-        {
-            _logger.LogInformation($"{nameof(FindVersionFileUrl)} versionId={versionId}");
-            var version = _khoDbContext.ArchiveDocumentVersions.AsNoTracking().FirstOrDefault(v => v.Id == versionId)
-                ?? throw new UserFriendlyException(ErrorCodes.SignatureCheckErrorVersionNotFound);
-            ArchiveQueryHelper.EnsureDocumentVisible(_khoDbContext, _permissionService, getCurrentUserId(), version.DocumentId);
-            var document = (from x in _khoDbContext.ArchiveDocuments.AsNoTracking()
-                            join d in _khoDbContext.ArchiveDossiers.AsNoTracking() on x.DossierId equals d.Id
-                            where x.Id == version.DocumentId && d.Status != ArchiveConst.STATUS_REJECTED
-                            select new { x.DossierId, x.FileName })
-                           .FirstOrDefault()
-                           ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
-            ArchiveQueryHelper.EnsureNotDestroyed(_khoDbContext, document.DossierId);
-            _accessLogService.Add(AccessLogConst.ACTION_VIEW_DOCUMENT, document.DossierId, version.DocumentId);
-            return new ViewDocumentVersionFileUrlDto
-            {
-                Url = _fileStorageExternal.GetTemporaryUrl(version.ObjectKey, document.FileName,
-                    TimeSpan.FromMinutes(ArchiveConst.FILE_URL_LIFETIME_MINUTES), true),
-                FileName = document.FileName,
-            };
-        }
-
-        // Một văn bản: mỗi chữ ký một dòng; chưa ký / đọc lỗi một dòng
-        private static List<SignatureCheckItem> BuildItems(List<SignatureReportDto>? reports, string? readError, int warningDays, DateTime checkedDate, DateTime nowUtc)
-        {
-            if (readError != null)
-            {
-                return [new SignatureCheckItem
-                {
-                    Status = SignatureCheckConst.STATUS_ERROR,
-                    Message = Cut(String.Format(SignatureCheckConst.MESSAGE_READ_ERROR_FORMAT, readError), SignatureCheckConst.MESSAGE_MAX_LENGTH),
-                    CheckedDate = checkedDate,
-                }];
-            }
-            if (reports == null || reports.Count == 0)
-            {
-                return [new SignatureCheckItem
-                {
-                    Status = SignatureCheckConst.STATUS_NO_SIGNATURE,
-                    Message = SignatureCheckConst.MESSAGE_NO_SIGNATURE,
-                    CheckedDate = checkedDate,
-                }];
-            }
-            return reports.Select(report =>
-            {
-                var (status, message) = Classify(report, warningDays, nowUtc);
-                return new SignatureCheckItem
-                {
-                    SignatureIndex = report.Index,
-                    SignerName = Cut(report.SignerName, SignatureCheckConst.SIGNER_MAX_LENGTH),
-                    SerialNumber = Cut(report.SerialNumber, SignatureCheckConst.SERIAL_MAX_LENGTH),
-                    Issuer = Cut(report.Issuer, SignatureCheckConst.ISSUER_MAX_LENGTH),
-                    CertificateNotAfterUtc = report.CertificateNotAfterUtc,
-                    Status = status,
-                    Message = Cut(message, SignatureCheckConst.MESSAGE_MAX_LENGTH),
-                    CheckedDate = checkedDate,
-                };
-            }).ToList();
-        }
-
         // Trạng thái nặng nhất thoả điều kiện: Bị thu hồi > Không hợp lệ > Đã hết hạn > Sắp hết hạn > Không xác định > Hợp lệ.
         // Thu hồi trước lúc ký làm điều kiện hiệu lực FAIL, thu hồi sau lúc ký chỉ là cảnh báo; cả hai đều cần ký lại
         public static (int Status, string? Message) Classify(SignatureReportDto report, int warningDays, DateTime nowUtc)
@@ -501,23 +451,6 @@ namespace kho.be.applications.Module.Archive.Implements
             return SignatureCheckConst.STATUS_NAMES.OrderBy(s => s.Key)
                 .Select(s => new SignatureCheckCountDto { Status = s.Key, StatusName = s.Value, Count = counts.GetValueOrDefault(s.Key) })
                 .ToList();
-        }
-
-        private async Task NotifyWarningAsync(int backgroundTaskId, List<SignatureCheckCountDto> warnings)
-        {
-            var subject = String.Format(SignatureCheckConst.NOTIFY_SUBJECT_FORMAT, backgroundTaskId);
-            var counts = String.Join(SignatureCheckConst.MESSAGE_JOINER,
-                warnings.Select(w => String.Format(SignatureCheckConst.NOTIFY_COUNT_FORMAT, w.StatusName, w.Count)));
-            await _notificationService.NotifyAsync(new NotifyRequestDto
-            {
-                Type = NotificationConst.TYPE_SIGNATURE_CHECK_WARNING,
-                RefType = SignatureCheckConst.REF_TYPE_CHECK,
-                RefId = backgroundTaskId.ToString(CultureInfo.InvariantCulture),
-                BackgroundTaskId = backgroundTaskId,
-                UserIds = ArchiveQueryHelper.FindUserIdsWithPermission(_khoDbContext, PermissionConstants.FUNCTION_SIGNATURE_CHECK_UPDATE),
-                IncludeAdmins = true,
-                Body = String.Format(SignatureCheckConst.NOTIFY_BODY_FORMAT, subject, counts),
-            });
         }
 
         private static string? Cut(string? value, int maxLength) => value == null || value.Length <= maxLength ? value : value[..maxLength];

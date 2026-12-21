@@ -11,7 +11,12 @@ import { PaginatorState } from 'primeng/paginator';
 import { finalize, Subscription } from 'rxjs';
 import { IFindPagingPublicDossier, IPublicFonds, IPublicTopic, IViewPublicDossier } from '@/models/archive-search.model';
 import { ArchiveSearchService } from '@/services/archive-search.service';
+import { SharedService } from '@/services/shared.service';
+import { UsageCartService } from '@/services/usage-cart.service';
+import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { ARCHIVE_KINDS, publishLevelBadge, SEARCH_KEYWORD_MAX_LENGTH, SEARCH_BACK_STATE, SEARCH_PAGE_SIZE, USAGE_SEARCH_URL, yearRange } from '@/shared/constants/usage.constants';
+import { UsageCartPanelComponent } from '../shared/usage-cart-panel.component';
+import { SearchCartCellComponent } from './search-cart-cell.component';
 import { SearchCodeCellComponent } from './search-code-cell.component';
 
 type SearchRow = IViewPublicDossier & { yearText: string };
@@ -26,13 +31,17 @@ function numberParam(params: Params, key: string): number | null {
 // Tra cứu cho độc giả: chưa tìm thì hiện chuyên đề công khai, tìm thì hiện bảng hồ sơ. Bộ lọc nằm trên URL để quay lại từ trang hồ sơ vẫn giữ kết quả
 @Component({
     selector: 'app-search-page',
-    imports: [SharedImports, PageHeader, DataTable, AppSelectComponent, IconFieldModule, InputIconModule, InputNumberModule],
+    imports: [SharedImports, PageHeader, DataTable, AppSelectComponent, IconFieldModule, InputIconModule, InputNumberModule, UsageCartPanelComponent],
     templateUrl: './search-page.component.html',
 })
 export class SearchPageComponent extends BaseComponent {
     private readonly _archiveSearchService = inject(ArchiveSearchService);
     private readonly _destroyRef = inject(DestroyRef);
     private _loadSubscription?: Subscription;
+    readonly cartService = inject(UsageCartService);
+    // Độc giả lập phiếu từ kết quả tra cứu
+    readonly canRequest = inject(SharedService).isGranted(PermissionConstants.FUNCTION_USAGE_REQUEST_CREATE);
+    cartVisible = false;
 
     readonly breadcrumbs: MenuItem[] = [{ label: 'Khai thác' }, { label: 'Tra cứu' }];
     readonly kinds = ARCHIVE_KINDS;
@@ -61,6 +70,9 @@ export class SearchPageComponent extends BaseComponent {
         { header: 'Thời gian', field: 'yearText', headerContainerStyle: 'width: 120px' },
         { header: 'Loại', field: 'kindName', headerContainerStyle: 'width: 120px' },
         { header: 'Công bố', field: 'publishLevel', cellViewType: CellViewTypes.BADGE, badge: (row) => publishLevelBadge(row.publishLevel), headerContainerStyle: 'width: 110px' },
+        ...(this.canRequest
+            ? [{ header: '', key: 'cart', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: SearchCartCellComponent, headerContainerStyle: 'width: 150px' }]
+            : []),
     ];
 
     override ngOnInit(): void {

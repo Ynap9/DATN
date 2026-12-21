@@ -79,6 +79,27 @@ namespace kho.be.applications.Module.Disposal.Implements
                 .OrderBy(l => l.Id).Select(l => new { l.Content, l.UserId, l.CreatedDate }).ToList();
             var userNames = FindUserNames(new[] { proposal.CreatedBy, proposal.ProposedBy, proposal.AppraisedBy, proposal.ExecutedBy }.Concat(logs.Select(l => l.UserId)));
             string? NameOf(string? userId) => userId == null ? null : userNames.GetValueOrDefault(userId);
+            // Bản sao còn lại sau khi huỷ: bản .bak, ZIP gói nộp còn hồ sơ chưa huỷ, và hồ sơ chưa dựng lại được AIP
+            var destroyed = items.Where(i => i.ExecuteStatus == DisposalProposalConst.EXECUTE_DESTROYED).ToList();
+            var executionNotes = new List<string>();
+            if (destroyed.Count > 0)
+            {
+                var dossierIds = destroyed.Select(i => i.DossierId).Distinct().ToList();
+                var documentDossierIds = destroyed.Where(i => i.DocumentId != null).Select(i => i.DossierId).Distinct().ToList();
+                executionNotes.Add(Char.ToUpper(DisposalProposalConst.NOTE_DATABASE_BACKUP[0]) + DisposalProposalConst.NOTE_DATABASE_BACKUP[1..]);
+                var packages = (from d in _khoDbContext.ArchiveDossiers
+                                from p in _khoDbContext.AccessionPackages
+                                where dossierIds.Contains(d.Id) && (p.Id == d.AccessionPackageId || p.DossierId == d.Id) && p.ObjectKey != String.Empty
+                                select new { p.Id, p.FileName, d.FileCode }).ToList();
+                executionNotes.AddRange(packages.GroupBy(p => new { p.Id, p.FileName })
+                    .Select(g => String.Format(DisposalProposalConst.NOTE_PACKAGE_KEPT_FORMAT, g.Key.FileName, JoinCodes(g.Select(p => p.FileCode).Distinct()))));
+                var missingAipCodes = _khoDbContext.ArchiveDossiers
+                    .Where(d => documentDossierIds.Contains(d.Id) && d.Status == ArchiveConst.STATUS_ACTIVE && d.AipObjectKey == null).Select(d => d.FileCode).ToList();
+                if (missingAipCodes.Count > 0)
+                {
+                    executionNotes.Add(String.Format(DisposalProposalConst.NOTE_AIP_FORMAT, JoinCodes(missingAipCodes)));
+                }
+            }
             var task = _khoDbContext.BackgroundTasks.AsNoTracking().Where(t => t.Id == proposal.BackgroundTaskId)
                 .Select(t => new { t.Status, t.Progress, t.ProgressText }).FirstOrDefault();
             var result = new FindDisposalProposalByIdDto
@@ -95,7 +116,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                 IsTaskRunning = task != null && task.Status != BackgroundTaskConst.STATUS_SUCCEEDED && task.Status != BackgroundTaskConst.STATUS_FAILED,
                 TaskProgress = task?.Progress ?? 0,
                 TaskProgressText = task?.ProgressText,
-                ExecutionNotes = BuildExecutionNotes(items),
+                ExecutionNotes = executionNotes,
                 Items = BuildItemViews(items),
                 Histories = logs.Select(l => new DisposalProposalHistoryDto { Content = l.Content[auditPrefix.Length..], UserName = NameOf(l.UserId), CreatedDate = l.CreatedDate }).ToList(),
             };
@@ -342,9 +363,20 @@ namespace kho.be.applications.Module.Disposal.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.DisposalErrorDecisionInvalid);
             }
-            if (!await IsPdfAsync(dto.File))
+            var file = dto.File;
+            if (file == null || file.Length == 0 || file.Length > ArchiveConst.MAX_UPLOAD_BYTES
+                || !String.Equals(Path.GetExtension(file.FileName), ArchiveConst.PDF_EXTENSION, StringComparison.OrdinalIgnoreCase))
             {
                 throw new UserFriendlyException(ErrorCodes.DisposalErrorDecisionFileNotPdf);
+            }
+            await using (var stream = file.OpenReadStream())
+            {
+                var buffer = new byte[PdfSignature.Length];
+                var read = await stream.ReadAtLeastAsync(buffer, buffer.Length, false);
+                if (read != buffer.Length || !buffer.SequenceEqual(PdfSignature))
+                {
+                    throw new UserFriendlyException(ErrorCodes.DisposalErrorDecisionFileNotPdf);
+                }
             }
             // Kiểm trước để không tải tệp lên cho đề nghị sai trạng thái; kiểm lại trạng thái dưới khoá dòng lúc lưu
             if (GetProposal(id).Status != DisposalProposalConst.STATUS_APPRAISED)
@@ -401,32 +433,6 @@ namespace kho.be.applications.Module.Disposal.Implements
                 Url = _fileStorageExternal.GetTemporaryUrl(proposal.DecisionObjectKey, fileName, TimeSpan.FromMinutes(ArchiveConst.FILE_URL_LIFETIME_MINUTES), true),
                 FileName = fileName,
             };
-        }
-
-        // Bản sao còn lại sau khi huỷ: bản .bak, ZIP gói nộp còn hồ sơ chưa huỷ, và hồ sơ chưa dựng lại được AIP
-        private List<string> BuildExecutionNotes(List<DisposalProposalItem> items)
-        {
-            var destroyed = items.Where(i => i.ExecuteStatus == DisposalProposalConst.EXECUTE_DESTROYED).ToList();
-            if (destroyed.Count == 0)
-            {
-                return [];
-            }
-            var dossierIds = destroyed.Select(i => i.DossierId).Distinct().ToList();
-            var documentDossierIds = destroyed.Where(i => i.DocumentId != null).Select(i => i.DossierId).Distinct().ToList();
-            var notes = new List<string> { Char.ToUpper(DisposalProposalConst.NOTE_DATABASE_BACKUP[0]) + DisposalProposalConst.NOTE_DATABASE_BACKUP[1..] };
-            var packages = (from d in _khoDbContext.ArchiveDossiers
-                            from p in _khoDbContext.AccessionPackages
-                            where dossierIds.Contains(d.Id) && (p.Id == d.AccessionPackageId || p.DossierId == d.Id) && p.ObjectKey != String.Empty
-                            select new { p.Id, p.FileName, d.FileCode }).ToList();
-            notes.AddRange(packages.GroupBy(p => new { p.Id, p.FileName })
-                .Select(g => String.Format(DisposalProposalConst.NOTE_PACKAGE_KEPT_FORMAT, g.Key.FileName, JoinCodes(g.Select(p => p.FileCode).Distinct()))));
-            var missingAipCodes = _khoDbContext.ArchiveDossiers
-                .Where(d => documentDossierIds.Contains(d.Id) && d.Status == ArchiveConst.STATUS_ACTIVE && d.AipObjectKey == null).Select(d => d.FileCode).ToList();
-            if (missingAipCodes.Count > 0)
-            {
-                notes.Add(String.Format(DisposalProposalConst.NOTE_AIP_FORMAT, JoinCodes(missingAipCodes)));
-            }
-            return notes;
         }
 
         private DisposalProposal GetProposal(int id)
@@ -571,19 +577,6 @@ namespace kho.be.applications.Module.Disposal.Implements
                 throw new UserFriendlyException(ErrorCodes.BadRequest, String.Format(DisposalProposalConst.TEXT_TOO_LONG_FORMAT, label, maxLength));
             }
             return String.IsNullOrEmpty(value) ? null : value;
-        }
-
-        private static async Task<bool> IsPdfAsync(IFormFile? file)
-        {
-            if (file == null || file.Length == 0 || file.Length > ArchiveConst.MAX_UPLOAD_BYTES
-                || !String.Equals(Path.GetExtension(file.FileName), ArchiveConst.PDF_EXTENSION, StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-            await using var stream = file.OpenReadStream();
-            var buffer = new byte[PdfSignature.Length];
-            var read = await stream.ReadAtLeastAsync(buffer, buffer.Length, false);
-            return read == buffer.Length && buffer.SequenceEqual(PdfSignature);
         }
 
         private async Task DeleteObjectQuietlyAsync(string objectKey)

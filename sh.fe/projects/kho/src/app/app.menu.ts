@@ -10,13 +10,21 @@ import { SIGNATURE_CHECK_URL, SIGNING_BATCH_LIST_URL, SIGNING_BATCH_URL, TEMPLAT
 import { PACKAGE_CONFIG_URL, PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { APPROVAL_URL, RECEIVE_URL, REGISTRATION_URL, SUBMISSION_DUE_URL } from '@/shared/constants/submission.constants';
-import { USAGE_PUBLISH_URL, USAGE_SEARCH_URL } from '@/shared/constants/usage.constants';
+import { USAGE_LEDGER_URL, USAGE_MY_REQUEST_URL, USAGE_PUBLISH_URL, USAGE_READER_URL, USAGE_REQUEST_URL, USAGE_SEARCH_URL, USAGE_TRACKING_URL } from '@/shared/constants/usage.constants';
 
 // Menu theo phân hệ (mặc định mở hết, đóng / mở được từng phân hệ); màn cùng loại dữ liệu gom vào một mục, chuyển bằng tab trên đầu màn
 export const APP_MENU_ITEMS: AppMenuGroup[] = [
     {
         label: null,
-        items: [{ label: 'Trang chủ', icon: 'pi pi-home', routerLink: '/kho', exact: true }],
+        items: [
+            { label: 'Trang chủ', icon: 'pi pi-home', routerLink: '/kho', exact: true },
+            {
+                label: 'Theo dõi hạn',
+                icon: 'pi pi-clock',
+                routerLink: USAGE_TRACKING_URL,
+                permission: [PermissionConstants.MENU_TRACKING, PermissionConstants.FUNCTION_TRACKING_VIEW],
+            },
+        ],
     },
     {
         label: 'Thu nộp',
@@ -99,11 +107,35 @@ export const APP_MENU_ITEMS: AppMenuGroup[] = [
         label: 'Khai thác',
         items: [
             { label: 'Tra cứu', icon: 'pi pi-search', routerLink: USAGE_SEARCH_URL, permission: [PermissionConstants.MENU_SEARCH, PermissionConstants.FUNCTION_SEARCH] },
+            { label: 'Phiếu của tôi', icon: 'pi pi-inbox', routerLink: USAGE_MY_REQUEST_URL, permission: PermissionConstants.FUNCTION_USAGE_REQUEST_CREATE },
+            {
+                label: 'Độc giả và phiếu',
+                icon: 'pi pi-id-card',
+                tabs: [
+                    {
+                        label: 'Phiếu yêu cầu',
+                        routerLink: USAGE_REQUEST_URL,
+                        permission: [
+                            PermissionConstants.MENU_USAGE_REQUEST,
+                            PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW,
+                            PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE,
+                            PermissionConstants.FUNCTION_USAGE_REQUEST_STATE_APPROVE,
+                            PermissionConstants.FUNCTION_INFO_APPROVE,
+                        ],
+                    },
+                    {
+                        label: 'Độc giả',
+                        routerLink: USAGE_READER_URL,
+                        permission: [PermissionConstants.MENU_READER, PermissionConstants.FUNCTION_READER_VIEW, PermissionConstants.FUNCTION_READER_APPROVE],
+                    },
+                ],
+            },
             { label: 'Công bố', icon: 'pi pi-megaphone', routerLink: USAGE_PUBLISH_URL, permission: [PermissionConstants.MENU_PUBLISH, PermissionConstants.FUNCTION_PUBLISH_VIEW] },
             {
                 label: 'Sổ và nhật ký',
                 icon: 'pi pi-book',
                 tabs: [
+                    { label: 'Sổ', routerLink: USAGE_LEDGER_URL, permission: [PermissionConstants.MENU_LEDGER, PermissionConstants.FUNCTION_LEDGER_VIEW] },
                     { label: 'Nhật ký truy cập', routerLink: ACCESS_LOG_URL, permission: [PermissionConstants.MENU_ACCESS_LOG, PermissionConstants.FUNCTION_ACCESS_LOG_VIEW] },
                 ],
             },

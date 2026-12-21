@@ -23,7 +23,6 @@ namespace kho.be.applications.Module.Auth.Implements
         {
         }
 
-        // Danh sách vai trò cho ô chọn
         public List<GetListRoleDropDownDto> GetRoleDropDown()
         {
             _logger.LogInformation($"{nameof(GetRoleDropDown)}");
@@ -35,7 +34,6 @@ namespace kho.be.applications.Module.Auth.Implements
                 }).ToList();
         }
 
-        // Chi tiết một vai trò
         public FindRoleByIdDto FindById(int id)
         {
             _logger.LogInformation($"{nameof(FindById)} id={id}");
@@ -50,7 +48,6 @@ namespace kho.be.applications.Module.Auth.Implements
                 ?? throw new UserFriendlyException(ErrorCodes.AuthErrorRoleNotFound);
         }
 
-        // Phân trang vai trò, tìm theo tên
         public PagingResult<GetListRoleDto> FindPaging(FindPagingRoleDto dto)
         {
             _logger.LogInformation($"{nameof(FindPaging)} dto={JsonSerializer.Serialize(dto)}");

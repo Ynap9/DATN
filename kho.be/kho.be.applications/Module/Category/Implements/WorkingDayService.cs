@@ -1,6 +1,7 @@
 using AutoMapper;
 using kho.be.applications.Base;
 using kho.be.applications.Base.Interfaces.Api;
+using kho.be.applications.Module.Category.Dtos.Holiday;
 using kho.be.applications.Module.Category.Interfaces;
 using kho.be.infrastructure.data.Persistence.Db;
 using kho.be.shared.Constants.Category;
@@ -18,8 +19,6 @@ namespace kho.be.applications.Module.Category.Implements
         {
         }
 
-        private record YearCalendar(HashSet<DateTime> OffDates, HashSet<DateTime> WorkDates);
-
         // Ngày có phải ngày làm việc
         public bool IsWorkingDay(DateTime date)
         {
@@ -33,7 +32,7 @@ namespace kho.be.applications.Module.Category.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.CategoryErrorRuleValueInvalid);
             }
-            var calendars = new Dictionary<int, YearCalendar>();
+            var calendars = new Dictionary<int, WorkingDayYearCalendarDto>();
             var result = date.Date;
             var counted = 0;
             while (counted < days)
@@ -54,7 +53,7 @@ namespace kho.be.applications.Module.Category.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.CategoryErrorHolidayDateRange);
             }
-            var calendars = new Dictionary<int, YearCalendar>();
+            var calendars = new Dictionary<int, WorkingDayYearCalendarDto>();
             var count = 0;
             for (var date = fromDate.Date; date <= toDate.Date; date = date.AddDays(1))
             {
@@ -67,7 +66,7 @@ namespace kho.be.applications.Module.Category.Implements
         }
 
         // Nạp lịch từng năm một lần cho mỗi lượt tính để vòng lặp theo ngày không truy vấn lại
-        private bool IsWorkingDay(DateTime date, Dictionary<int, YearCalendar> calendars)
+        private bool IsWorkingDay(DateTime date, Dictionary<int, WorkingDayYearCalendarDto> calendars)
         {
             if (!calendars.TryGetValue(date.Year, out var calendar))
             {
@@ -81,7 +80,7 @@ namespace kho.be.applications.Module.Category.Implements
             return !calendar.OffDates.Contains(date);
         }
 
-        private YearCalendar LoadYearCalendar(int year)
+        private WorkingDayYearCalendarDto LoadYearCalendar(int year)
         {
             if (!_khoDbContext.HolidayYears.Any(y => y.Year == year))
             {
@@ -104,7 +103,7 @@ namespace kho.be.applications.Module.Category.Implements
                     dates.Add(date);
                 }
             }
-            return new YearCalendar(offDates, workDates);
+            return new WorkingDayYearCalendarDto(offDates, workDates);
         }
     }
 }

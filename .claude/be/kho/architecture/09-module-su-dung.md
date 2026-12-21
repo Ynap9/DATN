@@ -168,4 +168,7 @@ không phải bản sao có giá trị pháp lý. Lần bị chặn không thàn
 
 Lưu ý: chưa kiểm trên PDF thật có trang xoay (`/Rotate`) hoặc `CropBox` lệch gốc; dòng tên có thể lệch vị trí ở các trang đó.
 
+Lưu ý: phần hệ thống tự trích xuất / tổng hợp thông tin (TT05 Đ44.2, 44.3a) làm ở giai đoạn tra cứu + RAG, nối vào bước tải kết quả của
+phiếu cung cấp thông tin ([15-module-cung-cap-thong-tin.md](15-module-cung-cap-thong-tin.md)).
+
 > **Tiếp:** [10-module-thu-nop.md](10-module-thu-nop.md) — module Thu nộp: đăng ký nộp, mục lục, cấp mã, xét của kho.

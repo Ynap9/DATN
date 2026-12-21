@@ -1,6 +1,7 @@
 using AutoMapper;
 using kho.be.applications.Base;
 using kho.be.applications.Base.Interfaces.Api;
+using kho.be.applications.Module.Archive.Dtos.ArchiveDossier;
 using kho.be.applications.Module.Archive.Dtos.Fonds;
 using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.domain.Module.Archive.Entities;
@@ -12,6 +13,7 @@ using kho.be.shared.Constants.Packaging;
 using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -26,8 +28,6 @@ namespace kho.be.applications.Module.Archive.Implements
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
         }
-
-        private record FondsStatistic(int? FromYear, int? ToYear, int DossierCount, int TotalDocumentCount, int AccessionCount);
 
         // Phân trang phông, tìm theo mã / tên, lọc loại, cơ quan hình thành, trạng thái; kèm thời gian tài liệu và số hồ sơ tự tính
         public PagingResult<GetListFondsDto> FindPaging(FindPagingFondsDto dto)
@@ -266,7 +266,12 @@ namespace kho.be.applications.Module.Archive.Implements
             }
             var groups = _khoDbContext.FondsGroups.Where(g => g.FondsId == fondsId).OrderBy(g => g.SortOrder).ThenBy(g => g.Id).ToList();
             var childrenByParent = groups.Where(g => g.ParentId != null).GroupBy(g => g.ParentId!.Value).ToDictionary(x => x.Key, x => x.ToList());
-            var dossierCounts = FindGroupDossierCounts(fondsId);
+            // Số hồ sơ Đang lưu ở từng nhóm của phông (chỉ hồ sơ nằm thẳng trong nhóm)
+            var dossierCounts = _khoDbContext.ArchiveDossiers
+                .Where(d => d.FondsId == fondsId && d.Status == ArchiveConst.STATUS_ACTIVE)
+                .GroupBy(d => d.GroupId)
+                .Select(g => new { GroupId = g.Key, Count = g.Count() })
+                .ToDictionary(g => g.GroupId, g => g.Count);
             var result = new List<ViewFondsGroupDto>();
             // childPrefix là số Ả Rập của nhóm để ghép số nhóm con: nhóm lớn hiện "II." nhưng con của nó là "2.1."
             void AddGroup(FondsGroup group, string? number, string childPrefix)
@@ -508,7 +513,6 @@ namespace kho.be.applications.Module.Archive.Implements
                 .ToList();
         }
 
-        // Tên nhóm bắt buộc, tối đa độ dài cột
         private static string ValidateGroupName(string name)
         {
             name = name.Trim();
@@ -519,7 +523,6 @@ namespace kho.be.applications.Module.Archive.Implements
             return name;
         }
 
-        // Mã phông cho nội dung nhật ký của thao tác trên nhóm
         private string FindFondsCode(int fondsId)
         {
             return _khoDbContext.Fonds.Where(f => f.Id == fondsId).Select(f => f.Code).First();
@@ -533,7 +536,7 @@ namespace kho.be.applications.Module.Archive.Implements
 
         // Thời gian tài liệu (năm sớm / muộn nhất), số hồ sơ Đang lưu, tổng số văn bản của hồ sơ Đang lưu, số lần nộp của từng phông;
         // phông chưa có hồ sơ và lần nộp thì không có trong kết quả
-        private Dictionary<int, FondsStatistic> FindFondsStatistics(List<int> fondsIds)
+        private Dictionary<int, FondsStatisticDto> FindFondsStatistics(List<int> fondsIds)
         {
             var dossiers = _khoDbContext.ArchiveDossiers
                 .Where(d => fondsIds.Contains(d.FondsId) && d.Status == ArchiveConst.STATUS_ACTIVE)
@@ -560,25 +563,45 @@ namespace kho.be.applications.Module.Archive.Implements
             return dossiers.Keys.Union(accessionCounts.Keys).ToDictionary(id => id, id =>
             {
                 var dossier = dossiers.GetValueOrDefault(id);
-                return new FondsStatistic(dossier?.FromYear, dossier?.ToYear, dossier?.DossierCount ?? 0,
+                return new FondsStatisticDto(dossier?.FromYear, dossier?.ToYear, dossier?.DossierCount ?? 0,
                     documentCounts.GetValueOrDefault(id), accessionCounts.GetValueOrDefault(id));
             });
-        }
-
-        // Số hồ sơ Đang lưu ở từng nhóm của phông (chỉ hồ sơ nằm thẳng trong nhóm)
-        private Dictionary<int, int> FindGroupDossierCounts(int fondsId)
-        {
-            return _khoDbContext.ArchiveDossiers
-                .Where(d => d.FondsId == fondsId && d.Status == ArchiveConst.STATUS_ACTIVE)
-                .GroupBy(d => d.GroupId)
-                .Select(g => new { GroupId = g.Key, Count = g.Count() })
-                .ToDictionary(g => g.GroupId, g => g.Count);
         }
 
         // Số hồ sơ đang nằm ở một nhóm, mọi trạng thái (hồ sơ Xem xét hủy vẫn thuộc nhóm), để chặn thêm nhóm con và xoá nhóm
         private int CountGroupDossiers(int groupId)
         {
             return _khoDbContext.ArchiveDossiers.Count(d => d.GroupId == groupId);
+        }
+
+        public List<int> FindGroupWithDescendantIds(int groupId)
+        {
+            var fondsId = _khoDbContext.FondsGroups.Where(g => g.Id == groupId).Select(g => (int?)g.FondsId).FirstOrDefault()
+                ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorGroupNotFound);
+            var childrenByParent = _khoDbContext.FondsGroups.Where(g => g.FondsId == fondsId && g.ParentId != null)
+                .Select(g => new { g.Id, ParentId = g.ParentId!.Value }).AsEnumerable()
+                .GroupBy(g => g.ParentId).ToDictionary(g => g.Key, g => g.Select(x => x.Id).ToList());
+            var result = new List<int> { groupId };
+            for (var i = 0; i < result.Count; i++)
+            {
+                result.AddRange(childrenByParent.GetValueOrDefault(result[i]) ?? []);
+            }
+            return result;
+        }
+
+        // Lấy cả nhóm đã xoá mềm để đường dẫn của hồ sơ cũ không bị đứt
+        public List<ArchiveDossierGroupPathDto> FindGroupPath(int fondsId, int groupId)
+        {
+            var groups = _khoDbContext.FondsGroups.IgnoreQueryFilters().Where(g => g.FondsId == fondsId)
+                .Select(g => new { g.Id, g.ParentId, g.Name }).ToDictionary(g => g.Id);
+            var groupPath = new List<ArchiveDossierGroupPathDto>();
+            int? currentGroupId = groupId;
+            while (currentGroupId is int id && groups.TryGetValue(id, out var group) && groupPath.Count <= groups.Count)
+            {
+                groupPath.Insert(0, new ArchiveDossierGroupPathDto { Id = group.Id, Name = group.Name });
+                currentGroupId = group.ParentId;
+            }
+            return groupPath;
         }
     }
 }

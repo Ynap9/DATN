@@ -1,0 +1,35 @@
+<app-page-header title="Phiếu yêu cầu" [breadcrumbs]="breadcrumbs" />
+
+<p-tabs [value]="activeTab" (valueChange)="onTabChange($event)" class="mb-4">
+    <p-tablist>
+        @if (canViewAll) {
+            <p-tab [value]="tabs.ALL">Tất cả</p-tab>
+        }
+        @if (canApprove) {
+            <p-tab [value]="tabs.WAITING_APPROVAL">Chờ duyệt</p-tab>
+        }
+        @if (canApproveInfo) {
+            <p-tab [value]="tabs.RESULT_PENDING">Chờ phê duyệt kết quả</p-tab>
+        }
+        @if (canStateApprove) {
+            <p-tab [value]="tabs.STATE">Được trình</p-tab>
+        }
+    </p-tablist>
+</p-tabs>
+
+<div class="mb-4 flex flex-wrap items-center gap-3">
+    <input pInputText class="w-full sm:w-72" placeholder="Tìm theo mã phiếu, độc giả" [formControl]="keyword" />
+    @if (activeTab === tabs.ALL) {
+        <app-select class="w-full sm:w-48" placeholder="Mọi loại phiếu" [formControl]="kind" [options]="kinds" optionLabel="label" optionValue="value"
+            [showClear]="true" (onChange)="search()" />
+        <app-select class="w-full sm:w-56" placeholder="Mọi trạng thái" [formControl]="status" [options]="statuses" optionLabel="label" optionValue="value"
+            [showClear]="true" (onChange)="search()" />
+        <label class="flex items-center gap-2 text-sm"><p-checkbox [formControl]="isOverdue" [binary]="true" (onChange)="search()" /> Quá hạn</label>
+    }
+    @if (activeTab === tabs.STATE) {
+        <label class="flex items-center gap-2 text-sm"><p-checkbox [formControl]="statePending" [binary]="true" (onChange)="search()" /> Chỉ phiếu còn dòng chờ ý kiến</label>
+    }
+</div>
+
+<app-data-table [columns]="columns" [data]="rows" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize"
+    [total]="totalRecords" [rowsPerPageOptions]="[20, 50, 100]" (pageChange)="onPageChange($event)" (action)="onAction($event)" />

@@ -7,8 +7,8 @@
 - Mặc định **không comment**: ý nghĩa đọc được từ tên class, method, biến.
 - **Được comment** ở task độ khó trung bình trở lên, đúng chỗ code không tự nói hết: luật nghiệp vụ nhiều nhánh, thuật toán,
   thứ tự bước có lý do, đánh đổi transaction / hiệu năng, bẫy của thư viện. Ngắn (1–2 dòng), đặt ngay trên khối code nó nói.
-- **Bắt buộc** (2026-11-12): method trong `Implements/` và `Repositories/` của BE có **một dòng `//`** ngay trên, tóm tắt hàm làm
-  gì; áp cho method mới / đang sửa.
+- **Bắt buộc** (2026-11-12, chỉ `sh.be`): method trong `Implements/` và `Repositories/` có **một dòng `//`** ngay trên, tóm tắt hàm làm
+  gì; áp cho method mới / đang sửa. `kho.be` không bắt buộc, comment ít theo [be/kho/architecture/03-applications.md](../be/kho/architecture/03-applications.md).
 - Áp như nhau cho C#, TypeScript, template HTML (`<!-- -->`) và SCSS.
 
 ## Comment: chỉ nói đúng nghiệp vụ và đúng code
@@ -65,7 +65,8 @@ Viết tiếng Việt có dấu, câu khẳng định, không kể lể.
   hoặc nguồn vốn đã là kiểu đó (`SheetTable.Rows`). Đã áp cho mọi `*DomainService`; code cũ sửa dần.
 - **Thứ tự trong class** (BE): field → constructor → kiểu lồng `private` (`private class` / `private record` chỉ class đó dùng, vd.
   `QaReview`, `DaySubmission` trong `SubmissionQuery`) → method. Kiểu lồng đặt ngay dưới constructor, trước mọi method, để dễ tìm;
-  giữ lồng trong class, không tách file riêng khi chỉ một class dùng.
+  giữ lồng trong class, không tách file riêng khi chỉ một class dùng. `kho.be` cấm kiểu lồng và lớp helper, viết theo khuôn SmsMarketing
+  ở [be/kho/architecture/03-applications.md](../be/kho/architecture/03-applications.md).
 
 ## Transaction (BE, cả sh.be và kho.be)
 

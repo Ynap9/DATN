@@ -48,11 +48,12 @@ namespace kho.be.applications.Module.Submission.Implements
         private readonly IExcelReaderExternal _excelReaderExternal;
         private readonly IExcelExternal _excelExternal;
         private readonly IFormTemplateService _formTemplateService;
+        private readonly IAgencyService _agencyService;
 
         public SubmissionRegistrationService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SubmissionRegistrationService> logger, IRequestContext requestContext,
             TimeProvider timeProvider, IPermissionService permissionService, IBusinessRuleService businessRuleService, IWorkingDayService workingDayService,
             INotificationService notificationService, IFileStorageExternal fileStorageExternal, IExcelReaderExternal excelReaderExternal, IExcelExternal excelExternal,
-            IFormTemplateService formTemplateService)
+            IFormTemplateService formTemplateService, IAgencyService agencyService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _permissionService = permissionService;
@@ -63,9 +64,9 @@ namespace kho.be.applications.Module.Submission.Implements
             _excelReaderExternal = excelReaderExternal;
             _excelExternal = excelExternal;
             _formTemplateService = formTemplateService;
+            _agencyService = agencyService;
         }
 
-        // Danh sách đăng ký trong phạm vi được xem, mới lập trước
         public PagingResult<ViewRegistrationDto> FindRegistrationPaging(FindPagingRegistrationDto dto)
         {
             _logger.LogInformation($"{nameof(FindRegistrationPaging)} dto={JsonSerializer.Serialize(dto)}");
@@ -111,7 +112,6 @@ namespace kho.be.applications.Module.Submission.Implements
             return new PagingResult<ViewRegistrationDto> { Items = items, TotalItems = total };
         }
 
-        // Chi tiết đăng ký + mục lục + lịch sử + các việc người đang xem được làm
         public FindRegistrationByIdDto FindRegistrationById(int id)
         {
             _logger.LogInformation($"{nameof(FindRegistrationById)} id={id}");
@@ -303,7 +303,7 @@ namespace kho.be.applications.Module.Submission.Implements
             }
             finally
             {
-                await DeleteObjectQuietlyAsync(objectKey);
+                await _fileStorageExternal.DeleteAsync(objectKey);
             }
 
             var headers = CatalogHeaders(registration.CatalogType);
@@ -326,7 +326,6 @@ namespace kho.be.applications.Module.Submission.Implements
             return newItems.Count;
         }
 
-        // Tệp Excel mẫu trống đúng cột theo loại mục lục
         public ExportFileDto ExportCatalogTemplate(int catalogType)
         {
             _logger.LogInformation($"{nameof(ExportCatalogTemplate)} catalogType={catalogType}");
@@ -339,7 +338,6 @@ namespace kho.be.applications.Module.Submission.Implements
                 SubmissionConst.CATALOG_SHEET_NAME, CatalogHeaders(catalogType), Array.Empty<IReadOnlyList<string>>());
         }
 
-        // Mục lục đang có của một đăng ký trong phạm vi được xem, cột theo mẫu nhập + cột ý kiến của kho
         public ExportFileDto ExportCatalog(int registrationId)
         {
             _logger.LogInformation($"{nameof(ExportCatalog)} registrationId={registrationId}");
@@ -370,7 +368,7 @@ namespace kho.be.applications.Module.Submission.Implements
             var fileName = dto.File == null ? String.Empty : Path.GetFileName(dto.File.FileName);
             if (dto.File == null || dto.File.Length == 0 || dto.File.Length > ArchiveConst.MAX_UPLOAD_BYTES
                 || !String.Equals(Path.GetExtension(fileName), ArchiveConst.PDF_EXTENSION, StringComparison.OrdinalIgnoreCase)
-                || !await HasPdfSignatureAsync(dto.File.OpenReadStream()))
+                || !await FileUtils.HasSignatureAsync(dto.File.OpenReadStream(), PdfSignature))
             {
                 throw new UserFriendlyException(ErrorCodes.SubmissionErrorRequestLetterNotPdf);
             }
@@ -399,12 +397,12 @@ namespace kho.be.applications.Module.Submission.Implements
             }
             catch
             {
-                await DeleteObjectQuietlyAsync(objectKey);
+                await _fileStorageExternal.DeleteAsync(objectKey);
                 throw;
             }
             if (oldObjectKey != null)
             {
-                await DeleteObjectQuietlyAsync(oldObjectKey);
+                await _fileStorageExternal.DeleteAsync(oldObjectKey);
             }
         }
 
@@ -427,7 +425,32 @@ namespace kho.be.applications.Module.Submission.Implements
                 {
                     throw new UserFriendlyException(ErrorCodes.SubmissionErrorRegistrationNotEditable);
                 }
-                CheckReadyToSubmit(registration);
+                // Gửi được khi đủ ô bắt buộc, có mục lục và văn bản đề nghị, phông đã chọn vẫn Mở đúng cơ quan
+                var missing = new List<string>();
+                if (registration.FondsId == null && registration.ProposedFondsName == null) missing.Add(SubmissionConst.FIELD_FONDS);
+                if (registration.ClassificationType == null) missing.Add(SubmissionConst.FIELD_CLASSIFICATION);
+                if (registration.PaperStatus == null) missing.Add(SubmissionConst.FIELD_PAPER_STATUS);
+                if (registration.ContentSummary.Length == 0) missing.Add(SubmissionConst.FIELD_CONTENT_SUMMARY);
+                if (registration.TotalSize == null) missing.Add(SubmissionConst.FIELD_TOTAL_SIZE);
+                if (registration.ExpectedSubmitDate == null) missing.Add(SubmissionConst.FIELD_EXPECTED_SUBMIT_DATE);
+                if (registration.SubmitMethod == null) missing.Add(SubmissionConst.FIELD_SUBMIT_METHOD);
+                if (registration.ContactName == null) missing.Add(SubmissionConst.FIELD_CONTACT_NAME);
+                if (registration.ContactTitle == null) missing.Add(SubmissionConst.FIELD_CONTACT_TITLE);
+                if (registration.ContactPhone == null) missing.Add(SubmissionConst.FIELD_CONTACT_PHONE);
+                if (registration.ContactEmail == null) missing.Add(SubmissionConst.FIELD_CONTACT_EMAIL);
+                if (missing.Count > 0)
+                {
+                    throw new UserFriendlyException(ErrorCodes.SubmissionErrorRegistrationMissingFields,
+                        String.Format(SubmissionConst.MISSING_FIELDS_FORMAT, String.Join(SubmissionConst.FIELD_SEPARATOR, missing)));
+                }
+                if (registration.RequestLetterObjectKey == null || !_khoDbContext.SubmissionCatalogItems.Any(i => i.RegistrationId == registration.Id))
+                {
+                    throw new UserFriendlyException(ErrorCodes.SubmissionErrorCatalogOrLetterMissing);
+                }
+                if (registration.FondsId != null && !IsOpenFondsOfAgency(registration.FondsId.Value, registration.AgencyId))
+                {
+                    throw new UserFriendlyException(ErrorCodes.SubmissionErrorFondsInvalid);
+                }
 
                 var now = GetVietnamTime();
                 var fromStatus = registration.Status;
@@ -438,7 +461,20 @@ namespace kho.be.applications.Module.Submission.Implements
                     registration.Year = year;
                     registration.YearSequence = _khoDbContext.SubmissionRegistrations.IgnoreQueryFilters().Count(r => r.Year == year && r.Code != null) + 1;
                     registration.SubmissionNo = FindNextSubmissionNo(agency.Id);
-                    registration.Code = BuildCode(registration.YearSequence.Value, registration.SubmissionSymbol, agency.ShortName, registration.SubmissionNo.Value, year);
+                    // Mã yêu cầu: NL.<ký hiệu cơ quan>.<năm>.<STT>.<số lần nộp>.<ký hiệu nộp>, ký hiệu nộp trống thì bỏ khúc cuối
+                    var codeParts = new List<string>
+                    {
+                        SubmissionConst.CODE_PREFIX,
+                        agency.ShortName,
+                        year.ToString(CultureInfo.InvariantCulture),
+                        registration.YearSequence.Value.ToString(SubmissionConst.CODE_NUMBER_FORMAT, CultureInfo.InvariantCulture),
+                        registration.SubmissionNo.Value.ToString(SubmissionConst.CODE_NUMBER_FORMAT, CultureInfo.InvariantCulture),
+                    };
+                    if (!String.IsNullOrEmpty(registration.SubmissionSymbol))
+                    {
+                        codeParts.Add(registration.SubmissionSymbol);
+                    }
+                    registration.Code = String.Join(SubmissionConst.CODE_SEPARATOR, codeParts);
                     registration.FirstSubmittedDate = now;
                     registration.ResponseDeadline = _workingDayService.AddWorkingDays(now.Date,
                         (int)(_businessRuleService.GetValue(BusinessRuleConst.CODE_SUBMISSION_REGISTER_CONFIRM) ?? 0));
@@ -463,7 +499,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 Type = NotificationConst.TYPE_SUBMISSION_REGISTRATION_SUBMITTED,
                 RefType = SubmissionConst.REF_TYPE_REGISTRATION,
                 RefId = registration.Id.ToString(CultureInfo.InvariantCulture),
-                UserIds = FindReviewerUserIds(),
+                UserIds = _permissionService.FindUserIdsWithPermission(PermissionConstants.FUNCTION_REGISTRATION_REVIEW),
                 IncludeAdmins = true,
                 ActorUserId = currentUserId,
                 ExcludeActor = true,
@@ -480,7 +516,7 @@ namespace kho.be.applications.Module.Submission.Implements
             var item = _khoDbContext.SubmissionCatalogItems.FirstOrDefault(i => i.Id == itemId)
                 ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorCatalogItemNotFound);
             var registration = GetWaitingRegistration(item.RegistrationId);
-            var comment = Normalize(dto.Comment);
+            var comment = StringUtils.TrimToNull(dto.Comment);
             CheckTextLengths((comment, SubmissionConst.REVIEW_COMMENT_MAX_LENGTH, SubmissionConst.LABEL_COMMENT));
             var oldComment = item.ReviewComment;
             item.ReviewComment = comment;
@@ -496,7 +532,7 @@ namespace kho.be.applications.Module.Submission.Implements
         {
             _logger.LogInformation($"{nameof(ReturnRegistration)} id={id}");
             var registration = GetWaitingRegistration(id);
-            var note = Normalize(dto.Note);
+            var note = StringUtils.TrimToNull(dto.Note);
             CheckTextLengths((note, SubmissionConst.LONG_TEXT_MAX_LENGTH, SubmissionConst.LABEL_REVIEW_NOTE));
             if (note == null && !_khoDbContext.SubmissionCatalogItems.Any(i => i.RegistrationId == id && i.ReviewComment != null && i.ReviewComment != String.Empty))
             {
@@ -517,8 +553,8 @@ namespace kho.be.applications.Module.Submission.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.SubmissionErrorFondsInvalid);
             }
-            var requirement = Normalize(dto.AgreedRequirement);
-            var method = Normalize(dto.AgreedMethod);
+            var requirement = StringUtils.TrimToNull(dto.AgreedRequirement);
+            var method = StringUtils.TrimToNull(dto.AgreedMethod);
             var missing = new List<string>();
             if (requirement == null) missing.Add(SubmissionConst.LABEL_AGREED_REQUIREMENT);
             if (method == null) missing.Add(SubmissionConst.LABEL_AGREED_METHOD);
@@ -551,7 +587,7 @@ namespace kho.be.applications.Module.Submission.Implements
         {
             _logger.LogInformation($"{nameof(RejectRegistration)} id={id}, dto={JsonSerializer.Serialize(dto)}");
             var registration = GetWaitingRegistration(id);
-            var note = Normalize(dto.Note);
+            var note = StringUtils.TrimToNull(dto.Note);
             if (dto.Reason == null || !SubmissionConst.REJECT_REASON_NAMES.ContainsKey(dto.Reason.Value)
                 || (SubmissionConst.REJECT_REASONS_NOTE_REQUIRED.Contains(dto.Reason.Value) && note == null))
             {
@@ -581,7 +617,6 @@ namespace kho.be.applications.Module.Submission.Implements
             return OpenFondsOfAgency(agencyId ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorAgencyNotActive));
         }
 
-        // Phông Mở của cơ quan của một đăng ký, để viên chức gắn khi Đồng ý
         public List<RegistrationFondsDto> FindFondsForReview(int registrationId)
         {
             _logger.LogInformation($"{nameof(FindFondsForReview)} registrationId={registrationId}");
@@ -602,7 +637,6 @@ namespace kho.be.applications.Module.Submission.Implements
             return new RegistrationAgencyDto { Id = agency.Id, Code = agency.Code, Name = agency.Name, ShortName = agency.ShortName };
         }
 
-        // Danh sách cơ quan cho bộ lọc của viên chức
         public List<RegistrationAgencyOptionDto> FindAgencyOptions()
         {
             _logger.LogInformation($"{nameof(FindAgencyOptions)}");
@@ -629,7 +663,7 @@ namespace kho.be.applications.Module.Submission.Implements
             _khoDbContext.SaveChanges();
             if (registration.RequestLetterObjectKey != null)
             {
-                await DeleteObjectQuietlyAsync(registration.RequestLetterObjectKey);
+                await _fileStorageExternal.DeleteAsync(registration.RequestLetterObjectKey);
             }
         }
 
@@ -655,14 +689,14 @@ namespace kho.be.applications.Module.Submission.Implements
             }
             var handover = new SaveHandoverDto
             {
-                SymbolNo = Normalize(dto.SymbolNo),
-                PlaceName = Normalize(dto.PlaceName),
+                SymbolNo = StringUtils.TrimToNull(dto.SymbolNo),
+                PlaceName = StringUtils.TrimToNull(dto.PlaceName),
                 HandoverTime = dto.HandoverTime,
                 DeviceCount = dto.DeviceCount,
-                DeviceDescription = Normalize(dto.DeviceDescription),
-                DeliveredBy = Normalize(dto.DeliveredBy),
-                ReceivedBy = Normalize(dto.ReceivedBy),
-                Note = Normalize(dto.Note),
+                DeviceDescription = StringUtils.TrimToNull(dto.DeviceDescription),
+                DeliveredBy = StringUtils.TrimToNull(dto.DeliveredBy),
+                ReceivedBy = StringUtils.TrimToNull(dto.ReceivedBy),
+                Note = StringUtils.TrimToNull(dto.Note),
             };
             CheckHandoverComplete(handover);
             if (handover.DeviceCount < 1 || handover.DeviceCount > SubmissionConst.HANDOVER_DEVICE_COUNT_MAX)
@@ -761,7 +795,6 @@ namespace kho.be.applications.Module.Submission.Implements
             return _khoDbContext.SubmissionRegistrations.Where(r => false);
         }
 
-        // Đăng ký viên chức xem được và có cách thức nộp Trực tiếp
         private SubmissionRegistration GetDirectRegistration(int id)
         {
             var registration = VisibleRegistrations(FindCurrentAgencyId()).FirstOrDefault(r => r.Id == id)
@@ -903,16 +936,16 @@ namespace kho.be.applications.Module.Submission.Implements
                     String.Join(SubmissionConst.EXCEL_ERROR_SEPARATOR, invalid.Select(label => String.Format(SubmissionConst.VALUE_INVALID_FORMAT, label))));
             }
 
-            var symbol = Normalize(dto.SubmissionSymbol);
-            var proposedFondsName = Normalize(dto.ProposedFondsName);
-            var paperNote = Normalize(dto.PaperNote);
-            var contentSummary = Normalize(dto.ContentSummary);
-            var contactName = Normalize(dto.ContactName);
-            var contactTitle = Normalize(dto.ContactTitle);
-            var contactPhone = Normalize(dto.ContactPhone);
-            var contactEmail = Normalize(dto.ContactEmail);
-            var specialNote = Normalize(dto.SpecialNote);
-            var digitizationProject = Normalize(dto.DigitizationProject);
+            var symbol = StringUtils.TrimToNull(dto.SubmissionSymbol);
+            var proposedFondsName = StringUtils.TrimToNull(dto.ProposedFondsName);
+            var paperNote = StringUtils.TrimToNull(dto.PaperNote);
+            var contentSummary = StringUtils.TrimToNull(dto.ContentSummary);
+            var contactName = StringUtils.TrimToNull(dto.ContactName);
+            var contactTitle = StringUtils.TrimToNull(dto.ContactTitle);
+            var contactPhone = StringUtils.TrimToNull(dto.ContactPhone);
+            var contactEmail = StringUtils.TrimToNull(dto.ContactEmail);
+            var specialNote = StringUtils.TrimToNull(dto.SpecialNote);
+            var digitizationProject = StringUtils.TrimToNull(dto.DigitizationProject);
             CheckTextLengths(
                 (symbol, SubmissionConst.SUBMISSION_SYMBOL_MAX_LENGTH, SubmissionConst.LABEL_SUBMISSION_SYMBOL),
                 (proposedFondsName, SubmissionConst.PROPOSED_FONDS_NAME_MAX_LENGTH, SubmissionConst.LABEL_PROPOSED_FONDS_NAME),
@@ -957,36 +990,6 @@ namespace kho.be.applications.Module.Submission.Implements
             registration.DigitizationProject = digitizationProject;
         }
 
-        // Gửi được khi đủ ô bắt buộc, có mục lục và văn bản đề nghị, phông đã chọn vẫn Mở đúng cơ quan
-        private void CheckReadyToSubmit(SubmissionRegistration registration)
-        {
-            var missing = new List<string>();
-            if (registration.FondsId == null && registration.ProposedFondsName == null) missing.Add(SubmissionConst.FIELD_FONDS);
-            if (registration.ClassificationType == null) missing.Add(SubmissionConst.FIELD_CLASSIFICATION);
-            if (registration.PaperStatus == null) missing.Add(SubmissionConst.FIELD_PAPER_STATUS);
-            if (registration.ContentSummary.Length == 0) missing.Add(SubmissionConst.FIELD_CONTENT_SUMMARY);
-            if (registration.TotalSize == null) missing.Add(SubmissionConst.FIELD_TOTAL_SIZE);
-            if (registration.ExpectedSubmitDate == null) missing.Add(SubmissionConst.FIELD_EXPECTED_SUBMIT_DATE);
-            if (registration.SubmitMethod == null) missing.Add(SubmissionConst.FIELD_SUBMIT_METHOD);
-            if (registration.ContactName == null) missing.Add(SubmissionConst.FIELD_CONTACT_NAME);
-            if (registration.ContactTitle == null) missing.Add(SubmissionConst.FIELD_CONTACT_TITLE);
-            if (registration.ContactPhone == null) missing.Add(SubmissionConst.FIELD_CONTACT_PHONE);
-            if (registration.ContactEmail == null) missing.Add(SubmissionConst.FIELD_CONTACT_EMAIL);
-            if (missing.Count > 0)
-            {
-                throw new UserFriendlyException(ErrorCodes.SubmissionErrorRegistrationMissingFields,
-                    String.Format(SubmissionConst.MISSING_FIELDS_FORMAT, String.Join(SubmissionConst.FIELD_SEPARATOR, missing)));
-            }
-            if (registration.RequestLetterObjectKey == null || !_khoDbContext.SubmissionCatalogItems.Any(i => i.RegistrationId == registration.Id))
-            {
-                throw new UserFriendlyException(ErrorCodes.SubmissionErrorCatalogOrLetterMissing);
-            }
-            if (registration.FondsId != null && !IsOpenFondsOfAgency(registration.FondsId.Value, registration.AgencyId))
-            {
-                throw new UserFriendlyException(ErrorCodes.SubmissionErrorFondsInvalid);
-            }
-        }
-
         // Số lần nộp = lớn nhất của (số lần nạp đã cấp của cơ quan, số lần nộp đã giữ của đăng ký chưa Từ chối) + 1
         private int FindNextSubmissionNo(int agencyId)
         {
@@ -995,24 +998,6 @@ namespace kho.be.applications.Module.Submission.Implements
                 .Where(r => r.AgencyId == agencyId && r.Status != SubmissionConst.REGISTRATION_STATUS_REJECTED)
                 .Max(r => r.SubmissionNo) ?? 0;
             return Math.Max(maxAccessionNo, maxRegistrationNo) + 1;
-        }
-
-        // Mã yêu cầu theo TT05 Đ20.3a: NL.<ký hiệu cơ quan>.<năm>.<STT>.<số lần nộp>.<ký hiệu nộp>, ký hiệu nộp trống thì bỏ khúc cuối
-        private static string BuildCode(int yearSequence, string? submissionSymbol, string agencyShortName, int submissionNo, int year)
-        {
-            var parts = new List<string>
-            {
-                SubmissionConst.CODE_PREFIX,
-                agencyShortName,
-                year.ToString(CultureInfo.InvariantCulture),
-                yearSequence.ToString(SubmissionConst.CODE_NUMBER_FORMAT, CultureInfo.InvariantCulture),
-                submissionNo.ToString(SubmissionConst.CODE_NUMBER_FORMAT, CultureInfo.InvariantCulture),
-            };
-            if (!String.IsNullOrEmpty(submissionSymbol))
-            {
-                parts.Add(submissionSymbol);
-            }
-            return String.Join(SubmissionConst.CODE_SEPARATOR, parts);
         }
 
         // Hạn nộp vào lưu trữ lịch sử = 31/12 của (năm nộp vào lưu trữ hiện hành + số năm quy tắc); quá hoặc còn dưới số tháng cảnh báo thì trả câu cảnh báo
@@ -1117,9 +1102,9 @@ namespace kho.be.applications.Module.Submission.Implements
                 {
                     RegistrationId = registration.Id,
                     OrderNo = result.Count + 1,
-                    Code = Normalize(dto.Code) ?? String.Empty,
-                    Title = Normalize(dto.Title) ?? String.Empty,
-                    Note = Normalize(dto.Note),
+                    Code = StringUtils.TrimToNull(dto.Code) ?? String.Empty,
+                    Title = StringUtils.TrimToNull(dto.Title) ?? String.Empty,
+                    Note = StringUtils.TrimToNull(dto.Note),
                 };
                 if (item.Code.Length == 0) AddError(SubmissionConst.CATALOG_CODE_REQUIRED);
                 if (item.Title.Length == 0) AddError(SubmissionConst.CATALOG_TITLE_REQUIRED);
@@ -1131,7 +1116,9 @@ namespace kho.be.applications.Module.Submission.Implements
                     item.StartDate = dto.StartDate?.Date;
                     item.EndDate = dto.EndDate?.Date;
                     item.PageCount = dto.PageCount;
-                    item.AccessMode = NormalizeAccessMode(dto.AccessMode);
+                    // Excel hay đổi "01" thành 1: số một chữ số thì đệm về hai chữ số của bảng mã mode
+                    var accessMode = StringUtils.TrimToNull(dto.AccessMode);
+                    item.AccessMode = accessMode != null && accessMode.Length == 1 && char.IsAsciiDigit(accessMode[0]) ? "0" + accessMode : accessMode;
                     if (item.StartDate > item.EndDate) AddError(SubmissionConst.CATALOG_DATE_ORDER);
                     if (item.PageCount < 0) AddError(String.Format(SubmissionConst.CATALOG_NUMBER_INVALID_FORMAT, SubmissionConst.LABEL_PAGE_COUNT));
                     if (item.AccessMode == null) AddError(SubmissionConst.CATALOG_ACCESS_MODE_REQUIRED);
@@ -1140,7 +1127,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 }
                 else
                 {
-                    item.Source = Normalize(dto.Source);
+                    item.Source = StringUtils.TrimToNull(dto.Source);
                     item.DocumentCount = dto.DocumentCount;
                     if (item.Source != null && item.Source != SubmissionConst.CATALOG_SOURCE_OUTGOING && item.Source != SubmissionConst.CATALOG_SOURCE_INCOMING)
                         AddError(SubmissionConst.CATALOG_SOURCE_INVALID);
@@ -1181,13 +1168,6 @@ namespace kho.be.applications.Module.Submission.Implements
             _khoDbContext.SaveChanges();
         }
 
-        // Excel hay đổi "01" thành 1: số một chữ số thì đệm về hai chữ số của bảng mã mode
-        private static string? NormalizeAccessMode(string? value)
-        {
-            var mode = Normalize(value);
-            return mode != null && mode.Length == 1 && char.IsAsciiDigit(mode[0]) ? "0" + mode : mode;
-        }
-
         private static string JoinErrors(List<string> errors)
         {
             var shown = errors.Take(SubmissionConst.EXCEL_MAX_ERRORS_SHOWN).ToList();
@@ -1209,62 +1189,14 @@ namespace kho.be.applications.Module.Submission.Implements
             }
         }
 
-        private static string? Normalize(string? value)
-        {
-            var trimmed = value?.Trim();
-            return String.IsNullOrEmpty(trimmed) ? null : trimmed;
-        }
-
         private static string DisplayName(SubmissionRegistration registration)
         {
             return registration.Code ?? String.Format(SubmissionConst.DRAFT_NAME_FORMAT, registration.Id);
         }
 
-        private static async Task<bool> HasPdfSignatureAsync(Stream stream)
-        {
-            await using (stream)
-            {
-                var buffer = new byte[PdfSignature.Length];
-                var read = await stream.ReadAtLeastAsync(buffer, buffer.Length, false);
-                return read == buffer.Length && buffer.SequenceEqual(PdfSignature);
-            }
-        }
-
-        private async Task DeleteObjectQuietlyAsync(string objectKey)
-        {
-            try
-            {
-                await _fileStorageExternal.DeleteAsync(objectKey);
-            }
-            catch (Exception ex)
-            {
-                // Tệp mồ côi trên kho tệp không làm hỏng thao tác đã lưu
-                _logger.LogWarning(ex, $"{nameof(DeleteObjectQuietlyAsync)} objectKey={objectKey}");
-            }
-        }
-
-        // Người được xét đăng ký (kể cả được cấp qua key cha), không gồm SuperAdmin (gửi bằng IncludeAdmins)
-        private List<string> FindReviewerUserIds()
-        {
-            var permissions = _khoDbContext.Permissions.Select(p => new { p.Key, p.ParentKey }).AsEnumerable().Select(p => (p.Key, p.ParentKey)).ToList();
-            var grants = (from r in _khoDbContext.Roles
-                          join rp in _khoDbContext.RolePermissions on r.Id equals rp.RoleId
-                          select new { RoleId = r.Id, rp.PermissionKey }).ToList();
-            var roleIds = grants.GroupBy(g => g.RoleId)
-                .Where(g => PermissionTreeUtils.ResolveGrantedKeys(permissions, g.Select(x => x.PermissionKey)).Contains(PermissionConstants.FUNCTION_REGISTRATION_REVIEW))
-                .Select(g => g.Key)
-                .ToList();
-            return _khoDbContext.UserRoles.Where(ur => roleIds.Contains(ur.RoleId)).Select(ur => ur.UserId).Distinct().ToList();
-        }
-
-        // Trả lại / Đồng ý / Từ chối báo mọi tài khoản của cơ quan nộp
         private async Task NotifyAgencyAsync(SubmissionRegistration registration, string type, string? message)
         {
-            // Xoá người dùng không gỡ dòng AgencyUser, AppUser lại không có query filter: phải bỏ tài khoản đã xoá ở đây
-            var userIds = (from au in _khoDbContext.AgencyUsers
-                           join u in _khoDbContext.Users on au.UserId equals u.Id
-                           where au.AgencyId == registration.AgencyId && !u.Deleted
-                           select au.UserId).ToList();
+            var userIds = _agencyService.FindActiveUserIds(registration.AgencyId);
             await _notificationService.NotifyAsync(new NotifyRequestDto
             {
                 Type = type,

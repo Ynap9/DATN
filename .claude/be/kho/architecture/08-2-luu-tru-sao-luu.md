@@ -29,7 +29,7 @@ Job (`BackgroundJob:Jobs`): `BackupIncremental` `0 1 * * *`, `BackupFull` `0 3 1
 - Gia tăng: lượt nền = lượt Đạt còn tệp gần nhất (`BaseRunId`); chép object có `LastModified` sau lúc lượt nền **bắt đầu** trừ 10 phút.
 - Tệp lỗi của lượt Không đạt không lưu CSDL: `FindRunFileErrors` so lại manifest với bộ thứ hai lúc mở màn (thiếu / lệch dung lượng), nên
   có thể khác lúc kiểm nếu bộ thứ hai đổi sau đó. Lượt đã dọn trả rỗng, chỉ còn `CheckNote`.
-- Nhịp sống: `HeartbeatDate` ghi ≤ 30 giây / lần, kể cả trong lệnh SQL / tải tệp dài (`RunProgress.KeepAliveAsync`). Lượt Đang chạy mất
+- Nhịp sống: `HeartbeatDate` ghi ≤ 30 giây / lần, kể cả trong lệnh SQL / tải tệp dài (`BackupRunProgressDto.KeepAliveAsync`). Lượt Đang chạy mất
   nhịp sống > 15 phút hoặc tác vụ nền đã chốt → `RecoverInterrupted` chốt Lỗi "gián đoạn" (gọi ở Start, job, dọn, danh sách).
 
 ## Khoá ghi (`kho.be.api/Filters/BackupLockFilter`)
@@ -78,7 +78,7 @@ Bẫy: MinIO đòi Content-MD5 cho `DeleteObjects` mà SDK mới không gửi, n
 Bẫy: Cloudflare trả 520 chập chờn mà SDK S3 không tự thử lại mã này, nên mỗi lần gửi object / phần thử tối đa 3 lần với lỗi 5xx (`StorageConst.PUT_ATTEMPTS`).
 Bẫy: kết quả phục hồi ghi dần bằng `ExecuteUpdate`, nên phục hồi lại cùng lượt mà kết quả giống lần trước thì EF không lưu bản cuối. Vì vậy
 `RestoreFiles` xoá `RestoreDetailJson` trước khi tạo tác vụ; đừng bỏ dòng đó.
-Bẫy: ô biểu mẫu trống in `{{TenTruong}}` (cho màn sửa mẫu), nên biên bản thật truyền "—" (`BackupFormat.OrEmpty`).
+Bẫy: ô biểu mẫu trống in `{{TenTruong}}` (cho màn sửa mẫu), nên biên bản thật truyền "—" (`BackupService.OrEmptyText`).
 
 ## Đã kiểm
 

@@ -2,10 +2,12 @@ using AutoMapper;
 using kho.be.applications.Base;
 using kho.be.applications.Base.Interfaces.Api;
 using kho.be.applications.Base.Interfaces.External.BackgroundJob;
+using kho.be.applications.Base.Interfaces.External.Mail;
 using kho.be.applications.Base.Interfaces.External.Storage;
 using kho.be.applications.Base.Interfaces.External.Usage;
 using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Category.Interfaces;
+using kho.be.applications.Module.Core.Dtos.Notification;
 using kho.be.applications.Module.Core.Interfaces;
 using kho.be.applications.Module.DigitalSignature.Dtos.SystemSigning;
 using kho.be.applications.Module.DigitalSignature.Interfaces;
@@ -36,7 +38,8 @@ namespace kho.be.applications.Module.Usage.Implements
     public class UsageCopyService : BaseService, IUsageCopyService
     {
         private static readonly string[] StaffPermissions =
-            [PermissionConstants.FUNCTION_COPY_ISSUE, PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW, PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE];
+            [PermissionConstants.FUNCTION_COPY_ISSUE, PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW, PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE,
+                PermissionConstants.FUNCTION_INFO_APPROVE];
 
         private readonly IPermissionService _permissionService;
         private readonly IBusinessRuleService _businessRuleService;
@@ -47,14 +50,17 @@ namespace kho.be.applications.Module.Usage.Implements
         private readonly IBackgroundJobExternal _backgroundJobExternal;
         private readonly ISystemSigningService _systemSigningService;
         private readonly IUsageDipService _usageDipService;
-        private readonly UsageCopyNotifier _usageCopyNotifier;
+        private readonly INotificationService _notificationService;
+        private readonly IMailExternal _mailExternal;
+        private readonly AuthServerSettings _authServerSettings;
         private readonly ArchiveSettings _archiveSettings;
 
         public UsageCopyService(KhoDbContext khoDbContext, IMapper mapper, ILogger<UsageCopyService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IPermissionService permissionService, IBusinessRuleService businessRuleService, IFileStorageExternal fileStorageExternal,
             IReadingCopyPdfExternal readingCopyPdfExternal, IAccessLogService accessLogService, IBackgroundTaskService backgroundTaskService,
             IBackgroundJobExternal backgroundJobExternal, ISystemSigningService systemSigningService, IUsageDipService usageDipService,
-            UsageCopyNotifier usageCopyNotifier, IOptions<ArchiveSettings> archiveSettings)
+            INotificationService notificationService, IMailExternal mailExternal, IOptions<AuthServerSettings> authServerSettings,
+            IOptions<ArchiveSettings> archiveSettings)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _permissionService = permissionService;
@@ -66,7 +72,9 @@ namespace kho.be.applications.Module.Usage.Implements
             _backgroundJobExternal = backgroundJobExternal;
             _systemSigningService = systemSigningService;
             _usageDipService = usageDipService;
-            _usageCopyNotifier = usageCopyNotifier;
+            _notificationService = notificationService;
+            _mailExternal = mailExternal;
+            _authServerSettings = authServerSettings.Value;
             _archiveSettings = archiveSettings.Value;
         }
 
@@ -116,7 +124,8 @@ namespace kho.be.applications.Module.Usage.Implements
                 throw new UserFriendlyException(ErrorCodes.UsageErrorRequestNotFound);
             }
             var items = (from c in _khoDbContext.UsageCopies
-                         join d in _khoDbContext.ArchiveDossiers.IgnoreQueryFilters() on c.DossierId equals d.Id
+                         join d in _khoDbContext.ArchiveDossiers.IgnoreQueryFilters() on c.DossierId equals d.Id into dossiers
+                         from d in dossiers.DefaultIfEmpty()
                          join doc in _khoDbContext.ArchiveDocuments.IgnoreQueryFilters() on c.DocumentId equals doc.Id into docs
                          from doc in docs.DefaultIfEmpty()
                          join iu in _khoDbContext.Users on c.IssuedBy equals iu.Id into issuers
@@ -131,7 +140,7 @@ namespace kho.be.applications.Module.Usage.Implements
                              RequestItemId = c.RequestItemId,
                              Kind = c.Kind,
                              DossierId = c.DossierId,
-                             FileCode = d.FileCode,
+                             FileCode = d != null ? d.FileCode : null,
                              DocumentId = c.DocumentId,
                              DocId = doc != null ? doc.DocId : null,
                              Status = c.Status,
@@ -149,8 +158,24 @@ namespace kho.be.applications.Module.Usage.Implements
                              Note = c.Note,
                          }).ToList();
             var today = GetVietnamTime().Date;
-            var readingDossierIds = items.Where(i => i.Kind == UsageCopyConst.KIND_READING).Select(i => i.DossierId).Distinct().ToList();
-            var documents = FindReadingDocuments(readingDossierIds);
+            var readingDossierIds = items.Where(i => i.Kind == UsageCopyConst.KIND_READING).Select(i => i.DossierId!.Value).Distinct().ToList();
+            var documents = new Dictionary<int, List<UsageCopyDocumentDto>>();
+            if (readingDossierIds.Count > 0)
+            {
+                var readingDocuments = _khoDbContext.ArchiveDocuments.AsNoTracking().Where(d => readingDossierIds.Contains(d.DossierId))
+                    .Select(d => new { d.Id, d.DossierId, d.DocId, d.OrderNo }).ToList();
+                var documentIds = readingDocuments.Select(d => d.Id).ToList();
+                var subjects = (from v in _khoDbContext.ArchiveDocumentDatas
+                                join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
+                                where documentIds.Contains(v.DocumentId) && f.Code == ArchiveConst.ELEMENT_SUBJECT
+                                select new { v.DocumentId, v.Value })
+                               .AsEnumerable()
+                               .GroupBy(v => v.DocumentId)
+                               .ToDictionary(g => g.Key, g => g.First().Value);
+                documents = readingDocuments.GroupBy(d => d.DossierId).ToDictionary(g => g.Key, g => g.OrderBy(d => d.OrderNo)
+                    .Select(d => new UsageCopyDocumentDto { Id = d.Id, DocId = d.DocId, OrderNo = d.OrderNo, Subject = subjects.GetValueOrDefault(d.Id) })
+                    .ToList());
+            }
             foreach (var item in items)
             {
                 item.KindName = UsageCopyConst.KIND_NAMES.GetValueOrDefault(item.Kind, String.Empty);
@@ -159,7 +184,7 @@ namespace kho.be.applications.Module.Usage.Implements
                     && (item.Kind == UsageCopyConst.KIND_READING || UsageCopyConst.DOWNLOAD_KINDS.Contains(item.Kind));
                 if (item.Kind == UsageCopyConst.KIND_READING)
                 {
-                    item.Documents = documents.GetValueOrDefault(item.DossierId) ?? [];
+                    item.Documents = documents.GetValueOrDefault(item.DossierId!.Value) ?? [];
                 }
                 if (!isStaff)
                 {
@@ -313,9 +338,15 @@ namespace kho.be.applications.Module.Usage.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorCopyNotReady);
             }
-            EnsureServed(copy.DossierId);
+            // Kết quả cung cấp thông tin là tệp viên chức lập, không gắn hồ sơ nên không kiểm hồ sơ Đang lưu
+            if (copy.DossierId != null)
+            {
+                EnsureServed(copy.DossierId.Value);
+            }
             var (objectKey, fileName, contentType) = copy.Kind switch
             {
+                UsageCopyConst.KIND_INFO_RESULT => (copy.SignedObjectKey ?? copy.ObjectKey!, String.Format(UsageCopyConst.INFO_RESULT_FILE_NAME_FORMAT,
+                    _khoDbContext.UsageRequests.Where(r => r.Id == copy.RequestId).Select(r => r.Code).First()), UsageCopyConst.PDF_CONTENT_TYPE),
                 UsageCopyConst.KIND_COPY => (copy.ObjectKey!, String.Format(UsageCopyConst.COPY_FILE_NAME_FORMAT,
                     _khoDbContext.ArchiveDocuments.IgnoreQueryFilters().Where(d => d.Id == copy.DocumentId).Select(d => d.DocId).First()), UsageCopyConst.PDF_CONTENT_TYPE),
                 UsageCopyConst.KIND_CERTIFIED => (copy.SignedObjectKey!, String.Format(UsageCopyConst.CERTIFIED_FILE_NAME_FORMAT, copy.AuthNo), UsageCopyConst.PDF_CONTENT_TYPE),
@@ -340,8 +371,59 @@ namespace kho.be.applications.Module.Usage.Implements
                 {
                     try
                     {
-                        await BuildCopyAsync(copy, userId, () => progress.ReportAsync(done * 100 / parameters.CopyIds.Count,
-                            String.Format(UsageCopyConst.ISSUE_PROGRESS_FORMAT, done, parameters.CopyIds.Count)));
+                        var item = _khoDbContext.UsageRequestItems.AsNoTracking().First(i => i.Id == copy.RequestItemId);
+                        EnsureServed(copy.DossierId!.Value);
+                        if (copy.Kind == UsageCopyConst.KIND_DIP && copy.SignedObjectKey == null)
+                        {
+                            // Số xác thực và thời hạn sử dụng là hai thông tin của tệp xác thực, phải có trước khi tạo tệp
+                            SetDeadlines(copy, item);
+                            using (var transaction = _khoDbContext.Database.BeginTransaction())
+                            {
+                                if (copy.AuthNo == null)
+                                {
+                                    AssignAuthNo(copy);
+                                }
+                                _khoDbContext.SaveChanges();
+                                transaction.Commit();
+                            }
+                            var authKey = String.Format(CultureInfo.InvariantCulture, UsageCopyConst.AUTH_OBJECT_KEY_FORMAT, copy.Id);
+                            await UploadAsync(_usageDipService.BuildAuthenticationPdf(copy), authKey, UsageCopyConst.PDF_CONTENT_TYPE);
+                            copy.ObjectKey = authKey;
+                            copy.Status = UsageCopyConst.STATUS_WAITING_SIGN;
+                        }
+                        else if (copy.Kind == UsageCopyConst.KIND_DIP)
+                        {
+                            copy.PackageObjectKey = await _usageDipService.Build(copy, userId, () => progress.ReportAsync(done * 100 / parameters.CopyIds.Count,
+                                String.Format(UsageCopyConst.ISSUE_PROGRESS_FORMAT, done, parameters.CopyIds.Count)));
+                            copy.Status = UsageCopyConst.STATUS_READY;
+                        }
+                        else
+                        {
+                            var document = _khoDbContext.ArchiveDocuments.AsNoTracking().First(d => d.Id == copy.DocumentId);
+                            var pdf = await DownloadOriginalAsync(document.ObjectKey);
+                            if (item.FromPage != null && item.ToPage != null)
+                            {
+                                pdf = _readingCopyPdfExternal.ExtractPages(pdf, item.FromPage.Value, item.ToPage.Value);
+                            }
+                            pdf = _readingCopyPdfExternal.AddArchiveName(pdf, GetArchiveName());
+                            // Bản có xác thực không đóng chữ: chữ ký số thể hiện bằng chính chữ "BẢN SAO" (Đ41.2)
+                            if (copy.Kind == UsageCopyConst.KIND_COPY)
+                            {
+                                pdf = _readingCopyPdfExternal.AddCopyMark(pdf);
+                            }
+                            var key = String.Format(CultureInfo.InvariantCulture, UsageCopyConst.COPY_OBJECT_KEY_FORMAT, copy.Id);
+                            await UploadAsync(pdf, key, UsageCopyConst.PDF_CONTENT_TYPE);
+                            copy.ObjectKey = key;
+                            if (copy.Kind == UsageCopyConst.KIND_COPY)
+                            {
+                                SetDeadlines(copy, item);
+                                copy.Status = UsageCopyConst.STATUS_READY;
+                            }
+                            else
+                            {
+                                copy.Status = UsageCopyConst.STATUS_WAITING_SIGN;
+                            }
+                        }
                         if (copy.Status == UsageCopyConst.STATUS_READY)
                         {
                             ready.Add(copy);
@@ -362,7 +444,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 done++;
                 await progress.ReportAsync(done * 100 / parameters.CopyIds.Count, String.Format(UsageCopyConst.ISSUE_PROGRESS_FORMAT, done, parameters.CopyIds.Count));
             }
-            await _usageCopyNotifier.NotifyReadyAsync(request, FindReaderEmail(request.ReaderUserId), ready, userId);
+            await NotifyCopiesReady(request, ready, userId);
         }
 
         // Tác vụ đã chốt (kể cả watchdog chốt Lỗi) mà bản còn Đang tạo thì chốt Lỗi để viên chức cấp lại
@@ -443,6 +525,45 @@ namespace kho.be.applications.Module.Usage.Implements
             }
         }
 
+        // Báo độc giả có bản cấp sẵn sàng: chuông, và thư kèm link trang Phiếu của tôi khi phiếu chọn nhận qua thư điện tử (TT05 Đ40.5).
+        // Thư không đính tệp và link không tải thẳng được, độc giả phải đăng nhập
+        public async Task NotifyCopiesReady(UsageRequest request, IReadOnlyCollection<UsageCopy> copies, string? actorUserId)
+        {
+            if (copies.Count == 0)
+            {
+                return;
+            }
+            var kinds = String.Join(UsageRequestConst.ERROR_SEPARATOR, copies.Select(c => UsageCopyConst.KIND_NAMES[c.Kind]).Distinct());
+            await _notificationService.NotifyAsync(new NotifyRequestDto
+            {
+                Type = NotificationConst.TYPE_USAGE_COPY_READY,
+                RefType = UsageRequestConst.REF_TYPE_USAGE_REQUEST,
+                RefId = request.Id.ToString(CultureInfo.InvariantCulture),
+                UserIds = [request.ReaderUserId],
+                ActorUserId = actorUserId,
+                ExcludeActor = true,
+                SubjectName = request.Code,
+                ErrorMessage = kinds,
+            });
+            var readerEmail = _khoDbContext.Users.Where(u => u.Id == request.ReaderUserId).Select(u => u.Email).FirstOrDefault();
+            if (request.DeliveryMethod != UsageRequestConst.DELIVERY_EMAIL || String.IsNullOrWhiteSpace(readerEmail))
+            {
+                return;
+            }
+            var link = String.Format(CultureInfo.InvariantCulture, UsageCopyConst.MY_REQUEST_PATH_FORMAT, _authServerSettings.AppUrl.TrimEnd('/'), request.Id);
+            var until = copies.Min(c => c.DownloadUntil)?.ToString(UsageCopyConst.AUTH_DATE_FORMAT, CultureInfo.InvariantCulture) ?? String.Empty;
+            try
+            {
+                await _mailExternal.SendAsync(readerEmail, String.Format(UsageCopyConst.MAIL_SUBJECT_FORMAT, request.Code),
+                    String.Format(UsageCopyConst.MAIL_BODY_FORMAT, request.Code, link, until));
+            }
+            catch (Exception ex)
+            {
+                // Bản đã sẵn sàng và có chuông; thư lỗi không làm hỏng việc cấp
+                _logger.LogError(ex, $"{nameof(NotifyCopiesReady)} requestId={request.Id}");
+            }
+        }
+
         private UsageCopyTaskResultDto CreateAndEnqueue(IssueUsageCopyDto dto, string taskKind, Func<UsageRequestItem, int?> kindOf)
         {
             var currentUserId = getCurrentUserId();
@@ -505,7 +626,7 @@ namespace kho.be.applications.Module.Usage.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorCopyItemInvalid);
             }
-            var copies = _khoDbContext.UsageCopies.Where(c => ids.Contains(c.RequestItemId)).ToList();
+            var copies = _khoDbContext.UsageCopies.Where(c => c.RequestItemId != null && ids.Contains(c.RequestItemId.Value)).ToList();
             if (copies.Any(c => UsageCopyConst.ACTIVE_STATUSES.Contains(c.Status)))
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorCopyAlreadyIssued);
@@ -546,62 +667,6 @@ namespace kho.be.applications.Module.Usage.Implements
             return copy;
         }
 
-        private async Task BuildCopyAsync(UsageCopy copy, string userId, Func<Task> heartbeat)
-        {
-            var item = _khoDbContext.UsageRequestItems.AsNoTracking().First(i => i.Id == copy.RequestItemId);
-            EnsureServed(copy.DossierId);
-            if (copy.Kind == UsageCopyConst.KIND_DIP)
-            {
-                if (copy.SignedObjectKey == null)
-                {
-                    // Số xác thực và thời hạn sử dụng là hai thông tin của tệp xác thực, phải có trước khi tạo tệp
-                    SetDeadlines(copy, item);
-                    using (var transaction = _khoDbContext.Database.BeginTransaction())
-                    {
-                        if (copy.AuthNo == null)
-                        {
-                            AssignAuthNo(copy);
-                        }
-                        _khoDbContext.SaveChanges();
-                        transaction.Commit();
-                    }
-                    var authKey = String.Format(CultureInfo.InvariantCulture, UsageCopyConst.AUTH_OBJECT_KEY_FORMAT, copy.Id);
-                    await UploadAsync(_usageDipService.BuildAuthenticationPdf(copy), authKey, UsageCopyConst.PDF_CONTENT_TYPE);
-                    copy.ObjectKey = authKey;
-                    copy.Status = UsageCopyConst.STATUS_WAITING_SIGN;
-                    return;
-                }
-                copy.PackageObjectKey = await _usageDipService.Build(copy, userId, heartbeat);
-                copy.Status = UsageCopyConst.STATUS_READY;
-                return;
-            }
-
-            var document = _khoDbContext.ArchiveDocuments.AsNoTracking().First(d => d.Id == copy.DocumentId);
-            var pdf = await DownloadOriginalAsync(document.ObjectKey);
-            if (item.FromPage != null && item.ToPage != null)
-            {
-                pdf = _readingCopyPdfExternal.ExtractPages(pdf, item.FromPage.Value, item.ToPage.Value);
-            }
-            pdf = _readingCopyPdfExternal.AddArchiveName(pdf, GetArchiveName());
-            // Bản có xác thực không đóng chữ: chữ ký số thể hiện bằng chính chữ "BẢN SAO" (Đ41.2)
-            if (copy.Kind == UsageCopyConst.KIND_COPY)
-            {
-                pdf = _readingCopyPdfExternal.AddCopyMark(pdf);
-            }
-            var key = String.Format(CultureInfo.InvariantCulture, UsageCopyConst.COPY_OBJECT_KEY_FORMAT, copy.Id);
-            await UploadAsync(pdf, key, UsageCopyConst.PDF_CONTENT_TYPE);
-            copy.ObjectKey = key;
-            if (copy.Kind == UsageCopyConst.KIND_COPY)
-            {
-                SetDeadlines(copy, item);
-                copy.Status = UsageCopyConst.STATUS_READY;
-            }
-            else
-            {
-                copy.Status = UsageCopyConst.STATUS_WAITING_SIGN;
-            }
-        }
-
         // Hạn tải = ngày duyệt dòng + COPY_DOWNLOAD_DURATION (Đ40.5), xoá sau READING_COPY_PURGE ngày hết hạn
         private void SetDeadlines(UsageCopy copy, UsageRequestItem item)
         {
@@ -633,27 +698,6 @@ namespace kho.be.applications.Module.Usage.Implements
                 throw new UserFriendlyException(ErrorCodes.UsageErrorCopyNotFound);
             }
             return copies;
-        }
-
-        private Dictionary<int, List<UsageCopyDocumentDto>> FindReadingDocuments(List<int> dossierIds)
-        {
-            if (dossierIds.Count == 0)
-            {
-                return [];
-            }
-            var documents = _khoDbContext.ArchiveDocuments.AsNoTracking().Where(d => dossierIds.Contains(d.DossierId))
-                .Select(d => new { d.Id, d.DossierId, d.DocId, d.OrderNo }).ToList();
-            var documentIds = documents.Select(d => d.Id).ToList();
-            var subjects = (from v in _khoDbContext.ArchiveDocumentDatas
-                            join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
-                            where documentIds.Contains(v.DocumentId) && f.Code == ArchiveConst.ELEMENT_SUBJECT
-                            select new { v.DocumentId, v.Value })
-                           .AsEnumerable()
-                           .GroupBy(v => v.DocumentId)
-                           .ToDictionary(g => g.Key, g => g.First().Value);
-            return documents.GroupBy(d => d.DossierId).ToDictionary(g => g.Key, g => g.OrderBy(d => d.OrderNo)
-                .Select(d => new UsageCopyDocumentDto { Id = d.Id, DocId = d.DocId, OrderNo = d.OrderNo, Subject = subjects.GetValueOrDefault(d.Id) })
-                .ToList());
         }
 
         // H1: hồ sơ bị huỷ / đổi trạng thái thì mọi bản cấp của nó ngừng phục vụ ngay
@@ -710,11 +754,6 @@ namespace kho.be.applications.Module.Usage.Implements
             {
                 await _fileStorageExternal.UploadPrivateAsync(stream, objectKey, contentType);
             }
-        }
-
-        private string? FindReaderEmail(string readerUserId)
-        {
-            return _khoDbContext.Users.Where(u => u.Id == readerUserId).Select(u => u.Email).FirstOrDefault();
         }
 
         private int GetRule(string code)

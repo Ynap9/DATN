@@ -116,7 +116,7 @@ namespace kho.be.applications.Module.Usage.Implements
             var dossier = item.Dossier;
             var codeGroups = _packageConfigService.GetVerifyConfig(PackageConst.SIP_HOSO, [PackageSchemaConst.METADATA_PACKAGE])
                 .Schemas.First().Fields.Where(f => f.CodeGroup != null).ToDictionary(f => f.ElementName, f => f.CodeGroup!);
-            var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, codeGroups.Values.Distinct().ToList());
+            var codeNames = _packageConfigService.FindCodeNames(codeGroups.Values.Distinct().ToList());
             var languageGroup = codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_LANGUAGE);
             return new FindPublicDossierByIdDto
             {
@@ -132,9 +132,9 @@ namespace kho.be.applications.Module.Usage.Implements
                 NumberOfPage = dossier.NumberOfPage,
                 LanguageName = String.IsNullOrEmpty(dossier.Language) ? null
                     : String.Join(", ", dossier.Language.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-                        .Select(code => ArchiveQueryHelper.FindCodeName(codeNames, languageGroup, code) ?? code)),
+                        .Select(code => _packageConfigService.FindCodeName(codeNames, languageGroup, code) ?? code)),
                 Keyword = dossier.Keyword,
-                ModeName = ArchiveQueryHelper.FindCodeName(codeNames, codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_MODE), dossier.Mode) ?? dossier.Mode,
+                ModeName = _packageConfigService.FindCodeName(codeNames, codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_MODE), dossier.Mode) ?? dossier.Mode,
                 PublishLevel = dossier.PublishLevel,
                 PublishLevelName = PublishConst.LEVEL_NAMES.GetValueOrDefault(dossier.PublishLevel, String.Empty),
             };
@@ -262,7 +262,6 @@ namespace kho.be.applications.Module.Usage.Implements
             return scope ?? new ReaderScopeDto(ReaderConst.NATIONALITY_DOMESTIC, ReaderConst.ORGANIZATION_EXTERNAL);
         }
 
-        // Trong các hồ sơ cho trước, hồ sơ nào người đang tra cứu thấy được (để lập phiếu yêu cầu)
         public List<int> FindVisibleDossierIds(List<int> dossierIds)
         {
             return FindPublicDossierQuery(FindCurrentReaderScope()).Where(d => dossierIds.Contains(d.Id)).Select(d => d.Id).ToList();

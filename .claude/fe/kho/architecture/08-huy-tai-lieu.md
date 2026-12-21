@@ -1,6 +1,6 @@
 # Màn Hủy tài liệu: danh mục hết giá trị và đề nghị hủy (TT05 Đ48, Đ50)
 
-> **Phần 8/11** · trước: [07-so-phuong-tien.md](07-so-phuong-tien.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-22 (KHO-GT-B).
+> **Phần 8/12** · trước: [07-so-phuong-tien.md](07-so-phuong-tien.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-22 (KHO-GT-B).
 
 Luật và mã lỗi ở BE: danh mục [11-module-huy.md](../../../be/kho/architecture/11-module-huy.md), đề nghị và thực hiện huỷ
 [11-2-huy-de-nghi.md](../../../be/kho/architecture/11-2-huy-de-nghi.md).
@@ -54,4 +54,4 @@ bộ lọc hoặc dòng vừa bị khoá thì bỏ chọn. Tin `DISPOSAL_LIST_SC
 - Bẫy: `app-input-text` tự cập nhật giá trị lúc khởi tạo, nên nghe `valueChanges` để đánh dấu "có thay đổi" sẽ sai; dùng sự kiện `(input)`.
 - Bẫy: xoá hết chữ ở `app-input-text` vốn có chữ thì control thành `undefined` dù khai `nonNullable`; viết `value?.trim() ?? ''`.
 
-> **Tiếp:** [09-phe-duyet-thu-nop.md](09-phe-duyet-thu-nop.md) — màn Phê duyệt thu nộp và khối Kết quả của cơ quan nộp.
+> **Tiếp:** [10-phe-duyet-thu-nop.md](10-phe-duyet-thu-nop.md) — màn Phê duyệt thu nộp và khối Kết quả của cơ quan nộp.

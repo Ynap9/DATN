@@ -17,7 +17,7 @@ namespace kho.be.applications.Module.Core.Dtos.Notification
         // Tên việc hiện trong câu (vd. tiêu đề tác vụ nền)
         public string? SubjectName { get; set; }
         public string? ErrorMessage { get; set; }
-        // Câu tự đặt cho Type chưa có mẫu trong NotificationTextBuilder
+        // Câu tự đặt cho Type chưa có mẫu câu trong NotificationService
         public string? Title { get; set; }
         public string? Body { get; set; }
         public string? PayloadJson { get; set; }
