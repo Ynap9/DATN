@@ -8,7 +8,7 @@ import { ARCHIVE_SIGNATURE_STATUS, ARCHIVE_SIGNATURE_STATUSES } from '@/shared/c
 import { findBadge } from '@/shared/constants/archive.constants';
 import { SIGNING_BATCH_ID_PARAM, SIGNING_BATCH_URL } from '@/shared/constants/digital-signature.constants';
 
-// Ô trạng thái chữ ký: rê chuột thấy lý do; dòng dưới ghi việc đã xảy ra sau lượt kiểm (đang ở lô ký, đã ký lại). Chỉ chủ lô mở được lô
+// Ô trạng thái chữ ký: rê chuột thấy lý do; dòng dưới ghi việc đã xảy ra sau lượt kiểm (đang ở lô ký, đã gia hạn). Chỉ chủ lô mở được lô
 @Component({
     selector: 'app-signature-status-cell',
     imports: [DatePipe, RouterLink, StatusBadge, TooltipModule],
@@ -41,7 +41,7 @@ export class SignatureStatusCellComponent {
     data = input<unknown>();
 
     readonly badge = computed(() => findBadge(ARCHIVE_SIGNATURE_STATUSES, this.row().status));
-    readonly signedLabel = computed(() => (this.row().status === ARCHIVE_SIGNATURE_STATUS.NO_SIGNATURE ? 'Đã ký' : 'Đã ký lại'));
+    readonly signedLabel = computed(() => (this.row().status === ARCHIVE_SIGNATURE_STATUS.NO_SIGNATURE ? 'Đã ký' : 'Đã gia hạn'));
 
     batchParams(batchId: number) {
         return { [SIGNING_BATCH_ID_PARAM]: batchId };

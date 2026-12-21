@@ -68,7 +68,7 @@ export class HolidayRuleFormDialogComponent extends BaseComponent {
             month: value.month!,
             dayCount: value.dayCount!,
             fromYear: value.fromYear!,
-            note: value.note.trim() || null,
+            note: value.note?.trim() || null,
             isActive: value.isActive,
         };
         const request = this.rule ? this._holidayService.updateRule(this.rule.id, body) : this._holidayService.createRule(body);

@@ -90,8 +90,8 @@ export class BackupIncidentReportDialogComponent extends BaseComponent {
                 isolation,
                 scope,
                 device,
-                checkResult: value.checkResult.trim() || null,
-                result: value.result.trim() || null,
+                checkResult: value.checkResult?.trim() || null,
+                result: value.result?.trim() || null,
             })
             .pipe(
                 finalize(() => (this.saving = false)),

@@ -31,4 +31,4 @@ Luật chạy lượt, khoá ghi, chu kỳ giữ và mã lỗi ở BE [08-2-luu-
 - Nút "Xuất lịch sử" ở `dossier-detail` tải PDF lịch sử hồ sơ (NĐ 113 Đ21).
 - Mọi người đang nhập liệu gặp lỗi 2451 khi có lượt đang chạy; thông báo do `isResponseSucceed` hiện, không màn nào phải xử lý riêng.
 
-> **Tiếp:** [12-kiem-chu-ky.md](12-kiem-chu-ky.md) — màn Kiểm chữ ký định kỳ, ký lại, hộp Phiên bản.
+> **Tiếp:** [12-kiem-chu-ky.md](12-kiem-chu-ky.md) — màn Kiểm chữ ký định kỳ, gia hạn dấu thời gian, hộp Phiên bản.

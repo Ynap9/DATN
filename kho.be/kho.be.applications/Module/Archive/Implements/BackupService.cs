@@ -342,18 +342,20 @@ namespace kho.be.applications.Module.Archive.Implements
             return new BackupPurgeResultDto { PurgedCount = targets.Count, RecoveredCount = recovered };
         }
 
-        // Huỷ tài liệu: xoá hẳn các object (theo khoá và theo prefix) khỏi mọi lượt còn giữ trên bộ thứ hai, gỡ tên khỏi manifest để phục hồi không
-        // tìm bản đã huỷ. Số tệp / dung lượng của lượt giữ như lúc sao lưu. Tệp .bak không sửa được, chỉ hết theo chu kỳ giữ. Lỗi kho thì ném
-        public async Task RemoveObjectsAsync(IReadOnlyCollection<string> keys, string prefix)
+        // Huỷ tài liệu: giữ một bản ở lượt mới nhất còn chứa tệp để phục hồi khi cần, xoá hẳn ở mọi lượt cũ hơn và gỡ tên khỏi manifest của
+        // lượt đó; lượt lỗi chưa có manifest thì xoá hết vì không phục hồi từ lượt đó được. Tệp .bak không sửa được, chỉ hết theo chu kỳ giữ.
+        // Lỗi kho thì ném. Trả số tệp còn giữ ở bộ thứ hai
+        public async Task<int> RemoveObjectsExceptLatestAsync(IReadOnlyCollection<string> keys, string prefix)
         {
-            _logger.LogInformation($"{nameof(RemoveObjectsAsync)} keyCount={keys.Count}, prefix={prefix}");
+            _logger.LogInformation($"{nameof(RemoveObjectsExceptLatestAsync)} keyCount={keys.Count}, prefix={prefix}");
             var keySet = keys.ToHashSet(StringComparer.Ordinal);
             var runs = _khoDbContext.BackupRuns.AsNoTracking()
                 .Where(r => r.Status != BackupConst.STATUS_RUNNING && r.PurgedDate == null && r.BackupPrefix != null)
+                .OrderByDescending(r => r.StartedDate).ThenByDescending(r => r.Id)
                 .Select(r => new { r.Id, r.BackupPrefix, r.ManifestKey }).ToList();
+            var keptKeys = new HashSet<string>(StringComparer.Ordinal);
             foreach (var run in runs)
             {
-                // Lượt lỗi chưa kịp ghi manifest vẫn có thể còn tệp dở
                 if (run.ManifestKey == null)
                 {
                     foreach (var key in keySet)
@@ -368,7 +370,9 @@ namespace kho.be.applications.Module.Archive.Implements
                     manifest = JsonSerializer.Deserialize<BackupManifestDto>(await _backupStorageExternal.DownloadAsync(run.ManifestKey))!;
                     _manifests[run.Id] = manifest;
                 }
-                var removed = manifest.Objects.Where(o => keySet.Contains(o.Key) || o.Key.StartsWith(prefix, StringComparison.Ordinal)).ToList();
+                // Duyệt lượt từ mới đến cũ nên lần đầu gặp một tệp là lượt mới nhất chứa nó
+                var removed = manifest.Objects.Where(o => (keySet.Contains(o.Key) || o.Key.StartsWith(prefix, StringComparison.Ordinal)) && !keptKeys.Add(o.Key))
+                    .ToList();
                 if (removed.Count == 0)
                 {
                     continue;
@@ -394,6 +398,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 }
                 _manifests[run.Id] = updated;
             }
+            return keptKeys.Count;
         }
 
         // Có lượt Đang chạy còn nhịp sống: bộ lọc khoá ghi dùng (lượt mất nhịp sống quá hạn coi như đã dừng)

@@ -10,7 +10,7 @@ import { openPdfDialog } from '@/shared/components/pdf-dialog/pdf-dialog.compone
 import { shortSha } from '@/shared/constants/archive.constants';
 import { formatFileSize } from '@/shared/utils/file-size';
 
-// Hộp Phiên bản: tệp hiện hành và các tệp cũ được giữ khi ký số / ký lại, mới nhất trước; mỗi dòng xem được PDF
+// Hộp Phiên bản: tệp hiện hành và các tệp cũ được giữ khi ký số / ký lại / gia hạn dấu thời gian, mới nhất trước; mỗi dòng xem được PDF
 @Component({
     selector: 'app-document-version-dialog',
     imports: [SharedImports],

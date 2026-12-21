@@ -55,7 +55,8 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             [RoleConstants.ROLE_AGENCY] = p => p.Key == PermissionConstants.FUNCTION_REGISTRATION_SUBMIT,
             // Cơ quan quản lý nhà nước về lưu trữ xét tài liệu tiếp cận có điều kiện (TT05 Đ36.1d) và thẩm định huỷ (TT05 Đ50)
             [RoleConstants.ROLE_STATE_MANAGER] = p => p.Key == PermissionConstants.FUNCTION_USAGE_REQUEST_STATE_APPROVE
-                || p.Key == PermissionConstants.FUNCTION_DISPOSAL_VIEW || p.Key == PermissionConstants.FUNCTION_DISPOSAL_APPRAISE,
+                || p.Key == PermissionConstants.FUNCTION_DISPOSAL_VIEW || p.Key == PermissionConstants.FUNCTION_DISPOSAL_APPRAISE
+                || p.Key == PermissionConstants.FUNCTION_SUBMISSION_REPORT_VIEW,
         };
 
         // SuperAdmin và Quản trị kho nhận mọi quyền còn thiếu (kể cả quyền mới thêm); không gỡ quyền đã cấp.

@@ -91,11 +91,11 @@ namespace kho.be.shared.Constants.Disposal
         // Dài nhất 100 ký tự số quyết định + mã đề nghị, vừa cột HandleNote
         public const string DESTROY_DETAIL_FORMAT = "Huỷ theo quyết định số {0} ngày {1:dd/MM/yyyy}, đề nghị {2}";
         public const string DESTROY_WITH_DOSSIER_FORMAT = "Huỷ cùng hồ sơ {0}";
-        public const string EVENT_DESTROY_FORMAT = "{0} · xoá {1} tệp và các gói AIP ở kho file và bộ sao lưu";
+        public const string EVENT_DESTROY_FORMAT = "{0} · xoá {1} tệp (kể cả bản ký lại, bản sao đã cấp) và các gói AIP ở kho file và các lượt sao lưu cũ; giữ {2} tệp ở lượt sao lưu mới nhất";
 
         // Ghi chú kết quả thực hiện: phần dữ liệu huỷ chưa xoá được
         public const string NOTE_SEPARATOR = "; ";
-        public const string NOTE_DATABASE_BACKUP = "bản sao lưu cơ sở dữ liệu (.bak) còn giữ không sửa được, chỉ chứa đặc tả, hết theo chu kỳ giữ";
+        public const string NOTE_DATABASE_BACKUP = "lượt sao lưu mới nhất còn giữ tệp của tài liệu đã huỷ để phục hồi khi cần, bản sao lưu cơ sở dữ liệu (.bak) chỉ chứa đặc tả; cả hai hết theo chu kỳ giữ";
         public const string NOTE_PACKAGE_KEPT_FORMAT = "Gói nộp {0} còn giữ vì có hồ sơ chưa huỷ, trong gói còn bản sao của: {1}";
         public const string NOTE_AIP_FORMAT = "Chưa dựng lại được gói AIP của hồ sơ: {0}";
     }

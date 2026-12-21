@@ -137,6 +137,8 @@ namespace kho.be.applications.Module.Core.Implements
         {
             _logger.LogInformation($"{nameof(FindPaging)} dto={JsonSerializer.Serialize(dto)}");
             var scopeUserId = GetScopeUserId();
+            // Lấy trọn ngày cuối, màn chỉ gửi ngày không có giờ
+            var toDate = dto.ToDate?.Date.AddDays(1);
             var query = from t in _khoDbContext.BackgroundTasks
                         join u in _khoDbContext.Users on t.CreatedByUserId equals u.Id into users
                         from u in users.DefaultIfEmpty()
@@ -146,7 +148,7 @@ namespace kho.be.applications.Module.Core.Implements
                             && (string.IsNullOrEmpty(dto.RefType) || t.RefType == dto.RefType)
                             && (string.IsNullOrEmpty(dto.RefId) || t.RefId == dto.RefId)
                             && (dto.FromDate == null || t.CreatedDate >= dto.FromDate)
-                            && (dto.ToDate == null || t.CreatedDate <= dto.ToDate)
+                            && (toDate == null || t.CreatedDate < toDate)
                         orderby t.CreatedDate descending, t.Id descending
                         select new ViewBackgroundTaskDto
                         {
@@ -357,6 +359,7 @@ namespace kho.be.applications.Module.Core.Implements
                 BackgroundTaskConst.KIND_BACKUP_RESTORE => BackgroundTaskConst.TITLE_BACKUP_RESTORE,
                 BackgroundTaskConst.KIND_SIGNATURE_CHECK => BackgroundTaskConst.TITLE_SIGNATURE_CHECK,
                 BackgroundTaskConst.KIND_DISPOSAL_EXECUTE => BackgroundTaskConst.TITLE_DISPOSAL_EXECUTE,
+                BackgroundTaskConst.KIND_ARCHIVE_TIMESTAMP => BackgroundTaskConst.TITLE_ARCHIVE_TIMESTAMP,
                 _ => kind,
             };
         }

@@ -162,6 +162,8 @@ export function minutesBadge(status: number, needAgencySign: boolean): { label: 
 // Hồ sơ quá trình thu nộp (TT05 Đ25.5d): trạng thái nén ZIP khớp SubmissionDossierConst.ZIP_STATUS_* của BE
 export const PROCESS_ZIP_STATUS = { NONE: 0, WAITING: 1, RUNNING: 2, READY: 3, FAILED: 4 } as const;
 export const PROCESS_ZIP_POLL_MS = 2000;
+// Màn chỉ xem hồ sơ quá trình của link báo cáo thu nộp, khớp SubmissionDossierConst.REPORT_LINK_FORMAT của BE
+export const SUBMISSION_REPORT_URL = '/kho/submission/report';
 
 // Nguồn nộp đến hạn: khớp SubmissionDueConst.STATUS_* của BE; nhãn trên bảng lấy statusName vì số tháng cảnh báo theo quy tắc nghiệp vụ
 export const SUBMISSION_DUE_URL = '/kho/submission/due';

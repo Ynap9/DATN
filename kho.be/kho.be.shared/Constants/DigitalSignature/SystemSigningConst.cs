@@ -32,6 +32,7 @@ namespace kho.be.shared.Constants.DigitalSignature
 
         public const int VERSION_REASON_SIGN = 1;
         public const int VERSION_REASON_RESIGN = 2;
+        public const int VERSION_REASON_ARCHIVE_TIMESTAMP = 3;
 
         public const string PREPARE_PROGRESS_FORMAT = "Đã kiểm {0} / {1} văn bản, {2} văn bản chưa ký, {3} tệp không đọc được";
         public const string NO_UNSIGNED_MESSAGE = "Mọi văn bản của lần nạp đã có chữ ký số, không cần ký";

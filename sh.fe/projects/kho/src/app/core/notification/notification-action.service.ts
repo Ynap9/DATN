@@ -8,7 +8,7 @@ import { ARCHIVE_SIGNATURE_CHECK_URL } from '@/shared/constants/archive-signatur
 import { backupRunUrl } from '@/shared/constants/backup.constants';
 import { DISPOSAL_LIST_URL, disposalProposalUrl } from '@/shared/constants/disposal.constants';
 import { NOTIFICATION_TYPE, TRACKING_REF_TYPE } from '@/shared/constants/notification.constants';
-import { APPROVAL_URL, RECEIVE_URL, REGISTRATION_URL, SUBMISSION_DUE_URL } from '@/shared/constants/submission.constants';
+import { APPROVAL_URL, RECEIVE_URL, REGISTRATION_URL, SUBMISSION_DUE_URL, SUBMISSION_REPORT_URL } from '@/shared/constants/submission.constants';
 import { USAGE_PUBLISH_URL, USAGE_READER_URL, USAGE_REQUEST_URL } from '@/shared/constants/usage.constants';
 
 // Tin thu nộp mở chi tiết đăng ký nộp: màn cơ quan nộp và kho đều xem được
@@ -38,6 +38,7 @@ export class NotificationActionService {
             if (notification.type === NOTIFICATION_TYPE.SUBMISSION_SUBMITTED_FOR_APPROVAL) return 'Phê duyệt';
             if (notification.type === NOTIFICATION_TYPE.SUBMISSION_DUE_REMINDED) return 'Đăng ký nộp';
             if (notification.type === NOTIFICATION_TYPE.SUBMISSION_DUE_SUMMARY) return 'Xem nguồn nộp';
+            if (notification.type === NOTIFICATION_TYPE.SUBMISSION_REPORTED) return 'Xem hồ sơ quá trình';
             if (REGISTRATION_LINK_TYPES.includes(notification.type)) return 'Xem đăng ký';
             if (notification.type === NOTIFICATION_TYPE.DISPOSAL_LIST_SCANNED) return 'Xem danh mục';
             if (notification.type === NOTIFICATION_TYPE.DISPOSAL_PROPOSAL_SUBMITTED) return 'Thẩm định';
@@ -87,6 +88,8 @@ export class NotificationActionService {
                 return REGISTRATION_URL;
             case NOTIFICATION_TYPE.SUBMISSION_SUBMITTED_FOR_APPROVAL:
                 return `${APPROVAL_URL}/${refId}`;
+            case NOTIFICATION_TYPE.SUBMISSION_REPORTED:
+                return `${SUBMISSION_REPORT_URL}/${refId}`;
             case NOTIFICATION_TYPE.DISPOSAL_LIST_SCANNED:
                 return `${DISPOSAL_LIST_URL}?year=${refId}`;
             case NOTIFICATION_TYPE.DISPOSAL_PROPOSAL_SUBMITTED:

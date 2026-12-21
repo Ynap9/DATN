@@ -13,6 +13,7 @@ namespace kho.be.applications.Module.Archive.Interfaces
         ViewSignatureCheckRunDto FindRun(int backgroundTaskId);
         PagingResult<ViewSignatureCheckRunDto> FindRunPaging(FindPagingSignatureCheckRunDto dto);
         PagingResult<ViewSignatureCheckItemDto> FindItemPaging(int backgroundTaskId, FindPagingSignatureCheckItemDto dto);
-        Task<CreateResignBatchResultDto> CreateResignBatch(CreateResignBatchDto dto);
+        int StartArchiveTimestamp(StartArchiveTimestampDto dto);
+        Task<ArchiveTimestampResultDto> RunArchiveTimestampFromTask(int backgroundTaskId, List<int> documentIds, string userId, IBackgroundTaskProgress progress);
     }
 }

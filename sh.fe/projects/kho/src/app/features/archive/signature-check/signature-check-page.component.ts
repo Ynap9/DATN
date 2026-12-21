@@ -26,10 +26,11 @@ import {
 import { ArchiveDossierService } from '@/services/archive-dossier.service';
 import { ArchiveSignatureCheckService } from '@/services/archive-signature-check.service';
 import { SharedService } from '@/services/shared.service';
+import { openBackgroundTaskDetail } from '@/shared/components/background-task-detail-dialog/background-task-detail-dialog.component';
 import { openPdfDialog } from '@/shared/components/pdf-dialog/pdf-dialog.component';
 import {
     ARCHIVE_SIGNATURE_LOCK_REASONS,
-    ARCHIVE_SIGNATURE_MAX_RESIGN,
+    ARCHIVE_SIGNATURE_MAX_TIMESTAMP,
     ARCHIVE_SIGNATURE_PAGE_SIZE,
     ARCHIVE_SIGNATURE_POLL_MS,
     ARCHIVE_SIGNATURE_STATUS,
@@ -38,11 +39,9 @@ import {
 } from '@/shared/constants/archive-signature-check.constants';
 import { archiveDocumentEditUrl } from '@/shared/constants/archive.constants';
 import { BACKGROUND_TASK_STATUS } from '@/shared/constants/background-task.constants';
-import { SIGNING_BATCH_ID_PARAM, SIGNING_BATCH_URL } from '@/shared/constants/digital-signature.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { CertificateCellComponent, ICertificateCell } from './certificate-cell.component';
 import { PdfCellComponent, VIEW_PDF_ACTION } from './pdf-cell.component';
-import { ResignDialogComponent } from './resign-dialog.component';
 import { SignatureStatusCellComponent } from './signature-status-cell.component';
 
 const NOWRAP = 'white-space: nowrap';
@@ -50,7 +49,7 @@ const DATE_TIME_FORMAT = 'DD/MM/YYYY HH:mm';
 
 type ItemRow = IArchiveSignatureCheckItem & { serialCell: ICertificateCell; expiryCell: ICertificateCell };
 
-// Kiểm chữ ký định kỳ (NĐ 113 Đ16.6): số liệu lượt đã xong gần nhất, bảng từng chữ ký, chọn văn bản để ký lại.
+// Kiểm chữ ký định kỳ (NĐ 113 Đ16.6): số liệu lượt đã xong gần nhất, bảng từng chữ ký, chọn văn bản để gia hạn dấu thời gian lưu trữ.
 // Lượt mới đang chạy thì hiện tiến độ, bảng vẫn là lượt cũ tới khi lượt mới xong
 @Component({
     selector: 'app-signature-check-page',
@@ -67,8 +66,6 @@ export class SignatureCheckPageComponent extends BaseComponent {
 
     readonly breadcrumbs: MenuItem[] = [{ label: 'Bảo quản' }, { label: 'Kiểm chữ ký định kỳ' }];
     readonly canUpdate = this._sharedService.isGranted(PermissionConstants.FUNCTION_SIGNATURE_CHECK_UPDATE);
-    // Ký lại mở màn Ký số nên cần cả quyền ký
-    readonly canResign = this.canUpdate && this._sharedService.isGranted(PermissionConstants.FUNCTION_SYSTEM_SIGN);
     readonly statuses = ARCHIVE_SIGNATURE_STATUSES;
     readonly columns: IColumn<ItemRow>[] = [
         { header: 'Mã văn bản', field: 'docId', clickable: true, cellStyle: NOWRAP },
@@ -105,6 +102,7 @@ export class SignatureCheckPageComponent extends BaseComponent {
     timeText = '';
     loaded = false;
     starting = false;
+    renewing = false;
 
     status = new FormControl<number[] | null>([...ARCHIVE_SIGNATURE_WARNING_STATUSES]);
     fondsId = new FormControl<number | null>(null);
@@ -117,15 +115,15 @@ export class SignatureCheckPageComponent extends BaseComponent {
     pageSize = ARCHIVE_SIGNATURE_PAGE_SIZE;
     override totalRecords = 0;
 
-    // Dòng không ký lại được: đang ở lô ký, hồ sơ rời kho, trạng thái không cần / không ký được, hoặc đã ký lại
+    // Dòng không gia hạn được: đang ở lô ký, hồ sơ rời kho, trạng thái không cần / không khắc phục được, hoặc đã gia hạn
     readonly lockReason = (row: ItemRow): string | null => {
         if (row.openBatch) return `Đang ở lô ký #${row.openBatch.signingBatchId}: ký xong, hủy hoặc xóa lô đó trước`;
         if (!row.isArchived) return 'Hồ sơ của văn bản không còn ở trạng thái Đang lưu';
         if (ARCHIVE_SIGNATURE_LOCK_REASONS[row.status]) return ARCHIVE_SIGNATURE_LOCK_REASONS[row.status];
-        return row.signedDate ? 'Đã ký lại sau lượt kiểm này, chờ lượt kiểm sau' : null;
+        return row.signedDate ? 'Tệp đã được gia hạn hoặc ký lại sau lượt kiểm này, chờ lượt kiểm sau' : null;
     };
 
-    // Một văn bản nhiều chữ ký thì nhiều dòng, ký lại chỉ tính một
+    // Một văn bản nhiều chữ ký thì nhiều dòng, gia hạn chỉ tính một
     get selectedDocumentIds() {
         return [...new Set(this.selection.map((row) => row.documentId))];
     }
@@ -194,7 +192,7 @@ export class SignatureCheckPageComponent extends BaseComponent {
             });
     }
 
-    // Đổi bộ lọc thì bỏ chọn: không ký lại dòng đang không thấy trên bảng
+    // Đổi bộ lọc thì bỏ chọn: không gia hạn dòng đang không thấy trên bảng
     search() {
         this.pageNumber = this.START_PAGE_NUMBER;
         this.selection = [];
@@ -233,19 +231,35 @@ export class SignatureCheckPageComponent extends BaseComponent {
         );
     }
 
-    // Đóng hộp mà không tạo lô thì tải lại bảng: văn bản có thể vừa vào lô của người khác
-    openResign() {
+    // Không ký đè: nối bằng chứng và một dấu thời gian lưu trữ vào tệp, bản cũ giữ ở lịch sử phiên bản. Chạy nền, mở chi tiết tác vụ để theo dõi
+    renew() {
         const documentIds = this.selectedDocumentIds;
-        if (documentIds.length > ARCHIVE_SIGNATURE_MAX_RESIGN) {
-            this.messageWarning(`Mỗi lần ký lại tối đa ${ARCHIVE_SIGNATURE_MAX_RESIGN} văn bản`);
+        if (documentIds.length > ARCHIVE_SIGNATURE_MAX_TIMESTAMP) {
+            this.messageWarning(`Mỗi lần gia hạn tối đa ${ARCHIVE_SIGNATURE_MAX_TIMESTAMP} văn bản`);
             return;
         }
-        this._dialogService
-            .open(ResignDialogComponent, { header: 'Ký lại văn bản', width: '32rem', modal: true, closable: true, data: { documentIds } })
-            ?.onClose.subscribe((batchId?: number) => {
-                if (batchId) this.router.navigate([SIGNING_BATCH_URL], { queryParams: { [SIGNING_BATCH_ID_PARAM]: batchId } });
-                else this.load();
-            });
+        this.confirmAction(
+            {
+                header: 'Gia hạn dấu thời gian lưu trữ',
+                message: `Đóng dấu thời gian lưu trữ cho ${documentIds.length} văn bản? Chữ ký cũ giữ nguyên, tệp trước khi gia hạn được giữ ở lịch sử phiên bản.`,
+            },
+            () => {
+                this.renewing = true;
+                this._signatureCheckService
+                    .startArchiveTimestamp({ requestId: crypto.randomUUID(), documentIds })
+                    .pipe(
+                        finalize(() => (this.renewing = false)),
+                        takeUntilDestroyed(this._destroyRef),
+                    )
+                    .subscribe((res) => {
+                        if (this.isResponseSucceed(res)) {
+                            this.selection = [];
+                            openBackgroundTaskDetail(this._dialogService, res.data);
+                        }
+                        this.load();
+                    });
+            },
+        );
     }
 
     private pollIfRunning() {
