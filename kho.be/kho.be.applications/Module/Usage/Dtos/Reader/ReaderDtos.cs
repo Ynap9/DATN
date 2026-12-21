@@ -56,6 +56,7 @@ namespace kho.be.applications.Module.Usage.Dtos.Reader
         public string NationalityScopeName { get; set; } = String.Empty;
         public int OrganizationScope { get; set; }
         public string OrganizationScopeName { get; set; } = String.Empty;
+        public string? Organization { get; set; }
         public int Status { get; set; }
         public string StatusName { get; set; } = String.Empty;
         public DateTime? CreatedDate { get; set; }
@@ -71,7 +72,6 @@ namespace kho.be.applications.Module.Usage.Dtos.Reader
         public bool IsVietnamese { get; set; }
         public string? PhoneNumber { get; set; }
         public string? Address { get; set; }
-        public string? Organization { get; set; }
         public string? PriorityNote { get; set; }
         public string? ResearchTopic { get; set; }
         public string? Note { get; set; }

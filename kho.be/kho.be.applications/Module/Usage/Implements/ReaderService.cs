@@ -167,6 +167,7 @@ namespace kho.be.applications.Module.Usage.Implements
                     NationalityName = r.NationalityName,
                     Nationality = r.Nationality,
                     OrganizationScope = r.OrganizationScope,
+                    Organization = r.Organization,
                     Status = r.Status,
                     CreatedDate = r.CreatedDate,
                     Deadline = r.Deadline,
