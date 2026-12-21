@@ -57,7 +57,7 @@ export class RequestListComponent extends BaseComponent {
     keyword = new FormControl('', { nonNullable: true });
     status = new FormControl<number | null>(null);
     kind = new FormControl<number | null>(null);
-    isOverdue = new FormControl(false, { nonNullable: true });
+    isOverdue = new FormControl(this._activatedRoute.snapshot.queryParamMap.get('overdue') === 'true', { nonNullable: true });
     statePending = new FormControl(true, { nonNullable: true });
     rows: RequestRow[] = [];
     pageNumber = this.START_PAGE_NUMBER;

@@ -6,12 +6,12 @@ import {
     IArchiveDocumentVersion,
     IArchiveSignatureCheckItem,
     IArchiveSignatureCheckRun,
-    ICreateResignBatch,
     IFindPagingArchiveSignatureCheckItem,
+    IStartArchiveTimestamp,
 } from '@/models/archive-signature-check.model';
 import { apiUrl } from '@/shared/utils/api-url';
 
-// Kiểm chữ ký định kỳ văn bản trong kho, ký lại và lịch sử phiên bản
+// Kiểm chữ ký định kỳ văn bản trong kho, gia hạn dấu thời gian lưu trữ và lịch sử phiên bản
 @Injectable({ providedIn: 'root' })
 export class ArchiveSignatureCheckService {
     api = apiUrl('archive/signature-check');
@@ -34,8 +34,9 @@ export class ArchiveSignatureCheckService {
         });
     }
 
-    createResignBatch(body: ICreateResignBatch) {
-        return this.http.post<IBaseResponseWithData<{ signingBatchId: number }>>(`${this.api}/resign`, body);
+    // Trả id tác vụ nền gia hạn
+    startArchiveTimestamp(body: IStartArchiveTimestamp) {
+        return this.http.post<IBaseResponseWithData<number>>(`${this.api}/archive-timestamp`, body);
     }
 
     findDocumentVersions(documentId: number) {

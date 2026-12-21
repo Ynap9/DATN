@@ -1,7 +1,7 @@
 # Trang chủ số liệu và báo cáo thống kê theo kỳ
 
-> `DashboardService` (module Core): thẻ số liệu, việc cần chú ý, hoạt động trong kỳ, xuất Excel (NĐ 113 Đ21.1, TT05 Đ44.3b). Cập nhật 2026-12-21.
-> FE chưa làm: `home.component` vẫn là màn trống.
+> `DashboardService` (module Core): thẻ số liệu, việc cần chú ý, hoạt động trong kỳ, xuất Excel (NĐ 113 Đ21.1, TT05 Đ44.3b). Cập nhật 2026-12-22.
+> Màn: [FE 13](../../../fe/kho/architecture/13-trang-chu-so-lieu.md).
 
 Chỉ đọc bảng của các module khác, không bảng riêng, không migration. Mỗi khối số liệu một truy vấn gộp ở SQL, không tải dòng về đếm.
 
@@ -26,12 +26,13 @@ Khối chỉ trả về khi đếm được lớn hơn 0 **và** người xem c�
 |---|---|---|---|
 | 1 | Đăng ký Chờ xác nhận quá `ResponseDeadline` | `ThuNop.Registration.View` | |
 | 2 | Đăng ký Đã trình quá `ApprovalDeadline` (60 ngày từ ngày tiếp nhận, như màn phê duyệt) | `ThuNop.Approve` | |
+| 8 | Đăng ký Đang xử lý (chưa trình) quá `ApprovalDeadline`; trả ngay sau type 2 | `ThuNop.Receive` | |
 | 3 | Phiếu Chờ xét / Đang xét quá `Deadline` | `SuDung.Request.Review` hoặc `.Approve` | |
 | 4 | Lượt sao lưu gần nhất đã chạy xong mà không Đạt (0 hoặc 1) | `BaoQuan.Backup.View` | Lượt đó |
 | 5 | Lượt kiểm toàn vẹn còn lỗi Chưa xử lý | `BaoQuan.Integrity.View` | Lượt mới nhất còn lỗi |
-| 6, 7 | Chữ ký Bị thu hồi, Sắp hết hạn của lượt kiểm hoàn thành gần nhất | `BaoQuan.Signature.View` | Tác vụ của lượt |
+| 6, 9, 10, 7 | Chữ ký Bị thu hồi, Không hợp lệ, Hết hạn bảo vệ, Sắp hết hạn bảo vệ (đúng 4 loại vào chuông) của lượt kiểm hoàn thành gần nhất | `BaoQuan.Signature.View` | Tác vụ của lượt |
 
-Khối 5 bỏ lỗi của hồ sơ / tài liệu đã huỷ. Khối 6, 7 bỏ văn bản đã huỷ hoặc có phiên bản tạo sau lúc kiểm (đã ký lại), nên có thể ít hơn màn
+Khối 5 bỏ lỗi của hồ sơ / tài liệu đã huỷ. Khối 6, 7 bỏ văn bản đã huỷ hoặc có phiên bản tạo sau lúc kiểm (đã gia hạn / ký lại), nên có thể ít hơn màn
 Kiểm chữ ký: màn đó hiện nguyên kết quả của lượt.
 
 ## Cách tính trong kỳ
@@ -43,7 +44,7 @@ Kiểm chữ ký: màn đó hiện nguyên kết quả của lượt.
 - **Đăng ký nộp** so với lần trả lời **đầu tiên** (đồng ý, yêu cầu sửa, từ chối) lấy từ `SubmissionStatusHistory`, vì hạn chỉ tính một lần từ lần
   gửi đầu. Đừng dùng `ReviewedDate`: lần xét lại ghi đè cột này, kho sẽ bị tính trễ vì cơ quan nộp sửa lâu.
 - **Phiếu yêu cầu** so với lúc chuyển Đã trả kết quả / Từ chối; phiếu độc giả tự huỷ bỏ ra.
-- **Chữ ký sắp hết hạn** lấy từ lượt kiểm hoàn thành gần nhất trong kỳ; kỳ không có lượt nào thì null, khác với 0.
+- **Chữ ký sắp hết hạn bảo vệ** lấy từ lượt kiểm hoàn thành gần nhất trong kỳ; kỳ không có lượt nào thì null, khác với 0.
 
 ## Tệp Excel
 

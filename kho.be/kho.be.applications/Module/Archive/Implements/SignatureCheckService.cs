@@ -27,6 +27,7 @@ using kho.be.shared.HttpRequest.Exception;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace kho.be.applications.Module.Archive.Implements
@@ -35,12 +36,11 @@ namespace kho.be.applications.Module.Archive.Implements
     {
         // Lưu kết quả theo từng nhóm văn bản để lượt dài không giữ hàng chục nghìn dòng trong bộ nhớ
         private const int SAVE_BATCH_DOCUMENTS = 50;
-        // Kiểm văn bản còn trống rồi mới tạo lô: hai người gửi cùng lúc phải lần lượt, không thì một văn bản vào hai lô
-        private static readonly SemaphoreSlim ResignLock = new(1, 1);
 
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly ISignatureValidatorExternal _signatureValidatorExternal;
-        private readonly ISystemSigningService _systemSigningService;
+        private readonly IArchiveTimestampExternal _archiveTimestampExternal;
+        private readonly IPreservationEventService _preservationEventService;
         private readonly IBackgroundTaskService _backgroundTaskService;
         private readonly INotificationService _notificationService;
         private readonly IBusinessRuleService _businessRuleService;
@@ -48,13 +48,14 @@ namespace kho.be.applications.Module.Archive.Implements
 
         public SignatureCheckService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SignatureCheckService> logger, IRequestContext requestContext,
             TimeProvider timeProvider, IFileStorageExternal fileStorageExternal, ISignatureValidatorExternal signatureValidatorExternal,
-            ISystemSigningService systemSigningService, IBackgroundTaskService backgroundTaskService, INotificationService notificationService,
+            IArchiveTimestampExternal archiveTimestampExternal, IPreservationEventService preservationEventService, IBackgroundTaskService backgroundTaskService, INotificationService notificationService,
             IBusinessRuleService businessRuleService, IPermissionService permissionService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _fileStorageExternal = fileStorageExternal;
             _signatureValidatorExternal = signatureValidatorExternal;
-            _systemSigningService = systemSigningService;
+            _archiveTimestampExternal = archiveTimestampExternal;
+            _preservationEventService = preservationEventService;
             _backgroundTaskService = backgroundTaskService;
             _notificationService = notificationService;
             _businessRuleService = businessRuleService;
@@ -242,7 +243,7 @@ namespace kho.be.applications.Module.Archive.Implements
         }
 
         // Dòng kết quả của một lượt, nặng nhất trước; từ khoá tìm theo mã hồ sơ, mã văn bản, trích yếu, tên tệp, người ký. Kèm việc đã xảy ra với văn bản
-        // sau lượt kiểm (đang ở lô ký, đã ký lại, hồ sơ rời kho) để màn khoá dòng không ký lại được
+        // sau lượt kiểm (đang ở lô ký, đã gia hạn hoặc ký lại, hồ sơ rời kho) để màn khoá dòng không gia hạn được
         public PagingResult<ViewSignatureCheckItemDto> FindItemPaging(int backgroundTaskId, FindPagingSignatureCheckItemDto dto)
         {
             _logger.LogInformation($"{nameof(FindItemPaging)} backgroundTaskId={backgroundTaskId}, dto={JsonSerializer.Serialize(dto)}");
@@ -302,76 +303,135 @@ namespace kho.be.applications.Module.Archive.Implements
             return new PagingResult<ViewSignatureCheckItemDto> { Items = items, TotalItems = query.Count() };
         }
 
-        // Ký lại các văn bản chọn: tạo lô ký hệ thống, ký xong thì tệp cũ thành phiên bản, tệp mới là bản hiện hành
-        public async Task<CreateResignBatchResultDto> CreateResignBatch(CreateResignBatchDto dto)
+        // Gia hạn dấu thời gian lưu trữ cho các văn bản chọn: một tác vụ nền, mỗi lúc một tác vụ (khoá độc quyền)
+        public int StartArchiveTimestamp(StartArchiveTimestampDto dto)
         {
-            _logger.LogInformation($"{nameof(CreateResignBatch)} dto={JsonSerializer.Serialize(dto)}");
+            _logger.LogInformation($"{nameof(StartArchiveTimestamp)} dto={JsonSerializer.Serialize(dto)}");
+            var currentUserId = getCurrentUserId();
+            var existingTaskId = _khoDbContext.BackgroundTasks
+                .Where(t => t.CreatedByUserId == currentUserId && t.RequestId == dto.RequestId && t.Kind == BackgroundTaskConst.KIND_ARCHIVE_TIMESTAMP)
+                .Select(t => (int?)t.Id)
+                .FirstOrDefault();
+            if (existingTaskId != null)
+            {
+                return existingTaskId.Value;
+            }
             var documentIds = (dto.DocumentIds ?? []).Distinct().ToList();
             if (documentIds.Count == 0)
             {
                 throw new UserFriendlyException(ErrorCodes.SignatureCheckErrorNoDocument);
             }
-            if (documentIds.Count > SignatureCheckConst.RESIGN_MAX_DOCUMENTS)
+            if (documentIds.Count > SignatureCheckConst.TIMESTAMP_MAX_DOCUMENTS)
             {
                 throw new UserFriendlyException(ErrorCodes.SignatureCheckErrorTooManyDocuments);
             }
-            await ResignLock.WaitAsync();
-            try
+            var documents = (from x in _khoDbContext.ArchiveDocuments.AsNoTracking()
+                             join d in _khoDbContext.ArchiveDossiers.AsNoTracking() on x.DossierId equals d.Id
+                             where documentIds.Contains(x.Id) && d.Status == ArchiveConst.STATUS_ACTIVE
+                             select new { x.Id, x.DocId, x.ObjectKey }).ToList();
+            if (documents.Count != documentIds.Count)
             {
-                var documents = (from x in _khoDbContext.ArchiveDocuments.AsNoTracking()
-                                 join d in _khoDbContext.ArchiveDossiers.AsNoTracking() on x.DossierId equals d.Id
-                                 where documentIds.Contains(x.Id) && d.Status == ArchiveConst.STATUS_ACTIVE
-                                 orderby x.DossierId, x.OrderNo
-                                 select new { x.Id, x.DocId, x.FileName, x.ObjectKey }).ToList();
-                if (documents.Count != documentIds.Count)
-                {
-                    throw new UserFriendlyException(ErrorCodes.SignatureCheckErrorDocumentNotFound);
-                }
-                if (documents.Any(x => !x.ObjectKey.EndsWith(ArchiveConst.PDF_EXTENSION, StringComparison.OrdinalIgnoreCase)))
-                {
-                    throw new UserFriendlyException(ErrorCodes.SignatureCheckErrorNotPdf);
-                }
-                // Lô sau lấy tệp nguồn lúc tạo lô, nên văn bản ở hai lô thì chữ ký của lô ký trước bị mất khỏi bản hiện hành
-                var openBatches = FindOpenBatches(documentIds);
-                if (openBatches.Count > 0)
-                {
-                    throw new UserFriendlyException(ErrorCodes.SignatureCheckErrorDocumentInOpenBatch, String.Format(SignatureCheckConst.IN_OPEN_BATCH_FORMAT,
-                        String.Join(SignatureCheckConst.LIST_JOINER, documents.Where(x => openBatches.ContainsKey(x.Id)).Take(SignatureCheckConst.ERROR_LIST_LIMIT)
-                            .Select(x => String.Format(SignatureCheckConst.DOCUMENT_BATCH_FORMAT, x.DocId, openBatches[x.Id].SigningBatchId))), openBatches.Count));
-                }
-                var signingBatchId = await _systemSigningService.CreateBatch(new CreateSystemSigningBatchDto
-                {
-                    TemplateId = dto.TemplateId,
-                    SignedFolderName = String.Format(CultureInfo.InvariantCulture, SignatureCheckConst.RESIGN_FOLDER_FORMAT, GetVietnamTime()),
-                    Sources = documents.Select(x => new SystemSigningSourceDto
-                    {
-                        RefType = SystemSigningConst.REF_TYPE_ARCHIVE_DOCUMENT,
-                        RefId = x.Id,
-                        FileName = x.FileName,
-                        SourceObjectKey = x.ObjectKey,
-                    }).ToList(),
-                });
-                AddAuditLog(AuditLogConstants.ACTION_SIGNATURE_CHECK, AuditLogConstants.ACTION_TYPE_CREATE,
-                    String.Format(SignatureCheckConst.AUDIT_RESIGN_FORMAT, signingBatchId, documents.Count), null,
-                    new { SigningBatchId = signingBatchId, dto.TemplateId, DocumentIds = documents.Select(x => x.Id).ToList() });
-                _khoDbContext.SaveChanges();
-                return new CreateResignBatchResultDto { SigningBatchId = signingBatchId };
+                throw new UserFriendlyException(ErrorCodes.SignatureCheckErrorDocumentNotFound);
             }
-            finally
+            if (documents.Any(x => !x.ObjectKey.EndsWith(ArchiveConst.PDF_EXTENSION, StringComparison.OrdinalIgnoreCase)))
             {
-                ResignLock.Release();
+                throw new UserFriendlyException(ErrorCodes.SignatureCheckErrorNotPdf);
             }
+            // Lô ký chưa xong sẽ ghi đè tệp bằng bản lấy lúc tạo lô, mất dấu thời gian vừa đóng
+            var openBatches = FindOpenBatches(documentIds);
+            if (openBatches.Count > 0)
+            {
+                throw new UserFriendlyException(ErrorCodes.SignatureCheckErrorDocumentInOpenBatch, String.Format(SignatureCheckConst.IN_OPEN_BATCH_FORMAT,
+                    String.Join(SignatureCheckConst.LIST_JOINER, documents.Where(x => openBatches.ContainsKey(x.Id)).Take(SignatureCheckConst.ERROR_LIST_LIMIT)
+                        .Select(x => String.Format(SignatureCheckConst.DOCUMENT_BATCH_FORMAT, x.DocId, openBatches[x.Id].SigningBatchId))), openBatches.Count));
+            }
+            var taskId = _backgroundTaskService.Enqueue(BackgroundTaskConst.KIND_ARCHIVE_TIMESTAMP, SignatureCheckConst.REF_TYPE_CHECK, SignatureCheckConst.REF_ID_ALL,
+                dto.RequestId, new ArchiveTimestampTaskParametersDto { DocumentIds = documentIds }, SignatureCheckConst.TIMESTAMP_EXCLUSIVE_KEY);
+            AddAuditLog(AuditLogConstants.ACTION_SIGNATURE_CHECK, AuditLogConstants.ACTION_TYPE_UPDATE,
+                String.Format(SignatureCheckConst.AUDIT_TIMESTAMP_FORMAT, taskId, documentIds.Count), null, new { BackgroundTaskId = taskId, DocumentIds = documentIds });
+            _khoDbContext.SaveChanges();
+            return taskId;
         }
 
-        // Trạng thái nặng nhất thoả điều kiện: Bị thu hồi > Không hợp lệ > Đã hết hạn > Sắp hết hạn > Không xác định > Hợp lệ.
-        // Thu hồi trước lúc ký làm điều kiện hiệu lực FAIL, thu hồi sau lúc ký chỉ là cảnh báo; cả hai đều cần ký lại
+        // Từng văn bản: nối /DSS + dấu thời gian tài liệu vào bản hiện hành, bản cũ thành phiên bản (như ký số); lỗi một văn bản ghi lại rồi đi tiếp
+        public async Task<ArchiveTimestampResultDto> RunArchiveTimestampFromTask(int backgroundTaskId, List<int> documentIds, string userId, IBackgroundTaskProgress progress)
+        {
+            _logger.LogInformation($"{nameof(RunArchiveTimestampFromTask)} backgroundTaskId={backgroundTaskId}, documentCount={documentIds.Count}");
+            var result = new ArchiveTimestampResultDto();
+            for (var index = 0; index < documentIds.Count; index++)
+            {
+                var documentId = documentIds[index];
+                try
+                {
+                    var document = _khoDbContext.ArchiveDocuments.FirstOrDefault(x => x.Id == documentId)
+                        ?? throw new UserFriendlyException(ErrorCodes.SignatureCheckErrorDocumentNotFound);
+                    var dossier = _khoDbContext.ArchiveDossiers.First(d => d.Id == document.DossierId);
+                    if (dossier.Status != ArchiveConst.STATUS_ACTIVE)
+                    {
+                        throw new UserFriendlyException(ErrorCodes.SignatureCheckErrorDocumentNotFound);
+                    }
+                    var pdf = await _archiveTimestampExternal.ApplyAsync(await _fileStorageExternal.DownloadAsync(document.ObjectKey), CancellationToken.None);
+                    var versions = _khoDbContext.ArchiveDocumentVersions.Where(v => v.DocumentId == document.Id).OrderBy(v => v.VersionNo).ToList();
+                    var versionNo = versions.Count == 0 ? 1 : versions[^1].VersionNo + 1;
+                    var originalKey = versions.Count == 0 ? document.ObjectKey : versions[0].ObjectKey;
+                    var baseKey = originalKey.EndsWith(ArchiveConst.PDF_EXTENSION, StringComparison.OrdinalIgnoreCase)
+                        ? originalKey[..^ArchiveConst.PDF_EXTENSION.Length]
+                        : originalKey;
+                    var newKey = baseKey + String.Format(SystemSigningConst.VERSION_FILE_SUFFIX_FORMAT, versionNo + 1);
+                    using (var content = new MemoryStream(pdf))
+                    {
+                        await _fileStorageExternal.UploadPrivateAsync(content, newKey, SigningBatchConst.PDF_CONTENT_TYPE);
+                    }
+                    var now = GetVietnamTime();
+                    _khoDbContext.ArchiveDocumentVersions.Add(new ArchiveDocumentVersion
+                    {
+                        DocumentId = document.Id,
+                        VersionNo = versionNo,
+                        ObjectKey = document.ObjectKey,
+                        FileSize = document.FileSize,
+                        Sha256 = document.Sha256,
+                        Reason = SystemSigningConst.VERSION_REASON_ARCHIVE_TIMESTAMP,
+                        CreatedBy = userId,
+                        CreatedDate = now,
+                    });
+                    document.ObjectKey = newKey;
+                    document.FileSize = pdf.Length;
+                    document.Sha256 = Convert.ToHexStringLower(SHA256.HashData(pdf));
+                    document.ModifiedBy = userId;
+                    document.ModifiedDate = now;
+                    dossier.AipOutdated = true;
+                    _preservationEventService.Add(dossier.Id, PreservationEventConst.OBJECT_DOCUMENT, document.Id, PreservationEventConst.TYPE_DIGITAL_SIGNATURE_GENERATION,
+                        String.Format(SignatureCheckConst.EVENT_TIMESTAMP_FORMAT, backgroundTaskId), PreservationEventConst.OUTCOME_SUCCESS, userId);
+                    _khoDbContext.SaveChanges();
+                    result.DoneCount++;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, $"{nameof(RunArchiveTimestampFromTask)} backgroundTaskId={backgroundTaskId}, documentId={documentId}");
+                    _khoDbContext.ChangeTracker.Clear();
+                    result.ErrorCount++;
+                    if (result.Errors.Count < SignatureCheckConst.ERROR_LIST_LIMIT)
+                    {
+                        result.Errors.Add(String.Format(SignatureCheckConst.TIMESTAMP_ERROR_FORMAT, documentId,
+                            ex is UserFriendlyException ? ex.Message : SignatureCheckConst.TIMESTAMP_ERROR_MESSAGE));
+                    }
+                }
+                await progress.ReportAsync((index + 1) * BackgroundTaskConst.PROGRESS_DONE / documentIds.Count,
+                    String.Format(SignatureCheckConst.PROGRESS_TIMESTAMP_FORMAT, index + 1, documentIds.Count, result.ErrorCount));
+            }
+            return result;
+        }
+
+        // Trạng thái nặng nhất thoả điều kiện: Bị thu hồi > Không hợp lệ > Hết hạn bảo vệ > Sắp hết hạn bảo vệ > Không xác định > Hợp lệ.
+        // Chữ ký xét theo thời điểm ký (PAdES): chứng thư hết hạn hoặc bị thu hồi SAU lúc ký đã chứng minh bằng dấu thời gian không làm mất giá trị.
+        // Cái hết hạn là sự bảo vệ: đã nhúng bằng chứng (B-LT, B-LTA) thì đến hạn chứng thư máy TSA của dấu thời gian mới nhất; chưa nhúng thì
+        // còn phải gia hạn trước khi chứng thư người ký hết hạn, quá hạn đó máy OCSP không còn trả lời để gom bằng chứng
         public static (int Status, string? Message) Classify(SignatureReportDto report, int warningDays, DateTime nowUtc)
         {
             var failed = report.Conditions.Where(c => c.Status == SignatureValidationConst.STATUS_FAIL).Select(c => c.Message).ToList();
             var revoked = report.Conditions
                 .Where(c => c.Code == SignatureValidationConst.CONDITION_VALIDITY && c.Status == SignatureValidationConst.STATUS_FAIL)
                 .Select(c => c.Message)
-                .Concat(report.Warnings)
                 .Where(m => m.Contains(SignatureCheckConst.REVOKED_MARKER, StringComparison.OrdinalIgnoreCase))
                 .ToList();
             if (revoked.Count > 0)
@@ -382,7 +442,10 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 return (SignatureCheckConst.STATUS_INVALID, String.Join(SignatureCheckConst.MESSAGE_JOINER, failed.Concat(report.Warnings)));
             }
-            if (report.CertificateNotAfterUtc is DateTime notAfter)
+            var hasEvidence = report.PadesLevel == SignatureValidationConst.PADES_B_LT || report.PadesLevel == SignatureValidationConst.PADES_B_LTA;
+            var protectedUntil = hasEvidence ? report.ProtectedUntilUtc
+                : report.ProtectedUntilUtc == null || report.CertificateNotAfterUtc < report.ProtectedUntilUtc ? report.CertificateNotAfterUtc : report.ProtectedUntilUtc;
+            if (protectedUntil is DateTime notAfter)
             {
                 var notAfterVietnam = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(notAfter, DateTimeKind.Utc), VietnamTimeZone);
                 if (notAfter < nowUtc)

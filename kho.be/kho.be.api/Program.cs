@@ -375,6 +375,7 @@ builder.Services.AddKeyedScoped<IBackgroundTaskHandler, UsageCopyBackgroundTaskH
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, BackupRunBackgroundTaskHandler>(BackgroundTaskConst.KIND_BACKUP_RUN);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, BackupRestoreBackgroundTaskHandler>(BackgroundTaskConst.KIND_BACKUP_RESTORE);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SignatureCheckBackgroundTaskHandler>(BackgroundTaskConst.KIND_SIGNATURE_CHECK);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveTimestampBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_TIMESTAMP);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DisposalExecuteBackgroundTaskHandler>(BackgroundTaskConst.KIND_DISPOSAL_EXECUTE);
 if (builder.Environment.IsDevelopment())
 {
@@ -402,6 +403,7 @@ builder.Services.AddSingleton<ICertificateValidatorExternal, CertificateValidato
 builder.Services.AddSingleton<ISigningQueueExternal, SigningQueueExternal>();
 builder.Services.AddSingleton<IPdfSignerExternal, PdfSignerExternal>();
 builder.Services.AddSingleton<ITimestampExternal, TimestampExternal>();
+builder.Services.AddSingleton<IArchiveTimestampExternal, ArchiveTimestampExternal>();
 builder.Services.AddSingleton<ISigningEvidenceExternal, SigningEvidenceExternal>();
 builder.Services.AddHttpClient(TimestampConst.HTTP_CLIENT_NAME, client => client.Timeout = TimeSpan.FromSeconds(TimestampConst.TIMEOUT_SECONDS));
 builder.Services.AddHttpClient(RevocationConst.HTTP_CLIENT_NAME, client => client.Timeout = TimeSpan.FromSeconds(RevocationConst.TIMEOUT_SECONDS));

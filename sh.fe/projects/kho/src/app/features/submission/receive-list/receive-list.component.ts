@@ -62,6 +62,8 @@ export class ReceiveListComponent extends BaseComponent {
     ];
 
     override ngOnInit(): void {
+        const status = Number(this._activatedRoute.snapshot.queryParamMap.get('status'));
+        if (RECEIVE_STATUSES.some((item) => item.value === status)) this.status.setValue(status);
         this.keyword.valueChanges
             .pipe(debounceTime(SEARCH_DEBOUNCE_MS), distinctUntilChanged(), takeUntilDestroyed(this._destroyRef))
             .subscribe(() => this.search());

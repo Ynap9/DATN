@@ -94,16 +94,16 @@ export class BackupIncidentFormDialogComponent extends BaseComponent {
     }
 
     onSubmit() {
-        this.form.controls.description.setValue(this.form.controls.description.value.trim());
+        this.form.controls.description.setValue(this.form.controls.description.value?.trim() ?? '');
         if (this.isFormInvalid()) return;
         const value = this.form.getRawValue();
         const body: ISaveBackupIncident = {
             occurredDate: value.occurredDate!,
             causeType: value.causeType!,
             description: value.description,
-            scope: value.scope.trim() || null,
-            isolation: value.isolation.trim() || null,
-            device: value.device.trim() || null,
+            scope: value.scope?.trim() || null,
+            isolation: value.isolation?.trim() || null,
+            device: value.device?.trim() || null,
             checkResult: this.incident?.checkResult ?? null,
             result: this.incident?.result ?? null,
         };

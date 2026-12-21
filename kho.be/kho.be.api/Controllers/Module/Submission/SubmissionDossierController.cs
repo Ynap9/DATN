@@ -25,7 +25,7 @@ namespace kho.be.api.Controllers.Module.Submission
         }
 
         [HttpGet("{id}")]
-        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE, PermissionConstants.FUNCTION_SUBMISSION_APPROVE)]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE, PermissionConstants.FUNCTION_SUBMISSION_APPROVE, PermissionConstants.FUNCTION_SUBMISSION_REPORT_VIEW)]
         public ApiResponse FindProcessDossier([FromRoute] int id)
         {
             try
@@ -39,7 +39,7 @@ namespace kho.be.api.Controllers.Module.Submission
         }
 
         [HttpGet("{id}/file")]
-        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE, PermissionConstants.FUNCTION_SUBMISSION_APPROVE)]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE, PermissionConstants.FUNCTION_SUBMISSION_APPROVE, PermissionConstants.FUNCTION_SUBMISSION_REPORT_VIEW)]
         public async Task<IActionResult> DownloadProcessFile([FromRoute] int id, [FromQuery] int group, [FromQuery] int? refId)
         {
             try

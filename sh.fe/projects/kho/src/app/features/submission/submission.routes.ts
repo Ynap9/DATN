@@ -9,10 +9,12 @@ import { ReceiveDetailComponent } from './receive-detail/receive-detail.componen
 import { ReceiveListComponent } from './receive-list/receive-list.component';
 import { RegistrationDetailComponent } from './registration-detail/registration-detail.component';
 import { RegistrationListComponent } from './registration-list/registration-list.component';
+import { ReportViewComponent } from './report-view/report-view.component';
 
 const VIEW = [PermissionConstants.FUNCTION_REGISTRATION_SUBMIT, PermissionConstants.FUNCTION_REGISTRATION_VIEW];
 const RECEIVE = [PermissionConstants.FUNCTION_SUBMISSION_RECEIVE];
 const APPROVE = [PermissionConstants.FUNCTION_SUBMISSION_APPROVE];
+const REPORT_VIEW = [PermissionConstants.FUNCTION_SUBMISSION_REPORT_VIEW, ...RECEIVE, ...APPROVE];
 
 export const SUBMISSION_ROUTES: Routes = [
     { path: 'registration', component: RegistrationListComponent, canActivate: [permissionGuard], data: { permissions: VIEW } },
@@ -33,4 +35,5 @@ export const SUBMISSION_ROUTES: Routes = [
     { path: 'receive/:registrationId', component: ReceiveDetailComponent, canActivate: [permissionGuard], data: { permissions: RECEIVE } },
     { path: 'approval', component: ApprovalListComponent, canActivate: [permissionGuard], data: { permissions: APPROVE } },
     { path: 'approval/:registrationId', component: ApprovalDetailComponent, canActivate: [permissionGuard], data: { permissions: APPROVE } },
+    { path: 'report/:registrationId', component: ReportViewComponent, canActivate: [permissionGuard], data: { permissions: REPORT_VIEW } },
 ];

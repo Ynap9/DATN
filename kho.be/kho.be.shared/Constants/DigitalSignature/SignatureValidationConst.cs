@@ -44,6 +44,7 @@ namespace kho.be.shared.Constants.DigitalSignature
         public const string MESSAGE_TIMESTAMP_MISMATCH = "Token dấu thời gian không đóng lên chữ ký này hoặc chữ ký của TSA sai";
         public const string MESSAGE_TIMESTAMP_UNTRUSTED = "Chứng thư TSA không về Root đã ghim";
         public const string MESSAGE_TIMESTAMP_OK = "Dấu thời gian hợp lệ lúc {0:yyyy-MM-dd HH:mm:ss} UTC";
+        public const string MESSAGE_ARCHIVE_TIMESTAMP_OK = "Chữ ký không có dấu thời gian riêng, có từ trước dấu thời gian lưu trữ lúc {0:yyyy-MM-dd HH:mm:ss} UTC";
         public const string MESSAGE_VALIDITY_NO_TIME = "Chưa có dấu thời gian nên không xác định được hiệu lực lúc ký";
         public const string MESSAGE_VALIDITY_UNTRUSTED_CHAIN = "Chuỗi chứng thư không về Root đã ghim nên không xác định được hiệu lực";
         public const string MESSAGE_VALIDITY_EXPIRED = "Chứng thư {0} ngoài thời hạn tại thời điểm ký";

@@ -10,12 +10,13 @@
             (onClick)="start()"
         />
     }
-    @if (canResign) {
+    @if (canUpdate) {
         <p-button
-            icon="pi pi-pen-to-square"
-            [label]="selectedDocumentIds.length ? 'Ký lại (' + selectedDocumentIds.length + ')' : 'Ký lại'"
+            icon="pi pi-clock"
+            [label]="selectedDocumentIds.length ? 'Gia hạn dấu thời gian (' + selectedDocumentIds.length + ')' : 'Gia hạn dấu thời gian'"
+            [loading]="renewing"
             [disabled]="!selectedDocumentIds.length"
-            (onClick)="openResign()"
+            (onClick)="renew()"
         />
     }
 </app-page-header>
@@ -78,7 +79,7 @@
         [pageSize]="pageSize"
         [total]="totalRecords"
         [rowsPerPageOptions]="[20, 50, 100]"
-        [selectable]="canResign"
+        [selectable]="canUpdate"
         [selectionPageOnly]="true"
         [(selection)]="selection"
         [rowDisabledReason]="lockReason"

@@ -60,9 +60,9 @@ export interface IArchiveSignatureCheckOpenBatch {
     isOwner: boolean;
 }
 
-export interface ICreateResignBatch {
+export interface IStartArchiveTimestamp {
+    requestId: string;
     documentIds: number[];
-    templateId: number;
 }
 
 // versionId null là phiên bản hiện hành: mở bằng link tệp của văn bản

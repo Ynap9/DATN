@@ -7,7 +7,7 @@
 | Đường dẫn | Màn | Quyền |
 |---|---|---|
 | `/auth/login`, `/auth/access` (403), `/auth/error` | Công khai | Không |
-| `/kho` | Trang chủ (trống, chỉ page-header) | Đăng nhập |
+| `/kho` | Trang chủ: [số liệu kho](13-trang-chu-so-lieu.md), không có quyền thì chỉ page-header | Đăng nhập (số liệu cần `Core.Dashboard.View`) |
 | `/kho/auth/user`, `/kho/auth/role` | Người dùng (thêm, gán vai trò, xoá), Vai trò + gán quyền | `Menu.Auth` |
 | `/kho/core/audit-log` | Nhật ký hệ thống | `Function.Core.AuditLog.View` |
 | `/kho/core/background-task` | Tiến độ xử lý | `Function.Core.BackgroundTask.View` |
@@ -33,6 +33,7 @@
 | `/kho/submission/receive` (+ `:registrationId`) | Tiếp nhận: danh sách từ Chờ tiếp nhận trở đi, hạn phê duyệt đỏ khi quá. Chi tiết: 10 thông tin Đ23.1, nút Tiếp nhận; khi Đang xử lý dải đếm, bảng hồ sơ Chờ duyệt (bấm mũi tên đầu dòng mở dòng con văn bản ngay dưới hồ sơ, một hồ sơ một lúc, bằng mở rộng dòng của `DataTable`: Đạt lưu ngay, Không đạt nhập lý do lưu khi rời ô, xem PDF trong hộp, Đánh Đạt các văn bản còn lại, Không đạt cả hồ sơ; bấm cột Trùng mở màn so trùng kèm `returnUrl`), hộp Báo cáo (`receive-report`, Lưu / Tải DOCX), Trình phê duyệt. Đã trình chỉ đọc; Hoàn thành chia tab, xem [10-phe-duyet-thu-nop.md](10-phe-duyet-thu-nop.md). Màn so trùng nhận hồ sơ Chờ duyệt: quyết bằng quyền Receive qua API thu nộp | `Function.ThuNop.Receive` |
 | `/kho/submission/approval` (+ `:registrationId`) | Phê duyệt thu nộp, xem [10-phe-duyet-thu-nop.md](10-phe-duyet-thu-nop.md) | `Function.ThuNop.Approve` |
 | `/kho/submission/due` | Nguồn nộp đến hạn (tab của mục Đăng ký nộp), xem [10-phe-duyet-thu-nop.md](10-phe-duyet-thu-nop.md) | `Function.ThuNop.Due.View` |
+| `/kho/submission/report/:registrationId` | Hồ sơ quá trình chỉ xem, mở từ link báo cáo thu nộp | `Function.ThuNop.Report.View` / `Receive` / `Approve` |
 | `**` | `AppNotFoundComponent` (404) | Không |
 
 Menu (`app.menu.ts`, token `APP_MENU`, kiểu `AppMenuGroup[]`) chia theo phân hệ: Trang chủ đứng riêng, rồi Thu nộp (Đăng ký nộp, Tiếp nhận, Phê duyệt),

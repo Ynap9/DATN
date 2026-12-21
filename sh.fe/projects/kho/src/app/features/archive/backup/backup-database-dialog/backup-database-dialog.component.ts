@@ -59,7 +59,7 @@ export class BackupDatabaseDialogComponent extends BaseComponent {
     }
 
     onSubmit() {
-        this.form.controls.result.setValue(this.form.controls.result.value.trim());
+        this.form.controls.result.setValue(this.form.controls.result.value?.trim() ?? '');
         if (this.isFormInvalid()) return;
         const value = this.form.getRawValue();
         this.submitting = true;

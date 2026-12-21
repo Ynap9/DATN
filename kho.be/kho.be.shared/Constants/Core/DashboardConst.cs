@@ -16,16 +16,22 @@ namespace kho.be.shared.Constants.Core
         public const int ATTENTION_INTEGRITY_PENDING = 5;
         public const int ATTENTION_SIGNATURE_REVOKED = 6;
         public const int ATTENTION_SIGNATURE_EXPIRING = 7;
+        public const int ATTENTION_PROCESSING_OVERDUE = 8;
+        public const int ATTENTION_SIGNATURE_INVALID = 9;
+        public const int ATTENTION_SIGNATURE_EXPIRED = 10;
 
         public static readonly IReadOnlyDictionary<int, string> ATTENTION_NAMES = new Dictionary<int, string>
         {
             [ATTENTION_REGISTRATION_OVERDUE] = "Đăng ký nộp quá hạn trả lời",
             [ATTENTION_APPROVAL_OVERDUE] = "Đăng ký nộp đã trình quá hạn phê duyệt",
+            [ATTENTION_PROCESSING_OVERDUE] = "Đăng ký nộp đang xử lý quá hạn phê duyệt",
             [ATTENTION_REQUEST_OVERDUE] = "Phiếu yêu cầu quá hạn",
             [ATTENTION_BACKUP_NOT_PASSED] = "Lượt sao lưu gần nhất không đạt",
             [ATTENTION_INTEGRITY_PENDING] = "Lượt kiểm toàn vẹn có lỗi chưa khắc phục",
             [ATTENTION_SIGNATURE_REVOKED] = "Chữ ký bị thu hồi",
-            [ATTENTION_SIGNATURE_EXPIRING] = "Chữ ký sắp hết hạn",
+            [ATTENTION_SIGNATURE_INVALID] = "Chữ ký không hợp lệ",
+            [ATTENTION_SIGNATURE_EXPIRED] = "Chữ ký hết hạn bảo vệ",
+            [ATTENTION_SIGNATURE_EXPIRING] = "Chữ ký sắp hết hạn bảo vệ",
         };
 
         // Quyền mở màn đích của từng khối (như [Permission] của API danh sách màn đó); người xem không có thì không thấy khối
@@ -33,10 +39,13 @@ namespace kho.be.shared.Constants.Core
         {
             [ATTENTION_REGISTRATION_OVERDUE] = [PermissionConstants.FUNCTION_REGISTRATION_VIEW],
             [ATTENTION_APPROVAL_OVERDUE] = [PermissionConstants.FUNCTION_SUBMISSION_APPROVE],
+            [ATTENTION_PROCESSING_OVERDUE] = [PermissionConstants.FUNCTION_SUBMISSION_RECEIVE],
             [ATTENTION_REQUEST_OVERDUE] = [PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW, PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE],
             [ATTENTION_BACKUP_NOT_PASSED] = [PermissionConstants.FUNCTION_BACKUP_VIEW],
             [ATTENTION_INTEGRITY_PENDING] = [PermissionConstants.FUNCTION_INTEGRITY_VIEW],
             [ATTENTION_SIGNATURE_REVOKED] = [PermissionConstants.FUNCTION_SIGNATURE_CHECK_VIEW],
+            [ATTENTION_SIGNATURE_INVALID] = [PermissionConstants.FUNCTION_SIGNATURE_CHECK_VIEW],
+            [ATTENTION_SIGNATURE_EXPIRED] = [PermissionConstants.FUNCTION_SIGNATURE_CHECK_VIEW],
             [ATTENTION_SIGNATURE_EXPIRING] = [PermissionConstants.FUNCTION_SIGNATURE_CHECK_VIEW],
         };
 

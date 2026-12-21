@@ -50,7 +50,7 @@ public class XController : BaseController
   lưu trữ có mọi `Function` của Bảo quản trừ `Archive.Import`, các `View` của Danh mục và `Core.BackgroundTask.View`; Phục vụ độc giả
   có `Archive.View`, `Topic.View` (không có `ArchiveInternal.View`); Lãnh đạo có các `View` của Bảo quản và Danh mục; Viên chức lưu trữ thêm `Registration.View` + `.Review`, Lãnh đạo thêm
   `Registration.View`, Cơ quan nộp có `Registration.Submit`.
-- Key lô 2 đợt 2 (khai sẵn, màn làm theo từng task): `ThuNop.Approve`, `ThuNop.Due.View`, `BaoQuan.Backup.*`, `BaoQuan.Signature.*`,
+- Key lô 2 đợt 2 (khai sẵn, màn làm theo từng task): `ThuNop.Approve`, `ThuNop.Due.View`, `ThuNop.Report.View` (QLNN xem hồ sơ quá trình đã báo cáo), `BaoQuan.Backup.*`, `BaoQuan.Signature.*`,
   `Huy.Disposal.View / Propose / Appraise / Decide / Execute`, `SuDung.Reader.*`, `SuDung.Request.Create / Review / Approve / StateApprove`,
   `SuDung.Copy.Issue`, `SuDung.Info.Approve`, `SuDung.Tracking.View`, `SuDung.Ledger.View`, `Core.Dashboard.View`,
   `DigitalSignature.SystemSign`. Mặc định thêm: Viên chức lưu trữ `Due.View`, `Disposal.View / Propose / Execute`, `Dashboard.View`,
