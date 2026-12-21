@@ -296,6 +296,12 @@ namespace kho.be.shared.HttpRequest.Error
         public const int TrackingErrorDueStateInvalid = 3212;
         public const int TrackingErrorDateRangeInvalid = 3213;
 
+        public const int LedgerErrorKindInvalid = 3221;
+        public const int LedgerErrorDateRangeInvalid = 3222;
+        public const int LedgerErrorPlaceNameRequired = 3223;
+        public const int LedgerErrorPlaceNameTooLong = 3224;
+        public const int LedgerErrorExportTooMany = 3225;
+
         public const int CategoryErrorAgencyCodeExists = 4001;
         public const int CategoryErrorAgencyHasAccession = 4002;
         public const int CategoryErrorAgencyInactive = 4003;
