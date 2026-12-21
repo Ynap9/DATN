@@ -45,7 +45,7 @@ export class IntegrityReportDialogComponent extends BaseComponent {
     downloading = false;
 
     get dirty() {
-        return this.proposal.value.trim() !== this._savedProposal;
+        return (this.proposal.value ?? '').trim() !== this._savedProposal;
     }
 
     override ngOnInit(): void {
@@ -57,7 +57,7 @@ export class IntegrityReportDialogComponent extends BaseComponent {
     }
 
     save() {
-        const proposal = this.proposal.value.trim();
+        const proposal = (this.proposal.value ?? '').trim();
         this.saving = true;
         this._integrityCheckService
             .saveProposal(this.run.id, proposal || null)

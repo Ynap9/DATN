@@ -38,7 +38,7 @@ export class TopicFormComponent extends BaseComponent {
         if (this.isFormInvalid()) return;
 
         const value = this.form.getRawValue();
-        const body = { name: value.name.trim(), description: value.description.trim() || null };
+        const body = { name: value.name.trim(), description: value.description?.trim() || null };
         this.submitting = true;
         if (this.topic) {
             const id = this.topic.id;

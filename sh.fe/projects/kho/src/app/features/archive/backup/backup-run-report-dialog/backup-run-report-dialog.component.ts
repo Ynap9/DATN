@@ -95,7 +95,7 @@ export class BackupRunReportDialogComponent extends BaseComponent {
     onSubmit() {
         // Ô chỉ có khoảng trắng tính là trống
         for (const control of Object.values(this.form.controls)) {
-            const trimmed = control.value.trim();
+            const trimmed = control.value?.trim() ?? '';
             if (trimmed !== control.value) control.setValue(trimmed);
         }
         if (this.isFormInvalid()) return;
