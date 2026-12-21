@@ -1,6 +1,6 @@
 # Module sử dụng: đăng ký độc giả
 
-> **Phần 12** · trước: [11-module-huy.md](11-module-huy.md) · tiếp: [13-module-phieu-yeu-cau.md](13-module-phieu-yeu-cau.md) · liên quan: [09-module-su-dung.md](09-module-su-dung.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-20 (KHO-KT-A).
+> **Phần 12** · trước: [11-2-huy-de-nghi.md](11-2-huy-de-nghi.md) · tiếp: [13-module-phieu-yeu-cau.md](13-module-phieu-yeu-cau.md) · liên quan: [09-module-su-dung.md](09-module-su-dung.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-20 (KHO-KT-A).
 
 Người ngoài tự đăng ký sử dụng tài liệu (TT05 Đ35.2, mẫu TT06 PL V). Viên chức phục vụ độc giả duyệt thì cấp tài khoản vai trò
 `DocGia`. Bảng `sudung.Reader`, service `ReaderService`, route `api/v1/usage/reader`, hằng `ReaderConst`.
@@ -17,14 +17,14 @@ Người ngoài tự đăng ký sử dụng tài liệu (TT05 Đ35.2, mẫu TT06
 - Trục nội bộ / bên ngoài do viên chức chọn lúc duyệt, mặc định Bên ngoài, sửa được về sau.
 - `ArchiveSearchService.FindCurrentReaderScope()` đọc hai trục từ đơn Đã duyệt của tài khoản đang tra cứu. Tài khoản có nhiều đơn
   thì lấy đơn mới nhất.
-- Mỗi lần đổi trạng thái ghi một dòng `thunop.SubmissionStatusHistory` với `RefType = "Reader"`. DV-B đọc các dòng này.
+- Mỗi lần đổi trạng thái ghi một dòng `thunop.SubmissionStatusHistory` với `RefType = "Reader"`. Theo dõi hạn ([16](16-module-theo-doi-han.md)) đọc hạn từ `Reader.Deadline`.
 
 ## API
 
 | Route | Quyền | Việc |
 |---|---|---|
 | `POST register` (multipart) | `[AllowAnonymous]` | Gửi đơn, tệp kèm theo tuỳ chọn (PDF / JPG / PNG ≤ 10 MB, có kiểm chữ ký đầu tệp) |
-| `GET` / `GET {id}` | `Reader.View` hoặc `.Approve` | Danh sách (lọc trạng thái, từ khoá tên / số định danh / email, cờ `IsOverdue`); chi tiết kèm lịch sử |
+| `GET` / `GET {id}` | `Reader.View` hoặc `.Approve` | Danh sách (lọc trạng thái, từ khoá tên / số định danh / email, cờ `IsOverdue`, cơ quan công tác); chi tiết kèm lịch sử |
 | `GET {id}/attachment-url` | `Reader.View` hoặc `.Approve` | Link tạm 10 phút tới tệp kèm theo |
 | `POST {id}/approve` | `Reader.Approve` | Chọn trục, cấp tài khoản |
 | `POST {id}/reject` | `Reader.Approve` | Lý do bắt buộc, gửi mail |

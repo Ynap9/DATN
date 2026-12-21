@@ -139,6 +139,7 @@ namespace kho.be.shared.HttpRequest.Error
         public const int SubmissionErrorNoFailedDossier = 1187;
         public const int SubmissionErrorProcessDossierNotCompleted = 1221;
         public const int SubmissionErrorNoStateManager = 1222;
+        public const int SubmissionErrorProcessFileNotFound = 1223;
 
         public const int ArchiveErrorTopicNameExists = 2202;
         public const int ArchiveErrorTopicDossierNotActive = 2203;
@@ -190,6 +191,7 @@ namespace kho.be.shared.HttpRequest.Error
         public const int SignatureCheckErrorDocumentNotFound = 2484;
         public const int SignatureCheckErrorNotPdf = 2485;
         public const int SignatureCheckErrorVersionNotFound = 2486;
+        public const int SignatureCheckErrorDocumentInOpenBatch = 2487;
 
         public const int DisposalErrorItemNotFound = 4401;
         public const int DisposalErrorItemExists = 4402;
@@ -200,6 +202,31 @@ namespace kho.be.shared.HttpRequest.Error
         public const int DisposalErrorReasonRequired = 4407;
         public const int DisposalErrorMaintenanceNotLonger = 4408;
         public const int DisposalErrorExportInfoRequired = 4409;
+        public const int DisposalErrorItemInProposal = 4431;
+        public const int DisposalErrorDuplicateNotRetainable = 4432;
+        public const int DisposalErrorProposalNotFound = 4433;
+        public const int DisposalErrorProposalNotEditable = 4434;
+        public const int DisposalErrorProposalNoItem = 4435;
+        public const int DisposalErrorProposalItemInvalid = 4436;
+        public const int DisposalErrorProposalWarningNotAcknowledged = 4437;
+        public const int DisposalErrorProposalNotPendingAppraisal = 4438;
+        public const int DisposalErrorProposalAppraisalIncomplete = 4439;
+        public const int DisposalErrorProposalAppraisalNoteRequired = 4440;
+        public const int DisposalErrorProposalAppraisalConflict = 4441;
+        public const int DisposalErrorProposalNotAppraised = 4442;
+        public const int DisposalErrorProposalNoAgreedItem = 4443;
+        public const int DisposalErrorDecisionInvalid = 4444;
+        public const int DisposalErrorDecisionFileNotPdf = 4445;
+        public const int DisposalErrorDecisionFileNotFound = 4446;
+        public const int DisposalErrorProposalNoAppraisalResult = 4447;
+        public const int DisposalErrorProposalNotDecided = 4448;
+        public const int DisposalErrorConfirmCodeMismatch = 4449;
+        public const int DisposalErrorAipBuilding = 4450;
+        public const int DisposalErrorFileNotDeleted = 4451;
+        public const int DisposalErrorDossierDestroyed = 4452;
+
+        public const int DashboardErrorPeriodInvalid = 4501;
+        public const int DashboardErrorPeriodTooLong = 4502;
 
         public const int UsageErrorPublishRequestNotFound = 3001;
         public const int UsageErrorPublishDossierPending = 3002;
@@ -277,6 +304,30 @@ namespace kho.be.shared.HttpRequest.Error
         public const int UsageErrorCopyNoItems = 3171;
         public const int UsageErrorCopyFailed = 3172;
         public const int UsageErrorCopyInvalid = 3173;
+        public const int UsageErrorInfoNotFound = 3191;
+        public const int UsageErrorInfoFormInvalid = 3192;
+        public const int UsageErrorInfoTopicRequired = 3193;
+        public const int UsageErrorInfoCatalogFieldsInvalid = 3194;
+        public const int UsageErrorInfoNotReviewable = 3195;
+        public const int UsageErrorInfoAtState = 3196;
+        public const int UsageErrorInfoNotProcessing = 3197;
+        public const int UsageErrorInfoResultFileInvalid = 3198;
+        public const int UsageErrorInfoResultMissing = 3199;
+        public const int UsageErrorInfoNotPendingApproval = 3200;
+        public const int UsageErrorInfoTemplateRequired = 3201;
+        public const int UsageErrorInfoNotSignable = 3202;
+        public const int UsageErrorInfoNotPaperDeliverable = 3203;
+        public const int UsageErrorInfoResultFileNotFound = 3204;
+
+        public const int TrackingErrorTypeInvalid = 3211;
+        public const int TrackingErrorDueStateInvalid = 3212;
+        public const int TrackingErrorDateRangeInvalid = 3213;
+
+        public const int LedgerErrorKindInvalid = 3221;
+        public const int LedgerErrorDateRangeInvalid = 3222;
+        public const int LedgerErrorPlaceNameRequired = 3223;
+        public const int LedgerErrorPlaceNameTooLong = 3224;
+        public const int LedgerErrorExportTooMany = 3225;
 
         public const int CategoryErrorAgencyCodeExists = 4001;
         public const int CategoryErrorAgencyHasAccession = 4002;

@@ -24,7 +24,6 @@ namespace kho.be.applications.Module.Archive.Implements
         {
         }
 
-        // Danh sách chuyên đề theo tên, kèm số hồ sơ đang tham chiếu
         public List<GetListTopicDto> FindAll(FindTopicDto dto)
         {
             _logger.LogInformation($"{nameof(FindAll)} dto={JsonSerializer.Serialize(dto)}");
@@ -89,7 +88,6 @@ namespace kho.be.applications.Module.Archive.Implements
             return topic.Id;
         }
 
-        // Sửa tên, mô tả chuyên đề
         public void Update(int id, UpdateTopicDto dto)
         {
             _logger.LogInformation($"{nameof(Update)} id={id} dto={JsonSerializer.Serialize(dto)}");
@@ -226,7 +224,6 @@ namespace kho.be.applications.Module.Archive.Implements
             _khoDbContext.SaveChanges();
         }
 
-        // Id các chuyên đề đang chứa hồ sơ, để hộp chọn ở trang hồ sơ đánh dấu sẵn
         public List<int> FindTopicsOfDossier(int dossierId)
         {
             _logger.LogInformation($"{nameof(FindTopicsOfDossier)} dossierId={dossierId}");
@@ -276,7 +273,6 @@ namespace kho.be.applications.Module.Archive.Implements
             _khoDbContext.SaveChanges();
         }
 
-        // Kiểm và gán tên, mô tả chung của thêm / sửa chuyên đề
         private void ApplyTopicInfo(Topic topic, string name, string? description)
         {
             name = name?.Trim() ?? String.Empty;

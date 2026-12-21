@@ -53,7 +53,6 @@ namespace kho.be.applications.Module.Core.Implements
             return new PagingResult<ViewAuditLogDto> { Items = items, TotalItems = total };
         }
 
-        // Chi tiết một dòng nhật ký kèm dữ liệu cũ / mới
         public FindAuditLogByIdDto FindById(long id)
         {
             _logger.LogInformation($"{nameof(FindById)} id={id}");
@@ -79,7 +78,6 @@ namespace kho.be.applications.Module.Core.Implements
                 ?? throw new UserFriendlyException(ErrorCodes.CoreErrorAuditLogNotFound);
         }
 
-        // Ghi một dòng nhật ký riêng (đăng nhập dùng)
         public void Create(CreateAuditLogDto dto)
         {
             _logger.LogInformation($"{nameof(Create)} action={dto.Action}, actionType={dto.ActionType}, userId={dto.UserId}");

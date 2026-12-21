@@ -19,6 +19,7 @@ import {
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { ArchiveFieldInputComponent, archiveRequiredValidator, toArchiveControlValue, toArchiveRawValue } from '../../shared/archive-field-input.component';
 import { DocumentEditLogDialogComponent } from './document-edit-log-dialog.component';
+import { DocumentVersionDialogComponent } from './document-version-dialog.component';
 
 // Sửa đặc tả văn bản theo khung màn nhập liệu: PDF trái, trường phải; chỉ trường "Cho sửa" của loại văn bản sửa được, lý do không bắt buộc.
 // Ctrl + Enter lưu, Ctrl + ↑ / ↓ sang văn bản trước / sau trong hồ sơ (có thay đổi chưa lưu thì hỏi)
@@ -130,6 +131,18 @@ export class DocumentEditComponent extends BaseComponent {
             ?.onClose.subscribe((restored) => {
                 if (restored) this.load(this.document!.id);
             });
+    }
+
+    openVersions() {
+        if (!this.document) return;
+        this._dialogService.open(DocumentVersionDialogComponent, {
+            header: 'Phiên bản văn bản',
+            width: '60rem',
+            breakpoints: { '1024px': '95vw' },
+            modal: true,
+            closable: true,
+            data: { documentId: this.document.id, docId: this.document.docId },
+        });
     }
 
     save() {

@@ -110,6 +110,21 @@ namespace kho.be.api.Controllers.Module.Disposal
             }
         }
 
+        [HttpPost("{id:int}/retain")]
+        [Permission(PermissionConstants.FUNCTION_DISPOSAL_LIST_UPDATE)]
+        public ApiResponse Retain([FromRoute] int id, [FromBody] RetainDisposalItemDto dto)
+        {
+            try
+            {
+                _disposalListService.Retain(id, dto);
+                return new();
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
         [HttpGet("file")]
         [Permission(PermissionConstants.FUNCTION_DISPOSAL_LIST_VIEW)]
         public IActionResult Export([FromQuery] ExportDisposalListDto dto)

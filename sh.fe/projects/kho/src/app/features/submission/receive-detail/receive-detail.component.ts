@@ -1,15 +1,18 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, inject, Input, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, Validators } from '@angular/forms';
 import { BaseComponent, CellViewTypes, DataTable, IColumn, ITableEvent, PageHeader, SharedImports, StatusBadge, TableEventTypes } from '@app/ui';
 import { MenuItem } from 'primeng/api';
 import { DialogModule } from 'primeng/dialog';
 import { PaginatorState } from 'primeng/paginator';
+import { TabsModule } from 'primeng/tabs';
 import { TextareaModule } from 'primeng/textarea';
 import { finalize } from 'rxjs';
 import { IReceiveSummary, IReviewDocument, IViewReceiveDocument, IViewReceiveDossier } from '@/models/submission-receive.model';
+import { IRegistrationDetail } from '@/models/submission-registration.model';
 import { ArchiveDossierService } from '@/services/archive-dossier.service';
 import { SubmissionReceiveService } from '@/services/submission-receive.service';
+import { SubmissionRegistrationService } from '@/services/submission-registration.service';
 import { PdfViewerComponent } from '@/shared/components/pdf-viewer/pdf-viewer.component';
 import { archiveDuplicateUrl, DUPLICATE_DECISION, findBadge } from '@/shared/constants/archive.constants';
 import {
@@ -21,8 +24,12 @@ import {
     REVIEW_RESULT,
     REVIEW_RESULTS,
 } from '@/shared/constants/submission.constants';
+import { ApprovalMinutesComponent } from '../approval-minutes/approval-minutes.component';
+import { ProcessDossierComponent } from '../process-dossier/process-dossier.component';
+import { RegistrationViewComponent } from '../registration-view/registration-view.component';
 import { ReceiveReportComponent } from './receive-report.component';
 
+const TABS = { INFO: 'info', CATALOG: 'catalog', RESULT: 'result', MINUTES: 'minutes', PROCESS: 'process', HISTORY: 'history' } as const;
 const RIGHT = 'text-align: right';
 const NOWRAP = 'white-space: nowrap';
 
@@ -31,21 +38,45 @@ type DossierRow = IViewReceiveDossier & { duplicateText: string; warningText: st
 type DocumentRow = IViewReceiveDocument & { draftResult?: number; draftReason: string };
 
 // Tiếp nhận và xử lý nghiệp vụ một đăng ký: 10 thông tin TT05 Đ23.1, nút Tiếp nhận khi Chờ tiếp nhận; khi Đang xử lý đánh giá từng văn bản
-// Đạt / Không đạt (Đ24.2), Không đạt cả hồ sơ, quyết trùng ở màn so trùng, lập báo cáo và trình (Đ24.4); Đã trình trở đi chỉ đọc
+// Đạt / Không đạt (Đ24.2), Không đạt cả hồ sơ, quyết trùng ở màn so trùng, lập báo cáo và trình (Đ24.4); Đã trình trở đi chỉ đọc;
+// Hoàn thành thì chia tab và lập hồ sơ quá trình (Đ25.5c, d)
 @Component({
     selector: 'app-receive-detail',
-    imports: [SharedImports, PageHeader, StatusBadge, DataTable, DialogModule, TextareaModule, PdfViewerComponent, ReceiveReportComponent],
+    imports: [
+        SharedImports,
+        PageHeader,
+        StatusBadge,
+        DataTable,
+        DialogModule,
+        TabsModule,
+        TextareaModule,
+        PdfViewerComponent,
+        ReceiveReportComponent,
+        RegistrationViewComponent,
+        ApprovalMinutesComponent,
+        ProcessDossierComponent,
+    ],
     templateUrl: './receive-detail.component.html',
 })
 export class ReceiveDetailComponent extends BaseComponent {
     private readonly _receiveService = inject(SubmissionReceiveService);
+    private readonly _registrationService = inject(SubmissionRegistrationService);
     private readonly _archiveDossierService = inject(ArchiveDossierService);
     private readonly _destroyRef = inject(DestroyRef);
+
+    // Màn Phê duyệt nhúng bảng kết quả để xem: ẩn đầu trang, 10 thông tin và mọi thao tác
+    @Input() embeddedRegistrationId?: number;
 
     readonly reasonMaxLength = RECEIVE_MAX_LENGTH.REVIEW_REASON;
     readonly reviewResult = REVIEW_RESULT;
 
+    readonly tabs = TABS;
+    readonly processDossier = viewChild(ProcessDossierComponent);
+
     registrationId = 0;
+    detail: IRegistrationDetail | null = null;
+    activeTab: string = TABS.PROCESS;
+    minutesCount: number | null = null;
     summary: IReceiveSummary | null = null;
     breadcrumbs: MenuItem[] = [{ label: 'Thu nộp' }, { label: 'Tiếp nhận', routerLink: RECEIVE_URL }];
     acting = false;
@@ -90,8 +121,17 @@ export class ReceiveDetailComponent extends BaseComponent {
     ];
 
     override ngOnInit(): void {
+        if (this.embeddedRegistrationId) {
+            this.registrationId = this.embeddedRegistrationId;
+            this.loadSummary();
+            this.loadDossiers();
+            return;
+        }
         this._activatedRoute.paramMap.pipe(takeUntilDestroyed(this._destroyRef)).subscribe((params) => {
             this.registrationId = Number(params.get('registrationId'));
+            // Gỡ các tab của đăng ký trước để tab dựng lại theo đăng ký mới
+            this.summary = null;
+            this.detail = null;
             this.selectedDossier = null;
             this.expandedDossierKeys = {};
             this.loadSummary();
@@ -113,7 +153,12 @@ export class ReceiveDetailComponent extends BaseComponent {
 
     // Đánh giá, quyết trùng, sửa báo cáo, trình chỉ khi Đang xử lý
     get isProcessing() {
-        return this.summary?.status === REGISTRATION_STATUS.PROCESSING;
+        return !this.embeddedRegistrationId && this.summary?.status === REGISTRATION_STATUS.PROCESSING;
+    }
+
+    // Hoàn thành ở màn Tiếp nhận thì chia tab; bảng kết quả nhúng trong tab không chia nữa
+    get isCompleted() {
+        return !this.embeddedRegistrationId && this.summary?.status === REGISTRATION_STATUS.COMPLETED;
     }
 
     get isProposed() {
@@ -137,6 +182,16 @@ export class ReceiveDetailComponent extends BaseComponent {
                 if (!this.isResponseSucceed(res)) return;
                 this.summary = res.data;
                 this.breadcrumbs = [{ label: 'Thu nộp' }, { label: 'Tiếp nhận', routerLink: RECEIVE_URL }, { label: res.data.code ?? '' }];
+                if (this.isCompleted) this.loadDetail();
+            });
+    }
+
+    loadDetail() {
+        this._registrationService
+            .findById(this.registrationId)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (this.isResponseSucceed(res)) this.detail = res.data;
             });
     }
 
@@ -182,7 +237,7 @@ export class ReceiveDetailComponent extends BaseComponent {
                 if (this.selectedDossier?.id === dossier.id) this.selectedDossier = null;
                 break;
             case TableEventTypes.CELL_CLICK:
-                if (event.field === 'duplicateText' && dossier.isDuplicate) {
+                if (event.field === 'duplicateText' && dossier.isDuplicate && !this.embeddedRegistrationId) {
                     this.router.navigate([archiveDuplicateUrl(dossier.id)], { queryParams: { returnUrl: `${RECEIVE_URL}/${this.registrationId}` } });
                 }
                 break;

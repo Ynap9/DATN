@@ -1,9 +1,9 @@
 import { Component, DestroyRef, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { BaseComponent, PageHeader, SharedImports, StatusBadge } from '@app/ui';
+import { BaseComponent, PageHeader, SharedImports, StatusBadge, Utils } from '@app/ui';
 import { MenuItem } from 'primeng/api';
 import { TabsModule } from 'primeng/tabs';
-import { filter, merge, Subscription, switchMap } from 'rxjs';
+import { filter, finalize, merge, Subscription, switchMap } from 'rxjs';
 import { RealtimeService } from '@/core/realtime/realtime.service';
 import { IBackgroundTaskUpdatedEvent } from '@/models/background-task.model';
 import { BackgroundTaskService } from '@/services/background-task.service';
@@ -11,6 +11,7 @@ import { SharedService } from '@/services/shared.service';
 import { BACKGROUND_TASK_STATUS } from '@/shared/constants/background-task.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { REALTIME_EVENT } from '@/shared/constants/realtime.constants';
+import { readErrorResponse } from '@/shared/utils/file-response';
 import { pollWhileDisconnected } from '@/shared/utils/realtime-poll';
 import { IArchiveDossierDetail, IArchiveDossierField } from '@/models/archive-dossier.model';
 import { ArchiveDossierService } from '@/services/archive-dossier.service';
@@ -62,6 +63,7 @@ export class DossierDetailComponent extends BaseComponent {
     readonly activeStatus = ARCHIVE_DOSSIER_STATUS.ACTIVE;
     readonly canUpdateTopic = this._sharedService.isGranted(PermissionConstants.FUNCTION_TOPIC_UPDATE);
 
+    exportingHistory = false;
     dossier: IArchiveDossierDetail | null = null;
     breadcrumbs: MenuItem[] = [];
     activeTab: string = DOSSIER_TABS.SPEC;
@@ -98,6 +100,22 @@ export class DossierDetailComponent extends BaseComponent {
         if (field.codeGroup) return codeWithName(field.value, field.valueName);
         if (field.dataType === ARCHIVE_FIELD_DATA_TYPE.BOOLEAN) return field.value === ARCHIVE_BOOLEAN_TRUE ? 'Có' : 'Không';
         return field.value;
+    }
+
+    // PDF theo thời gian: sự kiện bảo quản, lịch sử sửa đặc tả, nhật ký truy cập của hồ sơ
+    exportHistory() {
+        this.exportingHistory = true;
+        this._archiveDossierService
+            .exportHistory(this.dossier!.id)
+            .pipe(
+                finalize(() => (this.exportingHistory = false)),
+                takeUntilDestroyed(this._destroyRef),
+            )
+            .subscribe(async (response) => {
+                const error = await readErrorResponse(response);
+                if (error) this.isResponseSucceed(error);
+                else Utils.makeDownload(response, this._archiveDossierService.api);
+            });
     }
 
     // Hồ sơ không Đang lưu chỉ được bỏ khỏi chuyên đề, không gắn mới

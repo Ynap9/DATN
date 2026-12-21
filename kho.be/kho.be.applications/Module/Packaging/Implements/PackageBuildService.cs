@@ -100,7 +100,19 @@ namespace kho.be.applications.Module.Packaging.Implements
             session.ModifiedDate = now;
             foreach (var dossier in dossiers)
             {
-                ResetBuild(dossier, currentUserId, now);
+                // Dựng lại: bỏ ZIP cũ và lỗi dựng lần trước (đứng sau BUILD_ERROR_PREFIX), giữ nguyên lỗi / cảnh báo của bước kiểm
+                dossier.PackageObjid = null;
+                dossier.PackageObjectKey = null;
+                dossier.PackageFileName = null;
+                dossier.PackageSize = null;
+                var buildErrorIndex = dossier.ErrorSummary?.IndexOf(PackageBuildConst.BUILD_ERROR_PREFIX, StringComparison.Ordinal) ?? -1;
+                if (buildErrorIndex >= 0)
+                {
+                    var verifySummary = dossier.ErrorSummary![..buildErrorIndex].TrimEnd(' ', ';');
+                    dossier.ErrorSummary = verifySummary.Length == 0 ? null : verifySummary;
+                }
+                dossier.ModifiedBy = currentUserId;
+                dossier.ModifiedDate = now;
             }
             AddAuditLog(AuditLogConstants.ACTION_PACKAGE_SESSION_BUILD, AuditLogConstants.ACTION_TYPE_UPDATE, $"Dựng gói TT05 phiên đóng gói {id}",
                 null, new { session.Id, session.FondsCode, session.ArchiveCode, session.ArchiveName, session.BuildTotal });
@@ -135,7 +147,6 @@ namespace kho.be.applications.Module.Packaging.Implements
             return progress;
         }
 
-        // Danh sách gói đã dựng kèm link tải tạm 1 giờ
         public List<GetListPackageBuildDto> GetPackages(int id)
         {
             _logger.LogInformation($"{nameof(GetPackages)} id={id}");
@@ -192,7 +203,7 @@ namespace kho.be.applications.Module.Packaging.Implements
                 foreach (var dossier in dossiers)
                 {
                     // Phiên đã bị chốt dựng lỗi từ nơi khác (watchdog) thì dừng, không ghi đè kết quả
-                    if (GetBuildStatus(id) != PackageSessionConst.RUNNING)
+                    if (_khoDbContext.PackageSessions.AsNoTracking().Where(ps => ps.Id == id).Select(ps => ps.BuildStatus).FirstOrDefault() != PackageSessionConst.RUNNING)
                     {
                         return;
                     }
@@ -285,7 +296,14 @@ namespace kho.be.applications.Module.Packaging.Implements
                     catch (Exception ex)
                     {
                         _logger.LogError(ex, $"{nameof(BuildFromJob)} id={id}, dossierId={dossier.Id}");
-                        FailDossierBuild(dossier, ex is UserFriendlyException ? ex.Message : PackageBuildConst.BUILD_FAILED_MESSAGE, userId, GetVietnamTime());
+                        // Lỗi dựng nối sau lỗi / cảnh báo bước kiểm; cắt bớt phần cũ để lỗi dựng không bị mất khi chạm trần độ dài
+                        var buildError = $"{PackageBuildConst.BUILD_ERROR_PREFIX}{StringUtils.Truncate((ex is UserFriendlyException ? ex.Message : PackageBuildConst.BUILD_FAILED_MESSAGE), PackageBuildConst.BUILD_ERROR_MAX_LENGTH)}";
+                        var maxVerifyLength = PackageSessionConst.ERROR_SUMMARY_MAX_LENGTH - buildError.Length - PackageSessionConst.REASON_SEPARATOR.Length;
+                        dossier.ErrorSummary = dossier.ErrorSummary == null
+                            ? buildError
+                            : $"{StringUtils.Truncate(dossier.ErrorSummary, maxVerifyLength)}{PackageSessionConst.REASON_SEPARATOR}{buildError}";
+                        dossier.ModifiedBy = userId;
+                        dossier.ModifiedDate = GetVietnamTime();
                     }
                     session.BuildDone++;
                     session.ModifiedBy = userId;
@@ -324,7 +342,7 @@ namespace kho.be.applications.Module.Packaging.Implements
         private void FailRunningBuild(int id, string failReason, string? modifiedBy)
         {
             var now = GetVietnamTime();
-            var reason = PackageSessionService.Truncate(failReason, PackageSessionConst.REASON_MAX_LENGTH);
+            var reason = StringUtils.Truncate(failReason, PackageSessionConst.REASON_MAX_LENGTH);
             _khoDbContext.PackageSessions
                 .Where(ps => ps.Id == id && ps.BuildStatus == PackageSessionConst.RUNNING)
                 .ExecuteUpdate(u => u
@@ -332,41 +350,6 @@ namespace kho.be.applications.Module.Packaging.Implements
                     .SetProperty(ps => ps.BuildFailReason, reason)
                     .SetProperty(ps => ps.ModifiedBy, modifiedBy)
                     .SetProperty(ps => ps.ModifiedDate, now));
-        }
-
-        // Trạng thái dựng gói đọc thẳng từ DB (không qua entity đang theo dõi), để job dựng thấy phiên đã bị chốt lỗi từ nơi khác
-        private string? GetBuildStatus(int id)
-        {
-            return _khoDbContext.PackageSessions.AsNoTracking().Where(ps => ps.Id == id).Select(ps => ps.BuildStatus).FirstOrDefault();
-        }
-
-        // Dựng lại: bỏ ZIP cũ và lỗi dựng lần trước (đứng sau BUILD_ERROR_PREFIX), giữ nguyên lỗi / cảnh báo của bước kiểm
-        private static void ResetBuild(PackageDossier dossier, string? modifiedBy, DateTime modifiedDate)
-        {
-            dossier.PackageObjid = null;
-            dossier.PackageObjectKey = null;
-            dossier.PackageFileName = null;
-            dossier.PackageSize = null;
-            var buildErrorIndex = dossier.ErrorSummary?.IndexOf(PackageBuildConst.BUILD_ERROR_PREFIX, StringComparison.Ordinal) ?? -1;
-            if (buildErrorIndex >= 0)
-            {
-                var verifySummary = dossier.ErrorSummary![..buildErrorIndex].TrimEnd(' ', ';');
-                dossier.ErrorSummary = verifySummary.Length == 0 ? null : verifySummary;
-            }
-            dossier.ModifiedBy = modifiedBy;
-            dossier.ModifiedDate = modifiedDate;
-        }
-
-        // Lỗi dựng nối sau lỗi / cảnh báo bước kiểm; cắt bớt phần cũ để lỗi dựng không bị mất khi chạm trần độ dài
-        private static void FailDossierBuild(PackageDossier dossier, string reason, string? modifiedBy, DateTime modifiedDate)
-        {
-            var buildError = $"{PackageBuildConst.BUILD_ERROR_PREFIX}{PackageSessionService.Truncate(reason, PackageBuildConst.BUILD_ERROR_MAX_LENGTH)}";
-            var maxVerifyLength = PackageSessionConst.ERROR_SUMMARY_MAX_LENGTH - buildError.Length - PackageSessionConst.REASON_SEPARATOR.Length;
-            dossier.ErrorSummary = dossier.ErrorSummary == null
-                ? buildError
-                : $"{PackageSessionService.Truncate(dossier.ErrorSummary, maxVerifyLength)}{PackageSessionConst.REASON_SEPARATOR}{buildError}";
-            dossier.ModifiedBy = modifiedBy;
-            dossier.ModifiedDate = modifiedDate;
         }
 
         // SIP_hoso cấp gói + văn bản phát đúng thứ tự thẻ gói mẫu, thẻ gói mẫu không có xếp sau theo SortOrder; loại khác giữ SortOrder (= thứ tự .xsd)

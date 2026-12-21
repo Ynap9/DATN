@@ -3486,6 +3486,164 @@ namespace kho.be.infrastructure.data.Migrations
                     b.ToTable("DisposalListItem", "huy");
                 });
 
+            modelBuilder.Entity("kho.be.domain.Module.Disposal.Entities.DisposalProposal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AppraisalOpinion")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("AppraisedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("AppraisedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("BackgroundTaskId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("getdate()");
+
+                    b.Property<DateTime?>("DecisionDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("DecisionNo")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DecisionObjectKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("DecisionSigner")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("Deleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("DeletedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ExecutedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("ExecutedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ListYear")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ProposedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("ProposedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReturnReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "Code" }, "IX_DisposalProposal_Code")
+                        .IsUnique();
+
+                    b.HasIndex(new[] { "Status" }, "IX_DisposalProposal_Status");
+
+                    b.ToTable("DisposalProposal", "huy");
+                });
+
+            modelBuilder.Entity("kho.be.domain.Module.Disposal.Entities.DisposalProposalItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AppraisalNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int?>("AppraisalResult")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DossierId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ExecuteError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int?>("ExecuteStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ExecutedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ListItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProposalId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("WarningAcknowledged")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "ListItemId" }, "IX_DisposalProposalItem_ListItemId");
+
+                    b.HasIndex(new[] { "ProposalId", "ListItemId" }, "IX_DisposalProposalItem_ProposalId_ListItemId")
+                        .IsUnique();
+
+                    b.ToTable("DisposalProposalItem", "huy");
+                });
+
             modelBuilder.Entity("kho.be.domain.Module.Packaging.Entities.PackageCodeValue", b =>
                 {
                     b.Property<int>("Id")
@@ -4895,6 +5053,34 @@ namespace kho.be.infrastructure.data.Migrations
                     b.ToTable("Reader", "sudung");
                 });
 
+            modelBuilder.Entity("kho.be.domain.Module.Usage.Entities.TrackingReminder", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Milestone")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RefId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RefType")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SentDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "RefType", "RefId", "Milestone" }, "IX_TrackingReminder_RefType_RefId_Milestone")
+                        .IsUnique();
+
+                    b.ToTable("TrackingReminder", "sudung");
+                });
+
             modelBuilder.Entity("kho.be.domain.Module.Usage.Entities.UsageCopy", b =>
                 {
                     b.Property<int>("Id")
@@ -4931,7 +5117,7 @@ namespace kho.be.infrastructure.data.Migrations
                     b.Property<int?>("DocumentId")
                         .HasColumnType("int");
 
-                    b.Property<int>("DossierId")
+                    b.Property<int?>("DossierId")
                         .HasColumnType("int");
 
                     b.Property<int>("DownloadCount")
@@ -4983,7 +5169,7 @@ namespace kho.be.infrastructure.data.Migrations
                     b.Property<int>("RequestId")
                         .HasColumnType("int");
 
-                    b.Property<int>("RequestItemId")
+                    b.Property<int?>("RequestItemId")
                         .HasColumnType("int");
 
                     b.Property<string>("SignedBy")
@@ -5027,6 +5213,10 @@ namespace kho.be.infrastructure.data.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CatalogFields")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -5072,6 +5262,17 @@ namespace kho.be.infrastructure.data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("InfoDescription")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int?>("InfoForm")
+                        .HasColumnType("int");
+
+                    b.Property<string>("InfoTopic")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<int>("Kind")
                         .HasColumnType("int");
 
@@ -5108,6 +5309,36 @@ namespace kho.be.infrastructure.data.Migrations
                     b.Property<string>("ResearchTopic")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ResultApprovedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("ResultApprovedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ResultExtraObjectKeys")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("ResultFileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("ResultNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ResultObjectKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ResultSignedObjectKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("ResultSigningBatchId")
+                        .HasColumnType("int");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");

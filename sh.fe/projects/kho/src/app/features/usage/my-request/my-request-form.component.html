@@ -1,0 +1,142 @@
+<app-page-header [title]="title" [breadcrumbs]="breadcrumbs">
+    <p-button label="Huỷ" severity="secondary" [outlined]="true" (onClick)="cancel()" />
+    <p-button label="Gửi phiếu" icon="pi pi-send" [loading]="saving" (onClick)="submit()" />
+</app-page-header>
+
+@if (isInfo) {
+    <div class="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+        @for (infoForm of infoForms; track infoForm.value) {
+            <button type="button" class="flex cursor-pointer flex-col gap-1 rounded-xl border p-4 text-left"
+                [ngClass]="form.controls.infoForm.value === infoForm.value ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border-[var(--app-line)] bg-[var(--app-surface)] hover:bg-[var(--app-bg)]'"
+                (click)="form.controls.infoForm.setValue(infoForm.value)">
+                <span class="font-semibold">{{ infoForm.label }}</span>
+                <span class="text-sm text-muted-color">{{ infoForm.description }}</span>
+            </button>
+        }
+    </div>
+} @else {
+    <div class="mb-4 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)]">
+        <div class="flex items-center gap-2 border-b border-[var(--app-line)] px-4 py-2 text-sm">
+            <span class="font-semibold">{{ kind === kinds.READ ? 'Hồ sơ cần đọc' : 'Văn bản cần sao' }}</span>
+            <span class="text-muted-color">· {{ dossierCount }} hồ sơ</span>
+            <p-button class="ml-auto" label="Thêm từ tra cứu" icon="pi pi-search" size="small" [text]="true" (onClick)="openSearch()" />
+        </div>
+        @if (kind === kinds.READ) {
+            @for (row of readRows; track row.dossierId) {
+                <div class="flex items-center gap-3 border-b border-[var(--app-line)] px-4 py-2 text-sm">
+                    <span class="w-48 shrink-0 font-semibold">{{ row.fileCode }}</span>
+                    <span class="min-w-0 flex-1">{{ row.title }}</span>
+                    <p-button icon="pi pi-times" severity="secondary" [text]="true" [rounded]="true" pTooltip="Bỏ dòng" (onClick)="removeRow('read', row)" />
+                </div>
+            } @empty {
+                <div class="px-4 py-6 text-center text-sm text-muted-color">Chưa có hồ sơ: vào Tra cứu, bấm "Thêm vào phiếu" ở hồ sơ cần đọc</div>
+            }
+        } @else {
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-left text-muted-color">
+                            <th class="px-4 py-2 font-semibold">Mã văn bản</th>
+                            <th class="px-2 py-2 font-semibold">Trích yếu</th>
+                            <th class="px-2 py-2 font-semibold">Từ trang – đến trang</th>
+                            <th class="px-2 py-2 font-semibold">Định dạng</th>
+                            <th class="px-2 py-2 font-semibold">Hình thức</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (row of copyRows; track row.documentId) {
+                            <tr class="border-t border-[var(--app-line)]">
+                                <td class="px-4 py-2 font-semibold whitespace-nowrap">{{ row.docId }}</td>
+                                <td class="min-w-48 px-2 py-2">{{ row.subject || row.title }}</td>
+                                <td class="px-2 py-2">
+                                    <div class="flex items-center gap-1">
+                                        <p-inputnumber [(ngModel)]="row.fromPage" [min]="1" [max]="row.numberOfPage ?? undefined" [useGrouping]="false" placeholder="cả"
+                                            [disabled]="row.authType === authDip" inputStyleClass="w-16" />
+                                        <span>–</span>
+                                        <p-inputnumber [(ngModel)]="row.toPage" [min]="1" [max]="row.numberOfPage ?? undefined" [useGrouping]="false" placeholder="văn bản"
+                                            [disabled]="row.authType === authDip" inputStyleClass="w-20" />
+                                    </div>
+                                </td>
+                                <td class="px-2 py-2">
+                                    <p-select [(ngModel)]="row.copyFormat" [options]="copyFormats" optionLabel="label" optionValue="value" appendTo="body"
+                                        [disabled]="row.authType === authDip" />
+                                </td>
+                                <td class="px-2 py-2">
+                                    <p-select [(ngModel)]="row.authType" [options]="authTypes" optionLabel="label" optionValue="value" appendTo="body" (onChange)="onAuthTypeChange(row)" />
+                                </td>
+                                <td class="px-2 py-2">
+                                    <p-button icon="pi pi-times" severity="secondary" [text]="true" [rounded]="true" pTooltip="Bỏ dòng" (onClick)="removeRow('copy', row)" />
+                                </td>
+                            </tr>
+                        } @empty {
+                            <tr>
+                                <td colspan="6" class="px-4 py-6 text-center text-muted-color">Chưa có văn bản: mở hồ sơ ở Tra cứu, bấm "Sao" ở văn bản cần sao</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
+
+<form [formGroup]="form" class="kho-form grid grid-cols-1 gap-4 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5 md:grid-cols-2">
+    @if (isInfo) {
+        <app-input-text class="md:col-span-2" label="Chủ đề" formControlName="topic" [required]="true" [maxlength]="'' + maxLength.INFO_TOPIC" />
+        @if (isCatalogForm) {
+            <div class="kho-field md:col-span-2">
+                <span class="kho-field-label">Trường tin <span class="text-red-600">*</span><span class="kho-field-hint">tối đa {{ maxCatalogFields }} trường</span></span>
+                <div class="flex flex-wrap gap-x-5 gap-y-2">
+                    @for (field of catalogFields; track field.code) {
+                        <label class="flex items-center gap-2 text-sm">
+                            <p-checkbox [(ngModel)]="selectedFields" [ngModelOptions]="{ standalone: true }" [value]="field.code" [disabled]="isFieldDisabled(field.code)" />
+                            {{ field.name }}
+                        </label>
+                    }
+                </div>
+            </div>
+        }
+        <div class="kho-field md:col-span-2">
+            <span class="kho-field-label">Hồ sơ liên quan<span class="kho-field-hint">không bắt buộc, lấy từ hồ sơ đã thêm vào phiếu đọc ở Tra cứu</span></span>
+            @if (relatedDossiers.length) {
+                <div class="flex flex-col gap-2">
+                    @for (dossier of relatedDossiers; track dossier.dossierId) {
+                        <label class="flex items-center gap-2 text-sm">
+                            <p-checkbox [(ngModel)]="selectedDossierIds" [ngModelOptions]="{ standalone: true }" [value]="dossier.dossierId" />
+                            <b>{{ dossier.fileCode }}</b> {{ dossier.title }}
+                        </label>
+                    }
+                </div>
+            } @else {
+                <span class="text-sm text-muted-color">Chưa có hồ sơ trong giỏ</span>
+            }
+        </div>
+        <app-input-text class="md:col-span-2" label="Mô tả yêu cầu" formControlName="description" [textarea]="true" [rows]="3" [maxlength]="'' + maxLength.INFO_DESCRIPTION" />
+    }
+    <app-input-text class="md:col-span-2" label="Mục đích sử dụng" formControlName="purpose" [required]="true" [textarea]="true" [rows]="2" [maxlength]="'' + maxLength.PURPOSE" />
+    @if (!isInfo) {
+        <app-input-text class="md:col-span-2" label="Chủ đề nghiên cứu" formControlName="researchTopic" [maxlength]="'' + maxLength.RESEARCH_TOPIC"
+            placeholder="Để trống thì lấy chủ đề đã khai khi đăng ký độc giả" />
+    }
+    <app-select label="Cách nhận" formControlName="deliveryMethod" [options]="deliveryMethods" optionLabel="label" optionValue="value" [required]="true" />
+    @if (isPost) {
+        <app-input-text label="Địa chỉ nhận" formControlName="deliveryAddress" [required]="true" [maxlength]="'' + maxLength.DELIVERY_ADDRESS" />
+    }
+    @if (!isInfo) {
+        <div class="kho-field md:col-span-2">
+            <span class="kho-field-label">Bằng chứng ưu tiên<span class="kho-field-hint">PDF / ảnh, ≤ 10 MB, không bắt buộc</span></span>
+            <div class="flex min-h-9 items-center gap-2 text-sm">
+                @if (evidence) {
+                    <i class="pi pi-paperclip"></i><span class="min-w-0 truncate">{{ evidence.name }}</span>
+                    <p-button icon="pi pi-times" severity="secondary" [text]="true" [rounded]="true" (onClick)="evidence = null" />
+                } @else {
+                    <label class="cursor-pointer font-semibold text-[var(--app-accent)]">
+                        Chọn tệp
+                        <input type="file" class="hidden" [accept]="evidenceAccept" (change)="onEvidenceSelected($event)" />
+                    </label>
+                }
+            </div>
+        </div>
+    }
+</form>

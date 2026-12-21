@@ -49,10 +49,15 @@ Khác sh.be: `applications → data` (sh.be ngược lại, data implement Repos
 | [10-2-thu-nop-tiep-nhan.md](10-2-thu-nop-tiep-nhan.md) | Thu nộp (tiếp): thu nộp trực tiếp, tiếp nhận và xử lý nghiệp vụ |
 | [10-3-thu-nop-phe-duyet.md](10-3-thu-nop-phe-duyet.md) | Thu nộp (tiếp): phê duyệt, văn bản phê duyệt, ký số, ZIP trả lại hồ sơ không đạt |
 | [10-4-thu-nop-ho-so-qua-trinh.md](10-4-thu-nop-ho-so-qua-trinh.md) | Thu nộp (tiếp): hồ sơ quá trình + ZIP, báo cáo QLNN, nguồn nộp đến hạn, job nhắc đầu tháng |
-| [11-module-huy.md](11-module-huy.md) | Module Hủy tài liệu: danh mục hết giá trị, quét hằng năm, gia hạn, kết xuất DM_HETGT |
+| [11-module-huy.md](11-module-huy.md) | Module Hủy tài liệu: danh mục hết giá trị, quét hằng năm, gia hạn, giữ lại, cảnh báo, kết xuất DM_HETGT |
+| [11-2-huy-de-nghi.md](11-2-huy-de-nghi.md) | Hủy (tiếp): đề nghị, thẩm định, quyết định, thực hiện huỷ (xoá tệp ở kho chính và bộ sao lưu) |
 | [12-module-doc-gia.md](12-module-doc-gia.md) | Đăng ký độc giả: tự đăng ký, duyệt cấp tài khoản DocGia, từ chối, hai trục đối tượng |
 | [13-module-phieu-yeu-cau.md](13-module-phieu-yeu-cau.md) | Phiếu yêu cầu đọc / sao: xét từng dòng, trình QLNN tài liệu có điều kiện, Lãnh đạo duyệt theo đợt |
 | [14-module-ban-cap.md](14-module-ban-cap.md) | Bản cấp: bản đọc theo phiếu, bản sao, bản sao có xác thực (ký K02), gói DIP, bản giấy, job xoá sau hạn |
+| [15-module-cung-cap-thong-tin.md](15-module-cung-cap-thong-tin.md) | Phiếu cung cấp thông tin: danh mục / trích xuất / tổng hợp, xét, tải kết quả, Lãnh đạo duyệt, ký, trả |
+| [16-module-theo-doi-han.md](16-module-theo-doi-han.md) | Theo dõi hạn chung: đăng ký nộp, độc giả, phiếu gộp một bảng; job nhắc đúng ngày hạn và khi quá hạn |
+| [17-module-so-phuc-vu-doc-gia.md](17-module-so-phuc-vu-doc-gia.md) | Bốn sổ TT06 (độc giả, phiếu đọc, phiếu sao, xác thực): xem theo khoảng ngày, xuất Excel có tờ bìa |
+| [18-trang-chu-so-lieu.md](18-trang-chu-so-lieu.md) | Trang chủ số liệu: thẻ số liệu, việc cần chú ý, hoạt động và tỷ lệ đúng hạn trong kỳ, xuất Excel thống kê |
 | [09-module-su-dung.md](09-module-su-dung.md) | Tra cứu cho độc giả: lọc hồ sơ công bố, mục lục, bản đọc toàn văn đóng tên lưu trữ |
 | [08-module-luu-tru.md](08-module-luu-tru.md) | Sổ phương tiện lưu trữ: hạn chuyển đổi = hết độ bền − 1 năm, cờ vàng / đỏ, đổi trạng thái, chặn xoá |
 

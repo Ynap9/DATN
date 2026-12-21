@@ -82,6 +82,7 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<UsageRequest> UsageRequests { get; set; }
         public DbSet<UsageRequestItem> UsageRequestItems { get; set; }
         public DbSet<UsageCopy> UsageCopies { get; set; }
+        public DbSet<TrackingReminder> TrackingReminders { get; set; }
         public DbSet<AccessLog> AccessLogs { get; set; }
         public DbSet<SubmissionRegistration> SubmissionRegistrations { get; set; }
         public DbSet<SubmissionCatalogItem> SubmissionCatalogItems { get; set; }
@@ -90,6 +91,8 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<kho.be.domain.Module.Submission.Entities.SubmissionMinutes> SubmissionMinutes { get; set; }
         public DbSet<SubmissionDocumentReview> SubmissionDocumentReviews { get; set; }
         public DbSet<DisposalListItem> DisposalListItems { get; set; }
+        public DbSet<DisposalProposal> DisposalProposals { get; set; }
+        public DbSet<DisposalProposalItem> DisposalProposalItems { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -282,6 +285,12 @@ namespace kho.be.infrastructure.data.Persistence.Db
                 // SQL Server coi các NULL là bằng nhau trong unique index: (hồ sơ, NULL) cũng chỉ một dòng mở
                 entity.HasIndex([nameof(DisposalListItem.DossierId), nameof(DisposalListItem.DocumentId)], DisposalListItem.UniqueOpenIndexName)
                     .IsUnique().HasFilter($"[Status] = {DisposalConst.STATUS_REVIEW} AND [Deleted] = 0");
+            });
+            modelBuilder.Entity<DisposalProposal>(entity =>
+            {
+                entity.HasQueryFilter(e => !e.Deleted);
+                entity.Property(e => e.Deleted).HasDefaultValue(false);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("getdate()");
             });
             modelBuilder.Entity<FondsGroup>(entity =>
             {

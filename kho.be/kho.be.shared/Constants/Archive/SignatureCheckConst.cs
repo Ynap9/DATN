@@ -33,6 +33,7 @@ namespace kho.be.shared.Constants.Archive
             [SystemSigningConst.VERSION_REASON_SIGN] = "Ký số",
             [SystemSigningConst.VERSION_REASON_RESIGN] = "Ký lại",
         };
+        public const string VERSION_REASON_IMPORT_NAME = "Nạp gói";
 
         public const string REF_TYPE_CHECK = "SignatureCheck";
         public const string REF_ID_ALL = "all";
@@ -59,6 +60,10 @@ namespace kho.be.shared.Constants.Archive
         public const string NOTIFY_SUBJECT_FORMAT = "Lượt kiểm chữ ký số #{0}";
         public const string NOTIFY_COUNT_FORMAT = "{0}: {1}";
         public const string NOTIFY_BODY_FORMAT = "{0} có chữ ký cần xử lý: {1}";
+        public const int ERROR_LIST_LIMIT = 5;
+        public const string LIST_JOINER = ", ";
+        public const string DOCUMENT_BATCH_FORMAT = "{0} (lô #{1})";
+        public const string IN_OPEN_BATCH_FORMAT = "{1} văn bản đang ở lô ký chưa xong: {0}. Ký xong, hủy hoặc xóa lô đó trước";
         public const string AUDIT_START_FORMAT = "Kiểm chữ ký số ngay, tác vụ #{0}";
         public const string AUDIT_RESIGN_FORMAT = "Tạo lô ký lại #{0} cho {1} văn bản";
     }

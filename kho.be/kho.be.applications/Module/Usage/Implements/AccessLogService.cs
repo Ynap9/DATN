@@ -52,7 +52,6 @@ namespace kho.be.applications.Module.Usage.Implements
             _khoDbContext.SaveChanges();
         }
 
-        // Danh sách nhật ký theo bộ lọc, mới nhất trước
         public PagingResult<ViewAccessLogDto> FindPaging(FindPagingAccessLogDto dto)
         {
             _logger.LogInformation($"{nameof(FindPaging)} dto={JsonSerializer.Serialize(dto)}");
@@ -155,7 +154,6 @@ namespace kho.be.applications.Module.Usage.Implements
             return count.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', '.');
         }
 
-        // Tên hành động và phần mã văn bản sau mã hồ sơ, tính sau khi đọc
         private static void FillDisplay(ViewAccessLogDto item)
         {
             item.ActionName = AccessLogConst.ACTION_NAMES.GetValueOrDefault(item.Action, item.Action.ToString(CultureInfo.InvariantCulture));

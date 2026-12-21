@@ -271,6 +271,12 @@ namespace kho.be.applications.Module.Archive.Implements
             foreach (var dossierId in dossierIds)
             {
                 var dossier = _khoDbContext.ArchiveDossiers.First(d => d.Id == dossierId);
+                // Danh sách lấy từ đầu đợt: hồ sơ bị huỷ trong lúc đợt đang chạy đã xoá tệp, không phải lỗi thiếu tệp
+                if (!IntegrityCheckConst.CHECKED_DOSSIER_STATUSES.Contains(dossier.Status))
+                {
+                    total--;
+                    continue;
+                }
                 var documents = _khoDbContext.ArchiveDocuments.AsNoTracking().Where(d => d.DossierId == dossierId).OrderBy(d => d.OrderNo).ToList();
                 var documentIds = documents.Select(d => d.Id).ToList();
                 var documentValues = (from v in _khoDbContext.ArchiveDocumentDatas
@@ -312,12 +318,12 @@ namespace kho.be.applications.Module.Archive.Implements
                         errors.Add(NewError(run.Id, dossier.Id, document.Id, kind, document.FileName, document.ObjectKey, fileError));
                         // Chỉ văn bản lỗi ghi sự kiện PREMIS; văn bản đạt chỉ có kết quả trong đợt kiểm
                         _preservationEventService.Add(dossier.Id, PreservationEventConst.OBJECT_DOCUMENT, document.Id, PreservationEventConst.TYPE_FIXITY_CHECK,
-                            Truncate(String.Format(IntegrityCheckConst.EVENT_DETAIL_FORMAT, runName, fileError), PreservationEventConst.DETAIL_MAX_LENGTH),
+                            StringUtils.Truncate(String.Format(IntegrityCheckConst.EVENT_DETAIL_FORMAT, runName, fileError), PreservationEventConst.DETAIL_MAX_LENGTH),
                             PreservationEventConst.OUTCOME_FAILURE, userId);
                     }
 
                     var values = documentValues.GetValueOrDefault(document.Id) ?? new Dictionary<string, string>();
-                    var documentErrors = PackageFieldValidator.Validate(PackageConst.AIP_HOSO, documentFields, e => values.GetValueOrDefault(e, String.Empty),
+                    var documentErrors = _packageConfigService.ValidateFields(PackageConst.AIP_HOSO, documentFields, e => values.GetValueOrDefault(e, String.Empty),
                         config.CodesByGroup, dossier.FileCode).Errors;
                     if (documentErrors.Count > 0)
                     {
@@ -333,8 +339,8 @@ namespace kho.be.applications.Module.Archive.Implements
                         dossier.AipObjectKey, IntegrityCheckConst.MISSING_AIP_MESSAGE));
                 }
 
-                var dossierValues = ArchiveDossierValues.Build(dossier);
-                var dossierErrors = PackageFieldValidator.Validate(PackageConst.AIP_HOSO, dossierFields, e => dossierValues.GetValueOrDefault(e, String.Empty),
+                var dossierValues = _packageConfigService.BuildDossierElementValues(dossier);
+                var dossierErrors = _packageConfigService.ValidateFields(PackageConst.AIP_HOSO, dossierFields, e => dossierValues.GetValueOrDefault(e, String.Empty),
                     config.CodesByGroup, dossier.FileCode).Errors;
                 if (documents.Count != dossier.TotalDoc)
                 {
@@ -666,15 +672,10 @@ namespace kho.be.applications.Module.Archive.Implements
                 Kind = kind,
                 FileName = fileName,
                 ObjectKey = objectKey,
-                Message = Truncate(message, IntegrityCheckConst.MESSAGE_MAX_LENGTH),
+                Message = StringUtils.Truncate(message, IntegrityCheckConst.MESSAGE_MAX_LENGTH),
                 FixStatus = IntegrityCheckConst.FIX_PENDING,
                 CreatedDate = GetVietnamTime(),
             };
-        }
-
-        private static string Truncate(string value, int maxLength)
-        {
-            return value.Length > maxLength ? value[..maxLength] : value;
         }
     }
 }

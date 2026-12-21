@@ -131,6 +131,49 @@ export const REVIEW_RESULTS: { value: number; label: string; tone: BadgeTone }[]
     { value: REVIEW_RESULT.PASSED, label: 'Đạt', tone: 'green' },
     { value: REVIEW_RESULT.FAILED, label: 'Không đạt', tone: 'red' },
 ];
+// Phê duyệt thu nộp (TT05 Đ25): danh sách Đã trình và Hoàn thành
+export const APPROVAL_URL = '/kho/submission/approval';
+export const APPROVAL_PAGE_SIZE = 20;
+export const APPROVAL_STATUSES = REGISTRATION_STATUSES.filter((item) => ([REGISTRATION_STATUS.PROPOSED, REGISTRATION_STATUS.COMPLETED] as number[]).includes(item.value));
+export const APPROVAL_MAX_LENGTH = { DECISION_NO: 50, SEND_BACK_REASON: 1000, MINUTES_INPUT: 1000 } as const;
+
+// Văn bản phê duyệt: khớp SubmissionApprovalConst.MINUTES_* của BE
+export const MINUTES_KIND = { DECISION: 1, SUBMISSION: 2, HANDOVER_PACKAGE: 3, DELIVERY: 4, RETURN: 5 } as const;
+export const MINUTES_KINDS: { value: number; label: string; templateCode: string }[] = [
+    { value: MINUTES_KIND.DECISION, label: 'Quyết định phê duyệt hồ sơ, tài liệu nộp', templateCode: 'QD_PHEDUYET' },
+    { value: MINUTES_KIND.SUBMISSION, label: 'Biên bản thu nộp hồ sơ, tài liệu', templateCode: 'BB_THUNOP' },
+    { value: MINUTES_KIND.HANDOVER_PACKAGE, label: 'Biên bản thu nộp (nộp trực tiếp)', templateCode: 'BB_NHANGOI' },
+    { value: MINUTES_KIND.DELIVERY, label: 'Biên bản giao nhận hồ sơ, tài liệu', templateCode: 'BB_GIAONHAN' },
+    { value: MINUTES_KIND.RETURN, label: 'Biên bản hồ sơ, tài liệu trả lại', templateCode: 'BB_TRALAI' },
+];
+export const MINUTES_STATUS = { DRAFT: 1, ARCHIVE_SIGNED: 2, BOTH_SIGNED: 3 } as const;
+export const MINUTES_FILE_VERSION = { GENERATED: 1, SIGNED: 2, AGENCY_SIGNED: 3 } as const;
+export const MINUTES_SIGNED_ACCEPT = '.pdf,application/pdf';
+export const RETURN_ZIP_STATUS = { NONE: 0, WAITING: 1, RUNNING: 2, READY: 3, FAILED: 4 } as const;
+export const RETURN_ZIP_POLL_MS = 3000;
+
+// Lưu trữ đã ký mà còn chờ cơ quan nộp ký thì màu xanh dương, đủ chữ ký thì xanh lá
+export function minutesBadge(status: number, needAgencySign: boolean): { label: string; tone: BadgeTone } {
+    if (status === MINUTES_STATUS.BOTH_SIGNED) return { label: 'Hai bên đã ký', tone: 'green' };
+    if (status === MINUTES_STATUS.ARCHIVE_SIGNED) return { label: 'Lưu trữ đã ký', tone: needAgencySign ? 'blue' : 'green' };
+    return { label: 'Nháp', tone: 'gray' };
+}
+
+// Hồ sơ quá trình thu nộp (TT05 Đ25.5d): trạng thái nén ZIP khớp SubmissionDossierConst.ZIP_STATUS_* của BE
+export const PROCESS_ZIP_STATUS = { NONE: 0, WAITING: 1, RUNNING: 2, READY: 3, FAILED: 4 } as const;
+export const PROCESS_ZIP_POLL_MS = 2000;
+
+// Nguồn nộp đến hạn: khớp SubmissionDueConst.STATUS_* của BE; nhãn trên bảng lấy statusName vì số tháng cảnh báo theo quy tắc nghiệp vụ
+export const SUBMISSION_DUE_URL = '/kho/submission/due';
+export const SUBMISSION_DUE_PAGE_SIZE = 20;
+export const SUBMISSION_DUE_STATUS = { OVERDUE: 1, DUE_SOON: 2, REGISTERED: 3, NOT_DUE: 4 } as const;
+export const SUBMISSION_DUE_STATUSES: { value: number; label: string; tone: BadgeTone }[] = [
+    { value: SUBMISSION_DUE_STATUS.OVERDUE, label: 'Quá hạn', tone: 'red' },
+    { value: SUBMISSION_DUE_STATUS.DUE_SOON, label: 'Sắp đến hạn', tone: 'amber' },
+    { value: SUBMISSION_DUE_STATUS.REGISTERED, label: 'Đã có đăng ký', tone: 'green' },
+    { value: SUBMISSION_DUE_STATUS.NOT_DUE, label: 'Chưa đến hạn', tone: 'gray' },
+];
+
 export const RECEIVE_MAX_LENGTH = {
     REVIEW_REASON: 2000,
     SHORT_TEXT: 255,

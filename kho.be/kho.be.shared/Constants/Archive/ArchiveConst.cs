@@ -115,6 +115,7 @@ namespace kho.be.shared.Constants.Archive
         public const string ACCESSION_DOSSIER_FILES_PREFIX_FORMAT = "archive/accession/{0}/files/{1}/";
         public const string DOCUMENT_FILE_KEY_FORMAT = "archive/accession/{0}/files/{1}/{2}.pdf";
         public const string AIP_KEY_FORMAT = "archive/aip/{0}/{1}.zip";
+        public const string AIP_PREFIX_FORMAT = "archive/aip/{0}/";
         public const string AIP_TIME_FORMAT = "yyyyMMddHHmmss";
         public const int FILE_URL_LIFETIME_MINUTES = 10;
         public const string AIP_DOWNLOAD_NAME_FORMAT = "{0}_AIP.zip";

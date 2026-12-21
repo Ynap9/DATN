@@ -10,13 +10,13 @@ Service của từng module nghiệp vụ kho, nằm trên khuôn chung ở [03-
 |---|---|
 | `TemplateService` | Mẫu chữ ký, ảnh dấu / chữ ký tay lên MinIO, vị trí theo tỉ lệ trang; mẫu TT05 khoá vị trí |
 | `SigningBatchService` | Lô ký PDF tải lên (phẳng: chỉ giữ tên file, trùng tên bỏ qua), mở / đóng phiên chứng thư, xem file đã ký, ZIP |
-| `SigningRunner` (singleton) | Vòng ký nền: lấy file, gửi hash cho plugin qua long-poll, nhận chữ ký, nhúng TSA / OCSP; `RecoverAsync` khi khởi động trả lô dở về tạm dừng |
+| `SigningRunService` (singleton) | Vòng ký nền: lấy file, gửi hash cho plugin qua long-poll, nhận chữ ký, nhúng TSA / OCSP; `RecoverAsync` khi khởi động trả lô dở về tạm dừng |
 | `PluginService`, `SignatureToolService` | Phát bộ cài plugin, đối chiếu phiên bản; Kiểm tra chữ ký PDF bất kỳ |
 | `SystemSigningService` | Ký văn bản trên kho bằng lô ký thường (token qua plugin): tệp chưa ký của một lần nạp gói, văn bản hệ thống sinh (`CreateBatch`); giao bản đã ký cho đối tượng nghiệp vụ |
 
 - Quyền xem lô: người tạo và quản trị. ZIP chạy tác vụ nền `SIGNING_BATCH_ZIP` nhưng giữ route / DTO của sh: `jobId` là id tác vụ,
   trạng thái đổi về 0–3 (`SigningBatchConst.ZIP_STATUS_*`).
-- `SigningRunner` ghi bằng scope `KhoDbContext` riêng và `ExecuteUpdate` có điều kiện trạng thái, đếm file đã ký / lỗi trong cùng
+- `SigningRunService` ghi bằng scope `KhoDbContext` riêng và `ExecuteUpdate` có điều kiện trạng thái, đếm file đã ký / lỗi trong cùng
   transaction với lần đổi trạng thái file.
 - `SigningBatchCleanupJob` (2:30 sáng): lô còn Mới quá hạn bỏ dở thì xoá mềm và xoá thư mục MinIO của lô.
 
@@ -30,7 +30,7 @@ Service của từng module nghiệp vụ kho, nằm trên khuôn chung ở [03-
   xoá mềm lô rỗng. Một lần nạp chỉ một lô chưa xong (`5663`); lô còn đang chuẩn bị thì chưa cho ký (`5665`), tránh runner chốt Xong khi
   chưa đủ tệp.
 - Bảng `kyso.SystemSigningItem` nối file của lô với đối tượng (`RefType`, `RefId`): một đối tượng ký được nhiều lần (ký lại).
-- `SigningRunner` chốt một file Đã ký thì gọi `ApplySignedFile`: lấy `ISystemSigningTargetService` keyed theo `RefType` để đối tượng nhận
+- `SigningRunService` chốt một file Đã ký thì gọi `ApplySignedFile`: lấy `ISystemSigningTargetService` keyed theo `RefType` để đối tượng nhận
   bản đã ký; lỗi ghi `ApplyError`, file vẫn Đã ký. Module khác (biên bản thu nộp, bản sao xác thực) thêm `RefType` + target của mình,
   gọi `CreateBatch` với tệp nguồn trên MinIO, đọc bản đã ký bằng `FindLatestSignedObjectKey`; target `SubmissionMinutes`: [10-3](10-3-thu-nop-phe-duyet.md).
 - Target văn bản lưu trữ `ArchiveDocumentSigningService`: chép bản đã ký thành `<tệp gốc>_v<n>.pdf` (xoá lô ký không mất tệp lưu trữ),
@@ -99,7 +99,7 @@ Luật TT05 giữ y sh, nguồn ở [../../sh/dong-goi/README.md](../../sh/dong-
 | `PackageSessionService` | Tạo phiên, tải thư mục, chạy kiểm (`PACKAGE_VERIFY`), kết quả và danh sách văn bản, huỷ |
 | `PackageBuildService` | Dựng gói (`PACKAGE_BUILD`), tiến độ, danh sách ZIP kèm link tải |
 
-- `PackageFieldValidator.Validate` là nguồn luật giá trị duy nhất (bắt buộc, độ dài, kiểu, mã danh mục), dùng chung cho đóng gói
+- `PackageConfigService.ValidateFields` là nguồn luật giá trị duy nhất (bắt buộc, độ dài, kiểu, mã danh mục), dùng chung cho đóng gói
   và nạp gói. Luật dạng docCode trả Warnings: đóng gói coi là lỗi như cũ, nạp gói chỉ cảnh báo.
 - Logic thuần của `PackageSessionDomainService` (sh) nằm trong service dạng `public static` (`MatchSheetColumns`, `FindDocumentRow`,
   `GetCell`...), dùng chung giữa kiểm và dựng.

@@ -17,6 +17,7 @@ namespace kho.be.applications.Module.Usage.Interfaces
         Task ExecuteTask(UsageCopyTaskParametersDto parameters, string userId, IBackgroundTaskProgress progress);
         void FailInterrupted(UsageCopyTaskParametersDto parameters, string errorText);
         Task PurgeExpired();
+        Task NotifyCopiesReady(UsageRequest request, IReadOnlyCollection<UsageCopy> copies, string? actorUserId);
         void SyncReadingCopies(UsageRequest request, IReadOnlyCollection<UsageRequestItem> grantedItems, string issuedBy, DateTime now);
     }
 }

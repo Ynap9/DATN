@@ -20,7 +20,6 @@ namespace kho.be.applications.Module.Core.Implements
             _backgroundJobExternal = backgroundJobExternal;
         }
 
-        // Hangfire có kết nối được và số server đang chạy
         public BackgroundJobConnectionDto CheckConnection()
         {
             _logger.LogInformation($"{nameof(CheckConnection)}");

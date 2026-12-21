@@ -12,6 +12,8 @@ namespace kho.be.applications.Base.Interfaces.External.Storage
         Task UploadAsync(Stream content, string backupKey, string contentType, CancellationToken cancellationToken = default);
         Task<byte[]> DownloadAsync(string backupKey, CancellationToken cancellationToken = default);
         string GetTemporaryUrl(string backupKey, string fileName, TimeSpan lifetime);
+        // Xoá một object; object không còn thì bỏ qua, lỗi khác của kho vẫn ném
+        Task DeleteAsync(string backupKey, CancellationToken cancellationToken = default);
         Task DeleteByPrefixAsync(string prefix, CancellationToken cancellationToken = default);
     }
 }

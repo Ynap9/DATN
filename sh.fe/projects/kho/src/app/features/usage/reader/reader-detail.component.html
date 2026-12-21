@@ -1,0 +1,130 @@
+@if (reader) {
+    <app-page-header [title]="reader.fullName" [breadcrumbs]="breadcrumbs">
+        <p-button label="Quay lại" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" (onClick)="back()" />
+        @if (canApprove && isPending) {
+            <p-button label="Từ chối" icon="pi pi-times" severity="danger" [outlined]="true" (onClick)="openReject()" />
+            <p-button label="Duyệt" icon="pi pi-check" (onClick)="openApprove()" />
+        }
+        @if (canApprove && isApproved) {
+            <p-button label="Sửa đối tượng" icon="pi pi-pencil" severity="secondary" [outlined]="true" (onClick)="openScope()" />
+        }
+    </app-page-header>
+
+    <div class="mb-4 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5">
+        <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+            @if (statusBadge) {
+                <app-status-badge [badge]="statusBadge" />
+            }
+            <span class="text-muted-color">
+                gửi {{ reader.createdDate | date: 'dd/MM/yyyy HH:mm' }}@if (isPending) { · hạn duyệt
+                    <span [style.color]="reader.isOverdue ? 'var(--app-red)' : null" [class.font-semibold]="reader.isOverdue">{{ reader.deadline | date: 'dd/MM/yyyy' }}</span>
+                }
+            </span>
+        </div>
+        <div class="grid grid-cols-1 gap-x-8 text-sm md:grid-cols-2">
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2"><span class="w-40 shrink-0 text-muted-color">Số định danh</span><span>{{ reader.identityNo }}</span></div>
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2">
+                <span class="w-40 shrink-0 text-muted-color">Ngày sinh</span><span>{{ reader.birthDate ? (reader.birthDate | date: 'dd/MM/yyyy') : '—' }}</span>
+            </div>
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2"><span class="w-40 shrink-0 text-muted-color">Quốc tịch</span><span>{{ reader.nationalityName }}</span></div>
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2"><span class="w-40 shrink-0 text-muted-color">Thư điện tử</span><span class="min-w-0 break-words">{{ reader.email }}</span></div>
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2"><span class="w-40 shrink-0 text-muted-color">Điện thoại</span><span>{{ reader.phoneNumber || '—' }}</span></div>
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2"><span class="w-40 shrink-0 text-muted-color">Cơ quan công tác</span><span class="min-w-0 break-words">{{ reader.organization || '—' }}</span></div>
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2"><span class="w-40 shrink-0 text-muted-color">Địa chỉ liên hệ</span><span class="min-w-0 break-words">{{ reader.address || '—' }}</span></div>
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2"><span class="w-40 shrink-0 text-muted-color">Đối tượng ưu tiên</span><span class="min-w-0 break-words">{{ reader.priorityNote || '—' }}</span></div>
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2 md:col-span-2">
+                <span class="w-40 shrink-0 text-muted-color">Chủ đề nghiên cứu</span><span class="min-w-0 break-words">{{ reader.researchTopic || '—' }}</span>
+            </div>
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2 md:col-span-2"><span class="w-40 shrink-0 text-muted-color">Ghi chú</span><span class="min-w-0 break-words whitespace-pre-line">{{ reader.note || '—' }}</span></div>
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2">
+                <span class="w-40 shrink-0 text-muted-color">Tệp kèm theo</span>
+                @if (reader.attachmentFileName) {
+                    <a class="min-w-0 cursor-pointer break-words text-[var(--app-accent)]" (click)="openAttachment()">{{ reader.attachmentFileName }}</a>
+                } @else {
+                    <span>—</span>
+                }
+            </div>
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2">
+                <span class="w-40 shrink-0 text-muted-color">Đối tượng</span><span>{{ reader.nationalityScopeName }} · {{ isPending ? 'chọn khi duyệt' : reader.organizationScopeName }}</span>
+            </div>
+            @if (reader.userName) {
+                <div class="flex gap-3 border-b border-[var(--app-line)] py-2"><span class="w-40 shrink-0 text-muted-color">Tên đăng nhập</span><span>{{ reader.userName }}</span></div>
+            }
+            @if (reader.reviewedDate) {
+                <div class="flex gap-3 border-b border-[var(--app-line)] py-2">
+                    <span class="w-40 shrink-0 text-muted-color">Người xét</span><span>{{ reader.reviewedByName }} · {{ reader.reviewedDate | date: 'dd/MM/yyyy HH:mm' }}</span>
+                </div>
+            }
+            @if (reader.rejectReason) {
+                <div class="flex gap-3 border-b border-[var(--app-line)] py-2 md:col-span-2"><span class="w-40 shrink-0 text-muted-color">Lý do từ chối</span><span class="min-w-0 break-words">{{ reader.rejectReason }}</span></div>
+            }
+        </div>
+    </div>
+
+    <div class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5">
+        <div class="mb-3 text-sm font-semibold">Lịch sử</div>
+        @for (history of reader.histories; track $index) {
+            <div class="flex gap-3 border-b border-[var(--app-line)] py-2 text-sm">
+                <span class="w-36 shrink-0 text-muted-color">{{ history.createdDate | date: 'dd/MM/yyyy HH:mm' }}</span>
+                <span class="min-w-0 flex-1 break-words">
+                    <b>{{ history.toStatusName }}</b>@if (history.note) { · {{ history.note }} }
+                </span>
+                <span class="shrink-0 text-muted-color">{{ history.createdByName || 'Độc giả' }}</span>
+            </div>
+        } @empty {
+            <div class="text-sm text-muted-color">Chưa có</div>
+        }
+    </div>
+
+    <p-dialog header="Duyệt độc giả" [(visible)]="approveVisible" [modal]="true" [style]="{ width: '34rem' }">
+        <div class="kho-form flex flex-col gap-4">
+            <p class="m-0 text-sm text-muted-color">{{ reader.fullName }} · {{ reader.identityNo }}</p>
+            <div class="kho-field">
+                <span class="kho-field-label">Trong nước / Nước ngoài</span>
+                <span class="kho-field-value">{{ reader.nationalityScopeName }} · theo quốc tịch</span>
+            </div>
+            <div class="kho-field">
+                <span class="kho-field-label">Nội bộ / Bên ngoài <span class="text-red-600">*</span></span>
+                <div class="flex gap-4">
+                    @for (scope of organizationScopes; track scope.value) {
+                        <label class="flex items-center gap-2"><p-radiobutton name="approveScope" [value]="scope.value" [(ngModel)]="organizationScope" /> {{ scope.label }}</label>
+                    }
+                </div>
+            </div>
+            <p class="m-0 text-sm">
+                Tạo tài khoản độc giả, tên đăng nhập <b>{{ reader.identityNo }}</b>, mật khẩu gửi tới <b>{{ reader.email }}</b>. Hai trục dùng để khoanh vùng hồ sơ công bố khi tra cứu.
+            </p>
+        </div>
+        <ng-template #footer>
+            <p-button label="Huỷ" severity="secondary" [outlined]="true" (onClick)="approveVisible = false" />
+            <p-button label="Duyệt" icon="pi pi-check" [loading]="saving" (onClick)="approve()" />
+        </ng-template>
+    </p-dialog>
+
+    <p-dialog header="Sửa đối tượng độc giả" [(visible)]="scopeVisible" [modal]="true" [style]="{ width: '30rem' }">
+        <div class="flex gap-4">
+            @for (scope of organizationScopes; track scope.value) {
+                <label class="flex items-center gap-2"><p-radiobutton name="editScope" [value]="scope.value" [(ngModel)]="organizationScope" /> {{ scope.label }}</label>
+            }
+        </div>
+        <ng-template #footer>
+            <p-button label="Huỷ" severity="secondary" [outlined]="true" (onClick)="scopeVisible = false" />
+            <p-button label="Lưu" icon="pi pi-check" [loading]="saving" (onClick)="saveScope()" />
+        </ng-template>
+    </p-dialog>
+
+    <p-dialog header="Từ chối đăng ký" [(visible)]="rejectVisible" [modal]="true" [style]="{ width: '34rem' }">
+        <div class="kho-form">
+            <app-input-text label="Lý do" [formControl]="reason" [required]="true" [textarea]="true" [rows]="3" [maxlength]="'' + reasonMaxLength"
+                placeholder="Gửi kèm thư báo cho độc giả" />
+        </div>
+        <ng-template #footer>
+            <p-button label="Huỷ" severity="secondary" [outlined]="true" (onClick)="rejectVisible = false" />
+            <p-button label="Từ chối" icon="pi pi-times" severity="danger" [loading]="saving" (onClick)="reject()" />
+        </ng-template>
+    </p-dialog>
+} @else if (notFound) {
+    <div class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] px-5 py-10 text-center text-sm text-muted-color">Không tìm thấy độc giả.</div>
+} @else if (loading) {
+    <div class="px-3 py-10 text-center text-sm text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tải</div>
+}

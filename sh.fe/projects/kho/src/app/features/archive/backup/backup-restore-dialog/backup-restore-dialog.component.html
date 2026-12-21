@@ -1,0 +1,93 @@
+<div class="mb-4 text-sm text-muted-color">Sự cố {{ incident.occurredDate | date: 'dd/MM/yyyy HH:mm' }}</div>
+
+@if (loading) {
+    <div class="py-6 text-center text-muted-color"><i class="pi pi-spin pi-spinner"></i></div>
+} @else if (!runs.length) {
+    <div class="rounded-md bg-[var(--app-amber-soft)] px-3 py-2 text-sm">
+        Không có lượt sao lưu Đạt nào còn tệp trước thời điểm sự cố, chưa phục hồi được.
+    </div>
+} @else {
+    <div class="flex max-h-60 flex-col gap-2 overflow-y-auto">
+        @for (run of runs; track run.id) {
+            <label
+                class="flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 text-sm"
+                [class]="runId === run.id ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border-[var(--app-line)]'"
+            >
+                <p-radiobutton name="run" [value]="run.id" [(ngModel)]="runId" />
+                <span>
+                    <span class="font-semibold">Lượt {{ run.startedDate | date: 'dd/MM/yyyy HH:mm' }} · {{ run.kindName }}</span>
+                    @if (run.id === suggestedId) {
+                        <span class="ml-2 rounded-full bg-[var(--app-green-soft)] px-2 py-0.5 text-xs font-medium text-[var(--app-green)]"
+                            >Gợi ý</span
+                        >
+                    }
+                    <span class="block text-muted-color">
+                        {{ run.id === suggestedId ? 'Lượt Đạt gần nhất trước thời điểm sự cố' : 'Đạt'
+                        }}{{ run.kind === incremental ? '; lấy thêm tệp từ các lượt nền tới lượt đầy đủ' : '' }}
+                    </span>
+                </span>
+            </label>
+        }
+    </div>
+
+    <div class="mb-2 mt-5 flex flex-wrap items-center gap-4 text-sm">
+        <span class="font-semibold">Tệp cần phục hồi</span>
+        <label class="flex cursor-pointer items-center gap-2"
+            ><p-radiobutton name="scope" [value]="false" [(ngModel)]="wholeRun" /> Theo hồ sơ</label
+        >
+        <label class="flex cursor-pointer items-center gap-2"
+            ><p-radiobutton name="scope" [value]="true" [(ngModel)]="wholeRun" /> Cả lượt</label
+        >
+    </div>
+
+    @if (!wholeRun) {
+        @if (selected.length) {
+            <div class="mb-2 flex max-h-24 flex-wrap gap-2 overflow-y-auto">
+                @for (dossier of selected; track dossier.id) {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-[var(--app-accent-soft)] px-2.5 py-1 text-xs">
+                        {{ dossier.fileCode }}
+                        <button type="button" class="cursor-pointer" [attr.aria-label]="'Bỏ ' + dossier.fileCode" (click)="toggle(dossier)">
+                            <i class="pi pi-times text-[10px]"></i>
+                        </button>
+                    </span>
+                }
+            </div>
+        }
+        <div class="mb-2 flex flex-wrap gap-2">
+            <input pInputText class="min-w-0 flex-1" placeholder="Tìm mã hoặc tiêu đề hồ sơ" [formControl]="keyword" />
+            <app-select class="w-44" [formControl]="status" [options]="statuses" optionLabel="label" optionValue="value" />
+        </div>
+        <div class="max-h-52 overflow-y-auto rounded-md border border-[var(--app-line)] text-sm">
+            @for (dossier of dossiers; track dossier.id) {
+                <label class="flex cursor-pointer items-center gap-3 border-b border-[var(--app-line)] px-3 py-2 last:border-b-0">
+                    <p-checkbox [binary]="true" [ngModel]="isSelected(dossier)" (ngModelChange)="toggle(dossier)" />
+                    <span class="whitespace-nowrap font-semibold">{{ dossier.fileCode }}</span>
+                    <span class="truncate text-muted-color">{{ dossier.title }}</span>
+                </label>
+            } @empty {
+                <div class="px-3 py-4 text-center text-muted-color">{{ searching ? 'Đang tìm' : 'Không có hồ sơ' }}</div>
+            }
+        </div>
+        @if (dossierTotal > dossiers.length) {
+            <div class="mt-1 text-xs text-muted-color">
+                Đang hiện {{ dossiers.length }} / {{ dossierTotal | number }} hồ sơ, gõ mã để tìm thêm.
+            </div>
+        }
+    }
+
+    <div class="mt-4 rounded-md bg-[var(--app-bg)] px-3 py-2 text-sm">
+        Chép tệp văn bản và gói AIP của {{ wholeRun ? 'cả lượt' : selected.length + ' hồ sơ' }} từ bộ thứ hai về bộ chính, so SHA-256 với dữ
+        liệu đặc tả; tệp lệch không ghi đè và báo lỗi từng dòng.
+    </div>
+}
+
+<div class="mt-6 flex justify-end gap-2">
+    <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="close()" />
+    <p-button
+        icon="pi pi-replay"
+        label="Phục hồi"
+        [loading]="submitting"
+        [disabled]="!runId || (!wholeRun && !selected.length)"
+        (onClick)="submit()"
+    />
+</div>

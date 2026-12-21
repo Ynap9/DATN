@@ -5,18 +5,24 @@ import { MenuItem } from 'primeng/api';
 import { finalize, Subscription } from 'rxjs';
 import { IPublicDocument, IPublicDossierDetail } from '@/models/archive-search.model';
 import { ArchiveSearchService } from '@/services/archive-search.service';
+import { SharedService } from '@/services/shared.service';
+import { UsageCartService } from '@/services/usage-cart.service';
+import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { PdfViewerComponent } from '@/shared/components/pdf-viewer/pdf-viewer.component';
+import { UsageCartPanelComponent } from '../../shared/usage-cart-panel.component';
 import { PUBLISH_LEVEL, PUBLISH_LEVELS, SEARCH_BACK_STATE, USAGE_SEARCH_URL } from '@/shared/constants/usage.constants';
 
 // Hồ sơ công bố cho độc giả: mục lục văn bản; mức toàn văn thì xem bản đọc ngay trong trang (không tải, không in)
 @Component({
     selector: 'app-search-detail',
-    imports: [SharedImports, PageHeader, StatusBadge, PdfViewerComponent],
+    imports: [SharedImports, PageHeader, StatusBadge, PdfViewerComponent, UsageCartPanelComponent],
     templateUrl: './search-detail.component.html',
 })
 export class SearchDetailComponent extends BaseComponent {
     private readonly _archiveSearchService = inject(ArchiveSearchService);
     private readonly _destroyRef = inject(DestroyRef);
+    readonly cartService = inject(UsageCartService);
+    readonly canRequest = inject(SharedService).isGranted(PermissionConstants.FUNCTION_USAGE_REQUEST_CREATE);
     private _readingSubscription?: Subscription;
     // Bấm văn bản khác lúc bản đọc cũ chưa về thì bỏ kết quả cũ
     private _readingToken = 0;
@@ -29,6 +35,7 @@ export class SearchDetailComponent extends BaseComponent {
     readingError: string | null = null;
     reading = false;
     notFound = false;
+    cartVisible = false;
 
     get isFullText() {
         return this.dossier?.publishLevel === PUBLISH_LEVEL.FULL_TEXT;
@@ -51,6 +58,27 @@ export class SearchDetailComponent extends BaseComponent {
 
     openSearch() {
         this.router.navigateByUrl(USAGE_SEARCH_URL);
+    }
+
+    // Phiếu đọc theo hồ sơ
+    addDossierToCart() {
+        const dossier = this.dossier!;
+        this.cartService.addDossier({ dossierId: dossier.id, fileCode: dossier.fileCode, title: dossier.title });
+    }
+
+    // Phiếu sao theo văn bản
+    addDocumentToCart(document: IPublicDocument) {
+        const dossier = this.dossier!;
+        const pages = Number(document.numberOfPage);
+        this.cartService.addDocument({
+            dossierId: dossier.id,
+            fileCode: dossier.fileCode,
+            title: dossier.title,
+            documentId: document.id,
+            docId: document.docId,
+            subject: document.subject,
+            numberOfPage: Number.isInteger(pages) && pages > 0 ? pages : null,
+        });
     }
 
     documentNumber(document: IPublicDocument) {

@@ -14,6 +14,11 @@
     @if (canDirectUpload) {
         <p-button label="Nộp gói (trực tiếp)" icon="pi pi-upload" (onClick)="openDirectUpload()" />
     }
+    @if (resultTab(); as result) {
+        @if (result.returnZip?.failedDossierCount) {
+            <p-button [label]="result.zipButtonLabel" icon="pi pi-download" [loading]="result.requestingZip" [disabled]="result.isZipRunning" (onClick)="result.downloadZip()" />
+        }
+    }
     @if (detail?.canReview) {
         <p-button label="Từ chối" icon="pi pi-times" severity="danger" [outlined]="true" (onClick)="openReject()" />
         <p-button label="Trả lại để sửa" icon="pi pi-replay" severity="secondary" [outlined]="true" (onClick)="returnRegistration()" />
@@ -75,6 +80,9 @@
             <p-tab [value]="tabs.LETTER" [disabled]="isNew">Văn bản đề nghị</p-tab>
             @if (showPackagesTab) {
                 <p-tab [value]="tabs.PACKAGES">Gói đã nộp</p-tab>
+            }
+            @if (showResultTab) {
+                <p-tab [value]="tabs.RESULT">Kết quả</p-tab>
             }
             <p-tab [value]="tabs.HISTORY" [disabled]="isNew">Lịch sử</p-tab>
         </p-tablist>
@@ -306,6 +314,13 @@
                     @if (activeTab === tabs.PACKAGES) {
                         <app-registration-packages [registrationId]="registrationId" [showUploadButton]="!canReceive" (statusChanged)="load()" />
                     }
+                </p-tabpanel>
+            }
+
+            <!-- Kết quả phê duyệt (TT05 Đ25): cơ quan nộp tải văn bản, ký và tải lên lại, tải hồ sơ không đạt -->
+            @if (showResultTab) {
+                <p-tabpanel [value]="tabs.RESULT">
+                    <app-registration-result [registrationId]="registrationId" [decisionNo]="detail!.decisionNo" [decisionDate]="detail!.decisionDate" />
                 </p-tabpanel>
             }
 

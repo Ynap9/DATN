@@ -86,40 +86,37 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
         public async Task<DiagnosticDto> Diagnose(CancellationToken cancellationToken)
         {
             _logger.LogInformation($"{nameof(Diagnose)}");
-            var items = new List<DiagnosticItemDto>
-            {
-                CheckFont(),
-                CheckTrustedCas(),
-                await CheckOcspAsync(cancellationToken),
-                await CheckTsaAsync(cancellationToken),
-                CheckPlugin(),
-            };
-            return new DiagnosticDto { Items = items };
-        }
+            var items = new List<DiagnosticItemDto>();
 
-        private DiagnosticItemDto CheckFont()
-        {
             var hasFont = _pdfSignerExternal.HasFont(TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT);
-            return Item(SignatureToolConst.DIAGNOSTIC_FONT, SignatureToolConst.NAME_FONT,
+            items.Add(Item(SignatureToolConst.DIAGNOSTIC_FONT, SignatureToolConst.NAME_FONT,
                 hasFont ? SignatureToolConst.DIAGNOSTIC_OK : SignatureToolConst.DIAGNOSTIC_FAILED,
-                hasFont ? SignatureToolConst.MESSAGE_FONT_OK : SignatureToolConst.MESSAGE_FONT_MISSING);
-        }
+                hasFont ? SignatureToolConst.MESSAGE_FONT_OK : SignatureToolConst.MESSAGE_FONT_MISSING));
 
-        private DiagnosticItemDto CheckTrustedCas()
-        {
             var summary = _certificateValidatorExternal.GetPinnedSummary();
             var loaded = summary.RootCount + summary.IntermediateCount;
             if (loaded == 0)
             {
-                return Item(SignatureToolConst.DIAGNOSTIC_TRUSTED_CAS, SignatureToolConst.NAME_TRUSTED_CAS, SignatureToolConst.DIAGNOSTIC_FAILED, SignatureToolConst.MESSAGE_TRUSTED_CAS_EMPTY);
+                items.Add(Item(SignatureToolConst.DIAGNOSTIC_TRUSTED_CAS, SignatureToolConst.NAME_TRUSTED_CAS, SignatureToolConst.DIAGNOSTIC_FAILED, SignatureToolConst.MESSAGE_TRUSTED_CAS_EMPTY));
             }
-            if (loaded < summary.ConfiguredCount)
+            else if (loaded < summary.ConfiguredCount)
             {
-                return Item(SignatureToolConst.DIAGNOSTIC_TRUSTED_CAS, SignatureToolConst.NAME_TRUSTED_CAS, SignatureToolConst.DIAGNOSTIC_WARNING,
-                    string.Format(SignatureToolConst.MESSAGE_TRUSTED_CAS_MISSING, loaded, summary.ConfiguredCount, summary.RootCount, summary.IntermediateCount));
+                items.Add(Item(SignatureToolConst.DIAGNOSTIC_TRUSTED_CAS, SignatureToolConst.NAME_TRUSTED_CAS, SignatureToolConst.DIAGNOSTIC_WARNING,
+                    string.Format(SignatureToolConst.MESSAGE_TRUSTED_CAS_MISSING, loaded, summary.ConfiguredCount, summary.RootCount, summary.IntermediateCount)));
             }
-            return Item(SignatureToolConst.DIAGNOSTIC_TRUSTED_CAS, SignatureToolConst.NAME_TRUSTED_CAS, SignatureToolConst.DIAGNOSTIC_OK,
-                string.Format(SignatureToolConst.MESSAGE_TRUSTED_CAS_OK, summary.RootCount, summary.IntermediateCount));
+            else
+            {
+                items.Add(Item(SignatureToolConst.DIAGNOSTIC_TRUSTED_CAS, SignatureToolConst.NAME_TRUSTED_CAS, SignatureToolConst.DIAGNOSTIC_OK,
+                    string.Format(SignatureToolConst.MESSAGE_TRUSTED_CAS_OK, summary.RootCount, summary.IntermediateCount)));
+            }
+
+            items.Add(await CheckOcspAsync(cancellationToken));
+            items.Add(await CheckTsaAsync(cancellationToken));
+
+            var versions = PluginService.ResolveSupportedPluginVersions(_pluginSetupExternal.GetSupportedVersions());
+            items.Add(Item(SignatureToolConst.DIAGNOSTIC_PLUGIN, SignatureToolConst.NAME_PLUGIN, SignatureToolConst.DIAGNOSTIC_OK,
+                string.Format(SignatureToolConst.MESSAGE_PLUGIN, string.Join(", ", versions))));
+            return new DiagnosticDto { Items = items };
         }
 
         private async Task<DiagnosticItemDto> CheckOcspAsync(CancellationToken cancellationToken)
@@ -158,13 +155,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
                 _logger.LogWarning(ex, $"{nameof(CheckTsaAsync)}");
                 return Item(SignatureToolConst.DIAGNOSTIC_TSA, SignatureToolConst.NAME_TSA, SignatureToolConst.DIAGNOSTIC_FAILED, SignatureToolConst.MESSAGE_TSA_FAILED);
             }
-        }
-
-        private DiagnosticItemDto CheckPlugin()
-        {
-            var versions = PluginService.ResolveSupportedPluginVersions(_pluginSetupExternal.GetSupportedVersions());
-            return Item(SignatureToolConst.DIAGNOSTIC_PLUGIN, SignatureToolConst.NAME_PLUGIN, SignatureToolConst.DIAGNOSTIC_OK,
-                string.Format(SignatureToolConst.MESSAGE_PLUGIN, string.Join(", ", versions)));
         }
 
         private static DiagnosticItemDto Item(string key, string name, int status, string message)

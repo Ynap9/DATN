@@ -8,6 +8,9 @@ namespace kho.be.shared.Constants.Archive
         public const int KIND_EDIT = 1;
         public const int KIND_RESTORE = 2;
         public const int KIND_MOVE_GROUP = 3;
+        public const int KIND_RETAIN = 4;
+        // Dòng đổi vị trí / trạng thái, không phải lần sửa đặc tả: không khôi phục được, không tính vào số lần sửa
+        public static readonly IReadOnlyList<int> NON_EDIT_KINDS = [KIND_MOVE_GROUP, KIND_RETAIN];
 
         // Thẻ TT05 của hồ sơ viên chức sửa được; mã hồ sơ, số văn bản, số trang, dự phòng do gói / hệ thống quyết định
         public static readonly IReadOnlyList<string> DOSSIER_EDITABLE_ELEMENTS =
@@ -39,6 +42,9 @@ namespace kho.be.shared.Constants.Archive
         public const string FIELD_SEPARATOR = ", ";
         public const string ERROR_SEPARATOR = "; ";
         public const string AUDIT_EDIT_FORMAT = "{0}: {1}";
+
+        public const string STATUS_FIELD = "status";
+        public const string STATUS_LABEL = "Trạng thái";
 
         public const string MOVE_GROUP_FIELD = "group";
         public const string MOVE_GROUP_LABEL = "Nhóm";

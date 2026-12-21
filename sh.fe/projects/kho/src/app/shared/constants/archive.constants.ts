@@ -176,7 +176,7 @@ export const PRESERVATION_EVENT_TYPES = [
     { value: 'metadata modification', label: 'Sửa đặc tả' },
     { value: 'accession', label: 'Tiếp nhận hồ sơ trùng' },
     { value: 'deaccession', label: 'Không tiếp nhận hồ sơ trùng' },
-    { value: 'appraisal', label: 'Đưa vào Xem xét hủy' },
+    { value: 'appraisal', label: 'Xác định giá trị' },
 ];
 
 // Kết quả sự kiện: khớp PreservationEventConst.OUTCOME_* của BE

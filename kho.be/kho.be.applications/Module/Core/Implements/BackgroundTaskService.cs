@@ -212,7 +212,6 @@ namespace kho.be.applications.Module.Core.Implements
             return backgroundTask;
         }
 
-        // Tạo tác vụ kiểm thử DEV_DELAY
         public int CreateDevDelay(CreateDevDelayBackgroundTaskDto dto)
         {
             var parameters = new DevDelayParametersDto
@@ -298,7 +297,6 @@ namespace kho.be.applications.Module.Core.Implements
             backgroundTask.HeartbeatDate = startedDate;
         }
 
-        // Ghi tiến độ (0–100) và nhịp sống
         public void ReportProgress(BackgroundTask backgroundTask, int percent, string? text, DateTime reportedDate)
         {
             backgroundTask.Progress = Math.Clamp(percent, 0, BackgroundTaskConst.PROGRESS_DONE);
@@ -316,7 +314,6 @@ namespace kho.be.applications.Module.Core.Implements
             return TimeSpan.FromSeconds(BackgroundTaskConst.RETRY_DELAY_SECONDS[delayIndex]);
         }
 
-        // Chốt Thành công, nhả khoá độc quyền
         public void Succeed(BackgroundTask backgroundTask, string? resultJson, DateTime finishedDate)
         {
             backgroundTask.Status = BackgroundTaskConst.STATUS_SUCCEEDED;
@@ -329,7 +326,6 @@ namespace kho.be.applications.Module.Core.Implements
             backgroundTask.HeartbeatDate = finishedDate;
         }
 
-        // Chốt Lỗi, nhả khoá độc quyền
         public void Fail(BackgroundTask backgroundTask, string errorMessage, string? errorDetail, DateTime finishedDate)
         {
             backgroundTask.Status = BackgroundTaskConst.STATUS_FAILED;
@@ -360,6 +356,7 @@ namespace kho.be.applications.Module.Core.Implements
                 BackgroundTaskConst.KIND_BACKUP_RUN => BackgroundTaskConst.TITLE_BACKUP_RUN,
                 BackgroundTaskConst.KIND_BACKUP_RESTORE => BackgroundTaskConst.TITLE_BACKUP_RESTORE,
                 BackgroundTaskConst.KIND_SIGNATURE_CHECK => BackgroundTaskConst.TITLE_SIGNATURE_CHECK,
+                BackgroundTaskConst.KIND_DISPOSAL_EXECUTE => BackgroundTaskConst.TITLE_DISPOSAL_EXECUTE,
                 _ => kind,
             };
         }

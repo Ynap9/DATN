@@ -124,6 +124,15 @@ namespace kho.be.shared.Constants.Archive
         public const int CHECK_LIST_LIMIT = 10;
         public const string NOTE_SEPARATOR = "; ";
         public const string LIST_SEPARATOR = ", ";
+        // Lỗi từng tệp của lượt Không đạt
+        public const int FILE_ERROR_MISSING = 1;
+        public const int FILE_ERROR_SIZE = 2;
+
+        public static readonly IReadOnlyDictionary<int, string> FILE_ERROR_NAMES = new Dictionary<int, string>
+        {
+            [FILE_ERROR_MISSING] = "Thiếu",
+            [FILE_ERROR_SIZE] = "Lệch dung lượng",
+        };
         public const string ERROR_INTERRUPTED = "Lượt sao lưu bị gián đoạn";
         public const string ERROR_UNEXPECTED_FORMAT = "Lỗi khi sao lưu: {0}";
         public const string RESTORE_ERROR_INTERRUPTED = "Phục hồi tệp bị gián đoạn";
@@ -167,6 +176,7 @@ namespace kho.be.shared.Constants.Archive
         public const int MONTHS_PER_QUARTER = 3;
 
         // Phục hồi tệp (TT05 Đ31.4–31.5)
+        public const int RESTORE_RESULT_PENDING = 0;
         public const int RESTORE_RESULT_OK = 1;
         public const int RESTORE_RESULT_MISMATCH = 2;
         public const int RESTORE_RESULT_MISSING = 3;
@@ -174,12 +184,15 @@ namespace kho.be.shared.Constants.Archive
 
         public static readonly IReadOnlyDictionary<int, string> RESTORE_RESULT_NAMES = new Dictionary<int, string>
         {
+            [RESTORE_RESULT_PENDING] = "Chưa phục hồi",
             [RESTORE_RESULT_OK] = "Đã phục hồi, khớp SHA-256",
             [RESTORE_RESULT_MISMATCH] = "Lệch SHA-256, không ghi",
             [RESTORE_RESULT_MISSING] = "Không có trong bản sao lưu",
             [RESTORE_RESULT_ERROR] = "Lỗi khi chép",
         };
 
+        // Ghi kết quả từng tệp xuống CSDL trong lúc chạy tối đa mỗi 2 giây để màn sự cố hiện tiến độ từng hồ sơ
+        public const int RESTORE_SAVE_INTERVAL_SECONDS = 2;
         public const string RESTORE_CHECK_FORMAT = "Kiểm SHA-256 sau phục hồi: {0} tệp khớp, {1} lệch, {2} không có trong bản sao lưu, {3} lỗi";
         public const string REPLICATION_DETAIL_FORMAT = "Phục hồi {0} tệp từ lượt sao lưu #{1} (sự cố #{2})";
         public const string INCIDENT_FILE_FORMAT = "Lượt sao lưu #{0} ({1}): {2}";

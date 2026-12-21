@@ -18,6 +18,7 @@ namespace kho.be.shared.Settings
         public string DisposalScan { get; set; } = "0 1 1 1 *";
         public string SubmissionDue { get; set; } = "0 7 1 * *";
         public string UsageCopyPurge { get; set; } = "30 1 * * *";
+        public string TrackingRemind { get; set; } = "0 7 * * *";
         public string BackupIncremental { get; set; } = "0 1 * * *";
         public string BackupFull { get; set; } = "0 3 1 * *";
         public string BackupPurge { get; set; } = "0 5 * * *";

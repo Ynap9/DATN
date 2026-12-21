@@ -72,7 +72,7 @@ namespace kho.be.api.Controllers.Module.Submission
         }
 
         [HttpGet("{id}/minutes")]
-        [Permission(PermissionConstants.FUNCTION_SUBMISSION_APPROVE)]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_APPROVE, PermissionConstants.FUNCTION_SUBMISSION_RECEIVE)]
         public ApiResponse FindMinutes([FromRoute] int id)
         {
             try
@@ -116,7 +116,7 @@ namespace kho.be.api.Controllers.Module.Submission
 
         // version: 1 bản sinh, 2 bản lưu trữ đã ký, 3 bản hai bên đã ký; cơ quan nộp chỉ xem văn bản đã ký của đăng ký của mình
         [HttpGet("minutes/{minutesId}/file")]
-        [Permission(PermissionConstants.FUNCTION_SUBMISSION_APPROVE, PermissionConstants.FUNCTION_REGISTRATION_SUBMIT)]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_APPROVE, PermissionConstants.FUNCTION_SUBMISSION_RECEIVE, PermissionConstants.FUNCTION_REGISTRATION_SUBMIT)]
         public ApiResponse FindMinutesFileUrl([FromRoute] int minutesId, [FromQuery] int version = SubmissionApprovalConst.FILE_VERSION_GENERATED)
         {
             try

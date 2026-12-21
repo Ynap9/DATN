@@ -5,13 +5,21 @@ namespace kho.be.shared.Constants.Submission
     {
         public const int STATUS_OVERDUE = 1;
         public const int STATUS_DUE_SOON = 2;
-        public const int STATUS_SUBMITTED = 3;
+        public const int STATUS_REGISTERED = 3;
+        public const int STATUS_NOT_DUE = 4;
         public static readonly IReadOnlyDictionary<int, string> STATUS_NAMES = new Dictionary<int, string>
         {
             { STATUS_OVERDUE, "Quá hạn" },
-            { STATUS_DUE_SOON, "Đến hạn" },
-            { STATUS_SUBMITTED, "Đã nộp" },
+            { STATUS_DUE_SOON, "Đến hạn trong {0} tháng" },
+            { STATUS_REGISTERED, "Đã có đăng ký" },
+            { STATUS_NOT_DUE, "Chưa đến hạn" },
         };
+
+        // Xuất Excel danh sách
+        public const string EXPORT_FILE_NAME_FORMAT = "NguonNopDenHan_{0}.xlsx";
+        public const string EXPORT_FILE_DATE_FORMAT = "yyyyMMdd";
+        public const string EXPORT_SHEET_NAME = "Nguồn nộp đến hạn";
+        public static readonly IReadOnlyList<string> EXPORT_HEADERS = ["Mã cơ quan", "Cơ quan nộp", "Tài liệu đến năm", "Hạn nộp", "Tình trạng", "Đăng ký", "Đã nhắc"];
 
         // Job nhắc đầu tháng: mỗi cơ quan nhắc một lần trong cửa sổ cảnh báo của hạn hiện tại
         public const string RECURRING_JOB_ID = "submission-due-remind";

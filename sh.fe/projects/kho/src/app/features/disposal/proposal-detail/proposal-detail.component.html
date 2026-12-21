@@ -1,0 +1,341 @@
+@if (proposal) {
+    <app-page-header [title]="proposal.code" [breadcrumbs]="breadcrumbs">
+        @if (canEdit) {
+            <p-button icon="pi pi-plus" label="Thêm dòng" severity="secondary" [outlined]="true" (onClick)="openAdd()" />
+            <p-button
+                icon="pi pi-save"
+                label="Lưu"
+                severity="secondary"
+                [outlined]="true"
+                [disabled]="!dirty"
+                [loading]="saving"
+                (onClick)="save()"
+            />
+            <p-button
+                icon="pi pi-send"
+                label="Gửi thẩm định"
+                [disabled]="!items.length || saving"
+                [loading]="acting"
+                (onClick)="submit()"
+            />
+        }
+        @if (canAppraise) {
+            <p-button
+                icon="pi pi-replay"
+                label="Trả lại"
+                severity="secondary"
+                [outlined]="true"
+                [disabled]="acting"
+                (onClick)="openReturn()"
+            />
+            <p-button icon="pi pi-check" label="Hoàn tất thẩm định" [loading]="acting" (onClick)="appraise()" />
+        }
+        @if (isAppraised) {
+            <p-button
+                icon="pi pi-download"
+                label="Kết xuất kết quả thẩm định"
+                severity="secondary"
+                [outlined]="true"
+                [loading]="exporting"
+                (onClick)="exportAppraisal()"
+            />
+        }
+        @if (canDecide) {
+            <p-button icon="pi pi-file-edit" label="Nhập quyết định" (onClick)="openDecision()" />
+        }
+        @if (canExecute) {
+            <p-button icon="pi pi-trash" [label]="isExecuting ? 'Hủy tiếp' : 'Thực hiện hủy'" severity="danger" (onClick)="openExecute()" />
+        }
+    </app-page-header>
+
+    <div class="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-color">
+        <app-status-badge [badge]="statusBadge" />
+        @if (proposal.decisionNo) {
+            <span>QĐ {{ proposal.decisionNo }} ngày {{ proposal.decisionDate | date: 'dd/MM/yyyy' }} · {{ proposal.decisionSigner }}</span>
+            @if (proposal.hasDecisionFile) {
+                <p-button
+                    icon="pi pi-file-pdf"
+                    label="Xem quyết định"
+                    severity="secondary"
+                    [text]="true"
+                    size="small"
+                    (onClick)="openDecisionFile()"
+                />
+            }
+        } @else {
+            <span>
+                {{ proposal.proposedByName ?? proposal.createdByName }} ·
+                {{ proposal.proposedDate ?? proposal.createdDate | date: 'dd/MM/yyyy' }} · danh mục năm {{ proposal.listYear }} ·
+                {{ items.length }} dòng
+            </span>
+        }
+    </div>
+
+    @if (proposal.status === statuses.RETURNED && proposal.returnReason) {
+        <div class="mb-4 rounded-xl border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-4 py-3 text-sm">
+            <span class="font-semibold">Lý do trả lại:</span> {{ proposal.returnReason }}
+        </div>
+    }
+    @if (proposal.status === statuses.APPRAISED && !proposal.agreedCount) {
+        <div class="mb-4 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] px-4 py-3 text-sm">
+            Không có dòng nào được đồng ý hủy, đề nghị dừng ở đây; các dòng đã sang Giữ lại.
+        </div>
+    }
+    @if (proposal.isTaskRunning) {
+        <div class="mb-4 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-4">
+            <div class="mb-2 text-sm">{{ proposal.taskProgressText || 'Đang chờ thực hiện hủy' }}</div>
+            <p-progressbar [value]="proposal.taskProgress" />
+        </div>
+    } @else if (proposal.executionNotes.length) {
+        <div class="mb-4 rounded-xl border border-[var(--app-amber-line)] bg-[var(--app-amber-soft)] px-4 py-3 text-sm">
+            <div class="mb-1 font-semibold">
+                Đã hủy {{ proposal.destroyedCount }} / {{ proposal.agreedCount }} dòng, phần dữ liệu còn bản sao
+            </div>
+            @for (note of proposal.executionNotes; track $index) {
+                <div>{{ note }}</div>
+            }
+        </div>
+    }
+
+    <p-tabs [value]="activeTab" (valueChange)="activeTab = '' + $event">
+        <p-tablist>
+            <p-tab [value]="tabs.ITEMS"
+                >Dòng đề nghị <span class="ml-1 text-xs text-muted-color">{{ items.length }}</span></p-tab
+            >
+            <p-tab [value]="tabs.HISTORY">Lịch sử</p-tab>
+        </p-tablist>
+        <p-tabpanels>
+            <p-tabpanel [value]="tabs.ITEMS">
+                @if (canAppraise) {
+                    <div class="mb-3 flex flex-wrap items-center gap-3 text-sm">
+                        <span class="text-muted-color">Đã có ý kiến {{ items.length - unanswered }} / {{ items.length }} dòng</span>
+                        @if (unanswered) {
+                            <p-button
+                                label="Đồng ý các dòng chưa có ý kiến"
+                                severity="secondary"
+                                [outlined]="true"
+                                size="small"
+                                (onClick)="agreeRemaining()"
+                            />
+                        }
+                    </div>
+                }
+                <div class="overflow-x-auto rounded-xl border border-[var(--app-line)] bg-white">
+                    <table class="w-full text-sm">
+                        <thead class="bg-[var(--app-line)] text-left">
+                            <tr>
+                                <th class="px-3 py-2">Mã lưu trữ</th>
+                                <th class="px-3 py-2">Cấp</th>
+                                @if (!isDecided) {
+                                    <th class="px-3 py-2">Lý do hủy</th>
+                                }
+                                @if (!isAppraised) {
+                                    <th class="px-3 py-2">Cảnh báo</th>
+                                }
+                                @if (canAppraise) {
+                                    <th class="px-3 py-2">Ý kiến</th>
+                                    <th class="px-3 py-2">Ghi chú</th>
+                                } @else if (isAppraised) {
+                                    <th class="px-3 py-2">Ý kiến thẩm định</th>
+                                }
+                                @if (isDecided) {
+                                    <th class="px-3 py-2">Thực hiện</th>
+                                }
+                                @if (canEdit) {
+                                    <th class="w-12 px-3 py-2"></th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (item of shownItems; track item.listItem.id) {
+                                <tr class="border-t border-[var(--app-line)] align-top">
+                                    <td class="px-3 py-2">
+                                        <div class="font-semibold whitespace-nowrap">{{ item.listItem.code }}</div>
+                                        <div class="max-w-md text-xs text-muted-color">{{ item.listItem.title }}</div>
+                                    </td>
+                                    <td class="px-3 py-2 whitespace-nowrap">
+                                        {{ item.listItem.level === documentLevel ? 'Tài liệu' : 'Hồ sơ' }}
+                                    </td>
+                                    @if (!isDecided) {
+                                        <td class="min-w-48 px-3 py-2">{{ item.listItem.reasonText }}</td>
+                                    }
+                                    @if (!isAppraised) {
+                                        <td class="min-w-40 px-3 py-2">
+                                            @for (warning of item.listItem.warnings; track warning.type) {
+                                                <div class="flex items-start gap-1.5 text-[var(--app-amber)]">
+                                                    <i class="pi pi-exclamation-triangle mt-0.5"></i>{{ warning.text }}
+                                                </div>
+                                            }
+                                            @if (canEdit && item.listItem.warnings.length) {
+                                                <label class="mt-1 inline-flex cursor-pointer items-center gap-2">
+                                                    <p-checkbox
+                                                        [binary]="true"
+                                                        [(ngModel)]="item.warningAcknowledged"
+                                                        (ngModelChange)="dirty = true"
+                                                    />Đã xem cảnh báo
+                                                </label>
+                                            }
+                                        </td>
+                                    }
+                                    @if (canAppraise) {
+                                        <td class="px-3 py-2 whitespace-nowrap">
+                                            <div
+                                                class="inline-flex overflow-hidden rounded-md border border-[var(--app-line)]"
+                                                role="group"
+                                                [attr.aria-label]="'Ý kiến ' + item.listItem.code"
+                                            >
+                                                @for (option of appraisals; track option.value) {
+                                                    <button
+                                                        type="button"
+                                                        class="cursor-pointer border-0 px-3 py-1.5 text-[13px]"
+                                                        [class]="
+                                                            item.appraisalResult === option.value
+                                                                ? option.selectedClass
+                                                                : 'bg-white text-muted-color hover:bg-[var(--app-bg)]'
+                                                        "
+                                                        [attr.aria-pressed]="item.appraisalResult === option.value"
+                                                        (click)="pick(item, option.value)"
+                                                    >
+                                                        {{ option.label }}
+                                                    </button>
+                                                }
+                                            </div>
+                                        </td>
+                                        <td class="min-w-56 px-3 py-2">
+                                            <input
+                                                pInputText
+                                                class="w-full"
+                                                [attr.maxlength]="maxLength.ITEM_NOTE"
+                                                [attr.aria-label]="'Ghi chú ' + item.listItem.code"
+                                                [placeholder]="
+                                                    item.appraisalResult === appraisal.DISAGREED ? 'Bắt buộc, thành lý do Giữ lại' : ''
+                                                "
+                                                [style.border-color]="showErrors && noteMissing(item) ? 'var(--app-red)' : null"
+                                                [(ngModel)]="item.appraisalNote"
+                                                (ngModelChange)="dirty = true"
+                                            />
+                                        </td>
+                                    } @else if (isAppraised) {
+                                        <td class="px-3 py-2">
+                                            <app-status-badge [badge]="appraisalBadge(item)" />
+                                            @if (item.appraisalNote) {
+                                                <div class="mt-1 text-xs text-muted-color">{{ item.appraisalNote }}</div>
+                                            }
+                                        </td>
+                                    }
+                                    @if (isDecided) {
+                                        <td class="px-3 py-2">
+                                            @if (item.appraisalResult === appraisal.AGREED) {
+                                                <app-status-badge [badge]="executeBadge(item)" />
+                                                @if (item.executeError) {
+                                                    <div class="mt-1 text-xs text-[var(--app-red)]">{{ item.executeError }}</div>
+                                                } @else if (item.executedDate) {
+                                                    <div class="mt-1 text-xs text-muted-color">
+                                                        {{ item.executedDate | date: 'dd/MM/yyyy HH:mm' }}
+                                                    </div>
+                                                }
+                                            } @else {
+                                                <span class="text-muted-color">—</span>
+                                            }
+                                        </td>
+                                    }
+                                    @if (canEdit) {
+                                        <td class="px-3 py-2 text-right">
+                                            <p-button
+                                                icon="pi pi-times"
+                                                severity="secondary"
+                                                [text]="true"
+                                                size="small"
+                                                [ariaLabel]="'Gỡ ' + item.listItem.code"
+                                                pTooltip="Gỡ khỏi đề nghị"
+                                                tooltipPosition="left"
+                                                (onClick)="remove(item)"
+                                            />
+                                        </td>
+                                    }
+                                </tr>
+                            } @empty {
+                                <tr>
+                                    <td class="px-3 py-8 text-center text-muted-color" colspan="7">Chưa có dòng nào</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (items.length > pageSize) {
+                    <p-paginator
+                        [first]="first"
+                        [rows]="pageSize"
+                        [totalRecords]="items.length"
+                        (onPageChange)="first = $event.first ?? 0"
+                    />
+                }
+
+                @if (canAppraise) {
+                    <div class="mt-5">
+                        <app-input-text
+                            label="Ý kiến chung"
+                            [formControl]="opinion"
+                            (input)="dirty = true"
+                            [required]="true"
+                            [maxlength]="'' + maxLength.TEXT"
+                            [textarea]="true"
+                            [rows]="3"
+                        />
+                    </div>
+                } @else if (canEdit) {
+                    <div class="mt-5">
+                        <app-input-text
+                            label="Ghi chú"
+                            [formControl]="note"
+                            (input)="dirty = true"
+                            [maxlength]="'' + maxLength.TEXT"
+                            [textarea]="true"
+                            [rows]="2"
+                        />
+                    </div>
+                }
+                @if (proposal.note && !canEdit) {
+                    <div class="mt-5 text-sm">
+                        <div class="mb-1 font-semibold">Ghi chú</div>
+                        <div class="whitespace-pre-wrap">{{ proposal.note }}</div>
+                    </div>
+                }
+                @if (isAppraised) {
+                    <div class="mt-5 text-sm">
+                        <div class="mb-1 font-semibold">Ý kiến chung</div>
+                        <div class="whitespace-pre-wrap">{{ proposal.appraisalOpinion }}</div>
+                        <div class="mt-1 text-xs text-muted-color">
+                            {{ proposal.appraisedByName }} · {{ proposal.appraisedDate | date: 'dd/MM/yyyy HH:mm' }}
+                        </div>
+                    </div>
+                }
+            </p-tabpanel>
+
+            <p-tabpanel [value]="tabs.HISTORY">
+                <div class="overflow-x-auto rounded-xl border border-[var(--app-line)] bg-white">
+                    <table class="w-full text-sm">
+                        <thead class="bg-[var(--app-line)] text-left">
+                            <tr>
+                                <th class="px-3 py-2">Thời điểm</th>
+                                <th class="px-3 py-2">Người</th>
+                                <th class="px-3 py-2">Nội dung</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (history of proposal.histories; track $index) {
+                                <tr class="border-t border-[var(--app-line)] align-top">
+                                    <td class="px-3 py-2 whitespace-nowrap">{{ history.createdDate | date: 'dd/MM/yyyy HH:mm' }}</td>
+                                    <td class="px-3 py-2 whitespace-nowrap">{{ history.userName ?? 'Hệ thống' }}</td>
+                                    <td class="px-3 py-2">{{ history.content }}</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </p-tabpanel>
+        </p-tabpanels>
+    </p-tabs>
+} @else if (loading) {
+    <div class="py-10 text-center text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tải đề nghị</div>
+}

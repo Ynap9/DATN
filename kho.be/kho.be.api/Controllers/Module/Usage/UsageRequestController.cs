@@ -71,7 +71,7 @@ namespace kho.be.api.Controllers.Module.Usage
         }
 
         [HttpGet]
-        [Permission(PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW, PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE)]
+        [Permission(PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW, PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE, PermissionConstants.FUNCTION_INFO_APPROVE)]
         public ApiResponse FindPaging([FromQuery] FindPagingUsageRequestDto dto)
         {
             try
@@ -101,7 +101,7 @@ namespace kho.be.api.Controllers.Module.Usage
         // Service lọc tiếp: độc giả chỉ phiếu của mình, QLNN chỉ phiếu có dòng được trình
         [HttpGet("{id:int}")]
         [Permission(PermissionConstants.FUNCTION_USAGE_REQUEST_CREATE, PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW,
-            PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE, PermissionConstants.FUNCTION_USAGE_REQUEST_STATE_APPROVE)]
+            PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE, PermissionConstants.FUNCTION_USAGE_REQUEST_STATE_APPROVE, PermissionConstants.FUNCTION_INFO_APPROVE)]
         public ApiResponse FindById([FromRoute] int id)
         {
             try
