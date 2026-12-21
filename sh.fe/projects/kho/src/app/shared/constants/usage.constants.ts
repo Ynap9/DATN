@@ -321,3 +321,22 @@ export const TRACKING_DUE_STATES: { value: number; label: string }[] = [
     { value: TRACKING_DUE_STATE.TODAY, label: 'Đến hạn hôm nay' },
     { value: TRACKING_DUE_STATE.IN_TIME, label: 'Còn hạn' },
 ];
+
+// Sổ phục vụ độc giả (TT06/2025 PL VI, VIII): khớp LedgerConst của BE
+export const USAGE_LEDGER_URL = '/kho/usage/ledger';
+
+export const LEDGER_KIND = {
+    READER: 1,
+    READ_REQUEST: 2,
+    COPY_REQUEST: 3,
+    AUTH: 4,
+} as const;
+
+export const LEDGER_KINDS: { value: number; label: string; path: string }[] = [
+    { value: LEDGER_KIND.READER, label: 'Đăng ký độc giả', path: 'reader' },
+    { value: LEDGER_KIND.READ_REQUEST, label: 'Phiếu yêu cầu đọc', path: 'read-request' },
+    { value: LEDGER_KIND.COPY_REQUEST, label: 'Phiếu yêu cầu sao và xác thực', path: 'copy-request' },
+    { value: LEDGER_KIND.AUTH, label: 'Xác thực tài liệu', path: 'auth' },
+];
+
+export const LEDGER_PLACE_NAME_MAX_LENGTH = 100;

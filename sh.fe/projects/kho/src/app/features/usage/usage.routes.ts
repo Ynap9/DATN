@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { permissionGuard } from '@/core/auth/guard/permission.guard';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { AccessLogListComponent } from './access-log/access-log-list.component';
+import { LedgerPageComponent } from './ledger/ledger-page.component';
 import { MyRequestDetailComponent } from './my-request/my-request-detail.component';
 import { MyRequestFormComponent } from './my-request/my-request-form.component';
 import { MyRequestListComponent } from './my-request/my-request-list.component';
@@ -25,6 +26,7 @@ const REQUEST_PERMISSIONS = [
 ];
 const MY_REQUEST_PERMISSIONS = [PermissionConstants.FUNCTION_USAGE_REQUEST_CREATE];
 const TRACKING_PERMISSIONS = [PermissionConstants.MENU_TRACKING, PermissionConstants.FUNCTION_TRACKING_VIEW];
+const LEDGER_PERMISSIONS = [PermissionConstants.MENU_LEDGER, PermissionConstants.FUNCTION_LEDGER_VIEW];
 const READER_PERMISSIONS = [PermissionConstants.MENU_READER, PermissionConstants.FUNCTION_READER_VIEW, PermissionConstants.FUNCTION_READER_APPROVE];
 
 export const USAGE_ROUTES: Routes = [
@@ -39,5 +41,6 @@ export const USAGE_ROUTES: Routes = [
     { path: 'my-request/new', component: MyRequestFormComponent, canActivate: [permissionGuard], data: { permissions: MY_REQUEST_PERMISSIONS } },
     { path: 'my-request/:id', component: MyRequestDetailComponent, canActivate: [permissionGuard], data: { permissions: MY_REQUEST_PERMISSIONS } },
     { path: 'tracking', component: TrackingListComponent, canActivate: [permissionGuard], data: { permissions: TRACKING_PERMISSIONS } },
+    { path: 'ledger', component: LedgerPageComponent, canActivate: [permissionGuard], data: { permissions: LEDGER_PERMISSIONS } },
     { path: 'access-log', component: AccessLogListComponent, canActivate: [permissionGuard], data: { permissions: [PermissionConstants.FUNCTION_ACCESS_LOG_VIEW] } },
 ];
