@@ -30,7 +30,7 @@ Khối chỉ trả về khi đếm được lớn hơn 0 **và** người xem c�
 | 3 | Phiếu Chờ xét / Đang xét quá `Deadline` | `SuDung.Request.Review` hoặc `.Approve` | |
 | 4 | Lượt sao lưu gần nhất đã chạy xong mà không Đạt (0 hoặc 1) | `BaoQuan.Backup.View` | Lượt đó |
 | 5 | Lượt kiểm toàn vẹn còn lỗi Chưa xử lý | `BaoQuan.Integrity.View` | Lượt mới nhất còn lỗi |
-| 6, 7 | Chữ ký Bị thu hồi, Sắp hết hạn của lượt kiểm hoàn thành gần nhất | `BaoQuan.Signature.View` | Tác vụ của lượt |
+| 6, 9, 10, 7 | Chữ ký Bị thu hồi, Không hợp lệ, Hết hạn bảo vệ, Sắp hết hạn bảo vệ (đúng 4 loại vào chuông) của lượt kiểm hoàn thành gần nhất | `BaoQuan.Signature.View` | Tác vụ của lượt |
 
 Khối 5 bỏ lỗi của hồ sơ / tài liệu đã huỷ. Khối 6, 7 bỏ văn bản đã huỷ hoặc có phiên bản tạo sau lúc kiểm (đã gia hạn / ký lại), nên có thể ít hơn màn
 Kiểm chữ ký: màn đó hiện nguyên kết quả của lượt.
@@ -44,7 +44,7 @@ Kiểm chữ ký: màn đó hiện nguyên kết quả của lượt.
 - **Đăng ký nộp** so với lần trả lời **đầu tiên** (đồng ý, yêu cầu sửa, từ chối) lấy từ `SubmissionStatusHistory`, vì hạn chỉ tính một lần từ lần
   gửi đầu. Đừng dùng `ReviewedDate`: lần xét lại ghi đè cột này, kho sẽ bị tính trễ vì cơ quan nộp sửa lâu.
 - **Phiếu yêu cầu** so với lúc chuyển Đã trả kết quả / Từ chối; phiếu độc giả tự huỷ bỏ ra.
-- **Chữ ký sắp hết hạn** lấy từ lượt kiểm hoàn thành gần nhất trong kỳ; kỳ không có lượt nào thì null, khác với 0.
+- **Chữ ký sắp hết hạn bảo vệ** lấy từ lượt kiểm hoàn thành gần nhất trong kỳ; kỳ không có lượt nào thì null, khác với 0.
 
 ## Tệp Excel
 
