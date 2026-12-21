@@ -76,3 +76,5 @@ Bẫy: ô biểu mẫu trống in `{{TenTruong}}` (cho màn sửa mẫu), nên b
 
 LocalDB `KHO_DB_N01` + bucket tạm (đã xoá), `SourcePrefix` một hồ sơ: 37 + 50 + 15 ca (lượt, khoá ghi, Không đạt, Lỗi, nâng loại, nhịp
 sống, dọn, xuất, sự cố, phục hồi chuỗi Gia tăng, SHA lệch, lịch sử hồ sơ, bấm đồng thời) + tải từng phần 70 MB + máy chưa cấu hình.
+
+> **Tiếp:** [08-3-luu-tru-kiem-chu-ky.md](08-3-luu-tru-kiem-chu-ky.md) — kiểm chữ ký số định kỳ, ký lại, lịch sử phiên bản văn bản.

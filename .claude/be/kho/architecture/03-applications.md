@@ -91,8 +91,9 @@ S3, mail, SignalR, Hangfire handler. Interface bắt buộc trả `Task` (`IHeal
 
 ## Tác vụ nền
 
-- `BackgroundTaskService.Enqueue(kind, refType, refId, requestId, parameters, exclusiveKey)`: bấm lại cùng `requestId` trả tác vụ cũ;
-  trùng `exclusiveKey` đang chạy thì lỗi 212.
+- `BackgroundTaskService.Enqueue(kind, refType, refId, requestId, parameters, exclusiveKey, createdByUserId?)`: bấm lại cùng `requestId` trả tác vụ cũ;
+  trùng `exclusiveKey` đang chạy thì lỗi 212. Job định kỳ truyền `createdByUserId = AuditLogConstants.SYSTEM_USER`; tác vụ của `system`
+  không gửi thông báo cho người tạo (lỗi vẫn báo quản trị).
 - `BackgroundTaskJob` là job Hangfire chung, gọi handler keyed theo `Kind` (`IBackgroundTaskHandler`). Lỗi tạm thời thì hẹn chạy lại
   theo mốc 30 / 120 / 300 giây; lỗi khác thì chốt Lỗi.
 - Hàm trạng thái `Start`, `ReportProgress`, `ScheduleRetry`, `Succeed`, `Fail` nằm trong `BackgroundTaskService`.
@@ -104,7 +105,7 @@ Thêm Kind: hằng `KIND_X` ở `BackgroundTaskConst`, viết handler trong `Mod
 `AddKeyedScoped<IBackgroundTaskHandler, XHandler>(KIND_X)`, thêm tiêu đề vào `BackgroundTaskService.BuildTitle`.
 
 - Kind đang có: `DEV_DELAY`, `SIGNING_BATCH_ZIP` (`RefType = SIGNING_BATCH`), `SYSTEM_SIGNING_PREPARE` (`RefType = Accession`), `PACKAGE_VERIFY`, `PACKAGE_BUILD`
-  (`RefType = PACKAGE_SESSION`), `ARCHIVE_IMPORT` (queue `import`, `RefType = Accession`), `ARCHIVE_AIP_BUILD` (`RefType = Dossier`), `SUBMISSION_RETURN_ZIP`, `SUBMISSION_PROCESS_ZIP` (`RefType = Registration`), `BACKUP_RUN` (`RefType = BackupRun`), `BACKUP_RESTORE` (`RefType = BackupIncident`), xem [08-2](08-2-luu-tru-sao-luu.md).
+  (`RefType = PACKAGE_SESSION`), `ARCHIVE_IMPORT` (queue `import`, `RefType = Accession`), `ARCHIVE_AIP_BUILD` (`RefType = Dossier`), `SUBMISSION_RETURN_ZIP`, `SUBMISSION_PROCESS_ZIP` (`RefType = Registration`), `BACKUP_RUN` (`RefType = BackupRun`), `BACKUP_RESTORE` (`RefType = BackupIncident`), xem [08-2](08-2-luu-tru-sao-luu.md); `SIGNATURE_CHECK` (`RefType = SignatureCheck`), xem [08-3](08-3-luu-tru-kiem-chu-ky.md).
 - `SucceedsInOwnTransaction = true` (nạp gói): handler tự gọi `SucceedInTransaction` trong transaction ghi dữ liệu, chốt Thành công
   cùng lúc dữ liệu vào DB; việc sau commit (dựng AIP, thông báo) phải tự bắt lỗi, ném ra thì job coi là lỗi và chạy lại.
 - `IBackgroundTaskHandler.OnFinishedAsync(task)` (mặc định không làm gì): gọi khi tác vụ chốt Xong / Lỗi, trước khi gửi thông báo;

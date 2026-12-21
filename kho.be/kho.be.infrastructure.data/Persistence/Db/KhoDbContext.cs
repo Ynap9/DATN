@@ -75,6 +75,7 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<StorageMedium> StorageMedia { get; set; }
         public DbSet<BackupRun> BackupRuns { get; set; }
         public DbSet<BackupIncident> BackupIncidents { get; set; }
+        public DbSet<SignatureCheckItem> SignatureCheckItems { get; set; }
         public DbSet<PublishRequest> PublishRequests { get; set; }
         public DbSet<PublishRequestDossier> PublishRequestDossiers { get; set; }
         public DbSet<Reader> Readers { get; set; }

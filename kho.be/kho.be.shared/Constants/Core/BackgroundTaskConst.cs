@@ -32,6 +32,7 @@ namespace kho.be.shared.Constants.Core
         public const string KIND_USAGE_DIP_BUILD = "USAGE_DIP_BUILD";
         public const string KIND_BACKUP_RUN = "BACKUP_RUN";
         public const string KIND_BACKUP_RESTORE = "BACKUP_RESTORE";
+        public const string KIND_SIGNATURE_CHECK = "SIGNATURE_CHECK";
         public const string REF_TYPE_SIGNING_BATCH = "SIGNING_BATCH";
         public const string REF_TYPE_PACKAGE_SESSION = "PACKAGE_SESSION";
 
@@ -70,6 +71,7 @@ namespace kho.be.shared.Constants.Core
         public const string TITLE_SUBMISSION_PROCESS_ZIP = "Nén hồ sơ quá trình thu nộp";
         public const string TITLE_BACKUP_RUN = "Sao lưu dữ liệu";
         public const string TITLE_BACKUP_RESTORE = "Phục hồi tệp từ bản sao lưu";
+        public const string TITLE_SIGNATURE_CHECK = "Kiểm chữ ký số";
 
         public const string FAILED_MESSAGE = "Tác vụ lỗi do sự cố hệ thống, vui lòng chạy lại";
         public const string INTERRUPTED_MESSAGE = "Tác vụ bị gián đoạn, vui lòng chạy lại";
