@@ -19,7 +19,7 @@ Angular 21 standalone, zone.js, PrimeNG 21 Aura, Tailwind 4, dùng chung `lib-co
 | [05-kiem-tra-tai-lieu.md](05-kiem-tra-tai-lieu.md) | Kiểm tra tài liệu: kế hoạch năm, đợt kiểm, bảng lỗi, biên bản PL7_01 |
 | [06-khai-thac.md](06-khai-thac.md) | Khai thác: màn Công bố, hộp đề xuất / hạ mức, trưng bày chuyên đề, tra cứu cho độc giả |
 | [07-so-phuong-tien.md](07-so-phuong-tien.md) | Sổ phương tiện lưu trữ: bảng, lọc, cờ hạn chuyển đổi, hộp thêm / sửa, đổi trạng thái |
-| [08-huy-tai-lieu.md](08-huy-tai-lieu.md) | Danh mục hết giá trị: bảng phẳng hồ sơ / tài liệu, quét, gia hạn, ghi chú, kết xuất DM_HETGT |
+| [08-huy-tai-lieu.md](08-huy-tai-lieu.md) | Danh mục hết giá trị: bảng phẳng hồ sơ / tài liệu, quét, gia hạn, ghi chú, kết xuất DM_HETGT; đề nghị hủy: lập, thẩm định, quyết định, thực hiện |
 | [09-phe-duyet-thu-nop.md](09-phe-duyet-thu-nop.md) | Phê duyệt thu nộp: danh sách, chi tiết, tab Văn bản (sinh, ký); khối Kết quả của cơ quan nộp; hồ sơ quá trình; nguồn nộp đến hạn |
 | [10-sao-luu.md](10-sao-luu.md) | Sao lưu và phục hồi: lượt sao lưu, tệp lỗi, biên bản, sự cố, phục hồi theo hồ sơ |
 | [11-kiem-chu-ky.md](11-kiem-chu-ky.md) | Kiểm chữ ký định kỳ: số liệu lượt kiểm, ký lại, hộp Phiên bản, `pdf-dialog` |

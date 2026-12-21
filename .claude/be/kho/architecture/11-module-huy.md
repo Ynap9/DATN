@@ -26,7 +26,7 @@ một dòng Xem xét hủy đang mở. SQL Server coi các NULL là bằng nhau 
 |---|---|
 | `AddForDuplicate` | Gọi từ `ArchiveDossierService.Decide` nhánh Thay thế, ngay sau khi hồ sơ cũ sang Xem xét hủy; không `SaveChanges`, lưu cùng lần quyết. "Trùng lặp với hồ sơ <mã> tiếp nhận ngày <ngày tạo lần nộp của hồ sơ mới>" |
 | `ScanExpired` | Job năm `DisposalScanJob` (`BackgroundJob:Jobs:DisposalScan`, mặc định `0 1 1 1 *`) và nút Quét ngay cùng một hàm, xem dưới |
-| `FindListPaging` | Bảng phẳng một năm, lọc lý do / trạng thái / từ khoá (mã hồ sơ, tiêu đề, mã tài liệu); dòng tài liệu xếp sau hồ sơ chứa nó; `CustomData.LastScanDate` = lần quét gần nhất (đọc nhật ký `ACTION_DISPOSAL_LIST_SCAN`) |
+| `FindListPaging` | Bảng phẳng một năm, lọc lý do / trạng thái / từ khoá (mã hồ sơ, tiêu đề, mã tài liệu); dòng tài liệu xếp sau hồ sơ chứa nó; `CustomData.LastScanDate` = lần quét gần nhất (đọc nhật ký `ACTION_DISPOSAL_LIST_SCAN`); dòng Xem xét hủy kèm `ProposalId`, `ProposalCode` của đề nghị chưa xong đang giữ nó |
 | `UpdateNote` | Chỉ dòng Xem xét hủy, tối đa 1000 ký tự |
 | `FindExtendForm`, `ExtendItem` | Gia hạn, xem dưới |
 | `Retain`, `RetainByAppraisal` | Giữ lại, xem dưới |

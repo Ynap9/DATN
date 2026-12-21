@@ -79,6 +79,8 @@ namespace kho.be.applications.Module.Disposal.Implements
                 .OrderBy(l => l.Id).Select(l => new { l.Content, l.UserId, l.CreatedDate }).ToList();
             var userNames = FindUserNames(new[] { proposal.CreatedBy, proposal.ProposedBy, proposal.AppraisedBy, proposal.ExecutedBy }.Concat(logs.Select(l => l.UserId)));
             string? NameOf(string? userId) => userId == null ? null : userNames.GetValueOrDefault(userId);
+            var task = _khoDbContext.BackgroundTasks.AsNoTracking().Where(t => t.Id == proposal.BackgroundTaskId)
+                .Select(t => new { t.Status, t.Progress, t.ProgressText }).FirstOrDefault();
             var result = new FindDisposalProposalByIdDto
             {
                 Note = proposal.Note,
@@ -90,6 +92,9 @@ namespace kho.be.applications.Module.Disposal.Implements
                 ExecutedByName = NameOf(proposal.ExecutedBy),
                 ExecutedDate = proposal.ExecutedDate,
                 BackgroundTaskId = proposal.BackgroundTaskId,
+                IsTaskRunning = task != null && task.Status != BackgroundTaskConst.STATUS_SUCCEEDED && task.Status != BackgroundTaskConst.STATUS_FAILED,
+                TaskProgress = task?.Progress ?? 0,
+                TaskProgressText = task?.ProgressText,
                 ExecutionNotes = BuildExecutionNotes(items),
                 Items = BuildItemViews(items),
                 Histories = logs.Select(l => new DisposalProposalHistoryDto { Content = l.Content[auditPrefix.Length..], UserName = NameOf(l.UserId), CreatedDate = l.CreatedDate }).ToList(),

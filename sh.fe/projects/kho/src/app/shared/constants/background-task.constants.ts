@@ -29,6 +29,7 @@ export const BACKGROUND_TASK_KIND = {
     SIGNATURE_CHECK: 'SIGNATURE_CHECK',
     BACKUP_RUN: 'BACKUP_RUN',
     BACKUP_RESTORE: 'BACKUP_RESTORE',
+    DISPOSAL_EXECUTE: 'DISPOSAL_EXECUTE',
 } as const;
 
 export const BACKGROUND_TASK_KINDS = [
@@ -42,6 +43,7 @@ export const BACKGROUND_TASK_KINDS = [
     { value: BACKGROUND_TASK_KIND.SIGNATURE_CHECK, label: 'Kiểm chữ ký số' },
     { value: BACKGROUND_TASK_KIND.BACKUP_RUN, label: 'Sao lưu dữ liệu' },
     { value: BACKGROUND_TASK_KIND.BACKUP_RESTORE, label: 'Phục hồi tệp từ bản sao lưu' },
+    { value: BACKGROUND_TASK_KIND.DISPOSAL_EXECUTE, label: 'Thực hiện huỷ tài liệu' },
 ];
 
 export const BACKGROUND_TASK_URL = '/kho/core/background-task';

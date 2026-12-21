@@ -42,6 +42,10 @@ export class DisposalListService {
         return this.http.post<IBaseResponse>(`${this.api}/${id}/extend`, body);
     }
 
+    retain(id: number, reason: string) {
+        return this.http.post<IBaseResponse>(`${this.api}/${id}/retain`, { reason });
+    }
+
     export(query: IExportDisposalList) {
         const params = new URLSearchParams({ year: String(query.year), symbolNo: query.symbolNo, placeName: query.placeName });
         return this._downloadService.get(`${this.api}/file?${params.toString()}`);

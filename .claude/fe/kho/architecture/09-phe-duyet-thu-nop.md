@@ -1,6 +1,6 @@
 # Màn Phê duyệt thu nộp, khối Kết quả, hồ sơ quá trình (TT05 Đ25)
 
-> **Phần 9/10** · trước: [08-huy-tai-lieu.md](08-huy-tai-lieu.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-21 (KHO-TN-F, TN-G).
+> **Phần 9/11** · trước: [08-huy-tai-lieu.md](08-huy-tai-lieu.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-21 (KHO-TN-F, TN-G).
 
 Luật duyệt, sinh văn bản, ký, ZIP trả lại và mã lỗi ở BE [10-3-thu-nop-phe-duyet.md](../../../be/kho/architecture/10-3-thu-nop-phe-duyet.md).
 Code ở `features/submission/approval-*`, `registration-result`; API ở `services/submission-approval.service.ts`; hằng ở
