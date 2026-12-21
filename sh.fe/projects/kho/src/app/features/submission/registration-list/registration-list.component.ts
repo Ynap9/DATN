@@ -80,6 +80,12 @@ export class RegistrationListComponent extends BaseComponent {
     ];
 
     override ngOnInit(): void {
+        // Trang chủ mở kèm ?status=: xem mọi năm để không sót đăng ký quá hạn của năm khác
+        const status = Number(this._activatedRoute.snapshot.queryParamMap.get('status'));
+        if (REGISTRATION_STATUSES.some((item) => item.value === status)) {
+            this.status.setValue(status);
+            this.year.setValue(null);
+        }
         this.keyword.valueChanges
             .pipe(debounceTime(SEARCH_DEBOUNCE_MS), distinctUntilChanged(), takeUntilDestroyed(this._destroyRef))
             .subscribe(() => this.search());

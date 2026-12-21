@@ -1,0 +1,66 @@
+@if (canView) {
+    <app-page-header title="Tổng quan kho" [breadcrumbs]="breadcrumbs">
+        <app-calendar class="w-full sm:w-64" selectionMode="range" valueFormat="YYYY-MM-DD" placeholder="Khoảng ngày" [readonlyInput]="true"
+            [formControl]="period" (onClose)="onPeriodClose()" />
+        <p-button label="Xuất Excel" icon="pi pi-download" severity="secondary" [outlined]="true" [loading]="exporting" (onClick)="export()" />
+    </app-page-header>
+
+    <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        @for (card of cards; track card.label) {
+            <div class="flex flex-col gap-1 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] px-4 py-3">
+                <span class="text-sm text-muted-color">{{ card.label }}</span>
+                <b class="text-xl">{{ card.value }}</b>
+                @if (card.hint) {
+                    <span class="text-xs text-muted-color">{{ card.hint }}</span>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="grid items-start gap-4 xl:grid-cols-2">
+        <section class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)]">
+            <div class="border-b border-[var(--app-line)] px-4 py-3 text-base font-semibold">Việc cần chú ý</div>
+            @for (item of attentions; track item.type) {
+                <a class="flex items-center gap-3 border-b border-[var(--app-line)] px-4 py-3 text-sm last:border-b-0 hover:bg-[var(--app-table-row-hover)]"
+                    [routerLink]="item.url" [queryParams]="item.queryParams">
+                    <b class="w-12 shrink-0 text-base text-[var(--app-red)]">{{ toNumber(item.count) }}</b>
+                    <span class="grow">{{ item.label }}</span>
+                    <span class="shrink-0 text-primary">{{ item.linkLabel }} <i class="pi pi-angle-right text-xs"></i></span>
+                </a>
+            } @empty {
+                <div class="px-4 py-6 text-center text-sm text-muted-color">{{ attentions ? 'Không có việc cần chú ý' : attentionLoading ? 'Đang tải…' : 'Không tải được danh sách' }}</div>
+            }
+        </section>
+
+        <section class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)]">
+            <div class="border-b border-[var(--app-line)] px-4 py-3 text-base font-semibold">Hoạt động trong kỳ</div>
+            <table class="w-full border-collapse text-sm" [class.opacity-60]="loading">
+                <thead>
+                    <tr class="border-b border-[var(--app-line)] text-muted-color">
+                        <th class="px-4 py-2 text-left font-medium">Chỉ tiêu</th>
+                        <th class="px-4 py-2 text-right font-medium">Số</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (row of activities; track row.label) {
+                        <tr class="border-b border-[var(--app-line)] last:border-b-0">
+                            <td class="px-4 py-2">
+                                {{ row.label }}
+                                @if (row.hint) {
+                                    <div class="text-xs text-muted-color">{{ row.hint }}</div>
+                                }
+                            </td>
+                            <td class="whitespace-nowrap px-4 py-2 text-right font-medium">{{ row.value }}</td>
+                        </tr>
+                    } @empty {
+                        <tr>
+                            <td colspan="2" class="px-4 py-6 text-center text-muted-color">{{ loading ? 'Đang tải…' : 'Không tải được số liệu' }}</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    </div>
+} @else {
+    <app-page-header title="Trang chủ" [breadcrumbs]="breadcrumbs" />
+}

@@ -1,6 +1,6 @@
 # Màn Kiểm chữ ký định kỳ, gia hạn dấu thời gian lưu trữ và phiên bản văn bản (NĐ 113 Đ16.6, Đ18.2)
 
-> **Phần 12/12** · trước: [11-sao-luu.md](11-sao-luu.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-22 (KHO-BQ-C).
+> **Phần 12/13** · trước: [11-sao-luu.md](11-sao-luu.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-22 (KHO-BQ-C).
 
 Luật xếp trạng thái, chặn lô ký, mã lỗi ở BE [08-3-luu-tru-kiem-chu-ky.md](../../../be/kho/architecture/08-3-luu-tru-kiem-chu-ky.md). API ở
 `services/archive-signature-check.service.ts`, hằng ở `shared/constants/archive-signature-check.constants.ts`. Khác màn "Kiểm tra chữ ký"
@@ -27,3 +27,5 @@ của Ký số (`SIGNATURE_CHECK_URL`, tải tệp lên kiểm từng tệp).
 - Mỗi chữ ký một dòng nên một văn bản có thể có nhiều dòng; số trên nút Gia hạn đếm theo văn bản.
 - Đổi bộ lọc thì bỏ chọn; tải lại bảng thì bỏ chọn dòng vừa bị khoá. Đừng bỏ bước sau: ô vừa tick vừa khoá thì không bỏ tick được.
 - Bẫy: nút xoá lọc của `app-multi-select` không đổi giá trị của form (thư viện chỉ nghe `onChange`), nên ô Trạng thái dùng thẳng `p-multiselect`.
+
+> **Tiếp:** [13-trang-chu-so-lieu.md](13-trang-chu-so-lieu.md), trang chủ số liệu.

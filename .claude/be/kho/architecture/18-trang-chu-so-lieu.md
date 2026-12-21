@@ -1,7 +1,7 @@
 # Trang chủ số liệu và báo cáo thống kê theo kỳ
 
-> `DashboardService` (module Core): thẻ số liệu, việc cần chú ý, hoạt động trong kỳ, xuất Excel (NĐ 113 Đ21.1, TT05 Đ44.3b). Cập nhật 2026-12-21.
-> FE chưa làm: `home.component` vẫn là màn trống.
+> `DashboardService` (module Core): thẻ số liệu, việc cần chú ý, hoạt động trong kỳ, xuất Excel (NĐ 113 Đ21.1, TT05 Đ44.3b). Cập nhật 2026-12-22.
+> Màn: [FE 13](../../../fe/kho/architecture/13-trang-chu-so-lieu.md).
 
 Chỉ đọc bảng của các module khác, không bảng riêng, không migration. Mỗi khối số liệu một truy vấn gộp ở SQL, không tải dòng về đếm.
 
@@ -26,6 +26,7 @@ Khối chỉ trả về khi đếm được lớn hơn 0 **và** người xem c�
 |---|---|---|---|
 | 1 | Đăng ký Chờ xác nhận quá `ResponseDeadline` | `ThuNop.Registration.View` | |
 | 2 | Đăng ký Đã trình quá `ApprovalDeadline` (60 ngày từ ngày tiếp nhận, như màn phê duyệt) | `ThuNop.Approve` | |
+| 8 | Đăng ký Đang xử lý (chưa trình) quá `ApprovalDeadline`; trả ngay sau type 2 | `ThuNop.Receive` | |
 | 3 | Phiếu Chờ xét / Đang xét quá `Deadline` | `SuDung.Request.Review` hoặc `.Approve` | |
 | 4 | Lượt sao lưu gần nhất đã chạy xong mà không Đạt (0 hoặc 1) | `BaoQuan.Backup.View` | Lượt đó |
 | 5 | Lượt kiểm toàn vẹn còn lỗi Chưa xử lý | `BaoQuan.Integrity.View` | Lượt mới nhất còn lỗi |

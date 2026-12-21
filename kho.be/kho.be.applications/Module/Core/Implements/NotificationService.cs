@@ -199,6 +199,8 @@ namespace kho.be.applications.Module.Core.Implements
             _logger.LogInformation($"{nameof(FindMyPaging)} dto={JsonSerializer.Serialize(dto)}");
             var currentUserId = getCurrentUserId();
             var types = dto.Types ?? [];
+            // Lấy trọn ngày cuối, màn chỉ gửi ngày không có giờ
+            var toDate = dto.ToDate?.Date.AddDays(1);
             var query = from n in _khoDbContext.UserNotifications
                         where n.UserId == currentUserId
                             && (dto.IsRead == null || n.IsRead == dto.IsRead)
@@ -207,7 +209,7 @@ namespace kho.be.applications.Module.Core.Implements
                             && (string.IsNullOrEmpty(dto.RefType) || n.RefType == dto.RefType)
                             && (string.IsNullOrEmpty(dto.RefId) || n.RefId == dto.RefId)
                             && (dto.FromDate == null || n.CreatedDate >= dto.FromDate)
-                            && (dto.ToDate == null || n.CreatedDate <= dto.ToDate)
+                            && (toDate == null || n.CreatedDate < toDate)
                             && (string.IsNullOrEmpty(dto.Keyword) || n.Title.Contains(dto.Keyword) || n.Body.Contains(dto.Keyword))
                         orderby n.CreatedDate descending, n.Id descending
                         select new ViewNotificationDto
