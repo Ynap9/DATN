@@ -49,7 +49,8 @@ Khác sh.be: `applications → data` (sh.be ngược lại, data implement Repos
 | [10-2-thu-nop-tiep-nhan.md](10-2-thu-nop-tiep-nhan.md) | Thu nộp (tiếp): thu nộp trực tiếp, tiếp nhận và xử lý nghiệp vụ |
 | [10-3-thu-nop-phe-duyet.md](10-3-thu-nop-phe-duyet.md) | Thu nộp (tiếp): phê duyệt, văn bản phê duyệt, ký số, ZIP trả lại hồ sơ không đạt |
 | [10-4-thu-nop-ho-so-qua-trinh.md](10-4-thu-nop-ho-so-qua-trinh.md) | Thu nộp (tiếp): hồ sơ quá trình + ZIP, báo cáo QLNN, nguồn nộp đến hạn, job nhắc đầu tháng |
-| [11-module-huy.md](11-module-huy.md) | Module Hủy tài liệu: danh mục hết giá trị, quét hằng năm, gia hạn, kết xuất DM_HETGT |
+| [11-module-huy.md](11-module-huy.md) | Module Hủy tài liệu: danh mục hết giá trị, quét hằng năm, gia hạn, giữ lại, cảnh báo, kết xuất DM_HETGT |
+| [11-2-huy-de-nghi.md](11-2-huy-de-nghi.md) | Hủy (tiếp): đề nghị, thẩm định, quyết định, thực hiện huỷ (xoá tệp ở kho chính và bộ sao lưu) |
 | [12-module-doc-gia.md](12-module-doc-gia.md) | Đăng ký độc giả: tự đăng ký, duyệt cấp tài khoản DocGia, từ chối, hai trục đối tượng |
 | [13-module-phieu-yeu-cau.md](13-module-phieu-yeu-cau.md) | Phiếu yêu cầu đọc / sao: xét từng dòng, trình QLNN tài liệu có điều kiện, Lãnh đạo duyệt theo đợt |
 | [14-module-ban-cap.md](14-module-ban-cap.md) | Bản cấp: bản đọc theo phiếu, bản sao, bản sao có xác thực (ký K02), gói DIP, bản giấy, job xoá sau hạn |

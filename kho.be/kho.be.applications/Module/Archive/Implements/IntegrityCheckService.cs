@@ -271,6 +271,12 @@ namespace kho.be.applications.Module.Archive.Implements
             foreach (var dossierId in dossierIds)
             {
                 var dossier = _khoDbContext.ArchiveDossiers.First(d => d.Id == dossierId);
+                // Danh sách lấy từ đầu đợt: hồ sơ bị huỷ trong lúc đợt đang chạy đã xoá tệp, không phải lỗi thiếu tệp
+                if (!IntegrityCheckConst.CHECKED_DOSSIER_STATUSES.Contains(dossier.Status))
+                {
+                    total--;
+                    continue;
+                }
                 var documents = _khoDbContext.ArchiveDocuments.AsNoTracking().Where(d => d.DossierId == dossierId).OrderBy(d => d.OrderNo).ToList();
                 var documentIds = documents.Select(d => d.Id).ToList();
                 var documentValues = (from v in _khoDbContext.ArchiveDocumentDatas

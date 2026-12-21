@@ -126,7 +126,7 @@ namespace kho.be.applications.Module.Archive.Implements
             var log = _khoDbContext.ArchiveEditLogs.FirstOrDefault(l => l.Id == logId)
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorEditLogNotFound);
             ArchiveQueryHelper.EnsureDossierVisible(_khoDbContext, _permissionService, getCurrentUserId(), log.DossierId);
-            if (log.Kind == ArchiveEditLogConst.KIND_MOVE_GROUP)
+            if (ArchiveEditLogConst.NON_EDIT_KINDS.Contains(log.Kind))
             {
                 throw new UserFriendlyException(ErrorCodes.ArchiveErrorEditLogNotRestorable);
             }
@@ -174,7 +174,7 @@ namespace kho.be.applications.Module.Archive.Implements
             }
             var log = _khoDbContext.ArchiveEditLogs.AsNoTracking().FirstOrDefault(l => l.Id == logId)
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorEditLogNotFound);
-            if (log.Kind == ArchiveEditLogConst.KIND_MOVE_GROUP)
+            if (ArchiveEditLogConst.NON_EDIT_KINDS.Contains(log.Kind))
             {
                 throw new UserFriendlyException(ErrorCodes.ArchiveErrorEditLogNotRestorable);
             }
@@ -241,6 +241,7 @@ namespace kho.be.applications.Module.Archive.Implements
                        .FirstOrDefault()
                        ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
             var document = item.Document;
+            ArchiveQueryHelper.EnsureNotDestroyed(_khoDbContext, document.DossierId);
             var siblingIds = _khoDbContext.ArchiveDocuments.Where(x => x.DossierId == document.DossierId)
                 .OrderBy(x => x.OrderNo).ThenBy(x => x.Id).Select(x => x.Id).ToList();
             var index = siblingIds.IndexOf(document.Id);
@@ -631,7 +632,7 @@ namespace kho.be.applications.Module.Archive.Implements
                            CreatedDate = x.Log.CreatedDate,
                            CreatedByName = x.CreatedByName,
                            RestoreOfId = x.Log.RestoreOfId,
-                           CanRestore = x.Log.Kind != ArchiveEditLogConst.KIND_MOVE_GROUP,
+                           CanRestore = !ArchiveEditLogConst.NON_EDIT_KINDS.Contains(x.Log.Kind),
                        })
                        .ToList();
             logs.Add(new ViewArchiveEditLogDto

@@ -52,6 +52,8 @@ nó; mọi lượt Lỗi (chỉ còn tệp dở). Lượt loại 3 Đạt / Khô
 - `RestoreFiles` (tác vụ `BACKUP_RESTORE`): cả lượt hoặc theo hồ sơ (văn bản + AIP). Tìm tệp trong lượt chọn rồi lần ngược `BaseRunId`
   tới lượt Đầy đủ (bản mới nhất thắng). Kiểm SHA-256 với `ArchiveDocument.Sha256` (tệp khác: SHA của manifest) **trước** khi ghi; lệch
   thì giữ tệp đang có. Kết quả từng tệp ở `RestoreDetailJson`; PREMIS `replication` mỗi hồ sơ (thiếu / lệch → Không thành công).
+- Huỷ tài liệu gỡ tệp và tên tệp khỏi mọi lượt còn giữ (`RemoveObjectsAsync`) nên phục hồi cả lượt không đưa tệp đã huỷ về; chọn hồ sơ
+  Đã hủy thì `4452`. Số tệp / dung lượng ghi ở lượt giữ như lúc sao lưu.
 - Phục hồi CSDL làm ngoài hệ thống: `database-url` (link tạm `.bak`, cần `Backup.Update`) + `RecordDatabaseRestore`. Biên bản PL7_04.
 
 ## API `api/v1/archive/backup` (View xem / xuất, Update chạy / nhập / phục hồi / link `.bak`)

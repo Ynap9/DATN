@@ -102,6 +102,12 @@ namespace kho.be.infrastructure.external.Storage.Implements
             return _client.Value.GetPreSignedURL(request);
         }
 
+        public async Task DeleteAsync(string backupKey, CancellationToken cancellationToken = default)
+        {
+            _logger.LogInformation($"{nameof(DeleteAsync)}, backupKey={backupKey}");
+            await _client.Value.DeleteObjectAsync(_settings.Bucket, backupKey, cancellationToken);
+        }
+
         public async Task DeleteByPrefixAsync(string prefix, CancellationToken cancellationToken = default)
         {
             _logger.LogInformation($"{nameof(DeleteByPrefixAsync)}, prefix={prefix}");

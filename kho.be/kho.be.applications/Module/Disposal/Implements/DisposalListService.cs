@@ -33,7 +33,7 @@ using System.Text.Json;
 namespace kho.be.applications.Module.Disposal.Implements
 {
     // Danh mục tài liệu lưu trữ số hết giá trị (TT05 Đ48): hồ sơ trùng lặp từ quyết trùng, hồ sơ / tài liệu hết hạn từ quét hằng năm;
-    // chỉ dòng hết hạn được gia hạn (đánh giá lại); huỷ thật (TT05 Đ49 / Đ50) chưa làm ở đây
+    // chỉ dòng hết hạn được gia hạn (đánh giá lại) hoặc giữ lại; đề nghị huỷ và huỷ thật (TT05 Đ50) ở service đề nghị huỷ
     public class DisposalListService : BaseService, IDisposalListService
     {
         private readonly IArchiveEditService _archiveEditService;
@@ -69,7 +69,8 @@ namespace kho.be.applications.Module.Disposal.Implements
         }
 
         // Quét hằng năm (job 01/01) và nút Quét ngay: hồ sơ hết hạn → Xem xét hủy + dòng cả hồ sơ; bù dòng cho hồ sơ Xem xét hủy do trùng
-        // chưa có dòng; tài liệu có thời hạn riêng đã hết hạn → dòng tài liệu, không đổi trạng thái. Mỗi hồ sơ một lần lưu, chạy lại không đưa trùng
+        // chưa có dòng; tài liệu có thời hạn riêng đã hết hạn → dòng tài liệu, không đổi trạng thái. Mỗi hồ sơ một lần lưu, chạy lại không đưa trùng.
+        // Giữ lại chỉ hiệu lực cho danh mục năm đó: dòng đã Giữ lại của danh mục năm nay thì bỏ qua, của năm trước thì đưa lại kèm lý do giữ lại
         public async Task<DisposalScanResultDto> ScanExpired()
         {
             var userId = _requestContext.UserId ?? AuditLogConstants.SYSTEM_USER;
@@ -82,8 +83,11 @@ namespace kho.be.applications.Module.Disposal.Implements
             var documentCodeGroup = FindMaintenanceCodeGroup(PackageSchemaConst.METADATA_TEXT);
             var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, new[] { dossierCodeGroup, documentCodeGroup }.OfType<string>().Distinct().ToList());
 
+            var retainedThisYear = _khoDbContext.DisposalListItems.Where(i => i.Status == DisposalConst.STATUS_RETAINED && i.ListYear == result.ListYear);
+
             var expiredDossierIds = _khoDbContext.ArchiveDossiers
-                .Where(d => d.Status == ArchiveConst.STATUS_ACTIVE && d.ExpiryYear != null && d.ExpiryYear <= lastYear)
+                .Where(d => d.Status == ArchiveConst.STATUS_ACTIVE && d.ExpiryYear != null && d.ExpiryYear <= lastYear
+                    && !retainedThisYear.Any(i => i.DossierId == d.Id && i.DocumentId == null))
                 .OrderBy(d => d.Id).Select(d => d.Id).ToList();
             foreach (var dossierId in expiredDossierIds)
             {
@@ -94,6 +98,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                 }
                 var reasonText = String.Format(DisposalConst.EXPIRED_REASON_FORMAT,
                     ArchiveQueryHelper.FindCodeName(codeNames, dossierCodeGroup, dossier.Maintenance) ?? dossier.Maintenance, dossier.ExpiryYear);
+                reasonText = AppendRetainedReason(reasonText, dossier.Id, null);
                 dossier.Status = ArchiveConst.STATUS_DISPOSAL_REVIEW;
                 dossier.ModifiedBy = userId;
                 dossier.ModifiedDate = now;
@@ -107,7 +112,8 @@ namespace kho.be.applications.Module.Disposal.Implements
             // Hồ sơ Xem xét hủy do trùng lặp có từ trước khi có danh mục: bù dòng Trùng lặp
             var unlistedDuplicateIds = _khoDbContext.ArchiveDossiers
                 .Where(d => d.Status == ArchiveConst.STATUS_DISPOSAL_REVIEW
-                    && !_khoDbContext.DisposalListItems.Any(i => i.DossierId == d.Id && i.DocumentId == null && i.Status == DisposalConst.STATUS_REVIEW))
+                    && !_khoDbContext.DisposalListItems.Any(i => i.DossierId == d.Id && i.DocumentId == null && i.Status == DisposalConst.STATUS_REVIEW)
+                    && !retainedThisYear.Any(i => i.DossierId == d.Id && i.DocumentId == null))
                 .OrderBy(d => d.Id).Select(d => d.Id).ToList();
             foreach (var dossierId in unlistedDuplicateIds)
             {
@@ -117,7 +123,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                     .OrderByDescending(d => d.DecidedDate).FirstOrDefault()
                     ?? _khoDbContext.ArchiveDossiers.FirstOrDefault(d => d.FileCode == dossier.FileCode && d.Status == ArchiveConst.STATUS_ACTIVE);
                 var reasonText = replacement != null ? BuildDuplicateReason(replacement) : String.Format(DisposalConst.DUPLICATE_REASON_UNKNOWN_FORMAT, dossier.FileCode);
-                AddItem(dossier, null, DisposalConst.REASON_DUPLICATE, reasonText, userId, now);
+                AddItem(dossier, null, DisposalConst.REASON_DUPLICATE, AppendRetainedReason(reasonText, dossier.Id, null), userId, now);
                 _khoDbContext.SaveChanges();
                 result.DuplicateDossierCount++;
             }
@@ -134,6 +140,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                                         && mf.Code == ArchiveConst.ELEMENT_MAINTENANCE && maintenanceCodes.Contains(m.Value)
                                         && vf.Code == ArchiveConst.ELEMENT_ISSUED_DATE && v.DateValue != null
                                         && !_khoDbContext.DisposalListItems.Any(i => i.DocumentId == x.Id && i.Status == DisposalConst.STATUS_REVIEW)
+                                        && !retainedThisYear.Any(i => i.DocumentId == x.Id)
                                     select new { x.Id, x.DossierId, Maintenance = m.Value, IssuedDate = v.DateValue!.Value })
                                    .AsEnumerable()
                                    .Select(x => new { x.Id, x.DossierId, x.Maintenance, ExpiryYear = x.IssuedDate.Year + ArchiveConst.MAINTENANCE_YEARS[x.Maintenance] })
@@ -147,7 +154,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                 {
                     var reasonText = String.Format(DisposalConst.EXPIRED_REASON_FORMAT,
                         ArchiveQueryHelper.FindCodeName(codeNames, documentCodeGroup, document.Maintenance) ?? document.Maintenance, document.ExpiryYear);
-                    AddItem(dossier, document.Id, DisposalConst.REASON_EXPIRED, reasonText, userId, now);
+                    AddItem(dossier, document.Id, DisposalConst.REASON_EXPIRED, AppendRetainedReason(reasonText, dossier.Id, document.Id), userId, now);
                 }
                 _khoDbContext.SaveChanges();
                 result.ExpiredDocumentCount += group.Count();
@@ -180,63 +187,81 @@ namespace kho.be.applications.Module.Disposal.Implements
             _logger.LogInformation($"{nameof(FindListPaging)} dto={JsonSerializer.Serialize(dto)}");
             var year = dto.Year ?? GetVietnamTime().Year;
             var keyword = dto.Keyword;
-            var query = from i in _khoDbContext.DisposalListItems
+            // Tài liệu đã huỷ bị xoá mềm nhưng dòng danh mục giữ vĩnh viễn nên vẫn nối tới văn bản đã xoá mềm
+            var query = from i in _khoDbContext.DisposalListItems.IgnoreQueryFilters()
                         join d in _khoDbContext.ArchiveDossiers on i.DossierId equals d.Id
                         join x in _khoDbContext.ArchiveDocuments on i.DocumentId equals (int?)x.Id into documents
                         from x in documents.DefaultIfEmpty()
-                        where i.ListYear == year
+                        where !i.Deleted && !d.Deleted && i.ListYear == year
                             && (dto.Reason == null || i.Reason == dto.Reason)
                             && (dto.Status == null || i.Status == dto.Status)
                             && (String.IsNullOrEmpty(keyword) || d.FileCode.Contains(keyword) || d.Title.Contains(keyword) || (x != null && x.DocId.Contains(keyword)))
                         orderby d.FileCode, i.DocumentId == null ? 0 : 1, x != null ? x.OrderNo : 0, i.Id
-                        select new
-                        {
-                            Item = i,
-                            d.FileCode,
-                            d.Title,
-                            d.Maintenance,
-                            d.NumberOfPage,
-                            DocumentCount = _khoDbContext.ArchiveDocuments.Count(c => c.DossierId == d.Id),
-                            DocId = x != null ? x.DocId : null,
-                        };
-            var page = query.Paging(dto).ToList();
+                        select i;
+            var items = FindItemViews(query.Paging(dto).ToList());
             var total = query.Count();
-            var documentValues = FindDocumentValues(page.Where(p => p.Item.DocumentId != null).Select(p => p.Item.DocumentId!.Value).ToList());
+            var lastScanDate = _khoDbContext.AuditLogs.Where(l => l.Action == AuditLogConstants.ACTION_DISPOSAL_LIST_SCAN)
+                .OrderByDescending(l => l.CreatedDate).Select(l => (DateTime?)l.CreatedDate).FirstOrDefault();
+            return new PagingResult<GetListDisposalListItemDto> { Items = items, TotalItems = total, CustomData = new { LastScanDate = lastScanDate } };
+        }
+
+        // Dựng dòng hiển thị theo đúng thứ tự truyền vào: mã, tiêu đề, thời hạn, số trang theo cấp hồ sơ / tài liệu, kèm cảnh báo
+        public List<GetListDisposalListItemDto> FindItemViews(List<DisposalListItem> listItems)
+        {
+            _logger.LogInformation($"{nameof(FindItemViews)} count={listItems.Count}");
+            var dossierIds = listItems.Select(i => i.DossierId).Distinct().ToList();
+            var documentIds = listItems.Where(i => i.DocumentId != null).Select(i => i.DocumentId!.Value).ToList();
+            var dossiers = _khoDbContext.ArchiveDossiers.Where(d => dossierIds.Contains(d.Id))
+                .Select(d => new
+                {
+                    d.Id,
+                    d.FileCode,
+                    d.Title,
+                    d.Maintenance,
+                    d.NumberOfPage,
+                    DocumentCount = _khoDbContext.ArchiveDocuments.Count(c => c.DossierId == d.Id),
+                }).ToDictionary(d => d.Id);
+            var docIds = _khoDbContext.ArchiveDocuments.IgnoreQueryFilters().Where(x => documentIds.Contains(x.Id))
+                .Select(x => new { x.Id, x.DocId }).ToDictionary(x => x.Id, x => x.DocId);
+            var documentValues = FindDocumentValues(documentIds);
             var dossierCodeGroup = FindMaintenanceCodeGroup(PackageSchemaConst.METADATA_PACKAGE);
             var documentCodeGroup = FindMaintenanceCodeGroup(PackageSchemaConst.METADATA_TEXT);
             var codeNames = ArchiveQueryHelper.FindCodeNames(_khoDbContext, new[] { dossierCodeGroup, documentCodeGroup }.OfType<string>().Distinct().ToList());
-            var items = page.Select(p =>
+            var warnings = FindWarnings(listItems);
+            return listItems.Select(listItem =>
             {
                 var item = new GetListDisposalListItemDto
                 {
-                    Id = p.Item.Id,
-                    ListYear = p.Item.ListYear,
-                    DossierId = p.Item.DossierId,
-                    DocumentId = p.Item.DocumentId,
-                    Reason = p.Item.Reason,
-                    ReasonName = DisposalConst.REASON_NAMES.GetValueOrDefault(p.Item.Reason, String.Empty),
-                    ReasonText = p.Item.ReasonText,
-                    Note = p.Item.Note,
-                    Status = p.Item.Status,
-                    StatusName = DisposalConst.STATUS_NAMES.GetValueOrDefault(p.Item.Status, String.Empty),
-                    HandleNote = p.Item.HandleNote,
-                    HandledDate = p.Item.HandledDate,
+                    Id = listItem.Id,
+                    ListYear = listItem.ListYear,
+                    DossierId = listItem.DossierId,
+                    DocumentId = listItem.DocumentId,
+                    Reason = listItem.Reason,
+                    ReasonName = DisposalConst.REASON_NAMES.GetValueOrDefault(listItem.Reason, String.Empty),
+                    ReasonText = listItem.ReasonText,
+                    Note = listItem.Note,
+                    Status = listItem.Status,
+                    StatusName = DisposalConst.STATUS_NAMES.GetValueOrDefault(listItem.Status, String.Empty),
+                    HandleNote = listItem.HandleNote,
+                    HandledDate = listItem.HandledDate,
+                    Warnings = warnings.GetValueOrDefault(listItem.Id) ?? [],
                 };
-                if (p.Item.DocumentId == null)
+                if (listItem.DocumentId == null)
                 {
+                    var dossier = dossiers[listItem.DossierId];
                     item.Level = DisposalConst.LEVEL_DOSSIER;
-                    item.Code = p.FileCode;
-                    item.Title = p.Title;
-                    item.Maintenance = p.Maintenance;
-                    item.MaintenanceName = ArchiveQueryHelper.FindCodeName(codeNames, dossierCodeGroup, p.Maintenance);
-                    item.DocumentCount = p.DocumentCount;
-                    item.NumberOfPage = p.NumberOfPage;
+                    item.Code = dossier.FileCode;
+                    item.Title = dossier.Title;
+                    item.Maintenance = dossier.Maintenance;
+                    item.MaintenanceName = ArchiveQueryHelper.FindCodeName(codeNames, dossierCodeGroup, dossier.Maintenance);
+                    item.DocumentCount = dossier.DocumentCount;
+                    item.NumberOfPage = dossier.NumberOfPage;
                 }
                 else
                 {
-                    var values = documentValues.GetValueOrDefault(p.Item.DocumentId.Value) ?? [];
+                    var values = documentValues.GetValueOrDefault(listItem.DocumentId.Value) ?? [];
                     item.Level = DisposalConst.LEVEL_DOCUMENT;
-                    item.Code = p.DocId ?? String.Empty;
+                    item.Code = docIds.GetValueOrDefault(listItem.DocumentId.Value) ?? String.Empty;
                     item.Title = BuildDocumentTitle(values);
                     item.Maintenance = values.GetValueOrDefault(ArchiveConst.ELEMENT_MAINTENANCE);
                     item.MaintenanceName = ArchiveQueryHelper.FindCodeName(codeNames, documentCodeGroup, item.Maintenance);
@@ -245,9 +270,6 @@ namespace kho.be.applications.Module.Disposal.Implements
                 }
                 return item;
             }).ToList();
-            var lastScanDate = _khoDbContext.AuditLogs.Where(l => l.Action == AuditLogConstants.ACTION_DISPOSAL_LIST_SCAN)
-                .OrderByDescending(l => l.CreatedDate).Select(l => (DateTime?)l.CreatedDate).FirstOrDefault();
-            return new PagingResult<GetListDisposalListItemDto> { Items = items, TotalItems = total, CustomData = new { LastScanDate = lastScanDate } };
         }
 
         // Các năm đã có danh mục, mới → cũ; luôn có năm hiện tại
@@ -383,7 +405,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                 {
                     throw new UserFriendlyException(ErrorCodes.DisposalErrorActiveFileCodeExists);
                 }
-                MarkExtended(item, reason, userId);
+                MarkHandled(item, DisposalConst.STATUS_EXTENDED, reason, userId, GetVietnamTime());
                 // Sửa hồ sơ chỉ cho hồ sơ Đang lưu: đổi trạng thái trên entity đang theo dõi trước, lần sửa lưu cả hai
                 dossier.Status = ArchiveConst.STATUS_ACTIVE;
                 _archiveEditService.UpdateDossier(new UpdateArchiveDossierDto
@@ -415,7 +437,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                 {
                     throw new UserFriendlyException(ErrorCodes.DisposalErrorExpiryNotAfterCurrentYear);
                 }
-                MarkExtended(item, reason, userId);
+                MarkHandled(item, DisposalConst.STATUS_EXTENDED, reason, userId, GetVietnamTime());
                 _archiveEditService.UpdateDocument(new UpdateArchiveDocumentDto
                 {
                     Id = documentId,
@@ -423,6 +445,116 @@ namespace kho.be.applications.Module.Disposal.Implements
                     Reason = editReason,
                 });
             }
+        }
+
+        // Giữ lại (NĐ 113 Đ20.3): chỉ dòng hết hạn, lý do bắt buộc, không đổi thời hạn; dòng → Giữ lại, hồ sơ của dòng cả hồ sơ về Đang lưu
+        public void Retain(int itemId, RetainDisposalItemDto dto)
+        {
+            var userId = getCurrentUserId();
+            _logger.LogInformation($"{nameof(Retain)} itemId={itemId}, dto={JsonSerializer.Serialize(dto)}, userId={userId}");
+            var reason = (dto.Reason ?? String.Empty).Trim();
+            if (reason.Length == 0)
+            {
+                throw new UserFriendlyException(ErrorCodes.DisposalErrorReasonRequired);
+            }
+            if (reason.Length > DisposalConst.HANDLE_NOTE_MAX_LENGTH)
+            {
+                throw new UserFriendlyException(ErrorCodes.BadRequest, String.Format(ArchiveConst.REASON_TOO_LONG_FORMAT, DisposalConst.HANDLE_NOTE_MAX_LENGTH));
+            }
+            var item = FindReviewItem(itemId);
+            if (item.Reason == DisposalConst.REASON_DUPLICATE)
+            {
+                throw new UserFriendlyException(ErrorCodes.DisposalErrorDuplicateNotRetainable);
+            }
+            EnsureNotInProposal(item.Id);
+            var now = GetVietnamTime();
+            if (item.DocumentId == null)
+            {
+                var dossier = _khoDbContext.ArchiveDossiers.First(d => d.Id == item.DossierId);
+                if (dossier.Status != ArchiveConst.STATUS_DISPOSAL_REVIEW)
+                {
+                    throw new UserFriendlyException(ErrorCodes.DisposalErrorItemNotReview);
+                }
+                if (_khoDbContext.ArchiveDossiers.Any(d => d.FileCode == dossier.FileCode && d.Status == ArchiveConst.STATUS_ACTIVE && d.Id != dossier.Id))
+                {
+                    throw new UserFriendlyException(ErrorCodes.DisposalErrorActiveFileCodeExists);
+                }
+                ReactivateDossier(dossier, String.Format(DisposalConst.RETAIN_REASON_FORMAT, reason), userId, now);
+            }
+            ApplyRetain(item, reason, userId, now);
+            _khoDbContext.SaveChanges();
+        }
+
+        // Dòng cơ quan quản lý nhà nước không đồng ý huỷ → Giữ lại, lý do là ý kiến thẩm định. Hồ sơ hết hạn về Đang lưu; hồ sơ trùng lặp hoặc
+        // mã đang có hồ sơ khác Đang lưu thì vẫn Xem xét hủy, năm sau quét đưa lại. Không SaveChanges, lưu cùng kết quả thẩm định
+        public void RetainByAppraisal(DisposalListItem item, string opinion)
+        {
+            var userId = getCurrentUserId();
+            _logger.LogInformation($"{nameof(RetainByAppraisal)} itemId={item.Id}, userId={userId}");
+            var now = GetVietnamTime();
+            if (item.DocumentId == null && item.Reason != DisposalConst.REASON_DUPLICATE)
+            {
+                var dossier = _khoDbContext.ArchiveDossiers.First(d => d.Id == item.DossierId);
+                // Cùng lượt thẩm định có thể vừa đưa hồ sơ cùng mã về Đang lưu mà chưa lưu nên xem cả bản đang theo dõi
+                var hasActive = _khoDbContext.ArchiveDossiers.Any(d => d.FileCode == dossier.FileCode && d.Status == ArchiveConst.STATUS_ACTIVE && d.Id != dossier.Id)
+                    || _khoDbContext.ArchiveDossiers.Local.Any(d => d.FileCode == dossier.FileCode && d.Status == ArchiveConst.STATUS_ACTIVE && d.Id != dossier.Id);
+                if (dossier.Status == ArchiveConst.STATUS_DISPOSAL_REVIEW && !hasActive)
+                {
+                    ReactivateDossier(dossier, String.Format(DisposalConst.RETAIN_REASON_FORMAT, opinion), userId, now);
+                }
+            }
+            ApplyRetain(item, opinion, userId, now);
+        }
+
+        // Cảnh báo của các dòng Xem xét hủy (NĐ 113 Đ20.3): tài liệu thuộc hồ sơ Đang lưu chưa hết hạn; tệp là bản gốc mà hồ sơ Đang lưu khác
+        // cùng dùng. Trả dòng → danh sách cảnh báo, dòng không có cảnh báo thì không có khoá
+        public Dictionary<int, List<DisposalWarningDto>> FindWarnings(List<DisposalListItem> listItems)
+        {
+            _logger.LogInformation($"{nameof(FindWarnings)} count={listItems.Count}");
+            var result = new Dictionary<int, List<DisposalWarningDto>>();
+            var reviewItems = listItems.Where(i => i.Status == DisposalConst.STATUS_REVIEW).ToList();
+            if (reviewItems.Count == 0)
+            {
+                return result;
+            }
+            void AddWarning(int itemId, int type, string text)
+            {
+                if (!result.TryGetValue(itemId, out var warnings))
+                {
+                    result[itemId] = warnings = [];
+                }
+                warnings.Add(new DisposalWarningDto { Type = type, Text = text });
+            }
+            var currentYear = GetVietnamTime().Year;
+            var dossierIds = reviewItems.Select(i => i.DossierId).Distinct().ToList();
+            var unexpiredCodes = _khoDbContext.ArchiveDossiers
+                .Where(d => dossierIds.Contains(d.Id) && d.Status == ArchiveConst.STATUS_ACTIVE && (d.ExpiryYear == null || d.ExpiryYear >= currentYear))
+                .Select(d => new { d.Id, d.FileCode }).ToDictionary(d => d.Id, d => d.FileCode);
+            var sharedFiles = (from l in _khoDbContext.DocumentFileLinks
+                               join x in _khoDbContext.ArchiveDocuments on new { l.FondsId, l.Sha256 } equals new { x.FondsId, x.Sha256 }
+                               join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
+                               where dossierIds.Contains(l.OriginalDossierId) && d.Id != l.OriginalDossierId && d.Status == ArchiveConst.STATUS_ACTIVE
+                               select new { l.OriginalDossierId, l.OriginalDocumentId, d.FileCode }).ToList();
+            foreach (var item in reviewItems)
+            {
+                if (item.DocumentId != null && unexpiredCodes.TryGetValue(item.DossierId, out var dossierCode))
+                {
+                    AddWarning(item.Id, DisposalConst.WARNING_DOSSIER_NOT_EXPIRED, String.Format(DisposalConst.WARNING_DOSSIER_NOT_EXPIRED_FORMAT, dossierCode));
+                }
+                var fileCodes = sharedFiles
+                    .Where(s => s.OriginalDossierId == item.DossierId && (item.DocumentId == null || s.OriginalDocumentId == item.DocumentId))
+                    .Select(s => s.FileCode).Distinct().OrderBy(c => c, StringComparer.Ordinal).ToList();
+                if (fileCodes.Count > 0)
+                {
+                    var text = String.Join(DisposalConst.WARNING_SEPARATOR, fileCodes.Take(DisposalConst.WARNING_DOSSIER_LIMIT));
+                    if (fileCodes.Count > DisposalConst.WARNING_DOSSIER_LIMIT)
+                    {
+                        text = String.Format(DisposalConst.WARNING_MORE_FORMAT, text, fileCodes.Count - DisposalConst.WARNING_DOSSIER_LIMIT);
+                    }
+                    AddWarning(item.Id, DisposalConst.WARNING_ORIGINAL_FILE, String.Format(DisposalConst.WARNING_ORIGINAL_FILE_FORMAT, text));
+                }
+            }
+            return result;
         }
 
         // Dựng DOCX mẫu DM_HETGT (TT05 Đ48.4a) của một năm từ các dòng Xem xét hủy mỗi lần tải, không lưu tệp; không có thuyết minh.
@@ -562,13 +694,74 @@ namespace kho.be.applications.Module.Disposal.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.DisposalErrorDuplicateNotExtendable);
             }
+            EnsureNotInProposal(item.Id);
             return item;
         }
 
-        private void MarkExtended(DisposalListItem item, string reason, string userId)
+        // Dòng đang nằm trong đề nghị huỷ chưa xong thì không gia hạn / giữ lại riêng: đề nghị đang chờ ý kiến trên chính dòng đó
+        private void EnsureNotInProposal(int itemId)
         {
-            var now = GetVietnamTime();
-            item.Status = DisposalConst.STATUS_EXTENDED;
+            var proposalCode = (from i in _khoDbContext.DisposalProposalItems
+                                join p in _khoDbContext.DisposalProposals on i.ProposalId equals p.Id
+                                where i.ListItemId == itemId && p.Status != DisposalProposalConst.STATUS_COMPLETED
+                                select p.Code).FirstOrDefault();
+            if (proposalCode != null)
+            {
+                throw new UserFriendlyException(ErrorCodes.DisposalErrorItemInProposal, String.Format(DisposalConst.IN_PROPOSAL_FORMAT, proposalCode));
+            }
+        }
+
+        // Dòng → Giữ lại kèm sự kiện xác định giá trị và nhật ký; trạng thái hồ sơ do người gọi quyết
+        private void ApplyRetain(DisposalListItem item, string reason, string userId, DateTime now)
+        {
+            _preservationEventService.Add(item.DossierId, item.DocumentId == null ? PreservationEventConst.OBJECT_DOSSIER : PreservationEventConst.OBJECT_DOCUMENT,
+                item.DocumentId ?? item.DossierId, PreservationEventConst.TYPE_APPRAISAL, String.Format(DisposalConst.RETAIN_REASON_FORMAT, reason), PreservationEventConst.OUTCOME_SUCCESS, userId);
+            MarkHandled(item, DisposalConst.STATUS_RETAINED, reason, userId, now);
+            AddAuditLog(AuditLogConstants.ACTION_DISPOSAL_LIST_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
+                String.Format(DisposalConst.AUDIT_RETAIN_FORMAT, FindItemCode(item)), new { Status = DisposalConst.STATUS_REVIEW }, new { item.Status, item.HandleNote });
+        }
+
+        // Hồ sơ Xem xét hủy về Đang lưu mà không sửa đặc tả (đường sửa hồ sơ chung từ chối lần lưu không đổi trường nào): ghi một dòng
+        // lịch sử sửa đổi trạng thái; AIP không đổi nên không bật AipOutdated
+        private void ReactivateDossier(ArchiveDossier dossier, string reason, string userId, DateTime now)
+        {
+            var change = new ArchiveEditChangeDto
+            {
+                Field = ArchiveEditLogConst.STATUS_FIELD,
+                Label = ArchiveEditLogConst.STATUS_LABEL,
+                OldValue = dossier.Status.ToString(CultureInfo.InvariantCulture),
+                NewValue = ArchiveConst.STATUS_ACTIVE.ToString(CultureInfo.InvariantCulture),
+                OldText = ArchiveConst.STATUS_NAMES[dossier.Status],
+                NewText = ArchiveConst.STATUS_NAMES[ArchiveConst.STATUS_ACTIVE],
+            };
+            dossier.Status = ArchiveConst.STATUS_ACTIVE;
+            dossier.ModifiedBy = userId;
+            dossier.ModifiedDate = now;
+            _khoDbContext.ArchiveEditLogs.Add(new ArchiveEditLog
+            {
+                TargetType = ArchiveEditLogConst.TARGET_DOSSIER,
+                TargetId = dossier.Id,
+                DossierId = dossier.Id,
+                Kind = ArchiveEditLogConst.KIND_RETAIN,
+                ChangesJson = JsonSerializer.Serialize(new[] { change }),
+                Reason = reason.Length > ArchiveConst.DECISION_NOTE_MAX_LENGTH ? reason[..ArchiveConst.DECISION_NOTE_MAX_LENGTH] : reason,
+                CreatedBy = userId,
+                CreatedDate = now,
+            });
+        }
+
+        // Dòng đưa lại vào danh mục sau khi đã Giữ lại: câu lý do nhắc năm và lý do của lần giữ lại gần nhất
+        private string AppendRetainedReason(string reasonText, int dossierId, int? documentId)
+        {
+            var retained = _khoDbContext.DisposalListItems
+                .Where(i => i.DossierId == dossierId && i.DocumentId == documentId && i.Status == DisposalConst.STATUS_RETAINED)
+                .OrderByDescending(i => i.ListYear).ThenByDescending(i => i.Id).Select(i => new { i.ListYear, i.HandleNote }).FirstOrDefault();
+            return retained == null ? reasonText : String.Format(DisposalConst.RETAINED_BEFORE_FORMAT, reasonText, retained.ListYear, retained.HandleNote);
+        }
+
+        private static void MarkHandled(DisposalListItem item, int status, string reason, string userId, DateTime now)
+        {
+            item.Status = status;
             item.HandledBy = userId;
             item.HandledDate = now;
             item.HandleNote = reason;

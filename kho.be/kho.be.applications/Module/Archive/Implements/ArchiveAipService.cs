@@ -50,6 +50,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _logger.LogInformation($"{nameof(BuildAsync)} dossierId={dossierId}, userId={userId}");
             var dossier = _khoDbContext.ArchiveDossiers.AsNoTracking().FirstOrDefault(d => d.Id == dossierId)
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
+            ArchiveQueryHelper.EnsureNotDestroyed(_khoDbContext, dossierId);
             // Mốc phiên bản: có người sửa đặc tả trong lúc dựng thì gói vừa dựng đã cũ, cờ AipOutdated phải giữ
             var startModifiedDate = dossier.ModifiedDate;
             if (String.IsNullOrWhiteSpace(_archiveSettings.Code))

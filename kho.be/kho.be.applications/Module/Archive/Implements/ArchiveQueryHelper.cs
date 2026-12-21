@@ -55,6 +55,15 @@ namespace kho.be.applications.Module.Archive.Implements
             EnsureDossierVisible(khoDbContext, permissionService, userId, dossierId);
         }
 
+        // Hồ sơ Đã hủy chỉ còn đặc tả và lịch sử, tệp và gói AIP đã xoá: mọi đường mở tệp phải báo hồ sơ đã huỷ
+        public static void EnsureNotDestroyed(KhoDbContext khoDbContext, int dossierId)
+        {
+            if (khoDbContext.ArchiveDossiers.Any(d => d.Id == dossierId && d.Status == ArchiveConst.STATUS_DESTROYED))
+            {
+                throw new UserFriendlyException(ErrorCodes.DisposalErrorDossierDestroyed);
+            }
+        }
+
         // Nhóm và mọi nhóm con cháu của nó (lọc hồ sơ / văn bản theo nhóm gồm cả nhóm con)
         public static List<int> FindGroupWithDescendantIds(KhoDbContext khoDbContext, int groupId)
         {

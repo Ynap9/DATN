@@ -43,6 +43,8 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IBackupIncidentService _backupIncidentService;
         private readonly BackupSettings _backupSettings;
         private readonly S3Settings _s3Settings;
+        // Manifest đã đọc của các lượt trong một lần thực hiện huỷ: huỷ nhiều dòng không tải lại manifest từng dòng
+        private readonly Dictionary<int, BackupManifestDto> _manifests = [];
 
         public BackupService(KhoDbContext khoDbContext, IMapper mapper, ILogger<BackupService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IBackupStorageExternal backupStorageExternal, IFileStorageExternal fileStorageExternal, IBackgroundTaskService backgroundTaskService,
@@ -289,6 +291,60 @@ namespace kho.be.applications.Module.Archive.Implements
                 _khoDbContext.SaveChanges();
             }
             return new BackupPurgeResultDto { PurgedCount = targets.Count, RecoveredCount = recovered };
+        }
+
+        // Huỷ tài liệu: xoá hẳn các object (theo khoá và theo prefix) khỏi mọi lượt còn giữ trên bộ thứ hai, gỡ tên khỏi manifest để phục hồi không
+        // tìm bản đã huỷ. Số tệp / dung lượng của lượt giữ như lúc sao lưu. Tệp .bak không sửa được, chỉ hết theo chu kỳ giữ. Lỗi kho thì ném
+        public async Task RemoveObjectsAsync(IReadOnlyCollection<string> keys, string prefix)
+        {
+            _logger.LogInformation($"{nameof(RemoveObjectsAsync)} keyCount={keys.Count}, prefix={prefix}");
+            var keySet = keys.ToHashSet(StringComparer.Ordinal);
+            var runs = _khoDbContext.BackupRuns.AsNoTracking()
+                .Where(r => r.Status != BackupConst.STATUS_RUNNING && r.PurgedDate == null && r.BackupPrefix != null)
+                .Select(r => new { r.Id, r.BackupPrefix, r.ManifestKey }).ToList();
+            foreach (var run in runs)
+            {
+                // Lượt lỗi chưa kịp ghi manifest vẫn có thể còn tệp dở
+                if (run.ManifestKey == null)
+                {
+                    foreach (var key in keySet)
+                    {
+                        await _backupStorageExternal.DeleteAsync(run.BackupPrefix + key);
+                    }
+                    await _backupStorageExternal.DeleteByPrefixAsync(run.BackupPrefix + prefix);
+                    continue;
+                }
+                if (!_manifests.TryGetValue(run.Id, out var manifest))
+                {
+                    manifest = JsonSerializer.Deserialize<BackupManifestDto>(await _backupStorageExternal.DownloadAsync(run.ManifestKey))!;
+                    _manifests[run.Id] = manifest;
+                }
+                var removed = manifest.Objects.Where(o => keySet.Contains(o.Key) || o.Key.StartsWith(prefix, StringComparison.Ordinal)).ToList();
+                if (removed.Count == 0)
+                {
+                    continue;
+                }
+                foreach (var item in removed)
+                {
+                    await _backupStorageExternal.DeleteAsync(run.BackupPrefix + item.Key);
+                }
+                var remaining = manifest.Objects.Except(removed).ToList();
+                var updated = new BackupManifestDto
+                {
+                    RunId = manifest.RunId,
+                    Kind = manifest.Kind,
+                    BaseRunId = manifest.BaseRunId,
+                    StartedDate = manifest.StartedDate,
+                    DatabaseFileKey = manifest.DatabaseFileKey,
+                    DatabaseBytes = manifest.DatabaseBytes,
+                    Objects = remaining,
+                };
+                await using (var stream = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(updated)))
+                {
+                    await _backupStorageExternal.UploadAsync(stream, run.ManifestKey, BackupConst.MANIFEST_CONTENT_TYPE);
+                }
+                _manifests[run.Id] = updated;
+            }
         }
 
         // Có lượt Đang chạy còn nhịp sống: bộ lọc khoá ghi dùng (lượt mất nhịp sống quá hạn coi như đã dừng)

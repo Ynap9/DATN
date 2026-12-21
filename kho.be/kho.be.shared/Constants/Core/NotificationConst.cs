@@ -28,6 +28,7 @@ namespace kho.be.shared.Constants.Core
         public const string TYPE_BACKUP_FAILED = "BACKUP_FAILED";
         public const string TYPE_SIGNATURE_CHECK_WARNING = "SIGNATURE_CHECK_WARNING";
         public const string TYPE_DISPOSAL_LIST_SCANNED = "DISPOSAL_LIST_SCANNED";
+        public const string TYPE_DISPOSAL_PROPOSAL_SUBMITTED = "DISPOSAL_PROPOSAL_SUBMITTED";
         public const string TYPE_READER_REGISTERED = "READER_REGISTERED";
         public const string TYPE_USAGE_REQUEST_SUBMITTED = "USAGE_REQUEST_SUBMITTED";
         public const string TYPE_USAGE_REQUEST_STATE_SUBMITTED = "USAGE_REQUEST_STATE_SUBMITTED";
@@ -69,6 +70,7 @@ namespace kho.be.shared.Constants.Core
         public const string BODY_SUBMISSION_RECEIVED_FORMAT = "Kho đã tiếp nhận đăng ký {0}, đang xử lý nghiệp vụ";
         public const string TITLE_SUBMISSION_SUBMITTED_FOR_APPROVAL = "Có hồ sơ thu nộp trình phê duyệt";
         public const string TITLE_DISPOSAL_LIST_SCANNED = "Có tài liệu hết thời hạn lưu trữ vào danh mục";
+        public const string TITLE_DISPOSAL_PROPOSAL_SUBMITTED = "Có đề nghị huỷ tài liệu chờ thẩm định";
         public const string BODY_SUBMISSION_SUBMITTED_FOR_APPROVAL_FORMAT = "Đăng ký {0} của {1} đã xử lý nghiệp vụ, chờ phê duyệt";
         public const string TITLE_SUBMISSION_APPROVED = "Hồ sơ thu nộp đã được phê duyệt";
         public const string BODY_SUBMISSION_APPROVED_FORMAT = "Đăng ký {0} đã được phê duyệt: {1}";

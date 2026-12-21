@@ -8,7 +8,7 @@ using kho.be.shared.Utils;
 
 namespace kho.be.infrastructure.data.Persistence.Seeder
 {
-    // 11 biểu mẫu có sẵn (không thêm / xoá trên màn); chỉ thêm mã còn thiếu, không đè ô chữ quản trị đã sửa.
+    // Biểu mẫu có sẵn (không thêm / xoá trên màn); chỉ thêm mã còn thiếu, không đè ô chữ quản trị đã sửa.
     // Căn cứ (Basis) là của hệ thống, màn quản trị không sửa: mẫu đã có thì đồng bộ lại theo DEFINITIONS khi code đổi nguồn
     public static class SeedFormTemplate
     {

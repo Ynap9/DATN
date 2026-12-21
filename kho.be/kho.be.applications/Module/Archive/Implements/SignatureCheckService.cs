@@ -113,6 +113,7 @@ namespace kho.be.applications.Module.Archive.Implements
                              orderby x.Id
                              select new { x.Id, x.DossierId, x.ObjectKey }).ToList();
             await progress.ReportAsync(0, String.Format(SignatureCheckConst.PROGRESS_FORMAT, 0, documents.Count));
+            var destroyedCount = 0;
             for (var index = 0; index < documents.Count; index++)
             {
                 var document = documents[index];
@@ -129,7 +130,14 @@ namespace kho.be.applications.Module.Archive.Implements
                     _logger.LogWarning(ex, $"{nameof(RunFromTask)} documentId={document.Id}");
                     readError = ex.Message;
                 }
-                foreach (var item in BuildItems(reports, readError, warningDays, checkedDate, _timeProvider.GetUtcNow().UtcDateTime))
+                // Danh sách lấy từ đầu lượt: tài liệu / hồ sơ bị huỷ trong lúc lượt đang chạy đã xoá tệp, không phải tệp lỗi
+                var isDestroyed = readError != null && !_khoDbContext.ArchiveDocuments.Any(x => x.Id == document.Id
+                    && _khoDbContext.ArchiveDossiers.Any(d => d.Id == x.DossierId && d.Status != ArchiveConst.STATUS_DESTROYED));
+                if (isDestroyed)
+                {
+                    destroyedCount++;
+                }
+                foreach (var item in isDestroyed ? [] : BuildItems(reports, readError, warningDays, checkedDate, _timeProvider.GetUtcNow().UtcDateTime))
                 {
                     item.BackgroundTaskId = backgroundTaskId;
                     item.DossierId = document.DossierId;
@@ -145,7 +153,7 @@ namespace kho.be.applications.Module.Archive.Implements
                     String.Format(SignatureCheckConst.PROGRESS_FORMAT, index + 1, documents.Count));
             }
 
-            var result = new SignatureCheckResultDto { DocumentCount = documents.Count, Counts = CountByStatus(backgroundTaskId) };
+            var result = new SignatureCheckResultDto { DocumentCount = documents.Count - destroyedCount, Counts = CountByStatus(backgroundTaskId) };
             var warnings = result.Counts.Where(c => SignatureCheckConst.WARNING_STATUSES.Contains(c.Status) && c.Count > 0).ToList();
             if (warnings.Count > 0)
             {
@@ -328,6 +336,7 @@ namespace kho.be.applications.Module.Archive.Implements
                             select new { x.DossierId, x.FileName })
                            .FirstOrDefault()
                            ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
+            ArchiveQueryHelper.EnsureNotDestroyed(_khoDbContext, document.DossierId);
             _accessLogService.Add(AccessLogConst.ACTION_VIEW_DOCUMENT, document.DossierId, version.DocumentId);
             return new ViewDocumentVersionFileUrlDto
             {

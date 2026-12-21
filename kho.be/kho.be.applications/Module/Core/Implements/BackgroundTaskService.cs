@@ -360,6 +360,7 @@ namespace kho.be.applications.Module.Core.Implements
                 BackgroundTaskConst.KIND_BACKUP_RUN => BackgroundTaskConst.TITLE_BACKUP_RUN,
                 BackgroundTaskConst.KIND_BACKUP_RESTORE => BackgroundTaskConst.TITLE_BACKUP_RESTORE,
                 BackgroundTaskConst.KIND_SIGNATURE_CHECK => BackgroundTaskConst.TITLE_SIGNATURE_CHECK,
+                BackgroundTaskConst.KIND_DISPOSAL_EXECUTE => BackgroundTaskConst.TITLE_DISPOSAL_EXECUTE,
                 _ => kind,
             };
         }

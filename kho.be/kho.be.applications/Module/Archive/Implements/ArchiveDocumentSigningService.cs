@@ -37,6 +37,8 @@ namespace kho.be.applications.Module.Archive.Implements
             var document = _khoDbContext.ArchiveDocuments.FirstOrDefault(x => x.Id == refId)
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
             var dossier = _khoDbContext.ArchiveDossiers.First(d => d.Id == document.DossierId);
+            // Lô ký lập khi hồ sơ còn lưu có thể ký xong sau lúc huỷ: không ghi lại tệp cho hồ sơ đã huỷ
+            ArchiveQueryHelper.EnsureNotDestroyed(_khoDbContext, dossier.Id);
             var versions = _khoDbContext.ArchiveDocumentVersions.Where(v => v.DocumentId == document.Id).OrderBy(v => v.VersionNo).ToList();
             var versionNo = versions.Count == 0 ? 1 : versions[^1].VersionNo + 1;
             var originalKey = versions.Count == 0 ? document.ObjectKey : versions[0].ObjectKey;

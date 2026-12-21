@@ -136,6 +136,10 @@ namespace kho.be.applications.Module.Archive.Implements
                 {
                     throw new UserFriendlyException(ErrorCodes.BackupErrorInvalidInput);
                 }
+                if (_khoDbContext.ArchiveDossiers.Any(d => dossierIds.Contains(d.Id) && d.Status == ArchiveConst.STATUS_DESTROYED))
+                {
+                    throw new UserFriendlyException(ErrorCodes.DisposalErrorDossierDestroyed);
+                }
             }
             incident.RestoreRunId = run.Id;
             incident.Status = BackupConst.INCIDENT_STATUS_RESTORING;

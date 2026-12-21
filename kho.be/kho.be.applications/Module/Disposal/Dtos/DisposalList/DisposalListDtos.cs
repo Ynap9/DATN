@@ -32,6 +32,20 @@ namespace kho.be.applications.Module.Disposal.Dtos.DisposalList
         public string StatusName { get; set; } = String.Empty;
         public string? HandleNote { get; set; }
         public DateTime? HandledDate { get; set; }
+        // Chỉ dòng Xem xét hủy; có cảnh báo thì phải tích "Đã xem cảnh báo" khi đưa vào đề nghị huỷ
+        public List<DisposalWarningDto> Warnings { get; set; } = [];
+    }
+
+    // Type theo DisposalConst.WARNING_*
+    public class DisposalWarningDto
+    {
+        public int Type { get; set; }
+        public string Text { get; set; } = String.Empty;
+    }
+
+    public class RetainDisposalItemDto
+    {
+        public string? Reason { get; set; }
     }
 
     public class UpdateDisposalNoteDto
