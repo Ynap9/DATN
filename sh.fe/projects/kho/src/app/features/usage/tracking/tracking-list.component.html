@@ -1,0 +1,14 @@
+<app-page-header title="Theo dõi hạn" [breadcrumbs]="breadcrumbs" />
+
+<div class="mb-4 flex flex-wrap items-center gap-3">
+    <input pInputText class="w-full sm:w-64" placeholder="Tìm theo mã, người gửi" [formControl]="keyword" />
+    <app-select class="w-full sm:w-60" placeholder="Mọi loại việc" [formControl]="type" [options]="types" optionLabel="label" optionValue="value" [showClear]="true" />
+    <app-select class="w-full sm:w-44" placeholder="Mọi trạng thái" [formControl]="status" [options]="requestStatuses" optionLabel="label" optionValue="value"
+        [showClear]="true" />
+    <app-select class="w-full sm:w-52" placeholder="Mọi hạn" [formControl]="dueState" [options]="dueStates" optionLabel="label" optionValue="value" [showClear]="true" />
+    <app-calendar class="w-full sm:w-40" placeholder="Gửi từ ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [formControl]="fromDate" />
+    <app-calendar class="w-full sm:w-40" placeholder="Gửi đến ngày" valueFormat="YYYY-MM-DD" [showClear]="true" [formControl]="toDate" />
+</div>
+
+<app-data-table [columns]="columns" [data]="rows" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize"
+    [total]="totalRecords" [rowsPerPageOptions]="[20, 50, 100]" (pageChange)="onPageChange($event)" (action)="onAction($event)" />

@@ -284,3 +284,40 @@ export const COPY_STATUSES: { value: number; label: string; tone: BadgeTone }[] 
 
 // Giỏ phiếu đang lập của độc giả, giữ ở trình duyệt tới khi gửi
 export const USAGE_CART_STORAGE_KEY = 'kho.usage.cart';
+
+// Theo dõi hạn chung: khớp TrackingConst của BE
+export const USAGE_TRACKING_URL = '/kho/usage/tracking';
+
+export const TRACKING_TYPE = {
+    REGISTRATION_CONFIRM: 1,
+    REGISTRATION_APPROVE: 2,
+    READER: 3,
+    REQUEST_READ: 4,
+    REQUEST_COPY: 5,
+    REQUEST_INFO: 6,
+} as const;
+
+export const TRACKING_TYPES: { value: number; label: string }[] = [
+    { value: TRACKING_TYPE.REGISTRATION_CONFIRM, label: 'Đăng ký nộp chờ xác nhận' },
+    { value: TRACKING_TYPE.REGISTRATION_APPROVE, label: 'Đăng ký nộp Đã trình' },
+    { value: TRACKING_TYPE.READER, label: 'Đăng ký độc giả' },
+    { value: TRACKING_TYPE.REQUEST_READ, label: 'Phiếu đọc' },
+    { value: TRACKING_TYPE.REQUEST_COPY, label: 'Phiếu sao' },
+    { value: TRACKING_TYPE.REQUEST_INFO, label: 'Phiếu cung cấp thông tin' },
+];
+
+export const TRACKING_REQUEST_TYPES: number[] = [TRACKING_TYPE.REQUEST_READ, TRACKING_TYPE.REQUEST_COPY, TRACKING_TYPE.REQUEST_INFO];
+
+export const TRACKING_DUE_STATE = {
+    OVERDUE: 1,
+    TODAY: 2,
+    IN_TIME: 3,
+    OVERDUE_OR_TODAY: 4,
+} as const;
+
+export const TRACKING_DUE_STATES: { value: number; label: string }[] = [
+    { value: TRACKING_DUE_STATE.OVERDUE_OR_TODAY, label: 'Quá hạn và đến hạn' },
+    { value: TRACKING_DUE_STATE.OVERDUE, label: 'Quá hạn' },
+    { value: TRACKING_DUE_STATE.TODAY, label: 'Đến hạn hôm nay' },
+    { value: TRACKING_DUE_STATE.IN_TIME, label: 'Còn hạn' },
+];

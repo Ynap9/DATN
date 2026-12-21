@@ -20,6 +20,15 @@ export const NOTIFICATION_TYPE = {
     SUBMISSION_RECEIVED: 'SUBMISSION_RECEIVED',
     SUBMISSION_SUBMITTED_FOR_APPROVAL: 'SUBMISSION_SUBMITTED_FOR_APPROVAL',
     DISPOSAL_LIST_SCANNED: 'DISPOSAL_LIST_SCANNED',
+    TRACKING_DUE: 'TRACKING_DUE',
+    TRACKING_OVERDUE: 'TRACKING_OVERDUE',
+} as const;
+
+// RefType của tin nhắc hạn: khớp TrackingConst.REF_TYPE_* của BE
+export const TRACKING_REF_TYPE = {
+    REGISTRATION: 'Registration',
+    READER: 'Reader',
+    REQUEST: 'UsageRequest',
 } as const;
 
 // Nhóm Type: dùng cho ô lọc Loại / tag ở trang Thông báo
@@ -87,6 +96,8 @@ export const NOTIFICATION_ICONS: Record<string, INotificationIcon> = {
     [NOTIFICATION_TYPE.PUBLISH_REQUEST_DECIDED]: { icon: 'pi pi-megaphone', ...TONE_GREEN },
     [NOTIFICATION_TYPE.HOLIDAY_GENERATED]: { icon: 'pi pi-calendar', ...TONE_BLUE },
     [NOTIFICATION_TYPE.DISPOSAL_LIST_SCANNED]: { icon: 'pi pi-trash', ...TONE_AMBER },
+    [NOTIFICATION_TYPE.TRACKING_DUE]: { icon: 'pi pi-clock', ...TONE_AMBER },
+    [NOTIFICATION_TYPE.TRACKING_OVERDUE]: { icon: 'pi pi-clock', ...TONE_RED },
 };
 
 export const NOTIFICATION_DEFAULT_ICON: INotificationIcon = { icon: 'pi pi-bell', ...TONE_BLUE };
