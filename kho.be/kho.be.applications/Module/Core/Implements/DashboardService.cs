@@ -119,22 +119,25 @@ namespace kho.be.applications.Module.Core.Implements
                     .FirstOrDefault();
                 Add(DashboardConst.ATTENTION_INTEGRITY_PENDING, runs?.Count ?? 0, runs?.LastRunId);
             }
-            // Hai khối chữ ký cùng một quyền, cùng số liệu của lượt kiểm hoàn thành gần nhất
+            // Bốn khối chữ ký khớp bốn loại vào chuông cuối lượt kiểm, cùng một quyền, cùng số liệu của lượt kiểm hoàn thành gần nhất
             var signatureTaskId = types.Contains(DashboardConst.ATTENTION_SIGNATURE_REVOKED) ? FindLastSignatureTaskId(null, null) : null;
             if (signatureTaskId != null)
             {
-                // Văn bản đã huỷ hoặc đã ký lại sau lượt kiểm thì không còn việc phải làm
+                // Văn bản đã huỷ hoặc đã gia hạn / ký lại sau lượt kiểm thì không còn việc phải làm
                 var counts = (from i in _khoDbContext.SignatureCheckItems
                               join x in _khoDbContext.ArchiveDocuments on i.DocumentId equals x.Id
                               join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
                               where i.BackgroundTaskId == signatureTaskId
-                                  && (i.Status == SignatureCheckConst.STATUS_REVOKED || i.Status == SignatureCheckConst.STATUS_EXPIRING)
+                                  && (i.Status == SignatureCheckConst.STATUS_REVOKED || i.Status == SignatureCheckConst.STATUS_INVALID
+                                      || i.Status == SignatureCheckConst.STATUS_EXPIRED || i.Status == SignatureCheckConst.STATUS_EXPIRING)
                                   && d.Status != ArchiveConst.STATUS_DESTROYED
                                   && !_khoDbContext.ArchiveDocumentVersions.Any(v => v.DocumentId == i.DocumentId && v.CreatedDate > i.CheckedDate)
                               group i by i.Status into g
                               select new { Status = g.Key, Count = g.Count() })
                              .ToDictionary(g => g.Status, g => g.Count);
                 Add(DashboardConst.ATTENTION_SIGNATURE_REVOKED, counts.GetValueOrDefault(SignatureCheckConst.STATUS_REVOKED), signatureTaskId);
+                Add(DashboardConst.ATTENTION_SIGNATURE_INVALID, counts.GetValueOrDefault(SignatureCheckConst.STATUS_INVALID), signatureTaskId);
+                Add(DashboardConst.ATTENTION_SIGNATURE_EXPIRED, counts.GetValueOrDefault(SignatureCheckConst.STATUS_EXPIRED), signatureTaskId);
                 Add(DashboardConst.ATTENTION_SIGNATURE_EXPIRING, counts.GetValueOrDefault(SignatureCheckConst.STATUS_EXPIRING), signatureTaskId);
             }
             return items;

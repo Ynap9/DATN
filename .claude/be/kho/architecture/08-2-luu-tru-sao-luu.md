@@ -55,8 +55,8 @@ nó; mọi lượt Lỗi (chỉ còn tệp dở). Lượt loại 3 Đạt / Khô
   tới lượt Đầy đủ (bản mới nhất thắng). Kiểm SHA-256 với `ArchiveDocument.Sha256` (tệp khác: SHA của manifest) **trước** khi ghi; lệch
   thì giữ tệp đang có. Kết quả từng tệp ở `RestoreDetailJson` (chọn hồ sơ thì ghi dần 2 giây / lần để màn có tiến độ từng hồ sơ, tệp chưa
   tới là `0`; cả lượt chỉ ghi khi xong), `incident/{id}` trả thêm `RestoreDossiers` gộp theo hồ sơ; PREMIS `replication` mỗi hồ sơ (thiếu / lệch → Không thành công).
-- Huỷ tài liệu gỡ tệp và tên tệp khỏi mọi lượt còn giữ (`RemoveObjectsAsync`) nên phục hồi cả lượt không đưa tệp đã huỷ về; chọn hồ sơ
-  Đã hủy thì `4452`. Số tệp / dung lượng ghi ở lượt giữ như lúc sao lưu.
+- Huỷ tài liệu (`RemoveObjectsExceptLatestAsync`) giữ tệp ở lượt mới nhất có tệp đó để phục hồi tay khi cần, gỡ tệp và tên tệp khỏi các lượt
+  cũ hơn. Lượt giữ hết theo chu kỳ giữ như mọi lượt. Phục hồi theo sự cố vẫn chặn hồ sơ Đã hủy (`4452`). Số tệp / dung lượng ghi ở lượt giữ như lúc sao lưu.
 - Phục hồi CSDL làm ngoài hệ thống: `database-url` (link tạm `.bak`, cần `Backup.Update`) + `RecordDatabaseRestore` (sự cố Mới ghi thành
   Đã phục hồi, Lỗi giữ nguyên). Biên bản PL7_04.
 
@@ -85,4 +85,4 @@ Bẫy: ô biểu mẫu trống in `{{TenTruong}}` (cho màn sửa mẫu), nên b
 LocalDB `KHO_DB_N01` + bucket tạm (đã xoá), `SourcePrefix` một hồ sơ: 37 + 50 + 15 ca (lượt, khoá ghi, Không đạt, Lỗi, nâng loại, nhịp
 sống, dọn, xuất, sự cố, phục hồi chuỗi Gia tăng, SHA lệch, lịch sử hồ sơ, bấm đồng thời) + tải từng phần 70 MB + máy chưa cấu hình.
 
-> **Tiếp:** [08-3-luu-tru-kiem-chu-ky.md](08-3-luu-tru-kiem-chu-ky.md) — kiểm chữ ký số định kỳ, ký lại, lịch sử phiên bản văn bản.
+> **Tiếp:** [08-3-luu-tru-kiem-chu-ky.md](08-3-luu-tru-kiem-chu-ky.md) — kiểm chữ ký số định kỳ, gia hạn dấu thời gian lưu trữ, lịch sử phiên bản văn bản.

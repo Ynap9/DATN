@@ -5,6 +5,7 @@ using kho.be.applications.Base.Interfaces.Api;
 using kho.be.applications.Base.Interfaces.External.FormTemplate;
 using kho.be.applications.Base.Interfaces.External.Mail;
 using kho.be.applications.Base.Interfaces.External.Storage;
+using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Category.Interfaces;
 using kho.be.applications.Module.Core.Dtos.Notification;
 using kho.be.applications.Module.Core.Interfaces;
@@ -43,19 +44,21 @@ namespace kho.be.applications.Module.Submission.Implements
         private readonly ISubmissionApprovalService _approvalService;
         private readonly ISubmissionRegistrationService _registrationService;
         private readonly IFormTemplateService _formTemplateService;
+        private readonly IPermissionService _permissionService;
         private readonly AuthServerSettings _authServerSettings;
 
         public SubmissionDossierService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SubmissionDossierService> logger, IRequestContext requestContext,
             TimeProvider timeProvider, IFileStorageExternal fileStorageExternal, IFormTemplatePdfExternal formTemplatePdfExternal,
             IBackgroundTaskService backgroundTaskService, ISubmissionReceiveService receiveService, INotificationService notificationService,
             IMailExternal mailExternal, IOptions<AuthServerSettings> authServerSettings, ISubmissionApprovalService approvalService,
-            ISubmissionRegistrationService registrationService, IFormTemplateService formTemplateService)
+            ISubmissionRegistrationService registrationService, IFormTemplateService formTemplateService, IPermissionService permissionService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _receiveService = receiveService;
             _approvalService = approvalService;
             _registrationService = registrationService;
             _formTemplateService = formTemplateService;
+            _permissionService = permissionService;
             _notificationService = notificationService;
             _mailExternal = mailExternal;
             _authServerSettings = authServerSettings.Value;
@@ -317,6 +320,12 @@ namespace kho.be.applications.Module.Submission.Implements
             if (registration.Status != SubmissionConst.REGISTRATION_STATUS_COMPLETED)
             {
                 throw new UserFriendlyException(ErrorCodes.SubmissionErrorProcessDossierNotCompleted);
+            }
+            // Cơ quan quản lý nhà nước chỉ xem được hồ sơ quá trình của đăng ký kho đã gửi báo cáo
+            if (registration.ReportedDate == null
+                && !_permissionService.HasAnyPermission(getCurrentUserId(), [PermissionConstants.FUNCTION_SUBMISSION_RECEIVE, PermissionConstants.FUNCTION_SUBMISSION_APPROVE]))
+            {
+                throw new UserFriendlyException(ErrorCodes.SubmissionErrorProcessDossierNotReported);
             }
             return registration;
         }

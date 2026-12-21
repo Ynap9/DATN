@@ -46,6 +46,7 @@ namespace kho.be.shared.Constants.Auth
         public const string FUNCTION_SUBMISSION_APPROVE = "Function.ThuNop.Approve";
         public const string MENU_SUBMISSION_DUE = "Menu.ThuNop.Due";
         public const string FUNCTION_SUBMISSION_DUE_VIEW = "Function.ThuNop.Due.View";
+        public const string FUNCTION_SUBMISSION_REPORT_VIEW = "Function.ThuNop.Report.View";
 
         public const string MODULE_BAO_QUAN = "BaoQuan";
         public const string MENU_BAO_QUAN = "Menu.BaoQuan";

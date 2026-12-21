@@ -34,6 +34,8 @@ Hai bảng Các bước và Văn bản (tải từng tệp) của đăng ký Ho�
 - Màn Tiếp nhận: Hoàn thành thì `receive-detail` chia 6 tab, mở sẵn tab này. Nút "Tải hồ sơ quá trình" và "Gửi báo cáo" ở đầu trang gọi hàm
   của component con qua `viewChild`; vì vậy mọi tab phải được dựng ngay, đừng chuyển sang dựng tab khi bấm. Trạng thái khác giữ giao diện cũ.
 - Màn Phê duyệt: thêm tab này khi Hoàn thành, chỉ xem và tải từng tệp.
+- `report-view` (`/kho/submission/report/:registrationId`): link trong mail và chuông `SUBMISSION_REPORTED` cho cơ quan quản lý nhà nước, chỉ
+  có component này, xem và tải từng tệp. Route mở cho `Report.View`, `Receive`, `Approve`.
 - Tải ZIP luôn nén lại để có bản ký mới nhất, hỏi tiến độ mỗi 2 giây rồi tự tải bằng `location.assign` (mở tab mới sau lúc chờ bị trình
   duyệt chặn; link trả tệp đính kèm nên không rời trang).
 - `registration-view` là phần chỉ xem dùng chung hai màn: thông tin, mục lục, lịch sử. Tab Văn bản của viên chức là `approval-minutes` với

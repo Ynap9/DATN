@@ -23,7 +23,7 @@ Có `Function.Core.Dashboard.View` thì thấy "Tổng quan kho"; không có th�
 | 3 | Phiếu yêu cầu `?overdue=true`: tick sẵn Quá hạn |
 | 4 | Chi tiết lượt sao lưu; ngày trong ngoặc lấy thêm từ `GET backup/run/{id}` vì `attention` chỉ trả `refId` |
 | 5 | Một lượt thì mở lượt đó, nhiều lượt thì mở danh sách đợt kiểm `?tab=runs` |
-| 6, 7 | Kiểm chữ ký định kỳ; có cả hai loại thì gộp một dòng "Chữ ký sắp hết hạn / bị thu hồi" |
+| 6, 7, 9, 10 | Kiểm chữ ký định kỳ; có từ hai loại trở lên thì gộp một dòng "Chữ ký cần xử lý" |
 
 Lưu ý: màn Đăng ký nộp, Tiếp nhận không có bộ lọc quá hạn nên số dòng ở màn đích có thể nhiều hơn số ở trang chủ.
 

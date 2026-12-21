@@ -34,7 +34,19 @@ namespace kho.be.infrastructure.external.DigitalSignature.Implements
         // Kiểm từng chữ ký của PDF theo năm điều kiện (toàn vẹn, người ký, thời điểm, hiệu lực lúc ký, chuỗi tin cậy); online thì hỏi OCSP khi file chưa nhúng bằng chứng
         public async Task<List<SignatureReportDto>> ValidateAsync(byte[] pdf, bool online, bool lastOnly, CancellationToken cancellationToken)
         {
-            var signatures = PdfSignatureReader.ReadAll(pdf).Where(s => s.SubFilter != SignatureValidationConst.SUB_FILTER_DOCUMENT_TIMESTAMP).ToList();
+            var all = PdfSignatureReader.ReadAll(pdf);
+            var signatures = all.Where(s => s.SubFilter != SignatureValidationConst.SUB_FILTER_DOCUMENT_TIMESTAMP).ToList();
+            // Dấu thời gian lưu trữ hợp lệ: token đóng đúng lên hash hai đoạn ByteRange, máy TSA về Root ghim tại giờ đóng dấu
+            var documentTimestamps = new List<(long SignedEnd, DateTime TimeUtc, DateTime TsaNotAfterUtc)>();
+            foreach (var item in all.Where(s => s.SubFilter == SignatureValidationConst.SUB_FILTER_DOCUMENT_TIMESTAMP && s.IsRangeValid))
+            {
+                if (Rfc3161TimestampToken.TryDecode(item.Cms, out var documentToken, out _)
+                    && documentToken!.VerifySignatureForHash(SHA256.HashData(PdfSignatureReader.ReadSignedContent(pdf, item)), HashAlgorithmName.SHA256, out var documentTsa, null)
+                    && documentTsa != null && _certificateValidatorExternal.IsTrusted(documentTsa, documentToken.TokenInfo.Timestamp.UtcDateTime))
+                {
+                    documentTimestamps.Add((item.SignedEnd, documentToken.TokenInfo.Timestamp.UtcDateTime, documentTsa.NotAfter.ToUniversalTime()));
+                }
+            }
             if (lastOnly)
             {
                 signatures = signatures.TakeLast(1).ToList();
@@ -46,6 +58,8 @@ namespace kho.be.infrastructure.external.DigitalSignature.Implements
             foreach (var signature in signatures)
             {
                 var report = new SignatureReportDto { Index = signature.Index, SubFilter = signature.SubFilter, ClaimedSignedAt = signature.ClaimedSignedAt, PadesLevel = SignatureValidationConst.PADES_B_B };
+                // Dấu thời gian lưu trữ nối sau chữ ký thì phủ chữ ký đó
+                var covering = documentTimestamps.Where(t => t.SignedEnd > signature.SignedEnd).ToList();
                 SignatureConditionDto Condition(int code, int status, string message)
                 {
                     var condition = new SignatureConditionDto { Code = code, Status = status, Message = message };
@@ -149,7 +163,15 @@ namespace kho.be.infrastructure.external.DigitalSignature.Implements
                 var tokenAttribute = signerInfo.UnsignedAttributes.Cast<CryptographicAttributeObject>().FirstOrDefault(a => a.Oid.Value == SignatureValidationConst.OID_TIMESTAMP_TOKEN_ATTRIBUTE)
                     ?.Values.Cast<AsnEncodedData>().FirstOrDefault();
                 DateTime? signedAtUtc = null;
-                if (tokenAttribute == null)
+                if (tokenAttribute == null && covering.Count > 0)
+                {
+                    // Không có dấu thời gian riêng: thời điểm chứng minh được là dấu thời gian lưu trữ sớm nhất phủ chữ ký
+                    signedAtUtc = covering.Min(t => t.TimeUtc);
+                    report.TimestampUtc = signedAtUtc;
+                    report.PadesLevel = SignatureValidationConst.PADES_B_T;
+                    Condition(SignatureValidationConst.CONDITION_TIME, SignatureValidationConst.STATUS_PASS, string.Format(SignatureValidationConst.MESSAGE_ARCHIVE_TIMESTAMP_OK, signedAtUtc));
+                }
+                else if (tokenAttribute == null)
                 {
                     Condition(SignatureValidationConst.CONDITION_TIME, SignatureValidationConst.STATUS_UNKNOWN, SignatureValidationConst.MESSAGE_TIMESTAMP_MISSING);
                 }
@@ -169,6 +191,7 @@ namespace kho.be.infrastructure.external.DigitalSignature.Implements
                 {
                     signedAtUtc = token.TokenInfo.Timestamp.UtcDateTime;
                     report.TimestampUtc = signedAtUtc;
+                    report.ProtectedUntilUtc = tsaCertificate.NotAfter.ToUniversalTime();
                     report.PadesLevel = SignatureValidationConst.PADES_B_T;
                     Condition(SignatureValidationConst.CONDITION_TIME, SignatureValidationConst.STATUS_PASS, string.Format(SignatureValidationConst.MESSAGE_TIMESTAMP_OK, signedAtUtc));
                 }
@@ -285,9 +308,14 @@ namespace kho.be.infrastructure.external.DigitalSignature.Implements
                     }
                 }
 
-                if (report.PadesLevel == SignatureValidationConst.PADES_B_LT && appended.HasDocumentTimestamp)
+                if (covering.Count > 0)
                 {
-                    report.PadesLevel = SignatureValidationConst.PADES_B_LTA;
+                    var latest = covering.Max(t => t.TsaNotAfterUtc);
+                    report.ProtectedUntilUtc = report.ProtectedUntilUtc > latest ? report.ProtectedUntilUtc : latest;
+                    if (report.PadesLevel == SignatureValidationConst.PADES_B_LT)
+                    {
+                        report.PadesLevel = SignatureValidationConst.PADES_B_LTA;
+                    }
                 }
                 report.Conditions = report.Conditions.OrderBy(c => c.Code).ToList();
                 report.Conclusion = report.Conditions.Any(c => c.Status == SignatureValidationConst.STATUS_FAIL) ? SignatureValidationConst.CONCLUSION_INVALID

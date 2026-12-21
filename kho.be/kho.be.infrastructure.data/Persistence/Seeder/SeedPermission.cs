@@ -46,6 +46,7 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.FUNCTION_SUBMISSION_APPROVE, "Lãnh đạo phê duyệt hồ sơ thu nộp, ban hành quyết định phê duyệt", PermissionConstants.MENU_SUBMISSION_REGISTRATION, PermissionConstants.MODULE_THU_NOP),
             (PermissionConstants.MENU_SUBMISSION_DUE, "Menu nguồn nộp đến hạn", PermissionConstants.MENU_THU_NOP, PermissionConstants.MODULE_THU_NOP),
             (PermissionConstants.FUNCTION_SUBMISSION_DUE_VIEW, "Xem cơ quan nộp đến hạn, quá hạn nộp", PermissionConstants.MENU_SUBMISSION_DUE, PermissionConstants.MODULE_THU_NOP),
+            (PermissionConstants.FUNCTION_SUBMISSION_REPORT_VIEW, "Cơ quan quản lý nhà nước xem hồ sơ quá trình của đăng ký đã được báo cáo", PermissionConstants.MENU_SUBMISSION_REGISTRATION, PermissionConstants.MODULE_THU_NOP),
             (PermissionConstants.MENU_BAO_QUAN, "Menu bảo quản", null, PermissionConstants.MODULE_BAO_QUAN),
             (PermissionConstants.MENU_SU_DUNG, "Menu sử dụng tài liệu", null, PermissionConstants.MODULE_SU_DUNG),
             (PermissionConstants.MENU_HUY, "Menu huỷ tài liệu hết giá trị", null, PermissionConstants.MODULE_HUY),
@@ -102,7 +103,7 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.FUNCTION_BACKUP_UPDATE, "Chạy sao lưu, kiểm kết quả, ghi sự cố và phục hồi", PermissionConstants.MENU_BACKUP, PermissionConstants.MODULE_BAO_QUAN),
             (PermissionConstants.MENU_SIGNATURE_CHECK, "Menu kiểm tra chữ ký số tài liệu lưu trữ", PermissionConstants.MENU_BAO_QUAN, PermissionConstants.MODULE_BAO_QUAN),
             (PermissionConstants.FUNCTION_SIGNATURE_CHECK_VIEW, "Xem kết quả kiểm chữ ký số và phiên bản tệp", PermissionConstants.MENU_SIGNATURE_CHECK, PermissionConstants.MODULE_BAO_QUAN),
-            (PermissionConstants.FUNCTION_SIGNATURE_CHECK_UPDATE, "Chạy kiểm chữ ký số và ký lại tệp có chứng thư sắp hết hạn, bị thu hồi", PermissionConstants.MENU_SIGNATURE_CHECK, PermissionConstants.MODULE_BAO_QUAN),
+            (PermissionConstants.FUNCTION_SIGNATURE_CHECK_UPDATE, "Chạy kiểm chữ ký số và gia hạn dấu thời gian lưu trữ cho văn bản sắp hết hạn bảo vệ", PermissionConstants.MENU_SIGNATURE_CHECK, PermissionConstants.MODULE_BAO_QUAN),
 
             (PermissionConstants.MENU_PUBLISH, "Menu công bố tài liệu", PermissionConstants.MENU_SU_DUNG, PermissionConstants.MODULE_SU_DUNG),
             (PermissionConstants.FUNCTION_PUBLISH_VIEW, "Xem đề xuất công bố và hồ sơ của đề xuất", PermissionConstants.MENU_PUBLISH, PermissionConstants.MODULE_SU_DUNG),

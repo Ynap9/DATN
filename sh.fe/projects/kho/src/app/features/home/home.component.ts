@@ -223,11 +223,13 @@ export class HomeComponent extends BaseComponent {
                     );
                     break;
                 case DASHBOARD_ATTENTION.SIGNATURE_REVOKED:
+                case DASHBOARD_ATTENTION.SIGNATURE_INVALID:
+                case DASHBOARD_ATTENTION.SIGNATURE_EXPIRED:
                 case DASHBOARD_ATTENTION.SIGNATURE_EXPIRING: {
-                    // Hai loại chữ ký cùng một màn xử lý nên gộp một dòng
+                    // Bốn loại chữ ký cùng một màn xử lý nên gộp một dòng
                     const signature = rows.find((r) => r.url === ARCHIVE_SIGNATURE_CHECK_URL);
                     if (signature) {
-                        signature.label = 'Chữ ký sắp hết hạn / bị thu hồi';
+                        signature.label = 'Chữ ký cần xử lý';
                         signature.count += item.count;
                     } else {
                         rows.push({ ...row, linkLabel: 'Kiểm chữ ký định kỳ', url: ARCHIVE_SIGNATURE_CHECK_URL });
@@ -270,7 +272,7 @@ export class HomeComponent extends BaseComponent {
             },
             { label: 'Lượt kiểm toàn vẹn có lỗi', value: this.toNumber(activity.integrityErrorRunCount) },
             {
-                label: 'Chữ ký sắp hết hạn',
+                label: 'Chữ ký sắp hết hạn bảo vệ',
                 value: activity.signatureExpiringCount === null ? 'Chưa kiểm trong kỳ' : this.toNumber(activity.signatureExpiringCount),
             },
         ];

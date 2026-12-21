@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace kho.be.api.Controllers.Module.Archive
 {
-    // Kiểm chữ ký số định kỳ, ký lại văn bản và lịch sử phiên bản văn bản
+    // Kiểm chữ ký số định kỳ, gia hạn dấu thời gian lưu trữ và lịch sử phiên bản văn bản
     [Route("api/v{version:apiVersion}/archive/signature-check")]
     [ApiVersion(ApiVersionConstants.V1)]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -98,13 +98,13 @@ namespace kho.be.api.Controllers.Module.Archive
             }
         }
 
-        [HttpPost("resign")]
+        [HttpPost("archive-timestamp")]
         [Permission(PermissionConstants.FUNCTION_SIGNATURE_CHECK_UPDATE)]
-        public async Task<ApiResponse> CreateResignBatch([FromBody] CreateResignBatchDto dto)
+        public ApiResponse StartArchiveTimestamp([FromBody] StartArchiveTimestampDto dto)
         {
             try
             {
-                return new(await _signatureCheckService.CreateResignBatch(dto));
+                return new(_signatureCheckService.StartArchiveTimestamp(dto));
             }
             catch (Exception ex)
             {

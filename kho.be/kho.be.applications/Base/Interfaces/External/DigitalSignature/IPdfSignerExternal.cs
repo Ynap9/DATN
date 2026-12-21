@@ -11,5 +11,7 @@ namespace kho.be.applications.Base.Interfaces.External.DigitalSignature
         PdfPreparedSignatureDto Prepare(byte[] pdf, PdfSigningContextDto context, DateTime signedAt, DssEvidenceDto? evidence = null);
         byte[] Complete(PdfPreparedSignatureDto prepared, byte[] signature, byte[] timestampToken, PdfSigningContextDto context);
         byte[] AppendDss(byte[] signedPdf, DssEvidenceDto evidence);
+        PdfPreparedSignatureDto PrepareDocumentTimestamp(byte[] pdf, DssEvidenceDto? evidence);
+        byte[] CompleteDocumentTimestamp(PdfPreparedSignatureDto prepared, byte[] timestampToken);
     }
 }

@@ -72,8 +72,32 @@ namespace kho.be.infrastructure.external.DigitalSignature.Implements
 
         public byte[] Complete(PdfPreparedSignatureDto prepared, byte[] signature, byte[] timestampToken, PdfSigningContextDto context)
         {
-            var cms = CmsBuilder.Assemble(prepared.SignedAttributes, signature, context.Certificate, context.Chain, timestampToken);
-            var hex = Convert.ToHexString(cms);
+            return WriteContents(prepared, CmsBuilder.Assemble(prepared.SignedAttributes, signature, context.Certificate, context.Chain, timestampToken));
+        }
+
+        // Bản nối chờ dấu thời gian tài liệu; ContentHash là hash cần gửi máy TSA
+        public PdfPreparedSignatureDto PrepareDocumentTimestamp(byte[] pdf, DssEvidenceDto? evidence)
+        {
+            var prepared = _pdfPreparer.PrepareDocumentTimestamp(pdf, evidence);
+            return new PdfPreparedSignatureDto
+            {
+                Bytes = prepared.Bytes,
+                ContentsHexStart = prepared.ContentsHexStart,
+                ContentsHexLength = prepared.ContentsHexLength,
+                ContentHash = prepared.SignedContentHash,
+                Evidence = evidence,
+            };
+        }
+
+        // Token RFC 3161 là cả nội dung /Contents của dấu thời gian tài liệu
+        public byte[] CompleteDocumentTimestamp(PdfPreparedSignatureDto prepared, byte[] timestampToken)
+        {
+            return WriteContents(prepared, timestampToken);
+        }
+
+        private static byte[] WriteContents(PdfPreparedSignatureDto prepared, byte[] contents)
+        {
+            var hex = Convert.ToHexString(contents);
             if (hex.Length > prepared.ContentsHexLength)
             {
                 throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSignatureTooLarge);

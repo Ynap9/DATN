@@ -96,4 +96,5 @@ export const PermissionConstants = {
     FUNCTION_SUBMISSION_APPROVE: 'Function.ThuNop.Approve',
     MENU_SUBMISSION_DUE: 'Menu.ThuNop.Due',
     FUNCTION_SUBMISSION_DUE_VIEW: 'Function.ThuNop.Due.View',
+    FUNCTION_SUBMISSION_REPORT_VIEW: 'Function.ThuNop.Report.View',
 } as const;
