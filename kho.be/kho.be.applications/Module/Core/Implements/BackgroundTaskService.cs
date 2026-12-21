@@ -45,9 +45,10 @@ namespace kho.be.applications.Module.Core.Implements
         }
 
         // Tạo tác vụ nền rồi đưa vào queue của Kind; gửi lại cùng requestId trả tác vụ cũ, khoá độc quyền đang có người giữ thì 212
-        public int Enqueue(string kind, string? refType, string? refId, Guid requestId, object parameters, string? exclusiveKey)
+        public int Enqueue(string kind, string? refType, string? refId, Guid requestId, object parameters, string? exclusiveKey, string? createdByUserId = null)
         {
-            var currentUserId = getCurrentUserId();
+            // Job định kỳ không có người đăng nhập thì truyền AuditLogConstants.SYSTEM_USER
+            var currentUserId = createdByUserId ?? getCurrentUserId();
             _logger.LogInformation($"{nameof(Enqueue)} kind={kind}, refType={refType}, refId={refId}, requestId={requestId}, exclusiveKey={exclusiveKey}, userId={currentUserId}");
             var queue = _serviceProvider.GetRequiredKeyedService<IBackgroundTaskHandler>(kind).Queue;
             if (!_backgroundJobExternal.HasServerForQueue(queue))
@@ -273,15 +274,17 @@ namespace kho.be.applications.Module.Core.Implements
             }
 
             var isSucceeded = backgroundTask.Status == BackgroundTaskConst.STATUS_SUCCEEDED;
+            // Tác vụ do job tạo (người tạo "system") không có ai nhận thông báo người tạo, lỗi vẫn báo quản trị
+            var isSystem = backgroundTask.CreatedByUserId == AuditLogConstants.SYSTEM_USER;
             await _notificationService.NotifyAsync(new NotifyRequestDto
             {
                 Type = isSucceeded ? handler.SucceededNotificationType : handler.FailedNotificationType,
                 RefType = backgroundTask.RefType,
                 RefId = backgroundTask.RefId,
                 BackgroundTaskId = backgroundTask.Id,
-                UserIds = [backgroundTask.CreatedByUserId],
+                UserIds = isSystem ? [] : [backgroundTask.CreatedByUserId],
                 IncludeAdmins = !isSucceeded || handler.NotifiesAdminsOnSuccess,
-                ActorUserId = backgroundTask.CreatedByUserId,
+                ActorUserId = isSystem ? null : backgroundTask.CreatedByUserId,
                 SubjectName = $"{BuildTitle(backgroundTask.Kind)} #{backgroundTask.Id}",
                 ErrorMessage = backgroundTask.ErrorMessage,
             });
@@ -356,6 +359,7 @@ namespace kho.be.applications.Module.Core.Implements
                 BackgroundTaskConst.KIND_SUBMISSION_PROCESS_ZIP => BackgroundTaskConst.TITLE_SUBMISSION_PROCESS_ZIP,
                 BackgroundTaskConst.KIND_BACKUP_RUN => BackgroundTaskConst.TITLE_BACKUP_RUN,
                 BackgroundTaskConst.KIND_BACKUP_RESTORE => BackgroundTaskConst.TITLE_BACKUP_RESTORE,
+                BackgroundTaskConst.KIND_SIGNATURE_CHECK => BackgroundTaskConst.TITLE_SIGNATURE_CHECK,
                 _ => kind,
             };
         }

@@ -1,0 +1,157 @@
+using Asp.Versioning;
+using kho.be.api.Attributes;
+using kho.be.api.Base;
+using kho.be.applications.Module.Archive.Dtos.SignatureCheck;
+using kho.be.applications.Module.Archive.Interfaces;
+using kho.be.shared.Constants.Auth;
+using kho.be.shared.Constants.Versioning;
+using kho.be.shared.HttpRequest;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace kho.be.api.Controllers.Module.Archive
+{
+    // Kiểm chữ ký số định kỳ, ký lại văn bản và lịch sử phiên bản văn bản
+    [Route("api/v{version:apiVersion}/archive/signature-check")]
+    [ApiVersion(ApiVersionConstants.V1)]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    public class SignatureCheckController : BaseController
+    {
+        private readonly ISignatureCheckService _signatureCheckService;
+
+        public SignatureCheckController(ILogger<SignatureCheckController> logger, ISignatureCheckService signatureCheckService) : base(logger)
+        {
+            _signatureCheckService = signatureCheckService;
+        }
+
+        [HttpPost("run")]
+        [Permission(PermissionConstants.FUNCTION_SIGNATURE_CHECK_UPDATE)]
+        public ApiResponse StartCheck([FromBody] StartSignatureCheckDto dto)
+        {
+            try
+            {
+                return new(_signatureCheckService.StartCheck(dto));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("run/latest")]
+        [Permission(PermissionConstants.FUNCTION_SIGNATURE_CHECK_VIEW)]
+        public ApiResponse FindLatestRun()
+        {
+            try
+            {
+                return new(_signatureCheckService.FindLatestRun());
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("run/paging")]
+        [Permission(PermissionConstants.FUNCTION_SIGNATURE_CHECK_VIEW)]
+        public ApiResponse FindRunPaging([FromQuery] FindPagingSignatureCheckRunDto dto)
+        {
+            try
+            {
+                return new(_signatureCheckService.FindRunPaging(dto));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("run/{id:int}")]
+        [Permission(PermissionConstants.FUNCTION_SIGNATURE_CHECK_VIEW)]
+        public ApiResponse FindRun([FromRoute] int id)
+        {
+            try
+            {
+                return new(_signatureCheckService.FindRun(id));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("run/{id:int}/item/paging")]
+        [Permission(PermissionConstants.FUNCTION_SIGNATURE_CHECK_VIEW)]
+        public ApiResponse FindItemPaging([FromRoute] int id, [FromQuery] FindPagingSignatureCheckItemDto dto)
+        {
+            try
+            {
+                return new(_signatureCheckService.FindItemPaging(id, dto));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpPost("resign")]
+        [Permission(PermissionConstants.FUNCTION_SIGNATURE_CHECK_UPDATE)]
+        public async Task<ApiResponse> CreateResignBatch([FromBody] CreateResignBatchDto dto)
+        {
+            try
+            {
+                return new(await _signatureCheckService.CreateResignBatch(dto));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("document/{documentId:int}/version")]
+        [Permission(PermissionConstants.FUNCTION_ARCHIVE_VIEW)]
+        public ApiResponse FindDocumentVersions([FromRoute] int documentId)
+        {
+            try
+            {
+                return new(_signatureCheckService.FindDocumentVersions(documentId));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("version/{id:int}/file-url")]
+        [Permission(PermissionConstants.FUNCTION_ARCHIVE_VIEW)]
+        public ApiResponse FindVersionFileUrl([FromRoute] int id)
+        {
+            try
+            {
+                return new(_signatureCheckService.FindVersionFileUrl(id));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        // Chạy ngay việc của job tháng để thử (chỉ Development)
+        [HttpPost("dev-job")]
+        [DevelopmentOnly]
+        [Permission(PermissionConstants.FUNCTION_SIGNATURE_CHECK_UPDATE)]
+        public ApiResponse DevJob()
+        {
+            try
+            {
+                _signatureCheckService.StartScheduled();
+                return new();
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+    }
+}
