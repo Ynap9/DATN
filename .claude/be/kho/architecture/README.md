@@ -54,6 +54,7 @@ Khác sh.be: `applications → data` (sh.be ngược lại, data implement Repos
 | [13-module-phieu-yeu-cau.md](13-module-phieu-yeu-cau.md) | Phiếu yêu cầu đọc / sao: xét từng dòng, trình QLNN tài liệu có điều kiện, Lãnh đạo duyệt theo đợt |
 | [14-module-ban-cap.md](14-module-ban-cap.md) | Bản cấp: bản đọc theo phiếu, bản sao, bản sao có xác thực (ký K02), gói DIP, bản giấy, job xoá sau hạn |
 | [15-module-cung-cap-thong-tin.md](15-module-cung-cap-thong-tin.md) | Phiếu cung cấp thông tin: danh mục / trích xuất / tổng hợp, xét, tải kết quả, Lãnh đạo duyệt, ký, trả |
+| [16-module-theo-doi-han.md](16-module-theo-doi-han.md) | Theo dõi hạn chung: đăng ký nộp, độc giả, phiếu gộp một bảng; job nhắc đúng ngày hạn và khi quá hạn |
 | [09-module-su-dung.md](09-module-su-dung.md) | Tra cứu cho độc giả: lọc hồ sơ công bố, mục lục, bản đọc toàn văn đóng tên lưu trữ |
 | [08-module-luu-tru.md](08-module-luu-tru.md) | Sổ phương tiện lưu trữ: hạn chuyển đổi = hết độ bền − 1 năm, cờ vàng / đỏ, đổi trạng thái, chặn xoá |
 

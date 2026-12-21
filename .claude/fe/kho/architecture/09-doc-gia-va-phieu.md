@@ -1,6 +1,6 @@
 # Độc giả và phiếu yêu cầu
 
-> Màn của KT-A (đăng ký độc giả), KT-D (phiếu đọc / sao), KT-E (bản cấp), KT-G (phiếu cung cấp thông tin). Nghiệp vụ và API ở
+> Màn của KT-A (đăng ký độc giả), KT-D (phiếu đọc / sao), KT-E (bản cấp), KT-G (phiếu cung cấp thông tin), DV-B (theo dõi hạn). Nghiệp vụ và API ở
 > [BE 13–15](../../../be/kho/architecture/README.md); trang này chỉ ghi phần FE.
 
 ## Thành phần
@@ -14,6 +14,16 @@
 | `usage/my-request/my-request-detail` | `/kho/usage/my-request/:id` | Kết quả từng dòng đã duyệt, bản cấp (Đọc / Tải), huỷ khi Chờ xét. Link trong thư báo bản cấp (`UsageCopyConst.MY_REQUEST_PATH_FORMAT`) trỏ vào đây |
 | `usage/request/request-list` | `/kho/usage/request`, `Request.Review` / `Approve` / `StateApprove` / `Info.Approve` | Tab Tất cả, Chờ duyệt (Lãnh đạo), Chờ phê duyệt kết quả (`Info.Approve`), Được trình (QLNN, chỉ tab này) |
 | `usage/request/request-detail` | `/kho/usage/request/:id` | Xét từng dòng, Trình QLNN, Trình duyệt đợt, Duyệt đợt, ý kiến QLNN, cấp bản, khối kết quả cung cấp thông tin |
+
+## Theo dõi hạn
+
+`usage/tracking/tracking-list` ở `/kho/usage/tracking`, quyền `Menu.SuDung.Tracking` / `Tracking.View`; mục menu "Theo dõi hạn"
+(pi-clock) đứng ngay dưới Trang chủ. Bảng một dòng một việc đang chờ, BE đã lọc theo quyền xem màn gốc và sắp quá hạn lên đầu. Nhãn
+Còn / quá: đỏ Quá N ngày, vàng Đến hạn hôm nay, xanh Còn N ngày. Ô Trạng thái chỉ mở khi chọn loại là phiếu (các loại khác mỗi loại
+một trạng thái chờ). Bấm Loại mở chi tiết gốc: đăng ký nộp, độc giả hoặc phiếu. Tin `TRACKING_DUE` / `TRACKING_OVERDUE` ở chuông mở
+cùng chỗ theo `refType`.
+
+Lệch thiết kế: bộ lọc ngày gửi để trống mặc định thay vì 30 ngày, vì việc gửi lâu hơn 30 ngày chính là việc quá hạn cần thấy.
 
 Dùng chung ở `usage/shared`: `usage-cart-panel` (khung Phiếu đang lập), `usage-request-info` (phần khai), `usage-request-history`,
 `usage-reading-dialog` (bản đọc trong `app-pdf-viewer`), `usage-template-dialog` (chọn mẫu chữ ký), `usage-deadline-cell`.

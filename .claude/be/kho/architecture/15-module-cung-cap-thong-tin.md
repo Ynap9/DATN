@@ -1,6 +1,6 @@
 # Module sử dụng: phiếu cung cấp thông tin
 
-> **Phần 15** · trước: [14-module-ban-cap.md](14-module-ban-cap.md) · liên quan: [13-module-phieu-yeu-cau.md](13-module-phieu-yeu-cau.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-21 (KHO-KT-G).
+> **Phần 15** · trước: [14-module-ban-cap.md](14-module-ban-cap.md) · tiếp: [16-module-theo-doi-han.md](16-module-theo-doi-han.md) · liên quan: [13-module-phieu-yeu-cau.md](13-module-phieu-yeu-cau.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-21 (KHO-KT-G).
 
 Độc giả xin danh mục tài liệu theo chủ đề, thông tin trích xuất hoặc thông tin tổng hợp (TT05 Đ44–47). Phiếu là `UsageRequest` `Kind` 3,
 dùng chung bảng, mã `YC-`, khoá, lịch sử và bước QLNN với phiếu đọc / sao. Service `UsageInfoService`, route `api/v1/usage/info`; danh sách,

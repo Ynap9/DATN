@@ -20,7 +20,7 @@ Angular 21 standalone, zone.js, PrimeNG 21 Aura, Tailwind 4, dùng chung `lib-co
 | [06-khai-thac.md](06-khai-thac.md) | Khai thác: màn Công bố, hộp đề xuất / hạ mức, trưng bày chuyên đề, tra cứu cho độc giả |
 | [07-so-phuong-tien.md](07-so-phuong-tien.md) | Sổ phương tiện lưu trữ: bảng, lọc, cờ hạn chuyển đổi, hộp thêm / sửa, đổi trạng thái |
 | [08-huy-tai-lieu.md](08-huy-tai-lieu.md) | Danh mục hết giá trị: bảng phẳng hồ sơ / tài liệu, quét, gia hạn, ghi chú, kết xuất DM_HETGT |
-| [09-doc-gia-va-phieu.md](09-doc-gia-va-phieu.md) | Đăng ký và duyệt độc giả, giỏ phiếu, phiếu đọc / sao / cung cấp thông tin, xét, duyệt đợt, cấp bản |
+| [09-doc-gia-va-phieu.md](09-doc-gia-va-phieu.md) | Đăng ký và duyệt độc giả, giỏ phiếu, phiếu đọc / sao / cung cấp thông tin, xét, duyệt đợt, cấp bản, theo dõi hạn |
 
 ## Lệnh (chạy trong `sh.fe`)
 
@@ -38,8 +38,8 @@ Sửa `lib-components` hoặc `projects/shared/assets` thì build **cả** `buil
 |---|---|
 | `core/` | `auth` (service, guard), `http` (3 interceptor, `http-context`, `download.service`), `error`, `layout`, `notification`, `realtime` |
 | `shared/` | `components/background-task-detail-dialog`, `components/pdf-viewer`, `constants`, `models/environment.models.ts`, `utils` |
-| `models/`, `services/` | user, role, audit-log, background-task, notification, shared; template, signing-batch, system-signing, plugin, plugin-agent, signature-tool, package-config, package-session; archive-dossier, archive-document, archive-import (accession), preservation-event, topic, fonds; access-log; reader, usage-request, usage-info, usage-copy, usage-cart |
-| `features/` | `auth` (login, access, error, user, role), `core` (audit-log, background-task, notification), `digital-signature`, `packaging`, `archive` (fonds, dossier, document, topic), `usage` (access-log, search, publish, reader, request, my-request), `home` |
+| `models/`, `services/` | user, role, audit-log, background-task, notification, shared; template, signing-batch, system-signing, plugin, plugin-agent, signature-tool, package-config, package-session; archive-dossier, archive-document, archive-import (accession), preservation-event, topic, fonds; access-log; reader, usage-request, usage-info, usage-copy, usage-cart, tracking |
+| `features/` | `auth` (login, access, error, user, role), `core` (audit-log, background-task, notification), `digital-signature`, `packaging`, `archive` (fonds, dossier, document, topic), `usage` (access-log, search, publish, reader, request, my-request, tracking), `home` |
 
 Lưu ý: `tsconfig.app.json` có `include: src/**/*.ts`, nên mọi file trong `src` đều được biên dịch dù chưa ai import; không để file
 chép thừa nằm trong `src`.
