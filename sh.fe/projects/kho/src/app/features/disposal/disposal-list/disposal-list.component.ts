@@ -10,14 +10,20 @@ import { IDisposalListItem } from '@/models/disposal-list.model';
 import { DisposalListService } from '@/services/disposal-list.service';
 import { SharedService } from '@/services/shared.service';
 import { ARCHIVE_DOSSIER_URL } from '@/shared/constants/archive.constants';
-import { DISPOSAL_LEVEL, DISPOSAL_REASON, DISPOSAL_REASONS, DISPOSAL_STATUS, DISPOSAL_STATUSES, disposalStatusBadge } from '@/shared/constants/disposal.constants';
+import { DISPOSAL_LEVEL, DISPOSAL_REASON, DISPOSAL_REASONS, DISPOSAL_STATUS, DISPOSAL_STATUSES, disposalProposalUrl } from '@/shared/constants/disposal.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { DisposalExportDialogComponent } from '../disposal-export-dialog/disposal-export-dialog.component';
 import { DisposalExtendDialogComponent } from '../disposal-extend-dialog/disposal-extend-dialog.component';
 import { DisposalNoteDialogComponent } from '../disposal-note-dialog/disposal-note-dialog.component';
+import { DisposalRetainDialogComponent } from '../disposal-retain-dialog/disposal-retain-dialog.component';
+import { ProposalCreateDialogComponent } from '../proposal-create-dialog/proposal-create-dialog.component';
+import { DisposalStatusCellComponent, OPEN_PROPOSAL_ACTION } from './disposal-status-cell.component';
+import { DisposalTitleCellComponent } from './disposal-title-cell.component';
+import { DisposalWarningCellComponent } from './disposal-warning-cell.component';
 
 const ITEM_ACTIONS = {
     EXTEND: 'extend',
+    RETAIN: 'retain',
     NOTE: 'note',
     OPEN: 'open',
 } as const;
@@ -28,7 +34,8 @@ const NOWRAP = 'white-space: nowrap';
 type ItemRow = IDisposalListItem & { levelName: string; maintenanceText: string; sizeText: string };
 
 // Danh mục tài liệu lưu trữ số hết giá trị (TT05 Đ48): một bảng hồ sơ và tài liệu, dòng tài liệu nằm dưới hồ sơ chứa nó.
-// Dòng trùng lặp chỉ chờ đề nghị huỷ; dòng hết hạn được gia hạn (đánh giá lại)
+// Dòng trùng lặp chỉ chờ đề nghị huỷ; dòng hết hạn được gia hạn (đánh giá lại) hoặc giữ lại. Chọn nhiều dòng để lập đề nghị hủy;
+// dòng đang ở đề nghị chưa xong thì khoá
 @Component({
     selector: 'app-disposal-list',
     imports: [SharedImports, DataTable, PageHeader, AppSelectComponent],
@@ -37,7 +44,11 @@ type ItemRow = IDisposalListItem & { levelName: string; maintenanceText: string;
             @if (canUpdate) {
                 <p-button icon="pi pi-refresh" label="Quét hồ sơ hết hạn" severity="secondary" [outlined]="true" [loading]="scanning" (onClick)="scan()" />
             }
-            <p-button icon="pi pi-download" label="Kết xuất danh mục" (onClick)="openExport()" />
+            <p-button icon="pi pi-download" label="Kết xuất danh mục" [severity]="canPropose ? 'secondary' : null" [outlined]="canPropose" (onClick)="openExport()" />
+            @if (canPropose) {
+                <p-button icon="pi pi-file-export" [label]="selection.length ? 'Lập đề nghị hủy (' + selection.length + ')' : 'Lập đề nghị hủy'"
+                    [disabled]="!selection.length" (onClick)="openCreateProposal()" />
+            }
         </app-page-header>
 
         <div class="mb-4 flex flex-wrap items-center gap-3">
@@ -50,6 +61,7 @@ type ItemRow = IDisposalListItem & { levelName: string; maintenanceText: string;
         </div>
 
         <app-data-table [columns]="columns" [data]="rows" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize" [total]="totalRecords"
+            [rowsPerPageOptions]="[20, 50, 100]" [selectable]="canPropose" [(selection)]="selection" [selectionPageOnly]="true" [rowDisabledReason]="lockReason"
             (pageChange)="onPageChange($event)" (action)="onAction($event)" />
         @if (lastScanText) {
             <div class="mt-2 text-sm text-muted-color">Quét gần nhất {{ lastScanText }}</div>
@@ -64,18 +76,21 @@ export class DisposalListComponent extends BaseComponent {
     private readonly _destroyRef = inject(DestroyRef);
 
     readonly canUpdate = this._sharedService.isGranted(PermissionConstants.FUNCTION_DISPOSAL_LIST_UPDATE);
+    // Lập xong mở chi tiết đề nghị nên cần cả quyền xem đề nghị
+    readonly canPropose =
+        this._sharedService.isGranted(PermissionConstants.FUNCTION_DISPOSAL_PROPOSE) &&
+        this._sharedService.isGranted(PermissionConstants.FUNCTION_DISPOSAL_VIEW);
     readonly breadcrumbs: MenuItem[] = [{ label: 'Hủy tài liệu' }, { label: 'Danh mục hết giá trị' }];
     readonly reasons = DISPOSAL_REASONS;
     readonly statuses = DISPOSAL_STATUSES;
     readonly columns: IColumn<ItemRow>[] = [
         { header: 'Cấp', field: 'levelName', cellStyle: NOWRAP },
         { header: 'Mã lưu trữ', field: 'code', clickable: true, cellStyle: `font-weight: 600; ${NOWRAP}` },
-        { header: 'Tiêu đề / trích yếu', field: 'title', cellStyle: 'min-width: 200px' },
+        { header: 'Tiêu đề / trích yếu', field: 'title', cellStyle: 'min-width: 220px', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: DisposalTitleCellComponent },
         { header: 'Thời hạn', field: 'maintenanceText', cellStyle: NOWRAP },
-        { header: 'Tài liệu · trang', field: 'sizeText', cellStyle: NOWRAP },
         { header: 'Lý do huỷ', field: 'reasonText', cellStyle: 'min-width: 200px' },
-        { header: 'Ghi chú', field: 'note', cellStyle: 'min-width: 140px' },
-        { header: 'Trạng thái', field: 'status', cellViewType: CellViewTypes.BADGE, badge: (row) => disposalStatusBadge(row) },
+        { header: '', key: 'warnings', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: DisposalWarningCellComponent },
+        { header: 'Trạng thái', field: 'status', cellViewType: CellViewTypes.CUSTOM_COMP, customComponent: DisposalStatusCellComponent },
         {
             header: 'Thao tác',
             cellViewType: CellViewTypes.ACTIONS,
@@ -85,7 +100,14 @@ export class DisposalListComponent extends BaseComponent {
                     type: ITEM_ACTIONS.EXTEND,
                     label: 'Gia hạn',
                     icon: 'pi pi-calendar-plus',
-                    visible: (row: ItemRow) => this.canUpdate && row.status === DISPOSAL_STATUS.REVIEW,
+                    visible: (row: ItemRow) => this.canUpdate && row.status === DISPOSAL_STATUS.REVIEW && !row.proposalId,
+                    disabledReason: (row: ItemRow) => (row.reason === DISPOSAL_REASON.DUPLICATE ? 'Hồ sơ trùng lặp chỉ chờ đề nghị huỷ' : null),
+                },
+                {
+                    type: ITEM_ACTIONS.RETAIN,
+                    label: 'Giữ lại',
+                    icon: 'pi pi-bookmark',
+                    visible: (row: ItemRow) => this.canUpdate && row.status === DISPOSAL_STATUS.REVIEW && !row.proposalId,
                     disabledReason: (row: ItemRow) => (row.reason === DISPOSAL_REASON.DUPLICATE ? 'Hồ sơ trùng lặp chỉ chờ đề nghị huỷ' : null),
                 },
                 {
@@ -106,11 +128,17 @@ export class DisposalListComponent extends BaseComponent {
 
     years: { value: number; label: string }[] = [];
     rows: ItemRow[] = [];
+    selection: ItemRow[] = [];
     lastScanText = '';
     scanning = false;
     pageNumber = this.START_PAGE_NUMBER;
     pageSize = 20;
     override totalRecords = 0;
+
+    readonly lockReason = (row: ItemRow): string | null => {
+        if (row.status !== DISPOSAL_STATUS.REVIEW) return 'Chỉ chọn dòng Xem xét hủy';
+        return row.proposalId ? `Đang ở đề nghị ${row.proposalCode}` : null;
+    };
 
     override ngOnInit(): void {
         // Link thông báo quét mở đúng năm danh mục
@@ -132,8 +160,10 @@ export class DisposalListComponent extends BaseComponent {
             });
     }
 
+    // Đổi bộ lọc thì bỏ chọn: một đề nghị chỉ gồm dòng cùng năm danh mục và người lập phải thấy dòng đang chọn
     search() {
         this.pageNumber = this.START_PAGE_NUMBER;
+        this.selection = [];
         this.load();
     }
 
@@ -160,10 +190,13 @@ export class DisposalListComponent extends BaseComponent {
                     maintenanceText: item.maintenanceName ?? item.maintenance ?? '',
                     sizeText:
                         item.level === DISPOSAL_LEVEL.DOCUMENT
-                            ? item.numberOfPage != null ? `${item.numberOfPage} tr` : ''
-                            : `${item.documentCount ?? 0} · ${item.numberOfPage ?? 0} tr`,
+                            ? item.numberOfPage != null ? `${item.numberOfPage} trang` : ''
+                            : `${item.documentCount ?? 0} tài liệu · ${item.numberOfPage ?? 0} trang`,
                 }));
                 this.totalRecords = res.data.totalItems;
+                // Dòng đã chọn nay bị khoá (vừa vào đề nghị của người khác) thì bỏ chọn, không thì ô khoá không bỏ tick được
+                const lockedIds = new Set(this.rows.filter((row) => this.lockReason(row)).map((row) => row.id));
+                this.selection = this.selection.filter((row) => !lockedIds.has(row.id));
                 const lastScanDate = res.data.customData?.lastScanDate;
                 this.lastScanText = lastScanDate ? Utils.formatDateView(lastScanDate, DATE_TIME_FORMAT) : '';
             });
@@ -183,6 +216,12 @@ export class DisposalListComponent extends BaseComponent {
         } else if (event.type === ITEM_ACTIONS.EXTEND) {
             this._dialogService
                 .open(DisposalExtendDialogComponent, { header: 'Gia hạn (đánh giá lại)', width: '40rem', modal: true, closable: true, data: { item } })
+                ?.onClose.subscribe((changed) => changed && this.load());
+        } else if (event.type === OPEN_PROPOSAL_ACTION) {
+            this._router.navigateByUrl(disposalProposalUrl(item.proposalId!));
+        } else if (event.type === ITEM_ACTIONS.RETAIN) {
+            this._dialogService
+                .open(DisposalRetainDialogComponent, { header: 'Giữ lại', width: '36rem', modal: true, closable: true, data: { item } })
                 ?.onClose.subscribe((changed) => changed && this.load());
         } else if (event.type === ITEM_ACTIONS.NOTE) {
             this._dialogService
@@ -210,6 +249,19 @@ export class DisposalListComponent extends BaseComponent {
                 this.loadYears();
                 this.search();
             });
+    }
+
+    // Đóng hộp mà không lập được thì tải lại: dòng có thể vừa vào đề nghị của người khác
+    openCreateProposal() {
+        this._dialogService
+            .open(ProposalCreateDialogComponent, {
+                header: 'Lập đề nghị hủy',
+                width: '44rem',
+                modal: true,
+                closable: true,
+                data: { listYear: this.year.value, items: this.selection },
+            })
+            ?.onClose.subscribe((id?: number) => (id ? this._router.navigateByUrl(disposalProposalUrl(id)) : this.load()));
     }
 
     openExport() {

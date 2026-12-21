@@ -5,7 +5,7 @@ import { ARCHIVE_SIGNATURE_CHECK_URL } from '@/shared/constants/archive-signatur
 import { ARCHIVE_BACKUP_URL } from '@/shared/constants/backup.constants';
 import { BACKGROUND_TASK_URL } from '@/shared/constants/background-task.constants';
 import { AGENCY_URL, BUSINESS_RULE_URL, DOCUMENT_TYPE_URL, FORM_TEMPLATE_URL } from '@/shared/constants/category.constants';
-import { DISPOSAL_LIST_URL } from '@/shared/constants/disposal.constants';
+import { DISPOSAL_LIST_URL, DISPOSAL_PROPOSAL_URL } from '@/shared/constants/disposal.constants';
 import { SIGNATURE_CHECK_URL, SIGNING_BATCH_LIST_URL, SIGNING_BATCH_URL, TEMPLATE_URL } from '@/shared/constants/digital-signature.constants';
 import { PACKAGE_CONFIG_URL, PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
@@ -98,6 +98,7 @@ export const APP_MENU_ITEMS: AppMenuGroup[] = [
                         routerLink: DISPOSAL_LIST_URL,
                         permission: [PermissionConstants.MENU_DISPOSAL_LIST, PermissionConstants.FUNCTION_DISPOSAL_LIST_VIEW],
                     },
+                    { label: 'Đề nghị hủy', routerLink: DISPOSAL_PROPOSAL_URL, permission: [PermissionConstants.MENU_DISPOSAL, PermissionConstants.FUNCTION_DISPOSAL_VIEW] },
                 ],
             },
         ],

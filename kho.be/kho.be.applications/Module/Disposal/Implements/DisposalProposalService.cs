@@ -100,6 +100,8 @@ namespace kho.be.applications.Module.Disposal.Implements
                     executionNotes.Add(String.Format(DisposalProposalConst.NOTE_AIP_FORMAT, JoinCodes(missingAipCodes)));
                 }
             }
+            var task = _khoDbContext.BackgroundTasks.AsNoTracking().Where(t => t.Id == proposal.BackgroundTaskId)
+                .Select(t => new { t.Status, t.Progress, t.ProgressText }).FirstOrDefault();
             var result = new FindDisposalProposalByIdDto
             {
                 Note = proposal.Note,
@@ -111,6 +113,9 @@ namespace kho.be.applications.Module.Disposal.Implements
                 ExecutedByName = NameOf(proposal.ExecutedBy),
                 ExecutedDate = proposal.ExecutedDate,
                 BackgroundTaskId = proposal.BackgroundTaskId,
+                IsTaskRunning = task != null && task.Status != BackgroundTaskConst.STATUS_SUCCEEDED && task.Status != BackgroundTaskConst.STATUS_FAILED,
+                TaskProgress = task?.Progress ?? 0,
+                TaskProgressText = task?.ProgressText,
                 ExecutionNotes = executionNotes,
                 Items = BuildItemViews(items),
                 Histories = logs.Select(l => new DisposalProposalHistoryDto { Content = l.Content[auditPrefix.Length..], UserName = NameOf(l.UserId), CreatedDate = l.CreatedDate }).ToList(),

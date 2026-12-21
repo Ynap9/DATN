@@ -37,6 +37,10 @@ namespace kho.be.applications.Module.Disposal.Dtos.DisposalProposal
         public string? ExecutedByName { get; set; }
         public DateTime? ExecutedDate { get; set; }
         public int? BackgroundTaskId { get; set; }
+        // Tác vụ thực hiện huỷ gần nhất còn chờ hoặc đang chạy; mọi người xem được tiến độ, không chỉ người bấm
+        public bool IsTaskRunning { get; set; }
+        public int TaskProgress { get; set; }
+        public string? TaskProgressText { get; set; }
         // Kết quả thực hiện: phần dữ liệu huỷ còn bản sao và lý do
         public List<string> ExecutionNotes { get; set; } = [];
         public List<DisposalProposalItemDto> Items { get; set; } = [];

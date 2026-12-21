@@ -1,6 +1,6 @@
 # Màn Sao lưu và phục hồi (TT05 Đ30–31)
 
-> **Phần 10/11** · trước: [10-phe-duyet-thu-nop.md](10-phe-duyet-thu-nop.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-21 (KHO-BQ-B).
+> **Phần 11/12** · trước: [10-phe-duyet-thu-nop.md](10-phe-duyet-thu-nop.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-21 (KHO-BQ-B).
 
 Luật chạy lượt, khoá ghi, chu kỳ giữ và mã lỗi ở BE [08-2-luu-tru-sao-luu.md](../../../be/kho/architecture/08-2-luu-tru-sao-luu.md). Code ở
 `features/archive/backup`, API ở `services/backup.service.ts`, hằng ở `shared/constants/backup.constants.ts`. `Backup.View` xem và xuất,

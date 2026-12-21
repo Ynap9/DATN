@@ -203,6 +203,17 @@ namespace kho.be.applications.Module.Disposal.Implements
                         select i;
             var items = FindItemViews(query.Paging(dto).ToList());
             var total = query.Count();
+            var reviewItemIds = items.Where(i => i.Status == DisposalConst.STATUS_REVIEW).Select(i => i.Id).ToList();
+            var proposals = (from i in _khoDbContext.DisposalProposalItems
+                             join p in _khoDbContext.DisposalProposals on i.ProposalId equals p.Id
+                             where reviewItemIds.Contains(i.ListItemId) && p.Status != DisposalProposalConst.STATUS_COMPLETED
+                             select new { i.ListItemId, p.Id, p.Code }).ToDictionary(p => p.ListItemId);
+            foreach (var item in items)
+            {
+                var proposal = proposals.GetValueOrDefault(item.Id);
+                item.ProposalId = proposal?.Id;
+                item.ProposalCode = proposal?.Code;
+            }
             var lastScanDate = _khoDbContext.AuditLogs.Where(l => l.Action == AuditLogConstants.ACTION_DISPOSAL_LIST_SCAN)
                 .OrderByDescending(l => l.CreatedDate).Select(l => (DateTime?)l.CreatedDate).FirstOrDefault();
             return new PagingResult<GetListDisposalListItemDto> { Items = items, TotalItems = total, CustomData = new { LastScanDate = lastScanDate } };

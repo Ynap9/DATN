@@ -1,6 +1,6 @@
 # Hủy tài liệu (tiếp): đề nghị, thẩm định, quyết định, thực hiện huỷ
 
-> **Phần 11-2** · trước: [11-module-huy.md](11-module-huy.md) · tiếp: [12-module-doc-gia.md](12-module-doc-gia.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-21 (KHO-GT-B).
+> **Phần 11-2** · trước: [11-module-huy.md](11-module-huy.md) · tiếp: [12-module-doc-gia.md](12-module-doc-gia.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-22 (KHO-GT-B).
 
 TT05 Đ50, NĐ 113 Đ20.3: viên chức lập đề nghị từ danh mục, cơ quan quản lý nhà nước (QLNN) thẩm định từng dòng, lãnh đạo nhập quyết định
 ban hành ngoài hệ thống, viên chức gõ lại mã đề nghị để huỷ. Dòng dữ liệu giữ vĩnh viễn để lưu vết, chỉ tệp bị xoá.
@@ -22,6 +22,7 @@ Trạng thái: 1 Nháp → 2 Chờ thẩm định → 3 Đã thẩm định → 
 - `Appraise`: đủ ý kiến mọi dòng và ý kiến chung; dòng Không đồng ý phải có lý do và Giữ lại ngay. Tài liệu Không đồng ý mà hồ sơ chứa nó
   Đồng ý thì `4441`. Kết xuất DOCX mẫu `KQ_THAMDINH`, dựng mỗi lần tải.
 - `Decide`: số, ngày (không sau hôm nay), người ký, tệp PDF; mọi dòng Không đồng ý thì không nhập được quyết định.
+- `FindById` trả kèm `IsTaskRunning`, `TaskProgress`, `TaskProgressText` của tác vụ huỷ gần nhất, để người có quyền xem đề nghị theo dõi được tiến độ.
 - Lịch sử đọc AuditLog theo hành động và tiền tố "<mã>: ". Bẫy: câu nhật ký mới của đề nghị phải mở đầu bằng "{0}: ", thiếu thì mất khỏi lịch sử.
 
 ## `DisposalExecutionService`

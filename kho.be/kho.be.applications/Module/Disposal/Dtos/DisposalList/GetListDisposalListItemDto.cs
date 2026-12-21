@@ -26,6 +26,9 @@ namespace kho.be.applications.Module.Disposal.Dtos.DisposalList
         public DateTime? HandledDate { get; set; }
         // Chỉ dòng Xem xét hủy; có cảnh báo thì phải tích "Đã xem cảnh báo" khi đưa vào đề nghị huỷ
         public List<DisposalWarningDto> Warnings { get; set; } = [];
+        // Đề nghị huỷ chưa xong đang giữ dòng Xem xét hủy: không chọn, gia hạn, giữ lại riêng được
+        public int? ProposalId { get; set; }
+        public string? ProposalCode { get; set; }
     }
 
     // Type theo DisposalConst.WARNING_*

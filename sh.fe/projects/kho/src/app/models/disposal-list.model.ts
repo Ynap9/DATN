@@ -26,6 +26,16 @@ export interface IDisposalListItem {
     statusName: string;
     handleNote: string | null;
     handledDate: string | null;
+    // Chỉ dòng Xem xét hủy; có cảnh báo thì phải tích "Đã xem cảnh báo" khi đưa vào đề nghị hủy
+    warnings: IDisposalWarning[];
+    // Đề nghị hủy chưa xong đang giữ dòng
+    proposalId: number | null;
+    proposalCode: string | null;
+}
+
+export interface IDisposalWarning {
+    type: number;
+    text: string;
 }
 
 export interface IDisposalCodeOption {
