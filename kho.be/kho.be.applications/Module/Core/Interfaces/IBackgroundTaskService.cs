@@ -6,7 +6,7 @@ namespace kho.be.applications.Module.Core.Interfaces
 {
     public interface IBackgroundTaskService
     {
-        int Enqueue(string kind, string? refType, string? refId, Guid requestId, object parameters, string? exclusiveKey);
+        int Enqueue(string kind, string? refType, string? refId, Guid requestId, object parameters, string? exclusiveKey, string? createdByUserId = null);
         void SucceedInTransaction(int backgroundTaskId, object? result);
         PagingResult<ViewBackgroundTaskDto> FindPaging(FindPagingBackgroundTaskDto dto);
         FindBackgroundTaskByIdDto FindById(int id);

@@ -184,6 +184,13 @@ namespace kho.be.shared.HttpRequest.Error
         public const int BackupErrorRunAfterIncident = 2465;
         public const int BackupErrorNoDatabaseFile = 2466;
 
+        public const int SignatureCheckErrorTaskNotFound = 2481;
+        public const int SignatureCheckErrorNoDocument = 2482;
+        public const int SignatureCheckErrorTooManyDocuments = 2483;
+        public const int SignatureCheckErrorDocumentNotFound = 2484;
+        public const int SignatureCheckErrorNotPdf = 2485;
+        public const int SignatureCheckErrorVersionNotFound = 2486;
+
         public const int DisposalErrorItemNotFound = 4401;
         public const int DisposalErrorItemExists = 4402;
         public const int DisposalErrorItemNotReview = 4403;

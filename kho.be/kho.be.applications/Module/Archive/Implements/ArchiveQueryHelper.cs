@@ -6,11 +6,29 @@ using kho.be.infrastructure.data.Persistence.Db;
 using Microsoft.EntityFrameworkCore;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
+using kho.be.shared.Utils;
 
 namespace kho.be.applications.Module.Archive.Implements
 {
     public static class ArchiveQueryHelper
     {
+        // Người được cấp một key (kể cả qua key cha), chưa xoá: người nhận thông báo theo quyền
+        public static List<string> FindUserIdsWithPermission(KhoDbContext khoDbContext, string permissionKey)
+        {
+            var permissions = khoDbContext.Permissions.Select(p => new { p.Key, p.ParentKey }).AsEnumerable().Select(p => (p.Key, p.ParentKey)).ToList();
+            var grants = (from r in khoDbContext.Roles
+                          join rp in khoDbContext.RolePermissions on r.Id equals rp.RoleId
+                          select new { RoleId = r.Id, rp.PermissionKey }).ToList();
+            var roleIds = grants.GroupBy(g => g.RoleId)
+                .Where(g => PermissionTreeUtils.ResolveGrantedKeys(permissions, g.Select(x => x.PermissionKey)).Contains(permissionKey))
+                .Select(g => g.Key)
+                .ToList();
+            return (from ur in khoDbContext.UserRoles
+                    join u in khoDbContext.Users on ur.UserId equals u.Id
+                    where roleIds.Contains(ur.RoleId) && !u.Deleted
+                    select ur.UserId).Distinct().ToList();
+        }
+
         // Người phục vụ độc giả chỉ thấy hồ sơ Đang lưu; hồ sơ chờ xử lý trùng / xem xét hủy / không tiếp nhận và gói AIP cần quyền riêng.
         // Viên chức tiếp nhận thu nộp cần mở văn bản của hồ sơ Chờ duyệt để xử lý nghiệp vụ
         public static bool CanViewInternal(IPermissionService permissionService, string userId)

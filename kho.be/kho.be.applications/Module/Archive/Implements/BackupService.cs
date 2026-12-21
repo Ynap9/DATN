@@ -19,7 +19,6 @@ using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
 using kho.be.shared.Settings;
-using kho.be.shared.Utils;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -676,27 +675,10 @@ namespace kho.be.applications.Module.Archive.Implements
                 Type = type,
                 RefType = BackupConst.REF_TYPE_RUN,
                 RefId = runId.ToString(CultureInfo.InvariantCulture),
-                UserIds = FindUserIdsWithPermission(PermissionConstants.FUNCTION_BACKUP_UPDATE),
+                UserIds = ArchiveQueryHelper.FindUserIdsWithPermission(_khoDbContext, PermissionConstants.FUNCTION_BACKUP_UPDATE),
                 IncludeAdmins = true,
                 Body = body,
             });
-        }
-
-        // Người được cấp một key (kể cả qua key cha), chưa xoá
-        private List<string> FindUserIdsWithPermission(string permissionKey)
-        {
-            var permissions = _khoDbContext.Permissions.Select(p => new { p.Key, p.ParentKey }).AsEnumerable().Select(p => (p.Key, p.ParentKey)).ToList();
-            var grants = (from r in _khoDbContext.Roles
-                          join rp in _khoDbContext.RolePermissions on r.Id equals rp.RoleId
-                          select new { RoleId = r.Id, rp.PermissionKey }).ToList();
-            var roleIds = grants.GroupBy(g => g.RoleId)
-                .Where(g => PermissionTreeUtils.ResolveGrantedKeys(permissions, g.Select(x => x.PermissionKey)).Contains(permissionKey))
-                .Select(g => g.Key)
-                .ToList();
-            return (from ur in _khoDbContext.UserRoles
-                    join u in _khoDbContext.Users on ur.UserId equals u.Id
-                    where roleIds.Contains(ur.RoleId) && !u.Deleted
-                    select ur.UserId).Distinct().ToList();
         }
 
         private BackupRun GetRun(int runId) =>

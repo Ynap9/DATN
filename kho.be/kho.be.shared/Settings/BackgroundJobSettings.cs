@@ -21,5 +21,6 @@ namespace kho.be.shared.Settings
         public string BackupIncremental { get; set; } = "0 1 * * *";
         public string BackupFull { get; set; } = "0 3 1 * *";
         public string BackupPurge { get; set; } = "0 5 * * *";
+        public string SignatureCheck { get; set; } = "0 2 2 * *";
     }
 }
