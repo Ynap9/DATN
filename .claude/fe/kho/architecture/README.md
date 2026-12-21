@@ -24,6 +24,7 @@ Angular 21 standalone, zone.js, PrimeNG 21 Aura, Tailwind 4, dùng chung `lib-co
 | [10-phe-duyet-thu-nop.md](10-phe-duyet-thu-nop.md) | Phê duyệt thu nộp: danh sách, chi tiết, tab Văn bản (sinh, ký); khối Kết quả của cơ quan nộp; hồ sơ quá trình; nguồn nộp đến hạn |
 | [11-sao-luu.md](11-sao-luu.md) | Sao lưu và phục hồi: lượt sao lưu, tệp lỗi, biên bản, sự cố, phục hồi theo hồ sơ |
 | [12-kiem-chu-ky.md](12-kiem-chu-ky.md) | Kiểm chữ ký định kỳ: số liệu lượt kiểm, ký lại, hộp Phiên bản, `pdf-dialog` |
+| [13-trang-chu-so-lieu.md](13-trang-chu-so-lieu.md) | Trang chủ: thẻ số liệu, việc cần chú ý và link lọc sẵn, hoạt động trong kỳ, xuất Excel |
 
 ## Lệnh (chạy trong `sh.fe`)
 
@@ -41,7 +42,7 @@ Sửa `lib-components` hoặc `projects/shared/assets` thì build **cả** `buil
 |---|---|
 | `core/` | `auth` (service, guard), `http` (3 interceptor, `http-context`, `download.service`), `error`, `layout`, `notification`, `realtime` |
 | `shared/` | `components/background-task-detail-dialog`, `components/pdf-viewer`, `components/pdf-dialog`, `constants`, `models/environment.models.ts`, `utils` |
-| `models/`, `services/` | user, role, audit-log, background-task, notification, shared; template, signing-batch, system-signing, plugin, plugin-agent, signature-tool, package-config, package-session; archive-dossier, archive-document, archive-import (accession), preservation-event, topic, fonds; access-log; reader, usage-request, usage-info, usage-copy, usage-cart, tracking, ledger |
+| `models/`, `services/` | user, role, audit-log, background-task, notification, shared; template, signing-batch, system-signing, plugin, plugin-agent, signature-tool, package-config, package-session; archive-dossier, archive-document, archive-import (accession), preservation-event, topic, fonds; access-log; reader, usage-request, usage-info, usage-copy, usage-cart, tracking, ledger; dashboard |
 | `features/` | `auth` (login, access, error, user, role), `core` (audit-log, background-task, notification), `digital-signature`, `packaging`, `archive` (fonds, dossier, document, topic), `usage` (access-log, search, publish, reader, request, my-request, tracking, ledger), `home` |
 
 Lưu ý: `tsconfig.app.json` có `include: src/**/*.ts`, nên mọi file trong `src` đều được biên dịch dù chưa ai import; không để file

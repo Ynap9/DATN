@@ -93,6 +93,12 @@ namespace kho.be.applications.Module.Core.Implements
                 Add(DashboardConst.ATTENTION_APPROVAL_OVERDUE, _khoDbContext.SubmissionRegistrations
                     .Count(r => r.Status == SubmissionConst.REGISTRATION_STATUS_PROPOSED && r.ApprovalDeadline < today));
             }
+            // Hạn phê duyệt tính từ ngày tiếp nhận nên viên chức chưa trình cũng có thể đã quá hạn
+            if (types.Contains(DashboardConst.ATTENTION_PROCESSING_OVERDUE))
+            {
+                Add(DashboardConst.ATTENTION_PROCESSING_OVERDUE, _khoDbContext.SubmissionRegistrations
+                    .Count(r => r.Status == SubmissionConst.REGISTRATION_STATUS_PROCESSING && r.ApprovalDeadline < today));
+            }
             if (types.Contains(DashboardConst.ATTENTION_REQUEST_OVERDUE))
             {
                 Add(DashboardConst.ATTENTION_REQUEST_OVERDUE, _khoDbContext.UsageRequests

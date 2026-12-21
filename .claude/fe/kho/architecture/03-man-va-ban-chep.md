@@ -7,7 +7,7 @@
 | Đường dẫn | Màn | Quyền |
 |---|---|---|
 | `/auth/login`, `/auth/access` (403), `/auth/error` | Công khai | Không |
-| `/kho` | Trang chủ (trống, chỉ page-header) | Đăng nhập |
+| `/kho` | Trang chủ: [số liệu kho](13-trang-chu-so-lieu.md), không có quyền thì chỉ page-header | Đăng nhập (số liệu cần `Core.Dashboard.View`) |
 | `/kho/auth/user`, `/kho/auth/role` | Người dùng (thêm, gán vai trò, xoá), Vai trò + gán quyền | `Menu.Auth` |
 | `/kho/core/audit-log` | Nhật ký hệ thống | `Function.Core.AuditLog.View` |
 | `/kho/core/background-task` | Tiến độ xử lý | `Function.Core.BackgroundTask.View` |

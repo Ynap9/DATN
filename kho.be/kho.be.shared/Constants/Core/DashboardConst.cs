@@ -16,11 +16,13 @@ namespace kho.be.shared.Constants.Core
         public const int ATTENTION_INTEGRITY_PENDING = 5;
         public const int ATTENTION_SIGNATURE_REVOKED = 6;
         public const int ATTENTION_SIGNATURE_EXPIRING = 7;
+        public const int ATTENTION_PROCESSING_OVERDUE = 8;
 
         public static readonly IReadOnlyDictionary<int, string> ATTENTION_NAMES = new Dictionary<int, string>
         {
             [ATTENTION_REGISTRATION_OVERDUE] = "Đăng ký nộp quá hạn trả lời",
             [ATTENTION_APPROVAL_OVERDUE] = "Đăng ký nộp đã trình quá hạn phê duyệt",
+            [ATTENTION_PROCESSING_OVERDUE] = "Đăng ký nộp đang xử lý quá hạn phê duyệt",
             [ATTENTION_REQUEST_OVERDUE] = "Phiếu yêu cầu quá hạn",
             [ATTENTION_BACKUP_NOT_PASSED] = "Lượt sao lưu gần nhất không đạt",
             [ATTENTION_INTEGRITY_PENDING] = "Lượt kiểm toàn vẹn có lỗi chưa khắc phục",
@@ -33,6 +35,7 @@ namespace kho.be.shared.Constants.Core
         {
             [ATTENTION_REGISTRATION_OVERDUE] = [PermissionConstants.FUNCTION_REGISTRATION_VIEW],
             [ATTENTION_APPROVAL_OVERDUE] = [PermissionConstants.FUNCTION_SUBMISSION_APPROVE],
+            [ATTENTION_PROCESSING_OVERDUE] = [PermissionConstants.FUNCTION_SUBMISSION_RECEIVE],
             [ATTENTION_REQUEST_OVERDUE] = [PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW, PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE],
             [ATTENTION_BACKUP_NOT_PASSED] = [PermissionConstants.FUNCTION_BACKUP_VIEW],
             [ATTENTION_INTEGRITY_PENDING] = [PermissionConstants.FUNCTION_INTEGRITY_VIEW],
