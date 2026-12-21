@@ -159,6 +159,21 @@ export function minutesBadge(status: number, needAgencySign: boolean): { label: 
     return { label: 'Nháp', tone: 'gray' };
 }
 
+// Hồ sơ quá trình thu nộp (TT05 Đ25.5d): trạng thái nén ZIP khớp SubmissionDossierConst.ZIP_STATUS_* của BE
+export const PROCESS_ZIP_STATUS = { NONE: 0, WAITING: 1, RUNNING: 2, READY: 3, FAILED: 4 } as const;
+export const PROCESS_ZIP_POLL_MS = 2000;
+
+// Nguồn nộp đến hạn: khớp SubmissionDueConst.STATUS_* của BE; nhãn trên bảng lấy statusName vì số tháng cảnh báo theo quy tắc nghiệp vụ
+export const SUBMISSION_DUE_URL = '/kho/submission/due';
+export const SUBMISSION_DUE_PAGE_SIZE = 20;
+export const SUBMISSION_DUE_STATUS = { OVERDUE: 1, DUE_SOON: 2, REGISTERED: 3, NOT_DUE: 4 } as const;
+export const SUBMISSION_DUE_STATUSES: { value: number; label: string; tone: BadgeTone }[] = [
+    { value: SUBMISSION_DUE_STATUS.OVERDUE, label: 'Quá hạn', tone: 'red' },
+    { value: SUBMISSION_DUE_STATUS.DUE_SOON, label: 'Sắp đến hạn', tone: 'amber' },
+    { value: SUBMISSION_DUE_STATUS.REGISTERED, label: 'Đã có đăng ký', tone: 'green' },
+    { value: SUBMISSION_DUE_STATUS.NOT_DUE, label: 'Chưa đến hạn', tone: 'gray' },
+];
+
 export const RECEIVE_MAX_LENGTH = {
     REVIEW_REASON: 2000,
     SHORT_TEXT: 255,

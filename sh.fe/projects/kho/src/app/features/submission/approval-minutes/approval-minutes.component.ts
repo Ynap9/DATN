@@ -26,6 +26,8 @@ export class ApprovalMinutesComponent extends BaseComponent {
     private readonly _destroyRef = inject(DestroyRef);
 
     @Input({ required: true }) registrationId!: number;
+    // Viên chức tiếp nhận chỉ xem và tải, không nhập ô / ký
+    @Input() readonly = false;
     @Output() countChange = new EventEmitter<number>();
 
     readonly badge = minutesBadge;
@@ -85,7 +87,7 @@ export class ApprovalMinutesComponent extends BaseComponent {
 
     // Đã sinh PDF và lưu trữ chưa ký thì ký được
     canSign(row: MinutesRow) {
-        return !!row.minutes?.hasFile && row.minutes.status === MINUTES_STATUS.DRAFT;
+        return !this.readonly && !!row.minutes?.hasFile && row.minutes.status === MINUTES_STATUS.DRAFT;
     }
 
     toggle(id: number, checked: boolean) {

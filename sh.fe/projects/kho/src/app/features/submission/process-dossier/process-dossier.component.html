@@ -1,0 +1,64 @@
+@if (dossier) {
+    <div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+        <section class="rounded-xl border border-[var(--app-line)] bg-white p-4">
+            <div class="mb-3 font-semibold">Các bước</div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-[var(--app-line)] text-left">
+                        <tr>
+                            <th class="px-3 py-2">Thời điểm</th>
+                            <th class="px-3 py-2">Bước</th>
+                            <th class="px-3 py-2">Người</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (step of dossier.steps; track $index) {
+                            <tr class="border-t border-[var(--app-line)] align-top">
+                                <td class="whitespace-nowrap px-3 py-2">{{ step.date | date: 'dd/MM/yyyy HH:mm' }}</td>
+                                <td class="px-3 py-2">{{ step.name }}</td>
+                                <td class="px-3 py-2">{{ step.userName }}</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        <section class="rounded-xl border border-[var(--app-line)] bg-white p-4">
+            <div class="mb-3 font-semibold">Văn bản trong hồ sơ quá trình</div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-[var(--app-line)] text-left">
+                        <tr>
+                            <th class="px-3 py-2">Văn bản</th>
+                            <th class="px-3 py-2">Ngày</th>
+                            <th class="w-12 px-3 py-2"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (file of dossier.files; track $index) {
+                            <tr class="border-t border-[var(--app-line)]">
+                                <td class="px-3 py-2">
+                                    {{ file.name }}
+                                    @if (file.attachmentId) {
+                                        <div class="break-all text-xs text-muted-color">{{ file.fileName }}</div>
+                                    } @else if (file.note) {
+                                        <span class="text-muted-color">({{ file.note }})</span>
+                                    }
+                                </td>
+                                <td class="whitespace-nowrap px-3 py-2">{{ file.date | date: 'dd/MM/yyyy' }}</td>
+                                <td class="px-3 py-1 text-right">
+                                    @if (file.hasFile) {
+                                        <p-button icon="pi pi-download" severity="secondary" size="small" [text]="true" pTooltip="Tải về" [ariaLabel]="'Tải ' + file.name"
+                                            [loading]="downloadingFile === file" (onClick)="download(file)" />
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+} @else if (loading) {
+    <div class="py-10 text-center text-muted-color"><i class="pi pi-spin pi-spinner"></i></div>
+}

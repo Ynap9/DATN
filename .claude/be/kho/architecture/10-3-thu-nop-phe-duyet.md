@@ -5,7 +5,8 @@
 ## Phê duyệt (`SubmissionApprovalService`, `api/v1/submission/approval`)
 
 Mọi API cần `Function.ThuNop.Approve` (Lãnh đạo), trừ các API xem / tải lên văn bản đã ký và ZIP trả lại mở thêm cho
-`Registration.Submit`. Với các API này service tự kiểm đúng cơ quan của đăng ký (`AgencyUser`); sai cơ quan thì báo như không thấy.
+`Registration.Submit`. Với các API này service tự kiểm đúng cơ quan của đăng ký (`AgencyUser`); sai cơ quan thì báo như không thấy. Danh sách và link tệp văn bản
+mở thêm cho `ThuNop.Receive` để viên chức xem ở màn Tiếp nhận (chỉ đọc).
 
 | API | Việc |
 |---|---|

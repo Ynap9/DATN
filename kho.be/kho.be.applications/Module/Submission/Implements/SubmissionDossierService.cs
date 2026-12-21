@@ -1,9 +1,11 @@
 using AutoMapper;
 using kho.be.applications.Base;
+using kho.be.applications.Base.Dtos.DataReader;
 using kho.be.applications.Base.Interfaces.Api;
 using kho.be.applications.Base.Interfaces.External.FormTemplate;
 using kho.be.applications.Base.Interfaces.External.Mail;
 using kho.be.applications.Base.Interfaces.External.Storage;
+using kho.be.applications.Module.Category.Interfaces;
 using kho.be.applications.Module.Core.Dtos.Notification;
 using kho.be.applications.Module.Core.Interfaces;
 using kho.be.applications.Module.Submission.Dtos.Dossier;
@@ -13,6 +15,7 @@ using kho.be.domain.Module.Submission.Entities;
 using kho.be.infrastructure.data.Persistence.Db;
 using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Auth;
+using kho.be.shared.Constants.Category;
 using kho.be.shared.Constants.Core;
 using kho.be.shared.Constants.Submission;
 using kho.be.shared.HttpRequest.Error;
@@ -37,15 +40,22 @@ namespace kho.be.applications.Module.Submission.Implements
         private readonly ISubmissionReceiveService _receiveService;
         private readonly INotificationService _notificationService;
         private readonly IMailExternal _mailExternal;
+        private readonly ISubmissionApprovalService _approvalService;
+        private readonly ISubmissionRegistrationService _registrationService;
+        private readonly IFormTemplateService _formTemplateService;
         private readonly AuthServerSettings _authServerSettings;
 
         public SubmissionDossierService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SubmissionDossierService> logger, IRequestContext requestContext,
             TimeProvider timeProvider, IFileStorageExternal fileStorageExternal, IFormTemplatePdfExternal formTemplatePdfExternal,
             IBackgroundTaskService backgroundTaskService, ISubmissionReceiveService receiveService, INotificationService notificationService,
-            IMailExternal mailExternal, IOptions<AuthServerSettings> authServerSettings)
+            IMailExternal mailExternal, IOptions<AuthServerSettings> authServerSettings, ISubmissionApprovalService approvalService,
+            ISubmissionRegistrationService registrationService, IFormTemplateService formTemplateService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _receiveService = receiveService;
+            _approvalService = approvalService;
+            _registrationService = registrationService;
+            _formTemplateService = formTemplateService;
             _notificationService = notificationService;
             _mailExternal = mailExternal;
             _authServerSettings = authServerSettings.Value;
@@ -54,13 +64,39 @@ namespace kho.be.applications.Module.Submission.Implements
             _backgroundTaskService = backgroundTaskService;
         }
 
-        // Trang hồ sơ quá trình: thông tin chính, lịch sử trạng thái kèm người làm, danh sách tệp (văn bản phê duyệt lấy bản ký đầy đủ nhất)
+        // Trang hồ sơ quá trình: thông tin chính, các bước (lịch sử trạng thái + mốc ký văn bản) kèm người làm, danh sách tệp (văn bản phê duyệt lấy bản ký đầy đủ nhất)
         public ViewProcessDossierDto FindProcessDossier(int registrationId)
         {
             _logger.LogInformation($"{nameof(FindProcessDossier)} registrationId={registrationId}");
             var registration = GetCompletedRegistration(registrationId);
             var agencyName = _khoDbContext.Agencies.IgnoreQueryFilters().Where(a => a.Id == registration.AgencyId).Select(a => a.Name).FirstOrDefault();
             var userNames = FindUserNames([registration.ReceivedBy, registration.ApprovedBy]);
+            var histories = FindHistories(registration.Id);
+            var files = FindFiles(registration).Select(f => f.View).ToList();
+            var minutes = _approvalService.FindMinutes(registration.Id);
+            foreach (var file in files.Where(f => f.MinutesId != null))
+            {
+                var item = minutes.First(m => m.Id == file.MinutesId);
+                file.Date = item.AgencySignedDate ?? item.SignedDate ?? (item.HasFile ? item.ModifiedDate : null);
+            }
+            var steps = histories.Select(h => new ProcessDossierStepDto
+            {
+                Date = h.CreatedDate,
+                Name = String.IsNullOrEmpty(h.Note) ? h.ToStatusName : String.Format(SubmissionDossierConst.STEP_NOTE_FORMAT, h.ToStatusName, h.Note),
+                UserName = h.UserName,
+            }).ToList();
+            steps.AddRange(minutes.Where(m => m.SignedDate != null).Select(m => new ProcessDossierStepDto
+            {
+                Date = m.SignedDate!.Value,
+                Name = String.Format(SubmissionDossierConst.STEP_ARCHIVE_SIGNED_FORMAT, m.KindName),
+                UserName = m.SignedByName,
+            }));
+            steps.AddRange(minutes.Where(m => m.AgencySignedDate != null).Select(m => new ProcessDossierStepDto
+            {
+                Date = m.AgencySignedDate!.Value,
+                Name = String.Format(SubmissionDossierConst.STEP_AGENCY_SIGNED_FORMAT, m.KindName),
+                UserName = m.AgencySignedByName,
+            }));
             return new ViewProcessDossierDto
             {
                 RegistrationId = registration.Id,
@@ -76,8 +112,24 @@ namespace kho.be.applications.Module.Submission.Implements
                 ApprovedDate = registration.ApprovedDate,
                 ApprovedByName = registration.ApprovedBy != null ? userNames.GetValueOrDefault(registration.ApprovedBy) : null,
                 ReportedDate = registration.ReportedDate,
-                Histories = FindHistories(registration.Id),
-                Files = FindFiles(registration).Select(f => f.View).ToList(),
+                Histories = histories,
+                Steps = steps.OrderBy(s => s.Date).ToList(),
+                Files = files,
+            };
+        }
+
+        // Tải một tệp của hồ sơ quá trình theo nhóm; văn bản phê duyệt / tài liệu kèm theo cần thêm id của văn bản / tài liệu
+        public async Task<ExportFileDto> DownloadProcessFile(int registrationId, int group, int? refId)
+        {
+            _logger.LogInformation($"{nameof(DownloadProcessFile)} registrationId={registrationId}, group={group}, refId={refId}");
+            var file = FindFiles(GetCompletedRegistration(registrationId))
+                .FirstOrDefault(f => f.View.HasFile && f.View.Group == group && (f.View.MinutesId ?? f.View.AttachmentId) == refId)
+                ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorProcessFileNotFound);
+            return new ExportFileDto
+            {
+                FileName = file.View.FileName!,
+                ContentType = SubmissionDossierConst.FILE_CONTENT_TYPE,
+                Content = file.Build != null ? file.Build() : await _fileStorageExternal.DownloadAsync(file.ObjectKey!),
             };
         }
 
@@ -119,7 +171,7 @@ namespace kho.be.applications.Module.Submission.Implements
             // Tên tệp trong ZIP chốt trước để mục lục ghi đúng đường dẫn
             var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var index = 0;
-            foreach (var file in files.Where(f => f.ObjectKey != null))
+            foreach (var file in files.Where(f => f.View.HasFile))
             {
                 var name = SubmissionApprovalService.UniqueName(usedNames, SubmissionApprovalService.SafeEntryName(file.View.FileName!), ++index);
                 file.EntryName = String.Format(SubmissionDossierConst.ZIP_ENTRY_FORMAT, SubmissionDossierConst.ZIP_FOLDERS[file.View.Group], name);
@@ -142,7 +194,14 @@ namespace kho.be.applications.Module.Submission.Implements
                     var entry = archive.CreateEntry(withFile[i].EntryName!, CompressionLevel.NoCompression);
                     await using (var entryStream = entry.Open())
                     {
-                        await _fileStorageExternal.DownloadToAsync(withFile[i].ObjectKey!, entryStream);
+                        if (withFile[i].Build != null)
+                        {
+                            await entryStream.WriteAsync(withFile[i].Build!());
+                        }
+                        else
+                        {
+                            await _fileStorageExternal.DownloadToAsync(withFile[i].ObjectKey!, entryStream);
+                        }
                     }
                     await progress.ReportAsync((i + 1) * 100 / withFile.Count, null);
                 }
@@ -249,10 +308,39 @@ namespace kho.be.applications.Module.Submission.Implements
             return registration;
         }
 
-        // Tệp của hồ sơ: 5 văn bản phê duyệt, văn bản đề nghị, tài liệu kèm theo theo nhóm
+        // Tệp của hồ sơ theo thứ tự lập: mục lục đăng ký, văn bản đề nghị, báo cáo xử lý, văn bản phê duyệt, tài liệu kèm theo. Mục lục và báo cáo
+        // không lưu tệp nên dựng lại lúc tải (Build)
         private List<ProcessFile> FindFiles(SubmissionRegistration registration)
         {
             var files = new List<ProcessFile>();
+            var code = registration.Code ?? registration.Id.ToString(CultureInfo.InvariantCulture);
+            files.Add(new ProcessFile(null, new ProcessDossierFileDto
+            {
+                Group = SubmissionDossierConst.FILE_GROUP_CATALOG,
+                Name = SubmissionDossierConst.FILE_GROUP_NAMES[SubmissionDossierConst.FILE_GROUP_CATALOG],
+                FileName = String.Format(SubmissionConst.CATALOG_EXPORT_FILE_NAME_FORMAT, code),
+                Date = registration.FirstSubmittedDate,
+                HasFile = true,
+            }, () => _registrationService.BuildCatalogFile(registration).Content));
+            if (registration.RequestLetterObjectKey != null)
+            {
+                files.Add(new ProcessFile(registration.RequestLetterObjectKey, new ProcessDossierFileDto
+                {
+                    Group = SubmissionDossierConst.FILE_GROUP_REQUEST_LETTER,
+                    Name = SubmissionDossierConst.FILE_GROUP_NAMES[SubmissionDossierConst.FILE_GROUP_REQUEST_LETTER],
+                    FileName = registration.RequestLetterFileName,
+                    Date = registration.FirstSubmittedDate,
+                    HasFile = true,
+                }));
+            }
+            files.Add(new ProcessFile(null, new ProcessDossierFileDto
+            {
+                Group = SubmissionDossierConst.FILE_GROUP_REPORT,
+                Name = SubmissionDossierConst.FILE_GROUP_NAMES[SubmissionDossierConst.FILE_GROUP_REPORT],
+                FileName = String.Format(SubmissionConst.REPORT_FILE_NAME_FORMAT, code),
+                Date = registration.SubmittedForApprovalDate,
+                HasFile = true,
+            }, () => _formTemplateService.RenderDocx(FormTemplateConst.CODE_BC_XULY, _receiveService.BuildApprovedProcessReportData(registration.Id))));
             foreach (var minutes in SubmissionApprovalService.ApplicableMinutes(_khoDbContext.SubmissionMinutes.AsNoTracking(), registration).OrderBy(m => m.Kind).ToList())
             {
                 var (objectKey, version, suffix) = minutes.SignedByAgencyObjectKey != null
@@ -272,16 +360,6 @@ namespace kho.be.applications.Module.Submission.Implements
                     MinutesId = minutes.Id,
                 }));
             }
-            if (registration.RequestLetterObjectKey != null)
-            {
-                files.Add(new ProcessFile(registration.RequestLetterObjectKey, new ProcessDossierFileDto
-                {
-                    Group = SubmissionDossierConst.FILE_GROUP_REQUEST_LETTER,
-                    Name = SubmissionDossierConst.FILE_GROUP_NAMES[SubmissionDossierConst.FILE_GROUP_REQUEST_LETTER],
-                    FileName = registration.RequestLetterFileName,
-                    HasFile = true,
-                }));
-            }
             foreach (var attachment in _khoDbContext.SubmissionAttachments.AsNoTracking().Where(a => a.RegistrationId == registration.Id)
                 .OrderBy(a => a.Kind).ThenBy(a => a.Id).ToList())
             {
@@ -290,6 +368,7 @@ namespace kho.be.applications.Module.Submission.Implements
                     Group = SubmissionDossierConst.FILE_GROUP_ATTACHMENT,
                     Name = SubmissionConst.ATTACHMENT_KIND_NAMES.GetValueOrDefault(attachment.Kind, String.Empty),
                     FileName = attachment.FileName,
+                    Date = attachment.CreatedDate,
                     HasFile = true,
                     AttachmentId = attachment.Id,
                 }));
@@ -400,14 +479,16 @@ namespace kho.be.applications.Module.Submission.Implements
 
         private sealed class ProcessFile
         {
-            public ProcessFile(string? objectKey, ProcessDossierFileDto view)
+            public ProcessFile(string? objectKey, ProcessDossierFileDto view, Func<byte[]>? build = null)
             {
                 ObjectKey = objectKey;
                 View = view;
+                Build = build;
             }
 
             public string? ObjectKey { get; }
             public ProcessDossierFileDto View { get; }
+            public Func<byte[]>? Build { get; }
             public string? EntryName { get; set; }
         }
     }

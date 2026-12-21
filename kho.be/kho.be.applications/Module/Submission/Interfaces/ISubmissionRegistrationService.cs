@@ -1,6 +1,7 @@
 using kho.be.applications.Base.Dtos.DataReader;
 using kho.be.applications.Module.Submission.Dtos.Registration;
 using kho.be.shared.HttpRequest.BaseRequest;
+using kho.be.domain.Module.Submission.Entities;
 
 namespace kho.be.applications.Module.Submission.Interfaces
 {
@@ -14,6 +15,7 @@ namespace kho.be.applications.Module.Submission.Interfaces
         Task<int> ImportCatalogFromExcel(int registrationId, ImportCatalogDto dto);
         ExportFileDto ExportCatalogTemplate(int catalogType);
         ExportFileDto ExportCatalog(int registrationId);
+        ExportFileDto BuildCatalogFile(SubmissionRegistration registration);
         Task UploadRequestLetter(int registrationId, UploadRequestLetterDto dto);
         Task<SubmitRegistrationResultDto> SubmitRegistration(int id);
         void CommentCatalogItem(int itemId, CommentCatalogItemDto dto);

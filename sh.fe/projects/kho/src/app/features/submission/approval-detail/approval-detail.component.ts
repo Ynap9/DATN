@@ -15,17 +15,16 @@ import { findBadge } from '@/shared/constants/archive.constants';
 import {
     APPROVAL_MAX_LENGTH,
     APPROVAL_URL,
-    CATALOG_ACCESS_MODES,
-    CATALOG_SOURCES,
-    CATALOG_TYPE,
     REGISTRATION_STATUS,
     REGISTRATION_STATUSES,
 } from '@/shared/constants/submission.constants';
 import { ApprovalMinutesComponent } from '../approval-minutes/approval-minutes.component';
+import { ProcessDossierComponent } from '../process-dossier/process-dossier.component';
 import { ReceiveDetailComponent } from '../receive-detail/receive-detail.component';
 import { ReceiveReportComponent } from '../receive-detail/receive-report.component';
+import { RegistrationViewComponent } from '../registration-view/registration-view.component';
 
-const TABS = { INFO: 'info', CATALOG: 'catalog', RESULT: 'result', MINUTES: 'minutes', HISTORY: 'history' } as const;
+const TABS = { INFO: 'info', CATALOG: 'catalog', RESULT: 'result', MINUTES: 'minutes', PROCESS: 'process', HISTORY: 'history' } as const;
 
 // Phê duyệt một đăng ký Đã trình (TT05 Đ25.1): xem kết quả xử lý, duyệt kèm số / ngày quyết định hoặc trả về có lý do;
 // đã duyệt thì lập, ký các văn bản ở tab Văn bản
@@ -42,6 +41,8 @@ const TABS = { INFO: 'info', CATALOG: 'catalog', RESULT: 'result', MINUTES: 'min
         ReceiveDetailComponent,
         ReceiveReportComponent,
         ApprovalMinutesComponent,
+        ProcessDossierComponent,
+        RegistrationViewComponent,
     ],
     templateUrl: './approval-detail.component.html',
 })
@@ -87,15 +88,6 @@ export class ApprovalDetailComponent extends BaseComponent {
 
     get statusBadge() {
         return findBadge(REGISTRATION_STATUSES, this.summary!.status);
-    }
-
-    get isDossierCatalog() {
-        return this.detail?.catalogType === CATALOG_TYPE.DOSSIER;
-    }
-
-    optionLabel(value: string | null | undefined) {
-        const options = this.isDossierCatalog ? CATALOG_ACCESS_MODES : CATALOG_SOURCES;
-        return options.find((option) => option.value === value)?.label ?? value ?? '';
     }
 
     // Mở đúng tab việc cần làm: Đã trình xem kết quả xử lý, đã duyệt lập văn bản

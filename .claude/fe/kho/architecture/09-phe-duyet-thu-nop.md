@@ -1,6 +1,6 @@
-# Màn Phê duyệt thu nộp và khối Kết quả (TT05 Đ25)
+# Màn Phê duyệt thu nộp, khối Kết quả, hồ sơ quá trình (TT05 Đ25)
 
-> **Phần 9/9** · trước: [08-huy-tai-lieu.md](08-huy-tai-lieu.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-21 (KHO-TN-F).
+> **Phần 9/9** · trước: [08-huy-tai-lieu.md](08-huy-tai-lieu.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-21 (KHO-TN-F, TN-G).
 
 Luật duyệt, sinh văn bản, ký, ZIP trả lại và mã lỗi ở BE [10-3-thu-nop-phe-duyet.md](../../../be/kho/architecture/10-3-thu-nop-phe-duyet.md).
 Code ở `features/submission/approval-*`, `registration-result`; API ở `services/submission-approval.service.ts`; hằng ở
@@ -26,6 +26,23 @@ Tab "Kết quả" ở chi tiết đăng ký nộp, chỉ khi Hoàn thành và ng
 đưa vào kho / trả lại, văn bản lưu trữ đã ký, tải lên Biên bản giao nhận / trả lại đã ký thêm. Nút "Tải hồ sơ không đạt" nằm ở đầu trang;
 ZIP chưa có hoặc lỗi thì đổi thành "Nén hồ sơ không đạt". Đang nén thì hỏi lại mỗi 3 giây (`RETURN_ZIP_POLL_MS`), không nghe SignalR vì cơ
 quan nộp không có quyền xem tác vụ nền.
+
+## Hồ sơ quá trình (`process-dossier`)
+
+Hai bảng Các bước và Văn bản (tải từng tệp) của đăng ký Hoàn thành, BE [10-4](../../../be/kho/architecture/10-4-thu-nop-ho-so-qua-trinh.md).
+
+- Màn Tiếp nhận: Hoàn thành thì `receive-detail` chia 6 tab, mở sẵn tab này. Nút "Tải hồ sơ quá trình" và "Gửi báo cáo" ở đầu trang gọi hàm
+  của component con qua `viewChild`; vì vậy mọi tab phải được dựng ngay, đừng chuyển sang dựng tab khi bấm. Trạng thái khác giữ giao diện cũ.
+- Màn Phê duyệt: thêm tab này khi Hoàn thành, chỉ xem và tải từng tệp.
+- Tải ZIP luôn nén lại để có bản ký mới nhất, hỏi tiến độ mỗi 2 giây rồi tự tải bằng `location.assign` (mở tab mới sau lúc chờ bị trình
+  duyệt chặn; link trả tệp đính kèm nên không rời trang).
+- `registration-view` là phần chỉ xem dùng chung hai màn: thông tin, mục lục, lịch sử. Tab Văn bản của viên chức là `approval-minutes` với
+  `readonly` (không nhập ô, không ký).
+
+## Nguồn nộp đến hạn (`due-list`, `Function.ThuNop.Due.View`)
+
+Tab thứ hai của mục menu Đăng ký nộp. Không lọc sẵn vì BE đã xếp quá hạn trước. Nhãn tình trạng trên bảng lấy `statusName` của BE (số tháng
+cảnh báo theo quy tắc nghiệp vụ), ô lọc ghi "Sắp đến hạn". Xuất Excel theo bộ lọc đang chọn.
 
 Lưu ý: `pdf-viewer` dùng `pdfjs-dist` 6.5, cần `Map.getOrInsertComputed`. Chrome 130 chưa có hàm này nên mọi màn xem PDF báo "Không mở được tệp
 PDF này" dù link và CORS đều đúng; kiểm phiên bản trình duyệt trước khi sửa link hay CORS.

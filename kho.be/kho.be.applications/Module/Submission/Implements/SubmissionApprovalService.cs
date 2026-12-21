@@ -811,7 +811,7 @@ namespace kho.be.applications.Module.Submission.Implements
         {
             var agencyId = FindCurrentAgencyId();
             return agencyId != null ? agencyId == registration.AgencyId
-                : _permissionService.HasAnyPermission(getCurrentUserId(), [PermissionConstants.FUNCTION_SUBMISSION_APPROVE]);
+                : _permissionService.HasAnyPermission(getCurrentUserId(), [PermissionConstants.FUNCTION_SUBMISSION_APPROVE, PermissionConstants.FUNCTION_SUBMISSION_RECEIVE]);
         }
 
         private int? FindCurrentAgencyId()

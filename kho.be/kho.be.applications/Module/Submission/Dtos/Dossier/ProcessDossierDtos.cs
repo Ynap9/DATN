@@ -19,7 +19,16 @@ namespace kho.be.applications.Module.Submission.Dtos.Dossier
         public string? ApprovedByName { get; set; }
         public DateTime? ReportedDate { get; set; }
         public List<ViewStatusHistoryDto> Histories { get; set; } = new();
+        public List<ProcessDossierStepDto> Steps { get; set; } = new();
         public List<ProcessDossierFileDto> Files { get; set; } = new();
+    }
+
+    // Một bước của quá trình thu nộp: chuyển trạng thái hoặc ký văn bản
+    public class ProcessDossierStepDto
+    {
+        public DateTime Date { get; set; }
+        public string Name { get; set; } = String.Empty;
+        public string? UserName { get; set; }
     }
 
     // Một tệp của hồ sơ quá trình; HasFile false thì chỉ liệt kê (văn bản chưa sinh)
@@ -29,6 +38,7 @@ namespace kho.be.applications.Module.Submission.Dtos.Dossier
         public string GroupName { get; set; } = String.Empty;
         public string Name { get; set; } = String.Empty;
         public string? FileName { get; set; }
+        public DateTime? Date { get; set; }
         public string? Note { get; set; }
         public bool HasFile { get; set; }
         public int? MinutesId { get; set; }

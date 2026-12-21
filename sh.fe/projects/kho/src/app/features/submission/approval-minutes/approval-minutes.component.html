@@ -16,8 +16,10 @@
                 <tr class="border-t border-[var(--app-line)]">
                     @if (row.minutes; as minutes) {
                         <td class="px-3 py-3">
-                            <p-checkbox [binary]="true" [ariaLabel]="'Chọn ' + row.label" [disabled]="!canSign(row)" [ngModel]="selectedIds.has(minutes.id)"
+                            @if (!readonly) {
+                                <p-checkbox [binary]="true" [ariaLabel]="'Chọn ' + row.label" [disabled]="!canSign(row)" [ngModel]="selectedIds.has(minutes.id)"
                                 (ngModelChange)="toggle(minutes.id, $event)" />
+                            }
                         </td>
                         <td class="px-3 py-3">{{ row.label }}</td>
                         <td class="whitespace-nowrap px-3 py-3">{{ row.templateCode }}</td>
@@ -26,7 +28,7 @@
                             @if (minutes.status === status.DRAFT) {
                                 @if (!minutes.hasFile) {
                                     <div class="mt-1 text-xs text-muted-color">Chưa sinh văn bản</div>
-                                } @else if (minutes.signingBatchId) {
+                                } @else if (!readonly && minutes.signingBatchId) {
                                     <a class="mt-1 block cursor-pointer text-xs text-[var(--app-accent)]" (click)="openBatch(minutes.signingBatchId)">Mở lô ký đang chờ</a>
                                 }
                             }
@@ -44,7 +46,7 @@
                             }
                         </td>
                         <td class="whitespace-nowrap px-3 py-3 text-right">
-                            @if (minutes.status === status.DRAFT) {
+                            @if (!readonly && minutes.status === status.DRAFT) {
                                 <p-button icon="pi pi-pencil" severity="secondary" size="small" [text]="true" pTooltip="Nhập ô và sinh văn bản" ariaLabel="Nhập ô và sinh văn bản"
                                     (onClick)="openInput(row)" />
                             }

@@ -3,7 +3,12 @@
         @if (isWaitingReceive) {
             <p-button label="Tiếp nhận" icon="pi pi-check" [loading]="acting" (onClick)="receive()" />
         }
-        @if (summary && !isWaitingReceive) {
+        @if (isCompleted) {
+            @if (processDossier(); as process) {
+                <p-button [label]="process.zipLabel" icon="pi pi-download" severity="secondary" [outlined]="true" [loading]="process.zipping" (onClick)="process.downloadZip()" />
+                <p-button label="Gửi báo cáo" icon="pi pi-send" [loading]="process.reporting" (onClick)="process.sendReport()" />
+            }
+        } @else if (summary && !isWaitingReceive) {
             <p-button label="Báo cáo xử lý nghiệp vụ" icon="pi pi-file" severity="secondary" [outlined]="true" (onClick)="reportVisible = true" />
         }
         @if (isProcessing) {
@@ -16,7 +21,11 @@
     @if (!embeddedRegistrationId) {
         <div class="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-color">
             <app-status-badge [badge]="statusBadge" />
-            @if (summary.approvalDeadline) {
+            @if (isCompleted) {
+                @if (processDossier()?.dossier; as dossier) {
+                    <span>đã gửi báo cáo QLNN: {{ dossier.reportedDate ? (dossier.reportedDate | date: 'dd/MM/yyyy') : 'chưa' }}</span>
+                }
+            } @else if (summary.approvalDeadline) {
                 <span>hạn phê duyệt
                     <b [style.color]="summary.isOverdue ? 'var(--app-red)' : null">{{ summary.approvalDeadline | date: 'dd/MM/yyyy' }}</b></span>
             }
@@ -27,22 +36,50 @@
             </div>
         }
 
-        <!-- 10 thông tin tiếp nhận (TT05 Đ23.1) -->
-        <div class="mb-4 grid grid-cols-1 gap-x-6 gap-y-2 rounded-md border border-[var(--app-line)] px-4 py-3 text-sm sm:grid-cols-2">
-            <div><span class="text-muted-color">a) Mã đăng ký:</span> {{ summary.code }}</div>
-            <div><span class="text-muted-color">b) Mã cơ quan nộp:</span> {{ summary.agencyCode }}</div>
-            <div><span class="text-muted-color">c) Tên cơ quan nộp:</span> {{ summary.agencyName }}</div>
-            <div><span class="text-muted-color">d) Tổng số gói tin:</span> {{ summary.packageCount }}</div>
-            <div><span class="text-muted-color">đ) Tổng số theo đăng ký:</span> {{ summary.catalogCount }}</div>
-            <div><span class="text-muted-color">e) Đã duyệt nộp các lần trước:</span> {{ summary.approvedBeforeCount }}</div>
-            <div><span class="text-muted-color">g) Đã đưa vào Hệ thống:</span> {{ summary.receivedIntoSystemCount }}</div>
-            <div><span class="text-muted-color">h) Tổng dung lượng:</span> {{ summary.totalSizeText }}</div>
-            <div><span class="text-muted-color">i) Số lần nộp:</span> {{ summary.submissionNo != null ? (summary.submissionNo + '').padStart(2, '0') : '—' }}</div>
-            <div><span class="text-muted-color">k) Thời gian tiếp nhận:</span> {{ summary.receivedDate ? (summary.receivedDate | date: 'dd/MM/yyyy HH:mm') : 'Chưa tiếp nhận' }}</div>
-        </div>
+        @if (isCompleted) {
+            <p-tabs [value]="activeTab" (valueChange)="activeTab = '' + $event">
+                <p-tablist>
+                    <p-tab [value]="tabs.INFO">Thông tin đăng ký</p-tab>
+                    <p-tab [value]="tabs.CATALOG">Mục lục <span class="ml-1 text-xs text-muted-color">{{ detail?.totalItemCount }}</span></p-tab>
+                    <p-tab [value]="tabs.RESULT">Kết quả xử lý</p-tab>
+                    <p-tab [value]="tabs.MINUTES">Văn bản <span class="ml-1 text-xs text-muted-color">{{ minutesCount }}</span></p-tab>
+                    <p-tab [value]="tabs.PROCESS">Hồ sơ quá trình</p-tab>
+                    <p-tab [value]="tabs.HISTORY">Lịch sử</p-tab>
+                </p-tablist>
+                <p-tabpanels>
+                    <p-tabpanel [value]="tabs.INFO"><app-registration-view section="info" [summary]="summary" [detail]="detail" /></p-tabpanel>
+                    <p-tabpanel [value]="tabs.CATALOG"><app-registration-view section="catalog" [summary]="summary" [detail]="detail" /></p-tabpanel>
+                    <p-tabpanel [value]="tabs.RESULT">
+                        <div class="mb-3 flex justify-end">
+                            <p-button label="Báo cáo xử lý nghiệp vụ" icon="pi pi-file" severity="secondary" [outlined]="true" (onClick)="reportVisible = true" />
+                        </div>
+                        <app-receive-detail [embeddedRegistrationId]="registrationId" />
+                    </p-tabpanel>
+                    <p-tabpanel [value]="tabs.MINUTES">
+                        <app-approval-minutes [registrationId]="registrationId" [readonly]="true" (countChange)="minutesCount = $event" />
+                    </p-tabpanel>
+                    <p-tabpanel [value]="tabs.PROCESS"><app-process-dossier [registrationId]="registrationId" /></p-tabpanel>
+                    <p-tabpanel [value]="tabs.HISTORY"><app-registration-view section="history" [summary]="summary" [detail]="detail" /></p-tabpanel>
+                </p-tabpanels>
+            </p-tabs>
+        } @else {
+            <!-- 10 thông tin tiếp nhận (TT05 Đ23.1) -->
+            <div class="mb-4 grid grid-cols-1 gap-x-6 gap-y-2 rounded-md border border-[var(--app-line)] px-4 py-3 text-sm sm:grid-cols-2">
+                <div><span class="text-muted-color">a) Mã đăng ký:</span> {{ summary.code }}</div>
+                <div><span class="text-muted-color">b) Mã cơ quan nộp:</span> {{ summary.agencyCode }}</div>
+                <div><span class="text-muted-color">c) Tên cơ quan nộp:</span> {{ summary.agencyName }}</div>
+                <div><span class="text-muted-color">d) Tổng số gói tin:</span> {{ summary.packageCount }}</div>
+                <div><span class="text-muted-color">đ) Tổng số theo đăng ký:</span> {{ summary.catalogCount }}</div>
+                <div><span class="text-muted-color">e) Đã duyệt nộp các lần trước:</span> {{ summary.approvedBeforeCount }}</div>
+                <div><span class="text-muted-color">g) Đã đưa vào Hệ thống:</span> {{ summary.receivedIntoSystemCount }}</div>
+                <div><span class="text-muted-color">h) Tổng dung lượng:</span> {{ summary.totalSizeText }}</div>
+                <div><span class="text-muted-color">i) Số lần nộp:</span> {{ summary.submissionNo != null ? (summary.submissionNo + '').padStart(2, '0') : '—' }}</div>
+                <div><span class="text-muted-color">k) Thời gian tiếp nhận:</span> {{ summary.receivedDate ? (summary.receivedDate | date: 'dd/MM/yyyy HH:mm') : 'Chưa tiếp nhận' }}</div>
+            </div>
+        }
     }
 
-    @if (!isWaitingReceive) {
+    @if (!isWaitingReceive && !isCompleted) {
         <div class="mb-4 flex flex-wrap gap-3 text-sm">
             <span class="rounded-md bg-[var(--app-green-soft)] px-3 py-1.5">Đạt <b>{{ summary.passedCount }}</b></span>
             <span class="rounded-md bg-[var(--app-red-soft)] px-3 py-1.5">Không đạt <b>{{ summary.failedCount }}</b></span>

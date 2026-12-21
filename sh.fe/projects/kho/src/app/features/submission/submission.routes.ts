@@ -4,6 +4,7 @@ import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { REGISTRATION_NEW_PATH } from '@/shared/constants/submission.constants';
 import { ApprovalDetailComponent } from './approval-detail/approval-detail.component';
 import { ApprovalListComponent } from './approval-list/approval-list.component';
+import { DueListComponent } from './due-list/due-list.component';
 import { ReceiveDetailComponent } from './receive-detail/receive-detail.component';
 import { ReceiveListComponent } from './receive-list/receive-list.component';
 import { RegistrationDetailComponent } from './registration-detail/registration-detail.component';
@@ -22,6 +23,12 @@ export const SUBMISSION_ROUTES: Routes = [
         data: { permissions: [PermissionConstants.FUNCTION_REGISTRATION_SUBMIT] },
     },
     { path: 'registration/:id', component: RegistrationDetailComponent, canActivate: [permissionGuard], data: { permissions: VIEW } },
+    {
+        path: 'due',
+        component: DueListComponent,
+        canActivate: [permissionGuard],
+        data: { permissions: [PermissionConstants.MENU_SUBMISSION_DUE, PermissionConstants.FUNCTION_SUBMISSION_DUE_VIEW] },
+    },
     { path: 'receive', component: ReceiveListComponent, canActivate: [permissionGuard], data: { permissions: RECEIVE } },
     { path: 'receive/:registrationId', component: ReceiveDetailComponent, canActivate: [permissionGuard], data: { permissions: RECEIVE } },
     { path: 'approval', component: ApprovalListComponent, canActivate: [permissionGuard], data: { permissions: APPROVE } },

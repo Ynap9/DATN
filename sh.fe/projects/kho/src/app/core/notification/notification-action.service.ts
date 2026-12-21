@@ -6,7 +6,7 @@ import { openBackgroundTaskDetail } from '@/shared/components/background-task-de
 import { ARCHIVE_DOSSIER_URL, archiveDuplicateUrl, archiveIntegrityRunUrl } from '@/shared/constants/archive.constants';
 import { DISPOSAL_LIST_URL } from '@/shared/constants/disposal.constants';
 import { NOTIFICATION_TYPE } from '@/shared/constants/notification.constants';
-import { APPROVAL_URL, RECEIVE_URL, REGISTRATION_URL } from '@/shared/constants/submission.constants';
+import { APPROVAL_URL, RECEIVE_URL, REGISTRATION_URL, SUBMISSION_DUE_URL } from '@/shared/constants/submission.constants';
 import { USAGE_PUBLISH_URL } from '@/shared/constants/usage.constants';
 
 // Tin thu nộp mở chi tiết đăng ký nộp: màn cơ quan nộp và kho đều xem được
@@ -34,6 +34,8 @@ export class NotificationActionService {
             if (notification.type === NOTIFICATION_TYPE.SUBMISSION_READY_TO_RECEIVE) return 'Tiếp nhận';
             if (notification.type === NOTIFICATION_TYPE.SUBMISSION_SENT_BACK) return 'Xử lý tiếp';
             if (notification.type === NOTIFICATION_TYPE.SUBMISSION_SUBMITTED_FOR_APPROVAL) return 'Phê duyệt';
+            if (notification.type === NOTIFICATION_TYPE.SUBMISSION_DUE_REMINDED) return 'Đăng ký nộp';
+            if (notification.type === NOTIFICATION_TYPE.SUBMISSION_DUE_SUMMARY) return 'Xem nguồn nộp';
             if (REGISTRATION_LINK_TYPES.includes(notification.type)) return 'Xem đăng ký';
             if (notification.type === NOTIFICATION_TYPE.DISPOSAL_LIST_SCANNED) return 'Xem danh mục';
             return notification.type === NOTIFICATION_TYPE.ARCHIVE_DUPLICATE_PENDING ? 'Xử lý trùng' : 'Xem hồ sơ';
@@ -53,9 +55,11 @@ export class NotificationActionService {
     }
 
     // Tin hồ sơ lưu trữ: chờ xử lý trùng → màn so trùng; Xem xét hủy / dựng AIP lỗi → chi tiết hồ sơ; đợt kiểm có lỗi → màn đợt kiểm;
-    // đề xuất công bố → màn Công bố mở đề xuất; đủ gói chờ tiếp nhận / bị trả về xử lý tiếp → màn Tiếp nhận; trình phê duyệt → màn Phê duyệt; tin thu nộp khác → chi tiết đăng ký nộp;
+    // đề xuất công bố → màn Công bố mở đề xuất; đủ gói chờ tiếp nhận / bị trả về xử lý tiếp → màn Tiếp nhận; trình phê duyệt → màn Phê duyệt;
+    // nhắc hạn nộp → danh sách đăng ký (cơ quan) / Nguồn nộp đến hạn (tin gộp cho viên chức, không có refId); tin thu nộp khác → chi tiết đăng ký nộp;
     // quét danh mục hết giá trị (refId là năm danh mục) → danh mục năm đó
     private refUrl(notification: INotification): string | null {
+        if (notification.type === NOTIFICATION_TYPE.SUBMISSION_DUE_SUMMARY) return SUBMISSION_DUE_URL;
         const refId = Number(notification.refId);
         if (!refId) return null;
         switch (notification.type) {
@@ -72,6 +76,8 @@ export class NotificationActionService {
             case NOTIFICATION_TYPE.SUBMISSION_READY_TO_RECEIVE:
             case NOTIFICATION_TYPE.SUBMISSION_SENT_BACK:
                 return `${RECEIVE_URL}/${refId}`;
+            case NOTIFICATION_TYPE.SUBMISSION_DUE_REMINDED:
+                return REGISTRATION_URL;
             case NOTIFICATION_TYPE.SUBMISSION_SUBMITTED_FOR_APPROVAL:
                 return `${APPROVAL_URL}/${refId}`;
             case NOTIFICATION_TYPE.DISPOSAL_LIST_SCANNED:
