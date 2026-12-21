@@ -162,6 +162,8 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.DisposalErrorAipBuilding, "Hồ sơ đang cập nhật gói AIP, chạy lại sau" },
             { ErrorCodes.DisposalErrorFileNotDeleted, "Chưa xoá được tệp trên kho file, chạy lại" },
             { ErrorCodes.DisposalErrorDossierDestroyed, "Hồ sơ đã huỷ" },
+            { ErrorCodes.DashboardErrorPeriodInvalid, "Khoảng ngày không hợp lệ" },
+            { ErrorCodes.DashboardErrorPeriodTooLong, "Khoảng ngày xuất thống kê tối đa 1 năm" },
             { ErrorCodes.ArchiveErrorTopicNameExists, "Tên chuyên đề đã có" },
             { ErrorCodes.ArchiveErrorTopicDossierNotActive, "Hồ sơ không ở trạng thái Đang lưu" },
             { ErrorCodes.ArchiveErrorTopicNameRequired, "Thiếu tên chuyên đề" },

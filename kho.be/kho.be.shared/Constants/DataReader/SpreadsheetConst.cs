@@ -14,6 +14,7 @@ namespace kho.be.shared.Constants.DataReader
         public const int EXCEL_ADJUST_WIDTH_ROW_COUNT = 200;
         public const double EXCEL_MIN_COLUMN_WIDTH = 8;
         public const double EXCEL_MAX_COLUMN_WIDTH = 60;
+        public const double EXCEL_COLUMN_PADDING = 2;
 
         public const string FILE_EXPIRED_MESSAGE = "File không tồn tại hoặc đã hết hạn";
         public const string FILE_NOT_EXCEL_MESSAGE = "Không đọc được file, chỉ nhận file Excel .xlsx";

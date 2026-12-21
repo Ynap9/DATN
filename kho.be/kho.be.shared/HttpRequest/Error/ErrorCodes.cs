@@ -223,6 +223,9 @@ namespace kho.be.shared.HttpRequest.Error
         public const int DisposalErrorFileNotDeleted = 4451;
         public const int DisposalErrorDossierDestroyed = 4452;
 
+        public const int DashboardErrorPeriodInvalid = 4501;
+        public const int DashboardErrorPeriodTooLong = 4502;
+
         public const int UsageErrorPublishRequestNotFound = 3001;
         public const int UsageErrorPublishDossierPending = 3002;
         public const int UsageErrorPublishConditionalFullText = 3003;
