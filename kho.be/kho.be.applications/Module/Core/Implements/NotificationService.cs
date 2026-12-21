@@ -138,6 +138,12 @@ namespace kho.be.applications.Module.Core.Implements
                             new[] { String.Format(NotificationConst.BODY_USAGE_REQUEST_FORMAT, dto.SubjectName), dto.ErrorMessage }),
                         NotificationConst.TYPE_USAGE_COPY_READY => (NotificationConst.TITLE_USAGE_COPY_READY,
                             new[] { String.Format(NotificationConst.BODY_USAGE_REQUEST_FORMAT, dto.SubjectName), dto.ErrorMessage }),
+                        NotificationConst.TYPE_USAGE_INFO_SUBMITTED => (NotificationConst.TITLE_USAGE_INFO_SUBMITTED,
+                            new[] { String.Format(NotificationConst.BODY_USAGE_REQUEST_FORMAT, dto.SubjectName), dto.ErrorMessage }),
+                        NotificationConst.TYPE_USAGE_INFO_RESULT_SUBMITTED => (NotificationConst.TITLE_USAGE_INFO_RESULT_SUBMITTED,
+                            new[] { String.Format(NotificationConst.BODY_USAGE_REQUEST_FORMAT, dto.SubjectName), dto.ErrorMessage }),
+                        NotificationConst.TYPE_USAGE_INFO_RESULT_RETURNED => (NotificationConst.TITLE_USAGE_INFO_RESULT_RETURNED,
+                            new[] { String.Format(NotificationConst.BODY_USAGE_REQUEST_FORMAT, dto.SubjectName), dto.ErrorMessage }),
                         _ => (dto.Title ?? dto.Type, new[] { dto.Body }),
                     };
                 var title = StringUtils.Truncate(rawTitle, NotificationConst.TITLE_MAX_LENGTH);

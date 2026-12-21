@@ -297,6 +297,7 @@ builder.Services.AddScoped<ISystemSigningService, SystemSigningService>();
 builder.Services.AddKeyedScoped<ISystemSigningTargetService, ArchiveDocumentSigningService>(SystemSigningConst.REF_TYPE_ARCHIVE_DOCUMENT);
 builder.Services.AddKeyedScoped<ISystemSigningTargetService, SubmissionMinutesSigningService>(SystemSigningConst.REF_TYPE_SUBMISSION_MINUTES);
 builder.Services.AddKeyedScoped<ISystemSigningTargetService, UsageCopySigningService>(SystemSigningConst.REF_TYPE_USAGE_COPY);
+builder.Services.AddKeyedScoped<ISystemSigningTargetService, UsageInfoSigningService>(SystemSigningConst.REF_TYPE_USAGE_INFO_RESULT);
 builder.Services.AddScoped<IPluginService, PluginService>();
 builder.Services.AddScoped<ISignatureToolService, SignatureToolService>();
 // Runner giữ lô đang ký trong RAM nên phải một bản cho cả tiến trình
@@ -324,6 +325,7 @@ builder.Services.AddScoped<IPublishRequestService, PublishRequestService>();
 builder.Services.AddScoped<IReaderService, ReaderService>();
 builder.Services.AddScoped<IUsageRequestService, UsageRequestService>();
 builder.Services.AddScoped<IUsageCopyService, UsageCopyService>();
+builder.Services.AddScoped<IUsageInfoService, UsageInfoService>();
 builder.Services.AddScoped<IUsageDipService, UsageDipService>();
 builder.Services.AddScoped<UsageCopyPurgeJob>();
 builder.Services.AddScoped<IAccessLogService, AccessLogService>();

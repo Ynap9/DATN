@@ -8,6 +8,8 @@ namespace kho.be.shared.Constants.Usage
         public const int KIND_CERTIFIED = 3;
         public const int KIND_DIP = 4;
         public const int KIND_PAPER = 5;
+        // Kết quả cung cấp thông tin của cả phiếu, không gắn dòng / hồ sơ
+        public const int KIND_INFO_RESULT = 6;
 
         public static readonly IReadOnlyDictionary<int, string> KIND_NAMES = new Dictionary<int, string>
         {
@@ -16,6 +18,7 @@ namespace kho.be.shared.Constants.Usage
             [KIND_CERTIFIED] = "Bản sao có xác thực",
             [KIND_DIP] = "Gói DIP",
             [KIND_PAPER] = "Bản giấy",
+            [KIND_INFO_RESULT] = "Kết quả cung cấp thông tin",
         };
 
         public const int STATUS_CREATING = 1;
@@ -40,7 +43,7 @@ namespace kho.be.shared.Constants.Usage
 
         // Bản cấp còn giữ chỗ của dòng phiếu: lỗi thì cấp lại được
         public static readonly IReadOnlyList<int> ACTIVE_STATUSES = [STATUS_CREATING, STATUS_WAITING_SIGN, STATUS_READY, STATUS_EXPIRED, STATUS_PURGED, STATUS_WAITING_PACKAGE];
-        public static readonly IReadOnlyList<int> DOWNLOAD_KINDS = [KIND_COPY, KIND_CERTIFIED, KIND_DIP];
+        public static readonly IReadOnlyList<int> DOWNLOAD_KINDS = [KIND_COPY, KIND_CERTIFIED, KIND_DIP, KIND_INFO_RESULT];
 
         public const int AUTH_NO_MAX_LENGTH = 20;
         public const int ERROR_TEXT_MAX_LENGTH = 2000;
@@ -60,6 +63,7 @@ namespace kho.be.shared.Constants.Usage
         public const string COPY_FILE_NAME_FORMAT = "BanSao_{0}.pdf";
         public const string CERTIFIED_FILE_NAME_FORMAT = "BanSaoXacThuc_{0}.pdf";
         public const string DIP_FILE_NAME_FORMAT = "DIP_{0}.zip";
+        public const string INFO_RESULT_FILE_NAME_FORMAT = "KetQua_{0}.pdf";
         public const string SIGNING_FOLDER_FORMAT = "Bản sao phiếu {0}";
         public const string ATTACHMENT_DISPOSITION_FORMAT = "attachment; filename=\"{0}\"";
 
@@ -100,8 +104,8 @@ namespace kho.be.shared.Constants.Usage
 
         // Thư báo bản sao cho độc giả nhận qua thư điện tử: chỉ gửi link trang Phiếu của tôi, phải đăng nhập mới tải
         public const string MY_REQUEST_PATH_FORMAT = "{0}/su-dung/phieu-cua-toi/{1}";
-        public const string MAIL_SUBJECT_FORMAT = "Bản sao tài liệu lưu trữ theo phiếu {0}";
-        public const string MAIL_BODY_FORMAT = "<p>Bản sao theo phiếu {0} đã sẵn sàng. Đăng nhập và tải tại: <a href=\"{1}\">{1}</a>.</p><p>Hạn tải: hết ngày {2}.</p>";
+        public const string MAIL_SUBJECT_FORMAT = "Bản cấp tài liệu lưu trữ theo phiếu {0}";
+        public const string MAIL_BODY_FORMAT = "<p>Bản cấp theo phiếu {0} đã sẵn sàng. Đăng nhập và tải tại: <a href=\"{1}\">{1}</a>.</p><p>Hạn tải: hết ngày {2}.</p>";
 
         public const string ISSUE_PROGRESS_FORMAT = "Đã tạo {0}/{1} bản";
         public const string BUILD_FAILED_MESSAGE = "Không tạo được bản cấp";

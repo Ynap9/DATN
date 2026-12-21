@@ -7,7 +7,7 @@ Từ dòng phiếu đã duyệt ([13](13-module-phieu-yeu-cau.md)) cấp bản �
 
 ## Bảng `sudung.UsageCopy`
 
-Mỗi dòng phiếu một bản. Bản Lỗi được cấp lại trên chính dòng đó (đặt lại trạng thái), không sinh dòng mới.
+Mỗi dòng phiếu một bản (Kind 6 là của cả phiếu, `RequestItemId` / `DossierId` trống). Bản Lỗi được cấp lại trên chính dòng đó (đặt lại trạng thái), không sinh dòng mới.
 
 | Kind | Khi nào có | Tệp |
 |---|---|---|
@@ -16,6 +16,7 @@ Mỗi dòng phiếu một bản. Bản Lỗi được cấp lại trên chính d
 | 3 Bản sao có xác thực | Dòng sao số, có xác thực; Cấp → ký qua K02 | `{id}.pdf` chờ ký, `{id}-signed.pdf` |
 | 4 Gói DIP | Dòng hình thức DIP; Dựng DIP → ký → Đóng gói | `{id}-auth.pdf`, `{id}-signed.pdf`, `{id}.zip` |
 | 5 Bản giấy | Dòng định dạng giấy; viên chức ghi "Đã cấp" | Không |
+| 6 Kết quả cung cấp thông tin | Kết quả phiếu `Kind` 3 được trả ([15](15-module-cung-cap-thong-tin.md)); không có dòng / hồ sơ | PDF kết quả hoặc bản đã ký |
 
 Trạng thái: 1 Đang tạo, 2 Chờ ký, 3 Sẵn sàng, 4 Hết hạn, 5 Đã xoá, 6 Lỗi, 7 Chờ đóng gói. Ngoài task có thêm `SigningBatchId`,
 `PackageObjectKey`, `Note` (ghi chú bản giấy). `AuthNo` có unique lọc `IS NOT NULL`.
@@ -55,7 +56,7 @@ structure". Mọi `DrawString` của tệp xác thực phải nằm giữa `Stru
 | Route `api/v1/usage/copy` | Quyền |
 |---|---|
 | `GET read/{documentId}` (luồng inline), `GET {id}/download` (attachment) | `Request.Create` |
-| `GET request/{requestId}` | `Copy.Issue`, `Request.Review`, `Request.Approve`, `Request.Create` (độc giả chỉ phiếu mình) |
+| `GET request/{requestId}` | `Copy.Issue`, `Request.Review`, `Request.Approve`, `Info.Approve`, `Request.Create` (độc giả chỉ phiếu mình) |
 | `POST issue`, `dip`, `dip/package`, `signing-batch`, `paper` | `Copy.Issue` |
 
 Tác vụ nền `USAGE_COPY_ISSUE`, `USAGE_DIP_BUILD` (cùng handler); thông báo `USAGE_COPY_READY`.

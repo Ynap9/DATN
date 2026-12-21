@@ -42,10 +42,10 @@ namespace kho.be.applications.Module.Usage.Dtos.UsageCopy
     public class GetListUsageCopyDto
     {
         public int Id { get; set; }
-        public int RequestItemId { get; set; }
+        public int? RequestItemId { get; set; }
         public int Kind { get; set; }
         public string KindName { get; set; } = String.Empty;
-        public int DossierId { get; set; }
+        public int? DossierId { get; set; }
         public string? FileCode { get; set; }
         public int? DocumentId { get; set; }
         public string? DocId { get; set; }

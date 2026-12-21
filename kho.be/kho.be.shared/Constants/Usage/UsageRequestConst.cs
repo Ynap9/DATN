@@ -20,6 +20,9 @@ namespace kho.be.shared.Constants.Usage
         public const int STATUS_DONE = 3;
         public const int STATUS_REJECTED = 4;
         public const int STATUS_CANCELLED = 5;
+        // Phiếu cung cấp thông tin: tiếp nhận xong thì Đang xử lý, viên chức trình kết quả thì Chờ phê duyệt kết quả (TT05 Đ47)
+        public const int STATUS_PROCESSING = 6;
+        public const int STATUS_RESULT_PENDING = 7;
 
         public static readonly IReadOnlyDictionary<int, string> STATUS_NAMES = new Dictionary<int, string>
         {
@@ -28,6 +31,8 @@ namespace kho.be.shared.Constants.Usage
             [STATUS_DONE] = "Đã trả kết quả",
             [STATUS_REJECTED] = "Từ chối",
             [STATUS_CANCELLED] = "Độc giả huỷ",
+            [STATUS_PROCESSING] = "Đang xử lý",
+            [STATUS_RESULT_PENDING] = "Chờ phê duyệt kết quả",
         };
 
         public static readonly int[] OPEN_STATUSES = [STATUS_WAITING, STATUS_REVIEWING];
@@ -90,6 +95,34 @@ namespace kho.be.shared.Constants.Usage
 
         public const string REF_TYPE_USAGE_REQUEST = "UsageRequest";
 
+        // Hình thức cung cấp thông tin (TT05 Đ44); trích xuất và tổng hợp phải xác thực bằng chữ ký số (Đ44.2b, 44.3a)
+        public const int INFO_FORM_CATALOG = 1;
+        public const int INFO_FORM_EXTRACT = 2;
+        public const int INFO_FORM_SUMMARY = 3;
+
+        public static readonly IReadOnlyDictionary<int, string> INFO_FORM_NAMES = new Dictionary<int, string>
+        {
+            [INFO_FORM_CATALOG] = "Danh mục tài liệu theo chủ đề",
+            [INFO_FORM_EXTRACT] = "Thông tin trích xuất",
+            [INFO_FORM_SUMMARY] = "Thông tin tổng hợp",
+        };
+
+        public static readonly int[] INFO_SIGNED_FORMS = [INFO_FORM_EXTRACT, INFO_FORM_SUMMARY];
+
+        // Trường tin của danh mục chọn từ thông tin hồ sơ (TT05 Phụ lục I)
+        public static readonly IReadOnlyDictionary<string, string> CATALOG_FIELD_NAMES = new Dictionary<string, string>
+        {
+            ["fileCode"] = "Mã hồ sơ",
+            ["title"] = "Tiêu đề hồ sơ",
+            ["time"] = "Thời gian",
+            ["maintenance"] = "Thời hạn bảo quản",
+            ["totalDoc"] = "Tổng số văn bản",
+            ["numberOfPage"] = "Số lượng trang",
+            ["language"] = "Ngôn ngữ",
+            ["keyword"] = "Từ khoá",
+            ["description"] = "Chú giải",
+        };
+
         public const int CODE_MAX_LENGTH = 20;
         public const int PURPOSE_MAX_LENGTH = 2000;
         public const int RESEARCH_TOPIC_MAX_LENGTH = 1000;
@@ -98,6 +131,11 @@ namespace kho.be.shared.Constants.Usage
         public const int MODE_MAX_LENGTH = 10;
         public const int FILE_NAME_MAX_LENGTH = 255;
         public const int OBJECT_KEY_MAX_LENGTH = 500;
+        public const int INFO_TOPIC_MAX_LENGTH = 1000;
+        public const int INFO_DESCRIPTION_MAX_LENGTH = 2000;
+        public const int CATALOG_FIELDS_MAX_LENGTH = 500;
+        public const int RESULT_EXTRAS_MAX_LENGTH = 4000;
+        public const int RESULT_NOTE_MAX_LENGTH = 2000;
 
         // Mã phiếu YC-<năm>-<số>, số đánh lại từ 1 mỗi năm
         public const string CODE_PREFIX_FORMAT = "YC-{0}-";
@@ -113,6 +151,22 @@ namespace kho.be.shared.Constants.Usage
         public const long CREATE_REQUEST_MAX_BYTES = ReaderConst.ATTACHMENT_MAX_BYTES + 1024 * 1024;
         public const string DATE_FORMAT = "dd/MM/yyyy";
 
+        // Tệp kết quả cung cấp thông tin: PDF bắt buộc, kèm XLSX / DOCX tuỳ chọn; viên chức kết xuất ngoài hệ thống rồi tải lên
+        public const long RESULT_FILE_MAX_BYTES = 50L * 1024 * 1024;
+        public const long RESULT_REQUEST_MAX_BYTES = 4 * RESULT_FILE_MAX_BYTES;
+        public const int RESULT_EXTRAS_LIMIT = 5;
+        public const string RESULT_PDF_EXTENSION = ".pdf";
+        public const string RESULT_PDF_CONTENT_TYPE = "application/pdf";
+        public static readonly IReadOnlyDictionary<string, string> RESULT_EXTRA_MIME_TYPES = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [".xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            [".docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        };
+        public const string RESULT_OBJECT_KEY_FORMAT = "usage/info/{0}/{1}{2}";
+        public const string RESULT_SIGNED_OBJECT_KEY_FORMAT = "usage/info/{0}/signed.pdf";
+        public const int RESULT_URL_MINUTES = 10;
+        public const string INFO_SIGNING_FOLDER_FORMAT = "Kết quả cung cấp thông tin phiếu {0}";
+
         public const string LABEL_PURPOSE = "Mục đích";
         public const string LABEL_RESEARCH_TOPIC = "Chủ đề nghiên cứu";
         public const string LABEL_DELIVERY_ADDRESS = "Địa chỉ nhận";
@@ -122,6 +176,10 @@ namespace kho.be.shared.Constants.Usage
         public const string TEXT_TOO_LONG_FORMAT = "{0} dài quá {1} ký tự";
         public const string KIND_INVALID = "Loại phiếu không hợp lệ";
         public const string DELIVERY_INVALID = "Cách nhận kết quả không hợp lệ";
+        public const string LABEL_INFO_TOPIC = "Chủ đề";
+        public const string LABEL_INFO_DESCRIPTION = "Mô tả yêu cầu";
+        public const string LABEL_RESULT_NOTE = "Chỉ dẫn địa chỉ lưu trữ";
+        public const string LABEL_RESULT_FILE = "Tên tệp kết quả";
         public const string COPY_OPTION_INVALID = "Dòng sao phải chọn định dạng và hình thức bản sao";
         public const string ITEM_LIST_FORMAT = "{0}: {1}";
         public const string ERROR_SEPARATOR = "; ";
@@ -141,6 +199,15 @@ namespace kho.be.shared.Constants.Usage
         public const string AUDIT_APPROVE_BATCH_FORMAT = "Duyệt đợt {1} của phiếu {0}";
         public const string AUDIT_RETURN_BATCH_FORMAT = "Trả lại đợt {1} của phiếu {0}";
         public const string AUDIT_PAID_FORMAT = "Xác nhận đã thu phiếu {0}";
+        public const string ACTION_INFO = "Cung cấp thông tin";
+        public const string AUDIT_INFO_CREATE_FORMAT = "Độc giả gửi phiếu cung cấp thông tin {0}";
+        public const string AUDIT_INFO_REVIEW_FORMAT = "Xét phiếu cung cấp thông tin {0}: {1}";
+        public const string AUDIT_INFO_UPLOAD_FORMAT = "Cập nhật kết quả phiếu {0}";
+        public const string AUDIT_INFO_SUBMIT_FORMAT = "Trình phê duyệt kết quả phiếu {0}";
+        public const string AUDIT_INFO_APPROVE_FORMAT = "Duyệt kết quả phiếu {0}";
+        public const string AUDIT_INFO_RETURN_FORMAT = "Trả lại kết quả phiếu {0}";
+        public const string AUDIT_INFO_SIGNING_FORMAT = "Tạo lô ký {1} cho kết quả phiếu {0}";
+        public const string AUDIT_INFO_DELIVER_FORMAT = "Trả bản giấy kết quả phiếu {0}";
 
         public const string HISTORY_SUBMIT_STATE_FORMAT = "Trình QLNN {0} dòng";
         public const string HISTORY_STATE_REVIEW_FORMAT = "QLNN cho ý kiến {0} dòng";
@@ -148,5 +215,13 @@ namespace kho.be.shared.Constants.Usage
         public const string HISTORY_APPROVE_BATCH_FORMAT = "Duyệt đợt {0}: {1} dòng được duyệt, {2} dòng không duyệt";
         public const string HISTORY_RETURN_BATCH_FORMAT = "Trả lại đợt {0}: {1}";
         public const string HISTORY_PAID = "Xác nhận đã thu";
+        public const string HISTORY_INFO_ACCEPTED = "Đồng ý tiếp nhận";
+        public const string HISTORY_INFO_REJECTED_FORMAT = "Từ chối: {0}";
+        public const string HISTORY_INFO_RESULT_UPLOADED = "Cập nhật tệp kết quả";
+        public const string HISTORY_INFO_RESULT_APPROVED = "Lãnh đạo duyệt kết quả";
+        public const string HISTORY_INFO_RESULT_RETURNED_FORMAT = "Trả lại kết quả: {0}";
+        public const string HISTORY_INFO_SIGNING_FORMAT = "Tạo lô ký {0}";
+        public const string HISTORY_INFO_DELIVERED = "Đã trả kết quả";
+        public const string HISTORY_INFO_PAPER_DELIVERED = "Đã trả bản giấy";
     }
 }

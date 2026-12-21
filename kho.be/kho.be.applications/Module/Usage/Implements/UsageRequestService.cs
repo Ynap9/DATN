@@ -6,6 +6,7 @@ using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Category.Interfaces;
 using kho.be.applications.Module.Core.Dtos.Notification;
 using kho.be.applications.Module.Core.Interfaces;
+using kho.be.applications.Module.Usage.Dtos.UsageInfo;
 using kho.be.applications.Module.Usage.Dtos.UsageRequest;
 using kho.be.applications.Module.Usage.Interfaces;
 using kho.be.domain.Module.Submission.Entities;
@@ -31,7 +32,8 @@ namespace kho.be.applications.Module.Usage.Implements
     // Phiếu yêu cầu đọc / sao: độc giả lập, viên chức xét từng dòng, dòng có điều kiện trình QLNN, Lãnh đạo duyệt theo đợt (TT05 Đ35–39, TT06 Đ21)
     public class UsageRequestService : BaseService, IUsageRequestService
     {
-        private static readonly string[] StaffPermissions = [PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW, PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE];
+        private static readonly string[] StaffPermissions =
+            [PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW, PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE, PermissionConstants.FUNCTION_INFO_APPROVE];
         private static readonly string[] StatePermissions = [PermissionConstants.FUNCTION_USAGE_REQUEST_STATE_APPROVE];
         // Kiểm chữ ký đầu tệp vì đuôi tệp do người gửi đặt
         private static readonly IReadOnlyDictionary<string, byte[]> EvidenceSignatures = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase)
@@ -339,6 +341,8 @@ namespace kho.be.applications.Module.Usage.Implements
                         from u in users.DefaultIfEmpty()
                         join pu in _khoDbContext.Users on r.PaidConfirmedBy equals pu.Id into payers
                         from pu in payers.DefaultIfEmpty()
+                        join au in _khoDbContext.Users on r.ResultApprovedBy equals au.Id into approvers
+                        from au in approvers.DefaultIfEmpty()
                         where r.Id == id
                         select new FindUsageRequestByIdDto
                         {
@@ -359,8 +363,26 @@ namespace kho.be.applications.Module.Usage.Implements
                             ReadUntil = r.ReadUntil,
                             PaidConfirmedByName = pu != null ? pu.FullName : null,
                             PaidConfirmedDate = r.PaidConfirmedDate,
+                            InfoForm = r.InfoForm,
+                            InfoTopic = r.InfoTopic,
+                            InfoDescription = r.InfoDescription,
+                            ResultFileName = r.ResultFileName,
+                            ResultNote = r.ResultNote,
+                            ResultApprovedByName = au != null ? au.FullName : null,
+                            ResultApprovedDate = r.ResultApprovedDate,
+                            ResultSigningBatchId = r.ResultSigningBatchId,
+                            IsResultSigned = r.ResultSignedObjectKey != null,
                         }).First();
             item.DeliveryMethodName = UsageRequestConst.DELIVERY_NAMES.GetValueOrDefault(item.DeliveryMethod, String.Empty);
+            if (request.Kind == UsageRequestConst.KIND_INFO)
+            {
+                item.InfoFormName = UsageRequestConst.INFO_FORM_NAMES.GetValueOrDefault(request.InfoForm ?? 0);
+                item.RequiresSigning = UsageRequestConst.INFO_SIGNED_FORMS.Contains(request.InfoForm ?? 0);
+                item.CatalogFields = (request.CatalogFields == null ? [] : JsonSerializer.Deserialize<List<string>>(request.CatalogFields)!)
+                    .Select(c => new UsageInfoCatalogFieldDto { Code = c, Name = UsageRequestConst.CATALOG_FIELD_NAMES.GetValueOrDefault(c, c) })
+                    .ToList();
+                item.ResultExtras = request.ResultExtraObjectKeys == null ? [] : JsonSerializer.Deserialize<List<UsageInfoExtraFileDto>>(request.ResultExtraObjectKeys)!;
+            }
             var items = (from i in _khoDbContext.UsageRequestItems
                          join d in _khoDbContext.ArchiveDossiers.IgnoreQueryFilters() on i.DossierId equals d.Id
                          join doc in _khoDbContext.ArchiveDocuments.IgnoreQueryFilters() on i.DocumentId equals doc.Id into docs
@@ -454,12 +476,27 @@ namespace kho.be.applications.Module.Usage.Implements
                 item.AtStateCount = 0;
                 item.PendingBatchNo = null;
                 item.PaidConfirmedByName = null;
-                // Chỉ giữ các lần đổi trạng thái phiếu; sự kiện nội bộ (trình QLNN, trình / trả lại đợt) không hiện
+                // Kết quả cung cấp thông tin chỉ hiện khi đã trả; tệp kèm là tệp làm việc nội bộ
+                item.ResultExtras = [];
+                item.ResultSigningBatchId = null;
+                item.ResultApprovedByName = null;
+                if (item.Status != UsageRequestConst.STATUS_DONE)
+                {
+                    item.ResultFileName = null;
+                    item.ResultNote = null;
+                    item.ResultApprovedDate = null;
+                    item.IsResultSigned = false;
+                }
+                // Chỉ giữ các lần đổi trạng thái phiếu; sự kiện nội bộ (trình QLNN, trình / trả lại đợt) không hiện.
+                // Lý do từ chối phiếu cung cấp thông tin phải báo độc giả (TT05 Đ46) nên giữ ghi chú của lần sang Từ chối
                 item.Histories = item.Histories.Where(h => h.FromStatus != h.ToStatus).ToList();
                 foreach (var history in item.Histories)
                 {
                     history.CreatedByName = null;
-                    history.Note = null;
+                    if (!(item.Kind == UsageRequestConst.KIND_INFO && history.ToStatus == UsageRequestConst.STATUS_REJECTED))
+                    {
+                        history.Note = null;
+                    }
                 }
             }
             return item;
@@ -589,7 +626,7 @@ namespace kho.be.applications.Module.Usage.Implements
             using (var transaction = _khoDbContext.Database.BeginTransaction())
             {
                 LockRequest(id);
-                request = GetOpenRequest(id);
+                request = GetOpenRequest(id, true);
                 var atState = _khoDbContext.UsageRequestItems.Where(i => i.RequestId == id && i.Status == UsageRequestConst.ITEM_STATUS_AT_STATE).ToDictionary(i => i.Id);
                 List<(UsageRequestItem Item, bool Agree, string? Opinion)> decisions;
                 if (dto.GeneralAgree != null)
@@ -842,9 +879,14 @@ namespace kho.be.applications.Module.Usage.Implements
             _khoDbContext.Database.ExecuteSqlRaw(UsageRequestConst.REQUEST_LOCK_SQL, String.Format(CultureInfo.InvariantCulture, UsageRequestConst.REQUEST_LOCK_RESOURCE_FORMAT, id));
         }
 
-        private UsageRequest GetOpenRequest(int id)
+        // Phiếu cung cấp thông tin chỉ dùng chung bước QLNN cho ý kiến; các bước xét / trình / duyệt đợt của phiếu đọc / sao không áp cho nó
+        private UsageRequest GetOpenRequest(int id, bool allowInfo = false)
         {
             var request = _khoDbContext.UsageRequests.FirstOrDefault(r => r.Id == id) ?? throw new UserFriendlyException(ErrorCodes.UsageErrorRequestNotFound);
+            if (request.Kind == UsageRequestConst.KIND_INFO && !allowInfo)
+            {
+                throw new UserFriendlyException(ErrorCodes.UsageErrorRequestKindNotSupported);
+            }
             if (!UsageRequestConst.OPEN_STATUSES.Contains(request.Status))
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorRequestClosed);

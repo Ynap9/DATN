@@ -7,7 +7,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace kho.be.domain.Module.Usage.Entities
 {
-    // Bản cấp cho một dòng phiếu đã duyệt: bản đọc (chỉ ghi mốc, không có tệp), bản sao, bản sao có xác thực, gói DIP, bản giấy (TT05 Đ37, 40–43)
+    // Bản cấp cho một dòng phiếu đã duyệt: bản đọc (chỉ ghi mốc, không có tệp), bản sao, bản sao có xác thực, gói DIP, bản giấy (TT05 Đ37, 40–43);
+    // kết quả cung cấp thông tin của cả phiếu (Đ47.4)
     [Table(nameof(UsageCopy), Schema = DbSchemas.SuDung)]
     [Index(nameof(Id), IsUnique = false, Name = $"IX_{nameof(UsageCopy)}")]
     [Index(nameof(RequestId), IsUnique = false, Name = $"IX_{nameof(UsageCopy)}_{nameof(RequestId)}")]
@@ -21,10 +22,11 @@ namespace kho.be.domain.Module.Usage.Entities
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int Id { get; set; }
         public int RequestId { get; set; }
-        public int RequestItemId { get; set; }
+        // Kết quả cung cấp thông tin là của cả phiếu nên không có dòng / hồ sơ
+        public int? RequestItemId { get; set; }
         public int Kind { get; set; }
         public int? DocumentId { get; set; }
-        public int DossierId { get; set; }
+        public int? DossierId { get; set; }
         // Bản sao: PDF đã đóng chữ; bản xác thực: PDF chờ ký; DIP: tệp văn bản xác thực chờ ký
         [MaxLength(UsageCopyConst.OBJECT_KEY_MAX_LENGTH)]
         public string? ObjectKey { get; set; }

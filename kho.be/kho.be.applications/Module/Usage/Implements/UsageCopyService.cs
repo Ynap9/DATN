@@ -38,7 +38,8 @@ namespace kho.be.applications.Module.Usage.Implements
     public class UsageCopyService : BaseService, IUsageCopyService
     {
         private static readonly string[] StaffPermissions =
-            [PermissionConstants.FUNCTION_COPY_ISSUE, PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW, PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE];
+            [PermissionConstants.FUNCTION_COPY_ISSUE, PermissionConstants.FUNCTION_USAGE_REQUEST_REVIEW, PermissionConstants.FUNCTION_USAGE_REQUEST_APPROVE,
+                PermissionConstants.FUNCTION_INFO_APPROVE];
 
         private readonly IPermissionService _permissionService;
         private readonly IBusinessRuleService _businessRuleService;
@@ -123,7 +124,8 @@ namespace kho.be.applications.Module.Usage.Implements
                 throw new UserFriendlyException(ErrorCodes.UsageErrorRequestNotFound);
             }
             var items = (from c in _khoDbContext.UsageCopies
-                         join d in _khoDbContext.ArchiveDossiers.IgnoreQueryFilters() on c.DossierId equals d.Id
+                         join d in _khoDbContext.ArchiveDossiers.IgnoreQueryFilters() on c.DossierId equals d.Id into dossiers
+                         from d in dossiers.DefaultIfEmpty()
                          join doc in _khoDbContext.ArchiveDocuments.IgnoreQueryFilters() on c.DocumentId equals doc.Id into docs
                          from doc in docs.DefaultIfEmpty()
                          join iu in _khoDbContext.Users on c.IssuedBy equals iu.Id into issuers
@@ -138,7 +140,7 @@ namespace kho.be.applications.Module.Usage.Implements
                              RequestItemId = c.RequestItemId,
                              Kind = c.Kind,
                              DossierId = c.DossierId,
-                             FileCode = d.FileCode,
+                             FileCode = d != null ? d.FileCode : null,
                              DocumentId = c.DocumentId,
                              DocId = doc != null ? doc.DocId : null,
                              Status = c.Status,
@@ -156,7 +158,7 @@ namespace kho.be.applications.Module.Usage.Implements
                              Note = c.Note,
                          }).ToList();
             var today = GetVietnamTime().Date;
-            var readingDossierIds = items.Where(i => i.Kind == UsageCopyConst.KIND_READING).Select(i => i.DossierId).Distinct().ToList();
+            var readingDossierIds = items.Where(i => i.Kind == UsageCopyConst.KIND_READING).Select(i => i.DossierId!.Value).Distinct().ToList();
             var documents = new Dictionary<int, List<UsageCopyDocumentDto>>();
             if (readingDossierIds.Count > 0)
             {
@@ -182,7 +184,7 @@ namespace kho.be.applications.Module.Usage.Implements
                     && (item.Kind == UsageCopyConst.KIND_READING || UsageCopyConst.DOWNLOAD_KINDS.Contains(item.Kind));
                 if (item.Kind == UsageCopyConst.KIND_READING)
                 {
-                    item.Documents = documents.GetValueOrDefault(item.DossierId) ?? [];
+                    item.Documents = documents.GetValueOrDefault(item.DossierId!.Value) ?? [];
                 }
                 if (!isStaff)
                 {
@@ -336,9 +338,15 @@ namespace kho.be.applications.Module.Usage.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorCopyNotReady);
             }
-            EnsureServed(copy.DossierId);
+            // Kết quả cung cấp thông tin là tệp viên chức lập, không gắn hồ sơ nên không kiểm hồ sơ Đang lưu
+            if (copy.DossierId != null)
+            {
+                EnsureServed(copy.DossierId.Value);
+            }
             var (objectKey, fileName, contentType) = copy.Kind switch
             {
+                UsageCopyConst.KIND_INFO_RESULT => (copy.SignedObjectKey ?? copy.ObjectKey!, String.Format(UsageCopyConst.INFO_RESULT_FILE_NAME_FORMAT,
+                    _khoDbContext.UsageRequests.Where(r => r.Id == copy.RequestId).Select(r => r.Code).First()), UsageCopyConst.PDF_CONTENT_TYPE),
                 UsageCopyConst.KIND_COPY => (copy.ObjectKey!, String.Format(UsageCopyConst.COPY_FILE_NAME_FORMAT,
                     _khoDbContext.ArchiveDocuments.IgnoreQueryFilters().Where(d => d.Id == copy.DocumentId).Select(d => d.DocId).First()), UsageCopyConst.PDF_CONTENT_TYPE),
                 UsageCopyConst.KIND_CERTIFIED => (copy.SignedObjectKey!, String.Format(UsageCopyConst.CERTIFIED_FILE_NAME_FORMAT, copy.AuthNo), UsageCopyConst.PDF_CONTENT_TYPE),
@@ -364,7 +372,7 @@ namespace kho.be.applications.Module.Usage.Implements
                     try
                     {
                         var item = _khoDbContext.UsageRequestItems.AsNoTracking().First(i => i.Id == copy.RequestItemId);
-                        EnsureServed(copy.DossierId);
+                        EnsureServed(copy.DossierId!.Value);
                         if (copy.Kind == UsageCopyConst.KIND_DIP && copy.SignedObjectKey == null)
                         {
                             // Số xác thực và thời hạn sử dụng là hai thông tin của tệp xác thực, phải có trước khi tạo tệp
@@ -618,7 +626,7 @@ namespace kho.be.applications.Module.Usage.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorCopyItemInvalid);
             }
-            var copies = _khoDbContext.UsageCopies.Where(c => ids.Contains(c.RequestItemId)).ToList();
+            var copies = _khoDbContext.UsageCopies.Where(c => c.RequestItemId != null && ids.Contains(c.RequestItemId.Value)).ToList();
             if (copies.Any(c => UsageCopyConst.ACTIVE_STATUSES.Contains(c.Status)))
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorCopyAlreadyIssued);

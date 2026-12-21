@@ -1,4 +1,5 @@
 using kho.be.shared.HttpRequest.BaseRequest;
+using kho.be.applications.Module.Usage.Dtos.UsageInfo;
 using Microsoft.AspNetCore.Http;
 
 namespace kho.be.applications.Module.Usage.Dtos.UsageRequest
@@ -82,6 +83,20 @@ namespace kho.be.applications.Module.Usage.Dtos.UsageRequest
         public DateTime? ReadUntil { get; set; }
         public string? PaidConfirmedByName { get; set; }
         public DateTime? PaidConfirmedDate { get; set; }
+        // Phiếu cung cấp thông tin (Kind 3)
+        public int? InfoForm { get; set; }
+        public string? InfoFormName { get; set; }
+        public string? InfoTopic { get; set; }
+        public string? InfoDescription { get; set; }
+        public List<UsageInfoCatalogFieldDto> CatalogFields { get; set; } = [];
+        public bool RequiresSigning { get; set; }
+        public string? ResultFileName { get; set; }
+        public List<UsageInfoExtraFileDto> ResultExtras { get; set; } = [];
+        public string? ResultNote { get; set; }
+        public string? ResultApprovedByName { get; set; }
+        public DateTime? ResultApprovedDate { get; set; }
+        public int? ResultSigningBatchId { get; set; }
+        public bool IsResultSigned { get; set; }
         public List<UsageRequestItemDto> Items { get; set; } = [];
         public List<UsageRequestHistoryDto> Histories { get; set; } = [];
     }
