@@ -33,7 +33,10 @@ manifest của nhau. Mỗi dòng Đồng ý, hồ sơ trước tài liệu lẻ:
 
 1. Xoá ở kho chính: tệp hiện hành và mọi `ArchiveDocumentVersion`, mọi bản AIP `archive/aip/{id}/`, ZIP gói nộp khi mọi hồ sơ của gói đã huỷ /
    không tiếp nhận (`AccessionPackage.ObjectKey` thành rỗng). Tệp văn bản khác còn dùng thì giữ. Hỏi lại kho, còn tệp thì dòng lỗi.
-2. Xoá ở mọi lượt sao lưu còn giữ và gỡ tên khỏi manifest (`BackupService.RemoveObjectsAsync`).
+   Gồm cả bản ký lại / bản đã ký trong lô (`SigningBatchFile.SignedObjectKey` qua `SystemSigningItem` của văn bản) và tệp của bản sao đã cấp
+   (`UsageCopy` còn tệp: `ObjectKey`, `SignedObjectKey`, `PackageObjectKey`); bản sao thành Đã xoá tệp, giữ ghi chú bản giấy.
+2. Giữ tệp ở lượt sao lưu mới nhất có tệp đó để phục hồi khi cần, xoá ở các lượt cũ hơn và gỡ tên khỏi manifest
+   (`BackupService.RemoveObjectsExceptLatestAsync`). Số tệp giữ ghi vào PREMIS `deletion`.
 3. Một `SaveChanges`: hồ sơ → Đã hủy, hoặc văn bản xoá mềm và trừ `TotalDoc`, `NumberOfPage`; dòng danh mục → Đã huỷ; gỡ liên kết hồ sơ gốc;
    PREMIS `deletion`; kết quả dòng.
 

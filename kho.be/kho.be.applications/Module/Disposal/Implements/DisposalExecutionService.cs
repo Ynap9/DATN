@@ -11,7 +11,9 @@ using kho.be.domain.Module.Disposal.Entities;
 using kho.be.infrastructure.data.Persistence.Db;
 using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Core;
+using kho.be.shared.Constants.DigitalSignature;
 using kho.be.shared.Constants.Disposal;
+using kho.be.shared.Constants.Usage;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
 using Microsoft.EntityFrameworkCore;
@@ -145,14 +147,24 @@ namespace kho.be.applications.Module.Disposal.Implements
                                 package = null;
                             }
                         }
-                        // Xoá tệp hiện hành + mọi phiên bản của văn bản, mọi bản AIP của hồ sơ (gói AIP chứa cả tệp của tài liệu lẻ), ZIP gói nộp nếu cả gói đã huỷ;
-                        // ở kho file chính rồi ở mọi lượt sao lưu còn giữ
+                        // Xoá tệp hiện hành + mọi phiên bản của văn bản, bản đã ký trong lô ký lại, bản sao đã cấp, mọi bản AIP của hồ sơ (gói AIP chứa cả
+                        // tệp của tài liệu lẻ), ZIP gói nộp nếu cả gói đã huỷ; ở kho file chính và các lượt sao lưu cũ, lượt mới nhất giữ một bản
                         var documents = _khoDbContext.ArchiveDocuments.IgnoreQueryFilters().AsNoTracking()
                             .Where(x => x.DossierId == dossier.Id && (document == null || x.Id == document.Id)).Select(x => new { x.Id, x.ObjectKey }).ToList();
                         var documentIds = documents.Select(x => x.Id).ToList();
                         var keys = documents.Select(x => x.ObjectKey)
                             .Concat(_khoDbContext.ArchiveDocumentVersions.Where(v => documentIds.Contains(v.DocumentId)).Select(v => v.ObjectKey).ToList())
-                            .Where(k => !String.IsNullOrEmpty(k)).Distinct().ToList();
+                            .Concat((from si in _khoDbContext.SystemSigningItems
+                                     join f in _khoDbContext.SigningBatchFiles.IgnoreQueryFilters() on si.SigningBatchFileId equals f.Id
+                                     where si.RefType == SystemSigningConst.REF_TYPE_ARCHIVE_DOCUMENT && documentIds.Contains(si.RefId)
+                                     select f.SignedObjectKey).ToList())
+                            .Where(k => !String.IsNullOrEmpty(k)).Select(k => k!).Distinct().ToList();
+                        var usageCopies = _khoDbContext.UsageCopies.IgnoreQueryFilters()
+                            .Where(c => c.PurgedDate == null && ((c.DocumentId != null && documentIds.Contains(c.DocumentId.Value))
+                                || (document == null && c.DocumentId == null && c.DossierId == dossier.Id)))
+                            .ToList();
+                        keys.AddRange(usageCopies.SelectMany(c => new[] { c.ObjectKey, c.SignedObjectKey, c.PackageObjectKey })
+                            .Where(k => !String.IsNullOrEmpty(k) && !keys.Contains(k)).Select(k => k!).Distinct());
                         // Mỗi văn bản có tệp riêng; phòng dữ liệu cũ trỏ chung một tệp thì không xoá tệp mà văn bản khác còn dùng
                         var otherDocuments = from x in _khoDbContext.ArchiveDocuments
                                              join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
@@ -188,7 +200,15 @@ namespace kho.be.applications.Module.Disposal.Implements
                         {
                             throw new UserFriendlyException(ErrorCodes.DisposalErrorFileNotDeleted);
                         }
-                        await _backupService.RemoveObjectsAsync(keys, aipPrefix);
+                        var keptBackupCount = await _backupService.RemoveObjectsExceptLatestAsync(keys, aipPrefix);
+                        var now = GetVietnamTime();
+                        foreach (var copy in usageCopies)
+                        {
+                            copy.Status = UsageCopyConst.STATUS_PURGED;
+                            copy.PurgedDate = now;
+                            copy.ModifiedBy = userId;
+                            copy.ModifiedDate = now;
+                        }
                         if (document == null)
                         {
                             // Giữ dòng đặc tả và dòng văn bản để lưu vết (TT05 Đ50.3b). Dòng tài liệu lẻ của hồ sơ còn Xem xét hủy thì đóng theo, trừ dòng đang ở
@@ -214,7 +234,6 @@ namespace kho.be.applications.Module.Disposal.Implements
                         else
                         {
                             // Xoá mềm văn bản, trừ số văn bản và số trang của hồ sơ để đặc tả khớp phần còn lại (kiểm toàn vẹn so hai số này); gói AIP phải dựng lại
-                            var now = GetVietnamTime();
                             var pageText = (from v in _khoDbContext.ArchiveDocumentDatas
                                             join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
                                             where v.DocumentId == document.Id && f.Code == ArchiveConst.ELEMENT_NUMBER_OF_PAGE
@@ -238,7 +257,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                         }
                         _documentFileLinkService.RemoveByDestroyed(dossier.Id, document?.Id, userId);
                         _preservationEventService.Add(dossier.Id, document == null ? PreservationEventConst.OBJECT_DOSSIER : PreservationEventConst.OBJECT_DOCUMENT,
-                            document?.Id ?? dossier.Id, PreservationEventConst.TYPE_DELETION, String.Format(DisposalProposalConst.EVENT_DESTROY_FORMAT, detail, keys.Count),
+                            document?.Id ?? dossier.Id, PreservationEventConst.TYPE_DELETION, String.Format(DisposalProposalConst.EVENT_DESTROY_FORMAT, detail, keys.Count, keptBackupCount),
                             PreservationEventConst.OUTCOME_SUCCESS, userId);
                     }
                     MarkDestroyed(listItem, detail, userId);

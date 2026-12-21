@@ -14,7 +14,7 @@ namespace kho.be.applications.Module.Archive.Interfaces
         int RecoverInterrupted();
         Task<BackupPurgeResultDto> Purge();
         bool IsWriteLocked();
-        Task RemoveObjectsAsync(IReadOnlyCollection<string> keys, string prefix);
+        Task<int> RemoveObjectsExceptLatestAsync(IReadOnlyCollection<string> keys, string prefix);
         PagingResult<ViewBackupRunDto> FindRunPaging(FindPagingBackupRunDto dto);
         ViewBackupRunDto FindRun(int runId);
         Task<PagingResult<BackupRunFileErrorDto>> FindRunFileErrors(int runId, BaseRequestPagingDto dto);
