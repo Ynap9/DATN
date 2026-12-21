@@ -13,6 +13,8 @@ namespace kho.be.applications.Module.Archive.Dtos.Backup
     {
         public int? Kind { get; set; }
         public int? Status { get; set; }
+        // Đã dọn tệp theo chu kỳ giữ hay chưa; trống là tất cả
+        public bool? Purged { get; set; }
         public DateTime? FromDate { get; set; }
         public DateTime? ToDate { get; set; }
     }
@@ -33,6 +35,10 @@ namespace kho.be.applications.Module.Archive.Dtos.Backup
         public long TotalBytes { get; set; }
         public long? DatabaseBytes { get; set; }
         public bool HasDatabaseFile { get; set; }
+        public string? DatabaseFileName { get; set; }
+        // Bản CSDL đủ và đạt RESTORE VERIFYONLY; trống khi lượt chưa kiểm tới
+        public bool? DatabaseVerified { get; set; }
+        public string? Bucket { get; set; }
         public string? BackupPrefix { get; set; }
         public int? BaseRunId { get; set; }
         public int? StorageMediumId { get; set; }
@@ -45,6 +51,16 @@ namespace kho.be.applications.Module.Archive.Dtos.Backup
         public DateTime? PurgedDate { get; set; }
         public string? CreatedBy { get; set; }
         public string CreatedByName { get; set; } = String.Empty;
+    }
+
+    // Một tệp lỗi của lượt Không đạt: thiếu hoặc lệch dung lượng trên bộ thứ hai
+    public class BackupRunFileErrorDto
+    {
+        public string ObjectKey { get; set; } = String.Empty;
+        public long PrimarySize { get; set; }
+        public long? SecondarySize { get; set; }
+        public int Kind { get; set; }
+        public string KindName { get; set; } = String.Empty;
     }
 
     // Phần viên chức nhập của biên bản sao lưu (PL VII mẫu 03) và đề xuất khắc phục khi Không đạt (TT05 Đ30.3d)
@@ -102,6 +118,8 @@ namespace kho.be.applications.Module.Archive.Dtos.Backup
     public class FindPagingBackupIncidentDto : BaseRequestPagingDto
     {
         public int? Status { get; set; }
+        // true: chỉ sự cố chưa Đã phục hồi
+        public bool? Unrestored { get; set; }
         public DateTime? FromDate { get; set; }
         public DateTime? ToDate { get; set; }
     }
@@ -147,6 +165,7 @@ namespace kho.be.applications.Module.Archive.Dtos.Backup
         public DateTime? CreatedDate { get; set; }
         // Chỉ ở trang chi tiết
         public List<BackupRestoreFileDto>? RestoreFiles { get; set; }
+        public List<BackupRestoreDossierDto>? RestoreDossiers { get; set; }
     }
 
     // Phục hồi tệp: chọn hồ sơ, trống là mọi tệp của lượt (kể cả các lượt nền của lượt Gia tăng)
@@ -172,6 +191,16 @@ namespace kho.be.applications.Module.Archive.Dtos.Backup
         public int Result { get; set; }
         public string ResultName { get; set; } = String.Empty;
         public string? Sha256 { get; set; }
+    }
+
+    // Tiến độ phục hồi gộp theo hồ sơ; DossierId trống là các tệp không thuộc hồ sơ nào
+    public class BackupRestoreDossierDto
+    {
+        public int? DossierId { get; set; }
+        public string? FileCode { get; set; }
+        public int FileCount { get; set; }
+        public int RestoredCount { get; set; }
+        public int FailedCount { get; set; }
     }
 
     public class BackupRestoreResultDto

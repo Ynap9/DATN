@@ -17,6 +17,7 @@ namespace kho.be.applications.Module.Archive.Interfaces
         Task RemoveObjectsAsync(IReadOnlyCollection<string> keys, string prefix);
         PagingResult<ViewBackupRunDto> FindRunPaging(FindPagingBackupRunDto dto);
         ViewBackupRunDto FindRun(int runId);
+        Task<PagingResult<BackupRunFileErrorDto>> FindRunFileErrors(int runId, BaseRequestPagingDto dto);
         BackupFileUrlDto FindDatabaseFileUrl(int runId);
         void UpdateRunReport(int runId, UpdateBackupRunReportDto dto);
         ExportFileDto ExportLog(DateTime fromDate, DateTime toDate);

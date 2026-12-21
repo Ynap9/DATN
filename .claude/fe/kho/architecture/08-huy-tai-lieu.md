@@ -1,6 +1,6 @@
 # Màn Danh mục tài liệu hết giá trị (TT05 Đ48)
 
-> **Phần 8/9** · trước: [07-so-phuong-tien.md](07-so-phuong-tien.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-19 (KHO-GT-A).
+> **Phần 8/10** · trước: [07-so-phuong-tien.md](07-so-phuong-tien.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-19 (KHO-GT-A).
 
 Luật quét, gia hạn, kết xuất và mã lỗi ở BE [../../../be/kho/architecture/11-module-huy.md](../../../be/kho/architecture/11-module-huy.md).
 

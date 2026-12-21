@@ -1,0 +1,72 @@
+@if (run) {
+    <app-page-header [title]="title" [breadcrumbs]="breadcrumbs">
+        @if (canUpdate && run.hasDatabaseFile) {
+            <p-button
+                icon="pi pi-database"
+                label="Tải tệp .bak"
+                severity="secondary"
+                [outlined]="true"
+                [loading]="downloadingDatabase"
+                (onClick)="downloadDatabase()"
+            />
+        }
+        @if (run.status !== runStatus.RUNNING) {
+            <p-button icon="pi pi-file-edit" label="Biên bản sao lưu" (onClick)="openReport()" />
+        }
+    </app-page-header>
+
+    <div class="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-color">
+        <app-status-badge [badge]="badge" />
+        @if (run.purgedDate) {
+            <span>đã dọn tệp ngày {{ run.purgedDate | date: 'dd/MM/yyyy' }}</span>
+        }
+    </div>
+
+    @if (run.status === runStatus.RUNNING) {
+        <div class="mb-5 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5">
+            <div class="mb-2 text-sm">{{ taskText || 'Đang sao lưu, hệ thống tạm khoá thêm, sửa, xoá' }}</div>
+            <p-progressbar
+                [mode]="taskPercent === null ? 'indeterminate' : 'determinate'"
+                [value]="taskPercent ?? 0"
+                [style]="{ height: '14px' }"
+            />
+        </div>
+    }
+
+    <div
+        class="mb-5 grid grid-cols-[8rem_1fr] gap-x-4 gap-y-3 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5 text-sm"
+    >
+        <span class="text-muted-color">Thời gian</span>
+        <span>{{ timeText }}</span>
+        <span class="text-muted-color">Người chạy</span>
+        <span>{{ run.createdByName }}</span>
+        <span class="text-muted-color">Phương tiện</span>
+        <span>{{ mediumText }}</span>
+        <span class="text-muted-color">Tệp</span>
+        <span>{{ run.objectCount | number }} · {{ filesSize }}</span>
+        <span class="text-muted-color">CSDL</span>
+        <span class="break-all">{{ databaseText }}</span>
+        @if (run.baseRunId) {
+            <span class="text-muted-color">Lượt nền</span>
+            <a class="text-[var(--app-accent)]" [routerLink]="baseRunUrl">Lượt #{{ run.baseRunId }}, cần kèm khi phục hồi cơ sở dữ liệu</a>
+        }
+        @if (run.status !== runStatus.PASSED && (run.errorText || run.checkNote)) {
+            <span class="text-muted-color">Lỗi</span>
+            <span class="break-words text-[var(--app-red)]">{{ errorText }}</span>
+        }
+    </div>
+
+    @if (run.status === runStatus.NOT_PASSED && !run.purgedDate && (errorTotal || loading)) {
+        <app-data-table
+            [columns]="columns"
+            [data]="fileErrors"
+            dataKey="objectKey"
+            [loading]="loading"
+            [pageNumber]="pageNumber"
+            [pageSize]="pageSize"
+            [total]="errorTotal"
+            [rowsPerPageOptions]="[20, 50, 100]"
+            (pageChange)="onPageChange($event)"
+        />
+    }
+}

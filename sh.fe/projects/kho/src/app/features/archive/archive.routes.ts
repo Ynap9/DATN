@@ -1,6 +1,9 @@
 import { Routes } from '@angular/router';
 import { permissionGuard } from '@/core/auth/guard/permission.guard';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
+import { BackupIncidentDetailComponent } from './backup/backup-incident-detail/backup-incident-detail.component';
+import { BackupPageComponent } from './backup/backup-page.component';
+import { BackupRunDetailComponent } from './backup/backup-run-detail/backup-run-detail.component';
 import { DocumentEditComponent } from './document/document-edit/document-edit.component';
 import { DocumentListComponent } from './document/document-list.component';
 import { DossierDetailComponent } from './dossier/dossier-detail/dossier-detail.component';
@@ -23,6 +26,7 @@ const DOCUMENT_PERMISSIONS = [PermissionConstants.MENU_DOCUMENT, PermissionConst
 const DOCUMENT_EDIT_PERMISSIONS = [PermissionConstants.MENU_DOSSIER, PermissionConstants.MENU_DOCUMENT, PermissionConstants.FUNCTION_ARCHIVE_VIEW];
 const TOPIC_PERMISSIONS = [PermissionConstants.MENU_TOPIC, PermissionConstants.FUNCTION_TOPIC_VIEW];
 const INTEGRITY_PERMISSIONS = [PermissionConstants.MENU_INTEGRITY, PermissionConstants.FUNCTION_INTEGRITY_VIEW];
+const BACKUP_PERMISSIONS = [PermissionConstants.MENU_BACKUP, PermissionConstants.FUNCTION_BACKUP_VIEW];
 const STORAGE_MEDIUM_PERMISSIONS = [PermissionConstants.MENU_STORAGE_MEDIUM, PermissionConstants.FUNCTION_STORAGE_MEDIUM_VIEW];
 
 export const ARCHIVE_ROUTES: Routes = [
@@ -38,5 +42,8 @@ export const ARCHIVE_ROUTES: Routes = [
     { path: 'topic', component: TopicPageComponent, canActivate: [permissionGuard], data: { permissions: TOPIC_PERMISSIONS } },
     { path: 'integrity', component: IntegrityPageComponent, canActivate: [permissionGuard], data: { permissions: INTEGRITY_PERMISSIONS } },
     { path: 'integrity/run/:id', component: IntegrityRunDetailComponent, canActivate: [permissionGuard], data: { permissions: INTEGRITY_PERMISSIONS } },
+    { path: 'backup', component: BackupPageComponent, canActivate: [permissionGuard], data: { permissions: BACKUP_PERMISSIONS } },
+    { path: 'backup/run/:id', component: BackupRunDetailComponent, canActivate: [permissionGuard], data: { permissions: BACKUP_PERMISSIONS } },
+    { path: 'backup/incident/:id', component: BackupIncidentDetailComponent, canActivate: [permissionGuard], data: { permissions: BACKUP_PERMISSIONS } },
     { path: 'storage-medium', component: StorageMediumPageComponent, canActivate: [permissionGuard], data: { permissions: STORAGE_MEDIUM_PERMISSIONS } },
 ];

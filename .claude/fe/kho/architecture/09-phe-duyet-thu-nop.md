@@ -1,6 +1,6 @@
 # Màn Phê duyệt thu nộp, khối Kết quả, hồ sơ quá trình (TT05 Đ25)
 
-> **Phần 9/9** · trước: [08-huy-tai-lieu.md](08-huy-tai-lieu.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-21 (KHO-TN-F, TN-G).
+> **Phần 9/10** · trước: [08-huy-tai-lieu.md](08-huy-tai-lieu.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-21 (KHO-TN-F, TN-G).
 
 Luật duyệt, sinh văn bản, ký, ZIP trả lại và mã lỗi ở BE [10-3-thu-nop-phe-duyet.md](../../../be/kho/architecture/10-3-thu-nop-phe-duyet.md).
 Code ở `features/submission/approval-*`, `registration-result`; API ở `services/submission-approval.service.ts`; hằng ở
@@ -46,3 +46,5 @@ cảnh báo theo quy tắc nghiệp vụ), ô lọc ghi "Sắp đến hạn". Xu
 
 Lưu ý: `pdf-viewer` dùng `pdfjs-dist` 6.5, cần `Map.getOrInsertComputed`. Chrome 130 chưa có hàm này nên mọi màn xem PDF báo "Không mở được tệp
 PDF này" dù link và CORS đều đúng; kiểm phiên bản trình duyệt trước khi sửa link hay CORS.
+
+> **Tiếp:** [10-sao-luu.md](10-sao-luu.md) — màn Sao lưu và phục hồi.

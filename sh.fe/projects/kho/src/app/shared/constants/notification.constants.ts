@@ -24,6 +24,8 @@ export const NOTIFICATION_TYPE = {
     SUBMISSION_DUE_REMINDED: 'SUBMISSION_DUE_REMINDED',
     SUBMISSION_DUE_SUMMARY: 'SUBMISSION_DUE_SUMMARY',
     DISPOSAL_LIST_SCANNED: 'DISPOSAL_LIST_SCANNED',
+    BACKUP_NOT_PASSED: 'BACKUP_NOT_PASSED',
+    BACKUP_FAILED: 'BACKUP_FAILED',
 } as const;
 
 // Nhóm Type: dùng cho ô lọc Loại / tag ở trang Thông báo
@@ -52,6 +54,8 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroup; label: string; types
             NOTIFICATION_TYPE.PUBLISH_REQUEST_CREATED,
             NOTIFICATION_TYPE.PUBLISH_REQUEST_DECIDED,
             NOTIFICATION_TYPE.DISPOSAL_LIST_SCANNED,
+            NOTIFICATION_TYPE.BACKUP_NOT_PASSED,
+            NOTIFICATION_TYPE.BACKUP_FAILED,
         ],
     },
     {
@@ -91,6 +95,8 @@ export const NOTIFICATION_ICONS: Record<string, INotificationIcon> = {
     [NOTIFICATION_TYPE.PUBLISH_REQUEST_DECIDED]: { icon: 'pi pi-megaphone', ...TONE_GREEN },
     [NOTIFICATION_TYPE.HOLIDAY_GENERATED]: { icon: 'pi pi-calendar', ...TONE_BLUE },
     [NOTIFICATION_TYPE.DISPOSAL_LIST_SCANNED]: { icon: 'pi pi-trash', ...TONE_AMBER },
+    [NOTIFICATION_TYPE.BACKUP_NOT_PASSED]: { icon: 'pi pi-database', ...TONE_RED },
+    [NOTIFICATION_TYPE.BACKUP_FAILED]: { icon: 'pi pi-database', ...TONE_RED },
 };
 
 export const NOTIFICATION_DEFAULT_ICON: INotificationIcon = { icon: 'pi pi-bell', ...TONE_BLUE };
