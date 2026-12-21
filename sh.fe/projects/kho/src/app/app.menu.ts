@@ -1,6 +1,7 @@
 import { AppMenuGroup } from '@/core/layout/model/layout.models';
 import { ACCESS_LOG_URL } from '@/shared/constants/access-log.constants';
 import { ARCHIVE_DATA_LABEL, ARCHIVE_DOCUMENT_URL, ARCHIVE_DOSSIER_URL, ARCHIVE_INTEGRITY_URL, ARCHIVE_STORAGE_MEDIUM_URL, ARCHIVE_TOPIC_URL, FONDS_URL } from '@/shared/constants/archive.constants';
+import { ARCHIVE_SIGNATURE_CHECK_URL } from '@/shared/constants/archive-signature-check.constants';
 import { ARCHIVE_BACKUP_URL } from '@/shared/constants/backup.constants';
 import { BACKGROUND_TASK_URL } from '@/shared/constants/background-task.constants';
 import { AGENCY_URL, BUSINESS_RULE_URL, DOCUMENT_TYPE_URL, FORM_TEMPLATE_URL } from '@/shared/constants/category.constants';
@@ -67,6 +68,11 @@ export const APP_MENU_ITEMS: AppMenuGroup[] = [
                 icon: 'pi pi-shield',
                 tabs: [
                     { label: 'Kiểm tra tài liệu', routerLink: ARCHIVE_INTEGRITY_URL, permission: [PermissionConstants.MENU_INTEGRITY, PermissionConstants.FUNCTION_INTEGRITY_VIEW] },
+                    {
+                        label: 'Kiểm chữ ký định kỳ',
+                        routerLink: ARCHIVE_SIGNATURE_CHECK_URL,
+                        permission: [PermissionConstants.MENU_SIGNATURE_CHECK, PermissionConstants.FUNCTION_SIGNATURE_CHECK_VIEW],
+                    },
                     { label: 'Sao lưu', routerLink: ARCHIVE_BACKUP_URL, permission: [PermissionConstants.MENU_BACKUP, PermissionConstants.FUNCTION_BACKUP_VIEW] },
                     {
                         label: 'Sổ phương tiện',

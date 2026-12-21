@@ -22,6 +22,7 @@ Angular 21 standalone, zone.js, PrimeNG 21 Aura, Tailwind 4, dùng chung `lib-co
 | [08-huy-tai-lieu.md](08-huy-tai-lieu.md) | Danh mục hết giá trị: bảng phẳng hồ sơ / tài liệu, quét, gia hạn, ghi chú, kết xuất DM_HETGT |
 | [09-phe-duyet-thu-nop.md](09-phe-duyet-thu-nop.md) | Phê duyệt thu nộp: danh sách, chi tiết, tab Văn bản (sinh, ký); khối Kết quả của cơ quan nộp; hồ sơ quá trình; nguồn nộp đến hạn |
 | [10-sao-luu.md](10-sao-luu.md) | Sao lưu và phục hồi: lượt sao lưu, tệp lỗi, biên bản, sự cố, phục hồi theo hồ sơ |
+| [11-kiem-chu-ky.md](11-kiem-chu-ky.md) | Kiểm chữ ký định kỳ: số liệu lượt kiểm, ký lại, hộp Phiên bản, `pdf-dialog` |
 
 ## Lệnh (chạy trong `sh.fe`)
 
@@ -38,7 +39,7 @@ Sửa `lib-components` hoặc `projects/shared/assets` thì build **cả** `buil
 | Thư mục | Nội dung |
 |---|---|
 | `core/` | `auth` (service, guard), `http` (3 interceptor, `http-context`, `download.service`), `error`, `layout`, `notification`, `realtime` |
-| `shared/` | `components/background-task-detail-dialog`, `components/pdf-viewer`, `constants`, `models/environment.models.ts`, `utils` |
+| `shared/` | `components/background-task-detail-dialog`, `components/pdf-viewer`, `components/pdf-dialog`, `constants`, `models/environment.models.ts`, `utils` |
 | `models/`, `services/` | user, role, audit-log, background-task, notification, shared; template, signing-batch, system-signing, plugin, plugin-agent, signature-tool, package-config, package-session; archive-dossier, archive-document, archive-import (accession), preservation-event, topic, fonds; access-log |
 | `features/` | `auth` (login, access, error, user, role), `core` (audit-log, background-task, notification), `digital-signature`, `packaging`, `archive` (fonds, dossier, document, topic), `usage` (access-log), `home` |
 

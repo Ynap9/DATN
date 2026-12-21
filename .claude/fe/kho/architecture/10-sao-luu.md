@@ -1,6 +1,6 @@
 # Màn Sao lưu và phục hồi (TT05 Đ30–31)
 
-> **Phần 10/10** · trước: [09-phe-duyet-thu-nop.md](09-phe-duyet-thu-nop.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-21 (KHO-BQ-B).
+> **Phần 10/11** · trước: [09-phe-duyet-thu-nop.md](09-phe-duyet-thu-nop.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-21 (KHO-BQ-B).
 
 Luật chạy lượt, khoá ghi, chu kỳ giữ và mã lỗi ở BE [08-2-luu-tru-sao-luu.md](../../../be/kho/architecture/08-2-luu-tru-sao-luu.md). Code ở
 `features/archive/backup`, API ở `services/backup.service.ts`, hằng ở `shared/constants/backup.constants.ts`. `Backup.View` xem và xuất,
@@ -30,3 +30,5 @@ Luật chạy lượt, khoá ghi, chu kỳ giữ và mã lỗi ở BE [08-2-luu-
 - Phục hồi cả lượt lúc chạy chỉ có tiến độ chung, bảng hồ sơ hiện khi xong.
 - Nút "Xuất lịch sử" ở `dossier-detail` tải PDF lịch sử hồ sơ (NĐ 113 Đ21).
 - Mọi người đang nhập liệu gặp lỗi 2451 khi có lượt đang chạy; thông báo do `isResponseSucceed` hiện, không màn nào phải xử lý riêng.
+
+> **Tiếp:** [11-kiem-chu-ky.md](11-kiem-chu-ky.md) — màn Kiểm chữ ký định kỳ, ký lại, hộp Phiên bản.

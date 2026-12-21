@@ -212,6 +212,7 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.SignatureCheckErrorDocumentNotFound, "Có văn bản không tồn tại hoặc hồ sơ không còn Đang lưu" },
             { ErrorCodes.SignatureCheckErrorNotPdf, "Chỉ ký lại được văn bản PDF" },
             { ErrorCodes.SignatureCheckErrorVersionNotFound, "Không tìm thấy phiên bản văn bản" },
+            { ErrorCodes.SignatureCheckErrorDocumentInOpenBatch, "Văn bản đang ở lô ký chưa xong" },
             { ErrorCodes.UsageErrorPublishRequestNotFound, "Không tìm thấy đề xuất công bố" },
             { ErrorCodes.UsageErrorPublishDossierPending, "Hồ sơ đang có đề xuất chờ duyệt" },
             { ErrorCodes.UsageErrorPublishConditionalFullText, "Hồ sơ có điều kiện không công bố toàn văn" },

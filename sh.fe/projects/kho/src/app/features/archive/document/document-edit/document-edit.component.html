@@ -23,6 +23,7 @@
                         pTooltip="Văn bản sau (Ctrl + ↓)" tooltipPosition="bottom" [disabled]="!document.nextId || saving"
                         (click)="navigate(document.nextId)"></button>
                 </div>
+                <button pButton type="button" label="Phiên bản" icon="pi pi-clone" severity="secondary" [text]="true" (click)="openVersions()"></button>
                 <button pButton type="button" label="Lịch sử sửa" icon="pi pi-history" severity="secondary" [text]="true" (click)="openHistory()"></button>
                 @if (editable) {
                     <button pButton type="button" label="Lưu" icon="pi pi-check" pTooltip="Ctrl + Enter" tooltipPosition="bottom" [loading]="saving"
