@@ -4,12 +4,14 @@ import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { AccessComponent } from './access/access.component';
 import { ErrorComponent } from './error/error.component';
 import { LoginComponent } from './login/login.component';
+import { ReaderRegisterComponent } from './reader-register/reader-register.component';
 import { RoleListComponent } from './role/role-list.component';
 import { UserListComponent } from './user/user-list.component';
 
 export const AUTH_PUBLIC_ROUTES: Routes = [
     { path: '', redirectTo: 'login', pathMatch: 'full' },
     { path: 'login', component: LoginComponent },
+    { path: 'reader-register', component: ReaderRegisterComponent },
     { path: 'access', component: AccessComponent },
     { path: 'error', component: ErrorComponent },
 ];

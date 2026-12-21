@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { PasswordModule } from 'primeng/password';
@@ -7,10 +8,11 @@ import { ToastModule } from 'primeng/toast';
 import { AppInputTextComponent, Utils, SharedImports, BaseComponent } from '@app/ui';
 import { AuthService } from '@/core/auth/service/auth.service';
 import { AuthConstants } from '@/shared/constants/auth.constants';
+import { READER_REGISTER_URL } from '@/shared/constants/usage.constants';
 
 @Component({
     selector: 'app-login',
-    imports: [CommonModule, ReactiveFormsModule, ButtonModule, PasswordModule, ToastModule, AppInputTextComponent,SharedImports],
+    imports: [CommonModule, RouterLink, ReactiveFormsModule, ButtonModule, PasswordModule, ToastModule, AppInputTextComponent,SharedImports],
     templateUrl: './login.component.html',
     styleUrl: './login.component.scss',
 })
@@ -23,6 +25,7 @@ export class LoginComponent extends BaseComponent  {
     });
     override loading: boolean = false;
     redirectUri: string | null | undefined = ''
+    readonly readerRegisterUrl = READER_REGISTER_URL;
 
     override ValidationMessages: Record<string, Record<string, string>> = {
         username: {

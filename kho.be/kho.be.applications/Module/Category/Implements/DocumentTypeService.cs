@@ -55,7 +55,6 @@ namespace kho.be.applications.Module.Category.Implements
             return new PagingResult<GetListDocumentTypeDto> { Items = items, TotalItems = total };
         }
 
-        // Chi tiết loại văn bản kèm danh sách trường theo thứ tự
         public FindDocumentTypeByIdDto FindById(int id)
         {
             _logger.LogInformation($"{nameof(FindById)} id={id}");
@@ -163,7 +162,6 @@ namespace kho.be.applications.Module.Category.Implements
             _khoDbContext.SaveChanges();
         }
 
-        // Thêm trường nội bộ vào cuối danh sách trường của loại
         public void CreateInternalField(int id, CreateInternalFieldDto dto)
         {
             _logger.LogInformation($"{nameof(CreateInternalField)} id={id} dto={JsonSerializer.Serialize(dto)}");
@@ -350,7 +348,6 @@ namespace kho.be.applications.Module.Category.Implements
             }
         }
 
-        // Mã loại văn bản cho nội dung nhật ký của thao tác trên trường
         private string FindDocumentTypeCode(int documentTypeId)
         {
             return _khoDbContext.DocumentTypes.Where(t => t.Id == documentTypeId).Select(t => t.Code).First();

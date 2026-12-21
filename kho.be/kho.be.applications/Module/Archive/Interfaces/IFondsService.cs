@@ -1,3 +1,4 @@
+using kho.be.applications.Module.Archive.Dtos.ArchiveDossier;
 using kho.be.applications.Module.Archive.Dtos.Fonds;
 using kho.be.shared.HttpRequest.BaseRequest;
 
@@ -18,5 +19,7 @@ namespace kho.be.applications.Module.Archive.Interfaces
         void UpdateGroup(int groupId, UpdateFondsGroupDto dto);
         void DeleteGroup(int groupId);
         void MoveGroup(int groupId, MoveFondsGroupDto dto);
+        List<int> FindGroupWithDescendantIds(int groupId);
+        List<ArchiveDossierGroupPathDto> FindGroupPath(int fondsId, int groupId);
     }
 }

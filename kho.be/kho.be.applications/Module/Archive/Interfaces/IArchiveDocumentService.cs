@@ -7,5 +7,7 @@ namespace kho.be.applications.Module.Archive.Interfaces
         SearchArchiveDocumentResultDto Search(SearchArchiveDocumentDto dto);
         List<ViewArchiveFilterFieldDto> FindFilterFields(FindArchiveFilterFieldDto dto);
         List<ViewArchiveDocumentTypeDto> FindDocumentTypes();
+        List<ViewDocumentVersionDto> FindDocumentVersions(int documentId);
+        ViewDocumentVersionFileUrlDto FindVersionFileUrl(int versionId);
     }
 }

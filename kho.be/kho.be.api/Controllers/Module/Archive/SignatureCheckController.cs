@@ -19,10 +19,13 @@ namespace kho.be.api.Controllers.Module.Archive
     public class SignatureCheckController : BaseController
     {
         private readonly ISignatureCheckService _signatureCheckService;
+        private readonly IArchiveDocumentService _archiveDocumentService;
 
-        public SignatureCheckController(ILogger<SignatureCheckController> logger, ISignatureCheckService signatureCheckService) : base(logger)
+        public SignatureCheckController(ILogger<SignatureCheckController> logger, ISignatureCheckService signatureCheckService,
+            IArchiveDocumentService archiveDocumentService) : base(logger)
         {
             _signatureCheckService = signatureCheckService;
+            _archiveDocumentService = archiveDocumentService;
         }
 
         [HttpPost("run")]
@@ -41,11 +44,11 @@ namespace kho.be.api.Controllers.Module.Archive
 
         [HttpGet("run/latest")]
         [Permission(PermissionConstants.FUNCTION_SIGNATURE_CHECK_VIEW)]
-        public ApiResponse FindLatestRun()
+        public ApiResponse FindLatestRun([FromQuery] bool succeededOnly)
         {
             try
             {
-                return new(_signatureCheckService.FindLatestRun());
+                return new(_signatureCheckService.FindLatestRun(succeededOnly));
             }
             catch (Exception ex)
             {
@@ -115,7 +118,7 @@ namespace kho.be.api.Controllers.Module.Archive
         {
             try
             {
-                return new(_signatureCheckService.FindDocumentVersions(documentId));
+                return new(_archiveDocumentService.FindDocumentVersions(documentId));
             }
             catch (Exception ex)
             {
@@ -129,7 +132,7 @@ namespace kho.be.api.Controllers.Module.Archive
         {
             try
             {
-                return new(_signatureCheckService.FindVersionFileUrl(id));
+                return new(_archiveDocumentService.FindVersionFileUrl(id));
             }
             catch (Exception ex)
             {

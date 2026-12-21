@@ -63,7 +63,6 @@ namespace kho.be.applications.Module.Archive.Implements
                 }).ToList();
         }
 
-        // Tệp của văn bản và mọi văn bản cùng tệp ở các hồ sơ Đang lưu cùng phông (hồ sơ, phông, ngày vào kho, bản gốc)
         public ViewSharedFileDto FindShared(int documentId)
         {
             _logger.LogInformation($"{nameof(FindShared)} documentId={documentId}");
@@ -155,7 +154,20 @@ namespace kho.be.applications.Module.Archive.Implements
         {
             var currentUserId = getCurrentUserId();
             _logger.LogInformation($"{nameof(RemoveByOriginalDossier)} dossierId={dossierId}, userId={currentUserId}");
-            var links = _khoDbContext.DocumentFileLinks.Where(l => l.OriginalDossierId == dossierId).ToList();
+            RemoveLinks(dossierId, null, currentUserId, FileLinkConst.REMOVE_REASON_DISPOSAL, FileLinkConst.EVENT_REMOVE_ORIGINAL_FORMAT);
+        }
+
+        // Hồ sơ gốc / văn bản gốc (documentId có) đã huỷ: gỡ liên kết như RemoveByOriginalDossier, chạy trong tác vụ nền nên truyền người thực hiện.
+        // Không SaveChanges, lưu cùng lần huỷ
+        public void RemoveByDestroyed(int dossierId, int? documentId, string userId)
+        {
+            _logger.LogInformation($"{nameof(RemoveByDestroyed)} dossierId={dossierId}, documentId={documentId}, userId={userId}");
+            RemoveLinks(dossierId, documentId, userId, FileLinkConst.REMOVE_REASON_DESTROYED, FileLinkConst.EVENT_REMOVE_DESTROYED_FORMAT);
+        }
+
+        private void RemoveLinks(int dossierId, int? documentId, string userId, string reason, string eventFormat)
+        {
+            var links = _khoDbContext.DocumentFileLinks.Where(l => l.OriginalDossierId == dossierId && (documentId == null || l.OriginalDocumentId == documentId)).ToList();
             if (links.Count == 0)
             {
                 return;
@@ -165,9 +177,9 @@ namespace kho.be.applications.Module.Archive.Implements
             foreach (var link in links)
             {
                 link.Deleted = true;
-                link.DeletedBy = currentUserId;
+                link.DeletedBy = userId;
                 link.DeletedDate = now;
-                link.Reason = FileLinkConst.REMOVE_REASON_DISPOSAL;
+                link.Reason = reason;
             }
             var fondsIds = links.Select(l => l.FondsId).Distinct().ToList();
             var shas = links.Select(l => l.Sha256).Distinct().ToList();
@@ -180,11 +192,11 @@ namespace kho.be.applications.Module.Archive.Implements
             // (chưa lưu) cũng tính là Đang lưu
             var activeDossierIds = _khoDbContext.ArchiveDossiers.Where(d => dossierIds.Contains(d.Id)).ToList()
                 .Where(d => d.Status == ArchiveConst.STATUS_ACTIVE).Select(d => d.Id).ToHashSet();
-            var detail = String.Format(FileLinkConst.EVENT_REMOVE_ORIGINAL_FORMAT, fileCode);
+            var detail = String.Format(eventFormat, fileCode);
             foreach (var document in documents.Where(d => activeDossierIds.Contains(d.DossierId)))
             {
                 _preservationEventService.Add(document.DossierId, PreservationEventConst.OBJECT_DOCUMENT, document.Id, PreservationEventConst.TYPE_METADATA_MODIFICATION,
-                    detail, PreservationEventConst.OUTCOME_SUCCESS, currentUserId);
+                    detail, PreservationEventConst.OUTCOME_SUCCESS, userId);
             }
         }
 

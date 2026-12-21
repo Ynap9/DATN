@@ -14,6 +14,7 @@ Phần dưới chỉ ghi điều riêng của kho.be.
   bảo quản 2001–2999, sử dụng 3001–3999, huỷ / danh mục 4001–4999); ký số 5001–5999, đóng gói 6001–6999, giữ số đuôi của sh
   (`619` → `5619`, `704` → `6704`). Câu mặc định khai ở `ErrorMessages`. FE so mã nào thì hằng FE phải theo số của kho.
 - DTO đặt tên theo việc: `CreateXDto`, `UpdateXDto`, `FindPagingXDto : BaseRequestPagingDto`, `ViewXDto`, `FindXByIdDto`.
+- Mỗi DTO một file, tên file trùng tên class (như SMS `thongbao.be.application/*/Dtos/<DoiTuong>/` và e.huce `controller.md`). Chỉ class con dùng làm kiểu thuộc tính của DTO gốc mới nằm chung file; không gom nhiều DTO rời vào một tệp `XDtos.cs`. Kiểu chỉ dùng trong truy vấn của service cũng là DTO riêng file, không viết class lồng trong service.
 - Ngày giờ lưu theo giờ Việt Nam (`GetVietnamTime()`), như sh.be.
 
 ## Thêm một chức năng mới

@@ -1,0 +1,107 @@
+@if (request) {
+    <app-page-header [title]="request.code" [breadcrumbs]="breadcrumbs">
+        <p-button label="Quay lại" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" (onClick)="back()" />
+        @if (canCancel) {
+            <p-button label="Huỷ phiếu" icon="pi pi-times" severity="danger" [outlined]="true" [loading]="saving" (onClick)="cancel()" />
+        }
+    </app-page-header>
+
+    <div class="mb-4 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5">
+        <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+            @if (statusBadge) {
+                <app-status-badge [badge]="statusBadge" />
+            }
+            <span class="text-muted-color">{{ request.kindName }} · gửi {{ request.receivedDate | date: 'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+        <app-usage-request-info [request]="request" />
+    </div>
+
+    @if (request.items.length) {
+        <div class="mb-4 overflow-x-auto rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)]">
+            <div class="border-b border-[var(--app-line)] px-4 py-2 text-sm font-semibold">{{ request.kind === kinds.INFO ? 'Hồ sơ liên quan' : 'Dòng phiếu' }}</div>
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-muted-color">
+                        <th class="px-4 py-2 font-semibold">{{ request.kind === kinds.COPY ? 'Mã văn bản' : 'Mã hồ sơ' }}</th>
+                        <th class="px-2 py-2 font-semibold">Tiêu đề</th>
+                        @if (request.kind === kinds.COPY) {
+                            <th class="px-2 py-2 font-semibold">Trang</th>
+                            <th class="px-2 py-2 font-semibold">Hình thức</th>
+                        }
+                        @if (request.kind !== kinds.INFO) {
+                            <th class="px-2 py-2 font-semibold">Kết quả</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (item of request.items; track item.id) {
+                        <tr class="border-t border-[var(--app-line)] align-top">
+                            <td class="px-4 py-2 font-semibold whitespace-nowrap">{{ item.docId ?? item.fileCode }}</td>
+                            <td class="min-w-48 px-2 py-2">{{ item.dossierTitle }}</td>
+                            @if (request.kind === kinds.COPY) {
+                                <td class="px-2 py-2 whitespace-nowrap">{{ pageText(item) }}</td>
+                                <td class="px-2 py-2 whitespace-nowrap">{{ item.copyFormatName }} · {{ item.authTypeName }}</td>
+                            }
+                            @if (request.kind !== kinds.INFO) {
+                                <td class="px-2 py-2">
+                                    @if (item.approvedDate) {
+                                        <app-status-badge [badge]="item.isGranted ? { label: 'Được duyệt', tone: 'green' } : { label: 'Không duyệt', tone: 'red' }" />
+                                        @if (item.rejectReason) {
+                                            <div class="mt-1 text-xs text-muted-color">{{ item.rejectReason }}</div>
+                                        }
+                                    } @else {
+                                        <span class="text-muted-color">Đang xét</span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (copies.length) {
+        <div class="mb-4 overflow-x-auto rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)]">
+            <div class="border-b border-[var(--app-line)] px-4 py-2 text-sm font-semibold">Bản cấp</div>
+            <table class="w-full text-sm">
+                <tbody>
+                    @for (copy of copies; track copy.id) {
+                        <tr class="border-t border-[var(--app-line)] first:border-t-0">
+                            <td class="px-4 py-2 font-semibold whitespace-nowrap">{{ copy.kindName }}</td>
+                            <td class="px-2 py-2">{{ copy.docId ?? copy.fileCode ?? '' }}@if (copy.authNo) { · số {{ copy.authNo }} }</td>
+                            <td class="px-2 py-2"><app-status-badge [badge]="copyBadge(copy)" /></td>
+                            <td class="px-2 py-2 whitespace-nowrap text-muted-color">
+                                @if (copy.downloadUntil) { tới {{ copy.downloadUntil | date: 'dd/MM/yyyy' }} }
+                            </td>
+                            <td class="px-4 py-2 text-right whitespace-nowrap">
+                                @if (canRead(copy)) {
+                                    <p-button label="Đọc" icon="pi pi-book" size="small" (onClick)="read(copy)" />
+                                }
+                                @if (canDownload(copy)) {
+                                    <p-button label="Tải" icon="pi pi-download" size="small" [loading]="downloadingId === copy.id" (onClick)="download(copy)" />
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    @if (request.kind === kinds.INFO && request.resultNote) {
+        <div class="mb-4 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5 text-sm">
+            <div class="mb-2 font-semibold">Chỉ dẫn địa chỉ lưu trữ</div>
+            <div class="whitespace-pre-line">{{ request.resultNote }}</div>
+        </div>
+    }
+
+    <div class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5">
+        <div class="mb-3 text-sm font-semibold">Lịch sử</div>
+        <app-usage-request-history [histories]="request.histories" />
+    </div>
+} @else if (notFound) {
+    <div class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] px-5 py-10 text-center text-sm text-muted-color">Không tìm thấy phiếu.</div>
+} @else if (loading) {
+    <div class="px-3 py-10 text-center text-sm text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tải</div>
+}

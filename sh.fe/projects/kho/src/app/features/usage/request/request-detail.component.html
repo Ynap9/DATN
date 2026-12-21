@@ -1,0 +1,373 @@
+@if (request) {
+    <app-page-header [title]="request.code" [breadcrumbs]="breadcrumbs">
+        <p-button label="Quay lại" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" (onClick)="back()" />
+        @if (request.kind !== kinds.INFO) {
+            @if (canConfirmPaid) {
+                <p-button label="Xác nhận đã thu" icon="pi pi-wallet" severity="secondary" [outlined]="true" [loading]="saving" (onClick)="confirmPaid()" />
+            }
+            @if (canReview && isOpen && hasDraftChanges) {
+                <p-button label="Lưu ý kiến" icon="pi pi-save" severity="secondary" [loading]="saving" (onClick)="saveReview()" />
+            }
+            @if (canReview && isOpen && stateCandidates.length) {
+                <p-button [label]="'Trình QLNN (' + stateCandidates.length + ')'" icon="pi pi-send" severity="secondary" [outlined]="true" [loading]="saving" (onClick)="submitToState()" />
+            }
+            @if (canReview && isOpen && batchCandidates.length && !hasDraftChanges) {
+                <p-button [label]="'Trình duyệt đợt ' + nextBatchNo + ' (' + batchCandidates.length + ' dòng)'" icon="pi pi-send" [loading]="saving" (onClick)="submitBatch()" />
+            }
+            @if (canApprove && isOpen && hasPendingBatch) {
+                <p-button [label]="'Duyệt đợt ' + pendingBatchNo" icon="pi pi-check-square" (onClick)="openBatch()" />
+            }
+        } @else {
+            @if (canReviewInfo) {
+                <p-button label="Từ chối" icon="pi pi-times" severity="danger" [outlined]="true" (onClick)="openInfoReject()" />
+                <p-button label="Tiếp nhận" icon="pi pi-check" [loading]="saving" (onClick)="acceptInfo()" />
+            }
+            @if (canReview && isProcessing) {
+                <p-button label="Trình phê duyệt kết quả" icon="pi pi-send" [disabled]="!request.resultFileName || resultDirty" [loading]="saving" (onClick)="submitResult()" />
+            }
+            @if (canDecideResult) {
+                <p-button label="Trả lại sửa" icon="pi pi-replay" severity="secondary" [outlined]="true" (onClick)="openInfoReturn()" />
+                <p-button [label]="request.requiresSigning ? 'Duyệt và ký' : 'Duyệt'" icon="pi pi-check" [loading]="saving" (onClick)="approveResult()" />
+            }
+            @if (canResign) {
+                @if (request.resultSigningBatchId) {
+                    <p-button label="Mở lô ký" icon="pi pi-external-link" severity="secondary" [outlined]="true" (onClick)="openSigningBatch(request.resultSigningBatchId)" />
+                }
+                <p-button label="Tạo lại lô ký" icon="pi pi-pen-to-square" [loading]="saving" (onClick)="resignResult()" />
+            }
+            @if (canDeliverPaper) {
+                <p-button label="Đã trả bản giấy" icon="pi pi-check" [loading]="saving" (onClick)="deliverPaper()" />
+            }
+        }
+        @if (canState && atStateItems.length) {
+            <p-button [label]="'Gửi ý kiến (' + atStateItems.length + ')'" icon="pi pi-comment" (onClick)="openStateReview()" />
+        }
+    </app-page-header>
+
+    <div class="mb-4 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5">
+        <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+            @if (statusBadge) {
+                <app-status-badge [badge]="statusBadge" />
+            }
+            <span class="text-muted-color">{{ request.kindName }} · gửi {{ request.receivedDate | date: 'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+        <app-usage-request-info [request]="request" [showReader]="true" />
+    </div>
+
+    @if (request.kind === kinds.INFO && (isProcessing || request.resultFileName)) {
+        <div class="mb-4 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5">
+            <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+                <span class="font-semibold">Kết quả cung cấp thông tin</span>
+                @if (request.resultApprovedDate) {
+                    <span class="text-muted-color">· duyệt bởi {{ request.resultApprovedByName }} {{ request.resultApprovedDate | date: 'dd/MM/yyyy HH:mm' }}</span>
+                }
+                @if (request.requiresSigning) {
+                    <app-status-badge [badge]="request.isResultSigned ? { label: 'Đã ký số', tone: 'green' } : { label: 'Chưa ký số', tone: 'amber' }" />
+                }
+            </div>
+            <div class="flex flex-col gap-3 text-sm">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="w-40 shrink-0 text-muted-color">Tệp PDF kết quả</span>
+                    @if (request.resultFileName) {
+                        <a class="cursor-pointer break-words text-[var(--app-accent)]" (click)="openResultFile()">{{ request.resultFileName }}</a>
+                    }
+                    @if (resultFile) {
+                        <span class="text-muted-color">→ {{ resultFile.name }}</span>
+                    }
+                    @if (canReview && isProcessing) {
+                        <label class="cursor-pointer font-semibold text-[var(--app-accent)]">
+                            {{ request.resultFileName ? 'Thay tệp' : 'Chọn tệp' }}
+                            <input type="file" class="hidden" [accept]="resultPdfAccept" (change)="onResultFileSelected($event)" />
+                        </label>
+                    }
+                </div>
+                <div class="flex flex-wrap items-start gap-3">
+                    <span class="w-40 shrink-0 text-muted-color">Tệp kèm (Excel, Word)</span>
+                    <div class="flex min-w-0 flex-1 flex-col gap-1">
+                        @for (extra of request.resultExtras; track extra.objectKey) {
+                            <div class="flex items-center gap-2">
+                                <a class="cursor-pointer break-words text-[var(--app-accent)]" [class.line-through]="removedExtraKeys.includes(extra.objectKey)" (click)="openResultFile(extra.objectKey)">{{ extra.fileName }}</a>
+                                @if (canReview && isProcessing) {
+                                    <p-button [label]="removedExtraKeys.includes(extra.objectKey) ? 'Giữ lại' : 'Xoá'" size="small" severity="secondary" [text]="true" (onClick)="toggleRemoveExtra(extra)" />
+                                }
+                            </div>
+                        }
+                        @for (file of resultExtras; track $index) {
+                            <div class="flex items-center gap-2">
+                                <span>{{ file.name }}</span><span class="text-xs text-muted-color">chưa lưu</span>
+                                <p-button icon="pi pi-times" size="small" severity="secondary" [text]="true" [rounded]="true" (onClick)="removeNewExtra(file)" />
+                            </div>
+                        }
+                        @if (canReview && isProcessing) {
+                            <label class="cursor-pointer font-semibold text-[var(--app-accent)]">
+                                Thêm tệp
+                                <input type="file" class="hidden" multiple [accept]="resultExtraAccept" (change)="onResultExtrasSelected($event)" />
+                            </label>
+                        } @else if (!request.resultExtras.length) {
+                            <span class="text-muted-color">—</span>
+                        }
+                    </div>
+                </div>
+                @if (canReview && isProcessing) {
+                    <div class="kho-form">
+                        <app-input-text label="Chỉ dẫn địa chỉ lưu trữ" [formControl]="resultNote" [textarea]="true" [rows]="3" [maxlength]="'' + maxLength.RESULT_NOTE" />
+                    </div>
+                    <div class="flex justify-end">
+                        <p-button label="Lưu kết quả" icon="pi pi-save" severity="secondary" [disabled]="!resultDirty" [loading]="saving" (onClick)="saveResult()" />
+                    </div>
+                } @else if (request.resultNote) {
+                    <div class="flex gap-3">
+                        <span class="w-40 shrink-0 text-muted-color">Chỉ dẫn địa chỉ lưu trữ</span><span class="min-w-0 flex-1 whitespace-pre-line">{{ request.resultNote }}</span>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    @if (request.items.length) {
+        <div class="mb-4 overflow-x-auto rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)]">
+            <div class="flex flex-wrap items-center gap-2 border-b border-[var(--app-line)] px-4 py-2 text-sm">
+                <span class="font-semibold">{{ request.kind === kinds.INFO ? 'Hồ sơ liên quan' : 'Dòng phiếu' }}</span>
+                @if (canIssue && request.kind === kinds.COPY) {
+                    <span class="ml-auto flex flex-wrap gap-2">
+                        @if (issueItems.length) {
+                            <p-button [label]="'Cấp bản sao (' + issueItems.length + ')'" icon="pi pi-copy" size="small" [loading]="issuing" (onClick)="issueCopies()" />
+                        }
+                        @if (dipItems.length) {
+                            <p-button [label]="'Dựng DIP (' + dipItems.length + ')'" icon="pi pi-box" size="small" [loading]="issuing" (onClick)="buildDip()" />
+                        }
+                        @if (paperItems.length) {
+                            <p-button [label]="'Đã cấp bản giấy (' + paperItems.length + ')'" icon="pi pi-print" size="small" severity="secondary" (onClick)="openPaper()" />
+                        }
+                        @if (signableCopies.length) {
+                            <p-button [label]="'Ký xác thực (' + signableCopies.length + ')'" icon="pi pi-pen-to-square" size="small" [loading]="saving" (onClick)="signCopies()" />
+                        }
+                        @if (packageCopies.length) {
+                            <p-button [label]="'Đóng gói DIP (' + packageCopies.length + ')'" icon="pi pi-box" size="small" [loading]="issuing" (onClick)="packageDip()" />
+                        }
+                    </span>
+                }
+            </div>
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-muted-color">
+                        <th class="px-4 py-2 font-semibold">{{ request.kind === kinds.COPY ? 'Mã văn bản' : 'Mã hồ sơ' }}</th>
+                        <th class="px-2 py-2 font-semibold">Tiêu đề</th>
+                        <th class="px-2 py-2 font-semibold">Chế độ</th>
+                        @if (request.kind === kinds.COPY) {
+                            <th class="px-2 py-2 font-semibold">Trang</th>
+                            <th class="px-2 py-2 font-semibold">Hình thức</th>
+                        }
+                        <th class="px-2 py-2 font-semibold">Ý kiến viên chức</th>
+                        <th class="px-2 py-2 font-semibold">QLNN</th>
+                        @if (request.kind !== kinds.INFO) {
+                            <th class="px-2 py-2 font-semibold">Duyệt</th>
+                            <th class="px-2 py-2 font-semibold">Bản cấp</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (item of request.items; track item.id) {
+                        <tr class="border-t border-[var(--app-line)] align-top">
+                            <td class="px-4 py-2 font-semibold whitespace-nowrap">{{ item.docId ?? item.fileCode }}</td>
+                            <td class="min-w-48 px-2 py-2">{{ item.dossierTitle }}</td>
+                            <td class="px-2 py-2 whitespace-nowrap">{{ item.isConditional ? 'Có điều kiện' : 'Công khai' }}</td>
+                            @if (request.kind === kinds.COPY) {
+                                <td class="px-2 py-2 whitespace-nowrap">{{ pageText(item) }}</td>
+                                <td class="px-2 py-2 whitespace-nowrap">{{ item.copyFormatName }} · {{ item.authTypeName }}</td>
+                            }
+                            <td class="min-w-56 px-2 py-2">
+                                @if (isReviewable(item)) {
+                                    <div class="flex flex-col gap-2">
+                                        <div class="flex gap-4">
+                                            <label class="flex items-center gap-1"><p-radiobutton [name]="'agree' + item.id" [value]="true" [(ngModel)]="draft(item).agree" /> Đồng ý</label>
+                                            <label class="flex items-center gap-1"><p-radiobutton [name]="'agree' + item.id" [value]="false" [(ngModel)]="draft(item).agree" /> Từ chối</label>
+                                        </div>
+                                        @if (draft(item).agree === false) {
+                                            <input pInputText class="w-full" placeholder="Lý do từ chối (bắt buộc)" [maxlength]="maxLength.OPINION" [(ngModel)]="draft(item).reason" />
+                                        }
+                                        <input pInputText class="w-full" [placeholder]="item.isConditional ? 'Ý kiến trình QLNN' : 'Ý kiến'" [maxlength]="maxLength.OPINION" [(ngModel)]="draft(item).opinion" />
+                                    </div>
+                                } @else {
+                                    @if (item.reviewedDate) {
+                                        <app-status-badge [badge]="item.status === itemStatus.REJECTED && !item.stateDate ? { label: 'Từ chối', tone: 'red' } : { label: 'Đồng ý', tone: 'green' }" />
+                                    } @else {
+                                        <app-status-badge [badge]="itemBadge(item)" />
+                                    }
+                                    @if (item.reviewOpinion) {
+                                        <div class="mt-1 text-xs text-muted-color">{{ item.reviewOpinion }}</div>
+                                    }
+                                    @if (item.rejectReason && !item.stateDate) {
+                                        <div class="mt-1 text-xs text-muted-color">Lý do: {{ item.rejectReason }}</div>
+                                    }
+                                }
+                            </td>
+                            <td class="px-2 py-2">
+                                @if (item.stateDate) {
+                                    <app-status-badge [badge]="itemBadge(item)" />
+                                    @if (item.stateOpinion) {
+                                        <div class="mt-1 text-xs text-muted-color">{{ item.stateOpinion }}</div>
+                                    }
+                                } @else if (item.status === itemStatus.AT_STATE) {
+                                    <app-status-badge [badge]="itemBadge(item)" />
+                                }
+                            </td>
+                            @if (request.kind !== kinds.INFO) {
+                                <td class="px-2 py-2 whitespace-nowrap">{{ approvalText(item) }}</td>
+                                <td class="px-2 py-2">
+                                    @if (lastCopy(item); as copy) {
+                                        <app-status-badge [badge]="copyBadge(copy)" />
+                                        <div class="mt-1 text-xs text-muted-color">
+                                            {{ copy.kindName }}@if (copy.authNo) { · {{ copy.authNo }} }@if (copy.downloadUntil) { · tới {{ copy.downloadUntil | date: 'dd/MM/yyyy' }} }
+                                            @if (copy.errorText) { · {{ copy.errorText }} }
+                                            @if (copy.note) { · {{ copy.note }} }
+                                        </div>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <div class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5">
+        <div class="mb-3 text-sm font-semibold">Lịch sử</div>
+        <app-usage-request-history [histories]="request.histories" />
+    </div>
+
+    <p-dialog [header]="'Duyệt đợt ' + pendingBatchNo + ' · ' + request.code" [(visible)]="batchVisible" [modal]="true" [style]="{ width: '56rem' }">
+        <p class="mt-0 text-sm text-muted-color">{{ request.kindName }} · {{ request.readerName }} · {{ request.purpose }}</p>
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="text-left text-muted-color">
+                    <th class="py-2 pr-2 font-semibold">Mã</th>
+                    <th class="px-2 py-2 font-semibold">Ý kiến viên chức</th>
+                    <th class="px-2 py-2 font-semibold">QLNN</th>
+                    <th class="px-2 py-2 font-semibold">Duyệt</th>
+                    <th class="px-2 py-2 font-semibold">Lý do</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (row of batchRows; track row.id) {
+                    <tr class="border-t border-[var(--app-line)] align-top">
+                        <td class="py-2 pr-2 font-semibold whitespace-nowrap">{{ row.docId ?? row.fileCode }}</td>
+                        <td class="px-2 py-2">{{ row.reviewOpinion || (row.reviewedDate ? 'Đồng ý' : '') }}</td>
+                        <td class="px-2 py-2">{{ row.stateDate ? row.statusName : '' }}@if (row.stateOpinion) { · {{ row.stateOpinion }} }</td>
+                        <td class="px-2 py-2 whitespace-nowrap">
+                            @if (isGrantedStatus(row)) {
+                                <div class="flex gap-3">
+                                    <label class="flex items-center gap-1"><p-radiobutton [name]="'batch' + row.id" [value]="false" [(ngModel)]="row.reject" /> Đồng ý</label>
+                                    <label class="flex items-center gap-1"><p-radiobutton [name]="'batch' + row.id" [value]="true" [(ngModel)]="row.reject" /> Từ chối</label>
+                                </div>
+                            } @else {
+                                <span class="text-muted-color">Không duyệt</span>
+                            }
+                        </td>
+                        <td class="px-2 py-2">
+                            @if (row.reject) {
+                                <input pInputText class="w-full" placeholder="Bắt buộc" [maxlength]="maxLength.OPINION" [(ngModel)]="row.reason" />
+                            } @else if (row.rejectReason) {
+                                <span class="text-muted-color">{{ row.rejectReason }}</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="kho-form mt-4">
+            <app-input-text label="Lý do trả lại viên chức" [formControl]="returnReason" [maxlength]="'' + maxLength.OPINION" placeholder="Chỉ nhập khi Trả lại viên chức" />
+        </div>
+        <p class="mb-0 text-sm text-muted-color">Duyệt xong độc giả nhận kết quả đợt này@if (request.kind === kinds.READ) {; phiếu đọc được đọc tới hết hạn đọc tính từ ngày duyệt}.</p>
+        <ng-template #footer>
+            <p-button label="Đóng" severity="secondary" [outlined]="true" (onClick)="batchVisible = false" />
+            <p-button label="Trả lại viên chức" icon="pi pi-replay" severity="secondary" [loading]="saving" (onClick)="returnBatch()" />
+            <p-button label="Duyệt đợt" icon="pi pi-check" [loading]="saving" (onClick)="approveBatch()" />
+        </ng-template>
+    </p-dialog>
+
+    <p-dialog [header]="'Ý kiến QLNN · ' + request.code" [(visible)]="stateVisible" [modal]="true" [style]="{ width: '52rem' }">
+        <label class="mb-3 flex items-center gap-2 text-sm">
+            <p-checkbox [(ngModel)]="stateGeneral" [binary]="true" /> Ý kiến chung cho cả phiếu (áp một ý kiến cho mọi dòng đang trình)
+        </label>
+        @if (stateGeneral) {
+            <div class="flex flex-col gap-2 text-sm">
+                <div class="flex gap-4">
+                    <label class="flex items-center gap-1"><p-radiobutton name="stateGeneral" [value]="true" [(ngModel)]="stateGeneralAgree" /> Đồng ý</label>
+                    <label class="flex items-center gap-1"><p-radiobutton name="stateGeneral" [value]="false" [(ngModel)]="stateGeneralAgree" /> Không đồng ý</label>
+                </div>
+                <input pInputText class="w-full" [placeholder]="stateGeneralAgree ? 'Ý kiến' : 'Ý kiến (bắt buộc)'" [maxlength]="maxLength.OPINION" [(ngModel)]="stateGeneralOpinion" />
+            </div>
+        } @else {
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-muted-color">
+                        <th class="py-2 pr-2 font-semibold">Mã</th>
+                        <th class="px-2 py-2 font-semibold">Tiêu đề</th>
+                        <th class="px-2 py-2 font-semibold">Ý kiến viên chức</th>
+                        <th class="px-2 py-2 font-semibold">Ý kiến QLNN</th>
+                        <th class="px-2 py-2 font-semibold">Ghi chú</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (row of stateRows; track row.item.id) {
+                        <tr class="border-t border-[var(--app-line)] align-top">
+                            <td class="py-2 pr-2 font-semibold whitespace-nowrap">{{ row.item.docId ?? row.item.fileCode }}</td>
+                            <td class="min-w-40 px-2 py-2">{{ row.item.dossierTitle }}</td>
+                            <td class="px-2 py-2">{{ row.item.reviewOpinion || 'Đồng ý' }}</td>
+                            <td class="px-2 py-2 whitespace-nowrap">
+                                <div class="flex gap-3">
+                                    <label class="flex items-center gap-1"><p-radiobutton [name]="'state' + row.item.id" [value]="true" [(ngModel)]="row.agree" /> Đồng ý</label>
+                                    <label class="flex items-center gap-1"><p-radiobutton [name]="'state' + row.item.id" [value]="false" [(ngModel)]="row.agree" /> Từ chối</label>
+                                </div>
+                            </td>
+                            <td class="px-2 py-2">
+                                <input pInputText class="w-full" [placeholder]="row.agree ? '' : 'Bắt buộc'" [maxlength]="maxLength.OPINION" [(ngModel)]="row.text" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        <ng-template #footer>
+            <p-button label="Đóng" severity="secondary" [outlined]="true" (onClick)="stateVisible = false" />
+            <p-button label="Gửi ý kiến" icon="pi pi-send" [loading]="saving" (onClick)="sendStateReview()" />
+        </ng-template>
+    </p-dialog>
+
+    <p-dialog header="Đã cấp bản giấy" [(visible)]="paperVisible" [modal]="true" [style]="{ width: '34rem' }">
+        <p class="mt-0 text-sm">Ghi nhận đã in, đóng dấu và trao {{ paperItems.length }} bản giấy (ngoài hệ thống).</p>
+        <div class="kho-form">
+            <app-input-text label="Ghi chú" [formControl]="paperNote" [textarea]="true" [rows]="2" [maxlength]="'' + maxLength.PAPER_NOTE" />
+        </div>
+        <ng-template #footer>
+            <p-button label="Huỷ" severity="secondary" [outlined]="true" (onClick)="paperVisible = false" />
+            <p-button label="Ghi nhận" icon="pi pi-check" [loading]="saving" (onClick)="markPaper()" />
+        </ng-template>
+    </p-dialog>
+
+    <p-dialog header="Từ chối phiếu cung cấp thông tin" [(visible)]="infoRejectVisible" [modal]="true" [style]="{ width: '34rem' }">
+        <div class="kho-form">
+            <app-input-text label="Lý do" [formControl]="infoReason" [required]="true" [textarea]="true" [rows]="3" [maxlength]="'' + maxLength.OPINION" />
+        </div>
+        <ng-template #footer>
+            <p-button label="Huỷ" severity="secondary" [outlined]="true" (onClick)="infoRejectVisible = false" />
+            <p-button label="Từ chối" icon="pi pi-times" severity="danger" [loading]="saving" (onClick)="reviewInfo(false)" />
+        </ng-template>
+    </p-dialog>
+
+    <p-dialog header="Trả lại sửa kết quả" [(visible)]="infoReturnVisible" [modal]="true" [style]="{ width: '34rem' }">
+        <div class="kho-form">
+            <app-input-text label="Lý do" [formControl]="infoReason" [required]="true" [textarea]="true" [rows]="3" [maxlength]="'' + maxLength.OPINION" />
+        </div>
+        <ng-template #footer>
+            <p-button label="Huỷ" severity="secondary" [outlined]="true" (onClick)="infoReturnVisible = false" />
+            <p-button label="Trả lại" icon="pi pi-replay" [loading]="saving" (onClick)="returnResult()" />
+        </ng-template>
+    </p-dialog>
+} @else if (notFound) {
+    <div class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] px-5 py-10 text-center text-sm text-muted-color">Không tìm thấy phiếu.</div>
+} @else if (loading) {
+    <div class="px-3 py-10 text-center text-sm text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tải</div>
+}

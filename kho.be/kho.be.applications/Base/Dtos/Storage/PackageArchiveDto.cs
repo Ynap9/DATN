@@ -46,10 +46,4 @@ namespace kho.be.applications.Base.Dtos.Storage
         // Định danh đối tượng của sự kiện: OBJID gói (hồ sơ) hoặc mã tài liệu (văn bản)
         public string ObjectIdentifier { get; set; } = String.Empty;
     }
-
-    public class PackageArchiveElementDto
-    {
-        public string ElementName { get; set; } = String.Empty;
-        public string Value { get; set; } = String.Empty;
-    }
 }

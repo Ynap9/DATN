@@ -45,7 +45,7 @@ export class DisposalNoteDialogComponent extends BaseComponent {
         if (this.isFormInvalid()) return;
         this.saving = true;
         this._disposalListService
-            .updateNote(this.item.id, this.form.getRawValue().note.trim())
+            .updateNote(this.item.id, (this.form.getRawValue().note ?? '').trim())
             .pipe(
                 finalize(() => (this.saving = false)),
                 takeUntilDestroyed(this._destroyRef),

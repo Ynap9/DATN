@@ -1,6 +1,6 @@
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { BaseComponent, CellViewTypes, DataTable, IColumn, ITableEvent, PageHeader, SharedImports, StatusBadge, TableEventTypes } from '@app/ui';
+import { BaseComponent, CellViewTypes, DataTable, IColumn, ITableEvent, PageHeader, SharedImports, StatusBadge } from '@app/ui';
 import { MenuItem } from 'primeng/api';
 import { PaginatorState } from 'primeng/paginator';
 import { finalize } from 'rxjs';
@@ -55,7 +55,7 @@ export class DossierDocumentPageComponent extends BaseComponent {
     // Dấu tệp thuộc nhiều hồ sơ theo Id văn bản; tải một lần cho cả hồ sơ
     fileFlags = new Map<number, IDocumentFileFlag>();
 
-    readonly columns: IColumn<IArchiveDossierDocument>[] = [
+    columns: IColumn<IArchiveDossierDocument>[] = [
         { header: 'STT', field: 'orderNo', headerContainerStyle: 'width: 70px', cellStyle: 'white-space: nowrap' },
         { header: 'Mã văn bản', field: 'docId', clickable: true, cellStyle: 'font-weight: 600; white-space: nowrap' },
         { header: 'Trích yếu', field: 'subject', cellStyle: 'min-width: 320px' },
@@ -66,7 +66,7 @@ export class DossierDocumentPageComponent extends BaseComponent {
             cellViewType: CellViewTypes.ACTIONS,
             headerContainerStyle: 'width: 90px; text-align: center',
             actions: [
-                { type: DOCUMENT_ACTIONS.OPEN, label: 'Xem và sửa văn bản', icon: 'pi pi-eye' },
+                { type: DOCUMENT_ACTIONS.OPEN, label: 'Xem và sửa văn bản', icon: 'pi pi-eye', visible: () => !this.isDestroyed },
                 {
                     type: DOCUMENT_ACTIONS.FILE_LINK,
                     label: 'Tệp có ở nhiều hồ sơ',
@@ -81,6 +81,11 @@ export class DossierDocumentPageComponent extends BaseComponent {
         this.loadDossier();
         this.load();
         this.loadFileFlags();
+    }
+
+    // Hồ sơ Đã hủy chỉ còn đặc tả, tệp đã xoá nên không mở văn bản
+    get isDestroyed() {
+        return this.dossier?.status === ARCHIVE_DOSSIER_STATUS.DESTROYED;
     }
 
     get statusBadge() {
@@ -110,8 +115,8 @@ export class DossierDocumentPageComponent extends BaseComponent {
 
     onAction(event: ITableEvent<IArchiveDossierDocument>) {
         if (!event.row) return;
-        if (event.type === TableEventTypes.CELL_CLICK || event.type === DOCUMENT_ACTIONS.OPEN) this.router.navigateByUrl(archiveDocumentEditUrl(event.row.id));
-        else if (event.type === DOCUMENT_ACTIONS.FILE_LINK) this.openFileLink(event.row.id);
+        if (event.type === DOCUMENT_ACTIONS.FILE_LINK) this.openFileLink(event.row.id);
+        else if (!this.isDestroyed) this.router.navigateByUrl(archiveDocumentEditUrl(event.row.id));
     }
 
     // Chọn hồ sơ gốc chỉ khi có quyền sửa và hồ sơ Đang lưu; đóng hộp thì tải lại dấu vì bản gốc có thể đã đổi
@@ -146,6 +151,7 @@ export class DossierDocumentPageComponent extends BaseComponent {
             .subscribe((res) => {
                 if (!this.isResponseSucceed(res)) return;
                 this.dossier = res.data;
+                if (this.isDestroyed) this.columns = this.columns.map((column) => ({ ...column, clickable: false }));
                 this.breadcrumbs = [
                     { label: 'Tài liệu lưu trữ' },
                     { label: ARCHIVE_DATA_LABEL, routerLink: FONDS_URL },

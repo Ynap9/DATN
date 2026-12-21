@@ -1,7 +1,18 @@
 @if (dossier) {
     <app-page-header [title]="dossier.fileCode" [breadcrumbs]="breadcrumbs">
         <p-button label="Quay lại" icon="pi pi-arrow-left" severity="secondary" [outlined]="true" (onClick)="back()" />
+        @if (canRequest) {
+            <p-button icon="pi pi-file-edit" [label]="'Phiếu đang lập (' + cartService.count() + ')'" severity="secondary" [outlined]="true" (onClick)="cartVisible = true" />
+            @if (cartService.hasDossier(dossier.id)) {
+                <p-button label="Đã thêm vào phiếu đọc" icon="pi pi-check" severity="secondary" [text]="true" [disabled]="true" />
+            } @else {
+                <p-button label="Thêm vào phiếu đọc" icon="pi pi-plus" (onClick)="addDossierToCart()" />
+            }
+        }
     </app-page-header>
+    @if (canRequest) {
+        <app-usage-cart-panel [(visible)]="cartVisible" />
+    }
 
     <div class="mb-4 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-5">
         <div class="mb-2 flex flex-wrap items-center gap-2">
@@ -40,17 +51,26 @@
             <div class="border-b border-[var(--app-line)] px-3 py-2 text-sm font-semibold">Mục lục văn bản</div>
             <div class="min-h-0 flex-1 overflow-auto">
                 @for (document of documents; track document.id) {
-                    <button type="button" class="flex w-full gap-2 border-0 border-b border-[var(--app-line)] px-3 py-2 text-left text-sm"
-                        [ngClass]="[isFullText ? 'cursor-pointer' : 'cursor-default', document.id === selected?.id ? 'bg-[var(--app-accent-soft)]' : 'bg-transparent', isFullText && document.id !== selected?.id ? 'hover:bg-[var(--app-bg)]' : '']"
-                        (click)="select(document)">
-                        <span class="w-10 shrink-0 font-semibold text-muted-color">.{{ document.orderNo }}</span>
-                        <span class="min-w-0 flex-1">
-                            <span class="line-clamp-2 block">{{ document.subject || document.docId }}</span>
-                            <span class="block text-xs text-muted-color">
-                                @if (documentNumber(document); as number) { {{ number }} · }{{ document.issuedDate || 'Không rõ ngày' }}@if (document.numberOfPage) { · {{ document.numberOfPage }} trang }
+                    <div class="flex items-center border-b border-[var(--app-line)]">
+                        <button type="button" class="flex min-w-0 flex-1 gap-2 border-0 px-3 py-2 text-left text-sm"
+                            [ngClass]="[isFullText ? 'cursor-pointer' : 'cursor-default', document.id === selected?.id ? 'bg-[var(--app-accent-soft)]' : 'bg-transparent', isFullText && document.id !== selected?.id ? 'hover:bg-[var(--app-bg)]' : '']"
+                            (click)="select(document)">
+                            <span class="w-10 shrink-0 font-semibold text-muted-color">.{{ document.orderNo }}</span>
+                            <span class="min-w-0 flex-1">
+                                <span class="line-clamp-2 block">{{ document.subject || document.docId }}</span>
+                                <span class="block text-xs text-muted-color">
+                                    @if (documentNumber(document); as number) { {{ number }} · }{{ document.issuedDate || 'Không rõ ngày' }}@if (document.numberOfPage) { · {{ document.numberOfPage }} trang }
+                                </span>
                             </span>
-                        </span>
-                    </button>
+                        </button>
+                        @if (canRequest) {
+                            @if (cartService.hasDocument(document.id)) {
+                                <span class="shrink-0 px-2 text-xs text-muted-color" pTooltip="Đã thêm vào phiếu sao"><i class="pi pi-check"></i></span>
+                            } @else {
+                                <p-button class="shrink-0" label="Sao" icon="pi pi-plus" size="small" [text]="true" pTooltip="Thêm vào phiếu sao" (onClick)="addDocumentToCart(document)" />
+                            }
+                        }
+                    </div>
                 } @empty {
                     <div class="px-3 py-6 text-center text-sm text-muted-color">Hồ sơ chưa có văn bản</div>
                 }

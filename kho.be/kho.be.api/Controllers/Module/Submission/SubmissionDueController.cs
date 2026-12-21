@@ -38,5 +38,20 @@ namespace kho.be.api.Controllers.Module.Submission
                 return OkException(ex);
             }
         }
+
+        [HttpGet("export")]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_DUE_VIEW)]
+        public IActionResult ExportDue([FromQuery] FindPagingSubmissionDueDto dto)
+        {
+            try
+            {
+                var file = _dueService.ExportDue(dto);
+                return File(file.Content, file.ContentType, file.FileName);
+            }
+            catch (Exception ex)
+            {
+                return Ok(OkException(ex));
+            }
+        }
     }
 }

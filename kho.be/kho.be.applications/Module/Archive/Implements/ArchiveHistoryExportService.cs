@@ -35,7 +35,7 @@ namespace kho.be.applications.Module.Archive.Implements
         public ExportFileDto Export(int dossierId)
         {
             _logger.LogInformation($"{nameof(Export)} dossierId={dossierId}");
-            ArchiveQueryHelper.EnsureDossierVisible(_khoDbContext, _permissionService, getCurrentUserId(), dossierId);
+            _permissionService.EnsureDossierVisible(getCurrentUserId(), dossierId);
             var dossier = _khoDbContext.ArchiveDossiers.Where(d => d.Id == dossierId).Select(d => new { d.FileCode, d.Title }).FirstOrDefault()
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
             var docIds = _khoDbContext.ArchiveDocuments.Where(d => d.DossierId == dossierId).Select(d => new { d.Id, d.DocId }).ToDictionary(d => d.Id, d => d.DocId);
@@ -49,7 +49,7 @@ namespace kho.be.applications.Module.Archive.Implements
             var accesses = accessQuery.OrderByDescending(a => a.CreatedDate).ThenByDescending(a => a.Id).Take(BackupConst.HISTORY_ACCESS_LIMIT)
                 .Select(a => new { a.CreatedDate, a.Action, a.DocumentId, a.DocId, a.UserId, a.UserName }).ToList();
 
-            var names = BackupFormat.UserNames(_khoDbContext, events.Select(e => e.AgentUserId).Concat(edits.Select(e => e.CreatedBy)));
+            var names = BackupService.FindUserNames(_khoDbContext, events.Select(e => e.AgentUserId).Concat(edits.Select(e => e.CreatedBy)));
             var entries = new List<(DateTime Date, string Kind, string Content, string User)>();
             foreach (var e in events)
             {
@@ -58,7 +58,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 var content = String.IsNullOrWhiteSpace(e.Detail)
                     ? String.Format(BackupConst.HISTORY_EVENT_NO_DETAIL_FORMAT, label, outcome)
                     : String.Format(BackupConst.HISTORY_EVENT_FORMAT, label, e.Detail, outcome);
-                entries.Add((e.EventDate, BackupConst.HISTORY_KIND_EVENT, content, e.AgentUserId == null ? String.Empty : BackupFormat.NameOf(names, e.AgentUserId)));
+                entries.Add((e.EventDate, BackupConst.HISTORY_KIND_EVENT, content, e.AgentUserId == null ? String.Empty : BackupService.GetUserName(names, e.AgentUserId)));
             }
             foreach (var e in edits)
             {
@@ -71,7 +71,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 var reason = String.IsNullOrWhiteSpace(e.Reason) ? String.Empty : String.Format(BackupConst.HISTORY_REASON_FORMAT, e.Reason);
                 entries.Add((e.CreatedDate ?? DateTime.MinValue, BackupConst.HISTORY_KIND_EDIT,
                     String.Format(BackupConst.HISTORY_EDIT_FORMAT, BackupConst.HISTORY_EDIT_KIND_NAMES.GetValueOrDefault(e.Kind, String.Empty), target, changeText, reason),
-                    BackupFormat.NameOf(names, e.CreatedBy)));
+                    BackupService.GetUserName(names, e.CreatedBy)));
             }
             foreach (var a in accesses)
             {
@@ -83,7 +83,7 @@ namespace kho.be.applications.Module.Archive.Implements
 
             var rows = entries.OrderBy(e => e.Date).Select((e, i) => new[]
             {
-                (i + 1).ToString(CultureInfo.InvariantCulture), BackupFormat.DateTime(e.Date), e.Kind, e.Content, e.User,
+                (i + 1).ToString(CultureInfo.InvariantCulture), BackupService.FormatDateTime(e.Date), e.Kind, e.Content, e.User,
             }).ToList();
             var subtitle = String.Format(BackupConst.HISTORY_SUBTITLE_FORMAT, dossier.FileCode, dossier.Title);
             if (accessTotal > accesses.Count)

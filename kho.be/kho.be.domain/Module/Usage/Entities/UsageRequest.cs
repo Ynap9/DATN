@@ -43,6 +43,30 @@ namespace kho.be.domain.Module.Usage.Entities
         [MaxLength(450)]
         public string? PaidConfirmedBy { get; set; }
         public DateTime? PaidConfirmedDate { get; set; }
+        // Phiếu cung cấp thông tin (Kind 3, TT05 Đ44–47)
+        public int? InfoForm { get; set; }
+        [MaxLength(UsageRequestConst.INFO_TOPIC_MAX_LENGTH)]
+        public string? InfoTopic { get; set; }
+        [MaxLength(UsageRequestConst.INFO_DESCRIPTION_MAX_LENGTH)]
+        public string? InfoDescription { get; set; }
+        // JSON mã trường tin của danh mục
+        [MaxLength(UsageRequestConst.CATALOG_FIELDS_MAX_LENGTH)]
+        public string? CatalogFields { get; set; }
+        [MaxLength(UsageRequestConst.OBJECT_KEY_MAX_LENGTH)]
+        public string? ResultObjectKey { get; set; }
+        [MaxLength(UsageRequestConst.FILE_NAME_MAX_LENGTH)]
+        public string? ResultFileName { get; set; }
+        // JSON các tệp kèm (khoá object + tên tệp)
+        [MaxLength(UsageRequestConst.RESULT_EXTRAS_MAX_LENGTH)]
+        public string? ResultExtraObjectKeys { get; set; }
+        [MaxLength(UsageRequestConst.RESULT_NOTE_MAX_LENGTH)]
+        public string? ResultNote { get; set; }
+        [MaxLength(450)]
+        public string? ResultApprovedBy { get; set; }
+        public DateTime? ResultApprovedDate { get; set; }
+        public int? ResultSigningBatchId { get; set; }
+        [MaxLength(UsageRequestConst.OBJECT_KEY_MAX_LENGTH)]
+        public string? ResultSignedObjectKey { get; set; }
         [MaxLength(450)]
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }

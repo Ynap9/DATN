@@ -1,0 +1,40 @@
+<app-page-header title="Sao lưu và phục hồi" [breadcrumbs]="breadcrumbs">
+    <p-button icon="pi pi-list" label="Nhật ký sao lưu" severity="secondary" [outlined]="true" (onClick)="openExport(exportModes.LOG)" />
+    <p-button
+        icon="pi pi-file-excel"
+        label="Báo cáo quý"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="openExport(exportModes.QUARTER)"
+    />
+    <p-button
+        icon="pi pi-download"
+        label="Hồ sơ quá trình"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="openExport(exportModes.PROCESS)"
+    />
+    @if (canUpdate) {
+        <p-button icon="pi pi-play" label="Sao lưu ngay" (onClick)="openStart()" />
+    }
+</app-page-header>
+<p-tabs [value]="activeTab" (valueChange)="onTabChange($event)">
+    <p-tablist>
+        <p-tab [value]="tabs.RUNS">Lượt sao lưu</p-tab>
+        <p-tab [value]="tabs.INCIDENTS"
+            >Sự cố <span class="ml-1 text-xs text-muted-color">{{ unrestoredCount || '' }}</span></p-tab
+        >
+    </p-tablist>
+    <p-tabpanels>
+        <p-tabpanel [value]="tabs.RUNS">
+            @if (activeTab === tabs.RUNS) {
+                <app-backup-run-tab />
+            }
+        </p-tabpanel>
+        <p-tabpanel [value]="tabs.INCIDENTS">
+            @if (activeTab === tabs.INCIDENTS) {
+                <app-backup-incident-tab />
+            }
+        </p-tabpanel>
+    </p-tabpanels>
+</p-tabs>

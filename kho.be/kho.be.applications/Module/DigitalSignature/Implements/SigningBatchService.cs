@@ -30,21 +30,21 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly ICertificateValidatorExternal _certificateValidatorExternal;
         private readonly ISigningQueueExternal _signingQueueExternal;
-        private readonly ISigningRunner _signingRunner;
+        private readonly ISigningRunService _signingRunService;
         private readonly IOptions<DigitalSignatureSettings> _digitalSignatureSettings;
         private readonly IPermissionService _permissionService;
         private readonly IBackgroundTaskService _backgroundTaskService;
 
         public SigningBatchService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SigningBatchService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IFileStorageExternal fileStorageExternal, ICertificateValidatorExternal certificateValidatorExternal, ISigningQueueExternal signingQueueExternal,
-            ISigningRunner signingRunner, IOptions<DigitalSignatureSettings> digitalSignatureSettings, IPermissionService permissionService,
+            ISigningRunService signingRunService, IOptions<DigitalSignatureSettings> digitalSignatureSettings, IPermissionService permissionService,
             IBackgroundTaskService backgroundTaskService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _fileStorageExternal = fileStorageExternal;
             _certificateValidatorExternal = certificateValidatorExternal;
             _signingQueueExternal = signingQueueExternal;
-            _signingRunner = signingRunner;
+            _signingRunService = signingRunService;
             _digitalSignatureSettings = digitalSignatureSettings;
             _permissionService = permissionService;
             _backgroundTaskService = backgroundTaskService;
@@ -109,7 +109,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return signingBatch == null ? null : _mapper.Map<FindSigningBatchByIdDto>(signingBatch);
         }
 
-        // Danh sách file của lô theo thứ tự tải lên
         public List<GetListSigningBatchFileDto> GetFiles(int id)
         {
             _logger.LogInformation($"{nameof(GetFiles)} id={id}");
@@ -121,16 +120,20 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return _mapper.Map<List<GetListSigningBatchFileDto>>(files);
         }
 
-        // Tạo lô mới với mẫu chữ ký dùng được và tên thư mục bản ký
         public FindSigningBatchByIdDto Create(CreateSigningBatchDto dto)
         {
             _logger.LogInformation($"{nameof(Create)} dto={JsonSerializer.Serialize(dto)}");
             EnsureSigningTemplate(dto.TemplateId);
+            var signedFolderName = new string((dto.SignedFolderName ?? String.Empty).Where(c => c != '/' && c != '\\' && !char.IsControl(c)).ToArray()).Trim();
+            if (signedFolderName.Length == 0)
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSignedFolderNameRequired);
+            }
             var signingBatch = new SigningBatch
             {
                 TemplateId = dto.TemplateId,
                 Status = SigningBatchConst.NEW,
-                SignedFolderName = NormalizeSignedFolderName(dto.SignedFolderName),
+                SignedFolderName = signedFolderName,
             };
             _khoDbContext.SigningBatches.Add(signingBatch);
             AddAuditLog(AuditLogConstants.ACTION_SIGNING_BATCH_CREATE, AuditLogConstants.ACTION_TYPE_CREATE, $"Tạo lô ký {signingBatch.SignedFolderName}",
@@ -160,7 +163,23 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             var accepted = new List<(Microsoft.AspNetCore.Http.IFormFile FormFile, int Order, string SourceObjectKey)>();
             foreach (var formFile in dto.Files)
             {
-                var rejectReason = FindRejectReason(formFile.FileName, formFile.Length, maxFileBytes, fileNames);
+                string? rejectReason = null;
+                if (formFile.Length <= 0)
+                {
+                    rejectReason = SigningBatchConst.SKIP_REASON_EMPTY;
+                }
+                else if (!formFile.FileName.EndsWith(SigningBatchConst.PDF_EXTENSION, StringComparison.OrdinalIgnoreCase))
+                {
+                    rejectReason = SigningBatchConst.SKIP_REASON_NOT_PDF;
+                }
+                else if (formFile.Length > maxFileBytes)
+                {
+                    rejectReason = string.Format(SigningBatchConst.SKIP_REASON_TOO_LARGE, maxFileBytes / SigningBatchConst.BYTES_PER_MEGABYTE);
+                }
+                else if (!fileNames.Add(formFile.FileName))
+                {
+                    rejectReason = SigningBatchConst.SKIP_REASON_DUPLICATE;
+                }
                 if (rejectReason != null)
                 {
                     skippedFiles.Add(new SkippedFileDto { FileName = formFile.FileName, Reason = rejectReason });
@@ -290,7 +309,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return _mapper.Map<FindSigningBatchByIdDto>(signingBatch);
         }
 
-        // Đóng phiên ký của lô
         public void CloseSession(int id)
         {
             _logger.LogInformation($"{nameof(CloseSession)} id={id}");
@@ -305,7 +323,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             var currentUserId = getCurrentUserId();
             var now = GetVietnamTime();
             var signingBatch = FindOwnedSigningBatch(id);
-            _signingRunner.EnsureNotRunning(id);
+            _signingRunService.EnsureNotRunning(id);
             // Lô hệ thống đang được tác vụ nền thêm tệp: ký lúc này thì runner chốt Xong trước khi đủ tệp
             var refId = id.ToString();
             if (_khoDbContext.BackgroundTasks.Any(t => t.Kind == BackgroundTaskConst.KIND_SYSTEM_SIGNING_PREPARE && t.RefType == BackgroundTaskConst.REF_TYPE_SIGNING_BATCH
@@ -355,7 +373,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
                 oldData, new { signingBatch.Id, signingBatch.Status, RequeuedFiles = failedFiles.Count, PendingFiles = pendingFiles });
             _khoDbContext.SaveChanges();
 
-            _signingRunner.Start(signingBatch);
+            _signingRunService.Start(signingBatch);
             return _mapper.Map<FindSigningBatchByIdDto>(signingBatch);
         }
 
@@ -376,7 +394,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
                 null, new { signingBatch.Id, signingBatch.SignedFiles, signingBatch.FailedFiles });
             _khoDbContext.SaveChanges();
 
-            _signingRunner.Stop(id);
+            _signingRunService.Stop(id);
             _signingQueueExternal.CloseSession(id);
             return _mapper.Map<FindSigningBatchByIdDto>(signingBatch);
         }
@@ -400,13 +418,12 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
                 oldData, new { signingBatch.Id, signingBatch.Status, signingBatch.SignedFiles, signingBatch.FailedFiles });
             _khoDbContext.SaveChanges();
 
-            _signingRunner.Stop(id);
+            _signingRunService.Stop(id);
             _signingQueueExternal.CloseSession(id);
             await _fileStorageExternal.DeleteByPrefixAsync(BuildSourceObjectKeyPrefix(id));
             return _mapper.Map<FindSigningBatchByIdDto>(signingBatch);
         }
 
-        // Xoá mềm lô cùng file của lô (lô và file chung một lần lưu), rồi dọn file nguồn và file đã ký trên kho file
         public async Task Delete(int id)
         {
             _logger.LogInformation($"{nameof(Delete)} id={id}");
@@ -432,17 +449,15 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
         public SigningBatchProgressDto GetProgress(int id)
         {
             var signingBatch = FindViewableSigningBatch(id);
-            return _signingRunner.GetProgress(id) ?? _mapper.Map<SigningBatchProgressDto>(signingBatch);
+            return _signingRunService.GetProgress(id) ?? _mapper.Map<SigningBatchProgressDto>(signingBatch);
         }
 
-        // Plugin hỏi dài các yêu cầu ký đang chờ của lô
         public async Task<List<SignatureRequestDto>> TakeRequests(int id, CancellationToken cancellationToken)
         {
             FindOwnedSigningBatch(id);
             return await _signingQueueExternal.TakeRequestsAsync(id, cancellationToken);
         }
 
-        // Plugin gửi chữ ký rồi hỏi tiếp yêu cầu mới trong cùng lượt
         public async Task<List<SignatureRequestDto>> SubmitSignatures(int id, List<SignatureResultDto> results, CancellationToken cancellationToken)
         {
             _logger.LogInformation($"{nameof(SubmitSignatures)} id={id}, resultCount={results.Count}");
@@ -451,7 +466,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return await _signingQueueExternal.TakeRequestsAsync(id, cancellationToken);
         }
 
-        // Link tải tạm bản đã ký của một file
         public string GetSignedFileUrl(int id, int fileId)
         {
             _logger.LogInformation($"{nameof(GetSignedFileUrl)} id={id}, fileId={fileId}");
@@ -465,7 +479,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return _fileStorageExternal.GetTemporaryUrl(file.SignedObjectKey, file.FileName, TimeSpan.FromMinutes(SigningBatchConst.SIGNED_URL_MINUTES));
         }
 
-        // Đọc PDF nguồn của một file trong lô để người ký xem trước khối chữ ký trước khi mở phiên
         public async Task<ExportFileDto> GetSourceFile(int id, int fileId, CancellationToken cancellationToken)
         {
             _logger.LogInformation($"{nameof(GetSourceFile)} id={id}, fileId={fileId}");
@@ -571,35 +584,6 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorTemplateNotConfigured);
             }
-        }
-
-        // Tên thư mục bản ký bỏ ký tự đường dẫn / điều khiển, không được rỗng
-        private static string NormalizeSignedFolderName(string? signedFolderName)
-        {
-            var normalizedName = new string((signedFolderName ?? String.Empty).Where(c => c != '/' && c != '\\' && !char.IsControl(c)).ToArray()).Trim();
-            if (normalizedName.Length == 0)
-            {
-                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSignedFolderNameRequired);
-            }
-            return normalizedName;
-        }
-
-        // Lý do bỏ qua file: rỗng, không phải PDF, quá cỡ, trùng tên với file đã có trong lô
-        private static string? FindRejectReason(string fileName, long length, long maxLength, HashSet<string> acceptedFileNames)
-        {
-            if (length <= 0)
-            {
-                return SigningBatchConst.SKIP_REASON_EMPTY;
-            }
-            if (!fileName.EndsWith(SigningBatchConst.PDF_EXTENSION, StringComparison.OrdinalIgnoreCase))
-            {
-                return SigningBatchConst.SKIP_REASON_NOT_PDF;
-            }
-            if (length > maxLength)
-            {
-                return string.Format(SigningBatchConst.SKIP_REASON_TOO_LARGE, maxLength / SigningBatchConst.BYTES_PER_MEGABYTE);
-            }
-            return acceptedFileNames.Add(fileName) ? null : SigningBatchConst.SKIP_REASON_DUPLICATE;
         }
 
         // Chỉ đọc và tải: chủ lô hoặc Admin; thao tác ghi vẫn qua FindOwnedSigningBatch

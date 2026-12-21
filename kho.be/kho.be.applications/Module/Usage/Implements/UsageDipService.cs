@@ -23,6 +23,8 @@ using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Security.Cryptography;
 
+using kho.be.applications.Module.Usage.Dtos.UsageCopy;
+
 namespace kho.be.applications.Module.Usage.Implements
 {
     // Gói DIP của một văn bản (TT05 Đ42, Phụ lục V): tệp gốc giữ nguyên chữ ký gốc + tệp văn bản xác thực PDF/A đã ký
@@ -54,6 +56,10 @@ namespace kho.be.applications.Module.Usage.Implements
             var reader = _khoDbContext.Readers.Where(r => r.UserId == source.Request.ReaderUserId && r.Status == ReaderConst.STATUS_APPROVED)
                 .OrderByDescending(r => r.Id).FirstOrDefault();
             var receiverName = reader?.FullName ?? _khoDbContext.Users.Where(u => u.Id == source.Request.ReaderUserId).Select(u => u.FullName).FirstOrDefault() ?? String.Empty;
+            // Văn bản lưu mã loại (bảng mã typeName); tệp xác thực ghi tên loại, không có trong bảng mã thì giữ nguyên giá trị
+            var typeCode = source.Values.GetValueOrDefault(ArchiveConst.ELEMENT_TYPE_NAME, String.Empty);
+            var typeName = _khoDbContext.PackageCodeValues.Where(c => c.CodeGroup == PackageCodeGroupConst.TYPE_NAME && c.Code == typeCode)
+                .Select(c => c.Name).FirstOrDefault() ?? typeCode;
             var codeNumber = source.Values.GetValueOrDefault(ArchiveConst.ELEMENT_CODE_NUMBER, String.Empty);
             var codeNotation = source.Values.GetValueOrDefault(ArchiveConst.ELEMENT_CODE_NOTATION, String.Empty);
             var code = codeNumber.Length > 0 && codeNotation.Length > 0
@@ -66,7 +72,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 (UsageCopyConst.LABEL_RECEIVER, String.Format(UsageCopyConst.RECEIVER_FORMAT, receiverName, reader?.IdentityNo ?? String.Empty)),
                 (UsageCopyConst.LABEL_ARC_DOC_CODE, source.ArcDocCode),
                 (UsageCopyConst.LABEL_CODE, code),
-                (UsageCopyConst.LABEL_TYPE_NAME, FindTypeName(source.Values.GetValueOrDefault(ArchiveConst.ELEMENT_TYPE_NAME, String.Empty))),
+                (UsageCopyConst.LABEL_TYPE_NAME, typeName),
                 (UsageCopyConst.LABEL_SUBJECT, source.Values.GetValueOrDefault(ArchiveConst.ELEMENT_SUBJECT, String.Empty)),
                 (UsageCopyConst.LABEL_PURPOSE, source.Request.Purpose),
                 (UsageCopyConst.LABEL_ISSUED_DATE, GetVietnamTime().ToString(UsageCopyConst.AUTH_DATE_FORMAT, CultureInfo.InvariantCulture)),
@@ -155,7 +161,7 @@ namespace kho.be.applications.Module.Usage.Implements
             return objectKey;
         }
 
-        private DipSource LoadSource(UsageCopy copy)
+        private UsageDipSourceDto LoadSource(UsageCopy copy)
         {
             if (String.IsNullOrWhiteSpace(_archiveSettings.Name) || String.IsNullOrWhiteSpace(_archiveSettings.Code))
             {
@@ -177,13 +183,7 @@ namespace kho.be.applications.Module.Usage.Implements
                          .ToDictionary(g => g.Key, g => g.First().Value ?? String.Empty);
             var arcFileCode = $"{_archiveSettings.Code}.{dossier.FileCode}";
             var arcDocCode = $"{arcFileCode}.{document.OrderNo.ToString(CultureInfo.InvariantCulture).PadLeft(PackageSessionConst.DOC_ORDINAL_LENGTH, '0')}";
-            return new DipSource(request, document, fondsCode, arcDocCode, values);
-        }
-
-        // Văn bản lưu mã loại (bảng mã typeName); tệp xác thực ghi tên loại, không có trong bảng mã thì giữ nguyên giá trị
-        private string FindTypeName(string code)
-        {
-            return _khoDbContext.PackageCodeValues.Where(c => c.CodeGroup == PackageCodeGroupConst.TYPE_NAME && c.Code == code).Select(c => c.Name).FirstOrDefault() ?? code;
+            return new UsageDipSourceDto(request, document, fondsCode, arcDocCode, values);
         }
 
         private static string Truncate(string value, PackageVerifySchema schema, string elementName)
@@ -191,8 +191,5 @@ namespace kho.be.applications.Module.Usage.Implements
             var max = schema.Fields.FirstOrDefault(f => f.ElementName == elementName)?.MaxLength;
             return max != null && value.Length > max ? value[..max.Value] : value;
         }
-
-        private sealed record DipSource(UsageRequest Request, kho.be.domain.Module.Archive.Entities.ArchiveDocument Document, string FondsCode, string ArcDocCode,
-            Dictionary<string, string> Values);
     }
 }

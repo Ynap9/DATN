@@ -110,14 +110,12 @@ namespace kho.be.applications.Module.Category.Implements
                 dto.WithSampleData ? FormTemplateConst.SAMPLE_DATA : new Dictionary<string, object?>(), preview: true);
         }
 
-        // Dựng PDF với ô chữ đã lưu và dữ liệu thật, cho các luồng thu nộp / bảo quản / huỷ gọi
         public byte[] Render(string code, IReadOnlyDictionary<string, object?> data)
         {
             var template = GetTemplate(code);
             return _formTemplatePdfExternal.Render(template.Code, ReadTextValues(template), data, preview: false);
         }
 
-        // Như Render, ra DOCX để sửa tiếp trong Word
         public byte[] RenderDocx(string code, IReadOnlyDictionary<string, object?> data)
         {
             var template = GetTemplate(code);

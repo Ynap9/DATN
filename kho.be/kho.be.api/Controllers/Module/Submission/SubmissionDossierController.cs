@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace kho.be.api.Controllers.Module.Submission
 {
-    // Hồ sơ quá trình thu nộp: viên chức tiếp nhận là người lập (TT05 Đ25.5d), cần ThuNop.Receive
+    // Hồ sơ quá trình thu nộp: viên chức tiếp nhận là người lập (TT05 Đ25.5d), cần ThuNop.Receive; người phê duyệt chỉ xem
     [Route("api/v{version:apiVersion}/submission/process-dossier")]
     [ApiVersion(ApiVersionConstants.V1)]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -25,7 +25,7 @@ namespace kho.be.api.Controllers.Module.Submission
         }
 
         [HttpGet("{id}")]
-        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE)]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE, PermissionConstants.FUNCTION_SUBMISSION_APPROVE)]
         public ApiResponse FindProcessDossier([FromRoute] int id)
         {
             try
@@ -35,6 +35,21 @@ namespace kho.be.api.Controllers.Module.Submission
             catch (Exception ex)
             {
                 return OkException(ex);
+            }
+        }
+
+        [HttpGet("{id}/file")]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_RECEIVE, PermissionConstants.FUNCTION_SUBMISSION_APPROVE)]
+        public async Task<IActionResult> DownloadProcessFile([FromRoute] int id, [FromQuery] int group, [FromQuery] int? refId)
+        {
+            try
+            {
+                var file = await _dossierService.DownloadProcessFile(id, group, refId);
+                return File(file.Content, file.ContentType, file.FileName);
+            }
+            catch (Exception ex)
+            {
+                return Ok(OkException(ex));
             }
         }
 

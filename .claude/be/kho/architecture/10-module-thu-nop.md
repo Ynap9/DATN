@@ -53,8 +53,8 @@ Quyền mặc định: Viên chức lưu trữ `View` + `Review`, Lãnh đạo `
 ## Nộp gói SIP (TN-B, `api/v1/submission/package`)
 
 Đăng ký Đã đồng ý / Đang nộp nhận ZIP; mỗi ZIP một hoặc nhiều thư mục gói (mỗi thư mục có `METS.xml` ngoài `representations/`).
-Dùng lại đầu đọc / ghi của nạp gói N02: `ArchivePackageReader.FindPackageRoots` + `ReadAt`, `ArchivePackageWriter` (dựng ngữ cảnh
-kiểm, tải PDF, ghi hồ sơ + văn bản + 2 sự kiện PREMIS) dùng chung cho `ArchiveImportService` và `SubmissionPackageService`.
+Dùng lại đầu đọc / ghi của nạp gói N02 qua `IArchiveImportService`: `FindPackageRoots` + `ReadPackageAt`, `BuildPackageReadContext`,
+`UploadPackagePdfsAsync`, `WriteDossiersFromPackages` (ghi hồ sơ + văn bản + 2 sự kiện PREMIS).
 
 - **Tải lên**: một `Accession` cho mỗi đăng ký (`Accession.RegistrationId`), mỗi ZIP một `AccessionPackage` Đang kiểm (5), cả lượt
   một tác vụ nền `SubmissionPackageCheck` (hàng `import`, khoá `IMPORT_EXCLUSIVE_KEY`). `RequestId` trùng thì trả lượt cũ. Gói

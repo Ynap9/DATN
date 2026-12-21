@@ -108,6 +108,18 @@
     }
 }
 
+.login-register {
+    margin: 1.25rem 0 0;
+    text-align: center;
+    font-size: 14px;
+    color: #6b7280;
+
+    a {
+        font-weight: 600;
+        color: #0e7c66;
+    }
+}
+
 .login-right {
     display: flex;
     align-items: center;

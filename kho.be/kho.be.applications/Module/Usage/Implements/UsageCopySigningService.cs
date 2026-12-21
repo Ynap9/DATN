@@ -5,6 +5,7 @@ using kho.be.applications.Base.Interfaces.External.Storage;
 using kho.be.applications.Module.Category.Interfaces;
 using kho.be.applications.Module.DigitalSignature.Dtos.SystemSigning;
 using kho.be.applications.Module.DigitalSignature.Interfaces;
+using kho.be.applications.Module.Usage.Interfaces;
 using kho.be.infrastructure.data.Persistence.Db;
 using kho.be.shared.Constants.Category;
 using kho.be.shared.Constants.Usage;
@@ -21,15 +22,15 @@ namespace kho.be.applications.Module.Usage.Implements
     {
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly IBusinessRuleService _businessRuleService;
-        private readonly UsageCopyNotifier _usageCopyNotifier;
+        private readonly IUsageCopyService _usageCopyService;
 
         public UsageCopySigningService(KhoDbContext khoDbContext, IMapper mapper, ILogger<UsageCopySigningService> logger, IRequestContext requestContext,
-            TimeProvider timeProvider, IFileStorageExternal fileStorageExternal, IBusinessRuleService businessRuleService, UsageCopyNotifier usageCopyNotifier)
+            TimeProvider timeProvider, IFileStorageExternal fileStorageExternal, IBusinessRuleService businessRuleService, IUsageCopyService usageCopyService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _fileStorageExternal = fileStorageExternal;
             _businessRuleService = businessRuleService;
-            _usageCopyNotifier = usageCopyNotifier;
+            _usageCopyService = usageCopyService;
         }
 
         // Chép bản đã ký sang khoá của bản cấp để xoá lô ký không mất bản của độc giả; người tạo lô là người ký xác thực (sổ TT06 PL VIII mẫu 3)
@@ -67,8 +68,7 @@ namespace kho.be.applications.Module.Usage.Implements
             copy.Status = UsageCopyConst.STATUS_READY;
             // Chuông / thư ghi ở scope riêng nên có thể tới trước khi runner lưu; runner lưu lỗi thì độc giả thấy bản vẫn Chờ ký
             var request = _khoDbContext.UsageRequests.AsNoTracking().First(r => r.Id == copy.RequestId);
-            var email = _khoDbContext.Users.Where(u => u.Id == request.ReaderUserId).Select(u => u.Email).FirstOrDefault();
-            await _usageCopyNotifier.NotifyReadyAsync(request, email, [copy], signedFile.SignedBy);
+            await _usageCopyService.NotifyCopiesReady(request, [copy], signedFile.SignedBy);
         }
 
         private int GetRule(string code)

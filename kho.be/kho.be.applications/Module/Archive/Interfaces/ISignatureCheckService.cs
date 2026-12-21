@@ -9,12 +9,10 @@ namespace kho.be.applications.Module.Archive.Interfaces
         int StartCheck(StartSignatureCheckDto dto);
         void StartScheduled();
         Task<SignatureCheckResultDto> RunFromTask(int backgroundTaskId, IBackgroundTaskProgress progress);
-        ViewSignatureCheckRunDto? FindLatestRun();
+        ViewSignatureCheckRunDto? FindLatestRun(bool succeededOnly);
         ViewSignatureCheckRunDto FindRun(int backgroundTaskId);
         PagingResult<ViewSignatureCheckRunDto> FindRunPaging(FindPagingSignatureCheckRunDto dto);
         PagingResult<ViewSignatureCheckItemDto> FindItemPaging(int backgroundTaskId, FindPagingSignatureCheckItemDto dto);
         Task<CreateResignBatchResultDto> CreateResignBatch(CreateResignBatchDto dto);
-        List<ViewDocumentVersionDto> FindDocumentVersions(int documentId);
-        ViewDocumentVersionFileUrlDto FindVersionFileUrl(int versionId);
     }
 }

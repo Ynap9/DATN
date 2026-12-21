@@ -1,0 +1,15 @@
+<app-page-header title="Phiếu của tôi" [breadcrumbs]="breadcrumbs">
+    <p-button icon="pi pi-search" label="Tra cứu để lập phiếu đọc / sao" severity="secondary" [outlined]="true" (onClick)="openSearch()" />
+    <p-button icon="pi pi-file-edit" [label]="'Phiếu đang lập (' + cartService.count() + ')'" severity="secondary" [outlined]="true" (onClick)="cartVisible = true" />
+    <p-button icon="pi pi-plus" label="Phiếu cung cấp thông tin" (onClick)="createInfoRequest()" />
+</app-page-header>
+<app-usage-cart-panel [(visible)]="cartVisible" />
+
+<div class="mb-4 flex flex-wrap items-center gap-3">
+    <input pInputText class="w-full sm:w-64" placeholder="Tìm theo mã phiếu" [formControl]="keyword" />
+    <app-select class="w-full sm:w-56" placeholder="Mọi trạng thái" [formControl]="status" [options]="statuses" optionLabel="label" optionValue="value"
+        [showClear]="true" (onChange)="search()" />
+</div>
+
+<app-data-table [columns]="columns" [data]="rows" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize"
+    [total]="totalRecords" [rowsPerPageOptions]="[20, 50, 100]" (pageChange)="onPageChange($event)" (action)="onAction($event)" />

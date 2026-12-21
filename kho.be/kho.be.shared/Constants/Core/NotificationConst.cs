@@ -28,6 +28,7 @@ namespace kho.be.shared.Constants.Core
         public const string TYPE_BACKUP_FAILED = "BACKUP_FAILED";
         public const string TYPE_SIGNATURE_CHECK_WARNING = "SIGNATURE_CHECK_WARNING";
         public const string TYPE_DISPOSAL_LIST_SCANNED = "DISPOSAL_LIST_SCANNED";
+        public const string TYPE_DISPOSAL_PROPOSAL_SUBMITTED = "DISPOSAL_PROPOSAL_SUBMITTED";
         public const string TYPE_READER_REGISTERED = "READER_REGISTERED";
         public const string TYPE_USAGE_REQUEST_SUBMITTED = "USAGE_REQUEST_SUBMITTED";
         public const string TYPE_USAGE_REQUEST_STATE_SUBMITTED = "USAGE_REQUEST_STATE_SUBMITTED";
@@ -37,6 +38,11 @@ namespace kho.be.shared.Constants.Core
         public const string TYPE_USAGE_REQUEST_STATUS = "USAGE_REQUEST_STATUS";
         public const string TYPE_USAGE_REQUEST_RESULT = "USAGE_REQUEST_RESULT";
         public const string TYPE_USAGE_COPY_READY = "USAGE_COPY_READY";
+        public const string TYPE_USAGE_INFO_SUBMITTED = "USAGE_INFO_SUBMITTED";
+        public const string TYPE_USAGE_INFO_RESULT_SUBMITTED = "USAGE_INFO_RESULT_SUBMITTED";
+        public const string TYPE_USAGE_INFO_RESULT_RETURNED = "USAGE_INFO_RESULT_RETURNED";
+        public const string TYPE_TRACKING_DUE = "TRACKING_DUE";
+        public const string TYPE_TRACKING_OVERDUE = "TRACKING_OVERDUE";
 
         public const int TYPE_MAX_LENGTH = 50;
         public const int TITLE_MAX_LENGTH = 200;
@@ -69,6 +75,7 @@ namespace kho.be.shared.Constants.Core
         public const string BODY_SUBMISSION_RECEIVED_FORMAT = "Kho đã tiếp nhận đăng ký {0}, đang xử lý nghiệp vụ";
         public const string TITLE_SUBMISSION_SUBMITTED_FOR_APPROVAL = "Có hồ sơ thu nộp trình phê duyệt";
         public const string TITLE_DISPOSAL_LIST_SCANNED = "Có tài liệu hết thời hạn lưu trữ vào danh mục";
+        public const string TITLE_DISPOSAL_PROPOSAL_SUBMITTED = "Có đề nghị huỷ tài liệu chờ thẩm định";
         public const string BODY_SUBMISSION_SUBMITTED_FOR_APPROVAL_FORMAT = "Đăng ký {0} của {1} đã xử lý nghiệp vụ, chờ phê duyệt";
         public const string TITLE_SUBMISSION_APPROVED = "Hồ sơ thu nộp đã được phê duyệt";
         public const string BODY_SUBMISSION_APPROVED_FORMAT = "Đăng ký {0} đã được phê duyệt: {1}";
@@ -97,7 +104,12 @@ namespace kho.be.shared.Constants.Core
         public const string TITLE_USAGE_REQUEST_BATCH_RETURNED = "Lãnh đạo trả lại phiếu yêu cầu";
         public const string TITLE_USAGE_REQUEST_STATUS = "Phiếu yêu cầu của bạn đổi trạng thái";
         public const string TITLE_USAGE_REQUEST_RESULT = "Có kết quả phiếu yêu cầu";
-        public const string TITLE_USAGE_COPY_READY = "Bản sao đã sẵn sàng";
+        public const string TITLE_USAGE_COPY_READY = "Bản cấp đã sẵn sàng";
+        public const string TITLE_USAGE_INFO_SUBMITTED = "Có phiếu cung cấp thông tin chờ xét";
+        public const string TITLE_USAGE_INFO_RESULT_SUBMITTED = "Có kết quả cung cấp thông tin chờ phê duyệt";
+        public const string TITLE_USAGE_INFO_RESULT_RETURNED = "Lãnh đạo trả lại kết quả cung cấp thông tin";
         public const string BODY_USAGE_REQUEST_FORMAT = "Phiếu {0}";
+        public const string TITLE_TRACKING_DUE = "Có việc hết hạn xử lý hôm nay";
+        public const string TITLE_TRACKING_OVERDUE = "Có việc đã quá hạn xử lý";
     }
 }

@@ -52,13 +52,14 @@ namespace kho.be.applications.Module.Submission.Implements
         private readonly ISignatureToolService _signatureToolService;
         private readonly IPermissionService _permissionService;
         private readonly IBackgroundTaskService _backgroundTaskService;
+        private readonly IAgencyService _agencyService;
 
         public SubmissionApprovalService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SubmissionApprovalService> logger, IRequestContext requestContext,
             TimeProvider timeProvider, ISubmissionReceiveService receiveService, IArchiveDossierService archiveDossierService,
             IArchiveAipService archiveAipService, IPreservationEventService preservationEventService, INotificationService notificationService,
             IFormTemplateService formTemplateService, IFormTemplatePdfExternal formTemplatePdfExternal, IFileStorageExternal fileStorageExternal,
             ISystemSigningService systemSigningService, ISignatureToolService signatureToolService, IPermissionService permissionService,
-            IBackgroundTaskService backgroundTaskService)
+            IBackgroundTaskService backgroundTaskService, IAgencyService agencyService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _backgroundTaskService = backgroundTaskService;
@@ -73,6 +74,7 @@ namespace kho.be.applications.Module.Submission.Implements
             _archiveAipService = archiveAipService;
             _preservationEventService = preservationEventService;
             _notificationService = notificationService;
+            _agencyService = agencyService;
         }
 
         // Đăng ký Đã trình / Hoàn thành, tìm theo mã / cơ quan, lọc trạng thái; cờ quá hạn phê duyệt
@@ -84,6 +86,7 @@ namespace kho.be.applications.Module.Submission.Implements
                         join a in _khoDbContext.Agencies.IgnoreQueryFilters() on r.AgencyId equals a.Id
                         where SubmissionApprovalConst.APPROVAL_STATUSES.Contains(r.Status)
                             && (dto.Status == null || r.Status == dto.Status)
+                            && (dto.Year == null || r.Year == dto.Year)
                             && (String.IsNullOrEmpty(dto.Keyword) || (r.Code != null && r.Code.Contains(dto.Keyword)) || a.Name.Contains(dto.Keyword))
                         orderby r.Status, r.SubmittedForApprovalDate descending, r.Id descending
                         select new ViewApprovalRegistrationDto
@@ -96,7 +99,15 @@ namespace kho.be.applications.Module.Submission.Implements
                                             join d in _khoDbContext.ArchiveDossiers on ac.Id equals d.AccessionId
                                             where ac.RegistrationId == r.Id
                                             select d.Id).Count(),
+                            // Đăng ký đã trình thì mọi hồ sơ có kết quả: không đạt là Không tiếp nhận vì trùng hoặc có đánh giá Không đạt, còn lại là đạt
+                            FailedCount = (from ac in _khoDbContext.Accessions
+                                           join d in _khoDbContext.ArchiveDossiers on ac.Id equals d.AccessionId
+                                           where ac.RegistrationId == r.Id
+                                               && (d.DuplicateDecision == ArchiveConst.DUPLICATE_DECISION_REJECT
+                                                   || _khoDbContext.SubmissionDocumentReviews.Any(v => v.DossierId == d.Id && v.Result == SubmissionConst.REVIEW_RESULT_FAILED))
+                                           select d.Id).Count(),
                             Status = r.Status,
+                            ReceivedDate = r.ReceivedDate,
                             SubmittedForApprovalDate = r.SubmittedForApprovalDate,
                             ApprovalDeadline = r.ApprovalDeadline,
                             IsOverdue = r.Status == SubmissionConst.REGISTRATION_STATUS_PROPOSED && r.ApprovalDeadline < today,
@@ -106,7 +117,11 @@ namespace kho.be.applications.Module.Submission.Implements
                         };
             var items = query.Paging(dto).ToList();
             var total = query.Count();
-            items.ForEach(item => item.StatusName = SubmissionConst.REGISTRATION_STATUS_NAMES.GetValueOrDefault(item.Status, String.Empty));
+            items.ForEach(item =>
+            {
+                item.StatusName = SubmissionConst.REGISTRATION_STATUS_NAMES.GetValueOrDefault(item.Status, String.Empty);
+                item.PassedCount = item.DossierCount - item.FailedCount;
+            });
             return new PagingResult<ViewApprovalRegistrationDto> { Items = items, TotalItems = total };
         }
 
@@ -116,7 +131,7 @@ namespace kho.be.applications.Module.Submission.Implements
         {
             var currentUserId = getCurrentUserId();
             _logger.LogInformation($"{nameof(Approve)} registrationId={registrationId}, dto={JsonSerializer.Serialize(dto)}, userId={currentUserId}");
-            var decisionNo = Normalize(dto.DecisionNo) ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorDecisionNoRequired);
+            var decisionNo = StringUtils.TrimToNull(dto.DecisionNo) ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorDecisionNoRequired);
             if (decisionNo.Length > SubmissionApprovalConst.DECISION_NO_MAX_LENGTH)
             {
                 throw new UserFriendlyException(ErrorCodes.BadRequest, String.Format(SubmissionApprovalConst.DECISION_NO_TOO_LONG_FORMAT, SubmissionApprovalConst.DECISION_NO_MAX_LENGTH));
@@ -185,9 +200,11 @@ namespace kho.be.applications.Module.Submission.Implements
                     dossier.ModifiedDate = now;
                 }
 
-                // Văn bản phê duyệt ở trạng thái Nháp, sinh sau khi nhập ô tay; Biên bản trả lại chỉ khi có hồ sơ không đạt (TT05 Đ25.4)
+                // Văn bản phê duyệt ở trạng thái Nháp, sinh sau khi nhập ô tay; Biên bản trả lại chỉ khi có hồ sơ không đạt (TT05 Đ25.4),
+                // Biên bản nhận gói chỉ khi nộp trực tiếp (TT05 Đ22.2đ)
                 foreach (var kind in SubmissionApprovalConst.MINUTES_KIND_NAMES.Keys
-                    .Where(k => k != SubmissionApprovalConst.MINUTES_KIND_RETURN || failed.Count > 0))
+                    .Where(k => (k != SubmissionApprovalConst.MINUTES_KIND_RETURN || failed.Count > 0)
+                        && (k != SubmissionApprovalConst.MINUTES_KIND_HANDOVER_PACKAGE || registration.SubmitMethod == SubmissionConst.SUBMIT_METHOD_DIRECT)))
                 {
                     _khoDbContext.SubmissionMinutes.Add(new SubmissionMinutes
                     {
@@ -258,7 +275,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 Type = NotificationConst.TYPE_SUBMISSION_APPROVED,
                 RefType = SubmissionConst.REF_TYPE_REGISTRATION,
                 RefId = registration.Id.ToString(CultureInfo.InvariantCulture),
-                UserIds = FindAgencyUserIds(registration.AgencyId).Union(registration.ReceivedBy != null ? [registration.ReceivedBy] : []).ToList(),
+                UserIds = _agencyService.FindActiveUserIds(registration.AgencyId).Union(registration.ReceivedBy != null ? [registration.ReceivedBy] : []).ToList(),
                 IncludeAdmins = false,
                 ActorUserId = currentUserId,
                 ExcludeActor = true,
@@ -272,7 +289,7 @@ namespace kho.be.applications.Module.Submission.Implements
         {
             var currentUserId = getCurrentUserId();
             _logger.LogInformation($"{nameof(SendBack)} registrationId={registrationId}, userId={currentUserId}");
-            var reason = Normalize(dto.Reason) ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorSendBackReasonRequired);
+            var reason = StringUtils.TrimToNull(dto.Reason) ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorSendBackReasonRequired);
             if (reason.Length > SubmissionApprovalConst.SEND_BACK_REASON_MAX_LENGTH)
             {
                 throw new UserFriendlyException(ErrorCodes.BadRequest,
@@ -317,9 +334,40 @@ namespace kho.be.applications.Module.Submission.Implements
         public List<ViewMinutesDto> FindMinutes(int registrationId)
         {
             _logger.LogInformation($"{nameof(FindMinutes)} registrationId={registrationId}");
-            var context = BuildMinutesContext(GetApprovedRegistration(registrationId));
-            return _khoDbContext.SubmissionMinutes.Where(m => m.RegistrationId == registrationId).OrderBy(m => m.Kind).ToList()
-                .Select(m => ToView(m, context)).ToList();
+            var registration = GetApprovedRegistration(registrationId);
+            var context = BuildMinutesContext(registration);
+            var views = FindApplicableMinutesQuery(registration).OrderBy(m => m.Kind).ToList().Select(m => ToView(m, context)).ToList();
+            var ids = views.Select(v => v.Id).ToList();
+            // Người lưu trữ ký là người tạo lô ký đã áp vào văn bản; ký lại thì lấy lần áp gần nhất
+            var signings = (from i in _khoDbContext.SystemSigningItems
+                            join b in _khoDbContext.SigningBatches.IgnoreQueryFilters() on i.SigningBatchId equals b.Id
+                            join u in _khoDbContext.Users on b.CreatedBy equals u.Id into users
+                            from u in users.DefaultIfEmpty()
+                            where i.RefType == SystemSigningConst.REF_TYPE_SUBMISSION_MINUTES && ids.Contains(i.RefId) && i.AppliedDate != null
+                            orderby i.Id descending
+                            select new { i.RefId, i.AppliedDate, UserName = u != null ? (u.FullName != null && u.FullName != String.Empty ? u.FullName : u.UserName) : null })
+                           .ToList();
+            // Bản cơ quan nộp ký do người sửa cuối tải lên: hai bên đã ký thì văn bản không sửa được nữa, chỉ tải lại bản khác
+            var agencySigners = (from m in _khoDbContext.SubmissionMinutes
+                                 join u in _khoDbContext.Users on m.ModifiedBy equals u.Id
+                                 where ids.Contains(m.Id) && m.SignedByAgencyObjectKey != null
+                                 select new { m.Id, UserName = u.FullName != null && u.FullName != String.Empty ? u.FullName : u.UserName })
+                                .ToDictionary(x => x.Id, x => x.UserName);
+            foreach (var view in views)
+            {
+                if (view.HasSignedFile)
+                {
+                    var signing = signings.FirstOrDefault(s => s.RefId == view.Id);
+                    view.SignedByName = signing?.UserName;
+                    view.SignedDate = signing?.AppliedDate;
+                }
+                if (view.HasAgencySignedFile)
+                {
+                    view.AgencySignedByName = agencySigners.GetValueOrDefault(view.Id);
+                    view.AgencySignedDate = view.ModifiedDate;
+                }
+            }
+            return views;
         }
 
         // Lưu ô nhập tay của một văn bản (ghi đè cả bộ); văn bản đã ký thì không sửa
@@ -339,7 +387,7 @@ namespace kho.be.applications.Module.Submission.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.SubmissionErrorMinutesInputInvalid);
             }
-            var values = dto.Values.Select(v => (v.Key, Value: Normalize(v.Value))).Where(v => v.Value != null).ToDictionary(v => v.Key, v => v.Value!);
+            var values = dto.Values.Select(v => (v.Key, Value: StringUtils.TrimToNull(v.Value))).Where(v => v.Value != null).ToDictionary(v => v.Key, v => v.Value!);
             if (values.Values.Any(v => v.Length > SubmissionApprovalConst.MINUTES_INPUT_MAX_LENGTH))
             {
                 throw new UserFriendlyException(ErrorCodes.BadRequest,
@@ -358,7 +406,7 @@ namespace kho.be.applications.Module.Submission.Implements
             var currentUserId = getCurrentUserId();
             _logger.LogInformation($"{nameof(GenerateMinutes)} registrationId={registrationId}, kind={kind}, userId={currentUserId}");
             var registration = GetApprovedRegistration(registrationId);
-            var all = _khoDbContext.SubmissionMinutes.Where(m => m.RegistrationId == registrationId).OrderBy(m => m.Kind).ToList();
+            var all = FindApplicableMinutesQuery(registration).OrderBy(m => m.Kind).ToList();
             var targets = all.Where(m => kind == null || m.Kind == kind).ToList();
             if (kind != null)
             {
@@ -393,7 +441,75 @@ namespace kho.be.applications.Module.Submission.Implements
             var oldKeys = new List<string>();
             foreach (var minutes in targets)
             {
-                var pdf = RenderMinutes(minutes, context, now);
+                // Dữ liệu mẫu của một văn bản: phần hệ thống tự có + ô nhập; Quyết định ghép thêm Báo cáo xử lý, Mục lục được duyệt, Danh sách không đạt
+                var r = context.Registration;
+                var passedDocs = context.Passed.Sum(d => d.DocumentCount);
+                var failedDocs = context.Failed.Sum(d => d.DocumentCount);
+                var data = new Dictionary<string, object?>
+                {
+                    [FormTemplateConst.FIELD_NGAY_LAP] = now.Date,
+                    ["MaDangKy"] = r.Code,
+                    ["MaCoQuanNop"] = context.AgencyCode,
+                    ["TenCoQuanNop"] = context.AgencyName,
+                    ["SoLanNop"] = r.SubmissionNo?.ToString(SubmissionConst.HANDOVER_SUBMISSION_NO_FORMAT, CultureInfo.InvariantCulture),
+                    ["SoQuyetDinh"] = context.DecisionNoText,
+                };
+                switch (minutes.Kind)
+                {
+                    case SubmissionApprovalConst.MINUTES_KIND_DECISION:
+                        data[FormTemplateConst.FIELD_SO_KY_HIEU] = r.DecisionNo;
+                        data[FormTemplateConst.FIELD_NGAY_LAP] = r.DecisionDate;
+                        data["TongSoDuocDuyet"] = Count(context.Passed.Count, passedDocs);
+                        break;
+                    case SubmissionApprovalConst.MINUTES_KIND_SUBMISSION:
+                        data["TongSoTheoDangKy"] = String.Format(CultureInfo.InvariantCulture, SubmissionApprovalConst.CATALOG_COUNT_FORMAT, context.CatalogCount);
+                        data["TongSoThuNop"] = Count(context.Passed.Count + context.Failed.Count, passedDocs + failedDocs);
+                        data["TongSoDuocDuyet"] = Count(context.Passed.Count, passedDocs);
+                        data["TongSoTraLai"] = Count(context.Failed.Count, failedDocs);
+                        break;
+                    case SubmissionApprovalConst.MINUTES_KIND_HANDOVER_PACKAGE:
+                        data["TongSoTheoDangKy"] = String.Format(CultureInfo.InvariantCulture, SubmissionApprovalConst.CATALOG_COUNT_FORMAT, context.CatalogCount);
+                        data["TongSoGiaoNhan"] = Count(context.Passed.Count + context.Failed.Count, passedDocs + failedDocs);
+                        data["TongDungLuong"] = SubmissionReceiveService.FormatSize(context.Sizes.Values.Sum());
+                        break;
+                    case SubmissionApprovalConst.MINUTES_KIND_DELIVERY:
+                        data["TongSoGiaoNhan"] = Count(context.Passed.Count, passedDocs);
+                        data["TongDungLuong"] = SubmissionReceiveService.FormatSize(context.Passed.Sum(d => context.Sizes.GetValueOrDefault(d.Id)));
+                        data["SoLuongMucLuc"] = SubmissionApprovalConst.CATALOG_QUANTITY;
+                        data["MucLucHoSo"] = context.Passed.Select((d, i) => new[]
+                        {
+                            (i + 1).ToString(CultureInfo.InvariantCulture), d.FileCode, d.Title, context.YearRange(d.Id),
+                            context.Pages.GetValueOrDefault(d.Id).ToString(CultureInfo.InvariantCulture), String.Empty,
+                        }).ToList();
+                        break;
+                    case SubmissionApprovalConst.MINUTES_KIND_RETURN:
+                        data["DanhSachTraLai"] = FailedRows(context);
+                        break;
+                }
+                foreach (var field in SubmissionApprovalConst.MINUTES_INPUT_FIELDS[minutes.Kind])
+                {
+                    data[field.Key] = FieldValue(minutes, field.Key, context);
+                }
+                if (data.ContainsKey("GhiChu") && data["GhiChu"] == null)
+                {
+                    data["GhiChu"] = SubmissionConst.HANDOVER_NOTE_EMPTY;
+                }
+
+                var pdf = _formTemplateService.Render(SubmissionApprovalConst.MINUTES_TEMPLATE_CODES[minutes.Kind], data);
+                if (minutes.Kind == SubmissionApprovalConst.MINUTES_KIND_DECISION)
+                {
+                    var subtitle = String.Format(SubmissionApprovalConst.APPENDIX_SUBTITLE_FORMAT, context.DecisionNoText);
+                    var report = _formTemplateService.Render(FormTemplateConst.CODE_BC_XULY, _receiveService.BuildApprovedProcessReportData(r.Id));
+                    var passedRows = context.Passed.Select((d, i) => new[]
+                    {
+                        (i + 1).ToString(CultureInfo.InvariantCulture), d.FileCode, d.Title, context.YearRange(d.Id), d.DocumentCount.ToString(CultureInfo.InvariantCulture),
+                    }).ToList();
+                    var passedList = _formTemplatePdfExternal.RenderList(SubmissionApprovalConst.APPENDIX_PASSED_TITLE, subtitle,
+                        SubmissionApprovalConst.APPENDIX_PASSED_COLUMNS, SubmissionApprovalConst.APPENDIX_PASSED_WEIGHTS, OrEmpty(passedRows, SubmissionApprovalConst.APPENDIX_PASSED_COLUMNS.Count));
+                    var failedList = _formTemplatePdfExternal.RenderList(SubmissionApprovalConst.APPENDIX_FAILED_TITLE, subtitle,
+                        SubmissionApprovalConst.APPENDIX_FAILED_COLUMNS, SubmissionApprovalConst.APPENDIX_FAILED_WEIGHTS, OrEmpty(FailedRows(context), SubmissionApprovalConst.APPENDIX_FAILED_COLUMNS.Count));
+                    pdf = _formTemplatePdfExternal.Merge([pdf, report, passedList, failedList]);
+                }
                 var objectKey = String.Format(SubmissionApprovalConst.MINUTES_OBJECT_KEY_FORMAT, registration.Id, minutes.Kind, Guid.NewGuid().ToString("N"));
                 using (var stream = new MemoryStream(pdf))
                 {
@@ -417,14 +533,7 @@ namespace kho.be.applications.Module.Submission.Implements
             // Tệp bản trước không còn dòng nào trỏ tới; xoá lỗi chỉ để lại tệp mồ côi
             foreach (var key in oldKeys)
             {
-                try
-                {
-                    await _fileStorageExternal.DeleteAsync(key);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, $"{nameof(GenerateMinutes)} delete objectKey={key}");
-                }
+                await _fileStorageExternal.DeleteAsync(key);
             }
             return all.Select(m => ToView(m, context)).ToList();
         }
@@ -551,7 +660,8 @@ namespace kho.be.applications.Module.Submission.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.SubmissionErrorAgencySignedInvalid);
             }
-            var archiveCount = (await VerifyBytes(archiveSigned, file.FileName, cancellationToken)).Reports.Count;
+            var archiveSignedFile = new FormFile(new MemoryStream(archiveSigned), 0, archiveSigned.Length, nameof(VerifySignatureDto.File), file.FileName);
+            var archiveCount = (await _signatureToolService.Verify(new VerifySignatureDto { File = archiveSignedFile }, cancellationToken)).Reports.Count;
             var verify = await _signatureToolService.Verify(new VerifySignatureDto { File = file }, cancellationToken);
             if (verify.Message != null || verify.Reports.Count <= archiveCount
                 || verify.Reports.Any(r => r.Conclusion == SignatureValidationConst.CONCLUSION_INVALID))
@@ -575,14 +685,7 @@ namespace kho.be.applications.Module.Submission.Implements
             _khoDbContext.SaveChanges();
             if (oldKey != null)
             {
-                try
-                {
-                    await _fileStorageExternal.DeleteAsync(oldKey);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, $"{nameof(UploadAgencySigned)} delete objectKey={oldKey}");
-                }
+                await _fileStorageExternal.DeleteAsync(oldKey);
             }
         }
 
@@ -591,7 +694,10 @@ namespace kho.be.applications.Module.Submission.Implements
         {
             _logger.LogInformation($"{nameof(FindReturnZip)} registrationId={registrationId}");
             var registration = GetAccessibleRegistration(registrationId);
-            return BuildReturnZipView(registration, CountFailedDossiers(registration.Id));
+            var results = _receiveService.FindDossierResults(registration.Id);
+            var view = BuildReturnZipView(registration, results.Count(r => r.Result == SubmissionConst.REVIEW_RESULT_FAILED));
+            view.PassedDossierCount = results.Count(r => r.Result == SubmissionConst.REVIEW_RESULT_PASSED);
+            return view;
         }
 
         // Tạo ZIP hồ sơ không đạt khi chưa có (lần nén lúc duyệt lỗi hoặc chưa chạy); đã có / đang nén thì trả trạng thái hiện tại
@@ -650,11 +756,12 @@ namespace kho.be.applications.Module.Submission.Implements
                     }
                 }
             }
+            var totalSize = zipStream.Length;
             zipStream.Position = 0;
             await _fileStorageExternal.UploadPrivateAsync(zipStream, parameters.ObjectKey, SubmissionApprovalConst.RETURN_ZIP_CONTENT_TYPE);
             _khoDbContext.SubmissionRegistrations.Where(r => r.Id == parameters.RegistrationId)
                 .ExecuteUpdate(u => u.SetProperty(r => r.ReturnObjectKey, parameters.ObjectKey));
-            return new { parameters.ObjectKey, DossierCount = dossiers.Count, DocumentCount = done };
+            return new SubmissionReturnZipResultDto { ObjectKey = parameters.ObjectKey, DossierCount = dossiers.Count, DocumentCount = done, TotalSize = totalSize };
         }
 
         private void EnqueueReturnZip(SubmissionRegistration registration)
@@ -685,6 +792,7 @@ namespace kho.be.applications.Module.Submission.Implements
             if (registration.ReturnObjectKey != null)
             {
                 view.Status = SubmissionApprovalConst.RETURN_STATUS_READY;
+                view.TotalSize = task?.ResultJson == null ? null : JsonSerializer.Deserialize<SubmissionReturnZipResultDto>(task.ResultJson)!.TotalSize;
                 view.DownloadUrl = _fileStorageExternal.GetTemporaryUrl(registration.ReturnObjectKey, fileName,
                     TimeSpan.FromMinutes(ArchiveConst.FILE_URL_LIFETIME_MINUTES), true);
             }
@@ -736,12 +844,6 @@ namespace kho.be.applications.Module.Submission.Implements
             return unique;
         }
 
-        private Task<VerifySignatureResultDto> VerifyBytes(byte[] pdf, string fileName, CancellationToken cancellationToken)
-        {
-            var file = new FormFile(new MemoryStream(pdf), 0, pdf.Length, nameof(VerifySignatureDto.File), fileName);
-            return _signatureToolService.Verify(new VerifySignatureDto { File = file }, cancellationToken);
-        }
-
         // Văn bản người hiện tại được xem: cơ quan nộp của đăng ký (chỉ văn bản lưu trữ đã ký) hoặc người có quyền phê duyệt
         private (SubmissionMinutes Minutes, SubmissionRegistration Registration, bool IsAgency) GetAccessibleMinutes(int minutesId)
         {
@@ -760,7 +862,7 @@ namespace kho.be.applications.Module.Submission.Implements
         {
             var agencyId = FindCurrentAgencyId();
             return agencyId != null ? agencyId == registration.AgencyId
-                : _permissionService.HasAnyPermission(getCurrentUserId(), [PermissionConstants.FUNCTION_SUBMISSION_APPROVE]);
+                : _permissionService.HasAnyPermission(getCurrentUserId(), [PermissionConstants.FUNCTION_SUBMISSION_APPROVE, PermissionConstants.FUNCTION_SUBMISSION_RECEIVE]);
         }
 
         private int? FindCurrentAgencyId()
@@ -773,7 +875,15 @@ namespace kho.be.applications.Module.Submission.Implements
             String.Format(SubmissionApprovalConst.MINUTES_FILE_NAME_FORMAT, SubmissionApprovalConst.MINUTES_FILE_PREFIXES[kind],
                 (registration.Code ?? registration.Id.ToString(CultureInfo.InvariantCulture)) + suffix);
 
-        private ViewMinutesDto ToView(SubmissionMinutes minutes, MinutesContext context)
+        // Văn bản của đăng ký: Biên bản nhận gói còn Nháp của đăng ký nộp trực tuyến không áp dụng (TT05 Đ22.2đ); đã ký thì vẫn giữ
+        public IQueryable<SubmissionMinutes> FindApplicableMinutesQuery(SubmissionRegistration registration)
+        {
+            var isDirect = registration.SubmitMethod == SubmissionConst.SUBMIT_METHOD_DIRECT;
+            return _khoDbContext.SubmissionMinutes.Where(m => m.RegistrationId == registration.Id
+                && (isDirect || m.Kind != SubmissionApprovalConst.MINUTES_KIND_HANDOVER_PACKAGE || m.Status != SubmissionApprovalConst.MINUTES_STATUS_DRAFT));
+        }
+
+        private ViewMinutesDto ToView(SubmissionMinutes minutes, SubmissionMinutesContextDto context)
         {
             var saved = ReadInput(minutes);
             return new ViewMinutesDto
@@ -804,7 +914,7 @@ namespace kho.be.applications.Module.Submission.Implements
             String.IsNullOrEmpty(minutes.InputJson) ? [] : JsonSerializer.Deserialize<Dictionary<string, string>>(minutes.InputJson) ?? [];
 
         // Giá trị một ô nhập: đã lưu thì lấy giá trị lưu (kể cả khi đã xoá trắng: không lưu khoá), chưa lưu lần nào thì giá trị gợi ý
-        private static string? FieldValue(SubmissionMinutes minutes, string key, MinutesContext context)
+        private static string? FieldValue(SubmissionMinutes minutes, string key, SubmissionMinutesContextDto context)
         {
             if (!String.IsNullOrEmpty(minutes.InputJson))
             {
@@ -813,81 +923,7 @@ namespace kho.be.applications.Module.Submission.Implements
             return context.Defaults.GetValueOrDefault(minutes.Kind)?.GetValueOrDefault(key);
         }
 
-        // Dữ liệu mẫu của một văn bản: phần hệ thống tự có + ô nhập; Quyết định ghép thêm Báo cáo xử lý, Mục lục được duyệt, Danh sách không đạt
-        private byte[] RenderMinutes(SubmissionMinutes minutes, MinutesContext context, DateTime now)
-        {
-            var r = context.Registration;
-            var passedDocs = context.Passed.Sum(d => d.DocumentCount);
-            var failedDocs = context.Failed.Sum(d => d.DocumentCount);
-            var data = new Dictionary<string, object?>
-            {
-                [FormTemplateConst.FIELD_NGAY_LAP] = now.Date,
-                ["MaDangKy"] = r.Code,
-                ["MaCoQuanNop"] = context.AgencyCode,
-                ["TenCoQuanNop"] = context.AgencyName,
-                ["SoLanNop"] = r.SubmissionNo?.ToString(SubmissionConst.HANDOVER_SUBMISSION_NO_FORMAT, CultureInfo.InvariantCulture),
-                ["SoQuyetDinh"] = context.DecisionNoText,
-            };
-            switch (minutes.Kind)
-            {
-                case SubmissionApprovalConst.MINUTES_KIND_DECISION:
-                    data[FormTemplateConst.FIELD_SO_KY_HIEU] = r.DecisionNo;
-                    data[FormTemplateConst.FIELD_NGAY_LAP] = r.DecisionDate;
-                    data["TongSoDuocDuyet"] = Count(context.Passed.Count, passedDocs);
-                    break;
-                case SubmissionApprovalConst.MINUTES_KIND_SUBMISSION:
-                    data["TongSoTheoDangKy"] = String.Format(CultureInfo.InvariantCulture, SubmissionApprovalConst.CATALOG_COUNT_FORMAT, context.CatalogCount);
-                    data["TongSoThuNop"] = Count(context.Passed.Count + context.Failed.Count, passedDocs + failedDocs);
-                    data["TongSoDuocDuyet"] = Count(context.Passed.Count, passedDocs);
-                    data["TongSoTraLai"] = Count(context.Failed.Count, failedDocs);
-                    break;
-                case SubmissionApprovalConst.MINUTES_KIND_HANDOVER_PACKAGE:
-                    data["TongSoTheoDangKy"] = String.Format(CultureInfo.InvariantCulture, SubmissionApprovalConst.CATALOG_COUNT_FORMAT, context.CatalogCount);
-                    data["TongSoGiaoNhan"] = Count(context.Passed.Count + context.Failed.Count, passedDocs + failedDocs);
-                    data["TongDungLuong"] = SubmissionReceiveService.FormatSize(context.Sizes.Values.Sum());
-                    break;
-                case SubmissionApprovalConst.MINUTES_KIND_DELIVERY:
-                    data["TongSoGiaoNhan"] = Count(context.Passed.Count, passedDocs);
-                    data["TongDungLuong"] = SubmissionReceiveService.FormatSize(context.Passed.Sum(d => context.Sizes.GetValueOrDefault(d.Id)));
-                    data["SoLuongMucLuc"] = SubmissionApprovalConst.CATALOG_QUANTITY;
-                    data["MucLucHoSo"] = context.Passed.Select((d, i) => new[]
-                    {
-                        (i + 1).ToString(CultureInfo.InvariantCulture), d.FileCode, d.Title, context.YearRange(d.Id),
-                        context.Pages.GetValueOrDefault(d.Id).ToString(CultureInfo.InvariantCulture), String.Empty,
-                    }).ToList();
-                    break;
-                case SubmissionApprovalConst.MINUTES_KIND_RETURN:
-                    data["DanhSachTraLai"] = FailedRows(context);
-                    break;
-            }
-            foreach (var field in SubmissionApprovalConst.MINUTES_INPUT_FIELDS[minutes.Kind])
-            {
-                data[field.Key] = FieldValue(minutes, field.Key, context);
-            }
-            if (data.ContainsKey("GhiChu") && data["GhiChu"] == null)
-            {
-                data["GhiChu"] = SubmissionConst.HANDOVER_NOTE_EMPTY;
-            }
-
-            var pdf = _formTemplateService.Render(SubmissionApprovalConst.MINUTES_TEMPLATE_CODES[minutes.Kind], data);
-            if (minutes.Kind != SubmissionApprovalConst.MINUTES_KIND_DECISION)
-            {
-                return pdf;
-            }
-            var subtitle = String.Format(SubmissionApprovalConst.APPENDIX_SUBTITLE_FORMAT, context.DecisionNoText);
-            var report = _formTemplateService.Render(FormTemplateConst.CODE_BC_XULY, _receiveService.BuildApprovedProcessReportData(r.Id));
-            var passedRows = context.Passed.Select((d, i) => new[]
-            {
-                (i + 1).ToString(CultureInfo.InvariantCulture), d.FileCode, d.Title, context.YearRange(d.Id), d.DocumentCount.ToString(CultureInfo.InvariantCulture),
-            }).ToList();
-            var passedList = _formTemplatePdfExternal.RenderList(SubmissionApprovalConst.APPENDIX_PASSED_TITLE, subtitle,
-                SubmissionApprovalConst.APPENDIX_PASSED_COLUMNS, SubmissionApprovalConst.APPENDIX_PASSED_WEIGHTS, OrEmpty(passedRows, SubmissionApprovalConst.APPENDIX_PASSED_COLUMNS.Count));
-            var failedList = _formTemplatePdfExternal.RenderList(SubmissionApprovalConst.APPENDIX_FAILED_TITLE, subtitle,
-                SubmissionApprovalConst.APPENDIX_FAILED_COLUMNS, SubmissionApprovalConst.APPENDIX_FAILED_WEIGHTS, OrEmpty(FailedRows(context), SubmissionApprovalConst.APPENDIX_FAILED_COLUMNS.Count));
-            return _formTemplatePdfExternal.Merge([pdf, report, passedList, failedList]);
-        }
-
-        private static List<string[]> FailedRows(MinutesContext context) =>
+        private static List<string[]> FailedRows(SubmissionMinutesContextDto context) =>
             context.Failed.Select((d, i) => new[] { (i + 1).ToString(CultureInfo.InvariantCulture), d.FileCode, d.Title, d.FailedReason ?? String.Empty }).ToList();
 
         // Bảng rỗng in một dòng "Không có"
@@ -905,8 +941,7 @@ namespace kho.be.applications.Module.Submission.Implements
         private static string Count(int dossiers, int documents) =>
             String.Format(CultureInfo.InvariantCulture, SubmissionApprovalConst.COUNT_FORMAT, dossiers, documents);
 
-        // Số liệu chung cho mọi văn bản của một đăng ký và giá trị gợi ý của ô nhập tay
-        private MinutesContext BuildMinutesContext(SubmissionRegistration registration)
+        private SubmissionMinutesContextDto BuildMinutesContext(SubmissionRegistration registration)
         {
             var agency = _khoDbContext.Agencies.IgnoreQueryFilters().Where(a => a.Id == registration.AgencyId).Select(a => new { a.Code, a.Name }).First();
             var results = _receiveService.FindDossierResults(registration.Id);
@@ -915,7 +950,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 .Select(d => new { d.Id, d.StartDate, d.EndDate, d.NumberOfPage }).ToList();
             var report = String.IsNullOrEmpty(registration.ReportJson) ? null : JsonSerializer.Deserialize<SaveProcessReportDto>(registration.ReportJson);
             var handover = String.IsNullOrEmpty(registration.HandoverJson) ? null : JsonSerializer.Deserialize<SaveHandoverDto>(registration.HandoverJson);
-            var context = new MinutesContext
+            var context = new SubmissionMinutesContextDto
             {
                 Registration = registration,
                 AgencyCode = agency.Code,
@@ -976,7 +1011,6 @@ namespace kho.be.applications.Module.Submission.Implements
                 : String.Format(SubmissionApprovalConst.DOCUMENT_NO_FORMAT, no, date.Value.ToString(SubmissionApprovalConst.LONG_DATE_FORMAT, CultureInfo.InvariantCulture));
         }
 
-        // Đăng ký đã phê duyệt (Hoàn thành)
         private SubmissionRegistration GetApprovedRegistration(int registrationId)
         {
             var registration = _khoDbContext.SubmissionRegistrations.FirstOrDefault(r => r.Id == registrationId && SubmissionConst.RECEIVE_STATUSES.Contains(r.Status))
@@ -986,51 +1020,6 @@ namespace kho.be.applications.Module.Submission.Implements
                 throw new UserFriendlyException(ErrorCodes.SubmissionErrorNotApproved);
             }
             return registration;
-        }
-
-        private class MinutesContext
-        {
-            public SubmissionRegistration Registration { get; set; } = null!;
-            public string AgencyCode { get; set; } = String.Empty;
-            public string AgencyName { get; set; } = String.Empty;
-            public List<SubmissionDossierResultDto> Passed { get; set; } = [];
-            public List<SubmissionDossierResultDto> Failed { get; set; } = [];
-            public int CatalogCount { get; set; }
-            public string? DecisionNoText { get; set; }
-            public Dictionary<int, (DateTime? Start, DateTime? End)> Years { get; set; } = [];
-            public Dictionary<int, int> Pages { get; set; } = [];
-            public Dictionary<int, long> Sizes { get; set; } = [];
-            public Dictionary<int, Dictionary<string, string?>> Defaults { get; set; } = [];
-
-            public string YearRange(int dossierId)
-            {
-                var (start, end) = Years.GetValueOrDefault(dossierId);
-                return start == null && end == null ? String.Empty
-                    : String.Format(CultureInfo.InvariantCulture, SubmissionApprovalConst.YEAR_RANGE_FORMAT, start?.Year, end?.Year);
-            }
-        }
-
-        // Khoá dòng đăng ký (gọi trong transaction); phải đang Đã trình
-        private SubmissionRegistration LockProposedRegistration(int registrationId)
-        {
-            var registration = _khoDbContext.SubmissionRegistrations
-                .FromSqlInterpolated($"SELECT * FROM [thunop].[SubmissionRegistration] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {registrationId}")
-                .FirstOrDefault(r => SubmissionConst.RECEIVE_STATUSES.Contains(r.Status))
-                ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorRegistrationNotFound);
-            if (registration.Status != SubmissionConst.REGISTRATION_STATUS_PROPOSED)
-            {
-                throw new UserFriendlyException(ErrorCodes.SubmissionErrorNotProposed);
-            }
-            return registration;
-        }
-
-        // Tài khoản còn hoạt động của cơ quan nộp; xoá người dùng không gỡ dòng AgencyUser nên phải bỏ tài khoản đã xoá
-        private List<string> FindAgencyUserIds(int agencyId)
-        {
-            return (from au in _khoDbContext.AgencyUsers
-                    join u in _khoDbContext.Users on au.UserId equals u.Id
-                    where au.AgencyId == agencyId && !u.Deleted
-                    select au.UserId).ToList();
         }
 
         private void AddHistory(int registrationId, int? fromStatus, int toStatus, string? note, string userId, DateTime now)
@@ -1047,10 +1036,18 @@ namespace kho.be.applications.Module.Submission.Implements
             });
         }
 
-        private static string? Normalize(string? value)
+        // Khoá dòng đăng ký (gọi trong transaction); phải đang Đã trình
+        private SubmissionRegistration LockProposedRegistration(int registrationId)
         {
-            var trimmed = value?.Trim();
-            return String.IsNullOrEmpty(trimmed) ? null : trimmed;
+            var registration = _khoDbContext.SubmissionRegistrations
+                .FromSqlInterpolated($"SELECT * FROM [thunop].[SubmissionRegistration] WITH (UPDLOCK, ROWLOCK) WHERE [Id] = {registrationId}")
+                .FirstOrDefault(r => SubmissionConst.RECEIVE_STATUSES.Contains(r.Status))
+                ?? throw new UserFriendlyException(ErrorCodes.SubmissionErrorRegistrationNotFound);
+            if (registration.Status != SubmissionConst.REGISTRATION_STATUS_PROPOSED)
+            {
+                throw new UserFriendlyException(ErrorCodes.SubmissionErrorNotProposed);
+            }
+            return registration;
         }
     }
 }

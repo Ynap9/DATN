@@ -1,0 +1,133 @@
+<div class="overflow-x-auto rounded-xl border border-[var(--app-line)] bg-white">
+    <table class="w-full text-sm">
+        <thead class="bg-[var(--app-line)] text-left">
+            <tr>
+                <th class="w-12 px-3 py-2"></th>
+                <th class="px-3 py-2">Văn bản</th>
+                <th class="px-3 py-2">Mẫu</th>
+                <th class="px-3 py-2">Trạng thái</th>
+                <th class="px-3 py-2">Lưu trữ ký</th>
+                <th class="px-3 py-2">Cơ quan nộp ký</th>
+                <th class="w-44 px-3 py-2"></th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (row of rows; track row.kind) {
+                <tr class="border-t border-[var(--app-line)]">
+                    @if (row.minutes; as minutes) {
+                        <td class="px-3 py-3">
+                            @if (!readonly) {
+                                <p-checkbox [binary]="true" [ariaLabel]="'Chọn ' + row.label" [disabled]="!canSign(row)" [ngModel]="selectedIds.has(minutes.id)"
+                                (ngModelChange)="toggle(minutes.id, $event)" />
+                            }
+                        </td>
+                        <td class="px-3 py-3">{{ row.label }}</td>
+                        <td class="whitespace-nowrap px-3 py-3">{{ row.templateCode }}</td>
+                        <td class="px-3 py-3">
+                            <app-status-badge [badge]="badge(minutes.status, minutes.needAgencySign)" />
+                            @if (minutes.status === status.DRAFT) {
+                                @if (!minutes.hasFile) {
+                                    <div class="mt-1 text-xs text-muted-color">Chưa sinh văn bản</div>
+                                } @else if (!readonly && minutes.signingBatchId) {
+                                    <a class="mt-1 block cursor-pointer text-xs text-[var(--app-accent)]" (click)="openBatch(minutes.signingBatchId)">Mở lô ký đang chờ</a>
+                                }
+                            }
+                        </td>
+                        <td class="px-3 py-3">
+                            @if (minutes.hasSignedFile) {
+                                {{ minutes.signedByName ?? '—' }} · {{ minutes.signedDate | date: 'dd/MM/yyyy' }}
+                            }
+                        </td>
+                        <td class="px-3 py-3">
+                            @if (minutes.hasAgencySignedFile) {
+                                {{ minutes.agencySignedByName ?? '—' }} · {{ minutes.agencySignedDate | date: 'dd/MM/yyyy' }}
+                            } @else if (minutes.needAgencySign && minutes.hasSignedFile) {
+                                <span class="text-muted-color">Chờ cơ quan nộp ký</span>
+                            }
+                        </td>
+                        <td class="whitespace-nowrap px-3 py-3 text-right">
+                            @if (!readonly && minutes.status === status.DRAFT) {
+                                <p-button icon="pi pi-pencil" severity="secondary" size="small" [text]="true" pTooltip="Nhập ô và sinh văn bản" ariaLabel="Nhập ô và sinh văn bản"
+                                    (onClick)="openInput(row)" />
+                            }
+                            @if (minutes.hasFile) {
+                                <p-button icon="pi pi-file-pdf" severity="secondary" size="small" [text]="true" pTooltip="Xem" ariaLabel="Xem" (onClick)="view(row)" />
+                                <p-button icon="pi pi-download" severity="secondary" size="small" [text]="true" pTooltip="Tải về" ariaLabel="Tải về" (onClick)="download(row)" />
+                            }
+                            @if (canSign(row)) {
+                                <p-button icon="pi pi-pen-to-square" label="Ký" size="small" [text]="true" (onClick)="openSign([minutes.id])" />
+                            }
+                        </td>
+                    } @else {
+                        <td></td>
+                        <td class="px-3 py-3">{{ row.label }}</td>
+                        <td class="whitespace-nowrap px-3 py-3">{{ row.templateCode }}</td>
+                        <td class="px-3 py-3 text-muted-color" colspan="4">{{ row.emptyText }}</td>
+                    }
+                </tr>
+            } @empty {
+                <tr>
+                    <td class="px-3 py-8 text-center text-muted-color" colspan="7">
+                        @if (loading) {
+                            <i class="pi pi-spin pi-spinner"></i>
+                        } @else {
+                            Chưa có văn bản
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+<div class="mt-3 text-sm text-muted-color">
+    Biên bản giao nhận và biên bản trả lại: lưu trữ ký trước, cơ quan nộp tải bản đã ký về ký phía mình rồi tải lên lại (TT05 Đ25.5a, b).
+</div>
+
+<p-dialog [header]="inputRow?.label ?? ''" [(visible)]="inputVisible" [modal]="true" [draggable]="false" [closable]="!saving" [style]="{ width: '46rem' }" [breakpoints]="{ '800px': '95vw' }">
+    @if (inputRow?.minutes; as minutes) {
+        <div class="mb-4 text-sm text-muted-color">Số liệu hồ sơ, tên cơ quan và số quyết định hệ thống tự điền. Ô có sẵn chữ là giá trị gợi ý, sửa được.</div>
+        <div class="kho-form grid grid-cols-1 gap-4 sm:grid-cols-2">
+            @for (field of minutes.fields; track field.key) {
+                <div class="kho-field">
+                    <label class="kho-field-label" [for]="'minutes-' + field.key">
+                        {{ field.label }}
+                        @if (field.required) {
+                            <span class="text-[var(--app-red)]">*</span>
+                        }
+                    </label>
+                    <input pInputText class="w-full" [id]="'minutes-' + field.key" [maxlength]="inputMaxLength" [(ngModel)]="inputValues[field.key]" />
+                    @if (inputTouched && field.required && !inputValues[field.key].trim()) {
+                        <span class="text-xs text-[var(--app-red)]">Ô này bắt buộc</span>
+                    }
+                </div>
+            }
+        </div>
+    }
+    <ng-template #footer>
+        <p-button label="Hủy" severity="secondary" [outlined]="true" [disabled]="saving" (onClick)="inputVisible = false" />
+        <p-button label="Lưu và sinh văn bản" icon="pi pi-check" [loading]="saving" (onClick)="saveInput()" />
+    </ng-template>
+</p-dialog>
+
+<p-dialog header="Ký số văn bản" [(visible)]="signVisible" [modal]="true" [draggable]="false" [style]="{ width: '32rem' }" [breakpoints]="{ '640px': '95vw' }">
+    <div class="kho-form flex flex-col gap-3">
+        <app-select label="Mẫu chữ ký" [(ngModel)]="templateId" [options]="templates" optionLabel="name" optionValue="id" [required]="true" appendTo="body" />
+        <div class="text-sm text-muted-color">Tạo lô ký {{ signIds.length }} văn bản rồi mở màn Ký số. Ký xong, bản đã ký tự về tab Văn bản.</div>
+    </div>
+    <ng-template #footer>
+        <p-button label="Hủy" severity="secondary" [outlined]="true" [disabled]="creatingBatch" (onClick)="signVisible = false" />
+        <p-button label="Mở màn Ký số" icon="pi pi-pen-to-square" [loading]="creatingBatch" [disabled]="!templateId" (onClick)="createBatch()" />
+    </ng-template>
+</p-dialog>
+
+<p-dialog [header]="pdfTitle" [(visible)]="pdfVisible" [modal]="true" [draggable]="false" [style]="{ width: '900px' }" [breakpoints]="{ '960px': '95vw' }">
+    <div class="h-[70vh]">
+        @if (pdfError) {
+            <div class="flex h-full items-center justify-center text-[var(--app-red)]">{{ pdfError }}</div>
+        } @else if (pdfUrl) {
+            <app-pdf-viewer [src]="pdfUrl" />
+        } @else {
+            <div class="flex h-full items-center justify-center text-muted-color"><i class="pi pi-spin pi-spinner"></i></div>
+        }
+    </div>
+</p-dialog>

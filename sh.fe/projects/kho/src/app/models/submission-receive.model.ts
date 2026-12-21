@@ -42,6 +42,7 @@ export interface IReceiveSummary {
     failedCount: number;
     unreviewedCount: number;
     undecidedDuplicateCount: number;
+    decidedDuplicateCount: number;
 }
 
 export interface IViewReceiveDossier {

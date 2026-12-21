@@ -24,6 +24,7 @@ namespace kho.be.shared.Constants.Category
         public const string CODE_QD_PHEDUYET = "QD_PHEDUYET";
         public const string CODE_BC_XULY = "BC_XULY";
         public const string CODE_DM_HETGT = "DM_HETGT";
+        public const string CODE_KQ_THAMDINH = "KQ_THAMDINH";
 
         // Mẫu TT05 giữ đúng chữ và bố cục Phụ lục VII; mẫu kho soạn theo thể thức NĐ 30/2020 (Quyết định Mẫu 1.2, Báo cáo Mẫu 1.4),
         // nội dung đúng các ý TT05 liệt kê; biên bản theo khung TT16/2014 Phụ lục III (căn cứ, thành phần hai bên, số bản lập)
@@ -81,8 +82,13 @@ namespace kho.be.shared.Constants.Category
 
         public static readonly IReadOnlyList<string> DECISION_TEXT_KEYS = [.. KHO_TEXT_KEYS, TEXT_PROPOSER];
 
+        // Kết quả thẩm định do cơ quan quản lý nhà nước lập (TT05 Đ50.2), không mang tên lưu trữ lịch sử và người ký của kho
+        public static readonly IReadOnlyList<string> APPRAISAL_TEXT_KEYS = [TEXT_GOVERNING_BODY];
+
         public static IReadOnlyList<string> TextKeysOf(string code, int source) =>
-            source == SOURCE_TT05 ? TT05_TEXT_KEYS : code == CODE_QD_PHEDUYET ? DECISION_TEXT_KEYS : KHO_TEXT_KEYS;
+            source == SOURCE_TT05 ? TT05_TEXT_KEYS
+                : code == CODE_QD_PHEDUYET ? DECISION_TEXT_KEYS
+                : code == CODE_KQ_THAMDINH ? APPRAISAL_TEXT_KEYS : KHO_TEXT_KEYS;
 
         public const string FIELD_SO_KY_HIEU = "SoKyHieu";
         public const string FIELD_DIA_DANH = "DiaDanh";
@@ -155,6 +161,11 @@ namespace kho.be.shared.Constants.Category
                 new(FIELD_SO_KY_HIEU), new(FIELD_DIA_DANH), new(FIELD_NGAY_LAP), new("TenPhong"),
                 new("DanhSachHoSo", ["Số thứ tự", "Mã lưu trữ hồ sơ", "Tiêu đề hồ sơ", "Thời hạn lưu trữ", "Tổng số tài liệu", "Tổng số trang", "Lý do hủy", "Ghi chú"]),
                 new("DanhSachTaiLieu", ["Số thứ tự", "Mã lưu trữ tài liệu", "Tên loại và trích yếu nội dung", "Thời hạn lưu trữ", "Tổng số trang", "Lý do hủy", "Ghi chú"]),
+            ]),
+            new(CODE_KQ_THAMDINH, "Kết quả thẩm định đề nghị huỷ tài liệu", SOURCE_KHO, MODULE_HUY, "TT05 Đ50.2",
+            [
+                new("MaDeNghi"), new("NamDanhMuc"), new("NgayThamDinh"), new("NguoiThamDinh"), new("YKienChung"), new("SoDongDongY"), new("SoDongKhongDongY"),
+                new("KetQuaThamDinh", ["Số TT", "Mã hồ sơ, tài liệu", "Tiêu đề", "Lý do hủy", "Kết quả", "Ý kiến"]),
             ]),
         ];
 
@@ -231,6 +242,18 @@ namespace kho.be.shared.Constants.Category
             ["DanhSachTaiLieu"] = new List<string[]>
             {
                 new[] { "1", "H49.64.33.1995.012.03", "Công văn về việc tổ chức giao ban quý I năm 1995", "10 năm", "2", "Hết thời hạn lưu trữ", "" },
+            },
+            ["MaDeNghi"] = "HUY-2026-001",
+            ["NamDanhMuc"] = "2026",
+            ["NgayThamDinh"] = "18/12/2026",
+            ["NguoiThamDinh"] = "Nguyễn Văn E",
+            ["YKienChung"] = "Đồng ý huỷ hồ sơ đã hết thời hạn lưu trữ, giữ lại hồ sơ còn giá trị nghiên cứu",
+            ["SoDongDongY"] = "1",
+            ["SoDongKhongDongY"] = "1",
+            ["KetQuaThamDinh"] = new List<string[]>
+            {
+                new[] { "1", "H49.64.33.1995.012", "Hồ sơ hội nghị giao ban quý I năm 1995", "Hết thời hạn lưu trữ", "Đồng ý huỷ", "" },
+                new[] { "2", "H49.64.33.1995.020", "Hồ sơ khảo sát địa chất năm 1995", "Hết thời hạn lưu trữ", "Không đồng ý", "Còn giá trị nghiên cứu" },
             },
             ["ThoiGian"] = "ngày 18 tháng 12 năm 2026",
             ["NguoiKiemTra"] = "Lê Thị C",

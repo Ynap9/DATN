@@ -68,7 +68,6 @@ namespace kho.be.applications.Module.Archive.Implements
             return item;
         }
 
-        // Phương tiện Đang dùng cho ô chọn phương tiện thay thế
         public List<GetListStorageMediumOptionDto> FindInUseOptions()
         {
             _logger.LogInformation($"{nameof(FindInUseOptions)}");
