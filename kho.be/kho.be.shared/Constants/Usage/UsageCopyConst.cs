@@ -103,7 +103,7 @@ namespace kho.be.shared.Constants.Usage
         public const string DIP_DESCRIPTION_ELEMENT = "description";
 
         // Thư báo bản sao cho độc giả nhận qua thư điện tử: chỉ gửi link trang Phiếu của tôi, phải đăng nhập mới tải
-        public const string MY_REQUEST_PATH_FORMAT = "{0}/su-dung/phieu-cua-toi/{1}";
+        public const string MY_REQUEST_PATH_FORMAT = "{0}/kho/usage/my-request/{1}";
         public const string MAIL_SUBJECT_FORMAT = "Bản cấp tài liệu lưu trữ theo phiếu {0}";
         public const string MAIL_BODY_FORMAT = "<p>Bản cấp theo phiếu {0} đã sẵn sàng. Đăng nhập và tải tại: <a href=\"{1}\">{1}</a>.</p><p>Hạn tải: hết ngày {2}.</p>";
 
