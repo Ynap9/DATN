@@ -18,8 +18,8 @@ export const ARCHIVE_SIGNATURE_STATUS = {
 // Xếp theo thẻ số liệu trên màn; colorClass là màu số khi có văn bản ở trạng thái đó
 export const ARCHIVE_SIGNATURE_STATUSES: { value: number; label: string; tone: BadgeTone; colorClass: string }[] = [
     { value: ARCHIVE_SIGNATURE_STATUS.VALID, label: 'Hợp lệ', tone: 'green', colorClass: 'text-[var(--app-accent)]' },
-    { value: ARCHIVE_SIGNATURE_STATUS.EXPIRING, label: 'Sắp hết hạn', tone: 'amber', colorClass: 'text-[var(--app-amber)]' },
-    { value: ARCHIVE_SIGNATURE_STATUS.EXPIRED, label: 'Đã hết hạn', tone: 'red', colorClass: 'text-[var(--app-red)]' },
+    { value: ARCHIVE_SIGNATURE_STATUS.EXPIRING, label: 'Sắp hết hạn bảo vệ', tone: 'amber', colorClass: 'text-[var(--app-amber)]' },
+    { value: ARCHIVE_SIGNATURE_STATUS.EXPIRED, label: 'Hết hạn bảo vệ', tone: 'red', colorClass: 'text-[var(--app-red)]' },
     { value: ARCHIVE_SIGNATURE_STATUS.REVOKED, label: 'Bị thu hồi', tone: 'red', colorClass: 'text-[var(--app-red)]' },
     { value: ARCHIVE_SIGNATURE_STATUS.INVALID, label: 'Không hợp lệ', tone: 'red', colorClass: 'text-[var(--app-red)]' },
     { value: ARCHIVE_SIGNATURE_STATUS.NO_SIGNATURE, label: 'Không có chữ ký', tone: 'gray', colorClass: '' },
@@ -35,14 +35,17 @@ export const ARCHIVE_SIGNATURE_WARNING_STATUSES: number[] = [
     ARCHIVE_SIGNATURE_STATUS.EXPIRING,
 ];
 
-// Lý do không ký lại được theo trạng thái; trạng thái không có ở đây thì ký lại được
+// Lý do không gia hạn được theo trạng thái; trạng thái không có ở đây thì gia hạn dấu thời gian lưu trữ được. Chữ ký sai hoặc bị thu hồi
+// trước lúc ký thì đóng thêm dấu thời gian cũng không khắc phục được
 export const ARCHIVE_SIGNATURE_LOCK_REASONS: Record<number, string> = {
-    [ARCHIVE_SIGNATURE_STATUS.VALID]: 'Chữ ký còn hợp lệ, không cần ký lại',
+    [ARCHIVE_SIGNATURE_STATUS.VALID]: 'Chữ ký còn được bảo vệ, chưa cần gia hạn',
     [ARCHIVE_SIGNATURE_STATUS.NO_SIGNATURE]: 'Văn bản chưa có chữ ký: ký bổ sung ở màn Ký số',
-    [ARCHIVE_SIGNATURE_STATUS.READ_ERROR]: 'Không đọc được tệp để ký lại',
+    [ARCHIVE_SIGNATURE_STATUS.READ_ERROR]: 'Không đọc được tệp để gia hạn',
+    [ARCHIVE_SIGNATURE_STATUS.INVALID]: 'Chữ ký không hợp lệ, gia hạn không khắc phục được',
+    [ARCHIVE_SIGNATURE_STATUS.REVOKED]: 'Chứng thư bị thu hồi trước lúc ký, gia hạn không khắc phục được',
 };
 
 export const ARCHIVE_SIGNATURE_PAGE_SIZE = 20;
-// Khớp SignatureCheckConst.RESIGN_MAX_DOCUMENTS của BE
-export const ARCHIVE_SIGNATURE_MAX_RESIGN = 200;
+// Khớp SignatureCheckConst.TIMESTAMP_MAX_DOCUMENTS của BE
+export const ARCHIVE_SIGNATURE_MAX_TIMESTAMP = 200;
 export const ARCHIVE_SIGNATURE_POLL_MS = 3000;

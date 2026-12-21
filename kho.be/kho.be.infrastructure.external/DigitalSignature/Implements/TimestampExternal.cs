@@ -24,19 +24,24 @@ namespace kho.be.infrastructure.external.DigitalSignature.Implements
             _logger = logger;
         }
 
-        public async Task<byte[]> RequestTokenAsync(byte[] signature, CancellationToken cancellationToken)
+        public Task<byte[]> RequestTokenAsync(byte[] signature, CancellationToken cancellationToken)
         {
-            var hash = SHA256.HashData(signature);
+            return RequestTokenForHashAsync(SHA256.HashData(signature), cancellationToken);
+        }
+
+        // Dấu thời gian tài liệu đóng lên hash SHA-256 của hai đoạn ByteRange, không phải của một chữ ký
+        public async Task<byte[]> RequestTokenForHashAsync(byte[] sha256Hash, CancellationToken cancellationToken)
+        {
             var delay = TimeSpan.FromSeconds(TimestampConst.RETRY_DELAY_SECONDS);
             for (var attempt = 1; ; attempt++)
             {
                 try
                 {
-                    return await RequestOnceAsync(hash, cancellationToken);
+                    return await RequestOnceAsync(sha256Hash, cancellationToken);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
                 {
-                    _logger.LogWarning(ex, $"{nameof(RequestTokenAsync)}, attempt={attempt}");
+                    _logger.LogWarning(ex, $"{nameof(RequestTokenForHashAsync)}, attempt={attempt}");
                     if (attempt >= TimestampConst.MAX_ATTEMPTS)
                     {
                         throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorTimestampFailed);

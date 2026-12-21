@@ -224,6 +224,54 @@ namespace kho.be.infrastructure.external.DigitalSignature.Base
             return "/ByteRange [" + string.Join(" ", Enumerable.Repeat(new string(' ', PdfSigningConst.BYTE_RANGE_FIELD_WIDTH), 4)) + "]";
         }
 
+        // Dấu thời gian lưu trữ (PAdES B-LTA, ETSI EN 319 142-1): một bản nối gồm /DSS bằng chứng của các chữ ký cũ và trường ký ẩn có giá trị
+        // /DocTimeStamp, dấu phủ cả /DSS. Byte cũ giữ nguyên nên chữ ký cũ vẫn kiểm được
+        public PdfPrepared PrepareDocumentTimestamp(byte[] pdf, DssEvidenceDto? evidence)
+        {
+            var revision = PdfRevisionReader.Load(pdf);
+            var catalog = PdfRevisionReader.GetObjectBody(revision, revision.RootObjectNumber)
+                ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorPdfUnsupported);
+            var pages = Regex.Match(catalog, @"/Pages\s+(\d+)\s+\d+\s+R");
+            if (!pages.Success)
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorPdfUnsupported);
+            }
+            var pageOrder = ReadPageOrder(revision, int.Parse(pages.Groups[1].Value, CultureInfo.InvariantCulture));
+            if (pageOrder.Count == 0)
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorPdfUnsupported);
+            }
+
+            var next = revision.Size;
+            var fieldNumber = next++;
+            var valueNumber = next++;
+            var widget = new PdfAnnotation { Number = fieldNumber, PageObjectNumber = pageOrder[0], IsSignature = true };
+            var rewritten = new Dictionary<int, string>();
+            var updatedCatalog = BuildCatalog(revision, catalog, fieldNumber, rewritten);
+            var dssObjects = new List<PdfIndirectObject>();
+            if (evidence != null)
+            {
+                updatedCatalog = AddDss(revision, updatedCatalog, evidence, dssObjects, rewritten, ref next);
+            }
+            var page = PdfRevisionReader.GetObjectBody(revision, widget.PageObjectNumber)
+                ?? throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorPdfUnsupported);
+            var objects = new List<PdfIndirectObject>
+            {
+                new() { Number = revision.RootObjectNumber, DictText = updatedCatalog },
+                new() { Number = widget.PageObjectNumber, DictText = AppendToArray(revision, page, "Annots", fieldNumber, rewritten) },
+            };
+            objects.AddRange(rewritten.Select(item => new PdfIndirectObject { Number = item.Key, DictText = item.Value }));
+            objects.AddRange(BuildSignatureField([widget], fieldNumber, valueNumber));
+            objects.AddRange(dssObjects);
+            objects.Add(new PdfIndirectObject
+            {
+                Number = valueNumber,
+                DictText = "<</Type /DocTimeStamp/Filter /Adobe.PPKLite/SubFilter /" + SignatureValidationConst.SUB_FILTER_DOCUMENT_TIMESTAMP
+                    + BuildByteRangePlaceholder() + "/Contents <" + new string('0', PdfSigningConst.SIGNATURE_PLACEHOLDER_BYTES * 2) + ">>>",
+            });
+            return WriteRevision(pdf, revision, objects, next);
+        }
+
         // Nối bản /DSS sau chữ ký, dùng khi dữ liệu ghi trước lúc ký không đủ để đạt B-LT
         public byte[] AppendDss(byte[] pdf, DssEvidenceDto evidence)
         {

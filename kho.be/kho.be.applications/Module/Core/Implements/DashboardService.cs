@@ -117,7 +117,7 @@ namespace kho.be.applications.Module.Core.Implements
             var signatureTaskId = types.Contains(DashboardConst.ATTENTION_SIGNATURE_REVOKED) ? FindLastSignatureTaskId(null, null) : null;
             if (signatureTaskId != null)
             {
-                // Văn bản đã huỷ hoặc đã ký lại sau lượt kiểm thì không còn việc phải làm
+                // Văn bản đã huỷ hoặc đã gia hạn / ký lại sau lượt kiểm thì không còn việc phải làm
                 var counts = (from i in _khoDbContext.SignatureCheckItems
                               join x in _khoDbContext.ArchiveDocuments on i.DocumentId equals x.Id
                               join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id

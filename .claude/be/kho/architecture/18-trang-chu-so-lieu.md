@@ -31,7 +31,7 @@ Khối chỉ trả về khi đếm được lớn hơn 0 **và** người xem c�
 | 5 | Lượt kiểm toàn vẹn còn lỗi Chưa xử lý | `BaoQuan.Integrity.View` | Lượt mới nhất còn lỗi |
 | 6, 7 | Chữ ký Bị thu hồi, Sắp hết hạn của lượt kiểm hoàn thành gần nhất | `BaoQuan.Signature.View` | Tác vụ của lượt |
 
-Khối 5 bỏ lỗi của hồ sơ / tài liệu đã huỷ. Khối 6, 7 bỏ văn bản đã huỷ hoặc có phiên bản tạo sau lúc kiểm (đã ký lại), nên có thể ít hơn màn
+Khối 5 bỏ lỗi của hồ sơ / tài liệu đã huỷ. Khối 6, 7 bỏ văn bản đã huỷ hoặc có phiên bản tạo sau lúc kiểm (đã gia hạn / ký lại), nên có thể ít hơn màn
 Kiểm chữ ký: màn đó hiện nguyên kết quả của lượt.
 
 ## Cách tính trong kỳ
