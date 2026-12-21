@@ -22,7 +22,7 @@ Một lượt = một tác vụ nền `SIGNATURE_CHECK` (khoá độc quyền `S
 - `CreateResignBatch` (tối đa 200 văn bản, hồ sơ Đang lưu, tệp PDF) gọi `ISystemSigningService.CreateBatch` với RefType
   `ArchiveDocument`, trả id lô để mở màn Ký số `?batchId=`. Ký xong, `ArchiveDocumentSigningService` (K02) chuyển tệp cũ sang
   `ArchiveDocumentVersion`, ghi bản mới `_v{n}`, bật `AipOutdated`, ghi PREMIS (lần đầu Ký số, các lần sau Ký lại).
-- `FindDocumentVersions`: các phiên bản cũ (số, lý do, ngày, người, dung lượng, SHA-256) + dòng hiện hành (`VersionId` null).
+- `ArchiveDocumentService.FindDocumentVersions` (phiên bản là của văn bản nên ở service văn bản; route vẫn dưới `signature-check`): các phiên bản cũ (số, lý do, ngày, người, dung lượng, SHA-256) + dòng hiện hành (`VersionId` null).
   `FindVersionFileUrl`: URL tạm mở PDF phiên bản cũ, ghi `AccessLog` hành động 1 như mở văn bản. Hai API này theo `Archive.View`.
 
 ## API `api/v1/archive/signature-check`

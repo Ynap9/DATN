@@ -14,7 +14,5 @@ namespace kho.be.applications.Module.Archive.Interfaces
         PagingResult<ViewSignatureCheckRunDto> FindRunPaging(FindPagingSignatureCheckRunDto dto);
         PagingResult<ViewSignatureCheckItemDto> FindItemPaging(int backgroundTaskId, FindPagingSignatureCheckItemDto dto);
         Task<CreateResignBatchResultDto> CreateResignBatch(CreateResignBatchDto dto);
-        List<ViewDocumentVersionDto> FindDocumentVersions(int documentId);
-        ViewDocumentVersionFileUrlDto FindVersionFileUrl(int versionId);
     }
 }

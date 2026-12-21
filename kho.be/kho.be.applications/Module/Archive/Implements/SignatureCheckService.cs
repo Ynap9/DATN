@@ -43,12 +43,11 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly INotificationService _notificationService;
         private readonly IBusinessRuleService _businessRuleService;
         private readonly IPermissionService _permissionService;
-        private readonly IAccessLogService _accessLogService;
 
         public SignatureCheckService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SignatureCheckService> logger, IRequestContext requestContext,
             TimeProvider timeProvider, IFileStorageExternal fileStorageExternal, ISignatureValidatorExternal signatureValidatorExternal,
             ISystemSigningService systemSigningService, IBackgroundTaskService backgroundTaskService, INotificationService notificationService,
-            IBusinessRuleService businessRuleService, IPermissionService permissionService, IAccessLogService accessLogService)
+            IBusinessRuleService businessRuleService, IPermissionService permissionService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _fileStorageExternal = fileStorageExternal;
@@ -58,7 +57,6 @@ namespace kho.be.applications.Module.Archive.Implements
             _notificationService = notificationService;
             _businessRuleService = businessRuleService;
             _permissionService = permissionService;
-            _accessLogService = accessLogService;
         }
 
         // "Kiểm ngay": tạo lượt kiểm = một tác vụ nền; mỗi lúc chỉ một lượt (khoá độc quyền)
@@ -322,69 +320,6 @@ namespace kho.be.applications.Module.Archive.Implements
                 new { SigningBatchId = signingBatchId, dto.TemplateId, DocumentIds = documents.Select(x => x.Id).ToList() });
             _khoDbContext.SaveChanges();
             return new CreateResignBatchResultDto { SigningBatchId = signingBatchId };
-        }
-
-        // Lịch sử phiên bản của văn bản: các tệp cũ (ArchiveDocumentVersion) rồi dòng hiện hành
-        public List<ViewDocumentVersionDto> FindDocumentVersions(int documentId)
-        {
-            _logger.LogInformation($"{nameof(FindDocumentVersions)} documentId={documentId}");
-            _permissionService.EnsureDocumentVisible(getCurrentUserId(), documentId);
-            var document = _khoDbContext.ArchiveDocuments.AsNoTracking().FirstOrDefault(x => x.Id == documentId)
-                ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
-            var versions = (from v in _khoDbContext.ArchiveDocumentVersions.AsNoTracking()
-                            join u in _khoDbContext.Users.AsNoTracking() on v.CreatedBy equals u.Id into users
-                            from u in users.DefaultIfEmpty()
-                            where v.DocumentId == documentId
-                            orderby v.VersionNo
-                            select new ViewDocumentVersionDto
-                            {
-                                VersionId = v.Id,
-                                VersionNo = v.VersionNo,
-                                Reason = v.Reason,
-                                CreatedDate = v.CreatedDate,
-                                CreatedByName = u == null ? v.CreatedBy : u.FullName,
-                                FileSize = v.FileSize,
-                                Sha256 = v.Sha256,
-                            }).ToList();
-            foreach (var version in versions)
-            {
-                version.ReasonName = SignatureCheckConst.VERSION_REASON_NAMES.GetValueOrDefault(version.Reason ?? 0);
-            }
-            // Dòng hiện hành: ngày / người là lần ghi tệp gần nhất (ký thì là người ký, chưa ký thì là lúc nạp)
-            var currentBy = document.ModifiedBy ?? document.CreatedBy;
-            versions.Add(new ViewDocumentVersionDto
-            {
-                VersionNo = versions.Count == 0 ? 1 : versions[^1].VersionNo + 1,
-                IsCurrent = true,
-                CreatedDate = document.ModifiedDate ?? document.CreatedDate,
-                CreatedByName = currentBy == null ? null
-                    : _khoDbContext.Users.Where(u => u.Id == currentBy).Select(u => u.FullName).FirstOrDefault() ?? currentBy,
-                FileSize = document.FileSize,
-                Sha256 = document.Sha256,
-            });
-            return versions;
-        }
-
-        // URL tạm mở PDF phiên bản cũ, ghi nhật ký truy cập như mở văn bản
-        public ViewDocumentVersionFileUrlDto FindVersionFileUrl(int versionId)
-        {
-            _logger.LogInformation($"{nameof(FindVersionFileUrl)} versionId={versionId}");
-            var version = _khoDbContext.ArchiveDocumentVersions.AsNoTracking().FirstOrDefault(v => v.Id == versionId)
-                ?? throw new UserFriendlyException(ErrorCodes.SignatureCheckErrorVersionNotFound);
-            _permissionService.EnsureDocumentVisible(getCurrentUserId(), version.DocumentId);
-            var document = (from x in _khoDbContext.ArchiveDocuments.AsNoTracking()
-                            join d in _khoDbContext.ArchiveDossiers.AsNoTracking() on x.DossierId equals d.Id
-                            where x.Id == version.DocumentId && d.Status != ArchiveConst.STATUS_REJECTED
-                            select new { x.DossierId, x.FileName })
-                           .FirstOrDefault()
-                           ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
-            _accessLogService.Add(AccessLogConst.ACTION_VIEW_DOCUMENT, document.DossierId, version.DocumentId);
-            return new ViewDocumentVersionFileUrlDto
-            {
-                Url = _fileStorageExternal.GetTemporaryUrl(version.ObjectKey, document.FileName,
-                    TimeSpan.FromMinutes(ArchiveConst.FILE_URL_LIFETIME_MINUTES), true),
-                FileName = document.FileName,
-            };
         }
 
         // Trạng thái nặng nhất thoả điều kiện: Bị thu hồi > Không hợp lệ > Đã hết hạn > Sắp hết hạn > Không xác định > Hợp lệ.

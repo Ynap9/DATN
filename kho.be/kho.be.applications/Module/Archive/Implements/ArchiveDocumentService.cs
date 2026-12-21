@@ -1,6 +1,10 @@
 using AutoMapper;
 using kho.be.applications.Base;
 using kho.be.applications.Base.Interfaces.Api;
+using kho.be.shared.Constants.Usage;
+using kho.be.applications.Module.Usage.Interfaces;
+using kho.be.applications.Module.Auth.Interfaces;
+using kho.be.applications.Base.Interfaces.External.Storage;
 using kho.be.applications.Module.Archive.Dtos.ArchiveDocument;
 using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.applications.Module.Packaging.Interfaces;
@@ -23,13 +27,20 @@ namespace kho.be.applications.Module.Archive.Implements
     {
         private readonly IPackageConfigService _packageConfigService;
         private readonly IFondsService _fondsService;
+        private readonly IPermissionService _permissionService;
+        private readonly IAccessLogService _accessLogService;
+        private readonly IFileStorageExternal _fileStorageExternal;
 
         public ArchiveDocumentService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveDocumentService> logger, IRequestContext requestContext, TimeProvider timeProvider,
-            IPackageConfigService packageConfigService, IFondsService fondsService)
+            IPackageConfigService packageConfigService, IFondsService fondsService, IPermissionService permissionService, IAccessLogService accessLogService,
+            IFileStorageExternal fileStorageExternal)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _packageConfigService = packageConfigService;
             _fondsService = fondsService;
+            _permissionService = permissionService;
+            _accessLogService = accessLogService;
+            _fileStorageExternal = fileStorageExternal;
         }
 
         // Tìm văn bản của hồ sơ Đang lưu theo phông / nhóm / loại, từ khoá và điều kiện từng trường; trả cột và giá trị cho đúng trang
@@ -249,6 +260,69 @@ namespace kho.be.applications.Module.Archive.Implements
             _logger.LogInformation($"{nameof(FindDocumentTypes)}");
             return _khoDbContext.DocumentTypes.OrderBy(t => t.SortOrder).ThenBy(t => t.Code)
                 .Select(t => new ViewArchiveDocumentTypeDto { Id = t.Id, Code = t.Code, Name = t.Name }).ToList();
+        }
+
+        // Lịch sử phiên bản của văn bản: các tệp cũ (ArchiveDocumentVersion) rồi dòng hiện hành
+        public List<ViewDocumentVersionDto> FindDocumentVersions(int documentId)
+        {
+            _logger.LogInformation($"{nameof(FindDocumentVersions)} documentId={documentId}");
+            _permissionService.EnsureDocumentVisible(getCurrentUserId(), documentId);
+            var document = _khoDbContext.ArchiveDocuments.AsNoTracking().FirstOrDefault(x => x.Id == documentId)
+                ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
+            var versions = (from v in _khoDbContext.ArchiveDocumentVersions.AsNoTracking()
+                            join u in _khoDbContext.Users.AsNoTracking() on v.CreatedBy equals u.Id into users
+                            from u in users.DefaultIfEmpty()
+                            where v.DocumentId == documentId
+                            orderby v.VersionNo
+                            select new ViewDocumentVersionDto
+                            {
+                                VersionId = v.Id,
+                                VersionNo = v.VersionNo,
+                                Reason = v.Reason,
+                                CreatedDate = v.CreatedDate,
+                                CreatedByName = u == null ? v.CreatedBy : u.FullName,
+                                FileSize = v.FileSize,
+                                Sha256 = v.Sha256,
+                            }).ToList();
+            foreach (var version in versions)
+            {
+                version.ReasonName = SignatureCheckConst.VERSION_REASON_NAMES.GetValueOrDefault(version.Reason ?? 0);
+            }
+            // Dòng hiện hành: ngày / người là lần ghi tệp gần nhất (ký thì là người ký, chưa ký thì là lúc nạp)
+            var currentBy = document.ModifiedBy ?? document.CreatedBy;
+            versions.Add(new ViewDocumentVersionDto
+            {
+                VersionNo = versions.Count == 0 ? 1 : versions[^1].VersionNo + 1,
+                IsCurrent = true,
+                CreatedDate = document.ModifiedDate ?? document.CreatedDate,
+                CreatedByName = currentBy == null ? null
+                    : _khoDbContext.Users.Where(u => u.Id == currentBy).Select(u => u.FullName).FirstOrDefault() ?? currentBy,
+                FileSize = document.FileSize,
+                Sha256 = document.Sha256,
+            });
+            return versions;
+        }
+
+        // URL tạm mở PDF phiên bản cũ, ghi nhật ký truy cập như mở văn bản
+        public ViewDocumentVersionFileUrlDto FindVersionFileUrl(int versionId)
+        {
+            _logger.LogInformation($"{nameof(FindVersionFileUrl)} versionId={versionId}");
+            var version = _khoDbContext.ArchiveDocumentVersions.AsNoTracking().FirstOrDefault(v => v.Id == versionId)
+                ?? throw new UserFriendlyException(ErrorCodes.SignatureCheckErrorVersionNotFound);
+            _permissionService.EnsureDocumentVisible(getCurrentUserId(), version.DocumentId);
+            var document = (from x in _khoDbContext.ArchiveDocuments.AsNoTracking()
+                            join d in _khoDbContext.ArchiveDossiers.AsNoTracking() on x.DossierId equals d.Id
+                            where x.Id == version.DocumentId && d.Status != ArchiveConst.STATUS_REJECTED
+                            select new { x.DossierId, x.FileName })
+                           .FirstOrDefault()
+                           ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDocumentNotFound);
+            _accessLogService.Add(AccessLogConst.ACTION_VIEW_DOCUMENT, document.DossierId, version.DocumentId);
+            return new ViewDocumentVersionFileUrlDto
+            {
+                Url = _fileStorageExternal.GetTemporaryUrl(version.ObjectKey, document.FileName,
+                    TimeSpan.FromMinutes(ArchiveConst.FILE_URL_LIFETIME_MINUTES), true),
+                FileName = document.FileName,
+            };
         }
 
         // Trường văn bản của cấu hình đóng gói SIP_hoso (kiểu, nhóm mã của trường TT05)
