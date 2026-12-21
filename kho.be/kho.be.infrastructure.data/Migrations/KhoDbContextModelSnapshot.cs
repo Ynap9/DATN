@@ -4895,6 +4895,34 @@ namespace kho.be.infrastructure.data.Migrations
                     b.ToTable("Reader", "sudung");
                 });
 
+            modelBuilder.Entity("kho.be.domain.Module.Usage.Entities.TrackingReminder", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Milestone")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RefId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RefType")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SentDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "RefType", "RefId", "Milestone" }, "IX_TrackingReminder_RefType_RefId_Milestone")
+                        .IsUnique();
+
+                    b.ToTable("TrackingReminder", "sudung");
+                });
+
             modelBuilder.Entity("kho.be.domain.Module.Usage.Entities.UsageCopy", b =>
                 {
                     b.Property<int>("Id")

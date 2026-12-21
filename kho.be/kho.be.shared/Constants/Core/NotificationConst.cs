@@ -40,6 +40,8 @@ namespace kho.be.shared.Constants.Core
         public const string TYPE_USAGE_INFO_SUBMITTED = "USAGE_INFO_SUBMITTED";
         public const string TYPE_USAGE_INFO_RESULT_SUBMITTED = "USAGE_INFO_RESULT_SUBMITTED";
         public const string TYPE_USAGE_INFO_RESULT_RETURNED = "USAGE_INFO_RESULT_RETURNED";
+        public const string TYPE_TRACKING_DUE = "TRACKING_DUE";
+        public const string TYPE_TRACKING_OVERDUE = "TRACKING_OVERDUE";
 
         public const int TYPE_MAX_LENGTH = 50;
         public const int TITLE_MAX_LENGTH = 200;
@@ -105,5 +107,7 @@ namespace kho.be.shared.Constants.Core
         public const string TITLE_USAGE_INFO_RESULT_SUBMITTED = "Có kết quả cung cấp thông tin chờ phê duyệt";
         public const string TITLE_USAGE_INFO_RESULT_RETURNED = "Lãnh đạo trả lại kết quả cung cấp thông tin";
         public const string BODY_USAGE_REQUEST_FORMAT = "Phiếu {0}";
+        public const string TITLE_TRACKING_DUE = "Có việc hết hạn xử lý hôm nay";
+        public const string TITLE_TRACKING_OVERDUE = "Có việc đã quá hạn xử lý";
     }
 }

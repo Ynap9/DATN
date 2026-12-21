@@ -292,6 +292,10 @@ namespace kho.be.shared.HttpRequest.Error
         public const int UsageErrorInfoNotPaperDeliverable = 3203;
         public const int UsageErrorInfoResultFileNotFound = 3204;
 
+        public const int TrackingErrorTypeInvalid = 3211;
+        public const int TrackingErrorDueStateInvalid = 3212;
+        public const int TrackingErrorDateRangeInvalid = 3213;
+
         public const int CategoryErrorAgencyCodeExists = 4001;
         public const int CategoryErrorAgencyHasAccession = 4002;
         public const int CategoryErrorAgencyInactive = 4003;

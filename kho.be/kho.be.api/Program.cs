@@ -328,6 +328,8 @@ builder.Services.AddScoped<IUsageCopyService, UsageCopyService>();
 builder.Services.AddScoped<IUsageInfoService, UsageInfoService>();
 builder.Services.AddScoped<IUsageDipService, UsageDipService>();
 builder.Services.AddScoped<UsageCopyPurgeJob>();
+builder.Services.AddScoped<ITrackingService, TrackingService>();
+builder.Services.AddScoped<TrackingRemindJob>();
 builder.Services.AddScoped<IAccessLogService, AccessLogService>();
 builder.Services.AddScoped<IArchiveSearchService, ArchiveSearchService>();
 builder.Services.AddScoped<ISubmissionRegistrationService, SubmissionRegistrationService>();

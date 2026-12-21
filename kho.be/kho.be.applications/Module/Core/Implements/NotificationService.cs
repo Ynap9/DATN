@@ -144,6 +144,9 @@ namespace kho.be.applications.Module.Core.Implements
                             new[] { String.Format(NotificationConst.BODY_USAGE_REQUEST_FORMAT, dto.SubjectName), dto.ErrorMessage }),
                         NotificationConst.TYPE_USAGE_INFO_RESULT_RETURNED => (NotificationConst.TITLE_USAGE_INFO_RESULT_RETURNED,
                             new[] { String.Format(NotificationConst.BODY_USAGE_REQUEST_FORMAT, dto.SubjectName), dto.ErrorMessage }),
+                        // SubjectName: loại việc, mã và hạn
+                        NotificationConst.TYPE_TRACKING_DUE => (NotificationConst.TITLE_TRACKING_DUE, new[] { dto.SubjectName }),
+                        NotificationConst.TYPE_TRACKING_OVERDUE => (NotificationConst.TITLE_TRACKING_OVERDUE, new[] { dto.SubjectName }),
                         _ => (dto.Title ?? dto.Type, new[] { dto.Body }),
                     };
                 var title = StringUtils.Truncate(rawTitle, NotificationConst.TITLE_MAX_LENGTH);

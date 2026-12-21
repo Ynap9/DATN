@@ -82,6 +82,7 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<UsageRequest> UsageRequests { get; set; }
         public DbSet<UsageRequestItem> UsageRequestItems { get; set; }
         public DbSet<UsageCopy> UsageCopies { get; set; }
+        public DbSet<TrackingReminder> TrackingReminders { get; set; }
         public DbSet<AccessLog> AccessLogs { get; set; }
         public DbSet<SubmissionRegistration> SubmissionRegistrations { get; set; }
         public DbSet<SubmissionCatalogItem> SubmissionCatalogItems { get; set; }
