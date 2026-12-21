@@ -1,6 +1,6 @@
 # Module sử dụng: theo dõi hạn chung
 
-> **Phần 16** · trước: [15-module-cung-cap-thong-tin.md](15-module-cung-cap-thong-tin.md) · liên quan: [10-module-thu-nop.md](10-module-thu-nop.md), [12-module-doc-gia.md](12-module-doc-gia.md), [13-module-phieu-yeu-cau.md](13-module-phieu-yeu-cau.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-21 (KHO-DV-B).
+> **Phần 16** · trước: [15-module-cung-cap-thong-tin.md](15-module-cung-cap-thong-tin.md) · tiếp: [17-module-so-phuc-vu-doc-gia.md](17-module-so-phuc-vu-doc-gia.md) · liên quan: [10-module-thu-nop.md](10-module-thu-nop.md), [12-module-doc-gia.md](12-module-doc-gia.md), [13-module-phieu-yeu-cau.md](13-module-phieu-yeu-cau.md) · mục lục: [README.md](README.md). Đối chiếu code 2026-12-21 (KHO-DV-B).
 
 Một bảng chung mọi việc đang chờ xử lý và job nhắc hạn (NĐ 113 Đ19.1). Service `TrackingService`, route `api/v1/usage/tracking`,
 hằng `TrackingConst`, bảng `sudung.TrackingReminder`, job `TrackingRemindJob`. Chỉ đọc bảng gốc, không thêm cột vào bảng của module khác.

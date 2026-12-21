@@ -1,6 +1,6 @@
 # Độc giả và phiếu yêu cầu
 
-> Màn của KT-A (đăng ký độc giả), KT-D (phiếu đọc / sao), KT-E (bản cấp), KT-G (phiếu cung cấp thông tin), DV-B (theo dõi hạn). Nghiệp vụ và API ở
+> Màn của KT-A (đăng ký độc giả), KT-D (phiếu đọc / sao), KT-E (bản cấp), KT-G (phiếu cung cấp thông tin), DV-B (theo dõi hạn), DV-C (sổ). Nghiệp vụ và API ở
 > [BE 13–15](../../../be/kho/architecture/README.md); trang này chỉ ghi phần FE.
 
 ## Thành phần
@@ -24,6 +24,12 @@ một trạng thái chờ). Bấm Loại mở chi tiết gốc: đăng ký nộp
 cùng chỗ theo `refType`.
 
 Lệch thiết kế: bộ lọc ngày gửi để trống mặc định thay vì 30 ngày, vì việc gửi lâu hơn 30 ngày chính là việc quá hạn cần thấy.
+
+## Sổ
+
+`usage/ledger/ledger-page` ở `/kho/usage/ledger`, quyền `Menu.SuDung.Ledger` / `Ledger.View`; tab "Sổ" đứng trước "Nhật ký truy cập"
+trong mục menu "Sổ và nhật ký". Bốn tab theo bốn sổ, cột đúng mẫu TT06 (`LEDGER_COLUMNS`), lọc khoảng ngày mặc định năm hiện tại. Nút
+Xuất Excel mở hộp nhập địa danh (bắt buộc, in ở tờ bìa) rồi tải tệp của tab đang mở theo khoảng ngày đang lọc.
 
 Dùng chung ở `usage/shared`: `usage-cart-panel` (khung Phiếu đang lập), `usage-request-info` (phần khai), `usage-request-history`,
 `usage-reading-dialog` (bản đọc trong `app-pdf-viewer`), `usage-template-dialog` (chọn mẫu chữ ký), `usage-deadline-cell`.
