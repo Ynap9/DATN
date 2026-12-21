@@ -72,7 +72,7 @@ namespace kho.be.shared.Constants.Submission
         public const string EMPTY_TEXT = "Không có";
 
         // Báo cáo kết quả thu nộp cho cơ quan quản lý nhà nước (TT05 Đ25.5c): chuông + mail, link mở chi tiết đăng ký trên app kho
-        public const string REPORT_LINK_FORMAT = "{0}/kho/submission/registration/{1}";
+        public const string REPORT_LINK_FORMAT = "{0}/kho/submission/report/{1}";
         public const string REPORT_SUMMARY_FORMAT = "{0}, quyết định số {1} ngày {2}, {3} hồ sơ vào kho, {4} hồ sơ không đạt";
         public const string REPORT_MAIL_SUBJECT_FORMAT = "Báo cáo kết quả thu nộp đăng ký {0}";
         public const string REPORT_MAIL_BODY_FORMAT = "<p>Kho lưu trữ gửi báo cáo kết quả thu nộp đăng ký <b>{0}</b> của {1}.</p>"

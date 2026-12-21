@@ -4,7 +4,9 @@
 
 ## Hồ sơ quá trình (`SubmissionDossierService`, `api/v1/submission/process-dossier`)
 
-Mọi API cần `Function.ThuNop.Receive`; hai API xem (`{id}`, `{id}/file`) mở thêm cho `Function.ThuNop.Approve`. Chỉ cho đăng ký **Hoàn thành** (khác thì 1221).
+Mọi API cần `Function.ThuNop.Receive`; hai API xem (`{id}`, `{id}/file`) mở thêm cho `Function.ThuNop.Approve` và `Function.ThuNop.Report.View`
+(cấp mặc định cho `CoQuanQuanLyNhaNuoc`). Chỉ cho đăng ký **Hoàn thành** (khác thì 1221). Người chỉ có `Report.View` chỉ xem được đăng ký kho đã
+gửi báo cáo (`ReportedDate` có giá trị), chưa gửi thì 1224.
 
 | API | Việc |
 |---|---|
@@ -25,9 +27,8 @@ Mọi API cần `Function.ThuNop.Receive`; hai API xem (`{id}`, `{id}/file`) m�
 
 - Người nhận: mọi tài khoản vai trò `CoQuanQuanLyNhaNuoc` chưa xoá, không bị khoá; không có ai thì 1222, không ghi gì.
 - Ghi `SubmissionRegistration.ReportedDate` + AuditLog "Báo cáo thu nộp", rồi chuông `SUBMISSION_REPORTED` (cơ quan, số / ngày quyết định,
-  số hồ sơ vào kho / không đạt từ `FindDossierResults`) và mail HTML kèm link `AppUrl/kho/submission/registration/{id}`. Gửi lại được, ghi ngày mới.
+  số hồ sơ vào kho / không đạt từ `FindDossierResults`) và mail HTML kèm link `AppUrl/kho/submission/report/{id}` (màn chỉ xem hồ sơ quá trình). Gửi lại được, ghi ngày mới.
 - Mail lỗi chỉ ghi log, kết quả trả `RecipientCount` / `MailSentCount`.
-- Lưu ý: QLNN mở link xem hồ sơ quá trình **chưa làm**: chờ Cường thêm key (đề xuất `Function.ThuNop.Report.View`) theo luật H4.
 
 ## Nguồn nộp đến hạn (`SubmissionDueService`, `GET api/v1/submission/due/paging`, `/export`)
 
@@ -52,4 +53,4 @@ Cron `BackgroundJob:Jobs:SubmissionDue` (mặc định `0 7 1 * *`, giờ VN), i
 
 ## Mã lỗi TN-G
 
-1221 chỉ đăng ký Hoàn thành, 1222 chưa có tài khoản cơ quan quản lý nhà nước, 1223 không có tệp trong hồ sơ quá trình. Dải 1221–1239.
+1221 chỉ đăng ký Hoàn thành, 1222 chưa có tài khoản cơ quan quản lý nhà nước, 1223 không có tệp trong hồ sơ quá trình, 1224 kho chưa gửi báo cáo (người chỉ có `Report.View`). Dải 1221–1239.

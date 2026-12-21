@@ -132,6 +132,7 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.SubmissionErrorProcessDossierNotCompleted, "Hồ sơ quá trình chỉ lập cho đăng ký đã Hoàn thành" },
             { ErrorCodes.SubmissionErrorNoStateManager, "Chưa có tài khoản cơ quan quản lý nhà nước nào để gửi báo cáo" },
             { ErrorCodes.SubmissionErrorProcessFileNotFound, "Không tìm thấy tệp trong hồ sơ quá trình" },
+            { ErrorCodes.SubmissionErrorProcessDossierNotReported, "Kho chưa gửi báo cáo thu nộp của đăng ký này" },
             { ErrorCodes.DisposalErrorItemNotFound, "Không tìm thấy dòng danh mục" },
             { ErrorCodes.DisposalErrorItemExists, "Hồ sơ / tài liệu đã có trong danh mục đang xem xét" },
             { ErrorCodes.DisposalErrorItemNotReview, "Dòng không còn Xem xét hủy" },
