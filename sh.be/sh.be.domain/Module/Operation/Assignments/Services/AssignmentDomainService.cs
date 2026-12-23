@@ -1195,7 +1195,7 @@ namespace sh.be.domain.Module.Operation.Assignments.Services
                 removedItems = ownedItems.Where(owned => removedItemIds.Contains(owned.Id)).ToList();
             }
 
-            // K4 giảm theo mọi văn bản QA đó giữ trong nút bị lấy (cả văn bản đã đạt); chỉ văn bản chưa đạt bị lấy khỏi QA đó (14.4)
+            // K4 giảm theo mọi văn bản QA đó giữ trong nút bị lấy (cả văn bản đã đạt); chỉ văn bản chưa đạt bị lấy khỏi QA đó
             var rows = await _assignmentRepository.GetHolderRowsAsync(projectId, documentTypeId, RoleConstants.ROLE_QA, ownership.AssigneeUserId,
                 removedItems.Select(item => new AssignmentItem(item.Box, item.ProfileRange ?? "")).ToList());
             var unfinishedRows = rows.Where(row => row.StatusQa != SubmissionConst.QA_PASSED).ToList();
