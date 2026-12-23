@@ -9,6 +9,8 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveDossier
         public int Status { get; set; }
         public string StatusName { get; set; } = String.Empty;
         public string FondsCode { get; set; } = String.Empty;
+        // Mức công bố của bên này: tiếp nhận thay thế thì hồ sơ mới về Ẩn, FE nhắc đề xuất công bố lại
+        public int PublishLevel { get; set; }
         public int? AccessionNo { get; set; }
         public DateTime? AccessionDate { get; set; }
         public int DocumentCount { get; set; }
@@ -27,7 +29,9 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveDossier
         public string? IssuedDate { get; set; }
         public string? NumberOfPage { get; set; }
         public string Sha256 { get; set; } = String.Empty;
-        // Bên kia thiếu văn bản này hoặc khác trích yếu / ngày / số trang / SHA-256
+        // Cùng tệp với văn bản cùng số thứ tự bên kia, tính cả phiên bản trước khi ký lại / gia hạn dấu thời gian
+        public bool IsSameFile { get; set; }
+        // Bên kia thiếu văn bản này hoặc khác trích yếu / ngày / số trang / tệp
         public bool IsDifferent { get; set; }
     }
 }

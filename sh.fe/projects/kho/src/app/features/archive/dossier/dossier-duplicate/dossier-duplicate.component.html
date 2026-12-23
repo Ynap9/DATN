@@ -110,6 +110,11 @@
                     {{ consequence }}
                 }
             </div>
+            @if (republishLevel) {
+                <div class="rounded-md border border-[var(--app-amber-line)] bg-[var(--app-amber-soft)] px-3 py-2.5 text-[13px]">
+                    Hồ sơ cũ đang <b>{{ republishLevel }}</b>. Hồ sơ mới vào kho ở mức Ẩn nên độc giả tạm không thấy, cần đề xuất công bố lại.
+                </div>
+            }
             <div class="flex flex-col gap-1">
                 <label class="text-xs font-medium text-muted-color" for="duplicate-reason">Lý do <span class="text-[var(--app-red)]">*</span></label>
                 <textarea pTextarea id="duplicate-reason" class="w-full" rows="3" [attr.maxlength]="reasonMaxLength" [formControl]="reason"></textarea>
