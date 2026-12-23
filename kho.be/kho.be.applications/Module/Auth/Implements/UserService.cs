@@ -110,8 +110,9 @@ namespace kho.be.applications.Module.Auth.Implements
         }
 
         // Tạo tài khoản kèm vai trò rồi gửi mail mật khẩu. Tạo user (UserManager tự lưu) và gắn vai trò là hai lần ghi nên cần transaction;
-        // mail gửi sau commit để không giữ transaction trong lúc chờ mạng; trả Id tài khoản vừa tạo
-        public async Task<string> Create(CreateUserDto dto)
+        // mail gửi sau commit để không giữ transaction trong lúc chờ mạng. removeWhenMailFails: người nhận chỉ có mật khẩu qua mail (độc giả
+        // tự đăng ký) thì mail lỗi phải xoá hẳn tài khoản, vì tên đăng nhập đã xoá mềm không dùng lại được; trả Id tài khoản vừa tạo
+        public async Task<string> Create(CreateUserDto dto, bool removeWhenMailFails = false)
         {
             _logger.LogInformation($"{nameof(Create)} userName={dto.UserName}, email={dto.Email}, roleIds={string.Join(",", dto.RoleId)}, isRandomPassword={dto.IsRandomPassword}");
             var password = dto.IsRandomPassword
@@ -151,7 +152,17 @@ namespace kho.be.applications.Module.Auth.Implements
             catch (Exception ex)
             {
                 _logger.LogError(ex, $"{nameof(Create)} gửi mail tài khoản lỗi, userName={dto.UserName}");
-                throw new UserFriendlyException(ErrorCodes.AuthErrorSendAccountMailFailed);
+                if (!removeWhenMailFails)
+                {
+                    throw new UserFriendlyException(ErrorCodes.AuthErrorSendAccountMailFailed);
+                }
+                using var transaction = _khoDbContext.Database.BeginTransaction();
+                _khoDbContext.UserRoles.Where(ur => ur.UserId == user.Id).ExecuteDelete();
+                AddAuditLog(AuditLogConstants.ACTION_USER_DELETE, AuditLogConstants.ACTION_TYPE_DELETE, $"Xoá người dùng {user.UserName} vì không gửi được mail tài khoản");
+                // DeleteAsync xoá cứng và lưu DbContext (gồm dòng audit)
+                await _userManager.DeleteAsync(user);
+                transaction.Commit();
+                throw new UserFriendlyException(ErrorCodes.AuthErrorAccountMailFailedNotCreated);
             }
             return user.Id;
         }

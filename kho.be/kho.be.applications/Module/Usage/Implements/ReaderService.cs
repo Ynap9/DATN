@@ -242,7 +242,7 @@ namespace kho.be.applications.Module.Usage.Implements
         }
 
         // Duyệt: chốt trục Nội bộ / Bên ngoài, cấp tài khoản Độc giả (tên đăng nhập = số định danh, mật khẩu ngẫu nhiên gửi mail).
-        // Tạo tài khoản có transaction riêng trong UserService; gắn lỗi thì xoá tài khoản vừa tạo. Mail lỗi vẫn duyệt rồi báo lại lỗi mail
+        // Tạo tài khoản có transaction riêng trong UserService, mail lỗi thì tài khoản bị xoá và đơn giữ Chờ duyệt; gắn lỗi thì xoá tài khoản vừa tạo
         public async Task Approve(int id, ApproveReaderDto dto)
         {
             _logger.LogInformation($"{nameof(Approve)} id={id}, dto={JsonSerializer.Serialize(dto)}");
@@ -255,25 +255,15 @@ namespace kho.be.applications.Module.Usage.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.AuthErrorRoleNotFound);
             }
-            UserFriendlyException? mailException = null;
-            string userId;
-            try
+            var userId = await _userService.Create(new CreateUserDto
             {
-                userId = await _userService.Create(new CreateUserDto
-                {
-                    UserName = reader.IdentityNo,
-                    FullName = reader.FullName,
-                    Email = reader.Email,
-                    PhoneNumber = reader.PhoneNumber,
-                    IsRandomPassword = true,
-                    RoleId = [roleId],
-                });
-            }
-            catch (UserFriendlyException ex) when (ex.ErrorCode == ErrorCodes.AuthErrorSendAccountMailFailed)
-            {
-                mailException = ex;
-                userId = _khoDbContext.Users.Where(u => u.UserName == reader.IdentityNo && !u.Deleted).Select(u => u.Id).First();
-            }
+                UserName = reader.IdentityNo,
+                FullName = reader.FullName,
+                Email = reader.Email,
+                PhoneNumber = reader.PhoneNumber,
+                IsRandomPassword = true,
+                RoleId = [roleId],
+            }, removeWhenMailFails: true);
 
             try
             {
@@ -291,10 +281,6 @@ namespace kho.be.applications.Module.Usage.Implements
                 _khoDbContext.ChangeTracker.Clear();
                 await _userService.Delete(userId);
                 throw;
-            }
-            if (mailException != null)
-            {
-                throw mailException;
             }
         }
 
