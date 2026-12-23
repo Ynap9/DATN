@@ -101,7 +101,7 @@ namespace kho.be.infrastructure.external.Usage.Implements
                     var font = new XFont(FormPdfConst.FONT_FAMILY, UsageCopyConst.COPY_MARK_FONT_SIZE);
                     var size = graphics.PageSize;
                     var lineHeight = UsageCopyConst.COPY_MARK_FONT_SIZE * ArchiveSearchConst.READING_COPY_LINE_HEIGHT_RATIO;
-                    var box = new XRect(0, UsageCopyConst.COPY_MARK_MARGIN, size.Width - UsageCopyConst.COPY_MARK_MARGIN, lineHeight);
+                    var box = new XRect(0, UsageCopyConst.COPY_MARK_TOP, size.Width - UsageCopyConst.COPY_MARK_MARGIN, lineHeight);
                     graphics.DrawString(UsageCopyConst.COPY_MARK_TEXT, font, XBrushes.Black, box, XStringFormats.CenterRight);
                     return Save(document);
                 }

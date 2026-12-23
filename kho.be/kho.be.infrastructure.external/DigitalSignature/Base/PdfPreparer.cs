@@ -1,5 +1,6 @@
 using kho.be.applications.Base.Dtos.DigitalSignature;
 using kho.be.shared.Constants.DigitalSignature;
+using kho.be.shared.Constants.Usage;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
 using System.Globalization;
@@ -88,7 +89,9 @@ namespace kho.be.infrastructure.external.DigitalSignature.Base
         {
             var options = context.Options;
             var plan = new PdfAnnotationPlan { NextObjectNumber = nextObjectNumber };
-            var signedAtText = signedAt.ToString(PdfSigningConst.APPEARANCE_TIME_FORMAT, CultureInfo.InvariantCulture);
+            List<string> signatureLines = options.IsCopy
+                ? [UsageCopyConst.COPY_MARK_TEXT]
+                : [context.SignerName, signedAt.ToString(PdfSigningConst.APPEARANCE_TIME_FORMAT, CultureInfo.InvariantCulture)];
 
             foreach (var position in options.Positions)
             {
@@ -120,7 +123,7 @@ namespace kho.be.infrastructure.external.DigitalSignature.Base
                 var rect = ToPoints(position, shown);
                 if (isText)
                 {
-                    rect = FitText(rect, _appearanceBuilder.MeasureText(context.SignerName, signedAtText, options.DigitalSignatureFont, fontSize), shown);
+                    rect = FitText(rect, _appearanceBuilder.MeasureText(signatureLines, options.DigitalSignatureFont, fontSize), shown);
                 }
                 else
                 {
@@ -133,7 +136,7 @@ namespace kho.be.infrastructure.external.DigitalSignature.Base
                 }
 
                 var appearance = isText
-                    ? _appearanceBuilder.BuildText(context.SignerName, signedAtText, options.DigitalSignatureColor, options.DigitalSignatureFont, fontSize,
+                    ? _appearanceBuilder.BuildText(signatureLines, options.DigitalSignatureColor, options.DigitalSignatureFont, fontSize,
                         plan.NextObjectNumber, rect.Width, rect.Height, geometry.Rotation)
                     : BuildImageAppearance(context, position.Kind, image!, plan.NextObjectNumber, rect, geometry.Rotation);
                 plan.AppearanceObjects.AddRange(appearance.Objects);
