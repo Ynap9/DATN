@@ -21,7 +21,7 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
         private readonly IDocumentTypeRepository _documentTypeRepository;
         private readonly IDocumentFieldRepository _documentFieldRepository;
 
-        // Bảng gộp theo hồ sơ (Task 76): (mẫu, nhóm năm, nhóm tháng, nhóm ngày) trên chuỗi đã bỏ dấu, chữ thường: "2024-04-26", "26/04/2024" / "5-11-2024", "17 tháng 05 năm 2024"
+        // Bảng gộp theo hồ sơ: (mẫu, nhóm năm, nhóm tháng, nhóm ngày) trên chuỗi đã bỏ dấu, chữ thường: "2024-04-26", "26/04/2024" / "5-11-2024", "17 tháng 05 năm 2024"
         private static readonly (Regex Pattern, int Year, int Month, int Day)[] DatePatterns =
         [
             (new Regex(@"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})", RegexOptions.Compiled), 1, 2, 3),
@@ -213,6 +213,10 @@ namespace sh.be.domain.Module.Construction.Submissions.Services
         // Mốc người dùng gửi lên khác mốc hiện tại thì văn bản đã có người khác sửa; mốc đọc dưới khoá văn bản nên so chính xác
         public static void EnsureVersionUnchanged(Submission submission, IEnumerable<SubmissionData> datas, DateTime? versionDate)
         {
+            if (versionDate == null)
+            {
+                throw new UserFriendlyException(ErrorCodes.ConstructionErrorSubmissionVersionRequired);
+            }
             if (GetVersionDate(submission, datas) != versionDate)
             {
                 throw new UserFriendlyException(ErrorCodes.ConstructionErrorSubmissionChanged);

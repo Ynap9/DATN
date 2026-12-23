@@ -110,6 +110,7 @@ namespace sh.be.shared.HttpRequest.Error
         public const int ConstructionErrorProjectArchivedNotEditable = 371;
         public const int ConstructionErrorSigningBatchSourceReleased = 372;
         public const int ConstructionErrorProjectArchivedManual = 373;
+        public const int ConstructionErrorSubmissionVersionRequired = 374;
         public const int ConstructionErrorExportFileExpired = 352;
 
         public const int DigitalSignatureErrorTemplateNotFound = 601;

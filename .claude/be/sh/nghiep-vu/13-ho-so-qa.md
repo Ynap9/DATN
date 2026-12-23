@@ -66,7 +66,7 @@ Thống kê QA theo trường, theo người nhập và dòng thời gian một 
 
 - `result` chỉ nhận `1` / `2` → khác thì `400`. Hồ sơ không `CHECKED` → `320`.
 - `id` hồ sơ nằm trong body (không ở route), giống `PUT check`.
-- `versionDate` bắt buộc (thiếu → `400`); khác mốc hiện tại của hồ sơ (người nhập vừa sửa, import / OCR vừa ghi) → `356`, không có lượt QA mới; kiểm sau khoá văn bản, trước luật chấm ([12](12-ho-so-kiem-tra.md#xung-đột-khi-hai-người-cùng-sửa)).
+- `versionDate` bắt buộc (thiếu → `374` trong envelope, kiểm ở `EnsureVersionUnchanged`); khác mốc hiện tại của hồ sơ (người nhập vừa sửa, import / OCR vừa ghi) → `356`, không có lượt QA mới; kiểm sau khoá văn bản, trước luật chấm ([12](12-ho-so-kiem-tra.md#xung-đột-khi-hai-người-cùng-sửa)).
 - Không đạt bắt buộc **cả hai**: lý do chung (rỗng / toàn khoảng trắng → `321`, tối đa 1000 ký tự → `400`) và `wrongDocumentFieldIds` có
   ít nhất một trường (rỗng → `324`); trường gửi trùng → `318`; trường không thuộc cấu hình dự án + loại văn bản → `311`.
 - Đạt: `reason` và `wrongDocumentFieldIds` gửi kèm bị bỏ qua, không kiểm, không lưu.
