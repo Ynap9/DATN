@@ -49,9 +49,9 @@ namespace kho.be.api.Services
                                 BuildOptions(httpRequest, WebSessionConstants.REFRESH_TOKEN_COOKIE_PATH, TimeSpan.FromDays(WebSessionConstants.REFRESH_TOKEN_COOKIE_DAYS)));
                         }
 
-                        //response.AccessToken = null;
-                        //response.RefreshToken = null;
-                        //response.IdToken = null;
+                        response.AccessToken = null;
+                        response.RefreshToken = null;
+                        response.IdToken = null;
                     }
                     return default;
                 })
