@@ -63,7 +63,9 @@ Dùng lại đầu đọc / ghi của nạp gói N02 qua `IArchiveImportService`
   trong lượt thì chặn 1055 ngay lúc tải; khi kiểm, mã trong khoảng mà ZIP thiếu là lỗi gói.
 - **Kiểm từng gói** (commit riêng mỗi gói): chỉ `SIP_hoso` (`SIP_tailieu` là lỗi), thời hạn chỉ 01, chặn mức Mật 03, chưa nhận
   `EAD_PIC_` / `EAD_MEDIA_`; mã phải có trong mục lục, không trùng trong ZIP, chưa nộp ở gói hợp lệ khác. Chữ ký số không hợp lệ là
-  lỗi, chưa ký / không rõ là cảnh báo; lệch mức tiếp cận / số trang so mục lục là cảnh báo. Gói đạt ghi hồ sơ `Status` Chờ duyệt (5),
+  lỗi, chưa ký / không rõ là cảnh báo; lệch mức tiếp cận / số trang so mục lục là cảnh báo. Thiếu trường SIP cho trống mà AIP_hoso
+  bắt buộc (vd. Mức độ tin cậy) là lỗi gói (`RejectAipMissing`), để cơ quan bổ sung trước khi phê duyệt (TT05 Đ24.2 chấm Không đạt
+  nêu lý do); N02 vẫn chỉ cảnh báo. Gói đạt ghi hồ sơ `Status` Chờ duyệt (5),
   `ArchiveDossier.AccessionPackageId`, `Kind`, `Source`; trùng mã hồ sơ đang lưu thì ghi `DuplicateOf` như N02.
 - **Đối chiếu**: mọi mã mục lục đã có trong gói hợp lệ thì đăng ký sang Chờ tiếp nhận, báo người có `Receive`; xong lượt báo cơ quan.
 - Xoá gói chỉ khi Lỗi (1052) và đăng ký còn Đã đồng ý / Đang nộp. Watchdog đánh tác vụ hỏng thì gói còn Đang kiểm chuyển Lỗi.
@@ -89,3 +91,6 @@ Lưu ý: presigned URL MinIO trên `minio-api.yna.io.vn` đi qua Cloudflare, ch�
 script phải gửi UA trình duyệt; đừng "sửa" bằng cách đổi cấu hình MinIO.
 
 > **Tiếp:** [10-2-thu-nop-tiep-nhan.md](10-2-thu-nop-tiep-nhan.md) — thu nộp trực tiếp, tiếp nhận và xử lý nghiệp vụ.
+
+Lưu ý: Mức độ tin cậy tuỳ chọn ở SIP_hoso nhưng bắt buộc ở AIP_hoso; trước đây thu nộp chỉ cảnh báo nên hồ sơ đã phê duyệt vẫn không
+dựng được AIP. Thu nộp giờ chấm lỗi gói, nạp gói N02 giữ cảnh báo vì viên chức tự bù ở màn sửa đặc tả.

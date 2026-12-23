@@ -72,6 +72,7 @@ namespace kho.be.shared.Constants.Archive
         public const string ELEMENT_ERROR_FORMAT = "{0}: {1}";
         public const string DOSSIER_LABEL = "EAD.xml";
         public const string AIP_FIELD_MISSING_FORMAT = "{0}: thiếu {1} ({2}) — bắt buộc ở AIP_hoso, chưa dựng được gói AIP tới khi điền ở màn sửa đặc tả rồi bấm Cập nhật AIP";
+        public const string AIP_FIELD_MISSING_REJECT_FORMAT = "{0}: thiếu {1} ({2}) — bắt buộc ở AIP_hoso, cơ quan nộp cần bổ sung rồi nộp lại";
         public const string DUPLICATE_IN_ACCESSION_FORMAT = "Bỏ do trùng mã hồ sơ {0} với {1} trong cùng lần nộp";
         public const string DUPLICATE_EXISTING_FORMAT = "Mã hồ sơ {0} trùng hồ sơ đang lưu: chờ viên chức xử lý trùng";
 
