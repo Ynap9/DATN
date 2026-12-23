@@ -79,6 +79,24 @@ dotnet ef migrations has-pending-model-changes --project kho.be/kho.be.infrastru
 
 Khởi động API gọi `Database.MigrateAsync()` rồi mới seed. Không dùng `EnsureCreated`.
 
+Lưu ý: gỡ conflict migration lúc gộp nhánh chỉ được gộp `KhoDbContextModelSnapshot.cs`, không xoá / tạo lại migration đã commit →
+lần gộp 21/12 thay `20261221090116_Add_UsageInfoRequest` + `20261221093207_Add_TrackingReminder` bằng bản gộp
+`20261221165625_Add_UsageInfoRequest_TrackingReminder` (cùng 16 thao tác) nên DB đã áp 2 bản cũ không khởi động được
+("Column names … 'CatalogFields' … specified more than once") → DB nào đã áp 2 bản cũ thì chạy một lần đoạn dưới rồi mới chạy API:
+
+```sql
+IF EXISTS (SELECT 1 FROM __EFMigrationsHistory WHERE MigrationId = '20261221090116_Add_UsageInfoRequest')
+   AND EXISTS (SELECT 1 FROM __EFMigrationsHistory WHERE MigrationId = '20261221093207_Add_TrackingReminder')
+   AND NOT EXISTS (SELECT 1 FROM __EFMigrationsHistory WHERE MigrationId = '20261221165625_Add_UsageInfoRequest_TrackingReminder')
+BEGIN
+    INSERT INTO __EFMigrationsHistory (MigrationId, ProductVersion)
+    SELECT '20261221165625_Add_UsageInfoRequest_TrackingReminder', ProductVersion
+    FROM __EFMigrationsHistory WHERE MigrationId = '20261221093207_Add_TrackingReminder';
+    DELETE FROM __EFMigrationsHistory
+    WHERE MigrationId IN ('20261221090116_Add_UsageInfoRequest', '20261221093207_Add_TrackingReminder');
+END
+```
+
 ## Seeder (`Persistence/Seeder`)
 
 | Seeder | Việc |
