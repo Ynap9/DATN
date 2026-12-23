@@ -213,7 +213,7 @@ namespace kho.be.applications.Module.Archive.Implements
             var items = (from d in _khoDbContext.ArchiveDocuments
                          join s in _khoDbContext.ArchiveDossiers on d.DossierId equals s.Id
                          join f in _khoDbContext.Fonds.IgnoreQueryFilters() on s.FondsId equals f.Id
-                         where d.FondsId == document.FondsId && d.Sha256 == document.Sha256 && s.Status == ArchiveConst.STATUS_ACTIVE
+                         where d.FondsId == document.FondsId && d.Sha256 == document.Sha256 && !d.Deleted && s.Status == ArchiveConst.STATUS_ACTIVE
                          orderby s.CreatedDate, s.Id, d.OrderNo
                          select new ViewSharedFileItemDto
                          {
