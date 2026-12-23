@@ -10,6 +10,7 @@ using sh.be.domain.Module.Construction.Submissions.Entities;
 using sh.be.domain.Module.Construction.Submissions.Services;
 using sh.be.domain.Module.Core.Repositories;
 using sh.be.shared.Constants.Http;
+using sh.be.shared.Constants.Storage;
 using sh.be.shared.HttpRequest.Exception;
 
 namespace sh.be.applications.Module.Construction.Implements
@@ -69,6 +70,25 @@ namespace sh.be.applications.Module.Construction.Implements
                     ContentType = HttpConst.CONTENT_TYPE_PDF,
                     FileName = Path.GetFileName(signedObjectKey),
                 };
+            }
+            // File nằm trên kho của hệ thống thì đọc qua S3 có ký để bucket không phải mở công khai; link ngoài mới tải HTTP
+            var objectKey = _fileStorageExternal.TryGetObjectKey(fileUrl);
+            if (objectKey != null)
+            {
+                // Qua file tạm tự xoá khi trả xong: bản vẽ quét có file hàng trăm MB, nhiều người mở cùng lúc sẽ đầy RAM
+                var content = new FileStream(Path.GetTempFileName(), FileMode.Create, FileAccess.ReadWrite, FileShare.None, StorageConst.TEMP_FILE_BUFFER_BYTES,
+                    FileOptions.DeleteOnClose | FileOptions.Asynchronous);
+                try
+                {
+                    await _fileStorageExternal.DownloadToAsync(objectKey, content, cancellationToken);
+                    content.Position = 0;
+                }
+                catch
+                {
+                    await content.DisposeAsync();
+                    throw;
+                }
+                return new FileStreamDto { Content = content, ContentType = HttpConst.CONTENT_TYPE_PDF, FileName = Path.GetFileName(objectKey) };
             }
             return await _fileDownloadExternal.OpenPdfAsync(fileUrl, cancellationToken);
         }
