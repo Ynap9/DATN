@@ -104,7 +104,7 @@ namespace kho.be.applications.Module.Submission.Implements
                                            join d in _khoDbContext.ArchiveDossiers on ac.Id equals d.AccessionId
                                            where ac.RegistrationId == r.Id
                                                && (d.DuplicateDecision == ArchiveConst.DUPLICATE_DECISION_REJECT
-                                                   || _khoDbContext.SubmissionDocumentReviews.Any(v => v.DossierId == d.Id && v.Result == SubmissionConst.REVIEW_RESULT_FAILED))
+                                                   || _khoDbContext.SubmissionDocumentReviews.Any(v => v.DossierId == d.Id && !v.Deleted && v.Result == SubmissionConst.REVIEW_RESULT_FAILED))
                                            select d.Id).Count(),
                             Status = r.Status,
                             ReceivedDate = r.ReceivedDate,

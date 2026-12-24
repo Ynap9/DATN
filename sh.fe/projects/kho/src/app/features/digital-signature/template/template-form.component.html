@@ -21,7 +21,7 @@
                                 <span class="absolute left-2 right-2 top-[22px] h-[3px] rounded-sm bg-[#e3e7e5]"></span>
                                 <span class="absolute left-2 right-2 top-[30px] h-[3px] rounded-sm bg-[#e3e7e5]"></span>
                                 <span class="absolute left-2 right-5 top-[38px] h-[3px] rounded-sm bg-[#e3e7e5]"></span>
-                                @if (kind.value === archiveKind) {
+                                @if (kind.value !== standardKind) {
                                     <span class="absolute left-[26px] right-[5px] top-[5px] h-2.5 rounded-sm border border-dashed border-[var(--app-accent)] bg-[var(--app-accent-soft)]"></span>
                                 } @else {
                                     <span class="absolute bottom-2 left-2 h-2.5 w-6 rounded-sm border border-dashed border-[var(--app-accent)] bg-[var(--app-accent-soft)]"></span>

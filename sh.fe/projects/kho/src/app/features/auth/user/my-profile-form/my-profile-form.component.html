@@ -1,0 +1,12 @@
+<form [formGroup]="form" (ngSubmit)="onSubmit()">
+    <div class="flex flex-col gap-4">
+        <app-input-text label="Tên đăng nhập" formControlName="userName" />
+        <app-input-text label="Họ tên" formControlName="fullName" [required]="true" />
+        <app-input-text label="Email" formControlName="email" [required]="true" />
+    </div>
+
+    <div class="mt-6 flex justify-end gap-2">
+        <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="close()" />
+        <p-button type="submit" label="Lưu" [loading]="submitting" />
+    </div>
+</form>

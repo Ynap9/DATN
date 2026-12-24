@@ -11,7 +11,7 @@ namespace sh.be.shared.Constants.Construction
 
         public static readonly IReadOnlyList<int> STATUSES = [DOING, ACCEPTING, DONE, EXPIRED, ARCHIVED];
         public static readonly IReadOnlyList<int> DEADLINE_STATUSES = [DOING, ACCEPTING, EXPIRED];
-        // Dự án nhận trường mới của metadata; Đang nghiệm thu / Đã xong đã chốt nên bỏ qua (Task 74.7)
+        // Dự án nhận trường mới của metadata; Đang nghiệm thu / Đã xong đã chốt nên bỏ qua
         public static readonly IReadOnlyList<int> NEW_FIELD_STATUSES = [DOING, EXPIRED];
         public static readonly IReadOnlyList<int> ACCEPTANCE_START_STATUSES = [DOING];
         public static readonly IReadOnlyList<int> SIGNABLE_STATUSES = [ACCEPTING, DONE];

@@ -14,7 +14,7 @@ Danh mục loại văn bản, bảng `construction.DocumentType`. Entity `Docume
 | Xem chi tiết | `GET api/construction/document-type/{id}` | `Function.Construction.DocumentType.View` |
 | Danh sách đầy đủ các trường của loại văn bản | `GET api/construction/document-type/{id}/document-fields` | `Function.Construction.DocumentType.View` |
 | Tải template Excel nhập liệu | `GET api/construction/document-type/{id}/excel-template` | `Function.Construction.DocumentType.View` |
-| Tạo mới | `POST api/construction/document-type` | `Function.Construction.DocumentType.Create` |
+| Tạo mới | `POST api/construction/document-type` | `Function.Construction.DocumentType.Create` (trả `data` = id loại vừa tạo) |
 | Cập nhật | `PUT api/construction/document-type/{id}` | `Function.Construction.DocumentType.Update` |
 | Xoá | `DELETE api/construction/document-type/{id}` | `Function.Construction.DocumentType.Delete` |
 

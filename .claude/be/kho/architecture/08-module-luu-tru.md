@@ -14,6 +14,9 @@ loại cũ. `FindByDossier` gom sự kiện của hồ sơ và văn bản của 
 `ACTION_FONDS_UPDATE`, đóng phông ghi `ACTION_FONDS_CLOSE`.
 
 - Tạo phông kèm nhóm "Chưa phân loại" (`IsSystem`), hai lần lưu trong một transaction vì nhóm cần Id phông (không có navigation).
+- Mã phông là mã ngắn riêng của phông (`FondsConst.CODE_PATTERN` = `[A-Z0-9_]`), không phải mã định danh cơ quan: TT05 chỉ cho ví dụ
+  `urn:G09:uuid:…` / `urn:Phong_BNV:uuid-…`, gói thật Đồng Nai ghi `P_BN` ở `IDENTIFICATIONCODE` của CREATOR trong khi mã hồ sơ dùng
+  mã cơ quan `BN25`. Dữ liệu test theo khuôn này: phông Chi cục Biển `P_H49_24` (mã hồ sơ vẫn `H49.24…`).
 - Phông đã có lần nộp thì khoá mã, loại phông và cơ quan hình thành (`2005`), vì lần nộp đã ghi phải giữ cơ quan nộp là cơ quan hình thành.
 - Cơ quan hình thành bắt buộc với Phông, Công trình; Sưu tập luôn để trống. Chọn cơ quan mới phải đang hoạt động (`4003`); phông
   cũ giữ nguyên cơ quan đã ngừng nộp vẫn sửa được. Ngôn ngữ lưu chuỗi mã bảng mã `language` cách nhau dấu phẩy.
@@ -50,6 +53,8 @@ loại cũ. `FindByDossier` gom sự kiện của hồ sơ và văn bản của 
 - So trùng (`GET {id}/duplicate`) mở cho cả `Function.ThuNop.Receive`; `Undecided` đúng khi hồ sơ Chờ xử lý trùng hoặc hồ sơ thu nộp Chờ duyệt
   chưa ghi lựa chọn, gợi ý và mã phụ tố dự kiến chỉ tính khi chưa quyết. `CanViewInternal` gồm cả `Receive` để viên chức tiếp nhận mở văn bản / PDF
   của hồ sơ Chờ duyệt.
+- So tệp của so trùng tính mọi phiên bản (`ArchiveDocumentVersion`), vì ký lại / gia hạn dấu thời gian đổi mã băm bản hiện hành; so mỗi bản hiện
+  hành thì gói nộp lại y hệt bị coi là khác.
 - Gợi ý của so trùng: Giống hết → Không tiếp nhận; gói khai `REPLACEMENT` / `SUPPLEMENT` → Thay thế; còn lại → Thêm phụ tố. RECORDSTATUS
   đọc từ `metsHdr` gốc vào cột `ArchiveDossier.RecordStatus`, giá trị ngoài 5 mã TT05 thì cảnh báo và coi như NEW.
 - Tiếp nhận thay thế: hồ sơ mới vào đúng nhóm của hồ sơ cũ khi cùng phông (khác phông thì giữ Chưa phân loại), chuyên đề không chép. Quyết xong thì

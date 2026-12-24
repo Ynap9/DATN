@@ -23,7 +23,7 @@ export class TemplateFormComponent extends BaseComponent {
 
     readonly template: IViewTemplate | undefined = this._config.data.template;
     readonly kinds = TEMPLATE_KINDS;
-    readonly archiveKind = TEMPLATE_KIND.ARCHIVE;
+    readonly standardKind = TEMPLATE_KIND.STANDARD;
 
     submitting = false;
 

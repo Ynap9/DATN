@@ -23,7 +23,7 @@ Người ngoài tự đăng ký sử dụng tài liệu (TT05 Đ35.2, mẫu TT06
 
 | Route | Quyền | Việc |
 |---|---|---|
-| `POST register` (multipart) | `[AllowAnonymous]` | Gửi đơn, tệp kèm theo tuỳ chọn (PDF / JPG / PNG ≤ 10 MB, có kiểm chữ ký đầu tệp) |
+| `POST register` (multipart) | `[AllowAnonymous]` | Gửi đơn, tệp kèm theo tuỳ chọn (PDF / JPG / PNG ≤ 10 MB, có kiểm chữ ký đầu tệp). Mỗi IP tối đa 10 lượt / giờ, quá thì `3114` (đếm trong bộ nhớ, khởi động lại là đếm lại; sau reverse proxy phải khai `ForwardedHeaders:KnownProxies`, không thì mọi người chung một IP của proxy) |
 | `GET` / `GET {id}` | `Reader.View` hoặc `.Approve` | Danh sách (lọc trạng thái, từ khoá tên / số định danh / email, cờ `IsOverdue`, cơ quan công tác); chi tiết kèm lịch sử |
 | `GET {id}/attachment-url` | `Reader.View` hoặc `.Approve` | Link tạm 10 phút tới tệp kèm theo |
 | `POST {id}/approve` | `Reader.Approve` | Chọn trục, cấp tài khoản |
@@ -40,9 +40,11 @@ Người ngoài tự đăng ký sử dụng tài liệu (TT05 Đ35.2, mẫu TT06
   Nhờ vậy đơn được duyệt luôn tạo được tài khoản. Chỉ mục lọc `IX_Reader_IdentityNo_Active` (Status 1, 2) chặn hai đơn gửi cùng lúc.
   Đơn Từ chối không giữ chỗ.
 - **Duyệt.** Tên đăng nhập là số định danh (cắt khoảng trắng, viết hoa, chỉ chữ và số). Mật khẩu ngẫu nhiên do
-  `UserService.Create` sinh và gửi mail. Khuôn lấy từ `AgencyService.CreateAccount`:
-  - mail lỗi: vẫn duyệt rồi trả `110`;
+  `UserService.Create(dto, removeWhenMailFails: true)` sinh, gửi mail **sau** commit. Khác `AgencyService.CreateAccount`:
+  - mail lỗi: xoá hẳn tài khoản vừa tạo, đơn giữ Chờ duyệt, trả `111` để viên chức duyệt lại khi mail chạy;
   - ghi đơn lỗi: `ChangeTracker.Clear()` rồi xoá tài khoản vừa tạo.
+  Lưu ý: phải xoá cứng, xoá mềm thì tên đăng nhập (số định danh) bị giữ và đơn không duyệt lại được. Không gửi mail trước commit để hoàn
+  tác bằng transaction: SMTP chậm sẽ giữ khoá bảng người dùng.
 - **Từ chối** lưu trước, rồi gửi mail `IMailExternal.SendAsync`; lý do đã `HtmlEncode`. Mail lỗi thì đơn vẫn Từ chối và trả `3110`.
 - **Sửa đơn Đã duyệt** đồng bộ họ tên, email (cả `NormalizedEmail`) và điện thoại sang tài khoản trong cùng một `SaveChanges`.
   Đơn đã có tài khoản thì không đổi được số định danh (`3112`), vì đó là tên đăng nhập.
@@ -54,9 +56,6 @@ cần làm trước khi đưa lên mạng thật.
 
 Lưu ý: vì kiểm trùng ngay lúc đăng ký, người chưa đăng nhập có thể gõ thử số CCCD hoặc email để biết đã có đơn hay tài khoản chưa
 (phân biệt qua `3102` / `3108` / `3109`). Muốn chặn kiểu dò này thì gộp ba mã thành một câu chung, và báo chi tiết cho viên chức lúc duyệt.
-
-Lưu ý: duyệt mà gửi mail lỗi thì tài khoản vẫn được tạo, nhưng độc giả không nhận được mật khẩu. kho.be chưa có API cấp lại / đặt lại
-mật khẩu nên viên chức không gửi lại được. Đây là việc chung của module Auth, đã báo Cường.
 
 Bẫy: khi duyệt, nếu đã tạo tài khoản mà ghi đơn lỗi, code gọi `UserService.Delete` để xoá tài khoản vừa tạo. Hàm này chỉ xoá mềm,
 nên tên đăng nhập (chính là số định danh) vẫn bị giữ, và đơn đó không duyệt lại được nữa (báo `3109`). Ca này hiếm vì phải lỗi DB đúng

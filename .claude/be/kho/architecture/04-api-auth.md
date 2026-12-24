@@ -90,8 +90,8 @@ incorrect size"; `Program.cs` kiểm trước và báo rõ.
 
 ## Cookie
 
-Body của `connect/token` trả đủ `access_token`, `refresh_token`, `expires_in` (chốt 11/12), đồng thời
-`WebSessionCookies` đặt `kho_access_token` (path `/`) và `kho_refresh_token`
+Token của `client-web` chỉ nằm trong cookie, không có trong body của `connect/token` (như sh.be), nên script và mã JavaScript không đọc
+được token. `WebSessionCookies` đặt `kho_access_token` (path `/`) và `kho_refresh_token`
 (path `/connect`), cả hai HttpOnly, `SameSite=Strict`. Khi refresh thì đọc từ cookie. JwtBearer đọc header `Authorization` trước,
 không có thì đọc cookie; riêng hub SignalR đọc query `access_token`.
 

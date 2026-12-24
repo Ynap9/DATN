@@ -118,7 +118,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             return _sampleFileExternal.ReadSigningSampleFile();
         }
 
-        // Tạo mẫu chữ ký; mẫu TT05 lưu luôn khối chữ ký cố định nên cần Id mẫu trước, 2 lần lưu chung một transaction
+        // Tạo mẫu chữ ký; mẫu có chữ ký số theo thông tư lưu luôn khối chữ ký cố định nên cần Id mẫu trước, 2 lần lưu chung một transaction
         public FindTemplateByIdDto Create(CreateTemplateDto dto)
         {
             _logger.LogInformation($"{nameof(Create)} dto={JsonSerializer.Serialize(dto)}");
@@ -138,9 +138,9 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             AddAuditLog(AuditLogConstants.ACTION_TEMPLATE_CREATE, AuditLogConstants.ACTION_TYPE_CREATE, $"Tạo mẫu chữ ký {template.Name}",
                 null, new { template.Name, template.Description, template.Kind });
             _khoDbContext.SaveChanges();
-            if (template.Kind == TemplateConst.KIND_ARCHIVE)
+            if (TemplateConst.FIXED_SIGNATURE_KINDS.Contains(template.Kind))
             {
-                _khoDbContext.TemplatePositions.Add(CreateArchiveSignaturePosition(template.Id));
+                _khoDbContext.TemplatePositions.Add(CreateFixedSignaturePosition(template));
                 _khoDbContext.SaveChanges();
             }
             transaction.Commit();
@@ -169,7 +169,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             var template = FindTemplate(id);
             var oldData = ToConfigAuditData(template);
             var oldImageObjectKeys = new[] { template.StampImageObjectKey, template.WetSignatureImageObjectKey };
-            var isArchive = template.Kind == TemplateConst.KIND_ARCHIVE;
+            var isFixedSignature = TemplateConst.FIXED_SIGNATURE_KINDS.Contains(template.Kind);
 
             // Kẹp cường độ / nét / cỡ chữ vào khoảng cho phép, màu sai định dạng về mặc định, font ngoài danh sách về Times New Roman
             template.SigningReason = dto.SigningReason;
@@ -187,9 +187,9 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
                 ?? TemplateConst.DEFAULT_DIGITAL_SIGNATURE_FONT;
             template.DigitalSignatureFontSize = Math.Clamp(dto.DigitalSignatureFontSize,
                 TemplateConst.MIN_DIGITAL_SIGNATURE_FONT_SIZE, TemplateConst.MAX_DIGITAL_SIGNATURE_FONT_SIZE);
-            if (template.Kind == TemplateConst.KIND_ARCHIVE)
+            if (isFixedSignature)
             {
-                // Tài liệu lưu trữ: dòng chữ ký số cố định chữ đen Times New Roman 10, không đặt chữ ký số vào ảnh
+                // Tài liệu lưu trữ và bản sao: dòng chữ ký số cố định chữ đen Times New Roman 10, không đặt chữ ký số vào ảnh
                 template.IsShowDigitalSignature = true;
                 template.IsDigitalSignatureInImage = false;
                 template.DigitalSignatureColor = TemplateConst.DEFAULT_DIGITAL_SIGNATURE_COLOR;
@@ -199,12 +199,12 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             template.ModifiedBy = getCurrentUserId();
             template.ModifiedDate = GetVietnamTime();
             var positions = dto.Positions
-                .Where(p => !isArchive || p.Kind != TemplatePositionConst.DIGITAL_SIGNATURE)
+                .Where(p => !isFixedSignature || p.Kind != TemplatePositionConst.DIGITAL_SIGNATURE)
                 .Select(p => CreatePosition(id, p.Kind, p.PageNumber, p.XRatio, p.YRatio, p.WidthRatio, p.HeightRatio))
                 .ToList();
-            if (isArchive)
+            if (isFixedSignature)
             {
-                positions.Add(CreateArchiveSignaturePosition(id));
+                positions.Add(CreateFixedSignaturePosition(template));
             }
             // Ảnh mới đẩy lên kho file riêng tư; không gửi ảnh mà bật cờ xoá thì bỏ ảnh khỏi mẫu
             EnsureValidImage(dto.StampImage);
@@ -334,12 +334,16 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             };
         }
 
-        // Tài liệu lưu trữ: khối chữ ký số duy nhất ở góc trên bên phải trang đầu
-        private static TemplatePosition CreateArchiveSignaturePosition(int templateId)
+        // Khối chữ ký số thông tư quy định, ở góc trên bên phải trang đầu: tài liệu lưu trữ sát mép, chữ "BẢN SAO" ngay bên dưới
+        private static TemplatePosition CreateFixedSignaturePosition(Template template)
         {
-            return CreatePosition(templateId, TemplatePositionConst.DIGITAL_SIGNATURE, TemplateConst.ARCHIVE_SIGNATURE_PAGE,
-                TemplateConst.ARCHIVE_SIGNATURE_X_RATIO, TemplateConst.ARCHIVE_SIGNATURE_Y_RATIO,
-                TemplateConst.ARCHIVE_SIGNATURE_WIDTH_RATIO, TemplateConst.ARCHIVE_SIGNATURE_HEIGHT_RATIO);
+            return template.Kind == TemplateConst.KIND_COPY
+                ? CreatePosition(template.Id, TemplatePositionConst.DIGITAL_SIGNATURE, TemplateConst.ARCHIVE_SIGNATURE_PAGE,
+                    TemplateConst.COPY_SIGNATURE_X_RATIO, TemplateConst.COPY_SIGNATURE_Y_RATIO,
+                    TemplateConst.COPY_SIGNATURE_WIDTH_RATIO, TemplateConst.COPY_SIGNATURE_HEIGHT_RATIO)
+                : CreatePosition(template.Id, TemplatePositionConst.DIGITAL_SIGNATURE, TemplateConst.ARCHIVE_SIGNATURE_PAGE,
+                    TemplateConst.ARCHIVE_SIGNATURE_X_RATIO, TemplateConst.ARCHIVE_SIGNATURE_Y_RATIO,
+                    TemplateConst.ARCHIVE_SIGNATURE_WIDTH_RATIO, TemplateConst.ARCHIVE_SIGNATURE_HEIGHT_RATIO);
         }
 
         private static string? NormalizeColor(string? color)

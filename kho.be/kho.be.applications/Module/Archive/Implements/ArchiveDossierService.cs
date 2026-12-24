@@ -86,10 +86,13 @@ namespace kho.be.applications.Module.Archive.Implements
             };
             if (result.Old != null)
             {
-                MarkDifferences(result.New, result.Old);
-                MarkDifferences(result.Old, result.New);
-                var oldShas = result.Old.Documents.GroupBy(d => d.DocIdSuffix).ToDictionary(g => g.Key, g => g.First().Sha256);
-                var matchedCount = result.New.Documents.Count(d => oldShas.TryGetValue(d.DocIdSuffix, out var sha) && string.Equals(sha, d.Sha256, StringComparison.OrdinalIgnoreCase));
+                // Kho ký lại / gia hạn dấu thời gian làm mã băm bản hiện hành đổi, nên gói nộp lại y hệt phải so được với phiên bản trước
+                var documentIds = result.New.Documents.Concat(result.Old.Documents).Select(d => d.Id).ToList();
+                var previousShas = _khoDbContext.ArchiveDocumentVersions.Where(v => documentIds.Contains(v.DocumentId))
+                    .Select(v => new { v.DocumentId, v.Sha256 }).AsEnumerable().ToLookup(v => v.DocumentId, v => v.Sha256);
+                MarkDifferences(result.New, result.Old, previousShas);
+                MarkDifferences(result.Old, result.New, previousShas);
+                var matchedCount = result.New.Documents.Count(d => d.IsSameFile);
                 result.CompareResult = matchedCount == 0 ? ArchiveConst.COMPARE_RESULT_DIFFERENT
                     : matchedCount == result.New.Documents.Count && matchedCount == result.Old.Documents.Count ? ArchiveConst.COMPARE_RESULT_IDENTICAL
                     : ArchiveConst.COMPARE_RESULT_PARTIAL;
@@ -424,7 +427,8 @@ namespace kho.be.applications.Module.Archive.Implements
                             GroupId = d.GroupId,
                             FromYear = d.StartDate != null ? d.StartDate.Value.Year : null,
                             ToYear = d.EndDate != null ? d.EndDate.Value.Year : null,
-                            DocumentCount = _khoDbContext.ArchiveDocuments.Count(x => x.DossierId == d.Id),
+                            // Câu truy vấn đã tắt lọc xoá mềm vì phông: văn bản đã huỷ phải tự loại
+                            DocumentCount = _khoDbContext.ArchiveDocuments.Count(x => x.DossierId == d.Id && !x.Deleted),
                             NumberOfPage = d.NumberOfPage,
                             Maintenance = d.Maintenance,
                             ExpiryYear = d.ExpiryYear,
@@ -620,6 +624,7 @@ namespace kho.be.applications.Module.Archive.Implements
                             Title = d.Title,
                             Status = d.Status,
                             FondsCode = f.Code,
+                            PublishLevel = d.PublishLevel,
                             AccessionNo = a.AccessionNo,
                             AccessionDate = a.CreatedDate,
                         }).First();
@@ -648,17 +653,23 @@ namespace kho.be.applications.Module.Archive.Implements
             return side;
         }
 
-        // Văn bản của bên này khác bên kia: bên kia thiếu số thứ tự đó, hoặc khác trích yếu / ngày / số trang / SHA-256
-        private static void MarkDifferences(ArchiveDuplicateSideDto side, ArchiveDuplicateSideDto other)
+        // Văn bản của bên này khác bên kia: bên kia thiếu số thứ tự đó, hoặc khác trích yếu / ngày / số trang / tệp
+        private static void MarkDifferences(ArchiveDuplicateSideDto side, ArchiveDuplicateSideDto other, ILookup<int, string> previousShas)
         {
             var otherDocuments = other.Documents.GroupBy(d => d.OrderNo).ToDictionary(g => g.Key, g => g.First());
             foreach (var document in side.Documents)
             {
-                document.IsDifferent = !otherDocuments.TryGetValue(document.OrderNo, out var otherDocument)
-                    || document.Subject != otherDocument.Subject
+                if (!otherDocuments.TryGetValue(document.OrderNo, out var otherDocument))
+                {
+                    document.IsDifferent = true;
+                    continue;
+                }
+                document.IsSameFile = previousShas[document.Id].Append(document.Sha256)
+                    .Intersect(previousShas[otherDocument.Id].Append(otherDocument.Sha256), StringComparer.OrdinalIgnoreCase).Any();
+                document.IsDifferent = document.Subject != otherDocument.Subject
                     || document.IssuedDate != otherDocument.IssuedDate
                     || document.NumberOfPage != otherDocument.NumberOfPage
-                    || !string.Equals(document.Sha256, otherDocument.Sha256, StringComparison.OrdinalIgnoreCase);
+                    || !document.IsSameFile;
             }
         }
 

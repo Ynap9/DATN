@@ -95,7 +95,8 @@ namespace sh.be.tests.Ai
             Assert.Contains("Ưu tiên bản gốc", only.Prompt);
             Assert.Contains("Dòng bắt đầu bằng Số:", only.Prompt);
             Assert.Contains("Ví dụ: 125/QĐ-UBND", only.Prompt);
-            Assert.Contains("{\"so_ky_hieu\": \"giá trị\"}", only.Prompt);
+            Assert.Contains("đúng một khoá \"so_ky_hieu\"", only.Prompt);
+            Assert.DoesNotContain("giá trị\"}", only.Prompt);
         }
     }
 }

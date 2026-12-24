@@ -4,9 +4,12 @@ import { AppSelectComponent, BaseComponent, SharedImports } from '@app/ui';
 import { DynamicDialogConfig, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { IViewTemplate } from '@/models/template.model';
 import { TemplateService } from '@/services/template.service';
+import { TEMPLATE_KIND } from '@/shared/constants/digital-signature.constants';
 
 export interface IUsageTemplateDialogData {
     message: string;
+    // Chỉ cho chọn mẫu của một kiểu (TEMPLATE_KIND); bỏ trống thì mọi kiểu trừ mẫu bản sao
+    kind?: number;
 }
 
 // Chọn mẫu chữ ký trước khi trình ký qua lô hệ thống; đóng trả templateId
@@ -39,7 +42,7 @@ export class UsageTemplateDialogComponent extends BaseComponent {
             .pipe(takeUntilDestroyed(this._destroyRef))
             .subscribe((res) => {
                 if (!this.isResponseSucceed(res)) return;
-                this.templates = res.data.items;
+                this.templates = res.data.items.filter((template) => (this.data.kind ? template.kind === this.data.kind : template.kind !== TEMPLATE_KIND.COPY));
                 this.templateId = this.templates[0]?.id ?? null;
             });
     }

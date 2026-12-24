@@ -124,7 +124,7 @@ namespace sh.be.domain.Module.Construction.Submissions.Entities
             PageCount = pageCount;
         }
 
-        // Dự án đang nghiệm thu thì sửa văn bản đã QA đạt giữ kết quả QA đạt, không về Chờ QA (Task 74.5)
+        // Dự án đang nghiệm thu thì sửa văn bản đã QA đạt giữ kết quả QA đạt, không về Chờ QA
         // Dự án chấm mẫu thì sửa văn bản đã QA đạt cũng giữ Đạt (câu log tái kiểm tra thường)
         public SubmissionLog Check(string checkedBy, string userName, string? note, List<SubmissionDataChange> changes, DateTime checkedDate, bool isProjectAccepting,
             bool isQaSamplingProject = false)

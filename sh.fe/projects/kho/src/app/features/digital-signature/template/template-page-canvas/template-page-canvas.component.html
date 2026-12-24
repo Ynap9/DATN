@@ -10,7 +10,7 @@
                     <div class="size-full whitespace-nowrap p-[0.2em] leading-[1.15]" [style.color]="signatureColor()" [style.font-family]="signatureFont()" [style.font-size.px]="textSize(page)"
                         [class.text-right]="alignRight(position)">
                         <div class="font-semibold">{{ signatureText() }}</div>
-                        <div>2026-12-02T10:15:30+07:00</div>
+                        @if (!signatureOnly()) {<div>2026-12-02T10:15:30+07:00</div>}
                     </div>
                     <span class="absolute -top-5 right-0 inline-flex items-center gap-1 rounded bg-[var(--app-blue)] px-1.5 py-px text-[10px] font-semibold text-white"><i class="pi pi-lock text-[9px]"></i>Cố định</span>
                 </div>

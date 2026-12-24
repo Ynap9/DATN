@@ -42,6 +42,8 @@ export class TemplatePageCanvasComponent implements OnDestroy {
     stampUrl = input<string | null>(null);
     wetSignatureUrl = input<string | null>(null);
     signatureText = input('');
+    // Chỉ in signatureText, không kèm dòng thời gian ký
+    signatureOnly = input(false);
     signatureColor = input('#000000');
     signatureFont = input('Times New Roman');
     signatureFontSize = input(10);

@@ -29,7 +29,7 @@ namespace kho.be.infrastructure.external.DigitalSignature.Base
             }
         }
 
-        public PdfRect MeasureText(string firstLine, string secondLine, string fontFamily, double fontSize)
+        public PdfRect MeasureText(List<string> lines, string fontFamily, double fontSize)
         {
             lock (PdfSharpSetup.Lock)
             {
@@ -38,13 +38,13 @@ namespace kho.be.infrastructure.external.DigitalSignature.Base
                 using var gfx = XGraphics.CreateMeasureContext(new XSize(1, 1), XGraphicsUnit.Point, XPageDirection.Downwards);
                 return new PdfRect
                 {
-                    Width = Math.Max(gfx.MeasureString(firstLine, font).Width, gfx.MeasureString(secondLine, font).Width) + padding * 2,
-                    Height = font.GetHeight() * 2 + padding * 2,
+                    Width = lines.Max(line => gfx.MeasureString(line, font).Width) + padding * 2,
+                    Height = font.GetHeight() * lines.Count + padding * 2,
                 };
             }
         }
 
-        public PdfAppearance BuildText(string firstLine, string secondLine, string? color, string fontFamily, double fontSize,
+        public PdfAppearance BuildText(List<string> lines, string? color, string fontFamily, double fontSize,
             int firstObjectNumber, double width, double height, int rotation = 0)
         {
             var textColor = HexColorReader.Read(color);
@@ -56,8 +56,10 @@ namespace kho.be.infrastructure.external.DigitalSignature.Base
                 var brush = new XSolidBrush(textColor == null
                     ? XColors.Black
                     : XColor.FromArgb((int)Math.Round(textColor.Red * 255), (int)Math.Round(textColor.Green * 255), (int)Math.Round(textColor.Blue * 255)));
-                gfx.DrawString(firstLine, font, brush, new XRect(padding, padding, box.Width - padding * 2, lineHeight), XStringFormats.TopLeft);
-                gfx.DrawString(secondLine, font, brush, new XRect(padding, padding + lineHeight, box.Width - padding * 2, lineHeight), XStringFormats.TopLeft);
+                for (var i = 0; i < lines.Count; i++)
+                {
+                    gfx.DrawString(lines[i], font, brush, new XRect(padding, padding + lineHeight * i, box.Width - padding * 2, lineHeight), XStringFormats.TopLeft);
+                }
             });
             return Transplant(tempPdf, firstObjectNumber, width, height, rotation);
         }

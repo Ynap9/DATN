@@ -136,7 +136,7 @@ namespace sh.be.applications.Module.Construction.Implements
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
-                // Khoá dòng Project rồi mới đọc trạng thái: import đang ghi văn bản thì chờ import commit (Task 77.6)
+                // Khoá dòng Project rồi mới đọc trạng thái: import đang ghi văn bản thì chờ import commit
                 await _projectRepository.LockAsync(id);
                 var project = await _projectRepository.FindByIdAsync(id)
                     ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
@@ -176,7 +176,7 @@ namespace sh.be.applications.Module.Construction.Implements
             await using var transaction = await _unitOfWork.BeginTransactionAsync();
             try
             {
-                // Khoá dòng Project rồi mới đọc trạng thái: import đang ghi văn bản thì chờ import commit (Task 77.6)
+                // Khoá dòng Project rồi mới đọc trạng thái: import đang ghi văn bản thì chờ import commit
                 await _projectRepository.LockAsync(id);
                 var project = await _projectRepository.FindByIdAsync(id)
                     ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorProjectNotFound);
@@ -617,7 +617,7 @@ namespace sh.be.applications.Module.Construction.Implements
             _projectRepository.AddDocumentFields(projectDocumentTypes.SelectMany(pd => pd.AssignDocumentFields(documentFields, assignedBy, assignedDate)));
         }
 
-        // Dữ liệu audit của dự án; AddedFieldCount chỉ có ở lần sửa (số trường bù khi gia hạn, Task 78.1)
+        // Dữ liệu audit của dự án; AddedFieldCount chỉ có ở lần sửa (số trường bù khi gia hạn)
         private static object ToAuditData(Project project, IEnumerable<int> documentTypeIds, int? addedFieldCount = null)
         {
             return new

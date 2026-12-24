@@ -70,7 +70,8 @@ Lỗi nghiệp vụ của gói / file **không** ném exception, ghi vào `Error
    NUMBER chữ số ASCII; BOOLEAN `1` / `0`; DATE `dd/MM/yyyy`, riêng AIP (1, 2) ở `startDate` / `endDate` / `issuedDate` nhận thêm
    `MM/yyyy`, `yyyy`; mã thuộc `CodeGroup` (`language` tách dấu phẩy). `SIP_hoso` `docCode` = mã gói + "." + 7 chữ số; `SIP_tailieu`
    chỉ kiểm đuôi "." + 7 chữ số; AIP `docCode`, `arcDocCode` chỉ độ dài. Lỗi dòng tài liệu vào `Reason` file, lỗi dòng cấp gói vào gói.
-8. **Đối chiếu**: file không có dòng → lỗi file (không gắn gói); trùng khoá trong cùng gói → lỗi file; dòng chưa có file → cảnh báo gói.
+8. **Đối chiếu**: file không có dòng → lỗi file (không gắn gói); trùng khoá trong cùng gói → lỗi file; dòng chưa có file → cảnh báo gói; gói
+   không có dòng nào khớp file → lỗi gói (dựng ra sẽ là gói rỗng dữ liệu).
    PDF tài liệu chưa ký / không PDF/A → cảnh báo.
 9. **Trạng thái**: gói `failed` nếu tự lỗi hoặc ≥ 1 file lỗi, `warning` nếu chỉ cảnh báo. Phiên `failed` khi không có gói nào, có gói
    lỗi, hoặc có file / Excel lỗi mà không thuộc gói nào (để lỗi không bị giấu); `warning` khi có gói cảnh báo; còn lại `passed`.

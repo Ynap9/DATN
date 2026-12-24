@@ -108,7 +108,7 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
             ModifiedDate = modifiedDate;
         }
 
-        // Gia hạn = lần sửa đưa dự án từ Hết hạn về Đang triển khai (Task 78.1)
+        // Gia hạn = lần sửa đưa dự án từ Hết hạn về Đang triển khai
         public bool IsExtendedFrom(int oldStatus)
         {
             return oldStatus == ProjectConst.EXPIRED && Status == ProjectConst.DOING;
@@ -123,7 +123,7 @@ namespace sh.be.domain.Module.Construction.Projects.Entities
 
         public bool Expire(DateTime today, string expiredBy, DateTime expiredDate)
         {
-            // Dự án đang nghiệm thu quá hạn không tự chuyển Hết hạn, Admin tự chuyển (Task 74)
+            // Dự án đang nghiệm thu quá hạn không tự chuyển Hết hạn, Admin tự chuyển
             if (Status != ProjectConst.DOING || !EndedAt.HasValue || EndedAt.Value.Date >= today.Date)
             {
                 return false;

@@ -469,6 +469,11 @@ namespace sh.be.domain.Module.Packaging.Services
                 {
                     documentRow.DossierCheck!.Warnings.Add($"Sheet \"{documentRow.Match.Schema.Name}\" dòng {documentRow.Row.SheetRowNumber} (mã \"{documentRow.DocKey}\") chưa có file");
                 }
+                // Thiếu file một phần chỉ cảnh báo, nhưng gói không có file tài liệu nào thì dựng ra gói rỗng dữ liệu nên là lỗi gói
+                foreach (var dossierCheck in context.Dossiers.Where(d => !context.Rows.Any(r => r.DossierCheck == d && r.HasFile)))
+                {
+                    dossierCheck.Errors.Add($"Gói \"{dossierCheck.Dossier.PackageCode}\" chưa có file tài liệu nào");
+                }
                 foreach (var dossierCheck in context.Dossiers.Where(d => session.PackageType == PackageConst.DIP && !d.HasAuthFile))
                 {
                     dossierCheck.Errors.Add($"Thiếu file xác thực \"{dossierCheck.Dossier.PackageCode}{PackageSessionConst.PDF_EXTENSION}\" cùng thư mục với Excel");

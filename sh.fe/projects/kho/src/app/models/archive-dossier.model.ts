@@ -151,6 +151,7 @@ export interface IArchiveDuplicateSide {
     status: number;
     statusName: string;
     fondsCode: string;
+    publishLevel: number;
     accessionNo: number | null;
     accessionDate: string | null;
     documentCount: number;
@@ -167,6 +168,8 @@ export interface IArchiveDuplicateDocument {
     issuedDate: string | null;
     numberOfPage: string | null;
     sha256: string;
+    // Cùng tệp với bên kia, tính cả phiên bản trước khi ký lại / gia hạn
+    isSameFile: boolean;
     isDifferent: boolean;
 }
 

@@ -82,6 +82,7 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
                 throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorAccessionHasOpenBatch);
             }
 
+            EnsureNotCopyTemplate(dto.TemplateId);
             var signingBatch = _signingBatchService.Create(new CreateSigningBatchDto
             {
                 TemplateId = dto.TemplateId,
@@ -119,6 +120,10 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSystemSigningNoSource);
             }
+            if (dto.Sources.Any(s => s.RefType != SystemSigningConst.REF_TYPE_USAGE_COPY))
+            {
+                EnsureNotCopyTemplate(dto.TemplateId);
+            }
             var signingBatch = _signingBatchService.Create(new CreateSigningBatchDto { TemplateId = dto.TemplateId, SignedFolderName = dto.SignedFolderName });
             var order = 0;
             foreach (var source in dto.Sources)
@@ -134,6 +139,15 @@ namespace kho.be.applications.Module.DigitalSignature.Implements
                 _khoDbContext.SaveChanges();
             }
             return signingBatch.Id;
+        }
+
+        // Mẫu bản sao in chữ "BẢN SAO": ký tài liệu gốc hay văn bản hành chính bằng mẫu này là sai bản chất tài liệu
+        private void EnsureNotCopyTemplate(int templateId)
+        {
+            if (_khoDbContext.Templates.Any(t => t.Id == templateId && t.Kind == TemplateConst.KIND_COPY))
+            {
+                throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorCopyTemplateOnly);
+            }
         }
 
         // Runner gọi sau khi một file chốt Đã ký: giao bản đã ký cho đối tượng nghiệp vụ; lỗi thì ghi lại để xem, không làm hỏng file đã ký

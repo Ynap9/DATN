@@ -23,6 +23,7 @@ namespace kho.be.shared.HttpRequest.Error
         public const int AuthErrorDeleteUser = 107;
         public const int AuthErrorChangePassword = 108;
         public const int AuthErrorSendAccountMailFailed = 110;
+        public const int AuthErrorAccountMailFailedNotCreated = 111;
 
         public const int CoreErrorAuditLogNotFound = 201;
         public const int CoreErrorSheetNotFound = 204;
@@ -261,6 +262,7 @@ namespace kho.be.shared.HttpRequest.Error
         public const int UsageErrorReaderNotEditable = 3111;
         public const int UsageErrorReaderIdentityLocked = 3112;
         public const int UsageErrorReaderAttachmentNotFound = 3113;
+        public const int UsageErrorReaderRegisterTooMany = 3114;
 
         public const int UsageErrorRequestNotFound = 3121;
         public const int UsageErrorRequestReaderNotApproved = 3122;
@@ -305,6 +307,7 @@ namespace kho.be.shared.HttpRequest.Error
         public const int UsageErrorCopyNoItems = 3171;
         public const int UsageErrorCopyFailed = 3172;
         public const int UsageErrorCopyInvalid = 3173;
+        public const int UsageErrorCopyTemplateInvalid = 3174;
         public const int UsageErrorInfoNotFound = 3191;
         public const int UsageErrorInfoFormInvalid = 3192;
         public const int UsageErrorInfoTopicRequired = 3193;
@@ -415,6 +418,7 @@ namespace kho.be.shared.HttpRequest.Error
         public const int DigitalSignatureErrorAccessionHasOpenBatch = 5663;
         public const int DigitalSignatureErrorSystemSigningNoSource = 5664;
         public const int DigitalSignatureErrorSigningBatchPreparing = 5665;
+        public const int DigitalSignatureErrorCopyTemplateOnly = 5666;
 
         public const int PackagingErrorPackageTypeInvalid = 6701;
         public const int PackagingErrorMetadataTypeInvalid = 6702;
