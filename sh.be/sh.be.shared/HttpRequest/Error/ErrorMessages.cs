@@ -112,6 +112,7 @@ namespace sh.be.shared.HttpRequest.Error
             { ErrorCodes.ConstructionErrorProjectArchivedNotEditable, "Dự án đã lưu trữ, chỉ Admin được sửa" },
             { ErrorCodes.ConstructionErrorSigningBatchSourceReleased, "Lô có văn bản đã giải phóng file gốc, xoá lô sẽ mất bản duy nhất" },
             { ErrorCodes.ConstructionErrorProjectArchivedManual, "Trạng thái Lưu trữ chỉ đặt khi giải phóng kho" },
+            { ErrorCodes.ConstructionErrorSubmissionVersionRequired, "Thiếu mốc phiên bản của văn bản, hãy tải lại văn bản rồi gửi lại" },
             { ErrorCodes.DigitalSignatureErrorTemplateNotFound, "Mẫu chữ ký không tồn tại" },
             { ErrorCodes.DigitalSignatureErrorInvalidTemplatePositionKind, "Loại khối chữ ký không hợp lệ" },
             { ErrorCodes.DigitalSignatureErrorTemplatePositionOutOfPage, "Tọa độ khối chữ ký nằm ngoài trang hoặc có kích thước bằng 0" },

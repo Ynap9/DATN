@@ -41,6 +41,9 @@ def free_port(port):
 
 
 if __name__ == "__main__":
+    # Console Windows mặc định cp1252: log tiếng Việt làm tiến trình chết UnicodeEncodeError ngay khi khởi động
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Chạy dịch vụ OCR")
     parser.add_argument("--port", type=int, default=8001)
     args = parser.parse_args()

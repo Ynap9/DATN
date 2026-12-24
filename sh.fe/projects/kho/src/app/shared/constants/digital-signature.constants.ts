@@ -14,10 +14,12 @@ export const SIGNING_ACCESSION_ID_PARAM = 'accessionId';
 export const TEMPLATE_KIND = {
     ARCHIVE: 1,
     STANDARD: 2,
+    COPY: 3,
 } as const;
 
 export const TEMPLATE_KINDS: { value: number; label: string; hint: string }[] = [
     { value: TEMPLATE_KIND.ARCHIVE, label: 'Tài liệu lưu trữ (TT05)', hint: 'Chữ ký số khoá ở góc trên bên phải trang đầu, chữ đen Times New Roman 10' },
+    { value: TEMPLATE_KIND.COPY, label: 'Bản sao có xác thực', hint: 'Chữ ký số hiện bằng chữ BẢN SAO ở góc trên bên phải trang đầu (TT05 Đ41.2)' },
     { value: TEMPLATE_KIND.STANDARD, label: 'Văn bản thường', hint: 'Tự đặt vị trí, màu, font và cỡ chữ' },
 ];
 
@@ -30,6 +32,13 @@ export const TEMPLATE_POSITION_KIND = {
 
 // Khối chữ ký số của mẫu TT05 do máy chủ đặt (TemplateConst.ARCHIVE_SIGNATURE_*), FE chỉ vẽ để xem
 export const TEMPLATE_ARCHIVE_POSITION = { pageNumber: 1, xRatio: (595 - 8 - 170) / 595, yRatio: 8 / 842, widthRatio: 170 / 595, heightRatio: 30 / 842 } as const;
+// Theo TemplateConst.COPY_SIGNATURE_* (BE): ngay dưới khối chữ ký của bản gốc
+export const TEMPLATE_COPY_POSITION = { pageNumber: 1, xRatio: (595 - 8 - 60) / 595, yRatio: 38 / 842, widthRatio: 60 / 595, heightRatio: 16 / 842 } as const;
+export const TEMPLATE_COPY_TEXT = 'BẢN SAO';
+
+// Kiểu có chữ ký số do thông tư quy định: máy chủ đặt vị trí và chữ, người dùng không kéo được
+export const isFixedSignatureKind = (kind: number | undefined) => kind === TEMPLATE_KIND.ARCHIVE || kind === TEMPLATE_KIND.COPY;
+export const fixedSignaturePosition = (kind: number | undefined) => (kind === TEMPLATE_KIND.COPY ? TEMPLATE_COPY_POSITION : TEMPLATE_ARCHIVE_POSITION);
 
 export const TEMPLATE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const TEMPLATE_IMAGE_ACCEPT = '.png,.jpg,.jpeg';

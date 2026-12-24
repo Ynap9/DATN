@@ -97,7 +97,7 @@ namespace sh.be.applications.Module.Construction.Implements
             return _excelExternal.CreateTemplate(documentType.Name, headers);
         }
 
-        public async Task Create(CreateDocumentTypeDto dto)
+        public async Task<int> Create(CreateDocumentTypeDto dto)
         {
             _logger.LogInformation($"{nameof(Create)}, dto={JsonSerializer.Serialize(dto)}");
             await _documentTypeDomainService.EnsureUniqueNameAsync(dto.Name);
@@ -108,6 +108,7 @@ namespace sh.be.applications.Module.Construction.Implements
             AddAuditLog(AuditLogConstants.ACTION_DOCUMENT_TYPE_CREATE, AuditLogConstants.ACTION_TYPE_CREATE, $"Tạo loại văn bản {documentType.Name}",
                 null, new { documentType.Name, documentType.DefaultView });
             await _unitOfWork.SaveChangesAsync();
+            return documentType.Id;
         }
 
         public async Task Update(int id, UpdateDocumentTypeDto dto)

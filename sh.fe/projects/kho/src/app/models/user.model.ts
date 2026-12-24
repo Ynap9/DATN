@@ -15,6 +15,17 @@ export interface ICreateUser {
     roleId: number[];
 }
 
+export interface IUpdateMyProfile {
+    fullName: string;
+    email: string;
+}
+
+export interface IChangePassword {
+    currentPassword: string;
+    newPassword: string;
+    newPasswordConfirm: string;
+}
+
 export interface IUpdateRoleUser {
     userId: string;
     roleId: number[];

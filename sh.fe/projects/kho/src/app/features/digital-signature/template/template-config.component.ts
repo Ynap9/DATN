@@ -11,7 +11,9 @@ import { ITemplatePosition, IViewTemplateDetail } from '@/models/template.model'
 import { SharedService } from '@/services/shared.service';
 import { TemplateService } from '@/services/template.service';
 import {
-    TEMPLATE_ARCHIVE_POSITION,
+    TEMPLATE_COPY_TEXT,
+    fixedSignaturePosition,
+    isFixedSignatureKind,
     TEMPLATE_DEFAULT_FONT,
     TEMPLATE_FONTS,
     TEMPLATE_IMAGE_ACCEPT,
@@ -43,9 +45,12 @@ export class TemplateConfigComponent extends BaseComponent {
     readonly kind = TEMPLATE_POSITION_KIND;
     readonly fontOptions = TEMPLATE_FONTS.map((font) => ({ label: font, value: font }));
     readonly imageAccept = TEMPLATE_IMAGE_ACCEPT;
-    readonly signatureText = 'Nguyễn Văn An';
+    get signatureText() {
+        return this.isCopy ? TEMPLATE_COPY_TEXT : 'Nguyễn Văn An';
+    }
+
     readonly signatureSample = '2026-12-02T10:15:30+07:00';
-    readonly lockedPositions: ITemplatePosition[] = [{ kind: TEMPLATE_POSITION_KIND.DIGITAL_SIGNATURE, ...TEMPLATE_ARCHIVE_POSITION }];
+    lockedPositions: ITemplatePosition[] = [];
 
     breadcrumbs: MenuItem[] = [{ label: 'Ký số' }, { label: 'Mẫu chữ ký', routerLink: TEMPLATE_URL }, { label: 'Cấu hình' }];
     template: IViewTemplateDetail | null = null;
@@ -78,8 +83,12 @@ export class TemplateConfigComponent extends BaseComponent {
     pdfName = 'File PDF mẫu của hệ thống';
     pdfError: string | null = null;
 
-    get isArchive() {
-        return this.template?.kind === TEMPLATE_KIND.ARCHIVE;
+    get isFixedSignature() {
+        return isFixedSignatureKind(this.template?.kind);
+    }
+
+    get isCopy() {
+        return this.template?.kind === TEMPLATE_KIND.COPY;
     }
 
     // Có thay đổi so với bản đã lưu: trường, khối, ảnh mới / đã bỏ
@@ -209,7 +218,7 @@ export class TemplateConfigComponent extends BaseComponent {
                 wetSignatureImage: this._wetSignatureImage,
                 isRemoveStampImage: this._isRemoveStamp,
                 isRemoveWetSignatureImage: this._isRemoveWetSignature,
-                positions: this.isArchive ? this.positions.filter((position) => position.kind !== TEMPLATE_POSITION_KIND.DIGITAL_SIGNATURE) : this.positions,
+                positions: this.isFixedSignature ? this.positions.filter((position) => position.kind !== TEMPLATE_POSITION_KIND.DIGITAL_SIGNATURE) : this.positions,
             })
             .pipe(
                 finalize(() => (this.submitting = false)),
@@ -245,7 +254,8 @@ export class TemplateConfigComponent extends BaseComponent {
         this._wetSignatureImage = null;
         this._isRemoveStamp = false;
         this._isRemoveWetSignature = false;
-        this.positions = template.positions.filter((position) => !(template.kind === TEMPLATE_KIND.ARCHIVE && position.kind === TEMPLATE_POSITION_KIND.DIGITAL_SIGNATURE));
+        this.lockedPositions = isFixedSignatureKind(template.kind) ? [{ kind: TEMPLATE_POSITION_KIND.DIGITAL_SIGNATURE, ...fixedSignaturePosition(template.kind) }] : [];
+        this.positions = template.positions.filter((position) => !(isFixedSignatureKind(template.kind) && position.kind === TEMPLATE_POSITION_KIND.DIGITAL_SIGNATURE));
         this._baseline = this.snapshot();
     }
 

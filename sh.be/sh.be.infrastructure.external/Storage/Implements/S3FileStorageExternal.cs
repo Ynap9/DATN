@@ -53,18 +53,38 @@ namespace sh.be.infrastructure.external.Storage.Implements
             }
         }
 
+        // Đích tua lại được (file tạm, MemoryStream) thì lỗi đường truyền được thử lại từ đầu: MinIO sau Cloudflare hay trả 5xx
+        // hoặc đứt luồng giữa chừng, một file đứt không được làm hỏng cả job nén / dựng gói hàng nghìn file
         public async Task DownloadToAsync(string objectKey, Stream destination, CancellationToken cancellationToken = default)
         {
-            try
+            var startPosition = destination.CanSeek ? destination.Position : 0;
+            for (var attempt = 1; ; attempt++)
             {
-                using var response = await _client.Value.GetObjectAsync(_s3Settings.Bucket, objectKey, cancellationToken);
-                await response.ResponseStream.CopyToAsync(destination, cancellationToken);
+                try
+                {
+                    using var response = await _client.Value.GetObjectAsync(_s3Settings.Bucket, objectKey, cancellationToken);
+                    await response.ResponseStream.CopyToAsync(destination, cancellationToken);
+                    return;
+                }
+                catch (Exception ex) when (destination.CanSeek && attempt < StorageConst.TRANSFER_ATTEMPTS && IsTransientTransferError(ex))
+                {
+                    _logger.LogWarning($"{nameof(DownloadToAsync)}, objectKey={objectKey}, attempt={attempt}: {ex.Message}, thử lại");
+                    destination.Position = startPosition;
+                    destination.SetLength(startPosition);
+                    await Task.Delay(StorageConst.TRANSFER_RETRY_DELAY_MS * attempt, cancellationToken);
+                }
+                catch (Exception ex) when (ex is AmazonS3Exception || IsTransientTransferError(ex))
+                {
+                    _logger.LogError(ex, $"{nameof(DownloadToAsync)}, objectKey={objectKey}");
+                    throw new UserFriendlyException(ErrorCodes.CoreErrorDownloadFileFailed);
+                }
             }
-            catch (AmazonS3Exception ex)
-            {
-                _logger.LogError(ex, $"{nameof(DownloadToAsync)}, objectKey={objectKey}");
-                throw new UserFriendlyException(ErrorCodes.CoreErrorDownloadFileFailed);
-            }
+        }
+
+        // Lỗi đường truyền đáng thử lại: S3 5xx (Cloudflare 520 / 522…), kết nối hỏng, luồng kết thúc sớm; 4xx như 413 / 403 thì không
+        private static bool IsTransientTransferError(Exception ex)
+        {
+            return ex is IOException || ex is HttpRequestException || ex is AmazonS3Exception { StatusCode: >= HttpStatusCode.InternalServerError };
         }
 
         // Link công khai của đúng kho này ({S3_URL}/{bucket}/{key}) thì trả object key, link kho khác hoặc có query / fragment thì null
@@ -140,23 +160,160 @@ namespace sh.be.infrastructure.external.Storage.Implements
 
         private async Task PutAsync(Stream content, string objectKey, string contentType, S3CannedACL cannedAcl, CancellationToken cancellationToken)
         {
+            if (content.CanSeek && content.Length - content.Position > StorageConst.MULTIPART_PART_SIZE_BYTES)
+            {
+                await PutMultipartAsync(content, objectKey, contentType, cannedAcl, cancellationToken);
+                return;
+            }
+            // Luồng tua lại được thì lỗi đường truyền được gửi lại từ đầu; không để SDK đóng luồng vì người gọi tự giải phóng và cần nó khi thử lại
+            var startPosition = content.CanSeek ? content.Position : 0;
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    await _client.Value.PutObjectAsync(new PutObjectRequest
+                    {
+                        BucketName = _s3Settings.Bucket,
+                        Key = objectKey,
+                        InputStream = content,
+                        AutoCloseStream = false,
+                        ContentType = contentType,
+                        CannedACL = cannedAcl,
+                        UseChunkEncoding = false,
+                        DisableDefaultChecksumValidation = true,
+                    }, cancellationToken);
+                    return;
+                }
+                catch (Exception ex) when (content.CanSeek && attempt < StorageConst.TRANSFER_ATTEMPTS && IsTransientTransferError(ex))
+                {
+                    _logger.LogWarning($"{nameof(PutAsync)}, objectKey={objectKey}, attempt={attempt}: {ex.Message}, thử lại");
+                    content.Position = startPosition;
+                    await Task.Delay(StorageConst.TRANSFER_RETRY_DELAY_MS * attempt, cancellationToken);
+                }
+                catch (Exception ex) when (ex is AmazonS3Exception || IsTransientTransferError(ex))
+                {
+                    _logger.LogError(ex, $"{nameof(PutAsync)}, objectKey={objectKey}");
+                    throw new UserFriendlyException(ErrorCodes.CoreErrorUploadFileFailed, ex);
+                }
+            }
+        }
+
+        // Mỗi phần chép ra bộ đệm riêng rồi mới gửi để SDK không đóng / tua luồng gốc, gửi song song vài phần một lúc;
+        // một phần lỗi thì dừng các phần khác và huỷ upload cho MinIO dọn các phần đã nhận
+        private async Task PutMultipartAsync(Stream content, string objectKey, string contentType, S3CannedACL cannedAcl, CancellationToken cancellationToken)
+        {
+            string? uploadId = null;
+            var parts = new List<Task<PartETag>>();
             try
             {
-                await _client.Value.PutObjectAsync(new PutObjectRequest
+                uploadId = (await _client.Value.InitiateMultipartUploadAsync(new InitiateMultipartUploadRequest
                 {
                     BucketName = _s3Settings.Bucket,
                     Key = objectKey,
-                    InputStream = content,
                     ContentType = contentType,
                     CannedACL = cannedAcl,
-                    UseChunkEncoding = false,
-                    DisableDefaultChecksumValidation = true,
+                }, cancellationToken)).UploadId;
+
+                using var slots = new SemaphoreSlim(StorageConst.MULTIPART_PARALLEL_PARTS);
+                using var stopParts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                try
+                {
+                    while (true)
+                    {
+                        await slots.WaitAsync(stopParts.Token);
+                        var buffer = new byte[StorageConst.MULTIPART_PART_SIZE_BYTES];
+                        var length = await content.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, cancellationToken);
+                        if (length == 0)
+                        {
+                            slots.Release();
+                            break;
+                        }
+                        parts.Add(UploadPartAsync(objectKey, uploadId, parts.Count + 1, buffer, length, slots, stopParts));
+                    }
+                }
+                catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                {
+                    // Một phần đã lỗi và dừng vòng đọc: lỗi thật nằm ở phần đó, lấy ra ở WhenAll dưới
+                }
+                catch
+                {
+                    // Đọc luồng nguồn lỗi: dừng và chờ các phần đang gửi xong hẳn trước khi huỷ upload, lỗi của chúng bỏ qua vì đằng nào cũng huỷ
+                    stopParts.Cancel();
+                    await Task.WhenAll(parts).ContinueWith(_ => { }, TaskScheduler.Default);
+                    throw;
+                }
+                var partETags = await Task.WhenAll(parts);
+
+                await _client.Value.CompleteMultipartUploadAsync(new CompleteMultipartUploadRequest
+                {
+                    BucketName = _s3Settings.Bucket,
+                    Key = objectKey,
+                    UploadId = uploadId,
+                    PartETags = partETags.ToList(),
                 }, cancellationToken);
             }
-            catch (AmazonS3Exception ex)
+            catch (Exception ex)
             {
-                _logger.LogError(ex, $"{nameof(PutAsync)}, objectKey={objectKey}");
+                // Mọi lỗi, kể cả người gọi huỷ, đều phải huỷ upload: phần đã nhận không tự mất khỏi MinIO
+                _logger.LogError(ex, $"{nameof(PutMultipartAsync)}, objectKey={objectKey}");
+                if (uploadId != null)
+                {
+                    try
+                    {
+                        await _client.Value.AbortMultipartUploadAsync(_s3Settings.Bucket, objectKey, uploadId, CancellationToken.None);
+                    }
+                    catch (AmazonS3Exception abortEx)
+                    {
+                        _logger.LogWarning(abortEx, $"{nameof(PutMultipartAsync)}, objectKey={objectKey}, uploadId={uploadId}: huỷ upload lỗi");
+                    }
+                }
+                if (ex is not AmazonS3Exception && !IsTransientTransferError(ex))
+                {
+                    throw;
+                }
                 throw new UserFriendlyException(ErrorCodes.CoreErrorUploadFileFailed, ex);
+            }
+        }
+
+        // Gửi một phần, lỗi đường truyền thì thử lại; hết lượt thì dừng luôn các phần khác vì cả upload đã hỏng
+        private async Task<PartETag> UploadPartAsync(string objectKey, string uploadId, int partNumber, byte[] buffer, int length, SemaphoreSlim slots,
+            CancellationTokenSource stopParts)
+        {
+            try
+            {
+                for (var attempt = 1; ; attempt++)
+                {
+                    try
+                    {
+                        using var part = new MemoryStream(buffer, 0, length, writable: false);
+                        var response = await _client.Value.UploadPartAsync(new UploadPartRequest
+                        {
+                            BucketName = _s3Settings.Bucket,
+                            Key = objectKey,
+                            UploadId = uploadId,
+                            PartNumber = partNumber,
+                            InputStream = part,
+                            PartSize = length,
+                            UseChunkEncoding = false,
+                            DisableDefaultChecksumValidation = true,
+                        }, stopParts.Token);
+                        return new PartETag(partNumber, response.ETag);
+                    }
+                    catch (Exception ex) when (attempt < StorageConst.TRANSFER_ATTEMPTS && IsTransientTransferError(ex))
+                    {
+                        _logger.LogWarning($"{nameof(UploadPartAsync)}, objectKey={objectKey}, part={partNumber}, attempt={attempt}: {ex.Message}, thử lại");
+                        await Task.Delay(StorageConst.TRANSFER_RETRY_DELAY_MS * attempt, stopParts.Token);
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                stopParts.Cancel();
+                throw;
+            }
+            finally
+            {
+                slots.Release();
             }
         }
 

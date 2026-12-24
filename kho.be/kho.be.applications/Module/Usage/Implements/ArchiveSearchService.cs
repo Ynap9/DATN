@@ -62,13 +62,14 @@ namespace kho.be.applications.Module.Usage.Implements
             var subjectFieldIds = String.IsNullOrEmpty(keyword)
                 ? []
                 : _khoDbContext.DocumentFields.IgnoreQueryFilters().Where(f => f.Code == ArchiveConst.ELEMENT_SUBJECT).Select(f => f.Id).ToList();
-            // Chuyên đề không công khai hoặc không khớp khoanh vùng thì coi như không có, kết quả rỗng
+            // Chuyên đề không công khai hoặc không khớp khoanh vùng thì coi như không có, kết quả rỗng.
+            // IgnoreQueryFilters của phông bên dưới tắt lọc cả câu truy vấn, nên chuyên đề, liên kết, văn bản tự kiểm Deleted
             var dossiers = FindPublicDossierQuery(scope);
             if (dto.TopicId != null)
             {
                 var topicDossierIds = from t in FindPublicTopicQuery(scope)
                                       join td in _khoDbContext.TopicDossiers on t.Id equals td.TopicId
-                                      where t.Id == dto.TopicId
+                                      where t.Id == dto.TopicId && !t.Deleted && !td.Deleted
                                       select td.DossierId;
                 dossiers = dossiers.Where(d => topicDossierIds.Contains(d.Id));
             }
@@ -79,7 +80,7 @@ namespace kho.be.applications.Module.Usage.Implements
                             && (dto.FromYear == null || ((d.EndDate ?? d.StartDate) != null && (d.EndDate ?? d.StartDate)!.Value.Year >= dto.FromYear))
                             && (dto.ToYear == null || ((d.StartDate ?? d.EndDate) != null && (d.StartDate ?? d.EndDate)!.Value.Year <= dto.ToYear))
                             && (String.IsNullOrEmpty(keyword) || d.FileCode.Contains(keyword) || d.Title.Contains(keyword)
-                                || _khoDbContext.ArchiveDocuments.Any(x => x.DossierId == d.Id
+                                || _khoDbContext.ArchiveDocuments.Any(x => x.DossierId == d.Id && !x.Deleted
                                     && _khoDbContext.ArchiveDocumentDatas.Any(v => v.DocumentId == x.Id && subjectFieldIds.Contains(v.FieldId) && v.ShortValue.Contains(keyword))))
                         orderby d.FileCode, d.Id
                         select new GetListPublicDossierDto

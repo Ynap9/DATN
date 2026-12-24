@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "kho.be.shared", "..\kho.be.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "kho.be.infrastructure.external", "..\kho.be.infrastructure.external\kho.be.infrastructure.external.csproj", "{9CB42D27-7BCE-467A-A0AE-11DC7AE4FEEA}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "kho.be.tests", "..\kho.be.tests\kho.be.tests.csproj", "{71F5876C-D31E-4EBA-84E4-4A2B4B0A87AA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -97,6 +99,18 @@ Global
 		{9CB42D27-7BCE-467A-A0AE-11DC7AE4FEEA}.Release|x64.Build.0 = Release|Any CPU
 		{9CB42D27-7BCE-467A-A0AE-11DC7AE4FEEA}.Release|x86.ActiveCfg = Release|Any CPU
 		{9CB42D27-7BCE-467A-A0AE-11DC7AE4FEEA}.Release|x86.Build.0 = Release|Any CPU
+		{71F5876C-D31E-4EBA-84E4-4A2B4B0A87AA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{71F5876C-D31E-4EBA-84E4-4A2B4B0A87AA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{71F5876C-D31E-4EBA-84E4-4A2B4B0A87AA}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{71F5876C-D31E-4EBA-84E4-4A2B4B0A87AA}.Debug|x64.Build.0 = Debug|Any CPU
+		{71F5876C-D31E-4EBA-84E4-4A2B4B0A87AA}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{71F5876C-D31E-4EBA-84E4-4A2B4B0A87AA}.Debug|x86.Build.0 = Debug|Any CPU
+		{71F5876C-D31E-4EBA-84E4-4A2B4B0A87AA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{71F5876C-D31E-4EBA-84E4-4A2B4B0A87AA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{71F5876C-D31E-4EBA-84E4-4A2B4B0A87AA}.Release|x64.ActiveCfg = Release|Any CPU
+		{71F5876C-D31E-4EBA-84E4-4A2B4B0A87AA}.Release|x64.Build.0 = Release|Any CPU
+		{71F5876C-D31E-4EBA-84E4-4A2B4B0A87AA}.Release|x86.ActiveCfg = Release|Any CPU
+		{71F5876C-D31E-4EBA-84E4-4A2B4B0A87AA}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

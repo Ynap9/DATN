@@ -18,7 +18,7 @@ import { UsageInfoService } from '@/services/usage-info.service';
 import { UsageRequestService } from '@/services/usage-request.service';
 import { findBadge } from '@/shared/constants/archive.constants';
 import { BACKGROUND_TASK_STATUS } from '@/shared/constants/background-task.constants';
-import { SIGNING_BATCH_ID_PARAM, SIGNING_BATCH_URL } from '@/shared/constants/digital-signature.constants';
+import { SIGNING_BATCH_ID_PARAM, SIGNING_BATCH_URL, TEMPLATE_KIND } from '@/shared/constants/digital-signature.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { REALTIME_EVENT } from '@/shared/constants/realtime.constants';
 import {
@@ -393,6 +393,7 @@ export class RequestDetailComponent extends BaseComponent {
     signCopies() {
         this.pickTemplate(`Ký ${this.signableCopies.length} bản bằng mẫu chữ ký thể hiện chữ "BẢN SAO".`, (templateId) =>
             this.openSigning(this._usageCopyService.createSigningBatch(this.signableCopies.map((copy) => copy.id), templateId)),
+            TEMPLATE_KIND.COPY,
         );
     }
 
@@ -555,9 +556,9 @@ export class RequestDetailComponent extends BaseComponent {
         return { agree, opinion: item.reviewOpinion ?? '', reason: item.rejectReason ?? '' };
     }
 
-    private pickTemplate(message: string, accept: (templateId: number) => void) {
+    private pickTemplate(message: string, accept: (templateId: number) => void, kind?: number) {
         this._dialogService
-            .open(UsageTemplateDialogComponent, { header: 'Chọn mẫu chữ ký', modal: true, closable: true, width: '32rem', data: { message } })
+            .open(UsageTemplateDialogComponent, { header: 'Chọn mẫu chữ ký', modal: true, closable: true, width: '32rem', data: { message, kind } })
             ?.onClose.pipe(takeUntilDestroyed(this._destroyRef))
             .subscribe((templateId: number | undefined) => {
                 if (templateId) accept(templateId);

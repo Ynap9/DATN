@@ -28,7 +28,7 @@ namespace sh.be.domain.Module.Ai.Prompts.Services
                 ?? throw new UserFriendlyException(ErrorCodes.ConstructionErrorDocumentTypeNotFound);
         }
 
-        // Bản nháp hiện có của metadata; chưa có thì tạo nháp rỗng từ bản đang dùng (21.4)
+        // Bản nháp hiện có của metadata; chưa có thì tạo nháp rỗng từ bản đang dùng
         public async Task<PromptTemplate> GetOrCreateDraftAsync(int documentTypeId, string? createdBy, DateTime createdDate)
         {
             var draft = await _promptTemplateRepository.FindDraftAsync(documentTypeId);
@@ -40,7 +40,7 @@ namespace sh.be.domain.Module.Ai.Prompts.Services
             return await CreateDraftAsync(documentTypeId, published?.Id, String.Empty, String.Empty, null, createdBy, createdDate);
         }
 
-        // Tạo nháp mới chép prompt chung của bản ARCHIVED / PUBLISHED; đang có nháp → 910 (21.10)
+        // Tạo nháp mới chép prompt chung của bản ARCHIVED / PUBLISHED; đang có nháp → 910
         public async Task<PromptTemplate> CreateRestoredDraftAsync(PromptTemplate source, string? createdBy, DateTime createdDate)
         {
             if (source.Status == PromptTemplateConst.STATUS_DRAFT)
@@ -63,7 +63,7 @@ namespace sh.be.domain.Module.Ai.Prompts.Services
             }
         }
 
-        // Đọc lại bản nháp sau khi khoá metadata: bản đã bị request khác xuất bản / bỏ thì 909 (21.14)
+        // Đọc lại bản nháp sau khi khoá metadata: bản đã bị request khác xuất bản / bỏ thì 909
         public async Task<PromptTemplate> EnsureDraftAsync(PromptTemplate template)
         {
             var draft = await _promptTemplateRepository.FindDraftAsync(template.DocumentTypeId);
@@ -128,7 +128,7 @@ namespace sh.be.domain.Module.Ai.Prompts.Services
             }).ToList();
         }
 
-        // Cấu hình trường chép sang nháp khôi phục: bỏ trường không còn hợp lệ và trường có key theo FieldNameOcr hiện tại rỗng / quá dài / trùng (21.10)
+        // Cấu hình trường chép sang nháp khôi phục: bỏ trường không còn hợp lệ và trường có key theo FieldNameOcr hiện tại rỗng / quá dài / trùng
         public static List<PromptFieldConfigValue> BuildRestoredFieldConfigs(List<PromptFieldConfig> sourceConfigs, List<DocumentField> documentFields)
         {
             var ocrFieldById = documentFields.Where(field => field.IsFieldOcr).ToDictionary(field => field.Id);
@@ -146,7 +146,7 @@ namespace sh.be.domain.Module.Ai.Prompts.Services
                 .ToList();
         }
 
-        // Cảnh báo lệch trường (21.8): trường OCR hiện có mà bản chưa cấu hình, và cấu hình trỏ trường đã xoá / tắt OCR / khác metadata
+        // Cảnh báo lệch trường: trường OCR hiện có mà bản chưa cấu hình, và cấu hình trỏ trường đã xoá / tắt OCR / khác metadata
         public static PromptFieldClassification Classify(List<int> configuredFieldIds, List<DocumentField> documentFields)
         {
             var ocrFieldIds = documentFields.Where(field => field.IsFieldOcr).Select(field => field.Id).ToList();
@@ -155,7 +155,7 @@ namespace sh.be.domain.Module.Ai.Prompts.Services
                 configuredFieldIds.Except(ocrFieldIds).ToList());
         }
 
-        // Điều kiện xuất bản (21.9): không còn cấu hình trường không hợp lệ (911), có ít nhất một trường đang dùng (913)
+        // Điều kiện xuất bản: không còn cấu hình trường không hợp lệ (911), có ít nhất một trường đang dùng (913)
         public static void EnsurePublishable(List<PromptFieldConfig> configs, List<DocumentField> documentFields)
         {
             var classification = Classify(configs.Select(config => config.DocumentFieldId).ToList(), documentFields);
@@ -169,7 +169,7 @@ namespace sh.be.domain.Module.Ai.Prompts.Services
             }
         }
 
-        // Ghép prompt gửi AI (21.11): bỏ cấu hình không hợp lệ và trường tạm tắt, trường theo Order; trường kiểu danh mục liệt kê giá trị danh mục hiện tại (Task 75); hàm thuần để Task 22B gọi lại
+        // Ghép prompt gửi AI: bỏ cấu hình không hợp lệ và trường tạm tắt, trường theo Order; trường kiểu danh mục liệt kê giá trị danh mục hiện tại; hàm thuần để luồng OCR gọi lại
         public static ComposedPrompt Compose(PromptTemplate template, List<PromptFieldConfig> configs, List<DocumentField> documentFields,
             Dictionary<int, EnumFieldValues> enumFieldValues)
         {
@@ -247,7 +247,8 @@ namespace sh.be.domain.Module.Ai.Prompts.Services
                 var lines = new List<string>(instructionLines);
                 var details = BuildFieldDetails(config, enumFieldValues);
                 lines.Add($"Đây là ảnh một trang văn bản tiếng Việt. Hãy đọc và lấy trường \"{ocrFieldById[config.DocumentFieldId].Name}\"{(details.Count > 0 ? $": {String.Join(" | ", details)}" : String.Empty)}.");
-                lines.Add($"Trả về MỘT đối tượng JSON duy nhất dạng {{\"{config.OutputKey}\": \"giá trị\"}}. Không thấy thì để chuỗi rỗng.");
+                // Không đưa chữ mẫu vào khuôn JSON: model nhỏ (Vintern 1B) chép nguyên chữ mẫu thay vì đọc ảnh
+                lines.Add($"Trả về MỘT đối tượng JSON duy nhất có đúng một khoá \"{config.OutputKey}\", giá trị là chữ đọc được trên ảnh, giữ nguyên chính tả. Không thấy thì để chuỗi rỗng.");
                 fields.Add(new FieldPrompt(config.OutputKey, config.IsRequired, String.Join("\n", lines)));
             }
             return new ComposedFieldPrompts(template.SystemPrompt, fields);

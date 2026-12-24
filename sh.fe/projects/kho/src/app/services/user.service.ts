@@ -1,7 +1,7 @@
 import { SKIP_ERROR_TOAST } from "@/core/http/http-context";
 import { HttpClient, HttpContext } from "@angular/common/http";
 import { inject, Injectable } from "@angular/core";
-import { ICreateUser, IFindPagingUser, IUpdateRoleUser, IViewMe, IViewUser } from "@/models/user.model";
+import { IChangePassword, ICreateUser, IFindPagingUser, IUpdateMyProfile, IUpdateRoleUser, IViewMe, IViewUser } from "@/models/user.model";
 import { IBaseResponse, IBaseResponsePaging, IBaseResponseWithData } from "@app/ui";
 import { apiUrl } from "@/shared/utils/api-url";
 
@@ -23,6 +23,14 @@ export class UserService {
 
     create(body: ICreateUser) {
         return this.http.post<IBaseResponse>(this.api, body);
+    }
+
+    updateMyProfile(body: IUpdateMyProfile) {
+        return this.http.put<IBaseResponse>(this.api, body);
+    }
+
+    changePassword(body: IChangePassword) {
+        return this.http.put<IBaseResponse>(`${this.api}/change-password`, body);
     }
 
     delete(userId: string) {

@@ -24,6 +24,7 @@ import {
     RECORD_STATUS_NAMES,
 } from '@/shared/constants/archive.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
+import { PUBLISH_LEVEL, PUBLISH_LEVELS } from '@/shared/constants/usage.constants';
 
 // Ô của văn bản bản mới đem so với văn bản cùng số thứ tự trong kho
 type DuplicateCell = 'docIdSuffix' | 'subject' | 'issuedDate' | 'numberOfPage' | 'sha256';
@@ -93,7 +94,7 @@ export class DossierDuplicateComponent extends BaseComponent {
         return findBadge(DUPLICATE_COMPARE_RESULTS, this.duplicate!.compareResult ?? 0);
     }
 
-    // "136 / 138 văn bản trùng SHA-256": số văn bản bản mới có SHA-256 trùng văn bản cùng số thứ tự trong kho
+    // "136 / 138 văn bản trùng SHA-256": số văn bản bản mới cùng tệp với văn bản cùng số thứ tự trong kho
     get matchedText() {
         const documents = this.duplicate!.new.documents;
         const matched = documents.filter((document) => !this.isDifferentCell(document, 'sha256')).length;
@@ -158,7 +159,7 @@ export class DossierDuplicateComponent extends BaseComponent {
         if (!this.duplicate?.old) return false;
         const old = this._oldBySuffix.get(document.docIdSuffix);
         if (!old) return true;
-        return cell === 'sha256' ? old.sha256.toLowerCase() !== document.sha256.toLowerCase() : (old[cell] ?? '') !== (document[cell] ?? '');
+        return cell === 'sha256' ? !document.isSameFile : (old[cell] ?? '') !== (document[cell] ?? '');
     }
 
     // "4f1c…a90e"
@@ -208,6 +209,12 @@ export class DossierDuplicateComponent extends BaseComponent {
             });
     }
 
+    // Tiếp nhận thay thế một hồ sơ đang công bố: hồ sơ mới vào kho ở mức Ẩn nên độc giả tạm không thấy
+    get republishLevel() {
+        const level = this.duplicate?.old?.publishLevel ?? PUBLISH_LEVEL.HIDDEN;
+        return this.pendingDecision === DUPLICATE_DECISION.REPLACE && level > PUBLISH_LEVEL.HIDDEN ? PUBLISH_LEVELS.find((item) => item.value === level)?.label : null;
+    }
+
     // Quyết xong quay về danh sách
     decide() {
         const decision = this.pendingDecision;
@@ -218,12 +225,13 @@ export class DossierDuplicateComponent extends BaseComponent {
         }
         this.deciding = true;
         const body = { decision, reason: this.reason.value.trim() };
+        const republishNote = this.republishLevel ? '. Hồ sơ mới đang Ẩn, cần đề xuất công bố lại' : '';
         (this.isSubmission ? this._receiveService.decideDuplicate(this.dossierId, body) : this._archiveDossierService.decideDuplicate(this.dossierId, body))
             .pipe(takeUntilDestroyed(this._destroyRef))
             .subscribe({
                 next: (res) => {
                     this.deciding = false;
-                    if (this.isResponseSucceed(res, true, `Đã ${this.decisionLabel(decision).toLowerCase()}`)) {
+                    if (this.isResponseSucceed(res, true, `Đã ${this.decisionLabel(decision).toLowerCase()}${republishNote}`)) {
                         this.pendingDecision = null;
                         this.back();
                     }

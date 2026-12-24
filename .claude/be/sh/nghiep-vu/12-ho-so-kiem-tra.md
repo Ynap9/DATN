@@ -81,7 +81,7 @@ Body: `{ id, projectId, documentTypeId, datas: [{ documentFieldId, data }], note
 - Lỗi, không ghi gì: hồ sơ không tồn tại `305`; sai dự án / loại văn bản `319`; dự án không tồn tại `303`; dự án `DONE` `316`, hết hạn `323`
   (**trừ SuperAdmin**); trường gửi trùng `318`; trường không thuộc cấu hình dự án + loại văn bản `311`; ghi chú quá 1000 ký tự `400`;
   giá trị trường dài quá 4000 ký tự sau khi trim `355` (kiểm trong entity `SubmissionData`, mọi chỗ ghi `Data` đều qua đây).
-- `versionDate` bắt buộc (thiếu → `400`); lệch mốc hiện tại → `356`, không ghi gì ([Xung đột khi hai người cùng sửa](#xung-đột-khi-hai-người-cùng-sửa)); kết quả trả `versionDate` mới.
+- `versionDate` bắt buộc (thiếu → `374` trong envelope, kiểm ở `EnsureVersionUnchanged`); lệch mốc hiện tại → `356`, không ghi gì ([Xung đột khi hai người cùng sửa](#xung-đột-khi-hai-người-cùng-sửa)); kết quả trả `versionDate` mới.
 - `changedDataCount` = số ô sửa + số ô thêm; audit `Kiểm tra văn bản`, `Update` lưu `StatusCheck` và giá trị cũ / mới từng trường. Task 43A: log
   lưu thêm `ChangedDatas` = JSON `[{ documentFieldId, oldData, newData }]` theo thứ tự `SubmissionCheckPlan.Changes` (ô thêm `oldData = ""`, không sửa → `"[]"`, log trước 43A `null`).
 - Task 40: mở transaction **trước** mọi luật, đọc văn bản `WITH (UPDLOCK, ROWLOCK)` (`EnsureSubmissionExistsForUpdateAsync`) giữ tới commit —

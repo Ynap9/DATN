@@ -40,7 +40,7 @@ namespace sh.be.applications.Module.Ai.Implements
             _documentFieldDomainService = documentFieldDomainService;
         }
 
-        // Màn sửa prompt của metadata kèm 2 danh sách cảnh báo trường thiếu / không còn hợp lệ (21.8)
+        // Màn sửa prompt của metadata kèm 2 danh sách cảnh báo trường thiếu / không còn hợp lệ
         public async Task<ViewPromptEditorDto> FindEditor(int documentTypeId)
         {
             _logger.LogInformation($"{nameof(FindEditor)}, documentTypeId={documentTypeId}");
@@ -162,7 +162,7 @@ namespace sh.be.applications.Module.Ai.Implements
             }
         }
 
-        // Khôi phục bản ARCHIVED / PUBLISHED thành nháp mới, chỉ chép cấu hình trường còn hợp lệ (21.10)
+        // Khôi phục bản ARCHIVED / PUBLISHED thành nháp mới, chỉ chép cấu hình trường còn hợp lệ
         public async Task<int> Restore(int id)
         {
             _logger.LogInformation($"{nameof(Restore)}, id={id}");
@@ -198,7 +198,7 @@ namespace sh.be.applications.Module.Ai.Implements
             }
         }
 
-        // Bỏ nháp: xoá mềm bản nháp và cấu hình trường của nó (21.12)
+        // Bỏ nháp: xoá mềm bản nháp và cấu hình trường của nó
         public async Task Discard(int id)
         {
             _logger.LogInformation($"{nameof(Discard)}, id={id}");
@@ -233,7 +233,7 @@ namespace sh.be.applications.Module.Ai.Implements
             }
         }
 
-        // Xem trước prompt ghép từ một bản, bỏ cấu hình trường không hợp lệ và trường tạm tắt (21.11)
+        // Xem trước prompt ghép từ một bản, bỏ cấu hình trường không hợp lệ và trường tạm tắt
         public async Task<ViewComposedPromptDto> Preview(int id)
         {
             _logger.LogInformation($"{nameof(Preview)}, id={id}");

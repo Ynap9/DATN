@@ -5,6 +5,8 @@ namespace kho.be.applications.Base.Dtos.DigitalSignature
         public string? SigningReason { get; set; }
         public string? SigningLocation { get; set; }
         public bool IsArchive { get; set; }
+        // Chữ ký hiện bằng chữ "BẢN SAO" thay tên người ký và thời gian
+        public bool IsCopy { get; set; }
         public bool IsShowDigitalSignature { get; set; }
         public bool IsDigitalSignatureInImage { get; set; }
         public byte[]? StampImage { get; set; }

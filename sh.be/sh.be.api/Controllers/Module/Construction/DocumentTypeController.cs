@@ -105,8 +105,8 @@ namespace sh.be.api.Controllers.Module.Construction
         {
             try
             {
-                await _documentTypeService.Create(dto);
-                return new();
+                var data = await _documentTypeService.Create(dto);
+                return new(data);
             }
             catch (Exception ex)
             {

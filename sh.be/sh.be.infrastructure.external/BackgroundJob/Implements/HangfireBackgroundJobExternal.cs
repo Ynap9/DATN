@@ -76,7 +76,7 @@ namespace sh.be.infrastructure.external.BackgroundJob.Implements
                 return null;
             }
 
-            // Job lỗi đang chờ Hangfire thử lại có state Scheduled, Error rỗng: đọc thêm số lần thử lại và lý do lần Failed gần nhất (Task 78.3).
+            // Job lỗi đang chờ Hangfire thử lại có state Scheduled, Error rỗng: đọc thêm số lần thử lại và lý do lần Failed gần nhất.
             // Lịch sử state vẫn giữ Failed trước Scheduled nên đọc được loại exception; chỉ trả message UserFriendlyException như FindJob, lỗi hệ thống để null
             int? retryCount = null;
             string? lastFailedReason = null;

@@ -3,6 +3,8 @@ namespace kho.be.shared.Constants.DigitalSignature
     public static class TemplateConst
     {
         public const string DEFAULT_ARCHIVE_NAME = "Ký số TT05";
+        public const string DEFAULT_COPY_NAME = "Bản sao có xác thực";
+        public const string DEFAULT_COPY_DESCRIPTION = "Chữ ký số thể hiện bằng chữ BẢN SAO theo Thông tư 05/2025/TT-BNV Điều 41";
         public const string DEFAULT_ARCHIVE_DESCRIPTION = "Mẫu ký tài liệu lưu trữ theo Thông tư 05/2025/TT-BNV";
 
         public const int DEFAULT_INTENSITY = 140;
@@ -23,7 +25,11 @@ namespace kho.be.shared.Constants.DigitalSignature
 
         public const int KIND_ARCHIVE = 1;
         public const int KIND_STANDARD = 2;
-        public static readonly IReadOnlyList<int> KINDS = [KIND_ARCHIVE, KIND_STANDARD];
+        // Bản sao có xác thực: chữ ký số hiện bằng chữ "BẢN SAO" (TT05 Đ41.2)
+        public const int KIND_COPY = 3;
+        public static readonly IReadOnlyList<int> KINDS = [KIND_ARCHIVE, KIND_STANDARD, KIND_COPY];
+        // Kiểu có vị trí và chữ của chữ ký số do thông tư quy định, người dùng không đổi được
+        public static readonly IReadOnlyList<int> FIXED_SIGNATURE_KINDS = [KIND_ARCHIVE, KIND_COPY];
 
         public const int ARCHIVE_SIGNATURE_PAGE = 1;
         // Khối 170 x 30 pt sát góc trên bên phải, chừa lề 8 pt, đo trên trang A4 tham chiếu
@@ -31,6 +37,14 @@ namespace kho.be.shared.Constants.DigitalSignature
         public const double ARCHIVE_SIGNATURE_Y_RATIO = ARCHIVE_SIGNATURE_MARGIN / PdfSigningConst.REFERENCE_PAGE_HEIGHT;
         public const double ARCHIVE_SIGNATURE_WIDTH_RATIO = ARCHIVE_SIGNATURE_WIDTH / PdfSigningConst.REFERENCE_PAGE_WIDTH;
         public const double ARCHIVE_SIGNATURE_HEIGHT_RATIO = ARCHIVE_SIGNATURE_HEIGHT / PdfSigningConst.REFERENCE_PAGE_HEIGHT;
+        // Chữ "BẢN SAO" nằm ngay dưới khối chữ ký của bản gốc để không đè lên nhau
+        public const double COPY_SIGNATURE_X_RATIO = (PdfSigningConst.REFERENCE_PAGE_WIDTH - ARCHIVE_SIGNATURE_MARGIN - COPY_SIGNATURE_WIDTH) / PdfSigningConst.REFERENCE_PAGE_WIDTH;
+        public const double COPY_SIGNATURE_Y_RATIO = COPY_SIGNATURE_TOP / PdfSigningConst.REFERENCE_PAGE_HEIGHT;
+        public const double COPY_SIGNATURE_WIDTH_RATIO = COPY_SIGNATURE_WIDTH / PdfSigningConst.REFERENCE_PAGE_WIDTH;
+        public const double COPY_SIGNATURE_HEIGHT_RATIO = COPY_SIGNATURE_HEIGHT / PdfSigningConst.REFERENCE_PAGE_HEIGHT;
+        public const double COPY_SIGNATURE_TOP = ARCHIVE_SIGNATURE_MARGIN + ARCHIVE_SIGNATURE_HEIGHT;
+        private const double COPY_SIGNATURE_WIDTH = 60;
+        private const double COPY_SIGNATURE_HEIGHT = 16;
         private const double ARCHIVE_SIGNATURE_MARGIN = 8;
         private const double ARCHIVE_SIGNATURE_WIDTH = 170;
         private const double ARCHIVE_SIGNATURE_HEIGHT = 30;

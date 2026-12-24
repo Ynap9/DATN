@@ -11,6 +11,10 @@
 | `Backup:DatabaseBackupPath` | Thư mục SQL Server ghi được **và** API đọc được (`.bak` tạm, xoá sau khi tải lên) |
 | `Backup:SourcePrefix` | Chỉ chép object dưới prefix này (dev thử trên một hồ sơ); trống = cả bucket chính |
 
+Lưu ý: Máy dev dùng DB `10.20.0.108` (SQL Server trong container) thì `.bak` nằm ở máy đó, API trên máy dev không đọc được →
+lượt sao lưu chặn `2454` dù đã khai bộ thứ hai; chỉ chạy thử được khi API và SQL Server chung máy hoặc chung thư mục mount
+(đúng cách deploy). Bộ thứ hai trên dev: bucket `kho-backup` cùng MinIO, khoá trong user-secrets.
+
 Job (`BackgroundJob:Jobs`): `BackupIncremental` `0 1 * * *`, `BackupFull` `0 3 1 * *`, `BackupPurge` `0 5 * * *` (`BackupJob`).
 
 ## Một lượt (`BackupService`, `baoquan.BackupRun`)

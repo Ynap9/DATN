@@ -225,7 +225,7 @@ namespace kho.be.applications.Module.Archive.Implements
                         join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
                         join f in _khoDbContext.Fonds.IgnoreQueryFilters() on d.FondsId equals f.Id
                         join t in _khoDbContext.DocumentTypes.IgnoreQueryFilters() on x.DocumentTypeId equals t.Id
-                        where x.Id == documentId && d.Status != ArchiveConst.STATUS_REJECTED
+                        where x.Id == documentId && !x.Deleted && d.Status != ArchiveConst.STATUS_REJECTED
                         select new
                         {
                             Document = x,
@@ -368,7 +368,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 var longest = (from v in _khoDbContext.ArchiveDocumentDatas
                                join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
                                join x in _khoDbContext.ArchiveDocuments on v.DocumentId equals x.Id
-                               where x.DossierId == dossier.Id && f.Code == ArchiveConst.ELEMENT_MAINTENANCE
+                               where x.DossierId == dossier.Id && !x.Deleted && f.Code == ArchiveConst.ELEMENT_MAINTENANCE
                                group v by v.Value into g
                                select new { Value = g.Key, Count = g.Count() })
                               .AsEnumerable()

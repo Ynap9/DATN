@@ -34,11 +34,11 @@
                 <p class="-mt-1.5 mb-2.5 text-[11.5px] text-[var(--app-faint)]">Kéo từng mẫu dưới đây thả vào trang bên phải.</p>
 
                 <div class="flex flex-col items-center gap-2.5 rounded-[9px] border border-dashed border-[var(--app-line)] bg-[#f7f9f8] p-3">
-                    @if (isArchive) {
+                    @if (isFixedSignature) {
                         <div class="w-full overflow-hidden rounded border border-[var(--app-blue-line)] bg-white px-2.5 py-1.5 text-right text-[11px] leading-[1.45]"
                             style="font-family: 'Times New Roman', serif">
                             <b class="block font-semibold">{{ signatureText }}</b>
-                            <span class="block">{{ signatureSample }}</span>
+                            @if (!isCopy) {<span class="block">{{ signatureSample }}</span>}
                         </div>
                         <span class="inline-flex items-center gap-1 text-[11.5px] text-[var(--app-blue)]"><i class="pi pi-lock text-[10px]"></i>Chữ ký số khoá góc trên phải trang 1, đặt sẵn theo TT05</span>
                     } @else if (isShowDigitalSignature) {
@@ -54,8 +54,8 @@
                     @if (stampUrl) {
                         <img class="max-h-24 max-w-full cursor-grab object-contain active:cursor-grabbing" [src]="stampUrl" alt="Dấu đỏ" draggable="true" (dragstart)="onPaletteDragStart($event, kind.STAMP)" />
                     }
-                    @if (!stampUrl && !wetSignatureUrl && (isArchive || !isShowDigitalSignature)) {
-                        <span class="text-xs text-[var(--app-faint)]">{{ isArchive ? '' : 'Chưa có gì để hiển thị' }}</span>
+                    @if (!stampUrl && !wetSignatureUrl && (isFixedSignature || !isShowDigitalSignature)) {
+                        <span class="text-xs text-[var(--app-faint)]">{{ isFixedSignature ? '' : 'Chưa có gì để hiển thị' }}</span>
                     }
                 </div>
 
@@ -79,7 +79,7 @@
             <article class="min-w-0 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] px-3.5 py-3 shadow-[var(--app-shadow)]">
                 <p class="m-0 mb-2.5 text-[13px] font-bold">Tuỳ chọn</p>
 
-                @if (!isArchive) {
+                @if (!isFixedSignature) {
                     <div class="mb-3 flex items-start gap-2.5">
                         <p-checkbox [(ngModel)]="isShowDigitalSignature" [binary]="true" inputId="show-sig" />
                         <label for="show-sig" class="cursor-pointer text-[12.5px] leading-[1.45]">Hiển thị chữ ký số trên tài liệu
@@ -100,7 +100,7 @@
                     </label>
                 </div>
 
-                @if (!isArchive && isShowDigitalSignature) {
+                @if (!isFixedSignature && isShowDigitalSignature) {
                     <div class="mb-3 flex items-center justify-between gap-2.5 text-[12.5px]">
                         <label class="font-semibold">Màu chữ ký số</label>
                         <div class="flex items-center gap-2">
@@ -172,8 +172,8 @@
 
             <div class="relative max-h-[74vh] min-h-[220px] overflow-auto rounded-[9px] border border-[var(--app-line)] bg-[#f7f9f8] p-2.5" style="scrollbar-gutter: stable">
                 <app-template-page-canvas [pdfData]="pdfData" [(pageCount)]="pageCount" [(positions)]="positions" [stampUrl]="stampUrl" [wetSignatureUrl]="wetSignatureUrl"
-                    [signatureText]="signatureText" [signatureColor]="isArchive ? '#000000' : digitalSignatureColor" [signatureFont]="isArchive ? 'Times New Roman' : digitalSignatureFont"
-                    [signatureFontSize]="isArchive ? 10 : digitalSignatureFontSize" [lockedPositions]="isArchive ? lockedPositions : []" />
+                    [signatureText]="signatureText" [signatureColor]="isFixedSignature ? '#000000' : digitalSignatureColor" [signatureFont]="isFixedSignature ? 'Times New Roman' : digitalSignatureFont"
+                    [signatureFontSize]="isFixedSignature ? 10 : digitalSignatureFontSize" [lockedPositions]="lockedPositions" [signatureOnly]="isCopy" />
             </div>
             <p class="mb-0 mt-2.5 text-[11.5px] text-[var(--app-faint)]">Khối lưu kèm số trang: thả vào trang nào thì lúc ký vẽ vào đúng trang đó.</p>
         </article>

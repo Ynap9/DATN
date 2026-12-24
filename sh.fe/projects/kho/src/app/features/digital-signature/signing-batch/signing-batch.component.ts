@@ -32,7 +32,9 @@ import {
     SIGNING_BATCH_STATUS,
     SIGNING_FILE_STATUS,
     SIGNING_UPLOAD_CHUNK_SIZE,
-    TEMPLATE_ARCHIVE_POSITION,
+    TEMPLATE_COPY_TEXT,
+    fixedSignaturePosition,
+    isFixedSignatureKind,
     TEMPLATE_KIND,
     TEMPLATE_POSITION_KIND,
     TEMPLATE_URL,
@@ -100,7 +102,8 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
         ...(this.canUpload ? [{ value: 'file' as BatchSource, label: 'Từ máy' }] : []),
         ...(this.canSignArchive ? [{ value: 'archive' as BatchSource, label: 'Từ kho lưu trữ' }] : []),
     ];
-    source: BatchSource = this.canUpload ? 'file' : 'archive';
+    // null: người chỉ được ký lô hệ thống dựng sẵn, không tự tạo lô
+    source: BatchSource | null = this.sources[0]?.value ?? null;
     fondsList: IViewFondsListItem[] = [];
     fondsId: number | null = null;
     accessions: (IViewFondsAccession & { label: string })[] = [];
@@ -146,6 +149,8 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     // File PDF chọn ở bước đầu, tải lên ngay sau khi tạo lô
     pendingFiles: File[] = [];
     templates: IViewTemplate[] = [];
+    // Mẫu bản sao chỉ dùng cho lô hệ thống dựng sẵn, không cho chọn khi tự tạo lô
+    selectableTemplates: IViewTemplate[] = [];
     templateId: number | null = null;
     // Tên thư mục chứa file đã ký, bắt buộc
     signedFolderName = defaultSignedFolderName();
@@ -197,13 +202,17 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
         return this.certificates.find((certificate) => certificate.thumbprint === this.thumbprint) ?? null;
     }
 
-    get isArchive() {
-        return this.batchTemplate?.kind === TEMPLATE_KIND.ARCHIVE;
+    get isFixedSignature() {
+        return isFixedSignatureKind(this.batchTemplate?.kind);
     }
 
-    // Tên in trên chữ ký là chủ chứng thư
+    get isCopyPreview() {
+        return this.previewTemplate?.kind === TEMPLATE_KIND.COPY;
+    }
+
+    // Tên in trên chữ ký là chủ chứng thư; bản sao có xác thực in chữ BẢN SAO
     get previewName() {
-        return this.selectedCertificate?.commonName ?? 'Tên người ký';
+        return this.isCopyPreview ? TEMPLATE_COPY_TEXT : this.selectedCertificate?.commonName ?? 'Tên người ký';
     }
 
     // Số file còn phải ký lấy theo số liệu lô (file đang ký dở và file lỗi đều được ký lại khi bắt đầu),
@@ -293,7 +302,8 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
             .subscribe((res) => {
                 if (this.isResponseSucceed(res)) {
                     this.templates = res.data.items;
-                    this.templateId ??= this.templates[0]?.id ?? null;
+                    this.selectableTemplates = this.templates.filter((template) => template.kind !== TEMPLATE_KIND.COPY);
+                    this.templateId ??= this.selectableTemplates[0]?.id ?? null;
                     if (this.source === 'archive') this.selectArchiveTemplate();
                 }
             });
@@ -524,7 +534,7 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
 
     // Khối chữ ký số của mẫu TT05 do máy chủ đặt cố định, mẫu thường dùng vị trí đã cấu hình
     get previewLockedPositions(): ITemplatePosition[] {
-        return this.previewTemplate?.kind === TEMPLATE_KIND.ARCHIVE ? [{ kind: TEMPLATE_POSITION_KIND.DIGITAL_SIGNATURE, ...TEMPLATE_ARCHIVE_POSITION }] : [];
+        return isFixedSignatureKind(this.previewTemplate?.kind) ? [{ kind: TEMPLATE_POSITION_KIND.DIGITAL_SIGNATURE, ...fixedSignaturePosition(this.previewTemplate?.kind) }] : [];
     }
 
     // Vẽ tới trang cuối có khối chữ ký để khối đặt ở trang sau trang 1 vẫn thấy được
@@ -535,7 +545,7 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
     get previewPositions(): ITemplatePosition[] {
         const template = this.previewTemplate;
         if (!template) return [];
-        return template.positions.filter((position) => !(template.kind === TEMPLATE_KIND.ARCHIVE && position.kind === TEMPLATE_POSITION_KIND.DIGITAL_SIGNATURE));
+        return template.positions.filter((position) => !(isFixedSignatureKind(template.kind) && position.kind === TEMPLATE_POSITION_KIND.DIGITAL_SIGNATURE));
     }
 
     // Trang đầu của file đầu tiên còn phải ký, vẽ kèm khối chữ ký theo mẫu của lô; chỉ tải lại khi đổi lô hoặc đổi file
