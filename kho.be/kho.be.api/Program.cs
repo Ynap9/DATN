@@ -66,9 +66,12 @@ using kho.be.shared.Constants.DigitalSignature;
 using kho.be.shared.Constants.Packaging;
 using kho.be.shared.Constants.SignalR;
 using kho.be.shared.Constants.Swagger;
+using kho.be.shared.Constants.Usage;
 using kho.be.shared.Constants.Versioning;
 using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Http;
+using kho.be.shared.HttpRequest.Error;
+using kho.be.shared.HttpRequest;
 using kho.be.shared.Settings;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -87,6 +90,7 @@ using Scalar.AspNetCore;
 using System.Globalization;
 using System.Net;
 using System.Text;
+using System.Threading.RateLimiting;
 
 var logger = LogManager.Setup().LoadConfigurationFromAppSettings().GetCurrentClassLogger();
 logger.Info("Starting kho.be.api...");
@@ -154,6 +158,26 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     {
         options.KnownNetworks.Add(Microsoft.AspNetCore.HttpOverrides.IPNetwork.Parse(network));
     }
+});
+#endregion
+
+#region rate limit
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy(ReaderConst.REGISTER_RATE_LIMIT_POLICY, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? String.Empty,
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = ReaderConst.REGISTER_LIMIT_PER_WINDOW,
+            Window = TimeSpan.FromMinutes(ReaderConst.REGISTER_LIMIT_WINDOW_MINUTES),
+        }));
+    // Trả envelope như lỗi nghiệp vụ để FE hiện đúng câu báo
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.StatusCode = StatusCodes.Status200OK;
+        await context.HttpContext.Response.WriteAsJsonAsync(new ApiResponse(StatusCodeE.Error, null, ErrorCodes.UsageErrorReaderRegisterTooMany,
+            ErrorMessages.GetMessage(ErrorCodes.UsageErrorReaderRegisterTooMany)), cancellationToken);
+    };
 });
 #endregion
 
@@ -556,6 +580,7 @@ app.UseRequestLocalization(new RequestLocalizationOptions()
     .AddSupportedCultures(CultureInfo.InvariantCulture.Name)
     .AddSupportedUICultures(CultureInfo.InvariantCulture.Name));
 app.UseCors(ProgramExtensions.CorsPolicy);
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<TokenRevocationMiddleware>();
 app.UseAuthorization();

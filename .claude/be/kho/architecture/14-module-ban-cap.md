@@ -27,7 +27,8 @@ Trạng thái: 1 Đang tạo, 2 Chờ ký, 3 Sẵn sàng, 4 Hết hạn, 5 Đã 
   xoá của phiếu theo hạn mới. `OpenReadingCopy` đóng tên lưu trữ, trả luồng inline, ghi `AccessLog` hành động 4; không xét mức công bố.
 - **Bản sao**: tác vụ nền cắt trang `FromPage–ToPage`, đóng tên lưu trữ, chữ "BẢN SAO" (TNR 10, góc trên phải trang đầu). Hạn tải =
   ngày duyệt dòng + `COPY_DOWNLOAD_DURATION`, `PurgeDate` = hạn tải + `READING_COPY_PURGE`.
-- **Có xác thực**: như bản sao nhưng không đóng chữ (Đ41.2: chữ ký số hiện bằng chữ "BẢN SAO" của mẫu chữ ký K02B). `CreateSigningBatch`
+- **Có xác thực**: như bản sao nhưng không đóng chữ: chữ ký số tự hiện bằng chữ "BẢN SAO" (Đ41.2) qua mẫu chữ ký kiểu 3 Bản sao có xác thực
+  (`TemplateConst.KIND_COPY`, có sẵn một mẫu do seed tạo); trình ký bằng mẫu kiểu khác bị `3174`; ngược lại mẫu này không ký được tài liệu lưu trữ / văn bản hành chính (`5666`). Chữ nằm dưới khối chữ ký của bản gốc. `CreateSigningBatch`
   cấp `AuthNo` rồi gọi `ISystemSigningService.CreateBatch` với mẫu do FE chọn. `ApplyAsync` chép bản ký sang khoá riêng, ghi
   `SignedBy` / `SignedDate`, sang Sẵn sàng và báo độc giả; không `SaveChanges` (runner lưu).
 - **DIP**: bước 1 cấp `AuthNo`, hạn tải, tạo tệp xác thực PDF/A 11 thông tin Đ42.2 → Chờ ký. Ký xong → Chờ đóng gói. Viên chức bấm Đóng gói
@@ -65,5 +66,5 @@ Mã lỗi 3161–3173: 3161 không thấy bản, 3162 tài liệu không còn ph
 không cấp được, 3166 đã có bản, 3167 bản chưa sẵn sàng, 3168 hết hạn tải, 3169 không trình ký được, 3170 không đóng gói được, 3171 không
 chọn dòng, 3172 không tạo được bản cấp, 3173 dữ liệu sai (ghi chú dài, lô ký nhiều phiếu).
 
-Lưu ý: ký bằng token thật với mẫu chữ ký "BẢN SAO" (K02B) chưa kiểm; harness dùng bản giả của `ISystemSigningService` và gọi thẳng
+Lưu ý: ký bằng token thật với mẫu Bản sao có xác thực chưa kiểm (mới kiểm hình chữ ký bằng `kho.be.tests`); harness dùng bản giả của `ISystemSigningService` và gọi thẳng
 `ApplyAsync`. Bản sao và tệp xác thực chưa xem bằng mắt (máy không có công cụ dựng ảnh PDF).

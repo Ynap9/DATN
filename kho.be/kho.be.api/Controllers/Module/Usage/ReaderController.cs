@@ -10,6 +10,7 @@ using kho.be.shared.HttpRequest;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace kho.be.api.Controllers.Module.Usage
 {
@@ -28,6 +29,7 @@ namespace kho.be.api.Controllers.Module.Usage
         // Trang đăng ký công khai, chưa có tài khoản nên không đăng nhập
         [HttpPost("register")]
         [AllowAnonymous]
+        [EnableRateLimiting(ReaderConst.REGISTER_RATE_LIMIT_POLICY)]
         [RequestSizeLimit(ReaderConst.REGISTER_REQUEST_MAX_BYTES)]
         [RequestFormLimits(MultipartBodyLengthLimit = ReaderConst.REGISTER_REQUEST_MAX_BYTES)]
         public async Task<ApiResponse> Register([FromForm] RegisterReaderDto dto)

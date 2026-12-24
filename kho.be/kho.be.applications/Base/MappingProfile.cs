@@ -21,6 +21,7 @@ namespace kho.be.applications.Base
                 .ForMember(dest => dest.IsRunning, opt => opt.Ignore());
             CreateMap<Template, PdfSigningOptionsDto>()
                 .ForMember(dest => dest.IsArchive, opt => opt.MapFrom(src => src.Kind == TemplateConst.KIND_ARCHIVE))
+                .ForMember(dest => dest.IsCopy, opt => opt.MapFrom(src => src.Kind == TemplateConst.KIND_COPY))
                 .ForMember(dest => dest.StampImage, opt => opt.Ignore())
                 .ForMember(dest => dest.WetSignatureImage, opt => opt.Ignore())
                 .ForMember(dest => dest.Positions, opt => opt.Ignore());

@@ -12,7 +12,7 @@ namespace sh.be.applications.Module.Construction.Interfaces.Services
         Task<FindDocumentTypeByIdDto> FindById(int id);
         Task<List<GetListDocumentFieldDto>> GetListDocumentField(int id);
         Task<ExportFileDto> ExportExcelTemplate(int id);
-        Task Create(CreateDocumentTypeDto dto);
+        Task<int> Create(CreateDocumentTypeDto dto);
         Task Update(int id, UpdateDocumentTypeDto dto);
         Task Delete(int id);
     }

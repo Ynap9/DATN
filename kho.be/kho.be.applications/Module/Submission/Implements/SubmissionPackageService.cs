@@ -323,7 +323,7 @@ namespace kho.be.applications.Module.Submission.Implements
                 .Select(i => new SubmissionCatalogEntryDto(i.Code, i.OrderNo, i.AccessMode, i.PageCount)).ToList();
             var catalogByCode = catalog.GroupBy(i => i.Code, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
             var expectedType = registration.CatalogType == SubmissionConst.CATALOG_TYPE_DOCUMENT ? PackageConst.SIP_TAILIEU : PackageConst.SIP_HOSO;
-            var context = _archiveImportService.BuildPackageReadContext(fondsCode, true, registration.Code);
+            var context = _archiveImportService.BuildPackageReadContext(fondsCode, true, registration.Code) with { RejectAipMissing = true };
             var packages = _khoDbContext.AccessionPackages
                 .Where(p => parameters.PackageIds.Contains(p.Id) && p.Status == AccessionConst.PACKAGE_CHECKING)
                 .OrderBy(p => p.SortOrder).ToList();

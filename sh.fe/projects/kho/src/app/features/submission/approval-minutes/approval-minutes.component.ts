@@ -145,7 +145,7 @@ export class ApprovalMinutesComponent extends BaseComponent {
             .pipe(takeUntilDestroyed(this._destroyRef))
             .subscribe((res) => {
                 if (!this.isResponseSucceed(res)) return;
-                this.templates = res.data.items;
+                this.templates = res.data.items.filter((template) => template.kind !== TEMPLATE_KIND.COPY);
                 this.templateId = (this.templates.find((template) => template.kind === TEMPLATE_KIND.STANDARD) ?? this.templates[0])?.id ?? null;
             });
     }

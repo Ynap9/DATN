@@ -6,13 +6,14 @@
 
 | Việc | Code |
 |---|---|
-| Đăng nhập | `AuthService.login`: `POST /connect/token` grant `password`, `client_id`, `client_secret`, `scope`, `withCredentials`; bỏ qua token trong body |
+| Đăng nhập | `AuthService.login`: `POST /connect/token` grant `password`, `client_id`, `client_secret`, `scope`, `withCredentials`; token chỉ về qua cookie, body không có token |
 | Refresh | `refreshAccessToken`: grant `refresh_token` + `client_id` + `client_secret`; refresh token đi bằng cookie `kho_refresh_token` (path `/connect`); các 401 cùng lúc dùng chung một lượt refresh |
 | Đăng xuất | `POST /connect/logout` rồi xoá storage, `SharedService.clearAll()`, về `auth/login` |
 | Cookie | `kho_access_token` (path `/`), `kho_refresh_token`, HttpOnly, `SameSite=Strict`; tên riêng nên chạy sohoa 4200 cùng lúc không đăng xuất lẫn nhau |
 
 Client `client-web` là confidential nên mọi grant phải kèm `client_secret`; thiếu là `invalid_client` (401). Không có luồng code / PKCE,
-không màn đổi mật khẩu, không khoá tài khoản.
+không khoá tài khoản. Menu tài khoản ở chân thanh bên có Thông tin cá nhân (`PUT auth/user`, họ tên + email) và Đổi mật khẩu
+(`PUT auth/user/change-password`); đổi xong kho.be thu hồi mọi phiên nên FE đăng xuất về màn đăng nhập.
 
 ## Interceptor, guard
 

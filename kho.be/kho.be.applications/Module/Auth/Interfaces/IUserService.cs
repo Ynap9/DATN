@@ -7,7 +7,7 @@ namespace kho.be.applications.Module.Auth.Interfaces
     {
         ViewMeDto GetMe();
         PagingResult<ViewUserDto> FindPaging(FindPagingUserDto dto);
-        Task<string> Create(CreateUserDto dto);
+        Task<string> Create(CreateUserDto dto, bool removeWhenMailFails = false);
         Task Update(UpdateUserDto dto);
         Task Delete(string userId);
         Task ChangePassword(ChangePasswordDto dto);

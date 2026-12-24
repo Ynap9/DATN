@@ -1,3 +1,5 @@
+using kho.be.shared.Constants.DigitalSignature;
+
 namespace kho.be.shared.Constants.Usage
 {
     // Bản cấp cho độc giả từ dòng phiếu đã duyệt (TT05 Đ37, 40–43)
@@ -70,7 +72,9 @@ namespace kho.be.shared.Constants.Usage
         // Chữ "BẢN SAO" Đ40.4: góc trên bên phải trang đầu, Times New Roman, in thường, đứng, cỡ 10, màu đen
         public const string COPY_MARK_TEXT = "BẢN SAO";
         public const double COPY_MARK_FONT_SIZE = 10;
-        public const double COPY_MARK_MARGIN = 28;
+        // Dưới khối chữ ký TT05 của bản gốc để không đè lên dòng thời gian ký
+        public const double COPY_MARK_TOP = TemplateConst.COPY_SIGNATURE_TOP;
+        public const double COPY_MARK_MARGIN = 10;
 
         // Tệp văn bản xác thực DIP (Đ42.2)
         public const string AUTH_TITLE = "VĂN BẢN XÁC THỰC TÀI LIỆU LƯU TRỮ SỐ";

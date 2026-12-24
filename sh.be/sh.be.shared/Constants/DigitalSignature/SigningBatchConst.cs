@@ -36,6 +36,8 @@ namespace sh.be.shared.Constants.DigitalSignature
         public const string ZIP_FOLDER = "zip";
         public const string ZIP_EXTENSION = ".zip";
         public const string ZIP_CONTENT_TYPE = "application/zip";
+        // Số file đã ký tải trước cùng lúc khi nén ZIP: mỗi lượt tải chờ kho phản hồi là chính nên tải tuần tự rất chậm
+        public const int ZIP_PARALLEL_DOWNLOADS = 6;
         public const int ZIP_URL_MINUTES = 15;
         public const string ZIP_FAILED_MESSAGE = "Không nén được các file đã ký, vui lòng thử lại";
 

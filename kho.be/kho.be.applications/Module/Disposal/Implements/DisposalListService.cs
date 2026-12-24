@@ -139,7 +139,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                                     join mf in _khoDbContext.DocumentFields.IgnoreQueryFilters() on m.FieldId equals mf.Id
                                     join v in _khoDbContext.ArchiveDocumentDatas on x.Id equals v.DocumentId
                                     join vf in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals vf.Id
-                                    where d.Status == ArchiveConst.STATUS_ACTIVE
+                                    where d.Status == ArchiveConst.STATUS_ACTIVE && !x.Deleted
                                         && mf.Code == ArchiveConst.ELEMENT_MAINTENANCE && maintenanceCodes.Contains(m.Value)
                                         && vf.Code == ArchiveConst.ELEMENT_ISSUED_DATE && v.DateValue != null
                                         && !_khoDbContext.DisposalListItems.Any(i => i.DocumentId == x.Id && i.Status == DisposalConst.STATUS_REVIEW)

@@ -7,6 +7,9 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AppMenu } from '../app-menu/app-menu';
 import { AuthService } from '@/core/auth/service/auth.service';
 import { SharedService } from '@/services/shared.service';
+import { ChangePasswordFormComponent } from '@/features/auth/user/change-password-form/change-password-form.component';
+import { MyProfileFormComponent } from '@/features/auth/user/my-profile-form/my-profile-form.component';
+import { DialogService } from 'primeng/dynamicdialog';
 
 @Component({
   selector: 'app-sidebar',
@@ -24,6 +27,8 @@ export class AppSidebar {
     private readonly _authService = inject(AuthService);
 
     private readonly _sharedService = inject(SharedService);
+
+    private readonly _dialogService = inject(DialogService);
 
     userMenuOpen = false;
 
@@ -96,6 +101,16 @@ export class AppSidebar {
     @HostListener('document:click')
     closeUserMenu() {
         if (this.userMenuOpen) this.userMenuOpen = false;
+    }
+
+    openMyProfile() {
+        this.userMenuOpen = false;
+        this._dialogService.open(MyProfileFormComponent, { header: 'Thông tin cá nhân', width: '28rem', modal: true, closable: true });
+    }
+
+    openChangePassword() {
+        this.userMenuOpen = false;
+        this._dialogService.open(ChangePasswordFormComponent, { header: 'Đổi mật khẩu', width: '28rem', modal: true, closable: true });
     }
 
     logout() {

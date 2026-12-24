@@ -18,6 +18,7 @@ using sh.be.shared.HttpRequest.Error;
 using sh.be.shared.HttpRequest.Exception;
 using sh.be.shared.Settings;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Threading.Channels;
 
@@ -296,6 +297,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                 long heldBytes;
                 try
                 {
+                    var readStarted = Stopwatch.GetTimestamp();
                     byte[] pdf;
                     if (file.HasProjectSource())
                     {
@@ -310,9 +312,13 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                     {
                         pdf = await fileStorageExternal.DownloadAsync(file.SourceObjectKey, token);
                     }
+                    var readMs = Stopwatch.GetElapsedTime(readStarted).TotalMilliseconds;
+                    var evidenceStarted = Stopwatch.GetTimestamp();
                     var evidence = await CollectEvidenceBeforeSigningAsync(running, context, file, token);
+                    var evidenceMs = Stopwatch.GetElapsedTime(evidenceStarted).TotalMilliseconds;
                     grantedBytes = await running.Budget.AcquireAsync(pdf.Length * SigningBatchConst.PREPARE_BYTES_FACTOR, token);
                     heldBytes = Math.Min(grantedBytes, pdf.Length);
+                    var prepareStarted = Stopwatch.GetTimestamp();
                     await _prepareSlots.WaitAsync(token);
                     try
                     {
@@ -324,6 +330,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                     {
                         _prepareSlots.Release();
                     }
+                    _logger.LogInformation($"{nameof(PrepareAsync)}, id={running.Id}, fileId={file.Id}, bytes={pdf.Length}, readMs={readMs:F0}, evidenceMs={evidenceMs:F0}, prepareMs={Stopwatch.GetElapsedTime(prepareStarted).TotalMilliseconds:F0}");
                 }
                 catch (Exception ex) when (!token.IsCancellationRequested)
                 {
@@ -358,7 +365,9 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                 byte[] signature;
                 try
                 {
+                    var signStarted = Stopwatch.GetTimestamp();
                     signature = await _signingQueueExternal.RequestSignatureAsync(running.Id, item.Prepared.SignedAttributes, token);
+                    _logger.LogInformation($"{nameof(SignAsync)}, id={running.Id}, fileId={item.File.Id}, signMs={Stopwatch.GetElapsedTime(signStarted).TotalMilliseconds:F0}");
                 }
                 catch (UserFriendlyException ex) when (SigningBatchDomainService.ResolveSignPauseReason(ex.ErrorCode) is { } pauseReason)
                 {
@@ -382,11 +391,13 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             {
                 byte[] timestampToken;
                 DateTime timestampReceivedUtc;
+                var timestampStarted = Stopwatch.GetTimestamp();
                 try
                 {
                     timestampToken = await RequestTimestampAsync(item.Signature, token);
                     timestampReceivedUtc = _timeProvider.GetUtcNow().UtcDateTime;
                     running.ResetTimestampFailures();
+                    _logger.LogInformation($"{nameof(FinishAsync)}, id={running.Id}, fileId={item.File.Id}, timestampMs={Stopwatch.GetElapsedTime(timestampStarted).TotalMilliseconds:F0}");
                 }
                 catch (UserFriendlyException ex) when (ex.ErrorCode == ErrorCodes.DigitalSignatureErrorTimestampFailed)
                 {
@@ -440,9 +451,12 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
         private async Task SaveSignedFileAsync(RunningBatch running, PdfSigningContextDto context, IFileStorageExternal fileStorageExternal, SignedFile item, byte[] timestampToken,
             DateTime timestampReceivedUtc)
         {
+            var stepStarted = Stopwatch.GetTimestamp();
             var signedPdf = _pdfSignerExternal.Complete(item.Prepared, item.Signature, timestampToken, context);
             var embedded = item.Prepared.Evidence;
             var ocspProducedAtUtc = embedded?.SignerOcspProducedAtUtc;
+            var completeMs = Stopwatch.GetElapsedTime(stepStarted).TotalMilliseconds;
+            stepStarted = Stopwatch.GetTimestamp();
             var report = await ValidateSignedAsync(signedPdf);
             // Dữ liệu ghi trước lúc ký đã cũ, thiếu hoặc không khớp máy TSA: lấy lại và nối sau chữ ký để không mất dữ liệu kiểm lâu dài.
             // Lấy lỗi thì file giữ mức đang có, không làm hỏng chữ ký đã có dấu thời gian
@@ -466,11 +480,15 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.DigitalSignatureErrorSignatureInvalid);
             }
+            var validateMs = Stopwatch.GetElapsedTime(stepStarted).TotalMilliseconds;
+            stepStarted = Stopwatch.GetTimestamp();
             var signedObjectKey = SigningBatchDomainService.BuildSignedObjectKey(running.Id, item.File.Order);
             using (var content = new MemoryStream(signedPdf))
             {
                 await fileStorageExternal.UploadPrivateAsync(content, signedObjectKey, SigningBatchConst.PDF_CONTENT_TYPE);
             }
+            var uploadMs = Stopwatch.GetElapsedTime(stepStarted).TotalMilliseconds;
+            stepStarted = Stopwatch.GetTimestamp();
 
             var timestampedAtUtc = _timestampExternal.ReadTimeUtc(timestampToken);
             DateTime? timestampedAt = timestampedAtUtc.HasValue ? TimeZoneInfo.ConvertTimeFromUtc(timestampedAtUtc.Value, BaseService.VietnamTimeZone) : null;
@@ -490,6 +508,7 @@ namespace sh.be.applications.Module.DigitalSignature.Implements
                         item.Prepared.SignedAt, timestampedAt, running.CreatedBy, GetVietnamTime());
             }
             running.CountSigned();
+            _logger.LogInformation($"{nameof(SaveSignedFileAsync)}, id={running.Id}, fileId={item.File.Id}, completeMs={completeMs:F0}, validateMs={validateMs:F0}, uploadMs={uploadMs:F0}, saveMs={Stopwatch.GetElapsedTime(stepStarted).TotalMilliseconds:F0}");
             if (!item.File.HasProjectSource())
             {
                 // File đã chốt Đã ký: dọn bản nguồn lỗi thì chỉ ghi log, bản nguồn còn sót được dọn khi xoá lô

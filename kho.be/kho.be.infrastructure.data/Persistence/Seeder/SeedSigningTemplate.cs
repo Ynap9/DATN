@@ -7,22 +7,23 @@ using kho.be.shared.Utils;
 
 namespace kho.be.infrastructure.data.Persistence.Seeder
 {
-    // Luôn có sẵn một mẫu TT05 kèm khối chữ ký ở góc trên bên phải trang đầu, dùng ký được ngay
+    // Luôn có sẵn mẫu TT05 và mẫu bản sao có xác thực, khối chữ ký ở góc trên bên phải trang đầu, dùng ký được ngay
     public static class SeedSigningTemplate
     {
         private const double RatioTolerance = 0.0001;
 
-        // Tạo mẫu TT05 mặc định nếu chưa có, rồi đặt lại khối chữ ký của mọi mẫu TT05 đã lệch vị trí chuẩn
+        // Tạo hai mẫu mặc định nếu chưa có, rồi đặt lại khối chữ ký của mọi mẫu TT05 đã lệch vị trí chuẩn
         public static void Seed(KhoDbContext dbContext)
         {
-            CreateDefault(dbContext);
+            CreateDefault(dbContext, TemplateConst.DEFAULT_ARCHIVE_NAME, TemplateConst.DEFAULT_ARCHIVE_DESCRIPTION, TemplateConst.KIND_ARCHIVE);
+            CreateDefault(dbContext, TemplateConst.DEFAULT_COPY_NAME, TemplateConst.DEFAULT_COPY_DESCRIPTION, TemplateConst.KIND_COPY);
             SyncArchivePositions(dbContext);
         }
 
         // Mẫu cần Id trước khi thêm khối nên lưu 2 lần, chung một transaction
-        private static void CreateDefault(KhoDbContext dbContext)
+        private static void CreateDefault(KhoDbContext dbContext, string name, string description, int kind)
         {
-            if (dbContext.Templates.Any(t => t.Name == TemplateConst.DEFAULT_ARCHIVE_NAME))
+            if (dbContext.Templates.Any(t => t.Name == name))
             {
                 return;
             }
@@ -30,15 +31,15 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             using var transaction = dbContext.Database.BeginTransaction();
             var template = new Template
             {
-                Name = TemplateConst.DEFAULT_ARCHIVE_NAME,
-                Description = TemplateConst.DEFAULT_ARCHIVE_DESCRIPTION,
-                Kind = TemplateConst.KIND_ARCHIVE,
+                Name = name,
+                Description = description,
+                Kind = kind,
                 CreatedBy = AuditLogConstants.SYSTEM_USER,
             };
             dbContext.Templates.Add(template);
             dbContext.SaveChanges();
 
-            dbContext.TemplatePositions.Add(CreateArchivePosition(template.Id));
+            dbContext.TemplatePositions.Add(kind == TemplateConst.KIND_COPY ? CreateCopyPosition(template.Id) : CreateArchivePosition(template.Id));
             dbContext.AuditLogs.Add(new AuditLog
             {
                 Action = AuditLogConstants.ACTION_TEMPLATE_CREATE,
@@ -71,6 +72,21 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             dbContext.TemplatePositions.RemoveRange(outdated);
             dbContext.TemplatePositions.AddRange(outdated.Select(position => CreateArchivePosition(position.TemplateId)));
             dbContext.SaveChanges();
+        }
+
+        private static TemplatePosition CreateCopyPosition(int templateId)
+        {
+            return new TemplatePosition
+            {
+                TemplateId = templateId,
+                Kind = TemplatePositionConst.DIGITAL_SIGNATURE,
+                PageNumber = TemplateConst.ARCHIVE_SIGNATURE_PAGE,
+                XRatio = TemplateConst.COPY_SIGNATURE_X_RATIO,
+                YRatio = TemplateConst.COPY_SIGNATURE_Y_RATIO,
+                WidthRatio = TemplateConst.COPY_SIGNATURE_WIDTH_RATIO,
+                HeightRatio = TemplateConst.COPY_SIGNATURE_HEIGHT_RATIO,
+                CreatedBy = AuditLogConstants.SYSTEM_USER,
+            };
         }
 
         private static TemplatePosition CreateArchivePosition(int templateId)

@@ -256,6 +256,12 @@ namespace kho.be.applications.Module.Usage.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorCopyInvalid);
             }
+            // Tệp xác thực DIP là văn bản riêng, Đ41.2 chỉ quy định chữ ký trên bản sao tài liệu
+            if (copies.Any(c => c.Kind == UsageCopyConst.KIND_CERTIFIED)
+                && !_khoDbContext.Templates.Any(t => t.Id == dto.TemplateId && t.Kind == TemplateConst.KIND_COPY))
+            {
+                throw new UserFriendlyException(ErrorCodes.UsageErrorCopyTemplateInvalid);
+            }
             using (var transaction = _khoDbContext.Database.BeginTransaction())
             {
                 foreach (var copy in copies.Where(c => c.AuthNo == null))

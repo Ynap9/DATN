@@ -23,6 +23,7 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.AuthErrorDeleteUser, "Lỗi xóa user" },
             { ErrorCodes.AuthErrorChangePassword, "Lỗi đổi mật khẩu" },
             { ErrorCodes.AuthErrorSendAccountMailFailed, "Đã tạo tài khoản nhưng không gửi được mail thông tin đăng nhập, hãy kiểm tra cấu hình mail" },
+            { ErrorCodes.AuthErrorAccountMailFailedNotCreated, "Không gửi được mail thông tin đăng nhập nên chưa tạo tài khoản, hãy kiểm tra cấu hình mail rồi thử lại" },
 
             { ErrorCodes.CoreErrorAuditLogNotFound, "Audit log không tồn tại" },
             { ErrorCodes.CoreErrorStorageNotConfigured, "Chưa cấu hình kho lưu trữ file" },
@@ -243,6 +244,7 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.UsageErrorReaderNotEditable, "Đăng ký đã từ chối không sửa được" },
             { ErrorCodes.UsageErrorReaderIdentityLocked, "Độc giả đã có tài khoản, không đổi được số định danh / hộ chiếu (là tên đăng nhập)" },
             { ErrorCodes.UsageErrorReaderAttachmentNotFound, "Độc giả không gửi tệp kèm theo" },
+            { ErrorCodes.UsageErrorReaderRegisterTooMany, "Bạn đã gửi quá nhiều đơn đăng ký, hãy thử lại sau 1 giờ" },
             { ErrorCodes.UsageErrorRequestNotFound, "Không tìm thấy phiếu yêu cầu" },
             { ErrorCodes.UsageErrorRequestReaderNotApproved, "Tài khoản chưa có đăng ký độc giả được duyệt, chưa lập được phiếu" },
             { ErrorCodes.UsageErrorRequestInvalid, "Thông tin phiếu yêu cầu không hợp lệ" },
@@ -286,6 +288,7 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.UsageErrorCopyNoItems, "Chưa chọn dòng / bản nào" },
             { ErrorCodes.UsageErrorCopyFailed, "Không tạo được bản cấp" },
             { ErrorCodes.UsageErrorCopyInvalid, "Giá trị không hợp lệ" },
+            { ErrorCodes.UsageErrorCopyTemplateInvalid, "Bản sao có xác thực phải ký bằng mẫu kiểu Bản sao có xác thực" },
             { ErrorCodes.UsageErrorInfoNotFound, "Không tìm thấy phiếu cung cấp thông tin" },
             { ErrorCodes.UsageErrorInfoFormInvalid, "Hình thức cung cấp thông tin không hợp lệ" },
             { ErrorCodes.UsageErrorInfoTopicRequired, "Chưa nhập chủ đề" },
@@ -373,6 +376,7 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.DigitalSignatureErrorAccessionHasOpenBatch, "Lần nạp gói đang có lô ký chưa xong, hãy ký xong hoặc huỷ lô đó trước" },
             { ErrorCodes.DigitalSignatureErrorSystemSigningNoSource, "Chưa có văn bản nào để ký" },
             { ErrorCodes.DigitalSignatureErrorSigningBatchPreparing, "Lô đang được chuẩn bị (hệ thống đang kiểm từng tệp), chờ chuẩn bị xong rồi ký" },
+            { ErrorCodes.DigitalSignatureErrorCopyTemplateOnly, "Mẫu Bản sao có xác thực chỉ dùng để ký bản sao cấp cho độc giả" },
 
             { ErrorCodes.CategoryErrorDocumentTypeNotFound, "Không tìm thấy loại văn bản" },
             { ErrorCodes.CategoryErrorFieldCodeInvalid, "Mã trường phải là chữ Latin không dấu dạng camelCase, bắt đầu bằng chữ thường, tối đa 50 ký tự" },

@@ -26,6 +26,12 @@
             <div class="app-user-pop-head">
                 <b>{{ displayName }}</b>
             </div>
+            <button type="button" class="app-user-pop-item" (click)="openMyProfile()">
+                <i class="pi pi-user"></i> Thông tin cá nhân
+            </button>
+            <button type="button" class="app-user-pop-item" (click)="openChangePassword()">
+                <i class="pi pi-key"></i> Đổi mật khẩu
+            </button>
             <button type="button" class="app-user-pop-item danger" (click)="logout()">
                 <i class="pi pi-sign-out"></i> Đăng xuất
             </button>

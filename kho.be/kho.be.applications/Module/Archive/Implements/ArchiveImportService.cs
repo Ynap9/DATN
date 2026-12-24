@@ -178,7 +178,7 @@ namespace kho.be.applications.Module.Archive.Implements
                         join g in _khoDbContext.Agencies.IgnoreQueryFilters() on a.AgencyId equals g.Id
                         join u in _khoDbContext.Users on a.CreatedBy equals u.Id into users
                         from u in users.DefaultIfEmpty()
-                        where a.Id == accessionId
+                        where a.Id == accessionId && !a.Deleted
                         select new { Accession = a, FondsCode = f.Code, FondsName = f.Name, AgencyName = g.Name, CreatedByName = u != null ? u.FullName : null })
                        .FirstOrDefault()
                        ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorAccessionNotFound);
@@ -221,7 +221,7 @@ namespace kho.be.applications.Module.Archive.Implements
                          join g in _khoDbContext.Agencies.IgnoreQueryFilters() on a.AgencyId equals g.Id
                          join u in _khoDbContext.Users on a.CreatedBy equals u.Id into users
                          from u in users.DefaultIfEmpty()
-                         where a.FondsId == fondsId && a.AccessionNo != null
+                         where a.FondsId == fondsId && a.AccessionNo != null && !a.Deleted
                          orderby a.CreatedDate descending, a.Id descending
                          select new GetListAccessionByFondsDto
                          {
@@ -685,11 +685,10 @@ namespace kho.be.applications.Module.Archive.Implements
                         context.RegistrationCode == null ? String.Empty : String.Format(AccessionConst.SUBMISSION_AGREEMENT_REGISTRATION_FORMAT, context.RegistrationCode)));
                 }
                 ValidatePackageValues(result.PackageType, context, packageFields, result.DossierValues, AccessionConst.DOSSIER_LABEL, result.FileCode, result);
-                // SIP cho trống mà AIP_hoso bắt buộc (vd. Mức độ tin cậy): vẫn nạp, chưa dựng được AIP tới khi viên chức điền.
-                // Gói tài liệu chưa dựng AIP ở bước thu nộp nên không so
+                // SIP cho trống mà AIP_hoso bắt buộc (vd. Mức độ tin cậy). Gói tài liệu chưa dựng AIP ở bước thu nộp nên không so
                 if (result.PackageType == PackageConst.SIP_HOSO)
                 {
-                    AddAipMissingWarnings(context.AipPackageFields, result.DossierValues, AccessionConst.DOSSIER_LABEL, result);
+                    CheckAipMissingFields(context, context.AipPackageFields, result.DossierValues, AccessionConst.DOSSIER_LABEL, result);
                 }
             }
 
@@ -753,7 +752,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 }
                 if (result.PackageType == PackageConst.SIP_HOSO)
                 {
-                    AddAipMissingWarnings(context.AipTextFields, values, fileName, result);
+                    CheckAipMissingFields(context, context.AipTextFields, values, fileName, result);
                 }
 
                 var pdfPath = $"{representationRoot}{PackageBuildConst.DATA_FOLDER}/{docId}{ArchiveConst.PDF_EXTENSION}";
@@ -1068,12 +1067,21 @@ namespace kho.be.applications.Module.Archive.Implements
         }
 
         // Trường bắt buộc của AIP_hoso mà SIP để trống (trừ thẻ kho tự sinh khi dựng AIP)
-        private void AddAipMissingWarnings(List<PackageSchemaField> aipFields, Dictionary<string, string> values, string label, ArchivePackageReadResult result)
+        private void CheckAipMissingFields(ArchivePackageReadContext context, List<PackageSchemaField> aipFields, Dictionary<string, string> values, string label,
+            ArchivePackageReadResult result)
         {
             foreach (var field in aipFields.Where(f => f.Requirement == PackageSchemaFieldConst.REQUIRED
                 && !ArchiveConst.AIP_GENERATED_ELEMENTS.Contains(f.ElementName)))
             {
-                if (values.GetValueOrDefault(field.ElementName, String.Empty).Length == 0)
+                if (values.GetValueOrDefault(field.ElementName, String.Empty).Length > 0)
+                {
+                    continue;
+                }
+                if (context.RejectAipMissing)
+                {
+                    result.Errors.Add(String.Format(AccessionConst.AIP_FIELD_MISSING_REJECT_FORMAT, label, field.DisplayName, field.ElementName));
+                }
+                else
                 {
                     result.Warnings.Add(String.Format(AccessionConst.AIP_FIELD_MISSING_FORMAT, label, field.DisplayName, field.ElementName));
                     result.HasAipMissingFields = true;

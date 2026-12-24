@@ -92,6 +92,11 @@ namespace kho.be.shared.Constants.Usage
         public const string ORGANIZATION_SCOPE_INVALID = "Đối tượng Nội bộ / Bên ngoài không hợp lệ";
         public const string ERROR_SEPARATOR = "; ";
 
+        // Trang đăng ký mở cho người chưa đăng nhập: giới hạn số đơn mỗi giờ theo địa chỉ IP, đủ cho phòng đọc dùng chung một mạng
+        public const string REGISTER_RATE_LIMIT_POLICY = "reader-register";
+        public const int REGISTER_LIMIT_PER_WINDOW = 10;
+        public const int REGISTER_LIMIT_WINDOW_MINUTES = 60;
+
         public const string ACTION_REGISTER = "Đăng ký độc giả";
         public const string ACTION_REVIEW = "Duyệt đăng ký độc giả";
         public const string ACTION_UPDATE = "Cập nhật độc giả";
