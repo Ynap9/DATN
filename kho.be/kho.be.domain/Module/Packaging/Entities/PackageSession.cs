@@ -45,6 +45,9 @@ namespace kho.be.domain.Module.Packaging.Entities
         public string? ArchiveCode { get; set; }
         [MaxLength(PackageBuildConst.ARCHIVE_MAX_LENGTH)]
         public string? ArchiveName { get; set; }
+        // Mã đăng ký yêu cầu nộp của lần nộp, ghi vào gói SIP
+        [MaxLength(PackageBuildConst.REGISTRATION_CODE_MAX_LENGTH)]
+        public string? RegistrationCode { get; set; }
         [MaxLength(450)]
         public string? CreatedBy { get; set; }
         public DateTime? CreatedDate { get; set; }

@@ -25,11 +25,14 @@ namespace kho.be.applications.Module.Archive.Implements
             _permissionService = permissionService;
         }
 
-        // Thêm một sự kiện; không SaveChanges, người gọi lưu cùng việc của mình để việc lỗi thì sự kiện cũng không có
-        public void Add(int dossierId, int objectType, int objectId, string eventType, string? detail, int outcome, string? agentUserId)
+        // Thêm một sự kiện; không SaveChanges, người gọi lưu cùng việc của mình để việc lỗi thì sự kiện cũng không có.
+        // eventId, eventDate chỉ truyền khi sự kiện đã ghi trước vào PREMIS của gói AIP, để hai nơi trùng nhau
+        public void Add(int dossierId, int objectType, int objectId, string eventType, string? detail, int outcome, string? agentUserId,
+            Guid? eventId = null, DateTime? eventDate = null)
         {
             _khoDbContext.PreservationEvents.Add(new PreservationEvent
             {
+                EventId = eventId ?? Guid.NewGuid(),
                 DossierId = dossierId,
                 ObjectType = objectType,
                 ObjectId = objectId,
@@ -37,7 +40,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 Detail = detail,
                 Outcome = outcome,
                 AgentUserId = agentUserId,
-                EventDate = GetVietnamTime(),
+                EventDate = eventDate ?? GetVietnamTime(),
             });
         }
 

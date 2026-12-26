@@ -78,11 +78,19 @@ namespace kho.be.domain.Module.Archive.Entities
         public string? DecisionNote { get; set; }
         public string? DecidedBy { get; set; }
         public DateTime? DecidedDate { get; set; }
+        // OBJID của gói SIP đã đưa hồ sơ vào kho, ghi lại trong AIP để truy ngược về gói nộp
+        [MaxLength(ArchiveConst.AIP_OBJID_MAX_LENGTH)]
+        public string? SipObjid { get; set; }
         [MaxLength(ArchiveConst.OBJECT_KEY_MAX_LENGTH)]
         public string? AipObjectKey { get; set; }
         [MaxLength(ArchiveConst.AIP_OBJID_MAX_LENGTH)]
         public string? AipObjid { get; set; }
         public DateTime? AipBuiltDate { get; set; }
+        // Mã băm tệp ZIP của gói AIP lúc dựng, dùng so khi kiểm định
+        [MaxLength(ArchiveConst.SHA256_LENGTH)]
+        public string? AipSha256 { get; set; }
+        // Giờ của dấu thời gian niêm phong gói AIP; null là gói chưa niêm phong
+        public DateTime? AipSealedDate { get; set; }
         // Bật ngay khi thêm hồ sơ, dựng AIP xong mới tắt: tiến trình chết giữa chừng vẫn còn cờ để dựng lại
         public bool AipOutdated { get; set; }
         // Mức công bố cho độc giả và khoanh vùng theo hai trục độc giả (null = cả hai); chỉ đổi qua đề xuất công bố đã duyệt,

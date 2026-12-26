@@ -38,10 +38,12 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IPreservationEventService _preservationEventService;
         private readonly INotificationService _notificationService;
         private readonly IFormTemplateService _formTemplateService;
+        private readonly IPackageArchiveExternal _packageArchiveExternal;
 
         public IntegrityCheckService(KhoDbContext khoDbContext, IMapper mapper, ILogger<IntegrityCheckService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IFileStorageExternal fileStorageExternal, IBackgroundTaskService backgroundTaskService, IPackageConfigService packageConfigService,
-            IPreservationEventService preservationEventService, INotificationService notificationService, IFormTemplateService formTemplateService)
+            IPreservationEventService preservationEventService, INotificationService notificationService, IFormTemplateService formTemplateService,
+            IPackageArchiveExternal packageArchiveExternal)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _fileStorageExternal = fileStorageExternal;
@@ -50,6 +52,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _preservationEventService = preservationEventService;
             _notificationService = notificationService;
             _formTemplateService = formTemplateService;
+            _packageArchiveExternal = packageArchiveExternal;
         }
 
         // Danh sách kế hoạch kiểm tra các năm, mới → cũ
@@ -241,7 +244,7 @@ namespace kho.be.applications.Module.Archive.Implements
             return run.Id;
         }
 
-        // Kiểm từng hồ sơ Đang lưu / Xem xét hủy của phông (Đ29.3): tệp văn bản (còn tệp, SHA-256), gói AIP còn trên kho, dữ liệu chủ.
+        // Kiểm từng hồ sơ Đang lưu / Xem xét hủy của phông (Đ29.3): tệp văn bản (còn tệp, SHA-256), gói AIP (còn tệp, SHA-256, niêm phong), dữ liệu chủ.
         // Mỗi hồ sơ ghi lỗi + sự kiện + số đếm bằng một SaveChanges, không transaction cả đợt: đợt dài, dừng giữa chừng thì phần đã kiểm vẫn giữ
         public async Task<IntegrityCheckResultDto> CheckFromJob(int runId, string? userId, IBackgroundTaskProgress progress)
         {
@@ -256,10 +259,8 @@ namespace kho.be.applications.Module.Archive.Implements
             var year = _khoDbContext.IntegrityCheckPlans.IgnoreQueryFilters().Where(p => p.Id == run.PlanId).Select(p => p.Year).First();
             var runName = String.Format(IntegrityCheckConst.RUN_NAME_FORMAT, fondsCode, year);
 
-            var config = _packageConfigService.GetVerifyConfig(PackageConst.AIP_HOSO, [PackageSchemaConst.METADATA_PACKAGE, PackageSchemaConst.METADATA_TEXT]);
-            // Chỉ lấy lỗi bắt buộc / sai kiểu: bỏ độ dài và mã danh mục; thẻ hệ thống tự sinh khi dựng AIP không kiểm
-            var dossierFields = ToMetadataCheckFields(config.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_PACKAGE).Fields);
-            var documentFields = ToMetadataCheckFields(config.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_TEXT).Fields);
+            var configs = PackageBuildConst.AIP_PACKAGE_TYPES.ToDictionary(t => t,
+                t => _packageConfigService.GetVerifyConfig(t, [PackageSchemaConst.METADATA_PACKAGE, PackageSchemaConst.METADATA_TEXT]));
 
             var dossierIds = _khoDbContext.ArchiveDossiers
                 .Where(d => d.FondsId == run.FondsId && IntegrityCheckConst.CHECKED_DOSSIER_STATUSES.Contains(d.Status)
@@ -277,6 +278,11 @@ namespace kho.be.applications.Module.Archive.Implements
                     total--;
                     continue;
                 }
+                var packageType = ArchiveConst.KIND_AIP_PACKAGE_TYPES[dossier.Kind];
+                var config = configs[packageType];
+                // Chỉ lấy lỗi bắt buộc / sai kiểu: bỏ độ dài và mã danh mục; thẻ hệ thống tự sinh khi dựng AIP không kiểm
+                var dossierFields = ToMetadataCheckFields(config.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_PACKAGE).Fields);
+                var documentFields = ToMetadataCheckFields(config.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_TEXT).Fields);
                 var documents = _khoDbContext.ArchiveDocuments.AsNoTracking().Where(d => d.DossierId == dossierId).OrderBy(d => d.OrderNo).ToList();
                 var documentIds = documents.Select(d => d.Id).ToList();
                 var documentValues = (from v in _khoDbContext.ArchiveDocumentDatas
@@ -323,7 +329,7 @@ namespace kho.be.applications.Module.Archive.Implements
                     }
 
                     var values = documentValues.GetValueOrDefault(document.Id) ?? new Dictionary<string, string>();
-                    var documentErrors = _packageConfigService.ValidateFields(PackageConst.AIP_HOSO, documentFields, e => values.GetValueOrDefault(e, String.Empty),
+                    var documentErrors = _packageConfigService.ValidateFields(packageType, documentFields, e => values.GetValueOrDefault(e, String.Empty),
                         config.CodesByGroup, dossier.FileCode).Errors;
                     if (documentErrors.Count > 0)
                     {
@@ -332,15 +338,40 @@ namespace kho.be.applications.Module.Archive.Implements
                     }
                 }
 
-                // Gói AIP dựng lại được từ DB nên chỉ kiểm còn tệp, không tải về để băm
-                if (dossier.AipObjectKey != null && !await _fileStorageExternal.ExistsAsync(dossier.AipObjectKey))
+                var aipFileName = dossier.AipObjectKey == null ? null : Path.GetFileName(dossier.AipObjectKey);
+                var hasAipError = false;
+                if (dossier.AipObjectKey == null || !await _fileStorageExternal.ExistsAsync(dossier.AipObjectKey))
                 {
-                    errors.Add(NewError(run.Id, dossier.Id, null, IntegrityCheckConst.KIND_MISSING_AIP, Path.GetFileName(dossier.AipObjectKey),
-                        dossier.AipObjectKey, IntegrityCheckConst.MISSING_AIP_MESSAGE));
+                    hasAipError = true;
+                    errors.Add(NewError(run.Id, dossier.Id, null, IntegrityCheckConst.KIND_MISSING_AIP, aipFileName, dossier.AipObjectKey,
+                        dossier.AipObjectKey == null ? IntegrityCheckConst.AIP_NOT_BUILT_MESSAGE : IntegrityCheckConst.MISSING_AIP_MESSAGE));
+                }
+                else
+                {
+                    var aipCheck = await _packageArchiveExternal.CheckAsync(dossier.AipObjectKey);
+                    var aipErrors = new List<string>();
+                    // Gói dựng trước khi có cột mã băm, hoặc gói chưa niêm phong thì không có gì để so
+                    if (dossier.AipSha256 != null && !String.Equals(aipCheck.Sha256, dossier.AipSha256, StringComparison.OrdinalIgnoreCase))
+                    {
+                        aipErrors.Add(String.Format(IntegrityCheckConst.HASH_MISMATCH_FORMAT, aipCheck.Sha256.ToLowerInvariant(), dossier.AipSha256.ToLowerInvariant()));
+                    }
+                    if (dossier.AipSealedDate != null && aipCheck.SealErrors.Count > 0)
+                    {
+                        aipErrors.Add(String.Format(IntegrityCheckConst.SEAL_BROKEN_FORMAT, String.Join(IntegrityCheckConst.SEAL_ERROR_SEPARATOR, aipCheck.SealErrors)));
+                    }
+                    if (aipErrors.Count > 0)
+                    {
+                        hasAipError = true;
+                        var aipError = StringUtils.Truncate(String.Join(IntegrityCheckConst.MESSAGE_SEPARATOR, aipErrors), IntegrityCheckConst.MESSAGE_MAX_LENGTH);
+                        errors.Add(NewError(run.Id, dossier.Id, null, IntegrityCheckConst.KIND_HASH_MISMATCH, aipFileName, dossier.AipObjectKey, aipError));
+                        _preservationEventService.Add(dossier.Id, PreservationEventConst.OBJECT_DOSSIER, dossier.Id, PreservationEventConst.TYPE_FIXITY_CHECK,
+                            StringUtils.Truncate(String.Format(IntegrityCheckConst.EVENT_AIP_DETAIL_FORMAT, runName, aipError), PreservationEventConst.DETAIL_MAX_LENGTH),
+                            PreservationEventConst.OUTCOME_FAILURE, userId);
+                    }
                 }
 
                 var dossierValues = _packageConfigService.BuildDossierElementValues(dossier);
-                var dossierErrors = _packageConfigService.ValidateFields(PackageConst.AIP_HOSO, dossierFields, e => dossierValues.GetValueOrDefault(e, String.Empty),
+                var dossierErrors = _packageConfigService.ValidateFields(packageType, dossierFields, e => dossierValues.GetValueOrDefault(e, String.Empty),
                     config.CodesByGroup, dossier.FileCode).Errors;
                 if (documents.Count != dossier.TotalDoc)
                 {
@@ -361,8 +392,14 @@ namespace kho.be.applications.Module.Archive.Implements
                         String.Join(IntegrityCheckConst.MESSAGE_SEPARATOR, dossierErrors)));
                 }
 
-                // Có sự kiện mới thì gói AIP đang lưu không còn đủ lịch sử bảo quản
-                if (hasFileError)
+                if (errors.Count == 0)
+                {
+                    // Hồ sơ đạt không bật cờ gói cũ: gói đang lưu vẫn đúng, sự kiện này vào gói ở lần dựng sau
+                    _preservationEventService.Add(dossier.Id, PreservationEventConst.OBJECT_DOSSIER, dossier.Id, PreservationEventConst.TYPE_FIXITY_CHECK,
+                        String.Format(IntegrityCheckConst.EVENT_DETAIL_FORMAT, runName, IntegrityCheckConst.EVENT_PASSED_MESSAGE), PreservationEventConst.OUTCOME_SUCCESS, userId);
+                }
+                // Tệp hỏng thì gói AIP thiếu sự kiện vừa ghi, gói mất hoặc hỏng thì phải dựng lại
+                if (hasFileError || hasAipError)
                 {
                     dossier.AipOutdated = true;
                 }

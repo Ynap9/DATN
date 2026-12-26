@@ -203,6 +203,7 @@ namespace kho.be.applications.Module.Packaging.Implements
             return new Dictionary<string, string>
             {
                 [ArchiveConst.ELEMENT_TITLE] = dossier.Title,
+                [ArchiveConst.ELEMENT_SOURCE] = dossier.Source ?? String.Empty,
                 [ArchiveConst.ELEMENT_MAINTENANCE] = dossier.Maintenance,
                 [ArchiveConst.ELEMENT_MODE] = dossier.Mode,
                 [ArchiveConst.ELEMENT_LANGUAGE] = dossier.Language,

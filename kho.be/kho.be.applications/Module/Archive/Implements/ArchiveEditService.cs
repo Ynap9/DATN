@@ -68,6 +68,7 @@ namespace kho.be.applications.Module.Archive.Implements
             var input = new Dictionary<string, string?>
             {
                 [ArchiveConst.ELEMENT_TITLE] = dto.Title,
+                [ArchiveConst.ELEMENT_SOURCE] = dto.Source,
                 [ArchiveConst.ELEMENT_START_DATE] = dto.StartDate,
                 [ArchiveConst.ELEMENT_END_DATE] = dto.EndDate,
                 [ArchiveConst.ELEMENT_LANGUAGE] = dto.Language,
@@ -131,6 +132,8 @@ namespace kho.be.applications.Module.Archive.Implements
                 throw new UserFriendlyException(ErrorCodes.ArchiveErrorEditLogNotRestorable);
             }
             var changes = JsonSerializer.Deserialize<List<ArchiveEditChangeDto>>(log.ChangesJson) ?? [];
+            var kind = _khoDbContext.ArchiveDossiers.IgnoreQueryFilters().Where(d => d.Id == log.DossierId).Select(d => d.Kind).First();
+            var sipPackageType = ArchiveConst.KIND_SIP_PACKAGE_TYPES[kind];
             Dictionary<string, string> currentValues;
             List<PackageSchemaField> schemaFields;
             if (log.TargetType == ArchiveEditLogConst.TARGET_DOSSIER)
@@ -138,7 +141,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 var dossier = _khoDbContext.ArchiveDossiers.AsNoTracking().FirstOrDefault(d => d.Id == log.TargetId)
                     ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
                 currentValues = _packageConfigService.BuildDossierElementValues(dossier);
-                schemaFields = _packageConfigService.GetVerifyConfig(PackageConst.SIP_HOSO, [PackageSchemaConst.METADATA_PACKAGE]).Schemas.First().Fields;
+                schemaFields = _packageConfigService.GetVerifyConfig(sipPackageType, [PackageSchemaConst.METADATA_PACKAGE]).Schemas.First().Fields;
             }
             else
             {
@@ -149,7 +152,7 @@ namespace kho.be.applications.Module.Archive.Implements
                                 .AsEnumerable()
                                 .GroupBy(v => v.Code)
                                 .ToDictionary(g => g.Key, g => g.First().Value);
-                schemaFields = _packageConfigService.GetVerifyConfig(PackageConst.SIP_HOSO, [PackageSchemaConst.METADATA_TEXT]).Schemas.First().Fields;
+                schemaFields = _packageConfigService.GetVerifyConfig(sipPackageType, [PackageSchemaConst.METADATA_TEXT]).Schemas.First().Fields;
             }
             var fieldsByElement = schemaFields.GroupBy(f => f.ElementName).ToDictionary(g => g.Key, g => g.First());
             var codeNames = _packageConfigService.FindCodeNames(schemaFields.Where(f => f.CodeGroup != null).Select(f => f.CodeGroup!).Distinct().ToList());
@@ -199,17 +202,18 @@ namespace kho.be.applications.Module.Archive.Implements
             }
         }
 
-        // Đưa việc dựng lại AIP từ đặc tả hiện hành vào tác vụ nền; bản AIP cũ giữ nguyên
+        // Đưa việc dựng lại AIP từ đặc tả hiện hành vào tác vụ nền
         public ViewArchiveRebuildAipDto RebuildAip(int dossierId)
         {
             _logger.LogInformation($"{nameof(RebuildAip)} dossierId={dossierId}");
-            var dossier = _khoDbContext.ArchiveDossiers.Where(d => d.Id == dossierId).Select(d => new { d.Status, d.AipOutdated }).FirstOrDefault()
+            var dossier = _khoDbContext.ArchiveDossiers.Where(d => d.Id == dossierId).Select(d => new { d.Status, d.AipOutdated, d.AipSealedDate }).FirstOrDefault()
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
             if (dossier.Status != ArchiveConst.STATUS_ACTIVE)
             {
                 throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotActive);
             }
-            if (!dossier.AipOutdated)
+            // Gói còn đúng đặc tả nhưng chưa niêm phong được thì vẫn cho dựng lại để niêm phong
+            if (!dossier.AipOutdated && dossier.AipSealedDate != null)
             {
                 throw new UserFriendlyException(ErrorCodes.ArchiveErrorAipUpToDate);
             }
@@ -230,6 +234,7 @@ namespace kho.be.applications.Module.Archive.Implements
                         {
                             Document = x,
                             d.FileCode,
+                            d.Kind,
                             d.Status,
                             d.FondsId,
                             d.GroupId,
@@ -250,7 +255,7 @@ namespace kho.be.applications.Module.Archive.Implements
             var values = _khoDbContext.ArchiveDocumentDatas.Where(v => v.DocumentId == document.Id)
                 .Select(v => new { v.FieldId, v.Value }).AsEnumerable()
                 .GroupBy(v => v.FieldId).ToDictionary(g => g.Key, g => g.First().Value);
-            var schemaFields = _packageConfigService.GetVerifyConfig(PackageConst.SIP_HOSO, [PackageSchemaConst.METADATA_TEXT]).Schemas.First().Fields
+            var schemaFields = _packageConfigService.GetVerifyConfig(ArchiveConst.KIND_SIP_PACKAGE_TYPES[item.Kind], [PackageSchemaConst.METADATA_TEXT]).Schemas.First().Fields
                 .GroupBy(f => f.ElementName).ToDictionary(g => g.Key, g => g.First());
             var codeGroups = fields.Where(f => f.Source == DocumentTypeConst.SOURCE_TT05)
                 .Select(f => schemaFields.GetValueOrDefault(f.Code)?.CodeGroup).OfType<string>().Distinct().ToList();
@@ -319,7 +324,15 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.BadRequest, String.Format(ArchiveConst.REASON_TOO_LONG_FORMAT, ArchiveConst.DECISION_NOTE_MAX_LENGTH));
             }
+            var sipPackageType = ArchiveConst.KIND_SIP_PACKAGE_TYPES[dossier.Kind];
+            var config = _packageConfigService.GetVerifyConfig(sipPackageType, [PackageSchemaConst.METADATA_PACKAGE]);
+            var schemaFields = config.Schemas.First().Fields;
             var oldValues = _packageConfigService.BuildDossierElementValues(dossier);
+            // Trường không thuộc bộ trường của loại hồ sơ này thì giữ nguyên, không xoá theo ô trống gửi lên
+            foreach (var element in ArchiveEditLogConst.DOSSIER_EDITABLE_ELEMENTS.Where(e => schemaFields.All(f => f.ElementName != e)))
+            {
+                newValues[element] = oldValues.GetValueOrDefault(element, String.Empty);
+            }
             var changed = ArchiveEditLogConst.DOSSIER_EDITABLE_ELEMENTS
                 .Where(e => oldValues.GetValueOrDefault(e, String.Empty) != newValues.GetValueOrDefault(e, String.Empty))
                 .ToList();
@@ -328,8 +341,6 @@ namespace kho.be.applications.Module.Archive.Implements
                 throw new UserFriendlyException(ErrorCodes.ArchiveErrorNoChange);
             }
 
-            var config = _packageConfigService.GetVerifyConfig(PackageConst.SIP_HOSO, [PackageSchemaConst.METADATA_PACKAGE]);
-            var schemaFields = config.Schemas.First().Fields;
             // Chỉ kiểm trường đổi, trường bắt buộc và trường bắt buộc theo điều kiện mà ô điều kiện vừa đổi
             var checkFields = schemaFields
                 .Where(f => ArchiveEditLogConst.DOSSIER_EDITABLE_ELEMENTS.Contains(f.ElementName)
@@ -337,9 +348,9 @@ namespace kho.be.applications.Module.Archive.Implements
                         || ArchiveEditLogConst.DOSSIER_REQUIRED_ELEMENTS.Contains(f.ElementName)
                         || (f.Requirement == PackageSchemaFieldConst.CONDITIONAL && f.ConditionElement != null && changed.Contains(f.ConditionElement))))
                 .ToList();
-            var validation = _packageConfigService.ValidateFields(PackageConst.SIP_HOSO, checkFields, e => newValues.GetValueOrDefault(e, String.Empty),
+            var validation = _packageConfigService.ValidateFields(sipPackageType, checkFields, e => newValues.GetValueOrDefault(e, String.Empty),
                 config.CodesByGroup, dossier.FileCode);
-            // Sáu trường (*) luôn bắt buộc khi sửa, kể cả khi cấu hình gói để tùy chọn
+            // Các trường (*) có trong bộ trường của loại hồ sơ luôn bắt buộc khi sửa, kể cả khi cấu hình gói để tùy chọn
             var requiredErrors = schemaFields
                 .Where(f => ArchiveEditLogConst.DOSSIER_REQUIRED_ELEMENTS.Contains(f.ElementName) && f.Requirement != PackageSchemaFieldConst.REQUIRED
                     && newValues.GetValueOrDefault(f.ElementName, String.Empty).Length == 0)
@@ -385,6 +396,7 @@ namespace kho.be.applications.Module.Archive.Implements
 
             string? Optional(string element) => newValues.GetValueOrDefault(element) is { Length: > 0 } value ? value : null;
             dossier.Title = newValues.GetValueOrDefault(ArchiveConst.ELEMENT_TITLE, String.Empty);
+            dossier.Source = Optional(ArchiveConst.ELEMENT_SOURCE);
             dossier.StartDate = startDate;
             dossier.EndDate = endDate;
             dossier.Language = newValues.GetValueOrDefault(ArchiveConst.ELEMENT_LANGUAGE, String.Empty);
@@ -493,7 +505,8 @@ namespace kho.be.applications.Module.Archive.Implements
                 newValues[field.Code] = requested[field.Code];
             }
 
-            var config = _packageConfigService.GetVerifyConfig(PackageConst.SIP_HOSO, [PackageSchemaConst.METADATA_TEXT]);
+            var sipPackageType = ArchiveConst.KIND_SIP_PACKAGE_TYPES[dossier.Kind];
+            var config = _packageConfigService.GetVerifyConfig(sipPackageType, [PackageSchemaConst.METADATA_TEXT]);
             var textFields = config.Schemas.First().Fields.GroupBy(f => f.ElementName).ToDictionary(g => g.Key, g => g.First());
             // Trường TT05 kiểm theo cấu hình gói; trường nội bộ dựng lược đồ tạm từ kiểu / độ dài của trường
             var schemaByCode = fields.ToDictionary(f => f.Code, f => f.Source == DocumentTypeConst.SOURCE_TT05 && textFields.TryGetValue(f.Code, out var textField)
@@ -512,7 +525,7 @@ namespace kho.be.applications.Module.Archive.Implements
                     || f.Requirement == PackageSchemaFieldConst.REQUIRED
                     || (f.Requirement == PackageSchemaFieldConst.CONDITIONAL && f.ConditionElement != null && changedCodes.Contains(f.ConditionElement)))
                 .ToList();
-            var validation = _packageConfigService.ValidateFields(PackageConst.SIP_HOSO, checkFields, c => newValues.GetValueOrDefault(c, String.Empty),
+            var validation = _packageConfigService.ValidateFields(sipPackageType, checkFields, c => newValues.GetValueOrDefault(c, String.Empty),
                 config.CodesByGroup, dossier.FileCode);
             if (validation.Errors.Count > 0)
             {
