@@ -688,6 +688,13 @@ namespace kho.be.infrastructure.data.Migrations
                     b.Property<bool>("AipOutdated")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("AipSealedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("AipSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<string>("ConfidenceLevel")
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
@@ -817,6 +824,10 @@ namespace kho.be.infrastructure.data.Migrations
                     b.Property<string>("RiskRecoveryStatus")
                         .HasMaxLength(2)
                         .HasColumnType("nvarchar(2)");
+
+                    b.Property<string>("SipObjid")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Source")
                         .HasMaxLength(1)
@@ -1598,6 +1609,9 @@ namespace kho.be.infrastructure.data.Migrations
 
                     b.Property<DateTime>("EventDate")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("EventType")
                         .IsRequired()
@@ -4167,6 +4181,10 @@ namespace kho.be.infrastructure.data.Migrations
 
                     b.Property<int>("PackageType")
                         .HasColumnType("int");
+
+                    b.Property<string>("RegistrationCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("RootFolderName")
                         .HasMaxLength(500)

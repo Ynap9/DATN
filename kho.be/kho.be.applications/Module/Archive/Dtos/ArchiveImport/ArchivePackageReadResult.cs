@@ -21,6 +21,8 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveImport
     {
         // SIP_hoso hoặc SIP_tailieu, đọc từ thuộc tính TYPE của METS gốc
         public int PackageType { get; set; } = PackageConst.SIP_HOSO;
+        // OBJID của METS gốc
+        public string? Objid { get; set; }
         public string? FondsCode { get; set; }
         // fileCode trong EAD.xml
         public string? FileCode { get; set; }

@@ -314,7 +314,7 @@ namespace kho.be.applications.Module.Archive.Implements
                         .Where(p => p == PackageBuildConst.METS_FILE_NAME || p.EndsWith($"/{PackageBuildConst.METS_FILE_NAME}", StringComparison.Ordinal))
                         .OrderBy(p => p.Count(c => c == '/'))
                         .FirstOrDefault();
-                    if (rootMetsPath == null || rootMetsPath.Contains($"{PackageBuildConst.REPRESENTATION_FOLDER}/"))
+                    if (rootMetsPath == null || rootMetsPath.Contains($"{PackageBuildConst.REPRESENTATIONS_FOLDER}/"))
                     {
                         read = new ArchivePackageReadResult();
                         read.Errors.Add(AccessionConst.METS_MISSING);
@@ -575,7 +575,7 @@ namespace kho.be.applications.Module.Archive.Implements
         public List<string> FindPackageRoots(Dictionary<string, ZipArchiveEntry> entries)
         {
             var candidates = entries.Keys
-                .Where(p => (p == PackageBuildConst.METS_FILE_NAME || p.EndsWith($"/{PackageBuildConst.METS_FILE_NAME}", StringComparison.Ordinal)) && !p.Contains($"{PackageBuildConst.REPRESENTATION_FOLDER}/"))
+                .Where(p => (p == PackageBuildConst.METS_FILE_NAME || p.EndsWith($"/{PackageBuildConst.METS_FILE_NAME}", StringComparison.Ordinal)) && !p.Contains($"{PackageBuildConst.REPRESENTATIONS_FOLDER}/"))
                 .OrderBy(p => p.Count(c => c == '/')).ThenBy(p => p, StringComparer.Ordinal)
                 .ToList();
             var roots = new List<string>();
@@ -600,6 +600,14 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 return result;
             }
+            // Kho chỉ nhận gói nộp; gói không khai loại OAIS thì đọc như gói nộp
+            var oaisPackageType = ((string?)rootMets.Root?.Element(MetsNamespace + "metsHdr")?.Attribute(CsipNamespace + "OAISPACKAGETYPE"))?.Trim();
+            if (!String.IsNullOrEmpty(oaisPackageType)
+                && !String.Equals(oaisPackageType, PackageBuildConst.OAIS_PACKAGE_TYPES[PackageConst.SIP_HOSO], StringComparison.OrdinalIgnoreCase))
+            {
+                result.Errors.Add(String.Format(AccessionConst.OAIS_PACKAGE_TYPE_NOT_ALLOWED_FORMAT, oaisPackageType));
+                return result;
+            }
             // Gói tài liệu ghi TYPE="Collection" ở METS gốc; mọi giá trị khác đọc như gói hồ sơ
             var packageFields = context.PackageFields;
             var textFields = context.TextFields;
@@ -614,6 +622,8 @@ namespace kho.be.applications.Module.Archive.Implements
                 packageFields = context.TailieuPackageFields;
                 textFields = context.TailieuTextFields;
             }
+            var objid = ((string?)rootMets.Root?.Attribute("OBJID"))?.Trim();
+            result.Objid = String.IsNullOrEmpty(objid) ? null : StringUtils.Truncate(objid, ArchiveConst.AIP_OBJID_MAX_LENGTH);
             var header = rootMets.Root?.Element(MetsNamespace + "metsHdr");
             result.FondsCode = header?.Elements(MetsNamespace + "agent").Elements(MetsNamespace + "note")
                 .FirstOrDefault(n => (string?)n.Attribute(CsipNamespace + "NOTETYPE") == PackageBuildConst.IDENTIFICATION_CODE)?.Value.Trim();
@@ -685,7 +695,7 @@ namespace kho.be.applications.Module.Archive.Implements
                         context.RegistrationCode == null ? String.Empty : String.Format(AccessionConst.SUBMISSION_AGREEMENT_REGISTRATION_FORMAT, context.RegistrationCode)));
                 }
                 ValidatePackageValues(result.PackageType, context, packageFields, result.DossierValues, AccessionConst.DOSSIER_LABEL, result.FileCode, result);
-                // SIP cho trống mà AIP_hoso bắt buộc (vd. Mức độ tin cậy). Gói tài liệu chưa dựng AIP ở bước thu nộp nên không so
+                // SIP cho trống mà AIP_hoso bắt buộc (vd. Mức độ tin cậy). SIP_tailieu đã bắt buộc đủ trường của AIP_tailieu nên không so
                 if (result.PackageType == PackageConst.SIP_HOSO)
                 {
                     CheckAipMissingFields(context, context.AipPackageFields, result.DossierValues, AccessionConst.DOSSIER_LABEL, result);
@@ -710,10 +720,13 @@ namespace kho.be.applications.Module.Archive.Implements
                 result.Errors.Add(AccessionConst.PICTURE_MEDIA_UNSUPPORTED);
             }
             var docIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var pdfPaths = new HashSet<string>(StringComparer.Ordinal);
             foreach (var docPath in docPaths)
             {
                 var fileName = docPath[(docPath.LastIndexOf('/') + 1)..];
                 var docId = fileName[ArchiveConst.EAD_DOC_PREFIX.Length..^ArchiveConst.XML_EXTENSION.Length];
+                var pdfPath = $"{representationRoot}{PackageBuildConst.DATA_FOLDER}/{docId}{ArchiveConst.PDF_EXTENSION}";
+                pdfPaths.Add(pdfPath);
                 var values = ReadSimpleDc(entries, docPath, fileName, textFields, result);
                 if (values == null)
                 {
@@ -755,7 +768,6 @@ namespace kho.be.applications.Module.Archive.Implements
                     CheckAipMissingFields(context, context.AipTextFields, values, fileName, result);
                 }
 
-                var pdfPath = $"{representationRoot}{PackageBuildConst.DATA_FOLDER}/{docId}{ArchiveConst.PDF_EXTENSION}";
                 if (!entries.ContainsKey(pdfPath))
                 {
                     result.Errors.Add(String.Format(AccessionConst.PDF_MISSING_FORMAT, docId));
@@ -777,6 +789,19 @@ namespace kho.be.applications.Module.Archive.Implements
                     Size = checksum.Size,
                     Warning = warning,
                 });
+            }
+
+            // Tệp trong data/ không có đặc tả riêng (tệp đính kèm) kho không lưu: báo tên từng tệp thay vì bỏ im lặng
+            var dataFolder = $"{representationRoot}{PackageBuildConst.DATA_FOLDER}/";
+            foreach (var path in entries.Keys.Where(p => p.StartsWith(dataFolder, StringComparison.Ordinal)).OrderBy(p => p, StringComparer.Ordinal))
+            {
+                var name = Path.GetFileNameWithoutExtension(path);
+                var isPictureOrMedia = ArchiveConst.UNSUPPORTED_DOC_PREFIXES.Any(prefix => entries.ContainsKey($"{descriptivePrefix}{prefix}{name}{ArchiveConst.XML_EXTENSION}"));
+                if (pdfPaths.Contains(path) || isPictureOrMedia || path.EndsWith(ArchiveConst.FETCH_FILE_SUFFIX, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                result.Errors.Add(String.Format(AccessionConst.ATTACHMENT_UNSUPPORTED_FORMAT, path[dataFolder.Length..]));
             }
 
             // Gói tài liệu không có thời hạn / chế độ / số trang ở EAD.xml: thời hạn dài nhất (01 thắng mọi số năm), chế độ hạn chế nhất, tổng số trang
@@ -891,6 +916,7 @@ namespace kho.be.applications.Module.Archive.Implements
                     ExpiryYear = null,
                     DuplicateOfId = item.DuplicateOfId,
                     RecordStatus = read.RecordStatus,
+                    SipObjid = read.Objid,
                     AipOutdated = true,
                     CreatedBy = userId,
                     CreatedDate = now,

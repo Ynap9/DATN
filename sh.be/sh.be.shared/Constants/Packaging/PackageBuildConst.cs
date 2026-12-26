@@ -32,19 +32,42 @@ namespace sh.be.shared.Constants.Packaging
         public const string XSI_NAMESPACE = "http://www.w3.org/2001/XMLSchema-instance";
         public const string PREMIS_NAMESPACE = "http://www.loc.gov/premis/v3";
         public const string PREMIS_SCHEMA_LOCATION = "http://www.loc.gov/premis/v3 http://www.loc.gov/standards/premis/premis-3-0-draft.xsd";
+        public const string PREMIS_IDENTIFIER_UUID = "UUID";
+        public const string PREMIS_IDENTIFIER_LOCAL = "LOCAL";
+        public const string PREMIS_CATEGORY_REPRESENTATION = "representation";
+        public const string PREMIS_CATEGORY_FILE = "file";
+        public const string PREMIS_ROLE_EXECUTING_PROGRAM = "executing program";
+        public const string PREMIS_ROLE_IMPLEMENTER = "implementer";
+        public const string PREMIS_AGENT_SOFTWARE = "Software";
+        public const string PREMIS_AGENT_PERSON = "Person";
+        public const string PREMIS_OUTCOME_SUCCESS = "success";
         public const string XML_DATE_FORMAT = "yyyy-MM-dd'T'HH:mm:ss.fffzzz";
         public const string CHECKSUM_TYPE = "SHA-256";
         public const string IDENTIFICATION_CODE = "IDENTIFICATIONCODE";
         public const string SCHEMAS_FOLDER = "schemas";
-        public const string REPRESENTATION_FOLDER = "representations/rep1";
+        public const string REPRESENTATIONS_FOLDER = "representations";
+        public const string REPRESENTATION_NAME = "rep1";
         public const string DESCRIPTIVE_FOLDER = "metadata/descriptive";
         public const string PRESERVATION_FOLDER = "metadata/preservation";
         public const string DOCUMENTATION_FOLDER = "documentation";
         public const string DATA_FOLDER = "data";
         public const string METS_FILE_NAME = "METS.xml";
         public const string PREMIS_FILE_NAME = "PREMIS.xml";
-        public const string REPRESENTATION_PREMIS_FILE_NAME = "PREMIS_rep1.xml";
-        public static readonly IReadOnlyList<string> COPIED_SCHEMA_FILE_NAMES = ["DILCISExtensionMETS.xsd", "DILCISExtensionSIPMETS.xsd", "mets1_12.xsd", "xlink.xsd"];
+        public const string REPRESENTATION_PREMIS_FILE_NAME_FORMAT = "PREMIS_{0}.xml";
+        public const string REPRESENTATION_LABEL_FORMAT = "Representations/{0}";
+        public const string METS_SCHEMA_FILE_NAME = "mets1_12.xsd";
+        public const string TT05_METS_SCHEMA_FILE_NAME = "METS.xsd";
+        public static readonly IReadOnlyList<string> COPIED_SCHEMA_FILE_NAMES = ["DILCISExtensionMETS.xsd", "DILCISExtensionSIPMETS.xsd", METS_SCHEMA_FILE_NAME, "xlink.xsd"];
+        public static readonly IReadOnlyList<string> AIP_COPIED_SCHEMA_FILE_NAMES = [.. COPIED_SCHEMA_FILE_NAMES, "premis.xsd", TT05_METS_SCHEMA_FILE_NAME];
+        // SIP theo gói mẫu nên không có METS.xsd; DIP không có gói mẫu nên theo cây thư mục TT05
+        public static readonly IReadOnlyDictionary<int, IReadOnlyList<string>> PACKAGE_SCHEMA_FILE_NAMES = new Dictionary<int, IReadOnlyList<string>>
+        {
+            { PackageConst.AIP_HOSO, AIP_COPIED_SCHEMA_FILE_NAMES },
+            { PackageConst.AIP_TAILIEU, AIP_COPIED_SCHEMA_FILE_NAMES },
+            { PackageConst.SIP_HOSO, COPIED_SCHEMA_FILE_NAMES },
+            { PackageConst.SIP_TAILIEU, COPIED_SCHEMA_FILE_NAMES },
+            { PackageConst.DIP, [.. COPIED_SCHEMA_FILE_NAMES, TT05_METS_SCHEMA_FILE_NAME] },
+        };
 
         public static readonly IReadOnlyList<int> AIP_PACKAGE_TYPES = [PackageConst.AIP_HOSO, PackageConst.AIP_TAILIEU];
         public static readonly IReadOnlyList<int> PRESERVATION_PACKAGE_TYPES = [PackageConst.AIP_HOSO, PackageConst.AIP_TAILIEU, PackageConst.DIP];
@@ -83,6 +106,17 @@ namespace sh.be.shared.Constants.Packaging
             [PackageConst.SIP_HOSO] = "ORIGINAL",
             [PackageConst.SIP_TAILIEU] = "ORIGINAL",
             [PackageConst.DIP] = "ORIGINAL",
+        };
+
+        public const int REGISTRATION_CODE_MAX_LENGTH = 100;
+        public static readonly IReadOnlyList<int> SIP_PACKAGE_TYPES = [PackageConst.SIP_HOSO, PackageConst.SIP_TAILIEU];
+        // Tên tệp ZIP: SIP theo số thứ tự hồ sơ trong lần nộp và mã gói, AIP theo loại gói và mã hồ sơ, DIP theo mã gói
+        public const string SIP_FILE_NAME_FORMAT = "{0}_{1}.zip";
+        public const string DIP_FILE_NAME_FORMAT = "{0}.zip";
+        public static readonly IReadOnlyDictionary<int, string> AIP_FILE_NAME_FORMATS = new Dictionary<int, string>
+        {
+            [PackageConst.AIP_HOSO] = "AIP_ho-so_{0}.zip",
+            [PackageConst.AIP_TAILIEU] = "AIP_tai-lieu_{0}.zip",
         };
 
         public static readonly IReadOnlyDictionary<int, string> PREMIS_EVENT_TYPES = new Dictionary<int, string>

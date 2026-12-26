@@ -1,6 +1,6 @@
 # Chuẩn DIP — gói tài liệu lưu trữ sử dụng (Phụ lục V)
 
-> **Phần 7/11** · trước: [06-aip-premis.md](06-aip-premis.md) · mục lục: [README.md](README.md)
+> **Phần 7/12** · trước: [06-aip-premis.md](06-aip-premis.md) · mục lục: [README.md](README.md)
 
 > Gói giao cho **người dùng cuối**, dạng bản sao có xác thực. Phụ lục V, trang 292–357. Cập nhật 2026-09-08.
 
@@ -59,6 +59,9 @@ từ tài liệu gốc nào, và dùng được tới bao giờ.
 │   └── EAD.xsd · EAD_doc.xsd · EAD_media.xsd · EAD_pic.xsd    ≥01
 └── documentation/UserManual.pdf          KHÔNG bắt buộc
 ```
+
+`schemas/METS.xsd`: DIP không có gói mẫu nên hai web kèm tệp này theo đúng cây thư mục, bên cạnh `mets1_12.xsd` mà `schemaLocation` của ví dụ
+METS đại diện (tr.310) trỏ tới; hai tệp cùng nội dung. SIP thì theo gói mẫu, không có `METS.xsd`.
 
 (*) = **khác AIP**: bốn mục bảo quản ghi *không bắt buộc* ở cây thư mục — sh.be vẫn sinh (C14, mục 7).
 
@@ -131,11 +134,10 @@ Lưu ý: Hệ quả thiết kế: **`EAD.xml` của DIP không mang `fileCode`, 
 trường mô tả tài liệu nào.** Bộ sinh gói không thể tái sử dụng đường ghi `EAD.xml` của SIP/AIP cho DIP — phải
 là một đường riêng, lấy dữ liệu từ **bản ghi yêu cầu khai thác**, không phải từ hồ sơ.
 
-## 6. Metadata từng tài liệu — gần SIP hơn AIP
+## 6. Metadata từng tài liệu — 20 trường
 
-Lưu ý: **Không phải "bê nguyên bộ của AIP".** Đọc thẳng schema Phụ lục V (mục 3.4.2), `EAD_doc` của DIP có
-**20 trường** và giống **bản SIP** chứ không giống AIP — chỉ khác hai chỗ: `docCode` → `arcDocCode`, và
-**bỏ hẳn `organName`**:
+Lưu ý: **Không bê nguyên bộ của AIP.** Đọc thẳng schema Phụ lục V (mục 3.4.2), `EAD_doc` của DIP có
+**20 trường**, tức bộ 21 trường của AIP **bỏ hẳn `organName`**:
 
 ```xml
 <simpledc>
@@ -151,11 +153,11 @@ Lưu ý: **Không phải "bê nguyên bộ của AIP".** Đọc thẳng schema P
 | | Số trường | Mã tài liệu | Khác biệt riêng |
 |---|---|---|---|
 | SIP | 21 (gói mẫu) / 19 (thông tư) | `docCode` | gói mẫu thêm `riskRecovery`, `riskRecoveryStatus` |
-| AIP | 19 | `arcFileCode` + `docOrdinal` + `docCode` | bỏ `docId`, `maintenance`, `riskRecovery*` — xem [05-aip.md §5](05-aip.md) |
+| AIP | 21 | `arcDocCode` | có `organName` — xem [05-aip.md §5](05-aip.md) |
 | **DIP** | **20** | `arcDocCode` | **không có `organName`** |
 
-`arcDocCode` giữ nguyên quy tắc của AIP: **Mã cơ quan lưu trữ + Mã hồ sơ + Số thứ tự tài liệu trong hồ sơ**,
-số thứ tự 7 ký tự (`0000001`); `Mã hồ sơ` = Mã định danh cơ quan/tổ chức/cá nhân hoặc Mã phông (phông đóng) +
+`arcDocCode` như AIP để AIP và DIP của một tài liệu ra cùng một mã: **Mã hồ sơ + Số thứ tự tài liệu trong hồ sơ** 7 ký tự
+(`0000001`), không thêm mã cơ quan lưu trữ như thông tư ghi; `Mã hồ sơ` = Mã định danh cơ quan/tổ chức/cá nhân hoặc Mã phông (phông đóng) +
 năm hình thành hồ sơ + số và ký hiệu hồ sơ + Mục lục số (nếu có).
 
 Phụ lục V có đủ bốn schema như các phụ lục khác (mục 3.4): `3.4.1` Schema Gói tin · `3.4.2` tài liệu văn bản ·

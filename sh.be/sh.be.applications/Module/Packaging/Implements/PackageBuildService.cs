@@ -66,7 +66,7 @@ namespace sh.be.applications.Module.Packaging.Implements
             var user = await _userRepository.FindByIdAsync(currentUserId)
                 ?? throw new UserFriendlyException(ErrorCodes.AuthErrorUserNotFound);
             var dossiers = await _packageSessionRepository.GetDossiersAsync(id);
-            session.StartBuild(dto.FondsCode, dto.ArchiveCode, dto.ArchiveName, dossiers.Count(d => d.Status != PackageSessionConst.FAILED),
+            session.StartBuild(dto.FondsCode, dto.ArchiveCode, dto.ArchiveName, dto.RegistrationCode, dossiers.Count(d => d.Status != PackageSessionConst.FAILED),
                 user.UserName!, currentUserId, now);
             if (!_backgroundJobExternal.HasServerForQueue(BackgroundJobConst.QUEUE_DEFAULT))
             {
@@ -79,7 +79,7 @@ namespace sh.be.applications.Module.Packaging.Implements
 
             _packageSessionRepository.Update(session);
             AddAuditLog(AuditLogConstants.ACTION_PACKAGE_SESSION_BUILD, AuditLogConstants.ACTION_TYPE_UPDATE, $"Dựng gói TT05 phiên đóng gói {id}",
-                null, new { session.Id, session.FondsCode, session.ArchiveCode, session.ArchiveName, session.BuildTotal });
+                null, new { session.Id, session.FondsCode, session.ArchiveCode, session.ArchiveName, session.RegistrationCode, session.BuildTotal });
             await _unitOfWork.SaveChangesAsync();
 
             // Xoá ZIP cũ trước khi đẩy tác vụ, không thì có thể xoá nhầm ZIP tác vụ mới vừa tải lên
@@ -189,7 +189,9 @@ namespace sh.be.applications.Module.Packaging.Implements
                             Objid = PackageSessionDomainService.BuildPackageObjid(session.PackageType, session.FondsCode!, Guid.NewGuid()),
                             PackageCode = dossier.PackageCode!,
                             FondsCode = session.FondsCode!,
+                            RegistrationCode = session.RegistrationCode,
                             BuiltBy = session.BuiltBy!,
+                            BuiltByUserId = userId,
                             ArchiveCode = session.ArchiveCode,
                             ArchiveName = session.ArchiveName,
                             MetadataFilePrefix = packageSchema.MetadataFilePrefix,
@@ -235,8 +237,8 @@ namespace sh.be.applications.Module.Packaging.Implements
                                 .FirstOrDefault(),
                         };
 
-                        var packageFileName = $"{Guid.NewGuid():D}{PackageBuildConst.ZIP_EXTENSION}";
-                        var packageObjectKey = $"{PackageSessionDomainService.BuildPackagesObjectKeyPrefix(id)}{packageFileName}";
+                        var packageFileName = PackageSessionDomainService.BuildPackageFileName(session.PackageType, archive.PackageCode, session.BuildDone + 1, archive.Objid);
+                        var packageObjectKey = $"{PackageSessionDomainService.BuildPackagesObjectKeyPrefix(id)}{Guid.NewGuid():D}{PackageBuildConst.ZIP_EXTENSION}";
                         // Gói có tệp ghi âm / ghi hình lớn chạy lâu: báo nhịp sống sau từng file với % cũ để watchdog không chốt nhầm
                         var packageSize = await _packageArchiveExternal.BuildAsync(archive, packageObjectKey, () => progress.ReportAsync(progressPercent, progressText));
                         dossier.CompleteBuild(archive.Objid, packageObjectKey, packageFileName, packageSize, userId, GetVietnamTime());

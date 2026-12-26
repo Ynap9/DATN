@@ -120,6 +120,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 PackageCode = source.Request.Code,
                 FondsCode = source.FondsCode,
                 BuiltBy = builtBy ?? PreservationEventConst.AGENT_SYSTEM,
+                BuiltByUserId = builtBy == null ? null : builtByUserId,
                 ArchiveCode = _archiveSettings.Code,
                 ArchiveName = _archiveSettings.Name,
                 MetadataFilePrefix = packageSchema.MetadataFilePrefix,
@@ -181,8 +182,7 @@ namespace kho.be.applications.Module.Usage.Implements
                          .AsEnumerable()
                          .GroupBy(v => v.Code)
                          .ToDictionary(g => g.Key, g => g.First().Value ?? String.Empty);
-            var arcFileCode = $"{_archiveSettings.Code}.{dossier.FileCode}";
-            var arcDocCode = $"{arcFileCode}.{document.OrderNo.ToString(CultureInfo.InvariantCulture).PadLeft(PackageSessionConst.DOC_ORDINAL_LENGTH, '0')}";
+            var arcDocCode = PackageUtils.BuildArcDocCode(dossier.FileCode, document.OrderNo);
             return new UsageDipSourceDto(request, document, fondsCode, arcDocCode, values);
         }
 

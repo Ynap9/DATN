@@ -1,6 +1,6 @@
 # Chuẩn SIP — cấu trúc gói và METS (Phụ lục III & IV)
 
-> **Phần 2/11** · trước: [01-thong-tu.md](01-thong-tu.md) · mục lục: [README.md](README.md)
+> **Phần 2/12** · trước: [01-thong-tu.md](01-thong-tu.md) · mục lục: [README.md](README.md)
 
 > Hai hình dạng gói khi thu nộp **khác Hệ thống**. `SIP_hoso` = Phụ lục III (trang 182–238), `SIP_tailieu` =
 > Phụ lục IV (trang 239–291). Cập nhật 2026-09-08.
@@ -111,7 +111,7 @@ Gói mẫu làm khác ba chỗ trong bảng trên, và **đây là bản chốt 
 |---|---|---|
 | `agent/note` ở **gốc** | `SOFTWARE VERSION` mang số phiên bản | `IDENTIFICATIONCODE` mang **mã phông** `P_KHCN`. Tức mã phông xuất hiện ở **cả hai** METS, còn số phiên bản phần mềm **không được ghi ở đâu cả** |
 | `agent` ở **rep1** | `TYPE="ORGANIZATION"`, `name` = tên cơ quan | `TYPE="INDIVIDUAL" OTHERTYPE=""`, `name` = **tài khoản người đóng gói** (`cvlt`) |
-| `altRecordID` | mã đăng ký yêu cầu nộp | **`fileCode` của hồ sơ** (`H49.64.33.2001.160`) |
+| `altRecordID` | mã đăng ký yêu cầu nộp | `fileCode` của hồ sơ (`H49.64.33.2001.160`); code ghi mã đăng ký nếu người đóng gói nhập, trống thì mã gói |
 
 Trích đúng từ gói mẫu:
 

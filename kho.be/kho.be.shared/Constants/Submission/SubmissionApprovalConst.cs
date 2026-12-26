@@ -108,6 +108,7 @@ namespace kho.be.shared.Constants.Submission
         public const string RETURN_EMPTY_NAME = "_";
         public const string RETURN_EXCLUSIVE_KEY_FORMAT = "SUBMISSION_RETURN_ZIP:{0}";
         public const string RETURN_ENTRY_FORMAT = "{0}/{1}";
+        public const string RETURN_EAD_DOC_NAME_FORMAT = "{0}{1}.xml";
         public const string RETURN_DUPLICATE_NAME_FORMAT = "{0}_{1}{2}";
         public const string RETURN_FAILED_MESSAGE = "Nén hồ sơ không đạt bị lỗi, bấm tạo lại";
         public const int RETURN_STATUS_NONE = 0;

@@ -4,7 +4,10 @@
         @if (canEdit) {
             <p-button label="Chuyển nhóm" icon="pi pi-arrow-right-arrow-left" severity="secondary" [outlined]="true" (onClick)="openMoveGroup()" />
         }
-        @if (dossier.aipOutdated && canEdit) {
+        @if (canDownloadAip) {
+            <p-button label="Tải AIP" icon="pi pi-download" severity="secondary" [outlined]="true" [loading]="downloadingAip" (onClick)="downloadAip()" />
+        }
+        @if (needsAipRebuild && canEdit) {
             <p-button label="Cập nhật AIP" icon="pi pi-refresh" (onClick)="rebuildAip()" />
         }
         @if (canUpdateTopic) {
@@ -17,6 +20,7 @@
             @if (dossier.modeName) {
                 <app-status-badge [badge]="{ label: dossier.modeName, tone: 'blue' }" />
             }
+            <app-status-badge [badge]="{ label: dossier.kindName, tone: 'gray' }" />
             @if (dossier.maintenanceName) {
                 <app-status-badge [badge]="{ label: dossier.maintenanceName, tone: 'gray' }" />
             }
@@ -25,6 +29,10 @@
             }
             @if (dossier.aipOutdated) {
                 <app-status-badge [badge]="{ label: 'AIP chưa cập nhật', tone: 'amber' }" />
+            } @else if (dossier.aipSealedDate) {
+                <app-status-badge [badge]="{ label: 'AIP đã niêm phong', tone: 'green' }" />
+            } @else {
+                <app-status-badge [badge]="{ label: 'AIP chưa niêm phong', tone: 'amber' }" />
             }
         </div>
         <div class="text-base font-semibold">{{ dossier.title }}</div>
@@ -35,6 +43,12 @@
             }
             · {{ dossier.agencyName }}@if (dossier.accessionNo) { · lần nộp số {{ dossier.accessionNo }} }
         </div>
+        @if (dossier.sipObjid) {
+            <div class="mt-1 break-all text-sm text-muted-color">Mã gói nộp: {{ dossier.sipObjid }}</div>
+        }
+        @if (dossier.aipSealedDate) {
+            <div class="mt-1 text-sm text-muted-color">Niêm phong gói AIP: {{ dossier.aipSealedDate | date: 'HH:mm dd/MM/yyyy' }}</div>
+        }
         @if (isDisposalReview && dossier.decisionNote) {
             <div class="mt-3 rounded-md border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-3 py-2 text-sm">Xem xét hủy: {{ dossier.decisionNote }}</div>
         }

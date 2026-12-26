@@ -15,7 +15,7 @@ namespace kho.be.shared.Constants.Archive
         // Thẻ TT05 của hồ sơ viên chức sửa được; mã hồ sơ, số văn bản, số trang, dự phòng do gói / hệ thống quyết định
         public static readonly IReadOnlyList<string> DOSSIER_EDITABLE_ELEMENTS =
         [
-            ArchiveConst.ELEMENT_TITLE, ArchiveConst.ELEMENT_START_DATE, ArchiveConst.ELEMENT_END_DATE, ArchiveConst.ELEMENT_LANGUAGE,
+            ArchiveConst.ELEMENT_TITLE, ArchiveConst.ELEMENT_SOURCE, ArchiveConst.ELEMENT_START_DATE, ArchiveConst.ELEMENT_END_DATE, ArchiveConst.ELEMENT_LANGUAGE,
             ArchiveConst.ELEMENT_KEYWORD, ArchiveConst.ELEMENT_NUMBER_OF_PAPER, ArchiveConst.ELEMENT_MAINTENANCE, ArchiveConst.ELEMENT_MODE,
             ArchiveConst.ELEMENT_FORMAT, ArchiveConst.ELEMENT_INFOR_SIGN, ArchiveConst.ELEMENT_CONFIDENCE_LEVEL, ArchiveConst.ELEMENT_PAPER_FILE_CODE,
             ArchiveConst.ELEMENT_DESCRIPTION,

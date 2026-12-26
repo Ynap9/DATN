@@ -171,12 +171,16 @@ export const PRESERVATION_EVENT_SCOPES = [
 
 // Loại sự kiện PREMIS: khớp PreservationEventConst.TYPE_LABELS của BE
 export const PRESERVATION_EVENT_TYPES = [
-    { value: 'information package creation', label: 'Tiếp nhận vào kho' },
+    { value: 'information package creation', label: 'Tiếp nhận gói, dựng gói AIP' },
+    { value: 'message digest calculation', label: 'Niêm phong gói AIP' },
     { value: 'fixity check', label: 'Kiểm mã băm' },
     { value: 'metadata modification', label: 'Sửa đặc tả' },
     { value: 'accession', label: 'Tiếp nhận hồ sơ trùng' },
     { value: 'deaccession', label: 'Không tiếp nhận hồ sơ trùng' },
     { value: 'appraisal', label: 'Xác định giá trị' },
+    { value: 'digital signature generation', label: 'Ký số tệp' },
+    { value: 'replication', label: 'Phục hồi tệp từ bản sao lưu' },
+    { value: 'deletion', label: 'Huỷ tài liệu' },
 ];
 
 // Kết quả sự kiện: khớp PreservationEventConst.OUTCOME_* của BE
@@ -261,7 +265,7 @@ export const ARCHIVE_EDIT_ERROR = {
 
 // Thẻ hồ sơ sửa được, theo thứ tự ô của hộp Sửa đặc tả; (*) bắt buộc như BE
 export const ARCHIVE_DOSSIER_EDIT_FIELDS = [
-    'title', 'startDate', 'endDate', 'language', 'keyword', 'numberOfPaper', 'maintenance', 'mode', 'format', 'inforSign', 'confidenceLevel',
+    'title', 'source', 'startDate', 'endDate', 'language', 'keyword', 'numberOfPaper', 'maintenance', 'mode', 'format', 'inforSign', 'confidenceLevel',
     'paperFileCode', 'description',
 ] as const;
 
