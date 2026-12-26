@@ -82,6 +82,13 @@ namespace kho.be.applications.Module.Packaging.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.PackagingErrorArchiveInvalid);
             }
+            // Mã đăng ký yêu cầu nộp chỉ ghi vào gói SIP
+            var registrationCode = String.IsNullOrWhiteSpace(dto.RegistrationCode) || !PackageBuildConst.SIP_PACKAGE_TYPES.Contains(session.PackageType)
+                ? null : dto.RegistrationCode.Trim();
+            if (registrationCode?.Length > PackageBuildConst.REGISTRATION_CODE_MAX_LENGTH)
+            {
+                throw new UserFriendlyException(ErrorCodes.PackagingErrorRegistrationCodeInvalid);
+            }
             // Kiểm trước khi lưu để không có server thì phiên không bị treo "đang dựng"
             if (!_backgroundJobExternal.HasServerForQueue(BackgroundJobConst.QUEUE_DEFAULT))
             {
@@ -91,6 +98,7 @@ namespace kho.be.applications.Module.Packaging.Implements
             session.FondsCode = fondsCode;
             session.ArchiveCode = archiveCode;
             session.ArchiveName = archiveName;
+            session.RegistrationCode = registrationCode;
             session.BuiltBy = userName;
             session.BuildStatus = PackageSessionConst.RUNNING;
             session.BuildTotal = buildTotal;
@@ -115,7 +123,7 @@ namespace kho.be.applications.Module.Packaging.Implements
                 dossier.ModifiedDate = now;
             }
             AddAuditLog(AuditLogConstants.ACTION_PACKAGE_SESSION_BUILD, AuditLogConstants.ACTION_TYPE_UPDATE, $"Dựng gói TT05 phiên đóng gói {id}",
-                null, new { session.Id, session.FondsCode, session.ArchiveCode, session.ArchiveName, session.BuildTotal });
+                null, new { session.Id, session.FondsCode, session.ArchiveCode, session.ArchiveName, session.RegistrationCode, session.BuildTotal });
             _khoDbContext.SaveChanges();
 
             // Xoá ZIP cũ trước khi đẩy tác vụ, không thì có thể xoá nhầm ZIP tác vụ mới vừa tải lên
@@ -236,7 +244,9 @@ namespace kho.be.applications.Module.Packaging.Implements
                             Objid = PackageUtils.BuildPackageObjid(session.PackageType, session.FondsCode!, Guid.NewGuid()),
                             PackageCode = dossier.PackageCode!,
                             FondsCode = session.FondsCode!,
+                            RegistrationCode = session.RegistrationCode,
                             BuiltBy = session.BuiltBy!,
+                            BuiltByUserId = userId,
                             ArchiveCode = session.ArchiveCode,
                             ArchiveName = session.ArchiveName,
                             MetadataFilePrefix = packageSchema.MetadataFilePrefix,
@@ -282,14 +292,13 @@ namespace kho.be.applications.Module.Packaging.Implements
                                 .FirstOrDefault(),
                         };
 
-                        var packageFileName = $"{Guid.NewGuid():D}{PackageBuildConst.ZIP_EXTENSION}";
-                        var packageObjectKey = $"{BuildPackagesObjectKeyPrefix(id)}{packageFileName}";
+                        var packageObjectKey = $"{BuildPackagesObjectKeyPrefix(id)}{Guid.NewGuid():D}{PackageBuildConst.ZIP_EXTENSION}";
                         // Gói có tệp ghi âm / ghi hình lớn chạy lâu: báo nhịp sống sau từng file với % cũ để watchdog không chốt nhầm
-                        var packageSize = await _packageArchiveExternal.BuildAsync(archive, packageObjectKey, () => progress.ReportAsync(progressPercent, progressText));
+                        var built = await _packageArchiveExternal.BuildAsync(archive, packageObjectKey, () => progress.ReportAsync(progressPercent, progressText));
                         dossier.PackageObjid = archive.Objid;
                         dossier.PackageObjectKey = packageObjectKey;
-                        dossier.PackageFileName = packageFileName;
-                        dossier.PackageSize = packageSize;
+                        dossier.PackageFileName = PackageUtils.BuildPackageFileName(session.PackageType, archive.PackageCode, session.BuildDone + 1, archive.Objid);
+                        dossier.PackageSize = built.Size;
                         dossier.ModifiedBy = userId;
                         dossier.ModifiedDate = GetVietnamTime();
                     }

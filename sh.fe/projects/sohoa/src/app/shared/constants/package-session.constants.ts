@@ -114,4 +114,4 @@ export const PACKAGE_SESSION_ERROR_CODE = {
     SESSION_NOT_FOUND: 706,
 } as const;
 
-export const PACKAGE_BUILD_ERROR_CODES: number[] = [710, 711, 712, 713];
+export const PACKAGE_BUILD_ERROR_CODES: number[] = [710, 711, 712, 713, 714];

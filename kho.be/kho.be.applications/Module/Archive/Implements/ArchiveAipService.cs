@@ -29,25 +29,28 @@ namespace kho.be.applications.Module.Archive.Implements
     {
         private readonly IPackageConfigService _packageConfigService;
         private readonly IPackageArchiveExternal _packageArchiveExternal;
+        private readonly IFileStorageExternal _fileStorageExternal;
         private readonly IPreservationEventService _preservationEventService;
         private readonly IBackgroundTaskService _backgroundTaskService;
         private readonly IPermissionService _permissionService;
         private readonly ArchiveSettings _archiveSettings;
 
         public ArchiveAipService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveAipService> logger, IRequestContext requestContext, TimeProvider timeProvider,
-            IPackageConfigService packageConfigService, IPackageArchiveExternal packageArchiveExternal, IPreservationEventService preservationEventService,
-            IBackgroundTaskService backgroundTaskService, IPermissionService permissionService, IOptions<ArchiveSettings> archiveSettings)
+            IPackageConfigService packageConfigService, IPackageArchiveExternal packageArchiveExternal, IFileStorageExternal fileStorageExternal,
+            IPreservationEventService preservationEventService, IBackgroundTaskService backgroundTaskService, IPermissionService permissionService, IOptions<ArchiveSettings> archiveSettings)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _packageConfigService = packageConfigService;
             _packageArchiveExternal = packageArchiveExternal;
+            _fileStorageExternal = fileStorageExternal;
             _preservationEventService = preservationEventService;
             _backgroundTaskService = backgroundTaskService;
             _permissionService = permissionService;
             _archiveSettings = archiveSettings.Value;
         }
 
-        // Dựng gói AIP_hoso từ đặc tả hiện hành trong DB + PDF đã tách + đủ sự kiện PREMIS; giá trị giữ nguyên như lúc nộp (cách làm E-ARK)
+        // Dựng gói AIP (hồ sơ hoặc gói tài liệu theo Kind) từ đặc tả hiện hành trong DB + PDF đã tách + đủ sự kiện PREMIS; giá trị giữ nguyên như lúc nộp (cách làm E-ARK).
+        // Mỗi hồ sơ chỉ giữ gói đầu tiên và gói vừa dựng
         public async Task<string> BuildAsync(int dossierId, string? userId)
         {
             _logger.LogInformation($"{nameof(BuildAsync)} dossierId={dossierId}, userId={userId}");
@@ -61,13 +64,12 @@ namespace kho.be.applications.Module.Archive.Implements
                 throw new UserFriendlyException(ErrorCodes.BadRequest, ArchiveConst.AIP_ARCHIVE_CODE_MISSING);
             }
             var fondsCode = _khoDbContext.Fonds.IgnoreQueryFilters().Where(f => f.Id == dossier.FondsId).Select(f => f.Code).First();
-            var config = _packageConfigService.GetVerifyConfig(PackageConst.AIP_HOSO, PackageSchemaConst.METADATA_TYPES.ToList());
+            var packageType = ArchiveConst.KIND_AIP_PACKAGE_TYPES[dossier.Kind];
+            var config = _packageConfigService.GetVerifyConfig(packageType, PackageSchemaConst.METADATA_TYPES.ToList());
             var packageSchema = config.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_PACKAGE);
             var textSchema = config.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_TEXT);
-            var arcFileCode = $"{_archiveSettings.Code}.{dossier.FileCode}";
-
             var dossierValues = _packageConfigService.BuildDossierElementValues(dossier);
-            dossierValues[PackageSessionConst.ARC_FILE_CODE] = arcFileCode;
+            dossierValues[PackageSessionConst.ARC_FILE_CODE] = dossier.FileCode;
             var documents = _khoDbContext.ArchiveDocuments.AsNoTracking().Where(d => d.DossierId == dossierId).OrderBy(d => d.OrderNo).ToList();
             var documentIds = documents.Select(d => d.Id).ToList();
             // Chỉ trường TT05 ra gói; trường nội bộ của loại tài liệu không ghi ra
@@ -87,8 +89,7 @@ namespace kho.be.applications.Module.Archive.Implements
             foreach (var document in documents)
             {
                 var values = documentValues.GetValueOrDefault(document.Id) ?? new Dictionary<string, string>();
-                values[PackageSessionConst.ARC_FILE_CODE] = arcFileCode;
-                values[PackageSessionConst.DOC_ORDINAL] = document.OrderNo.ToString(CultureInfo.InvariantCulture);
+                values[PackageSessionConst.ARC_DOC_CODE] = PackageUtils.BuildArcDocCode(dossier.FileCode, document.OrderNo);
                 missing.AddRange(textSchema.Fields
                     .Where(f => f.Requirement == PackageSchemaFieldConst.REQUIRED && values.GetValueOrDefault(f.ElementName, String.Empty).Length == 0)
                     .Select(f => String.Format(ArchiveConst.AIP_MISSING_DOCUMENT_FIELD_FORMAT, f.DisplayName, f.ElementName, document.DocId)));
@@ -111,32 +112,54 @@ namespace kho.be.applications.Module.Archive.Implements
                 throw new UserFriendlyException(ErrorCodes.BadRequest, String.Format(ArchiveConst.AIP_MISSING_FIELDS_FORMAT, string.Join(", ", missing.Distinct())));
             }
 
-            var objid = PackageUtils.BuildPackageObjid(PackageConst.AIP_HOSO, fondsCode, Guid.NewGuid());
+            var objid = PackageUtils.BuildPackageObjid(packageType, fondsCode, Guid.NewGuid());
+            var now = GetVietnamTime();
+            var objectKey = String.Format(ArchiveConst.AIP_KEY_FORMAT, dossierId, now.ToString(ArchiveConst.AIP_TIME_FORMAT, CultureInfo.InvariantCulture));
+            var fileName = objectKey[(objectKey.LastIndexOf('/') + 1)..];
+            var builtDetail = dossier.AipObjectKey == null ? String.Format(ArchiveConst.EVENT_AIP_BUILT_FORMAT, fileName) : ArchiveConst.EVENT_AIP_UPDATED;
             var docIds = documents.ToDictionary(d => d.Id, d => d.DocId);
+            // Tài khoản đã xoá vẫn phải ghi đúng tên người đã làm
             var events = (from e in _khoDbContext.PreservationEvents
-                          join u in _khoDbContext.Users on e.AgentUserId equals u.Id into agents
+                          join u in _khoDbContext.Users.IgnoreQueryFilters() on e.AgentUserId equals u.Id into agents
                           from u in agents.DefaultIfEmpty()
                           where e.DossierId == dossierId
                           orderby e.EventDate, e.Id
-                          select new { e.ObjectType, e.ObjectId, e.EventType, e.EventDate, e.Detail, e.Outcome, AgentName = u != null ? u.FullName : PreservationEventConst.AGENT_SYSTEM })
+                          select new { e.EventId, e.ObjectType, e.ObjectId, e.EventType, e.EventDate, e.Detail, e.Outcome, e.AgentUserId, AgentName = u != null ? u.FullName : PreservationEventConst.AGENT_SYSTEM })
                          .AsEnumerable()
                          .Select(e => new PackageArchiveEventDto
                          {
+                             EventId = e.EventId.ToString(),
                              EventType = e.EventType,
                              EventDate = e.EventDate,
+                             AgentUserId = e.AgentUserId,
                              AgentName = e.AgentName,
                              Detail = e.Detail,
                              IsSuccess = e.Outcome == PreservationEventConst.OUTCOME_SUCCESS,
-                             ObjectIdentifier = e.ObjectType == PreservationEventConst.OBJECT_DOCUMENT ? docIds.GetValueOrDefault(e.ObjectId, objid) : objid,
+                             DocKey = e.ObjectType == PreservationEventConst.OBJECT_DOCUMENT ? docIds.GetValueOrDefault(e.ObjectId) : null,
                          })
                          .ToList();
             var builtBy = userId != null
                 ? _khoDbContext.Users.Where(u => u.Id == userId).Select(u => u.FullName).FirstOrDefault() ?? PreservationEventConst.AGENT_SYSTEM
                 : PreservationEventConst.AGENT_SYSTEM;
+            // Sự kiện tạo chính gói này chỉ lưu DB sau khi dựng xong nên ghi thêm vào PREMIS ở đây
+            var creationEventId = Guid.NewGuid();
+            var sealEventId = Guid.NewGuid();
+            events.Add(new PackageArchiveEventDto
+            {
+                EventId = creationEventId.ToString(),
+                EventType = PreservationEventConst.TYPE_INFORMATION_PACKAGE_CREATION,
+                EventDate = now,
+                AgentUserId = userId,
+                AgentName = builtBy,
+                Detail = builtDetail,
+                IsSuccess = true,
+            });
             var archive = new PackageArchiveDto
             {
-                PackageType = PackageConst.AIP_HOSO,
+                PackageType = packageType,
                 Objid = objid,
+                SipObjid = dossier.SipObjid,
+                RecordStatus = dossier.AipObjid == null ? PackageBuildConst.RECORD_STATUS_NEW : PackageBuildConst.RECORD_STATUS_REPLACEMENT,
                 PackageCode = dossier.FileCode,
                 FondsCode = fondsCode,
                 BuiltBy = builtBy,
@@ -151,11 +174,18 @@ namespace kho.be.applications.Module.Archive.Implements
                     .ToList(),
                 Files = files,
                 Events = events,
+                SealEvent = new PackageArchiveEventDto
+                {
+                    EventId = sealEventId.ToString(),
+                    EventType = PreservationEventConst.TYPE_MESSAGE_DIGEST_CALCULATION,
+                    EventDate = now,
+                    AgentUserId = userId,
+                    AgentName = builtBy,
+                    IsSuccess = true,
+                },
             };
 
-            var now = GetVietnamTime();
-            var objectKey = String.Format(ArchiveConst.AIP_KEY_FORMAT, dossierId, now.ToString(ArchiveConst.AIP_TIME_FORMAT, CultureInfo.InvariantCulture));
-            await _packageArchiveExternal.BuildAsync(archive, objectKey);
+            var built = await _packageArchiveExternal.BuildAsync(archive, objectKey);
 
             var builtDate = GetVietnamTime();
             // Tắt cờ chỉ khi không ai sửa đặc tả trong lúc dựng; ExecuteUpdate không đổi ModifiedDate nên mốc phiên bản giữ nguyên
@@ -165,6 +195,8 @@ namespace kho.be.applications.Module.Archive.Implements
                     .SetProperty(d => d.AipObjectKey, objectKey)
                     .SetProperty(d => d.AipObjid, objid)
                     .SetProperty(d => d.AipBuiltDate, builtDate)
+                    .SetProperty(d => d.AipSha256, built.Sha256)
+                    .SetProperty(d => d.AipSealedDate, built.SealedDate)
                     .SetProperty(d => d.AipOutdated, false));
             if (clearedCount == 0)
             {
@@ -173,13 +205,37 @@ namespace kho.be.applications.Module.Archive.Implements
                     .ExecuteUpdate(s => s
                         .SetProperty(d => d.AipObjectKey, objectKey)
                         .SetProperty(d => d.AipObjid, objid)
-                        .SetProperty(d => d.AipBuiltDate, builtDate));
+                        .SetProperty(d => d.AipBuiltDate, builtDate)
+                        .SetProperty(d => d.AipSha256, built.Sha256)
+                        .SetProperty(d => d.AipSealedDate, built.SealedDate));
             }
-            var fileName = objectKey[(objectKey.LastIndexOf('/') + 1)..];
+            if (built.SealedDate != null)
+            {
+                _preservationEventService.Add(dossierId, PreservationEventConst.OBJECT_DOSSIER, dossierId, PreservationEventConst.TYPE_MESSAGE_DIGEST_CALCULATION,
+                    String.Format(ArchiveConst.EVENT_AIP_SEALED_FORMAT, fileName), PreservationEventConst.OUTCOME_SUCCESS, userId, sealEventId, now);
+            }
             _preservationEventService.Add(dossierId, PreservationEventConst.OBJECT_DOSSIER, dossierId, PreservationEventConst.TYPE_INFORMATION_PACKAGE_CREATION,
-                dossier.AipObjectKey == null ? String.Format(ArchiveConst.EVENT_AIP_BUILT_FORMAT, fileName) : ArchiveConst.EVENT_AIP_UPDATED,
-                PreservationEventConst.OUTCOME_SUCCESS, userId);
+                builtDetail, PreservationEventConst.OUTCOME_SUCCESS, userId, creationEventId, now);
             _khoDbContext.SaveChanges();
+
+            // Gói mới đã ghi vào DB nên lỗi kho file ở bước dọn không được làm hỏng lần dựng; lần dựng sau sẽ dọn tiếp
+            try
+            {
+                var aipKeys = new List<string>();
+                await foreach (var item in _fileStorageExternal.ListAsync(String.Format(ArchiveConst.AIP_PREFIX_FORMAT, dossierId)))
+                {
+                    aipKeys.Add(item.Key);
+                }
+                // Tên tệp là giờ dựng nên xếp theo tên là xếp theo thời gian
+                foreach (var key in aipKeys.Order(StringComparer.Ordinal).Skip(1).Where(k => k != objectKey))
+                {
+                    await _fileStorageExternal.DeleteAsync(key);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, $"{nameof(BuildAsync)}, chưa dọn được gói AIP cũ dossierId={dossierId}");
+            }
             return objectKey;
         }
 

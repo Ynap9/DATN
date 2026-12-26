@@ -227,6 +227,8 @@ namespace kho.be.applications.Module.Disposal.Implements
                             }
                             dossier.Status = ArchiveConst.STATUS_DESTROYED;
                             dossier.AipObjectKey = null;
+                            dossier.AipSha256 = null;
+                            dossier.AipSealedDate = null;
                             dossier.AipOutdated = false;
                             dossier.ModifiedBy = userId;
                             dossier.ModifiedDate = GetVietnamTime();
@@ -245,6 +247,8 @@ namespace kho.be.applications.Module.Disposal.Implements
                             dossier.TotalDoc = Math.Max(0, dossier.TotalDoc - 1);
                             dossier.NumberOfPage = Math.Max(0, dossier.NumberOfPage - pages);
                             dossier.AipObjectKey = null;
+                            dossier.AipSha256 = null;
+                            dossier.AipSealedDate = null;
                             dossier.AipOutdated = true;
                             dossier.ModifiedBy = userId;
                             dossier.ModifiedDate = now;

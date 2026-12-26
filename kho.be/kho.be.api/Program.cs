@@ -428,6 +428,7 @@ builder.Services.AddSingleton<ISigningQueueExternal, SigningQueueExternal>();
 builder.Services.AddSingleton<IPdfSignerExternal, PdfSignerExternal>();
 builder.Services.AddSingleton<ITimestampExternal, TimestampExternal>();
 builder.Services.AddSingleton<IArchiveTimestampExternal, ArchiveTimestampExternal>();
+builder.Services.AddSingleton<IPackageSealExternal, PackageSealExternal>();
 builder.Services.AddSingleton<ISigningEvidenceExternal, SigningEvidenceExternal>();
 builder.Services.AddHttpClient(TimestampConst.HTTP_CLIENT_NAME, client => client.Timeout = TimeSpan.FromSeconds(TimestampConst.TIMEOUT_SECONDS));
 builder.Services.AddHttpClient(RevocationConst.HTTP_CLIENT_NAME, client => client.Timeout = TimeSpan.FromSeconds(RevocationConst.TIMEOUT_SECONDS));

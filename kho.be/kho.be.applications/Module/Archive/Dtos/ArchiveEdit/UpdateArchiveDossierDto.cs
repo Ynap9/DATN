@@ -8,6 +8,8 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveEdit
     {
         public int Id { get; set; }
         public string? Title { get; set; }
+        // Chỉ gói tài liệu có nguồn nộp
+        public string? Source { get; set; }
         public string? StartDate { get; set; }
         public string? EndDate { get; set; }
         public string? Language { get; set; }

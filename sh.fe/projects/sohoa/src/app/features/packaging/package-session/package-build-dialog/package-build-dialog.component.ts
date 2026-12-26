@@ -11,6 +11,7 @@ import {
     PACKAGE_BUILD_ERROR_CODES,
     PACKAGE_FONDS_CODE_PATTERN,
     PACKAGE_SESSION_STATUS,
+    PACKAGE_TYPE,
 } from '@/shared/constants/package-session.constants';
 
 export interface IPackageBuildDialogData {
@@ -48,6 +49,8 @@ export class PackageBuildDialogComponent extends BaseComponent {
     readonly warningCount = this._data.result.dossiers.filter((dossier) => dossier.status === PACKAGE_SESSION_STATUS.WARNING).length;
     readonly failedCodes = this._data.result.dossiers.filter((dossier) => dossier.status === PACKAGE_SESSION_STATUS.FAILED).map((dossier) => dossier.packageCode || dossier.folderName);
     readonly buildableCount = this._data.result.dossiers.length - this.failedCodes.length;
+    // Mã đăng ký nộp chỉ ghi vào gói SIP
+    readonly isSip = this._data.result.packageType === PACKAGE_TYPE.SIP_HOSO || this._data.result.packageType === PACKAGE_TYPE.SIP_TAILIEU;
     submitting = false;
     submitError = '';
 
@@ -64,6 +67,7 @@ export class PackageBuildDialogComponent extends BaseComponent {
             ],
             archiveCode: [result.archiveCode ?? '', archivePairValidator('archiveName')],
             archiveName: [result.archiveName ?? '', archivePairValidator('archiveCode')],
+            registrationCode: [result.registrationCode ?? ''],
         });
         // Đổi một ô cơ quan lưu trữ thì kiểm lại ô kia
         this.form.get('archiveCode')!.valueChanges.pipe(takeUntilDestroyed(this._destroyRef)).subscribe(() => this.form.get('archiveName')!.updateValueAndValidity({ emitEvent: false }));
@@ -87,7 +91,12 @@ export class PackageBuildDialogComponent extends BaseComponent {
         this.submitting = true;
         this.submitError = '';
         this._packageSessionService
-            .build(this._data.result.id, { fondsCode: value.fondsCode.trim(), archiveCode: archiveCode || null, archiveName: archiveName || null })
+            .build(this._data.result.id, {
+                fondsCode: value.fondsCode.trim(),
+                archiveCode: archiveCode || null,
+                archiveName: archiveName || null,
+                registrationCode: (value.registrationCode ?? '').trim() || null,
+            })
             .pipe(
                 finalize(() => (this.submitting = false)),
                 takeUntilDestroyed(this._destroyRef),

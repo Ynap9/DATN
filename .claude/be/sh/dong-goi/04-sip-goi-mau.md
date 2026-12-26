@@ -1,6 +1,6 @@
 # Gói mẫu SIP_hoso — chốt theo gói mẫu
 
-> **Phần 4/11** · trước: [03-sip-metadata.md](03-sip-metadata.md) · mục lục: [README.md](README.md)
+> **Phần 4/12** · trước: [03-sip-metadata.md](03-sip-metadata.md) · mục lục: [README.md](README.md)
 
 Các `§` trong file này trỏ về [02-sip-cau-truc-mets.md](02-sip-cau-truc-mets.md) (§1–§3) và
 [03-sip-metadata.md](03-sip-metadata.md) (§4–§9). Bản giải nén của gói mẫu:
@@ -41,7 +41,7 @@ với thông tư nằm ở câu chữ, không nằm ở tính đúng đắn.
 | 1 | Bộ phần tử METS của SIP | 5 phần tử, không có `amdSec` | thêm **`<amdSec ID="uuid-…"/>` rỗng** ở cả METS gốc lẫn rep1 |
 | 2 | `agent/note` ở METS gốc | `SOFTWARE VERSION` | **`IDENTIFICATIONCODE` = mã phông** `P_KHCN`; không ghi phiên bản phần mềm ở đâu |
 | 3 | `agent` ở METS rep1 | `TYPE="ORGANIZATION"`, tên cơ quan | **`TYPE="INDIVIDUAL" OTHERTYPE=""`**, tên = tài khoản người đóng gói `cvlt` |
-| 4 | `altRecordID` | mã đăng ký yêu cầu nộp | **`fileCode` của hồ sơ** |
+| 4 | `altRecordID` | mã đăng ký yêu cầu nộp | `fileCode` của hồ sơ. Riêng điểm này code theo thông tư khi có mã đăng ký, trống mới ghi như gói mẫu |
 | 5 | `mets/@OBJID` của rep1 | `uuid-{UUID}` riêng | **chuỗi cố định `rep1`**, không phải uuid |
 | 6 | `mdRef/@MDTYPE` cấp gói | `OTHER` | **`DC`** (giống cấp tài liệu) |
 | 7 | `mdRef/@MDTYPEVERSION` | `1.0` | **`1.0.0`** |
@@ -50,7 +50,7 @@ với thông tư nằm ở câu chữ, không nằm ở tính đúng đắn.
 | 10 | Tên file schema | `EAD.xsd`, `EAD_doc.xsd` | **chữ thường**: `ead.xsd`, `ead_doc.xsd`, `ead_pic.xsd`, `ead_media.xsd` |
 | 11 | Tên file metadata tài liệu | `EAD_doc_File1.xml` | **`EAD_DOC_` viết hoa** + `docId`: `EAD_DOC_H49.64.33.2001.160.1.xml` |
 | 12 | Tên file trong `data/` | không quy định rõ | **`{docId}.pdf`**: `H49.64.33.2001.160.1.pdf` |
-| 13 | Tên file ZIP | `[STT][OBJID]` | **GUID thường, không tiền tố, khác `OBJID`** (xem §9) |
+| 13 | Tên file ZIP | `[STT][OBJID]` | GUID thường, không tiền tố, khác `OBJID` (xem §9). Riêng điểm này code theo thông tư: `{STT}_{OBJID}.zip` |
 | 14 | `format` của hồ sơ | String(50) tự do | dùng **mã `01`/`02`/`03`** như bảng của AIP |
 | 15 | Thứ tự phần tử trong `EAD.xml` | theo thứ tự khung XML | **thứ tự xáo trộn** — hợp lệ vì cả hai `.xsd` dùng `xs:all`; **đừng ép thứ tự khi đọc** |
 

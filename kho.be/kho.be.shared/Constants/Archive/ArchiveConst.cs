@@ -34,6 +34,19 @@ namespace kho.be.shared.Constants.Archive
             [KIND_DOSSIER] = "Hồ sơ",
             [KIND_PACKAGE] = "Gói tài liệu",
         };
+
+        // Đặc tả hiện hành của hồ sơ giữ theo bộ trường của gói nộp
+        public static readonly IReadOnlyDictionary<int, int> KIND_SIP_PACKAGE_TYPES = new Dictionary<int, int>
+        {
+            [KIND_DOSSIER] = PackageConst.SIP_HOSO,
+            [KIND_PACKAGE] = PackageConst.SIP_TAILIEU,
+        };
+
+        public static readonly IReadOnlyDictionary<int, int> KIND_AIP_PACKAGE_TYPES = new Dictionary<int, int>
+        {
+            [KIND_DOSSIER] = PackageConst.AIP_HOSO,
+            [KIND_PACKAGE] = PackageConst.AIP_TAILIEU,
+        };
         public const int SOURCE_MAX_LENGTH = 1;
 
         // Ba cách quyết hồ sơ trùng mã (TT05 Đ24.1b, CV 903/VTLTNN-QLII mục 3d)
@@ -61,9 +74,9 @@ namespace kho.be.shared.Constants.Archive
         };
 
         // RECORDSTATUS của metsHdr (TT05 Phụ lục I), không có thẻ thì là NEW
-        public const string RECORD_STATUS_NEW = "NEW";
+        public const string RECORD_STATUS_NEW = PackageBuildConst.RECORD_STATUS_NEW;
         public const string RECORD_STATUS_SUPPLEMENT = "SUPPLEMENT";
-        public const string RECORD_STATUS_REPLACEMENT = "REPLACEMENT";
+        public const string RECORD_STATUS_REPLACEMENT = PackageBuildConst.RECORD_STATUS_REPLACEMENT;
         public const int RECORD_STATUS_MAX_LENGTH = 20;
 
         public static readonly IReadOnlyDictionary<string, string> RECORD_STATUS_NAMES = new Dictionary<string, string>
@@ -105,10 +118,10 @@ namespace kho.be.shared.Constants.Archive
         public static readonly IReadOnlyList<string> UNSUPPORTED_DOC_PREFIXES = ["EAD_PIC_", "EAD_MEDIA_"];
         public const string HOLEY_FILE_GROUP_USE = "Holeyfile";
         public const string FETCH_FILE_SUFFIX = ".fetch.txt";
-        // Thẻ AIP_hoso kho tự sinh khi dựng (mã cơ quan lưu trữ + mã hồ sơ, số thứ tự văn bản)
-        public static readonly IReadOnlyList<string> AIP_GENERATED_ELEMENTS = [PackageSessionConst.ARC_FILE_CODE, PackageSessionConst.DOC_ORDINAL];
+        // Thẻ AIP kho tự sinh khi dựng (mã hồ sơ, mã hồ sơ + số thứ tự văn bản)
+        public static readonly IReadOnlyList<string> AIP_GENERATED_ELEMENTS = [PackageSessionConst.ARC_FILE_CODE, PackageSessionConst.ARC_DOC_CODE];
 
-        // Tệp theo lần nộp vì PDF tải lên trước khi có Id hồ sơ; AIP mỗi lần dựng một bản, giữ bản cũ
+        // Tệp theo lần nộp vì PDF tải lên trước khi có Id hồ sơ; AIP mỗi lần dựng một tệp mới, chỉ giữ tệp đầu tiên và tệp mới nhất
         public const string ACCESSION_PREFIX_FORMAT = "archive/accession/{0}/";
         public const string ACCESSION_ZIP_KEY_FORMAT = "archive/accession/{0}/zip/{1}";
         public const string ACCESSION_FILES_PREFIX_FORMAT = "archive/accession/{0}/files/";
@@ -118,7 +131,6 @@ namespace kho.be.shared.Constants.Archive
         public const string AIP_PREFIX_FORMAT = "archive/aip/{0}/";
         public const string AIP_TIME_FORMAT = "yyyyMMddHHmmss";
         public const int FILE_URL_LIFETIME_MINUTES = 10;
-        public const string AIP_DOWNLOAD_NAME_FORMAT = "{0}_AIP.zip";
 
         public const string IMPORT_EXCLUSIVE_KEY = "ARCHIVE_IMPORT";
         public const string AIP_EXCLUSIVE_KEY_FORMAT = "ARCHIVE_AIP_{0}";
@@ -201,6 +213,7 @@ namespace kho.be.shared.Constants.Archive
         public const string EVENT_FIXITY_FORMAT = "{0} / {1} tệp khớp SHA-256";
         public const string EVENT_AIP_BUILT_FORMAT = "Dựng AIP {0}";
         public const string EVENT_AIP_UPDATED = "Cập nhật AIP";
+        public const string EVENT_AIP_SEALED_FORMAT = "Niêm phong gói {0} bằng dấu thời gian";
         public const string EVENT_DECISION_FORMAT = "Lý do: {0}";
         public const string AUDIT_IMPORT_FORMAT = "{0}: {1} gói";
         public const string REASON_TOO_LONG_FORMAT = "Lý do tối đa {0} ký tự";

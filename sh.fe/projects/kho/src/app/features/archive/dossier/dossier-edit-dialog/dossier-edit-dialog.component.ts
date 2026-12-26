@@ -20,7 +20,7 @@ const PERMANENT_MAINTENANCE = '01';
 // Ô chiếm cả hai cột
 const WIDE_FIELDS = ['title', 'description'];
 
-// Hộp Sửa đặc tả hồ sơ: 13 ô sửa được, năm hết hạn tự tính lại ngay khi đổi thời gian kết thúc / thời hạn, lý do bắt buộc.
+// Hộp Sửa đặc tả hồ sơ: các ô sửa được theo loại hồ sơ, năm hết hạn tự tính lại ngay khi đổi thời gian kết thúc / thời hạn, lý do bắt buộc.
 // Thời hạn ngắn hơn văn bản dài nhất (2143) hiện khối đỏ trong hộp, không đóng hộp
 @Component({
     selector: 'app-dossier-edit-dialog',
@@ -50,6 +50,9 @@ export class DossierEditDialogComponent extends BaseComponent {
 
     saving = false;
     blockError: string | null = null;
+
+    // Gói tài liệu không có thời hạn nên không có năm hết hạn
+    readonly hasMaintenance = this.fields.some((field) => field.code === 'maintenance');
 
     isRequired(field: IArchiveDossierField) {
         return ARCHIVE_DOSSIER_REQUIRED_FIELDS.includes(field.code);

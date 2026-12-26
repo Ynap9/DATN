@@ -179,6 +179,7 @@ namespace sh.be.shared.HttpRequest.Error
         public const int PackagingErrorBuildRunning = 711;
         public const int PackagingErrorFondsCodeInvalid = 712;
         public const int PackagingErrorArchiveInvalid = 713;
+        public const int PackagingErrorRegistrationCodeInvalid = 714;
 
         public const int OperationErrorStaffGroupNotFound = 801;
         public const int OperationErrorStaffGroupNameExists = 802;

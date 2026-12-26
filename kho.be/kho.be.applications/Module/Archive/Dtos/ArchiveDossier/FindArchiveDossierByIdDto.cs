@@ -13,6 +13,8 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveDossier
         public int GroupId { get; set; }
         public List<ArchiveDossierGroupPathDto> GroupPath { get; set; } = [];
         public string FileCode { get; set; } = String.Empty;
+        public int Kind { get; set; }
+        public string KindName { get; set; } = String.Empty;
         public string Title { get; set; } = String.Empty;
         public string Mode { get; set; } = String.Empty;
         public string? ModeName { get; set; }
@@ -24,7 +26,9 @@ namespace kho.be.applications.Module.Archive.Dtos.ArchiveDossier
         public bool AipOutdated { get; set; }
         public int PublishLevel { get; set; }
         public string PublishLevelName { get; set; } = String.Empty;
+        public string? SipObjid { get; set; }
         public DateTime? AipBuiltDate { get; set; }
+        public DateTime? AipSealedDate { get; set; }
         public int? DuplicateOfId { get; set; }
         public string? DecisionNote { get; set; }
         public int AccessionId { get; set; }

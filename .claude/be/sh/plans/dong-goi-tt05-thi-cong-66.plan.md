@@ -1,6 +1,6 @@
 # Thi công Task 66 — dựng gói TT05 (Bước 0)
 
-> Trạng thái: **(xong) đã thi công 28/11**, test đủ bảng kiểm thử của task: [../nghiep-vu/33-dong-goi-dung-goi.md](../nghiep-vu/33-dong-goi-dung-goi.md). Tách từ [dong-goi-tt05.plan.md](dong-goi-tt05.plan.md). Phần dưới bổ sung
+> Trạng thái: **(xong) đã thi công 28/11**, phần AIP đổi ngày 2026-12-26 theo [12](../dong-goi/12-goi-aip-dong-nai.md); test đủ bảng kiểm thử của task: [../nghiep-vu/33-dong-goi-dung-goi.md](../nghiep-vu/33-dong-goi-dung-goi.md). Tách từ [dong-goi-tt05.plan.md](dong-goi-tt05.plan.md). Phần dưới bổ sung
 > metsHdr / dmdSec / fileSec cho AIP + DIP mà [11](../dong-goi/11-premis-amdsec-structmap.md) chưa rà. Nguồn: `tr.N` = trang thông tư,
 > `GM` = gói mẫu, `C13` = khuôn gói mẫu áp cho 5 loại. Đã đọc lại tr.37–62, 114–133, 296–313 và 2 METS của `goi-mau/`.
 

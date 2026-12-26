@@ -1,5 +1,6 @@
 using AutoMapper;
 using kho.be.applications.Base;
+using kho.be.applications.Base.Dtos.Storage;
 using kho.be.applications.Base.Interfaces.Api;
 using kho.be.applications.Base.Interfaces.External.FormTemplate;
 using kho.be.applications.Base.Interfaces.External.Storage;
@@ -14,6 +15,8 @@ using kho.be.applications.Module.Submission.Dtos.Registration;
 using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.applications.Module.Core.Dtos.Notification;
 using kho.be.applications.Module.Core.Interfaces;
+using kho.be.applications.Module.Packaging.Dtos.PackageSession;
+using kho.be.applications.Module.Packaging.Interfaces;
 using kho.be.applications.Module.Submission.Dtos.Approval;
 using kho.be.applications.Module.Submission.Interfaces;
 using kho.be.domain.Module.Archive.Entities;
@@ -24,6 +27,7 @@ using kho.be.shared.Constants.Auth;
 using kho.be.shared.Constants.Category;
 using kho.be.shared.Constants.DigitalSignature;
 using kho.be.shared.Constants.Core;
+using kho.be.shared.Constants.Packaging;
 using kho.be.shared.Constants.Submission;
 using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.HttpRequest.Error;
@@ -53,13 +57,16 @@ namespace kho.be.applications.Module.Submission.Implements
         private readonly IPermissionService _permissionService;
         private readonly IBackgroundTaskService _backgroundTaskService;
         private readonly IAgencyService _agencyService;
+        private readonly IPackageConfigService _packageConfigService;
+        private readonly IPackageArchiveExternal _packageArchiveExternal;
 
         public SubmissionApprovalService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SubmissionApprovalService> logger, IRequestContext requestContext,
             TimeProvider timeProvider, ISubmissionReceiveService receiveService, IArchiveDossierService archiveDossierService,
             IArchiveAipService archiveAipService, IPreservationEventService preservationEventService, INotificationService notificationService,
             IFormTemplateService formTemplateService, IFormTemplatePdfExternal formTemplatePdfExternal, IFileStorageExternal fileStorageExternal,
             ISystemSigningService systemSigningService, ISignatureToolService signatureToolService, IPermissionService permissionService,
-            IBackgroundTaskService backgroundTaskService, IAgencyService agencyService)
+            IBackgroundTaskService backgroundTaskService, IAgencyService agencyService, IPackageConfigService packageConfigService,
+            IPackageArchiveExternal packageArchiveExternal)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _backgroundTaskService = backgroundTaskService;
@@ -75,6 +82,8 @@ namespace kho.be.applications.Module.Submission.Implements
             _preservationEventService = preservationEventService;
             _notificationService = notificationService;
             _agencyService = agencyService;
+            _packageConfigService = packageConfigService;
+            _packageArchiveExternal = packageArchiveExternal;
         }
 
         // Đăng ký Đã trình / Hoàn thành, tìm theo mã / cơ quan, lọc trạng thái; cờ quá hạn phê duyệt
@@ -719,17 +728,19 @@ namespace kho.be.applications.Module.Submission.Implements
             return view;
         }
 
-        // Nén tệp các hồ sơ không đạt của đăng ký (mỗi hồ sơ một thư mục mã hồ sơ) ra file tạm trên đĩa, đưa lên kho file rồi ghi ReturnObjectKey
+        // Nén tệp và đặc tả các hồ sơ không đạt của đăng ký (mỗi hồ sơ một thư mục mã hồ sơ) ra file tạm trên đĩa, đưa lên kho file rồi ghi ReturnObjectKey
         public async Task<object?> BuildReturnZipFromJob(SubmissionReturnZipParametersDto parameters, IBackgroundTaskProgress progress)
         {
             _logger.LogInformation($"{nameof(BuildReturnZipFromJob)} registrationId={parameters.RegistrationId}, objectKey={parameters.ObjectKey}");
             var failedIds = _receiveService.FindDossierResults(parameters.RegistrationId)
                 .Where(r => r.Result == SubmissionConst.REVIEW_RESULT_FAILED).Select(r => r.Id).ToList();
             var dossiers = _khoDbContext.ArchiveDossiers.AsNoTracking().Where(d => failedIds.Contains(d.Id))
-                .OrderBy(d => d.FileCode).ThenBy(d => d.Id).Select(d => new { d.Id, d.FileCode }).ToList();
+                .OrderBy(d => d.FileCode).ThenBy(d => d.Id).ToList();
             var documents = _khoDbContext.ArchiveDocuments.AsNoTracking().Where(x => failedIds.Contains(x.DossierId))
-                .OrderBy(x => x.OrderNo).ThenBy(x => x.Id).Select(x => new { x.DossierId, x.FileName, x.ObjectKey }).ToList()
+                .OrderBy(x => x.OrderNo).ThenBy(x => x.Id).Select(x => new { x.Id, x.DossierId, x.DocId, x.FileName, x.ObjectKey }).ToList()
                 .ToLookup(x => x.DossierId);
+            var configs = dossiers.Select(d => ArchiveConst.KIND_SIP_PACKAGE_TYPES[d.Kind]).Distinct()
+                .ToDictionary(t => t, t => _packageConfigService.GetVerifyConfig(t, [PackageSchemaConst.METADATA_PACKAGE, PackageSchemaConst.METADATA_TEXT]));
             var total = Math.Max(1, documents.Sum(g => g.Count()));
             var done = 0;
 
@@ -742,6 +753,35 @@ namespace kho.be.applications.Module.Submission.Implements
                 {
                     var folder = UniqueName(folders, SafeEntryName(dossier.FileCode), dossier.Id);
                     var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    var config = configs[ArchiveConst.KIND_SIP_PACKAGE_TYPES[dossier.Kind]];
+                    var packageSchema = config.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_PACKAGE);
+                    var textSchema = config.Schemas.First(s => s.MetadataType == PackageSchemaConst.METADATA_TEXT);
+                    var dossierValues = _packageConfigService.BuildDossierElementValues(dossier);
+                    dossierValues[ArchiveConst.ELEMENT_FILE_CODE] = dossier.FileCode;
+                    var documentIds = documents[dossier.Id].Select(x => x.Id).ToList();
+                    var documentValues = (from v in _khoDbContext.ArchiveDocumentDatas
+                                          join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
+                                          where documentIds.Contains(v.DocumentId) && f.Source == DocumentTypeConst.SOURCE_TT05
+                                          select new { v.DocumentId, f.Code, v.Value })
+                                         .AsEnumerable()
+                                         .GroupBy(v => v.DocumentId)
+                                         .ToDictionary(g => g.Key, g => g.GroupBy(v => v.Code).ToDictionary(c => c.Key, c => c.First().Value));
+                    // Đặc tả đặt tên như trong gói nộp: EAD.xml của hồ sơ, EAD_DOC_<docId>.xml của từng văn bản
+                    var specifications = new List<(string FileName, PackageVerifySchema Schema, Dictionary<string, string> Values)>
+                    {
+                        (ArchiveConst.EAD_FILE_NAME, packageSchema, dossierValues),
+                    };
+                    specifications.AddRange(documents[dossier.Id].Select(x => (String.Format(SubmissionApprovalConst.RETURN_EAD_DOC_NAME_FORMAT, textSchema.MetadataFilePrefix, x.DocId),
+                        textSchema, documentValues.GetValueOrDefault(x.Id) ?? [])));
+                    foreach (var specification in specifications)
+                    {
+                        var content = _packageArchiveExternal.BuildEad(specification.Schema.Fields
+                            .Select(f => new PackageArchiveElementDto { ElementName = f.ElementName, Value = specification.Values.GetValueOrDefault(f.ElementName, String.Empty) })
+                            .ToList());
+                        var specificationName = UniqueName(names, SafeEntryName(specification.FileName), names.Count);
+                        await using var specificationStream = archive.CreateEntry(String.Format(SubmissionApprovalConst.RETURN_ENTRY_FORMAT, folder, specificationName)).Open();
+                        await specificationStream.WriteAsync(content);
+                    }
                     foreach (var document in documents[dossier.Id])
                     {
                         var name = UniqueName(names, SafeEntryName(document.FileName), ++done);

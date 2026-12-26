@@ -20,7 +20,7 @@ mở thêm cho `ThuNop.Receive` để viên chức xem ở màn Tiếp nhận (c
   hồ sơ mới mới vào. Hồ sơ Đạt → Đang lưu, bật `AipOutdated`, sự kiện PREMIS `accession`. Hồ sơ Không đạt → Không tiếp nhận, **giữ tệp**
   để đóng ZIP trả lại.
 - Sau commit: dựng AIP từng hồ sơ Đạt, báo hội đồng xét huỷ cho hồ sơ bị thay thế, báo cơ quan nộp + viên chức tiếp nhận kèm số
-  Đạt / Không đạt, tạo tác vụ nén ZIP trả lại nếu có hồ sơ Không đạt. Lỗi ở bước sau commit chỉ ghi log, không đổi quyết định đã lưu.
+  Đạt / Không đạt, tạo tác vụ nén ZIP trả lại nếu có hồ sơ Không đạt (mỗi hồ sơ một thư mục: PDF + `EAD.xml` + `EAD_DOC_{docId}.xml`). Lỗi ở bước sau commit chỉ ghi log, không đổi quyết định đã lưu.
 
 ## Văn bản phê duyệt (`thunop.SubmissionMinutes`)
 

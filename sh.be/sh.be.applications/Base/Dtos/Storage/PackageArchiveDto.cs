@@ -5,8 +5,12 @@ namespace sh.be.applications.Base.Dtos.Storage
         public int PackageType { get; set; }
         public string Objid { get; set; } = String.Empty;
         public string PackageCode { get; set; } = String.Empty;
+        // Mã đăng ký yêu cầu nộp của gói SIP; null là chưa có đăng ký
+        public string? RegistrationCode { get; set; }
         public string FondsCode { get; set; } = String.Empty;
         public string BuiltBy { get; set; } = String.Empty;
+        // Tài khoản người đóng gói, ghi thành tác nhân trong PREMIS
+        public string BuiltByUserId { get; set; } = String.Empty;
         public string? ArchiveCode { get; set; }
         public string? ArchiveName { get; set; }
         public string MetadataFilePrefix { get; set; } = String.Empty;

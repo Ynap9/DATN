@@ -19,7 +19,7 @@ namespace sh.be.infrastructure.external.Storage.Implements
     public class PackageArchiveExternal : IPackageArchiveExternal
     {
         private static readonly UTF8Encoding Utf8WithoutBom = new(false);
-        private static readonly Lazy<Dictionary<string, byte[]>> CopiedSchemas = new(() => PackageBuildConst.COPIED_SCHEMA_FILE_NAMES.ToDictionary(fileName => fileName, ReadResource));
+        private static readonly Lazy<Dictionary<string, byte[]>> CopiedSchemas = new(() => PackageBuildConst.AIP_COPIED_SCHEMA_FILE_NAMES.ToDictionary(fileName => fileName, ReadResource));
 
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly PackagingSettings _packagingSettings;
@@ -35,6 +35,7 @@ namespace sh.be.infrastructure.external.Storage.Implements
             _logger = logger;
         }
 
+        // Dựng cây thư mục gói theo TT05 ở thư mục tạm, tự kiểm mã băm từng tệp rồi nén ZIP và tải lên kho tệp; trả dung lượng ZIP
         public async Task<long> BuildAsync(PackageArchiveDto dto, string objectKey, Func<Task>? onStepDone = null)
         {
             _logger.LogInformation($"{nameof(BuildAsync)}, objid={dto.Objid}, objectKey={objectKey}");
@@ -43,14 +44,21 @@ namespace sh.be.infrastructure.external.Storage.Implements
             var zipPath = $"{workFolder}{PackageBuildConst.ZIP_EXTENSION}";
             try
             {
+                var isAip = PackageBuildConst.AIP_PACKAGE_TYPES.Contains(dto.PackageType);
                 var isPreservation = PackageBuildConst.PRESERVATION_PACKAGE_TYPES.Contains(dto.PackageType);
+                // Thư mục đại diện của AIP đặt theo mã riêng của gói đại diện; SIP, DIP dùng tên cố định
+                var representationUuid = Guid.NewGuid().ToString().ToUpperInvariant();
+                var representationName = isAip ? $"uuid-{representationUuid}" : PackageBuildConst.REPRESENTATION_NAME;
+                var representationFolder = $"{PackageBuildConst.REPRESENTATIONS_FOLDER}/{representationName}";
+                var representationPremisHref = $"{PackageBuildConst.PRESERVATION_FOLDER}/{String.Format(PackageBuildConst.REPRESENTATION_PREMIS_FILE_NAME_FORMAT, representationName)}";
+                var copiedSchemaFileNames = PackageBuildConst.PACKAGE_SCHEMA_FILE_NAMES[dto.PackageType];
                 var createdDate = FormatNow();
                 var checksums = new Dictionary<string, PackageFileChecksum>();
 
-                // Ghi theo thứ tự data → EAD_* → EAD.xml → schemas → PREMIS_rep1 → rep1/METS → PREMIS → METS gốc: METS chứa checksum của file ghi trước nó
+                // Ghi theo thứ tự data → EAD_* → EAD.xml → schemas → hai PREMIS → METS đại diện → METS gốc: METS chứa checksum của file ghi trước nó
                 foreach (var file in dto.Files)
                 {
-                    await DownloadFileAsync(packageFolder, $"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.DATA_FOLDER}/{file.DocKey}{file.Extension}", file, checksums);
+                    await DownloadFileAsync(packageFolder, $"{representationFolder}/{PackageBuildConst.DATA_FOLDER}/{file.DocKey}{file.Extension}", file, checksums);
                     if (onStepDone != null)
                     {
                         await onStepDone();
@@ -66,10 +74,10 @@ namespace sh.be.infrastructure.external.Storage.Implements
                 }
                 foreach (var file in dto.Files)
                 {
-                    WriteFile(packageFolder, $"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.DESCRIPTIVE_FOLDER}/{file.MetadataFilePrefix}{file.DocKey}.xml", BuildEad(file.Metadata), checksums);
+                    WriteFile(packageFolder, $"{representationFolder}/{PackageBuildConst.DESCRIPTIVE_FOLDER}/{file.MetadataFilePrefix}{file.DocKey}.xml", BuildEad(file.Metadata), checksums);
                 }
                 WriteFile(packageFolder, $"{PackageBuildConst.DESCRIPTIVE_FOLDER}/{dto.MetadataFilePrefix}.xml", BuildEad(dto.Metadata), checksums);
-                foreach (var fileName in PackageBuildConst.COPIED_SCHEMA_FILE_NAMES)
+                foreach (var fileName in copiedSchemaFileNames)
                 {
                     WriteFile(packageFolder, $"{PackageBuildConst.SCHEMAS_FOLDER}/{fileName}", CopiedSchemas.Value[fileName], checksums);
                 }
@@ -81,15 +89,33 @@ namespace sh.be.infrastructure.external.Storage.Implements
                 var fileIds = dto.Files.ToDictionary(file => file, _ => NewId("ID-"));
                 if (isPreservation)
                 {
-                    var premis = OpenPremis();
+                    // PREMIS gốc và PREMIS đại diện cùng nội dung; khai thêm namespace mặc định để thẻ không tiền tố vẫn thuộc namespace PREMIS
+                    var premis = new PackageXmlBuilder(PackageBuildConst.PREMIS_DECLARATION);
+                    premis.Open("premis",
+                        ("xmlns", PackageBuildConst.PREMIS_NAMESPACE),
+                        ("xmlns:premis", PackageBuildConst.PREMIS_NAMESPACE),
+                        ("xmlns:xlink", PackageBuildConst.XLINK_NAMESPACE),
+                        ("xmlns:xsi", PackageBuildConst.XSI_NAMESPACE),
+                        ("xsi:schemaLocation", PackageBuildConst.PREMIS_SCHEMA_LOCATION),
+                        ("version", "3.0"));
+
+                    var representationId = Guid.NewGuid().ToString();
+                    premis.Open("object", ("xsi:type", PackageBuildConst.PREMIS_CATEGORY_REPRESENTATION), ("xmlID", NewId()));
+                    premis.Open("objectIdentifier");
+                    premis.Element("objectIdentifierType", PackageBuildConst.PREMIS_IDENTIFIER_UUID);
+                    premis.Element("objectIdentifierValue", representationId);
+                    premis.Close("objectIdentifier");
+                    premis.Element("objectCategory", PackageBuildConst.PREMIS_CATEGORY_REPRESENTATION);
+                    premis.Close("object");
                     foreach (var file in dto.Files)
                     {
-                        var checksum = checksums[$"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.DATA_FOLDER}/{file.DocKey}{file.Extension}"];
-                        premis.Open("object", ("xsi:type", "file"), ("xmlID", NewId()));
+                        var checksum = checksums[$"{representationFolder}/{PackageBuildConst.DATA_FOLDER}/{file.DocKey}{file.Extension}"];
+                        premis.Open("object", ("xsi:type", PackageBuildConst.PREMIS_CATEGORY_FILE), ("xmlID", NewId()));
                         premis.Open("objectIdentifier");
                         premis.Element("objectIdentifierType", PackageBuildConst.PREMIS_OBJECT_IDENTIFIER_TYPES[file.MetadataType]);
                         premis.Element("objectIdentifierValue", fileIds[file]);
                         premis.Close("objectIdentifier");
+                        premis.Element("objectCategory", PackageBuildConst.PREMIS_CATEGORY_FILE);
                         premis.Open("objectCharacteristics");
                         premis.Element("compositionLevel", "0");
                         premis.Open("fixity");
@@ -105,50 +131,109 @@ namespace sh.be.infrastructure.external.Storage.Implements
                         premis.Close("objectCharacteristics");
                         premis.Close("object");
                     }
-                    AppendPremisEventAndAgent(premis, dto.PackageType);
-                    WriteFile(packageFolder, $"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.PRESERVATION_FOLDER}/{PackageBuildConst.REPRESENTATION_PREMIS_FILE_NAME}", premis.ToBytes(), checksums);
+
+                    var softwareId = $"{_packagingSettings.SoftwareName} {_packagingSettings.SoftwareVersion}";
+                    var eventId = Guid.NewGuid().ToString();
+                    premis.Open("event");
+                    premis.Open("eventIdentifier");
+                    premis.Element("eventIdentifierType", PackageBuildConst.PREMIS_IDENTIFIER_UUID);
+                    premis.Element("eventIdentifierValue", eventId);
+                    premis.Close("eventIdentifier");
+                    premis.Element("eventType", PackageBuildConst.PREMIS_EVENT_TYPES[dto.PackageType]);
+                    premis.Element("eventDateTime", FormatNow());
+                    premis.Open("eventOutcomeInformation");
+                    premis.Element("eventOutcome", PackageBuildConst.PREMIS_OUTCOME_SUCCESS);
+                    premis.Close("eventOutcomeInformation");
+                    premis.Open("linkingAgentIdentifier");
+                    premis.Element("linkingAgentIdentifierType", PackageBuildConst.PREMIS_IDENTIFIER_LOCAL);
+                    premis.Element("linkingAgentIdentifierValue", softwareId);
+                    premis.Element("linkingAgentRole", PackageBuildConst.PREMIS_ROLE_EXECUTING_PROGRAM);
+                    premis.Close("linkingAgentIdentifier");
+                    premis.Open("linkingAgentIdentifier");
+                    premis.Element("linkingAgentIdentifierType", PackageBuildConst.PREMIS_IDENTIFIER_UUID);
+                    premis.Element("linkingAgentIdentifierValue", dto.BuiltByUserId);
+                    premis.Element("linkingAgentRole", PackageBuildConst.PREMIS_ROLE_IMPLEMENTER);
+                    premis.Close("linkingAgentIdentifier");
+                    premis.Open("linkingObjectIdentifier");
+                    premis.Element("linkingObjectIdentifierType", PackageBuildConst.PREMIS_IDENTIFIER_UUID);
+                    premis.Element("linkingObjectIdentifierValue", representationId);
+                    premis.Close("linkingObjectIdentifier");
+                    premis.Close("event");
+
+                    premis.Open("agent");
+                    premis.Open("agentIdentifier");
+                    premis.Element("agentIdentifierType", PackageBuildConst.PREMIS_IDENTIFIER_LOCAL);
+                    premis.Element("agentIdentifierValue", softwareId);
+                    premis.Close("agentIdentifier");
+                    premis.Element("agentName", _packagingSettings.SoftwareName);
+                    premis.Element("agentType", PackageBuildConst.PREMIS_AGENT_SOFTWARE);
+                    premis.Open("linkingEventIdentifier");
+                    premis.Element("linkingEventIdentifierType", PackageBuildConst.PREMIS_IDENTIFIER_UUID);
+                    premis.Element("linkingEventIdentifierValue", eventId);
+                    premis.Close("linkingEventIdentifier");
+                    premis.Close("agent");
+                    premis.Open("agent");
+                    premis.Open("agentIdentifier");
+                    premis.Element("agentIdentifierType", PackageBuildConst.PREMIS_IDENTIFIER_UUID);
+                    premis.Element("agentIdentifierValue", dto.BuiltByUserId);
+                    premis.Close("agentIdentifier");
+                    premis.Element("agentName", dto.BuiltBy);
+                    premis.Element("agentType", PackageBuildConst.PREMIS_AGENT_PERSON);
+                    premis.Open("linkingEventIdentifier");
+                    premis.Element("linkingEventIdentifierType", PackageBuildConst.PREMIS_IDENTIFIER_UUID);
+                    premis.Element("linkingEventIdentifierValue", eventId);
+                    premis.Close("linkingEventIdentifier");
+                    premis.Close("agent");
+                    premis.Close("premis");
+                    WriteFile(packageFolder, $"{representationFolder}/{representationPremisHref}", premis.ToBytes(), checksums);
+                    WriteFile(packageFolder, $"{PackageBuildConst.PRESERVATION_FOLDER}/{PackageBuildConst.PREMIS_FILE_NAME}", premis.ToBytes(), checksums);
                 }
 
                 var representationMets = new PackageXmlBuilder(PackageBuildConst.METS_DECLARATION);
-                var representationAgents = new List<PackageMetsAgent>
+                // METS gốc của AIP không ghi mã phông ở phần mềm: mã phông đã nằm trong OBJID và ở tổ chức tạo gói đại diện
+                var softwareAgent = new PackageMetsAgent("CREATOR", "OTHER", "SOFTWARE", _packagingSettings.SoftwareName, isAip ? null : dto.FondsCode, _packagingSettings.SoftwareVersion);
+                List<PackageMetsAgent> representationAgents = dto.PackageType switch
                 {
-                    dto.PackageType == PackageConst.DIP
-                        ? new PackageMetsAgent("DISSEMINATOR", "INDIVIDUAL", String.Empty, dto.BuiltBy, dto.PackageCode)
-                        : new PackageMetsAgent("CREATOR", "INDIVIDUAL", String.Empty, dto.BuiltBy, dto.FondsCode),
+                    PackageConst.AIP_HOSO or PackageConst.AIP_TAILIEU => [softwareAgent, new PackageMetsAgent("CREATOR", "ORGANIZATION", String.Empty, dto.FondsCode, dto.FondsCode, null)],
+                    PackageConst.DIP => [new PackageMetsAgent("DISSEMINATOR", "INDIVIDUAL", String.Empty, dto.BuiltBy, dto.PackageCode, null)],
+                    _ => [new PackageMetsAgent("CREATOR", "INDIVIDUAL", String.Empty, dto.BuiltBy, dto.FondsCode, null)],
                 };
                 if (isPreservation && dto.ArchiveCode != null)
                 {
-                    representationAgents.Add(new PackageMetsAgent("ARCHIVIST", "ORGANIZATION", String.Empty, dto.ArchiveName!, dto.ArchiveCode));
+                    representationAgents.Add(new PackageMetsAgent("ARCHIVIST", "ORGANIZATION", String.Empty, dto.ArchiveName!, dto.ArchiveCode, null));
                 }
-                OpenMets(representationMets, dto.PackageType, "rep1", String.Empty, PackageBuildConst.CSIP_PROFILE, "../../schemas/", createdDate, representationAgents, null, null);
+                OpenMets(representationMets, dto.PackageType, representationName, String.Empty, isAip ? PackageBuildConst.METS_PROFILES[dto.PackageType] : PackageBuildConst.CSIP_PROFILE, "../../schemas/", createdDate,
+                    representationAgents, null);
                 var dmdSecIds = new Dictionary<PackageArchiveFileDto, string>();
                 foreach (var file in dto.Files)
                 {
                     var href = $"{PackageBuildConst.DESCRIPTIVE_FOLDER}/{file.MetadataFilePrefix}{file.DocKey}.xml";
-                    dmdSecIds[file] = AppendDmdSec(representationMets, href, checksums[$"{PackageBuildConst.REPRESENTATION_FOLDER}/{href}"]);
+                    dmdSecIds[file] = AppendDmdSec(representationMets, href, checksums[$"{representationFolder}/{href}"]);
                 }
                 var representationAmdSecId = NewId();
-                var representationPremisMdRefId = AppendAmdSec(representationMets, representationAmdSecId, isPreservation,
-                    $"{PackageBuildConst.PRESERVATION_FOLDER}/{PackageBuildConst.REPRESENTATION_PREMIS_FILE_NAME}", $"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.PRESERVATION_FOLDER}/{PackageBuildConst.REPRESENTATION_PREMIS_FILE_NAME}", checksums);
+                var representationDigiprovMdId = NewId();
+                var representationPremisMdRefId = NewId();
+                AppendAmdSec(representationMets, representationAmdSecId, representationDigiprovMdId, representationPremisMdRefId, dto.PackageType, representationPremisHref,
+                    isPreservation ? checksums[$"{representationFolder}/{representationPremisHref}"] : null);
                 var dataGroupId = NewId();
                 representationMets.Open("fileSec", ("ID", NewId()));
                 representationMets.Open("fileGrp", ("ID", dataGroupId), ("USE", "Data"));
                 foreach (var file in dto.Files)
                 {
                     var href = $"{PackageBuildConst.DATA_FOLDER}/{file.DocKey}{file.Extension}";
-                    AppendFile(representationMets, fileIds[file], file.MimeType, href, checksums[$"{PackageBuildConst.REPRESENTATION_FOLDER}/{href}"]);
+                    AppendFile(representationMets, fileIds[file], file.MimeType, href, checksums[$"{representationFolder}/{href}"]);
                 }
                 representationMets.Close("fileGrp");
                 representationMets.Close("fileSec");
                 representationMets.Open("structMap", ("ID", NewId()), ("TYPE", "PHYSICAL"), ("LABEL", "CSIP"));
-                representationMets.Open("div", ("ID", NewId()), ("TYPE", PackageBuildConst.REPRESENTATION_DIV_TYPES[dto.PackageType]), ("LABEL", "rep1"));
+                representationMets.Open("div", ("ID", NewId()), ("TYPE", PackageBuildConst.REPRESENTATION_DIV_TYPES[dto.PackageType]), ("LABEL", representationName));
                 if (isPreservation)
                 {
-                    representationMets.Open("div", ("ID", NewId()), ("LABEL", "Metadata"));
+                    representationMets.Open("div", ("ID", NewId()), ("ADMID", isAip ? representationAmdSecId : null), ("LABEL", "Metadata"));
                     representationMets.Empty("fptr", ("FILEID", representationPremisMdRefId));
                     representationMets.Close("div");
                 }
-                representationMets.Open("div", ("ID", NewId()), ("LABEL", "MetadataLink"));
+                representationMets.Open("div", ("ID", NewId()), ("ADMID", isAip ? representationDigiprovMdId : null), ("LABEL", "MetadataLink"));
                 foreach (var file in dto.Files)
                 {
                     representationMets.Open("div", ("ID", NewId()), ("ADMID", isPreservation ? representationAmdSecId : null), ("DMDID", dmdSecIds[file]), ("LABEL", "MetadataLink/File"));
@@ -162,37 +247,24 @@ namespace sh.be.infrastructure.external.Storage.Implements
                 representationMets.Close("div");
                 representationMets.Close("structMap");
                 representationMets.Close("mets");
-                WriteFile(packageFolder, $"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.METS_FILE_NAME}", representationMets.ToBytes(), checksums);
-
-                if (isPreservation)
-                {
-                    var premis = OpenPremis();
-                    premis.Open("object", ("xsi:type", "intellectualEntity"), ("xmlID", NewId()));
-                    premis.Open("objectIdentifier");
-                    premis.Element("objectIdentifierType", "OBJID");
-                    premis.Element("objectIdentifierValue", dto.Objid);
-                    premis.Close("objectIdentifier");
-                    premis.Close("object");
-                    AppendPremisEventAndAgent(premis, dto.PackageType);
-                    WriteFile(packageFolder, $"{PackageBuildConst.PRESERVATION_FOLDER}/{PackageBuildConst.PREMIS_FILE_NAME}", premis.ToBytes(), checksums);
-                }
+                WriteFile(packageFolder, $"{representationFolder}/{PackageBuildConst.METS_FILE_NAME}", representationMets.ToBytes(), checksums);
 
                 var mets = new PackageXmlBuilder(PackageBuildConst.METS_DECLARATION);
-                var agent = new PackageMetsAgent("CREATOR", "OTHER", "SOFTWARE", _packagingSettings.SoftwareName, dto.FondsCode);
-                // altRecordID = mã hồ sơ / gói tin chỉ có ở SIP (GM, tr.247); AIP, DIP không phát
+                // altRecordID chỉ có ở SIP: mã đăng ký yêu cầu nộp, chưa có đăng ký thì ghi mã hồ sơ
                 OpenMets(mets, dto.PackageType, dto.Objid, dto.Metadata.FirstOrDefault(e => e.ElementName == PackageBuildConst.TITLE)?.Value ?? String.Empty,
-                    PackageBuildConst.METS_PROFILES[dto.PackageType], $"{PackageBuildConst.SCHEMAS_FOLDER}/", createdDate, [agent], _packagingSettings.SoftwareVersion,
-                    isPreservation ? null : dto.PackageCode);
+                    PackageBuildConst.METS_PROFILES[dto.PackageType], $"{PackageBuildConst.SCHEMAS_FOLDER}/", createdDate, [softwareAgent],
+                    isPreservation ? null : dto.RegistrationCode ?? dto.PackageCode);
                 var eadHref = $"{PackageBuildConst.DESCRIPTIVE_FOLDER}/{dto.MetadataFilePrefix}.xml";
                 var dmdSecId = AppendDmdSec(mets, eadHref, checksums[eadHref]);
                 var amdSecId = NewId();
-                AppendAmdSec(mets, amdSecId, isPreservation, $"{PackageBuildConst.PRESERVATION_FOLDER}/{PackageBuildConst.PREMIS_FILE_NAME}", $"{PackageBuildConst.PRESERVATION_FOLDER}/{PackageBuildConst.PREMIS_FILE_NAME}", checksums);
+                var premisHref = $"{PackageBuildConst.PRESERVATION_FOLDER}/{PackageBuildConst.PREMIS_FILE_NAME}";
+                AppendAmdSec(mets, amdSecId, NewId(), NewId(), dto.PackageType, premisHref, isPreservation ? checksums[premisHref] : null);
                 var schemasGroupId = NewId();
                 var documentationGroupId = NewId();
                 var representationGroupId = NewId();
                 mets.Open("fileSec", ("ID", NewId()));
                 mets.Open("fileGrp", ("ID", schemasGroupId), ("USE", "Schemas"));
-                foreach (var fileName in PackageBuildConst.COPIED_SCHEMA_FILE_NAMES.Concat(dto.Schemas.Select(s => s.XsdFileName)))
+                foreach (var fileName in copiedSchemaFileNames.Concat(dto.Schemas.Select(s => s.XsdFileName)))
                 {
                     var href = $"{PackageBuildConst.SCHEMAS_FOLDER}/{fileName}";
                     AppendFile(mets, NewId("ID-"), HttpConst.CONTENT_TYPE_OCTET_STREAM, href, checksums[href]);
@@ -205,8 +277,9 @@ namespace sh.be.infrastructure.external.Storage.Implements
                     AppendFile(mets, NewId("ID-"), dto.DocumentationFile.MimeType, href, checksums[href]);
                     mets.Close("fileGrp");
                 }
-                mets.Open("fileGrp", ("ID", representationGroupId), ("USE", "Representations/rep1"));
-                AppendFile(mets, NewId("ID-"), HttpConst.CONTENT_TYPE_XML, $"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.METS_FILE_NAME}", checksums[$"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.METS_FILE_NAME}"]);
+                mets.Open("fileGrp", ("ID", representationGroupId),
+                    ("USE", String.Format(PackageBuildConst.REPRESENTATION_LABEL_FORMAT, isAip ? $"urn:{dto.FondsCode}:uuid:{representationUuid}" : representationName)));
+                AppendFile(mets, NewId("ID-"), HttpConst.CONTENT_TYPE_XML, $"{representationFolder}/{PackageBuildConst.METS_FILE_NAME}", checksums[$"{representationFolder}/{PackageBuildConst.METS_FILE_NAME}"]);
                 mets.Close("fileGrp");
                 mets.Close("fileSec");
                 mets.Open("structMap", ("ID", NewId()), ("TYPE", "PHYSICAL"), ("LABEL", "CSIP"));
@@ -215,8 +288,8 @@ namespace sh.be.infrastructure.external.Storage.Implements
                 mets.Open("div", ("ID", NewId()), ("LABEL", "Schemas"));
                 mets.Empty("fptr", ("FILEID", schemasGroupId));
                 mets.Close("div");
-                mets.Open("div", ("ID", NewId()), ("LABEL", "Representations/rep1"));
-                mets.Empty("mptr", ("xlink:type", "simple"), ("xlink:href", $"{PackageBuildConst.REPRESENTATION_FOLDER}/{PackageBuildConst.METS_FILE_NAME}"), ("xlink:title", representationGroupId), ("LOCTYPE", "URL"));
+                mets.Open("div", ("ID", NewId()), ("LABEL", String.Format(PackageBuildConst.REPRESENTATION_LABEL_FORMAT, representationName)));
+                mets.Empty("mptr", ("xlink:type", "simple"), ("xlink:href", $"{representationFolder}/{PackageBuildConst.METS_FILE_NAME}"), ("xlink:title", representationGroupId), ("LOCTYPE", "URL"));
                 mets.Close("div");
                 if (dto.DocumentationFile != null)
                 {
@@ -296,8 +369,9 @@ namespace sh.be.infrastructure.external.Storage.Implements
         }
 
         private void OpenMets(PackageXmlBuilder xml, int packageType, string objid, string label, string profile, string schemaFolder, string createdDate,
-            List<PackageMetsAgent> agents, string? softwareVersion, string? altRecordId)
+            List<PackageMetsAgent> agents, string? altRecordId)
         {
+            var metsSchemaFileName = PackageBuildConst.AIP_PACKAGE_TYPES.Contains(packageType) ? PackageBuildConst.TT05_METS_SCHEMA_FILE_NAME : PackageBuildConst.METS_SCHEMA_FILE_NAME;
             xml.Open("mets",
                 ("xmlns:xsi", PackageBuildConst.XSI_NAMESPACE),
                 ("xmlns:sip", "https://DILCIS.eu/XML/METS/SIPExtensionMETS"),
@@ -309,7 +383,7 @@ namespace sh.be.infrastructure.external.Storage.Implements
                 ("TYPE", PackageBuildConst.METS_TYPES[packageType]),
                 ("csip:CONTENTINFORMATIONTYPE", "MIXED"),
                 ("PROFILE", profile),
-                ("xsi:schemaLocation", $"{PackageBuildConst.METS_NAMESPACE} {schemaFolder}mets1_12.xsd {PackageBuildConst.XLINK_NAMESPACE} {schemaFolder}xlink.xsd "
+                ("xsi:schemaLocation", $"{PackageBuildConst.METS_NAMESPACE} {schemaFolder}{metsSchemaFileName} {PackageBuildConst.XLINK_NAMESPACE} {schemaFolder}xlink.xsd "
                     + $"https://dilcis.eu/XML/METS/CSIPExtensionMETS {schemaFolder}DILCISExtensionMETS.xsd https://dilcis.eu/XML/METS/SIPExtensionMETS {schemaFolder}DILCISExtensionSIPMETS.xsd"));
             xml.Open("metsHdr", ("CREATEDATE", createdDate), ("LASTMODDATE", createdDate), ("RECORDSTATUS", "NEW"),
                 ("csip:OAISPACKAGETYPE", PackageBuildConst.OAIS_PACKAGE_TYPES[packageType]));
@@ -317,10 +391,13 @@ namespace sh.be.infrastructure.external.Storage.Implements
             {
                 xml.Open("agent", ("ROLE", agent.Role), ("TYPE", agent.Type), ("OTHERTYPE", agent.OtherType));
                 xml.Element("name", agent.Name);
-                xml.Element("note", agent.IdentificationCode, ("csip:NOTETYPE", PackageBuildConst.IDENTIFICATION_CODE));
-                if (softwareVersion != null)
+                if (agent.IdentificationCode != null)
                 {
-                    xml.Element("note", softwareVersion, ("csip:NOTETYPE", "SOFTWARE VERSION"));
+                    xml.Element("note", agent.IdentificationCode, ("csip:NOTETYPE", PackageBuildConst.IDENTIFICATION_CODE));
+                }
+                if (agent.SoftwareVersion != null)
+                {
+                    xml.Element("note", agent.SoftwareVersion, ("csip:NOTETYPE", "SOFTWARE VERSION"));
                 }
                 xml.Close("agent");
             }
@@ -340,23 +417,20 @@ namespace sh.be.infrastructure.external.Storage.Implements
             return dmdSecId;
         }
 
-        // SIP: amdSec rỗng chỉ có ID (GM); AIP, DIP: digiprovMD trỏ PREMIS, trả ID mdRef để div Metadata rep1 trỏ tới (11 §1, §3)
-        private string? AppendAmdSec(PackageXmlBuilder xml, string amdSecId, bool isPreservation, string href, string relativePath,
-            Dictionary<string, PackageFileChecksum> checksums)
+        // Khối quản trị của METS: AIP, DIP trỏ sang PREMIS; SIP không có PREMIS nên khối rỗng
+        private static void AppendAmdSec(PackageXmlBuilder xml, string amdSecId, string digiprovMdId, string mdRefId, int packageType, string href, PackageFileChecksum? checksum)
         {
-            if (!isPreservation)
+            if (checksum == null)
             {
                 xml.Empty("amdSec", ("ID", amdSecId));
-                return null;
+                return;
             }
 
-            var mdRefId = NewId();
             xml.Open("amdSec", ("ID", amdSecId));
-            xml.Open("digiprovMD", ("ID", NewId()), ("STATUS", "CURRENT"));
-            AppendMdRef(xml, mdRefId, "PREMIS", href, checksums[relativePath]);
+            xml.Open("digiprovMD", ("ID", digiprovMdId), ("STATUS", "CURRENT"));
+            AppendMdRef(xml, mdRefId, PackageBuildConst.AIP_PACKAGE_TYPES.Contains(packageType) ? "OTHER" : "PREMIS", href, checksum);
             xml.Close("digiprovMD");
             xml.Close("amdSec");
-            return mdRefId;
         }
 
         private static void AppendMdRef(PackageXmlBuilder xml, string mdRefId, string mdType, string href, PackageFileChecksum checksum)
@@ -386,48 +460,6 @@ namespace sh.be.infrastructure.external.Storage.Implements
                 ("CHECKSUMTYPE", PackageBuildConst.CHECKSUM_TYPE));
             xml.Empty("FLocat", ("xlink:type", "simple"), ("xlink:href", href), ("LOCTYPE", "URL"));
             xml.Close("file");
-        }
-
-        // Phần tử theo PREMIS v3, khai thêm namespace mặc định để thẻ không tiền tố như ví dụ tr.91 vẫn thuộc namespace PREMIS
-        private static PackageXmlBuilder OpenPremis()
-        {
-            var xml = new PackageXmlBuilder(PackageBuildConst.PREMIS_DECLARATION);
-            xml.Open("premis",
-                ("xmlns", PackageBuildConst.PREMIS_NAMESPACE),
-                ("xmlns:premis", PackageBuildConst.PREMIS_NAMESPACE),
-                ("xmlns:xlink", PackageBuildConst.XLINK_NAMESPACE),
-                ("xmlns:xsi", PackageBuildConst.XSI_NAMESPACE),
-                ("xsi:schemaLocation", PackageBuildConst.PREMIS_SCHEMA_LOCATION),
-                ("version", "3.0"));
-            return xml;
-        }
-
-        // 1 event (transfer / dissemination) + 1 agent phần mềm; giá trị liên kết bằng đúng agentIdentifierValue (11 §4, không thêm "(task: …)")
-        private void AppendPremisEventAndAgent(PackageXmlBuilder xml, int packageType)
-        {
-            var agentIdentifierValue = $"{_packagingSettings.SoftwareName} {_packagingSettings.SoftwareVersion}";
-            xml.Open("event");
-            xml.Open("eventIdentifier");
-            xml.Element("eventIdentifierType", "UUID");
-            xml.Element("eventIdentifierValue", Guid.NewGuid().ToString());
-            xml.Close("eventIdentifier");
-            xml.Element("eventType", PackageBuildConst.PREMIS_EVENT_TYPES[packageType]);
-            xml.Element("eventDateTime", FormatNow());
-            xml.Open("linkingAgentIdentifier");
-            xml.Element("linkingAgentIdentifierType", "LOCAL");
-            xml.Element("linkingAgentIdentifierValue", agentIdentifierValue);
-            xml.Element("linkingAgentRole", "executing program");
-            xml.Close("linkingAgentIdentifier");
-            xml.Close("event");
-            xml.Open("agent");
-            xml.Open("agentIdentifier");
-            xml.Element("agentIdentifierType", "LOCAL");
-            xml.Element("agentIdentifierValue", agentIdentifierValue);
-            xml.Close("agentIdentifier");
-            xml.Element("agentName", _packagingSettings.SoftwareName);
-            xml.Element("agentType", "Software");
-            xml.Close("agent");
-            xml.Close("premis");
         }
 
         private static byte[] BuildEad(List<PackageArchiveElementDto> metadata)
@@ -464,7 +496,9 @@ namespace sh.be.infrastructure.external.Storage.Implements
         // Git trên Windows (autocrlf) có thể checkout .xsd thành CRLF: bỏ "\r" để trả đúng byte gốc LF của gói mẫu
         private static byte[] ReadResource(string fileName)
         {
-            var resourceName = $"{StorageConst.EMBEDDED_FILES_NAMESPACE}.{fileName}";
+            // METS.xsd và mets1_12.xsd là một tệp, chỉ khác tên
+            var resourceFileName = fileName == PackageBuildConst.TT05_METS_SCHEMA_FILE_NAME ? PackageBuildConst.METS_SCHEMA_FILE_NAME : fileName;
+            var resourceName = $"{StorageConst.EMBEDDED_FILES_NAMESPACE}.{resourceFileName}";
             using var stream = typeof(PackageArchiveExternal).Assembly.GetManifestResourceStream(resourceName)
                 ?? throw new FileNotFoundException(resourceName);
             using var content = new MemoryStream();
@@ -475,5 +509,5 @@ namespace sh.be.infrastructure.external.Storage.Implements
 
     public record PackageFileChecksum(long Size, string Sha256, string Created);
 
-    public record PackageMetsAgent(string Role, string Type, string OtherType, string Name, string IdentificationCode);
+    public record PackageMetsAgent(string Role, string Type, string OtherType, string Name, string? IdentificationCode, string? SoftwareVersion);
 }
