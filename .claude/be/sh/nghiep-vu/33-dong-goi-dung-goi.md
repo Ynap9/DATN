@@ -34,7 +34,7 @@ Lưu ý: Migration 2 cột **chưa** `database update` lên `SO_HOA_DB` (DB chun
 2. Lưu DB + audit "Dựng gói TT05", **rồi** `DeleteByPrefixAsync("packaging/{id}/packages/")` xoá ZIP lần trước, rồi mới tạo tác vụ
    nền `PACKAGE_BUILD` (xoá trước để không xoá nhầm ZIP tác vụ mới vừa tải lên). Tạo tác vụ lỗi → `FailBuild` + câu lỗi, ném lại.
 3. `BuildFromJob` (handler `PackageBuildBackgroundTaskHandler`, queue `default`, tham số `{ SessionId }`, khoá `PACKAGE_SESSION:{id}`
-   chung với kiểm phiên, tên "Dựng gói TT05 · phiên #id"): phiên không còn `running` thì thôi. Đọc bộ trường đủ 4 loại metadata (schemas luôn 8 file), đọc Excel của từng gói
+   chung với kiểm phiên, tên "Dựng gói TT05 · phiên #id"): phiên không còn `running` thì thôi. Đọc bộ trường đủ 4 loại metadata (luôn sinh đủ 4 file `ead*.xsd`), đọc Excel của từng gói
    (cache theo file Excel), ghép cột lại bằng `MatchSheetColumns` (cùng hàm Task 65, kết quả trùng `MatchReport` khi cấu hình không đổi).
 4. Mỗi gói: đọc lại `BuildStatus` từ DB, không còn `running` thì dừng (watchdog đã chốt). Dựng `PackageArchiveDto` →
    `IPackageArchiveExternal.BuildAsync` (callback `onStepDone` báo nhịp sống sau mỗi file tải xong và sau khi nén, gói ghi hình lớn
@@ -57,7 +57,7 @@ Lưu ý: Migration 2 cột **chưa** `database update` lên `SO_HOA_DB` (DB chun
 
 | Đường dẫn | Loại gói |
 |---|---|
-| `METS.xml`, `metadata/descriptive/EAD.xml`, `schemas/` (8 file; AIP 10 file, thêm `METS.xsd` + `premis.xsd`) | mọi loại |
+| `METS.xml`, `metadata/descriptive/EAD.xml`, `schemas/` (8 file; AIP 10 file, thêm `METS.xsd` + `premis.xsd`; DIP 9 file, thêm `METS.xsd`) | mọi loại |
 | Thư mục đại diện: `representations/rep1/`, riêng AIP là `representations/uuid-{UUID HOA}/` như gói Đồng Nai | |
 | `rep1/METS.xml`, `rep1/metadata/descriptive/EAD_{DOC\|PIC\|MEDIA}_{DocKey}.xml`, `rep1/data/{DocKey}{đuôi}` | mọi loại |
 | `metadata/preservation/PREMIS.xml`, `rep1/metadata/preservation/PREMIS_{tên thư mục đại diện}.xml` (hai file cùng nội dung) | AIP_hoso, AIP_tailieu, DIP |

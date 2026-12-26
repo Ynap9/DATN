@@ -60,6 +60,9 @@ từ tài liệu gốc nào, và dùng được tới bao giờ.
 └── documentation/UserManual.pdf          KHÔNG bắt buộc
 ```
 
+`schemas/METS.xsd`: DIP không có gói mẫu nên hai web kèm tệp này theo đúng cây thư mục, bên cạnh `mets1_12.xsd` mà `schemaLocation` của ví dụ
+METS đại diện (tr.310) trỏ tới; hai tệp cùng nội dung. SIP thì theo gói mẫu, không có `METS.xsd`.
+
 (*) = **khác AIP**: bốn mục bảo quản ghi *không bắt buộc* ở cây thư mục — sh.be vẫn sinh (C14, mục 7).
 
 Hai khác biệt nhỏ nữa so với AIP: `data/` của DIP **không có `.fetch.txt`** (không có cơ chế tài liệu liên kết —
