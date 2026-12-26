@@ -24,6 +24,13 @@
             }
         </div>
     </div>
+    @if (isSip) {
+        <div class="flex flex-col gap-2">
+            <label for="package-build-registration-code">Mã đăng ký nộp</label>
+            <input id="package-build-registration-code" pInputText formControlName="registrationCode" placeholder="Tuỳ chọn" maxlength="100" />
+            <small class="text-xs text-[var(--app-muted)]">Mã đăng ký yêu cầu nộp do kho lưu trữ cấp. Bỏ trống thì gói ghi mã hồ sơ.</small>
+        </div>
+    }
 
     <div class="flex flex-col gap-1.5 rounded-md border border-[var(--app-amber)] bg-[var(--app-amber-soft)] px-3 py-2.5 text-[13px]">
         <span class="font-semibold">Gói sẽ đóng kèm những điểm sau</span>

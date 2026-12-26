@@ -3706,6 +3706,10 @@ namespace sh.be.infrastructure.data.Migrations
                     b.Property<int>("PackageType")
                         .HasColumnType("int");
 
+                    b.Property<string>("RegistrationCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("RootFolderName")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");

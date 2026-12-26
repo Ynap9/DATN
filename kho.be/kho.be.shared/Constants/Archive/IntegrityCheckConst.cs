@@ -23,7 +23,7 @@ namespace kho.be.shared.Constants.Archive
         {
             [KIND_MISSING_FILE] = "Mất tệp",
             [KIND_HASH_MISMATCH] = "Sai mã băm",
-            [KIND_MISSING_AIP] = "Mất gói AIP",
+            [KIND_MISSING_AIP] = "Thiếu gói AIP",
             [KIND_METADATA] = "Dữ liệu chủ",
         };
 
@@ -55,12 +55,17 @@ namespace kho.be.shared.Constants.Archive
 
         public const string MISSING_FILE_MESSAGE = "Không tìm thấy tệp tại địa chỉ lưu trữ";
         public const string HASH_MISMATCH_FORMAT = "Mã băm SHA-256 tính lại {0} khác mã băm đã lưu {1}";
+        public const string AIP_NOT_BUILT_MESSAGE = "Hồ sơ chưa có gói AIP";
+        public const string SEAL_BROKEN_FORMAT = "Niêm phong không còn nguyên: {0}";
+        public const string SEAL_ERROR_SEPARATOR = ", ";
         public const string MISSING_AIP_MESSAGE = "Không tìm thấy gói AIP tại địa chỉ lưu trữ";
         public const string TOTAL_DOC_MISMATCH_FORMAT = "Số văn bản thực tế {0} ≠ tổng số văn bản {1}";
         public const string NUMBER_OF_PAGE_MISMATCH_FORMAT = "Tổng số trang văn bản {0} ≠ số lượng trang hồ sơ {1}";
         public const string MESSAGE_SEPARATOR = "; ";
         public const string RUN_NAME_FORMAT = "phông {0} năm {1}";
         public const string EVENT_DETAIL_FORMAT = "Kiểm tra tài liệu {0}: {1}";
+        public const string EVENT_AIP_DETAIL_FORMAT = "Kiểm tra tài liệu {0}, gói AIP: {1}";
+        public const string EVENT_PASSED_MESSAGE = "đạt";
         public const string PROGRESS_FORMAT = "Đã kiểm {0}/{1} hồ sơ";
         public const string NOTIFICATION_BODY_FORMAT = "Đợt kiểm tra tài liệu {0} có {1} lỗi";
 
@@ -74,7 +79,7 @@ namespace kho.be.shared.Constants.Archive
         public const string REPORT_TIME_FORMAT = "Từ {0} đến {1}";
         public const string REPORT_DATE_TIME_FORMAT = "HH:mm 'ngày' dd/MM/yyyy";
         public const string REPORT_CONTENT_FORMAT = "Phông {0} - {1}: a) tính lại mã băm SHA-256 toàn bộ tệp văn bản và so với mã băm đã lưu; "
-            + "b) kiểm gói AIP còn tại địa chỉ lưu trữ; c) kiểm khả năng tiếp cận và tính chính xác của dữ liệu chủ (trường bắt buộc, "
+            + "b) kiểm gói AIP còn tại địa chỉ lưu trữ, mã băm và niêm phong của gói; c) kiểm khả năng tiếp cận và tính chính xác của dữ liệu chủ (trường bắt buộc, "
             + "số văn bản, số trang) với tệp kèm theo";
         public const string REPORT_NORMAL_FORMAT = "{0} tệp văn bản của {1} hồ sơ";
         public const string REPORT_FILE_FORMAT = "{0} ({1})";

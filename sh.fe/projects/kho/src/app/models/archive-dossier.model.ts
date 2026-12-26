@@ -68,6 +68,8 @@ export interface IArchiveDossierDetail {
     groupId: number;
     groupPath: { id: number; name: string }[];
     fileCode: string;
+    kind: number;
+    kindName: string;
     title: string;
     mode: string;
     modeName: string | null;
@@ -79,7 +81,10 @@ export interface IArchiveDossierDetail {
     aipOutdated: boolean;
     publishLevel: number;
     publishLevelName: string;
+    sipObjid: string | null;
     aipBuiltDate: string | null;
+    // null là gói AIP chưa được niêm phong bằng dấu thời gian
+    aipSealedDate: string | null;
     duplicateOfId: number | null;
     decisionNote: string | null;
     accessionId: number;
@@ -91,7 +96,7 @@ export interface IArchiveDossierDetail {
     editLogCount: number;
     lastEditDate: string | null;
     lastEditByName: string | null;
-    // 18 trường đặc tả theo thứ tự cấu hình
+    // Trường đặc tả theo loại hồ sơ, đúng thứ tự cấu hình
     fields: IArchiveDossierField[];
 }
 

@@ -62,9 +62,9 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
         private static readonly FieldSeed SipTailieuFileCode = new("fileCode", "Mã gói tin SIP_tailieu", DATA_TYPE_TEXT, 100, REQUIRED,
             Description: "Mã định danh của cơ quan, tổ chức, cá nhân + Năm hình thành tài liệu + Số lần nộp lưu (2 ký tự) + Số thứ tự tài liệu trong lần nộp (7 ký tự)");
         private static readonly FieldSeed AipHosoArcFileCode = new("arcFileCode", "Mã hồ sơ lưu trữ", DATA_TYPE_TEXT, 100, REQUIRED,
-            Description: "Mã cơ quan lưu trữ + Mã hồ sơ (Mã định danh của cơ quan, tổ chức, cá nhân hoặc Mã phông + Năm hình thành hồ sơ + Số và ký hiệu hồ sơ + Mục lục số nếu có)");
+            Description: "Mã hồ sơ (Mã định danh của cơ quan, tổ chức, cá nhân hoặc Mã phông + Năm hình thành hồ sơ + Số và ký hiệu hồ sơ + Mục lục số nếu có)");
         private static readonly FieldSeed AipTailieuArcFileCode = new("arcFileCode", "Mã gói tin lưu trữ", DATA_TYPE_TEXT, 100, REQUIRED,
-            Description: "Mã cơ quan lưu trữ + Mã gói tin (Mã định danh của cơ quan, tổ chức, cá nhân + Năm hình thành tài liệu + Số thứ tự lần nộp lưu + Số thứ tự gói tin trong lần nộp)");
+            Description: "Mã gói tin (Mã định danh của cơ quan, tổ chức, cá nhân + Năm hình thành tài liệu + Số thứ tự lần nộp lưu + Số thứ tự gói tin trong lần nộp)");
         private static readonly FieldSeed FileTitle = new("title", "Tiêu đề hồ sơ", DATA_TYPE_TEXT, 1000, REQUIRED);
         private static readonly FieldSeed PackageTitle = new("title", "Tiêu đề gói tin", DATA_TYPE_TEXT, 1000, REQUIRED,
             Description: "Tóm tắt nội dung và thời gian tài liệu trong gói tin");
@@ -133,9 +133,9 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
         private static readonly FieldSeed SipTailieuDocCode = new("docCode", "Mã lưu trữ của tài liệu", DATA_TYPE_TEXT, 100, REQUIRED,
             Description: "Mã định danh của cơ quan, tổ chức, cá nhân + Năm hình thành tài liệu + Số lần nộp lưu (2 ký tự) + Số thứ tự tài liệu trong lần nộp (7 ký tự)");
         private static readonly FieldSeed ArcDocCode = new("arcDocCode", "Mã lưu trữ tài liệu", DATA_TYPE_TEXT, 100, REQUIRED,
-            Description: "Mã cơ quan lưu trữ + Mã hồ sơ + Số thứ tự tài liệu trong hồ sơ (7 ký tự)");
+            Description: "Mã hồ sơ + Số thứ tự tài liệu trong hồ sơ (7 ký tự)");
         private static readonly FieldSeed AipTailieuArcDocCode = new("arcDocCode", "Mã lưu trữ tài liệu", DATA_TYPE_TEXT, 100, REQUIRED,
-            Description: "Mã cơ quan lưu trữ + Mã định danh của cơ quan, tổ chức, cá nhân + Năm hình thành tài liệu + Số lần nộp lưu + Số thứ tự tài liệu trong lần nộp (7 ký tự)");
+            Description: "Mã gói tin + Số thứ tự tài liệu trong gói tin (7 ký tự)");
         private static readonly FieldSeed DocOrdinal = new("docOrdinal", "Số thứ tự tài liệu", DATA_TYPE_NUMBER, 7, REQUIRED,
             Description: "Số thứ tự tài liệu trong hồ sơ");
         private static readonly FieldSeed TypeName = new("typeName", "Tên loại tài liệu", DATA_TYPE_TEXT, 10, REQUIRED, PackageCodeGroupConst.TYPE_NAME);
@@ -187,9 +187,9 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             ]),
             new(PackageConst.AIP_HOSO, PackageSchemaConst.METADATA_TEXT, "Văn bản", "ead_doc.xsd", "EAD_DOC_",
             [
-                AipHosoArcFileCode, DocumentMode, Language, Keyword, DocumentNumberOfPage, Format, InforSign, DocumentConfidenceLevel,
-                DocumentDescription, DocCode, DocOrdinal, TypeName, OptionalCodeNumber, OptionalCodeNotation, AipIssuedDate, OrganName,
-                Subject, Autograph, Process,
+                DocId, ArcDocCode, Maintenance, TypeName, OptionalCodeNumber, OptionalCodeNotation, AipIssuedDate, OrganName, Subject,
+                Language, DocumentNumberOfPage, InforSign, Keyword, DocumentMode, DocumentConfidenceLevel, Autograph, Format, Process,
+                RiskRecovery, RiskRecoveryStatus, DocumentDescription,
             ]),
             new(PackageConst.AIP_HOSO, PackageSchemaConst.METADATA_PICTURE, "Phim âm bản, ảnh", "ead_pic.xsd", "EAD_PIC_",
             [
@@ -203,13 +203,13 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             ]),
             new(PackageConst.AIP_TAILIEU, PackageSchemaConst.METADATA_PACKAGE, "Gói tài liệu", "ead.xsd", "EAD",
             [
-                AipTailieuArcFileCode, PackageTitle, AipSource, OptionalPackageDescription,
+                AipTailieuArcFileCode, PackageTitle, AipSource, PackageTotalDoc, OptionalPackageDescription,
             ]),
             new(PackageConst.AIP_TAILIEU, PackageSchemaConst.METADATA_TEXT, "Văn bản", "ead_doc.xsd", "EAD_DOC_",
             [
-                AipHosoArcFileCode, DocumentMode, Language, Keyword, DocumentNumberOfPage, Format, InforSign, DocumentConfidenceLevel,
-                DocumentDescription, DocCode, DocOrdinal, TypeName, OptionalCodeNumber, OptionalCodeNotation, AipIssuedDate, OrganName,
-                Subject, Autograph, Process,
+                DocId, AipTailieuArcDocCode, Maintenance, TypeName, OptionalCodeNumber, OptionalCodeNotation, AipIssuedDate, OrganName, Subject,
+                Language, DocumentNumberOfPage, InforSign, Keyword, DocumentMode, DocumentConfidenceLevel, Autograph, Format, Process,
+                RiskRecovery, RiskRecoveryStatus, DocumentDescription,
             ]),
             new(PackageConst.AIP_TAILIEU, PackageSchemaConst.METADATA_PICTURE, "Phim âm bản, ảnh", "ead_pic.xsd", "EAD_PIC_",
             [

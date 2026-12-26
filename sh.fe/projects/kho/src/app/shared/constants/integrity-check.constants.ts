@@ -17,7 +17,7 @@ export const INTEGRITY_RUN_STATUSES: { value: number; label: string; tone: Badge
 export const INTEGRITY_ERROR_KINDS: { value: number; label: string; tone: BadgeTone }[] = [
     { value: 1, label: 'Mất tệp', tone: 'red' },
     { value: 2, label: 'Sai mã băm', tone: 'red' },
-    { value: 3, label: 'Mất gói AIP', tone: 'amber' },
+    { value: 3, label: 'Thiếu gói AIP', tone: 'amber' },
     { value: 4, label: 'Dữ liệu chủ', tone: 'amber' },
 ];
 

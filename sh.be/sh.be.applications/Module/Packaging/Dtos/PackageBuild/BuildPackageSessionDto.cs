@@ -5,5 +5,6 @@ namespace sh.be.applications.Module.Packaging.Dtos.PackageBuild
         public string? FondsCode { get; set; }
         public string? ArchiveCode { get; set; }
         public string? ArchiveName { get; set; }
+        public string? RegistrationCode { get; set; }
     }
 }

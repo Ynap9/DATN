@@ -11,6 +11,7 @@ namespace kho.be.applications.Module.Packaging.Dtos.PackageSession
         public string? FondsCode { get; set; }
         public string? ArchiveCode { get; set; }
         public string? ArchiveName { get; set; }
+        public string? RegistrationCode { get; set; }
         public List<GetListPackageDossierDto> Dossiers { get; set; } = new();
         public List<ViewPackageExcelReportDto> Excels { get; set; } = new();
     }

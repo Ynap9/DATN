@@ -1,6 +1,7 @@
 // Giá trị dạng như EAD: ngày dd/MM/yyyy, số nguyên, mã "01"; rỗng là bỏ giá trị
 export interface IUpdateArchiveDossier {
     title: string;
+    source: string;
     startDate: string;
     endDate: string;
     language: string;

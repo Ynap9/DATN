@@ -439,7 +439,7 @@ namespace kho.be.applications.Module.Archive.Implements
                         };
             var items = query.Paging(dto).ToList();
             var total = query.Count();
-            var codeGroups = FindDossierSchemaFields().Where(f => f.CodeGroup != null).ToDictionary(f => f.ElementName, f => f.CodeGroup!);
+            var codeGroups = FindDossierSchemaFields(ArchiveConst.KIND_DOSSIER).Where(f => f.CodeGroup != null).ToDictionary(f => f.ElementName, f => f.CodeGroup!);
             var codeNames = _packageConfigService.FindCodeNames(codeGroups.Values.ToList());
             foreach (var item in items)
             {
@@ -465,7 +465,7 @@ namespace kho.be.applications.Module.Archive.Implements
                        .FirstOrDefault()
                        ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
             var dossier = item.Dossier;
-            var schemaFields = FindDossierSchemaFields();
+            var schemaFields = FindDossierSchemaFields(dossier.Kind);
             var codeNames = _packageConfigService.FindCodeNames(schemaFields.Where(f => f.CodeGroup != null).Select(f => f.CodeGroup!).Distinct().ToList());
             var codesByGroup = codeNames.GroupBy(c => c.Key.Group)
                 .ToDictionary(g => g.Key, g => g.OrderBy(c => c.Key.Code).Select(c => new ArchiveFilterCodeDto { Code = c.Key.Code, Name = c.Value }).ToList());
@@ -490,6 +490,8 @@ namespace kho.be.applications.Module.Archive.Implements
                 GroupId = dossier.GroupId,
                 GroupPath = _fondsService.FindGroupPath(dossier.FondsId, dossier.GroupId),
                 FileCode = dossier.FileCode,
+                Kind = dossier.Kind,
+                KindName = ArchiveConst.KIND_NAMES.GetValueOrDefault(dossier.Kind, String.Empty),
                 Title = dossier.Title,
                 Mode = dossier.Mode,
                 ModeName = _packageConfigService.FindCodeName(codeNames, codeGroups.GetValueOrDefault(ArchiveConst.ELEMENT_MODE), dossier.Mode),
@@ -501,7 +503,9 @@ namespace kho.be.applications.Module.Archive.Implements
                 AipOutdated = dossier.AipOutdated,
                 PublishLevel = dossier.PublishLevel,
                 PublishLevelName = PublishConst.LEVEL_NAMES.GetValueOrDefault(dossier.PublishLevel, String.Empty),
+                SipObjid = dossier.SipObjid,
                 AipBuiltDate = dossier.AipBuiltDate,
+                AipSealedDate = dossier.AipSealedDate,
                 DuplicateOfId = dossier.DuplicateOfId,
                 DecisionNote = dossier.DecisionNote,
                 AccessionId = dossier.AccessionId,
@@ -585,17 +589,18 @@ namespace kho.be.applications.Module.Archive.Implements
             };
         }
 
+        // Đường dẫn tạm để tải gói AIP hiện hành, ghi nhật ký truy cập
         public ViewArchiveFileUrlDto FindAipUrl(int dossierId)
         {
             _logger.LogInformation($"{nameof(FindAipUrl)} dossierId={dossierId}");
-            var dossier = _khoDbContext.ArchiveDossiers.Where(d => d.Id == dossierId).Select(d => new { d.FileCode, d.AipObjectKey }).FirstOrDefault()
+            var dossier = _khoDbContext.ArchiveDossiers.Where(d => d.Id == dossierId).Select(d => new { d.FileCode, d.Kind, d.AipObjectKey }).FirstOrDefault()
                 ?? throw new UserFriendlyException(ErrorCodes.ArchiveErrorDossierNotFound);
             _permissionService.EnsureDossierNotDestroyed(dossierId);
             if (dossier.AipObjectKey == null)
             {
                 throw new UserFriendlyException(ErrorCodes.ArchiveErrorAipNotBuilt);
             }
-            var fileName = String.Format(ArchiveConst.AIP_DOWNLOAD_NAME_FORMAT, dossier.FileCode);
+            var fileName = String.Format(PackageBuildConst.AIP_FILE_NAME_FORMATS[ArchiveConst.KIND_AIP_PACKAGE_TYPES[dossier.Kind]], dossier.FileCode);
             _accessLogService.Add(AccessLogConst.ACTION_VIEW_AIP, dossierId);
             return new ViewArchiveFileUrlDto
             {
@@ -604,9 +609,9 @@ namespace kho.be.applications.Module.Archive.Implements
             };
         }
 
-        private List<PackageSchemaField> FindDossierSchemaFields()
+        private List<PackageSchemaField> FindDossierSchemaFields(int kind)
         {
-            return _packageConfigService.GetVerifyConfig(PackageConst.SIP_HOSO, [PackageSchemaConst.METADATA_PACKAGE])
+            return _packageConfigService.GetVerifyConfig(ArchiveConst.KIND_SIP_PACKAGE_TYPES[kind], [PackageSchemaConst.METADATA_PACKAGE])
                 .Schemas.First().Fields.OrderBy(f => f.SortOrder).ToList();
         }
 

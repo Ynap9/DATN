@@ -30,8 +30,11 @@
     }
 
     <div class="text-xs text-muted-color">
-        Mã hồ sơ không sửa. Năm hết hạn tự tính = năm kết thúc + số năm của thời hạn. Thời hạn không được thấp hơn thời hạn dài nhất của văn bản
-        trong hồ sơ (Luật Lưu trữ 2024 Đ15.4).
+        Mã hồ sơ không sửa.
+        @if (hasMaintenance) {
+            Năm hết hạn tự tính = năm kết thúc + số năm của thời hạn. Thời hạn không được thấp hơn thời hạn dài nhất của văn bản trong hồ sơ (Luật Lưu
+            trữ 2024 Đ15.4).
+        }
     </div>
 
     <div class="flex justify-end gap-2">

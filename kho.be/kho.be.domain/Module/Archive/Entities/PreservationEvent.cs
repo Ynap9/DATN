@@ -14,6 +14,8 @@ namespace kho.be.domain.Module.Archive.Entities
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public long Id { get; set; }
+        // Mã sự kiện ghi trong PREMIS của gói AIP, giữ nguyên qua mọi lần dựng lại
+        public Guid EventId { get; set; } = Guid.NewGuid();
         public int DossierId { get; set; }
         public int ObjectType { get; set; }
         public int ObjectId { get; set; }

@@ -433,5 +433,6 @@ namespace kho.be.shared.HttpRequest.Error
         public const int PackagingErrorBuildRunning = 6711;
         public const int PackagingErrorFondsCodeInvalid = 6712;
         public const int PackagingErrorArchiveInvalid = 6713;
+        public const int PackagingErrorRegistrationCodeInvalid = 6714;
     }
 }

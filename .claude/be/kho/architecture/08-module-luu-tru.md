@@ -32,9 +32,9 @@ loại cũ. `FindByDossier` gom sự kiện của hồ sơ và văn bản của 
 | Service (nạp gói, hồ sơ, chuyên đề) | Việc |
 |---|---|
 | `ArchiveImportService` | Nhận ZIP SIP_hoso, tác vụ `ARCHIVE_IMPORT` đọc / kiểm (SHA-256, thẻ, luật giá trị, thời hạn 01), tách PDF, ghi hồ sơ vào nhóm "Chưa phân loại" |
-| `ArchiveAipService` | Dựng AIP_hoso từ giá trị DB + PDF đã tách, PREMIS đủ sự kiện; khoá `ARCHIVE_AIP_{id}` |
+| `ArchiveAipService` | Dựng AIP_hoso / AIP_tailieu theo `Kind` từ giá trị DB + PDF đã tách, PREMIS đủ sự kiện, niêm phong bằng dấu thời gian; khoá `ARCHIVE_AIP_{id}`; mỗi hồ sơ giữ gói đầu tiên + gói mới nhất |
 | `ArchiveDossierService` | Cây kho, danh sách / chi tiết hồ sơ, văn bản của hồ sơ, URL tạm PDF / AIP, so trùng (kết quả so SHA-256, RECORDSTATUS gói khai, gợi ý, mã phụ tố dự kiến) và quyết Không tiếp nhận / Tiếp nhận thay thế / Tiếp nhận thêm phụ tố |
-| `ArchiveEditService` | Sửa đặc tả hồ sơ (13 trường, lý do bắt buộc) / văn bản (chỉ trường "Cho sửa", lý do tùy), lịch sử sửa, xem trước + khôi phục, khung màn sửa văn bản, chuyển nhóm nhiều hồ sơ, đưa Cập nhật AIP vào tác vụ nền |
+| `ArchiveEditService` | Sửa đặc tả hồ sơ (bộ trường SIP theo `Kind`: hồ sơ 13 trường, gói tài liệu tiêu đề / nguồn / ghi chú; trường ngoài bộ giữ nguyên; lý do bắt buộc) / văn bản (chỉ trường "Cho sửa", lý do tùy), lịch sử sửa, xem trước + khôi phục, khung màn sửa văn bản, chuyển nhóm nhiều hồ sơ, đưa Cập nhật AIP vào tác vụ nền |
 | `ArchiveDocumentService` | Tìm văn bản của hồ sơ Đang lưu: từ khoá + điều kiện theo kiểu trường (mỗi điều kiện một EXISTS), cột theo loại; trường danh mục hiện "mã · tên", trường nhiều giá trị ("01,02") khớp từng mã; `filter-fields` kèm danh sách mã của trường danh mục, `document-types` trả loại văn bản cho ô lọc |
 | `DocumentFileLinkService` | Hồ sơ gốc (TT05 PL I, tài liệu liên kết): tệp tính là "có ở nhiều hồ sơ" khi cùng `Sha256` + phông ở ≥ 2 hồ sơ Đang lưu (hai văn bản cùng tệp trong MỘT hồ sơ thì không); đặt / đổi gốc lý do bắt buộc (`2301`–`2305`), hai người đặt cùng lúc thì người sau nhận `423`, ghi "metadata modification" cho MỌI văn bản trong nhóm, không bật `AipOutdated`. `Decide` Thay thế gọi `RemoveByOriginalDossier` (không `SaveChanges`) để gỡ khi hồ sơ gốc sang Xem xét hủy |
 | `TopicService` | Chuyên đề (TT05 Đ35.1đ) chỉ tham chiếu hồ sơ qua `TopicDossier`, hồ sơ không đổi phông / nhóm; không ghi PREMIS, nhật ký `ACTION_TOPIC_UPDATE`. Gắn mới chỉ hồ sơ Đang lưu (`2203`, một hồ sơ sai là từ chối cả lượt); hồ sơ sang Xem xét hủy vẫn giữ tham chiếu và bỏ ra được; xoá chuyên đề xoá mềm cả tham chiếu |
@@ -67,7 +67,9 @@ loại cũ. `FindByDossier` gom sự kiện của hồ sơ và văn bản của 
   văn bản không dài hơn hồ sơ (`2144`); mã 07 Khác không so. Khôi phục đặt về giá trị cũ của lần đó và qua đủ kiểm như lần sửa.
 - Chuyển nhóm: hồ sơ Đang lưu cùng phông sang nhóm nhỏ nhất hoặc Chưa phân loại (`2161`–`2166`), hồ sơ đã ở đích bỏ qua; mỗi hồ sơ một
   dòng `ArchiveEditLog` Chuyển nhóm, một dòng nhật ký; không ghi PREMIS, không đụng `AipOutdated` / `ModifiedDate` (nhóm không có trong AIP).
-- AIP không dựng lại sau mỗi lần sửa: viên chức bấm Cập nhật AIP. Xuất gói (luồng sau) phải tự dựng lại nếu hồ sơ còn `AipOutdated`.
+- AIP không dựng lại sau mỗi lần sửa: viên chức bấm Cập nhật AIP; bấm Tải AIP khi gói đang cũ thì FE cập nhật rồi mới tải. Cấu trúc gói, niêm phong: [12-goi-aip-dong-nai.md](../../sh/dong-goi/12-goi-aip-dong-nai.md).
+- `PreservationEvent.EventId` là mã ghi ra PREMIS nên giữ nguyên qua các lần dựng. `AipSealedDate` trống là gói chưa niêm phong, vẫn cho Cập nhật AIP.
+- Nạp gói chỉ nhận `OAISPACKAGETYPE` SIP (METS không khai thì coi là SIP); gói AIP / DIP báo lỗi rõ.
 
 Lưu ý: mọi lần lưu sửa phải gán `ArchiveDossier.ModifiedDate` (kể cả khi cờ đã bật), vì `ArchiveAipService` chỉ tắt cờ khi mốc này
 không đổi trong lúc dựng; bỏ gán thì lần sửa chen giữa lúc dựng bị mất cờ.
@@ -87,10 +89,10 @@ biên bản PL7_01. Route `api/v1/archive/integrity`, quyền `Integrity.View` /
 - Cờ "Chưa kiểm / Quá 3 năm" (Đ29.2) chỉ cảnh báo: năm nay − năm đợt Hoàn thành gần nhất ≥ 3. Không chặn lập kế hoạch hay chạy kiểm.
 - `StartRun` ghi đợt Đang kiểm rồi `Enqueue` tác vụ `INTEGRITY_CHECK` (queue export, khoá `INTEGRITY_CHECK_<fondsId>`); đưa vào tác vụ lỗi
   thì chốt đợt Lỗi để không chặn lần sau. Gửi lại cùng `RequestId` trả đợt cũ.
-- `CheckFromJob` kiểm hồ sơ Đang lưu + Xem xét hủy theo Id tăng dần: còn tệp, SHA-256 băm theo luồng, gói AIP còn (không băm, dựng lại
-  được từ DB), dữ liệu chủ theo lược đồ AIP_HOSO (chỉ bắt buộc / sai kiểu) + số văn bản / tổng số trang. Mỗi hồ sơ một `SaveChanges`
+- `CheckFromJob` kiểm hồ sơ Đang lưu + Xem xét hủy theo Id tăng dần: còn tệp, SHA-256 băm theo luồng, gói AIP (chưa dựng / thiếu tệp,
+  mã băm ZIP so `AipSha256`, niêm phong nêu đúng tệp khác hoặc mất), dữ liệu chủ theo lược đồ AIP của `Kind` (chỉ bắt buộc / sai kiểu) + số văn bản / tổng số trang. Mỗi hồ sơ một `SaveChanges`
   (lỗi, số đếm, `LastDossierId`), không transaction cả đợt.
-- Chỉ văn bản lỗi tệp ghi PREMIS "fixity check" thất bại và bật `AipOutdated`; văn bản đạt chỉ có kết quả trong đợt. Đợt có lỗi thì báo
+- Văn bản lỗi tệp, gói AIP sai mã băm / niêm phong ghi PREMIS "fixity check" thất bại; các lỗi đó và thiếu gói AIP bật `AipOutdated`; hồ sơ không lỗi nào ghi một sự kiện "fixity check" thành công. Đợt có lỗi thì báo
   `INTEGRITY_CHECK_ERRORS` cho vai trò có `Integrity.Update` (kể cả cấp qua key cha) và quản trị.
 - Khắc phục chỉ ghi nhận (ghi chú bắt buộc `2406`, một lần `2407`), không tự sửa dữ liệu. Đề xuất và biên bản chỉ khi Hoàn thành (`2405`).
 - Biên bản dựng mỗi lần tải qua `IFormTemplateService.Render`: mỗi lỗi một dòng (tên tệp + địa chỉ lưu trữ, câu lỗi, trạng thái xử lý).

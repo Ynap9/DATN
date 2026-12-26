@@ -13,7 +13,7 @@ Nghiệp vụ và API BE: [../../be/nghiep-vu/32-dong-goi-phien-kiem.md](../../.
 | Route | `/sohoa/packaging/package`, `permissionGuard` = `MENU_PACKAGE_BUILD` hoặc `FUNCTION_PACKAGE_BUILD` (chỉ Admin / SuperAdmin) |
 | Menu | "Kiểm tra & đóng gói" (`pi pi-check-square`) dưới "Cấu hình đóng gói" |
 | Màn | `features/packaging/package-session/package-session.component.*`: cấu hình, chọn thư mục, tải theo lô, hỏi tiến độ, kết quả, tab gói |
-| Con | `package-sheet-report/` (ghép cột từng sheet), `package-dossier-table/` (bảng gói mở xem file), `package-build-dialog/` (form dựng) |
+| Con | `package-sheet-report/` (ghép cột từng sheet), `package-dossier-table/` (bảng gói mở xem file), `package-build-dialog/` (form dựng; ô Mã đăng ký nộp chỉ hiện ở SIP, trống thì gói ghi mã hồ sơ) |
 | API | `PackageSessionService` 10 hàm, model `package-session.model.ts`, hằng `package-session.constants.ts` |
 
 ## Quyết định

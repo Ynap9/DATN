@@ -1,3 +1,5 @@
+using kho.be.shared.Constants.Packaging;
+
 namespace kho.be.shared.Constants.Archive
 {
     // Sự kiện bảo quản theo PREMIS: mã loại theo từ vựng eventType của Library of Congress, nhãn tiếng Việt cho màn Lịch sử xử lý.
@@ -8,6 +10,7 @@ namespace kho.be.shared.Constants.Archive
         public const int OBJECT_DOCUMENT = 2;
 
         public const string TYPE_INFORMATION_PACKAGE_CREATION = "information package creation";
+        public const string TYPE_MESSAGE_DIGEST_CALCULATION = PackageBuildConst.PREMIS_EVENT_SEAL;
         public const string TYPE_FIXITY_CHECK = "fixity check";
         public const string TYPE_METADATA_MODIFICATION = "metadata modification";
         public const string TYPE_ACCESSION = "accession";
@@ -19,7 +22,8 @@ namespace kho.be.shared.Constants.Archive
 
         public static readonly IReadOnlyDictionary<string, string> TYPE_LABELS = new Dictionary<string, string>
         {
-            { TYPE_INFORMATION_PACKAGE_CREATION, "Tiếp nhận vào kho" },
+            { TYPE_INFORMATION_PACKAGE_CREATION, "Tiếp nhận gói, dựng gói AIP" },
+            { TYPE_MESSAGE_DIGEST_CALCULATION, "Niêm phong gói AIP" },
             { TYPE_FIXITY_CHECK, "Kiểm mã băm" },
             { TYPE_METADATA_MODIFICATION, "Sửa đặc tả" },
             { TYPE_ACCESSION, "Tiếp nhận hồ sơ trùng" },
