@@ -39,7 +39,7 @@ export const DOSSIER_TABS = {
     EDIT_LOGS: 'edit-logs',
 } as const;
 
-// Thông tin hồ sơ: phần đầu (mã, chế độ, thời hạn, dấu AIP / Xem xét hủy, nút Chuyển nhóm, Cập nhật AIP) + tab Đặc tả (Sửa đặc tả), Lịch sử xử lý,
+// Thông tin hồ sơ: phần đầu (mã, chế độ, thời hạn, dấu AIP / Xem xét hủy, nút Chuyển nhóm, Tải AIP, Cập nhật AIP) + tab Đặc tả (Sửa đặc tả), Lịch sử xử lý,
 // Lịch sử sửa; tab chọn theo query ?tab=. Văn bản của hồ sơ là màn riêng (cấp dưới hồ sơ trong Dữ liệu lưu trữ)
 const LEGACY_DOCUMENTS_TAB = 'documents';
 
@@ -63,7 +63,10 @@ export class DossierDetailComponent extends BaseComponent {
     readonly activeStatus = ARCHIVE_DOSSIER_STATUS.ACTIVE;
     readonly canUpdateTopic = this._sharedService.isGranted(PermissionConstants.FUNCTION_TOPIC_UPDATE);
 
+    readonly canViewInternal = this._sharedService.isGranted(PermissionConstants.FUNCTION_ARCHIVE_INTERNAL_VIEW);
+
     exportingHistory = false;
+    downloadingAip = false;
     dossier: IArchiveDossierDetail | null = null;
     breadcrumbs: MenuItem[] = [];
     activeTab: string = DOSSIER_TABS.SPEC;
@@ -84,6 +87,15 @@ export class DossierDetailComponent extends BaseComponent {
     // Sửa / khôi phục / chuyển nhóm / cập nhật AIP chỉ khi có quyền và hồ sơ Đang lưu
     get canEdit() {
         return this.canUpdate && this.dossier?.status === ARCHIVE_DOSSIER_STATUS.ACTIVE;
+    }
+
+    // Gói cũ hơn đặc tả, hoặc máy chủ dấu thời gian lỗi lúc dựng nên gói chưa niêm phong
+    get needsAipRebuild() {
+        return !!this.dossier && (this.dossier.aipOutdated || !this.dossier.aipSealedDate);
+    }
+
+    get canDownloadAip() {
+        return this.canViewInternal && (this.dossier?.status === ARCHIVE_DOSSIER_STATUS.ACTIVE || this.isDisposalReview);
     }
 
     get isDisposalReview() {
@@ -154,23 +166,49 @@ export class DossierDetailComponent extends BaseComponent {
     }
 
     rebuildAip() {
-        this.confirmAction({ header: 'Cập nhật AIP', message: 'Dựng lại gói AIP từ đặc tả hiện hành? Bản cũ vẫn giữ.' }, () => {
-            this._archiveDossierService
-                .rebuildAip(this.dossier!.id)
-                .pipe(takeUntilDestroyed(this._destroyRef))
-                .subscribe((res) => {
-                    if (!this.isResponseSucceed(res, true, 'Đang cập nhật AIP')) return;
-                    this.watchAipTask(res.data.backgroundTaskId);
-                });
-        });
+        this.confirmAction({ header: 'Cập nhật AIP', message: 'Dựng lại gói AIP từ đặc tả hiện hành? Kho giữ gói đầu tiên và gói mới nhất.' }, () => this.startAipRebuild(false));
+    }
+
+    // Gói đang cũ thì cập nhật trước rồi mới tải; không cập nhật được thì không đưa gói cũ
+    downloadAip() {
+        if (!this.dossier!.aipOutdated) {
+            this.openAip();
+            return;
+        }
+        if (!this.canEdit) {
+            this.messageWarning('Gói AIP chưa theo đặc tả hiện hành, cần Cập nhật AIP trước khi tải');
+            return;
+        }
+        this.confirmAction({ header: 'Tải AIP', message: 'Gói AIP chưa theo đặc tả hiện hành. Cập nhật gói rồi tải?' }, () => this.startAipRebuild(true));
     }
 
     reload() {
         if (this.dossier) this.load(this.dossier.id);
     }
 
+    private startAipRebuild(downloadAfter: boolean) {
+        this._archiveDossierService
+            .rebuildAip(this.dossier!.id)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (!this.isResponseSucceed(res, true, 'Đang cập nhật AIP')) return;
+                this.downloadingAip = downloadAfter;
+                this.watchAipTask(res.data.backgroundTaskId, downloadAfter);
+            });
+    }
+
+    private openAip() {
+        this._archiveDossierService
+            .findAipUrl(this.dossier!.id)
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                // Đường dẫn trả tệp đính kèm nên trình duyệt tải về, không rời trang
+                if (this.isResponseSucceed(res, false)) window.location.assign(res.data.url);
+            });
+    }
+
     // Tác vụ dựng AIP xong (SignalR; mất kết nối thì hỏi lại định kỳ) thì tải lại phần đầu để tag AIP chưa cập nhật mất
-    private watchAipTask(taskId: number) {
+    private watchAipTask(taskId: number, downloadAfter: boolean) {
         this._aipTaskSubscription?.unsubscribe();
         const pushed$ = this._realtimeService.on<IBackgroundTaskUpdatedEvent>(REALTIME_EVENT.BACKGROUND_TASK_UPDATED).pipe(filter((event) => event.id === taskId));
         const polled$ = pollWhileDisconnected(this._realtimeStatus$).pipe(switchMap(() => this._backgroundTaskService.findById(taskId)));
@@ -180,7 +218,9 @@ export class DossierDetailComponent extends BaseComponent {
                 const task = 'data' in value ? (this.isResponseSucceed(value, false) ? value.data : null) : value;
                 if (!task || (task.status !== BACKGROUND_TASK_STATUS.SUCCEEDED && task.status !== BACKGROUND_TASK_STATUS.FAILED)) return;
                 this._aipTaskSubscription?.unsubscribe();
+                this.downloadingAip = false;
                 if (task.status === BACKGROUND_TASK_STATUS.FAILED) this.messageError('Cập nhật AIP không thành công, xem chi tiết ở Tiến độ xử lý');
+                else if (downloadAfter) this.openAip();
                 this.reload();
             });
     }

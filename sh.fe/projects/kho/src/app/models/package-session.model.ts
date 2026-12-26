@@ -85,6 +85,7 @@ export interface IViewPackageSessionResult {
     fondsCode: string | null;
     archiveCode: string | null;
     archiveName: string | null;
+    registrationCode: string | null;
     dossiers: IPackageDossier[];
     excels: IPackageExcelReport[];
 }
@@ -117,6 +118,7 @@ export interface IBuildPackageSession {
     fondsCode: string;
     archiveCode: string | null;
     archiveName: string | null;
+    registrationCode: string | null;
 }
 
 export interface IPackageBuildProgress {

@@ -114,7 +114,7 @@ export const PACKAGE_SESSION_ERROR_CODE = {
     SESSION_NOT_FOUND: 6706,
 } as const;
 
-export const PACKAGE_BUILD_ERROR_CODES: number[] = [6710, 6711, 6712, 6713];
+export const PACKAGE_BUILD_ERROR_CODES: number[] = [6710, 6711, 6712, 6713, 6714];
 
 // Khoảng hỏi bù trạng thái tác vụ nền sau sự kiện cuối
 export const JOB_POLL_MS = 2000;
