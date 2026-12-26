@@ -74,6 +74,15 @@ namespace sh.be.tests.Packaging
         }
 
         [Fact]
+        public async Task DipHasTt05MetsSchema()
+        {
+            var entries = await BuildAsync(CreatePackage(PackageConst.DIP));
+
+            Assert.Contains("schemas/METS.xsd", entries.Keys);
+            Assert.DoesNotContain("schemas/premis.xsd", entries.Keys);
+        }
+
+        [Fact]
         public void AipDocumentPackageSchemaHasTotalDoc()
         {
             Assert.Equal(["arcFileCode", "title", "source", "totalDoc", "description"], ElementNames(PackageConst.AIP_TAILIEU, PackageSchemaConst.METADATA_PACKAGE));

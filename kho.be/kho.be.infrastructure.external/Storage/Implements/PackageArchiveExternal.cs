@@ -60,7 +60,7 @@ namespace kho.be.infrastructure.external.Storage.Implements
                 var representationName = isAip ? $"uuid-{representationUuid}" : PackageBuildConst.REPRESENTATION_NAME;
                 var representationFolder = $"{PackageBuildConst.REPRESENTATIONS_FOLDER}/{representationName}";
                 var representationPremisHref = $"{PackageBuildConst.PRESERVATION_FOLDER}/{String.Format(PackageBuildConst.REPRESENTATION_PREMIS_FILE_NAME_FORMAT, representationName)}";
-                var copiedSchemaFileNames = isAip ? PackageBuildConst.AIP_COPIED_SCHEMA_FILE_NAMES : PackageBuildConst.COPIED_SCHEMA_FILE_NAMES;
+                var copiedSchemaFileNames = PackageBuildConst.PACKAGE_SCHEMA_FILE_NAMES[dto.PackageType];
                 var createdDate = FormatNow();
                 PackageSealDto? seal = null;
                 var checksums = new Dictionary<string, PackageFileChecksum>();
@@ -536,7 +536,7 @@ namespace kho.be.infrastructure.external.Storage.Implements
         private void OpenMets(PackageXmlBuilder xml, int packageType, string recordStatus, string objid, string label, string profile, string schemaFolder, string createdDate,
             List<PackageMetsAgent> agents, string? altRecordId)
         {
-            var metsSchemaFileName = PackageBuildConst.AIP_PACKAGE_TYPES.Contains(packageType) ? PackageBuildConst.AIP_METS_SCHEMA_FILE_NAME : PackageBuildConst.METS_SCHEMA_FILE_NAME;
+            var metsSchemaFileName = PackageBuildConst.AIP_PACKAGE_TYPES.Contains(packageType) ? PackageBuildConst.TT05_METS_SCHEMA_FILE_NAME : PackageBuildConst.METS_SCHEMA_FILE_NAME;
             xml.Open("mets",
                 ("xmlns:xsi", PackageBuildConst.XSI_NAMESPACE),
                 ("xmlns:sip", "https://DILCIS.eu/XML/METS/SIPExtensionMETS"),
@@ -649,8 +649,8 @@ namespace kho.be.infrastructure.external.Storage.Implements
         // Git trên Windows (autocrlf) có thể checkout .xsd thành CRLF: bỏ "\r" để trả đúng byte gốc LF của gói mẫu
         private static byte[] ReadResource(string fileName)
         {
-            // METS.xsd của AIP và mets1_12.xsd là một tệp, chỉ khác tên
-            var resourceFileName = fileName == PackageBuildConst.AIP_METS_SCHEMA_FILE_NAME ? PackageBuildConst.METS_SCHEMA_FILE_NAME : fileName;
+            // METS.xsd và mets1_12.xsd là một tệp, chỉ khác tên
+            var resourceFileName = fileName == PackageBuildConst.TT05_METS_SCHEMA_FILE_NAME ? PackageBuildConst.METS_SCHEMA_FILE_NAME : fileName;
             var resourceName = $"{StorageConst.EMBEDDED_FILES_NAMESPACE}.{resourceFileName}";
             using var stream = typeof(PackageArchiveExternal).Assembly.GetManifestResourceStream(resourceName)
                 ?? throw new FileNotFoundException(resourceName);

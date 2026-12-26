@@ -56,9 +56,18 @@ namespace sh.be.shared.Constants.Packaging
         public const string REPRESENTATION_PREMIS_FILE_NAME_FORMAT = "PREMIS_{0}.xml";
         public const string REPRESENTATION_LABEL_FORMAT = "Representations/{0}";
         public const string METS_SCHEMA_FILE_NAME = "mets1_12.xsd";
-        public const string AIP_METS_SCHEMA_FILE_NAME = "METS.xsd";
+        public const string TT05_METS_SCHEMA_FILE_NAME = "METS.xsd";
         public static readonly IReadOnlyList<string> COPIED_SCHEMA_FILE_NAMES = ["DILCISExtensionMETS.xsd", "DILCISExtensionSIPMETS.xsd", METS_SCHEMA_FILE_NAME, "xlink.xsd"];
-        public static readonly IReadOnlyList<string> AIP_COPIED_SCHEMA_FILE_NAMES = [.. COPIED_SCHEMA_FILE_NAMES, "premis.xsd", AIP_METS_SCHEMA_FILE_NAME];
+        public static readonly IReadOnlyList<string> AIP_COPIED_SCHEMA_FILE_NAMES = [.. COPIED_SCHEMA_FILE_NAMES, "premis.xsd", TT05_METS_SCHEMA_FILE_NAME];
+        // SIP theo gói mẫu nên không có METS.xsd; DIP không có gói mẫu nên theo cây thư mục TT05
+        public static readonly IReadOnlyDictionary<int, IReadOnlyList<string>> PACKAGE_SCHEMA_FILE_NAMES = new Dictionary<int, IReadOnlyList<string>>
+        {
+            { PackageConst.AIP_HOSO, AIP_COPIED_SCHEMA_FILE_NAMES },
+            { PackageConst.AIP_TAILIEU, AIP_COPIED_SCHEMA_FILE_NAMES },
+            { PackageConst.SIP_HOSO, COPIED_SCHEMA_FILE_NAMES },
+            { PackageConst.SIP_TAILIEU, COPIED_SCHEMA_FILE_NAMES },
+            { PackageConst.DIP, [.. COPIED_SCHEMA_FILE_NAMES, TT05_METS_SCHEMA_FILE_NAME] },
+        };
 
         public static readonly IReadOnlyList<int> AIP_PACKAGE_TYPES = [PackageConst.AIP_HOSO, PackageConst.AIP_TAILIEU];
         public static readonly IReadOnlyList<int> PRESERVATION_PACKAGE_TYPES = [PackageConst.AIP_HOSO, PackageConst.AIP_TAILIEU, PackageConst.DIP];
