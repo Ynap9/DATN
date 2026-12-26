@@ -46,6 +46,9 @@ namespace sh.be.domain.Module.Packaging.Entities
         public string? ArchiveCode { get; private set; }
         [MaxLength(PackageBuildConst.ARCHIVE_MAX_LENGTH)]
         public string? ArchiveName { get; private set; }
+        // Mã đăng ký yêu cầu nộp của lần nộp, ghi vào gói SIP
+        [MaxLength(PackageBuildConst.REGISTRATION_CODE_MAX_LENGTH)]
+        public string? RegistrationCode { get; private set; }
         public string? CreatedBy { get; private set; }
         public DateTime? CreatedDate { get; private set; }
         public string? ModifiedBy { get; private set; }
@@ -152,7 +155,7 @@ namespace sh.be.domain.Module.Packaging.Entities
         }
 
         // Mã phông bắt buộc (nằm trong OBJID urn nên cấm ":"); mã + tên cơ quan lưu trữ trim, chuỗi trắng = không nhập, phải đủ cặp hoặc bỏ cả hai
-        public void StartBuild(string? fondsCode, string? archiveCode, string? archiveName, int buildTotal, string builtBy, string? modifiedBy, DateTime modifiedDate)
+        public void StartBuild(string? fondsCode, string? archiveCode, string? archiveName, string? registrationCode, int buildTotal, string builtBy, string? modifiedBy, DateTime modifiedDate)
         {
             if (!PackageBuildConst.BUILDABLE_STATUSES.Contains(Status) || buildTotal == 0)
             {
@@ -178,9 +181,18 @@ namespace sh.be.domain.Module.Packaging.Entities
                 throw new UserFriendlyException(ErrorCodes.PackagingErrorArchiveInvalid);
             }
 
+            // Mã đăng ký yêu cầu nộp chỉ ghi vào gói SIP
+            var normalizedRegistrationCode = String.IsNullOrWhiteSpace(registrationCode) || !PackageBuildConst.SIP_PACKAGE_TYPES.Contains(PackageType)
+                ? null : registrationCode.Trim();
+            if (normalizedRegistrationCode?.Length > PackageBuildConst.REGISTRATION_CODE_MAX_LENGTH)
+            {
+                throw new UserFriendlyException(ErrorCodes.PackagingErrorRegistrationCodeInvalid);
+            }
+
             FondsCode = normalizedFondsCode;
             ArchiveCode = normalizedArchiveCode;
             ArchiveName = normalizedArchiveName;
+            RegistrationCode = normalizedRegistrationCode;
             BuiltBy = builtBy;
             BuildStatus = PackageSessionConst.RUNNING;
             BuildTotal = buildTotal;

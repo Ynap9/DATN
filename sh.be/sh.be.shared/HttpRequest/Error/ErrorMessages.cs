@@ -178,6 +178,7 @@ namespace sh.be.shared.HttpRequest.Error
             { ErrorCodes.PackagingErrorBuildRunning, "Phiên đang dựng gói, chờ xong rồi dựng lại" },
             { ErrorCodes.PackagingErrorFondsCodeInvalid, "Mã phông bắt buộc, tối đa 50 ký tự, chỉ gồm chữ, số, \"_\" và \"-\"" },
             { ErrorCodes.PackagingErrorArchiveInvalid, "Mã và tên cơ quan lưu trữ phải nhập đủ cả hai hoặc bỏ trống cả hai, mỗi giá trị tối đa 100 ký tự" },
+            { ErrorCodes.PackagingErrorRegistrationCodeInvalid, "Mã đăng ký yêu cầu nộp tối đa 100 ký tự" },
             { ErrorCodes.OperationErrorStaffGroupNotFound, "Không tìm thấy nhóm nhân viên" },
             { ErrorCodes.OperationErrorStaffGroupNameExists, "Tên nhóm nhân viên đã tồn tại" },
             { ErrorCodes.OperationErrorStaffGroupForbidden, "Bạn không quản lý nhóm nhân viên này" },

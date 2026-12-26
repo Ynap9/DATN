@@ -495,6 +495,18 @@ namespace sh.be.domain.Module.Packaging.Services
             return PackageBuildConst.AIP_PACKAGE_TYPES.Contains(packageType) ? $"urn:{fondsCode}:uuid:{upperUuid}" : $"uuid-{upperUuid}";
         }
 
+        // Tên tệp ZIP người dùng tải về
+        public static string BuildPackageFileName(int packageType, string packageCode, int orderNo, string objid)
+        {
+            if (PackageBuildConst.AIP_FILE_NAME_FORMATS.TryGetValue(packageType, out var aipFormat))
+            {
+                return String.Format(aipFormat, packageCode);
+            }
+            return PackageBuildConst.SIP_PACKAGE_TYPES.Contains(packageType)
+                ? String.Format(PackageBuildConst.SIP_FILE_NAME_FORMAT, orderNo, objid)
+                : String.Format(PackageBuildConst.DIP_FILE_NAME_FORMAT, objid);
+        }
+
         // SIP_hoso cấp gói + văn bản phát đúng thứ tự thẻ gói mẫu, thẻ gói mẫu không có xếp sau theo SortOrder; loại khác giữ SortOrder (= thứ tự .xsd)
         public static List<PackageSchemaField> ResolveArchiveFields(int packageType, PackageVerifySchema schema)
         {
