@@ -35,22 +35,22 @@ PackageCodeValue ──(CodeGroup)── PackageSchemaField >──(PackageSchem
 
 | Loại gói | Cấp gói | Văn bản | Phim âm bản, ảnh | Ghi âm, ghi hình | Nguồn |
 |---|---|---|---|---|---|
-| `AIP_hoso` | 18 | 19 | 16 | 17 | `.xsd` trang 101–105 |
-| `AIP_tailieu` | 4 | 19 | 18 | 19 | `.xsd` trang 173–177 |
+| `AIP_hoso` | 18 | 21 | 16 | 17 | cấp gói, văn bản: **gói AIP Đồng Nai**; còn lại `.xsd` trang 104–105 |
+| `AIP_tailieu` | 5 | 21 | 18 | 19 | như trên; ảnh / media `.xsd` trang 175–177 |
 | `SIP_hoso` | 18 | 21 | 18 | 19 | **gói mẫu** (thông tư `.xsd` chỉ 16 ở cấp gói, thiếu `riskRecovery*`) |
 | `SIP_tailieu` | 5 | 21 | 18 | 19 | cấp gói trang 284; tài liệu cùng hình dạng `SIP_hoso` |
 | `DIP` | 7 | 20 | 18 | 19 | `.xsd` trang 348–353 |
 
-Tổng 333 trường, 82 mã. Danh sách phần tử đúng thứ tự nằm ở `PackagingSeedData.Schemas`.
+Tổng 338 trường, 82 mã. Danh sách phần tử đúng thứ tự nằm ở `PackagingSeedData.Schemas`.
 
 Các chỗ chốt cần nhớ:
 
 - SIP (cả hai biến thể) dùng `docCode` ở văn bản **và** pic/media — thông tư §5.2–5.3 ghi `docCode`; `arcDocCode` trong `.xsd` gói mẫu là
   lỗi #2 ([../dong-goi/04-sip-goi-mau.md](../dong-goi/04-sip-goi-mau.md)).
-- AIP văn bản theo `.xsd` (19, `arcFileCode` + `docOrdinal` + `docCode`), **không** theo khung XML 21 trường ở bảng mô tả cùng phụ lục.
+- AIP văn bản 21 trường (`docId`, `arcDocCode`…) theo bảng mô tả và gói Đồng Nai, **không** theo `.xsd` 19 trường ([../dong-goi/12](../dong-goi/12-goi-aip-dong-nai.md)).
 - PL I và PL II mâu thuẫn ở pic/media: giữ hai bộ riêng ([../dong-goi/05-aip.md](../dong-goi/05-aip.md)).
 - DIP văn bản **không có `organName`**, có `numberOfPage` — theo `.xsd`, dù bảng mô tả ngược lại.
-- `AIP_tailieu` cấp gói **không có `totalDoc`**.
+- `AIP_tailieu` cấp gói **có `totalDoc`** như gói Đồng Nai, dù `.xsd` không có. Mã AIP không cộng mã cơ quan lưu trữ ở đầu.
 - `docOrdinal` không có bảng mô tả nào trong thông tư: chọn `NUMBER` dài `7` (bằng số thứ tự tài liệu 7 ký tự).
 - `numberOfPaper` thiếu trong bảng mô tả `SIP_hoso` (lỗi thông tư); tên, kiểu, độ dài lấy từ bảng `AIP_hoso`.
 
@@ -116,7 +116,8 @@ Lưu ý: AIP cho phép `startDate`, `endDate`, `issuedDate` dạng `MM/YYYY`, `Y
 4. Có thêm gì → một `AuditLog` `Khởi tạo cấu hình đóng gói: x mã, y schema, z trường` (`Create`, nguồn `SeedPackaging`).
 
 **Chỉ thêm cái thiếu, không sửa bản ghi đã có** (người dùng có thể đã chỉnh tay). Muốn đổi dữ liệu đã seed thì sửa thẳng DB hoặc
-chờ API ghi; sửa `PackagingSeedData` không tác động lên DB đang chạy.
+chờ API ghi; sửa `PackagingSeedData` không tác động lên DB đang chạy. Đổi bộ trường AIP vì vậy đi kèm migration `Update_AipPackageFields` ở cả hai
+web: xoá mềm trường bỏ, sửa mô tả, đánh lại thứ tự; trường mới do seeder thêm. Excel mẫu AIP tải trước đó phải tải lại.
 
 Lưu ý: Dòng bị xoá mềm không tính là "đã có": khởi động lại sẽ seed bù một dòng mới (unique index có filter cho phép).
 
@@ -149,7 +150,7 @@ Ngày 2026-10-25 trên DB dev (`SO_HOA_DB`, SQL Server Docker), migration `Init_
   (`NO_ACTION`); `has-pending-model-changes` → "No changes".
 - 20 schema, mỗi cặp một dòng; số trường từng schema khớp bảng trên; `SortOrder` liên tục `1..n`, không trùng `ElementName`.
 - Mọi `CodeGroup` trên trường đều có mã; `AllowMultipleValues` chỉ ở 12 dòng `language`; 4 trường `CONDITIONAL` đúng điều kiện.
-- `SIP_hoso` văn bản có `docCode`, không `arcDocCode`; DIP văn bản không `organName`; `AIP_tailieu` cấp gói không `totalDoc`.
+- `SIP_hoso` văn bản có `docCode`, không `arcDocCode`; DIP văn bản không `organName` (số trường AIP lúc đó còn theo `.xsd`).
 - Chạy app lần 2: không thêm dòng, không thêm audit. Xoá mềm một trường rồi chạy lại: seed bù đúng 1 dòng, audit "0 mã, 0 schema,
   1 trường" (đã dọn dữ liệu thử).
 

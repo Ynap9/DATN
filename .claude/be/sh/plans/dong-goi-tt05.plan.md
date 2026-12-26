@@ -1,7 +1,7 @@
 # Plan: đóng gói TT05 — kiểm tra thư mục tải lên + dựng SIP / AIP / DIP
 
 > **Trạng thái:** đã duyệt 2026-11-27 sau 4 lượt rà (Q1–Q7 → C9–C12, C14; X1 → C13). Task 65 (kiểm) + Task 66 (dựng gói) đã viết cho
-> Ánh. Trước khi đọc plan: làm đủ "Luật bắt buộc" ở [../dong-goi/README.md](../dong-goi/README.md).
+> Ánh. Phần AIP (C11, C14, D1, D2, D9), tên ZIP D10 đã đổi ngày 2026-12-26 theo [gói AIP Đồng Nai](../dong-goi/12-goi-aip-dong-nai.md). Trước khi đọc plan: làm đủ "Luật bắt buộc" ở [../dong-goi/README.md](../dong-goi/README.md).
 
 ## Input — cái đã có
 

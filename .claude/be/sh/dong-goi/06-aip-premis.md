@@ -1,6 +1,6 @@
 # Chuẩn AIP — PREMIS và tài liệu liên kết
 
-> **Phần 6/11** · trước: [05-aip.md](05-aip.md) · mục lục: [README.md](README.md)
+> **Phần 6/12** · trước: [05-aip.md](05-aip.md) · mục lục: [README.md](README.md)
 
 ## 6. PREMIS — siêu dữ liệu bảo quản
 
@@ -92,7 +92,8 @@ có đính kèm.
 
 ## 8. Những gì AIP **không** quy định
 
-- **Không có quy tắc đặt tên file ZIP.** Phụ lục I và II chỉ nói gói được nén ZIP khi truyền nhận và lưu trữ.
+- **Không có quy tắc đặt tên file ZIP.** Phụ lục I và II chỉ nói gói được nén ZIP khi truyền nhận và lưu trữ. Code đặt như gói
+  Đồng Nai: `AIP_ho-so_{mã}.zip`, `AIP_tai-lieu_{mã}.zip`.
   Chỉ SIP mới có mục "5. Quy định đặt tên file nén ZIP".
 - **Không có trường `source` ở `AIP_hoso`** (chỉ `AIP_tailieu` có).
 - Danh sách mimetype và các bảng mã (`typeName`, `language`, `maintenance`, `mode`, `confidenceLevel`) **giống

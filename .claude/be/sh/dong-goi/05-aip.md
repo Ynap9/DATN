@@ -1,9 +1,9 @@
 # Chuẩn AIP — gói hồ sơ, tài liệu lưu trữ (Phụ lục I & II)
 
-> **Phần 5/11** · trước: [04-sip-goi-mau.md](04-sip-goi-mau.md) · mục lục: [README.md](README.md)
+> **Phần 5/12** · trước: [04-sip-goi-mau.md](04-sip-goi-mau.md) · mục lục: [README.md](README.md)
 
 > Hình dạng gói **được bảo quản trong Hệ thống**. `AIP_hoso` = Phụ lục I (trang 33–109), `AIP_tailieu` =
-> Phụ lục II (trang 110–181). Cập nhật 2026-09-08.
+> Phụ lục II (trang 110–181). File này chép thông tư; chỗ gói thật khác thì code theo [12](12-goi-aip-dong-nai.md).
 
 ## 1. Khi nào ra gói AIP
 
@@ -18,7 +18,7 @@ Và AIP là **cấu trúc duy nhất được dùng để bảo quản** (Điề
 | | `AIP_hoso` (PL I) | `AIP_tailieu` (PL II) |
 |---|---|---|
 | Đơn vị | Một **hồ sơ lưu trữ** | Một **gói tài liệu lưu trữ** rời lẻ |
-| `EAD.xml` cấp gói | **18 trường** mô tả hồ sơ | **4 trường** |
+| `EAD.xml` cấp gói | **18 trường** mô tả hồ sơ | **5 trường** (thông tư 4) |
 | Tài liệu liên kết `.fetch.txt` | Có quy định | Không |
 | `mets/@TYPE` | `Mixed` | `Collection` |
 
@@ -74,7 +74,7 @@ Lưu ý: Khối trên chép **nguyên ví dụ tr.37**, trong đó hai chỗ l�
 |---|---|---|
 | `csip:OAISPACKAGETYPE` | `SIP` | **`AIP`** |
 | `PROFILE` gốc | `earkcsip.dilcis.eu/…/E-ARK-CSIP.xml` | **`http://www.ra.ee/METS/v01/IP.xml`** (profile của Lưu trữ quốc gia Estonia) |
-| `PROFILE` rep1 | như trên | `earkcsip.dilcis.eu/…/E-ARK-CSIP.xml` — **quay lại CSIP** |
+| `PROFILE` rep1 | như trên | thông tư `E-ARK-CSIP.xml`; gói Đồng Nai và code dùng lại profile của METS gốc |
 | `OBJID` | `uuid-{UUID}` | **`urn:{mã phông}:uuid:{UUID viết hoa}`** theo bảng mô tả tr.38 / tr.115, vd `urn:G09:uuid:7D0D1987-…`. Ví dụ XML tr.37 (`urn:uuid:…` chữ thường) và tr.39 (`urn:Phong_BNV:uuid-…`) lệch bảng — theo bảng ([10 §3](10-yeu-cau-tung-mau.md)) |
 | Tên thư mục gói | lấy nguyên `OBJID` | lấy `OBJID` rồi **đổi mọi ký tự `:` thành `_`** → `urn_G09_uuid_9C13E70E-…` |
 | `amdSec` | thông tư không kể; **gói mẫu vẫn phát một `amdSec` rỗng** | **có và có nội dung** — trỏ tới `PREMIS.xml` |
@@ -100,7 +100,7 @@ Cùng bộ trường với `SIP_hoso` ([03-sip-metadata.md §4.1](03-sip-metadat
 
 | Trường | Tên tiếng Việt | Kiểu | Dài | Quy tắc |
 |---|---|---|---|---|
-| **`arcFileCode`** | **Mã hồ sơ lưu trữ** | String | 100 | **Mã cơ quan lưu trữ + Mã hồ sơ**. Trong đó `Mã hồ sơ` = Mã định danh cơ quan/tổ chức/cá nhân **hoặc Mã phông (với phông đóng)** + năm hình thành hồ sơ + số và ký hiệu hồ sơ + **Mục lục số (nếu có)** |
+| **`arcFileCode`** | **Mã hồ sơ lưu trữ** | String | 100 | Thông tư: Mã cơ quan lưu trữ + Mã hồ sơ; code ghi **đúng Mã hồ sơ** như gói Đồng Nai. Trong đó `Mã hồ sơ` = Mã định danh cơ quan/tổ chức/cá nhân **hoặc Mã phông (với phông đóng)** + năm hình thành hồ sơ + số và ký hiệu hồ sơ + **Mục lục số (nếu có)** |
 
 17 trường còn lại giữ nguyên tên và ràng buộc: `title` · `maintenance` · `mode` · `language` · `startDate` ·
 `endDate` · `keyword` · `totalDoc` · `numberOfPaper` · `numberOfPage` · `format` · `inforSign` ·
@@ -112,58 +112,46 @@ và `format` được liệt kê giá trị rõ ràng `01` Tốt · `02` Bình t
 Lưu ý: Ở `AIP_hoso`, `numberOfPaper` **có mặt trong cả khung XML lẫn bảng mô tả** (mục #10) — tức bản AIP không dính
 lỗi thiếu dòng như bản `SIP_hoso`. Khi nghi ngờ trường này, lấy `AIP_hoso` làm trọng tài.
 
-### 4.2. `AIP_tailieu` — 4 trường
+### 4.2. `AIP_tailieu` — 5 trường (thông tư 4)
 
 ```xml
 <simpledc>
-  <arcFileCode/><title/><source/><description/>
+  <arcFileCode/><title/><source/><totalDoc/><description/>
 </simpledc>
 ```
 
 | Trường | Tên tiếng Việt | Kiểu | Dài | Quy tắc |
 |---|---|---|---|---|
-| `arcFileCode` | Mã gói tin lưu trữ | String | 100 | **Mã cơ quan lưu trữ + Mã gói tin**; `Mã gói tin` = Mã định danh cơ quan + năm hình thành tài liệu + số thứ tự lần nộp lưu + số thứ tự gói tin trong lần nộp |
+| `arcFileCode` | Mã gói tin lưu trữ | String | 100 | Mã gói tin (thông tư thêm mã cơ quan lưu trữ ở đầu); `Mã gói tin` = Mã định danh cơ quan + năm hình thành tài liệu + số thứ tự lần nộp lưu + số thứ tự gói tin trong lần nộp |
 | `title` | Tiêu đề gói tin | String | 1000 | |
 | `source` | Nguồn gốc | **String** | **100** | `0` = văn bản đi · `1` = văn bản đến |
+| `totalDoc` | Tổng số tài liệu trong gói | Number | | gói Đồng Nai có, thông tư không |
 | `description` | Ghi chú (nếu có) | String | 2000 | |
 
-Lưu ý: `AIP_tailieu` **không có `totalDoc`**, trong khi `SIP_tailieu` có (5 trường). Và `source` ở đây khai kiểu
-`String(100)` còn bên `SIP_tailieu` khai `Boolean(1)` — cùng một ý nghĩa, hai kiểu dữ liệu. Khi chuyển
-SIP_tailieu → AIP_tailieu phải **bỏ `totalDoc` và ép kiểu `source`**, đừng bê nguyên.
+Lưu ý: `source` ở đây khai kiểu `String(100)` còn bên `SIP_tailieu` khai `Boolean(1)` — cùng một ý nghĩa, hai kiểu dữ liệu.
 
-## 5. Metadata từng tài liệu — KHÔNG phải bản SIP đổi tên
+## 5. Metadata từng tài liệu — văn bản 21 trường
 
-Lưu ý: **Đừng suy `EAD_doc` của AIP từ bản SIP.** Đây là bộ trường **khác hẳn**, đọc thẳng từ schema trong thông tư
-(Phụ lục I trang 103, Phụ lục II trang 175 — hai phụ lục khai giống nhau). **19 trường**, theo đúng thứ tự:
+Thông tư tự mâu thuẫn: `.xsd` (tr.103, 175) khai 19 trường với `arcFileCode` + `docOrdinal` + `docCode`; bảng mô tả của cùng phụ
+lục (tr.74–82, 146–154) khai 21 trường với `docId` + `arcDocCode`. Gói Đồng Nai theo bảng mô tả nên code theo **21 trường**:
 
 ```xml
 <simpledc>
-  <arcFileCode/><mode/><language/><keyword/><numberOfPage/><format/><inforSign/>
-  <confidenceLevel/><description/><docCode/><docOrdinal/><typeName/><codeNumber/>
-  <codeNotation/><issuedDate/><organName/><subject/><autograph/><process/>
+  <docId/><arcDocCode/><maintenance/><typeName/><codeNumber/><codeNotation/><issuedDate/>
+  <organName/><subject/><language/><numberOfPage/><inforSign/><keyword/><mode/>
+  <confidenceLevel/><autograph/><format/><process/><riskRecovery/><riskRecoveryStatus/><description/>
 </simpledc>
 ```
 
-So với `EAD_doc` của SIP: **không có `docId`, `maintenance`, `riskRecovery`, `riskRecoveryStatus`**; **thêm
-`arcFileCode` và `docOrdinal`**; và **`docCode` giữ nguyên tên**, không đổi thành `arcDocCode`.
+So với `EAD_doc` của SIP chỉ khác một tên: `docCode` → `arcDocCode`.
 
-| Trường | Tên tiếng Việt | Vai trò |
-|---|---|---|
-| **`arcFileCode`** | Mã hồ sơ lưu trữ | Mã hồ sơ **cha** chứa tài liệu — cấp tài liệu tự mang mã hồ sơ thay vì ghép sẵn |
-| **`docOrdinal`** | Số thứ tự tài liệu | Số thứ tự trong hồ sơ |
+| Trường | Giá trị |
+|---|---|
+| `docId` | Mã định danh tài liệu, giữ như gói nộp |
+| `arcDocCode` | Mã hồ sơ + `.` + số thứ tự 7 ký tự; hồ sơ được thêm phụ tố thì tự theo mã mới. Kho tự sinh nên gói nộp không cần có |
 
-Tức AIP tách cặp **`arcFileCode` + `docOrdinal`** thay cho một chuỗi `arcDocCode` ghép sẵn — khớp với quy tắc
-`arcDocCode` = *Mã hồ sơ + Số thứ tự tài liệu* ở trang 82.
-
-Lưu ý: **`docOrdinal` không có bảng mô tả nào trong toàn thông tư** — nó chỉ xuất hiện ở bốn trang định nghĩa schema
-(103, 104, 105, 175). Kiểu và độ dài phải tự chọn.
-
-Lưu ý: **`arcDocCode` vẫn tồn tại, nhưng không nằm ở đây**: nó là mã lưu trữ tài liệu (String 100, *Mã cơ quan lưu
-trữ + Mã hồ sơ + số thứ tự 7 ký tự*) dùng trong `EAD_pic`/`EAD_media` của **`AIP_tailieu`** và trong cả ba
-schema cấp tài liệu của **DIP**.
-
-Lưu ý: **Phụ lục I và II mâu thuẫn nhau về `EAD_pic`/`EAD_media`.** PL-I (`AIP_hoso`) dùng `arcFileCode` +
-`docOrdinal`, bỏ `maintenance`/`riskRecovery`; PL-II (`AIP_tailieu`) dùng `arcDocCode` + `maintenance` +
-`riskRecovery`/`riskRecoveryStatus`. Không có gói mẫu AIP để phân xử, nên **giữ hai bộ riêng theo đúng phụ lục**.
+Lưu ý: **ảnh và ghi âm / ghi hình giữ hai bộ riêng theo từng phụ lục** (`AIP_hoso` dùng `arcFileCode` + `docOrdinal`, tr.104–105;
+`AIP_tailieu` dùng `arcDocCode` + `maintenance` + `riskRecovery*`, tr.175–177). Hai gói Đồng Nai chỉ có văn bản nên không
+phân xử được. `docOrdinal` không có bảng mô tả nào trong thông tư, kiểu và độ dài do mình chọn.
 
 > **Tiếp:** [06-aip-premis.md](06-aip-premis.md) — PREMIS, tài liệu liên kết và những gì AIP không quy định.

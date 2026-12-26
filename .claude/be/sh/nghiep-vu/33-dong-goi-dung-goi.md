@@ -1,6 +1,6 @@
 # Đóng gói — dựng gói TT05 thành ZIP (Task 66)
 
-> Cập nhật 2026-12-10. Luật gốc: [../plans/dong-goi-tt05.plan.md](../plans/dong-goi-tt05.plan.md) (mã C / D), thi công + bảng thuộc
+> Cập nhật 2026-12-26. Luật gốc: [../plans/dong-goi-tt05.plan.md](../plans/dong-goi-tt05.plan.md) (mã C / D), thi công + bảng thuộc
 > tính METS từng phần tử: [../plans/dong-goi-tt05-thi-cong-66.plan.md](../plans/dong-goi-tt05-thi-cong-66.plan.md). Đầu vào là phiên đã
 > kiểm của [32](32-dong-goi-phien-kiem.md); bộ trường + thứ tự thẻ: [16](16-dong-goi-cau-hinh.md).
 
@@ -11,7 +11,7 @@ Phiên đã kiểm xong (`passed` / `warning` / `failed`) mà còn ≥ 1 gói kh
 
 | Bảng | Cột |
 |---|---|
-| `PackageSession` | `BuildStatus` (`running` / `done` / `failed`), `BuildTotal` = số gói không lỗi, `BuildDone`, `BuildFailReason`, `FondsCode`, `BuiltBy` (UserName người bấm), **mới** `ArchiveCode` / `ArchiveName` nvarchar(100) null (migration `Packaging/Add_PackageSession_Archive`) |
+| `PackageSession` | `BuildStatus` (`running` / `done` / `failed`), `BuildTotal` = số gói không lỗi, `BuildDone`, `BuildFailReason`, `FondsCode`, `RegistrationCode` (mã đăng ký nộp, chỉ SIP, trống được), `BuiltBy` (UserName người bấm), **mới** `ArchiveCode` / `ArchiveName` nvarchar(100) null (migration `Packaging/Add_PackageSession_Archive`) |
 | `PackageDossier` | `PackageObjid`, `PackageObjectKey`, `PackageFileName`, `PackageSize`; gói dựng lỗi ghi nối vào `ErrorSummary` sau tiền tố "Dựng gói lỗi: " |
 
 Lưu ý: Migration 2 cột **chưa** `database update` lên `SO_HOA_DB` (DB chung của nhóm), PM chạy khi merge.
@@ -20,10 +20,10 @@ Lưu ý: Migration 2 cột **chưa** `database update` lên `SO_HOA_DB` (DB chun
 
 | API | Việc |
 |---|---|
-| `POST {id}/build` | `{fondsCode, archiveCode?, archiveName?}` → trả tiến độ. Lỗi: không có phiên `706`; phiên chưa kiểm xong hoặc không còn gói không lỗi `710`; đang dựng `711`; `fondsCode` trống / > 50 ký tự / ngoài `[A-Za-z0-9_-]` `712`; cơ quan lưu trữ chỉ nhập một nửa hoặc > 100 ký tự `713`; không có server Hangfire queue `default` → `211` (kiểm trước khi đổi gì) |
+| `POST {id}/build` | `{fondsCode, archiveCode?, archiveName?, registrationCode?}` → trả tiến độ. Lỗi: không có phiên `706`; phiên chưa kiểm xong hoặc không còn gói không lỗi `710`; đang dựng `711`; `fondsCode` trống / > 50 ký tự / ngoài `[A-Za-z0-9_-]` `712`; cơ quan lưu trữ chỉ nhập một nửa hoặc > 100 ký tự `713`; mã đăng ký nộp > 100 ký tự `714`; không có server Hangfire queue `default` → `211` (kiểm trước khi đổi gì) |
 | `GET {id}/build-progress` | `buildStatus`, `buildTotal`, `buildDone`, `buildFailReason`, `backgroundTaskId`, `backgroundTaskStatus` (như `progress` ở [32](32-dong-goi-phien-kiem.md)) |
 | `GET {id}/packages` | Gói đã có ZIP: `packageCode`, `packageObjid`, `packageFileName`, `packageSize`, `downloadUrl` (link ký sẵn 1 giờ) |
-| `GET {id}/result` (Task 65) | Trả thêm `fondsCode`, `archiveCode`, `archiveName` để FE điền sẵn form dựng lại |
+| `GET {id}/result` (Task 65) | Trả thêm `fondsCode`, `archiveCode`, `archiveName`, `registrationCode` để FE điền sẵn form dựng lại |
 
 `archiveCode` / `archiveName` được trim, chuỗi trắng coi như không nhập; nhập đủ cả hai thì AIP / DIP phát agent `ARCHIVIST`.
 
@@ -49,7 +49,7 @@ Lưu ý: Migration 2 cột **chưa** `database update` lên `SO_HOA_DB` (DB chun
 
 - Tải PDF / ảnh / âm thanh từ MinIO bằng `DownloadToAsync` (ghi thẳng ra file, không nạp RAM), so lại SHA-256 với `Sha256` đã lưu
   lúc kiểm; lệch → gói lỗi.
-- Ghi file theo thứ tự data → `EAD_*` → `EAD.xml` → schemas → `PREMIS_rep1` → rep1 `METS` → `PREMIS` → `METS` gốc (METS chứa checksum
+- Ghi file theo thứ tự data → `EAD_*` → `EAD.xml` → schemas → hai PREMIS → `METS` đại diện → `METS` gốc (METS chứa checksum
   của file ghi trước nó), băm lại 100% file trên đĩa, nén `ZipFile.CreateFromDirectory`, `UploadPrivateAsync`
   `packaging/{id}/packages/{guid}.zip` (`application/zip`).
 
@@ -57,13 +57,15 @@ Lưu ý: Migration 2 cột **chưa** `database update` lên `SO_HOA_DB` (DB chun
 
 | Đường dẫn | Loại gói |
 |---|---|
-| `METS.xml`, `metadata/descriptive/EAD.xml`, `schemas/` (8 file) | mọi loại |
-| `representations/rep1/METS.xml`, `rep1/metadata/descriptive/EAD_{DOC\|PIC\|MEDIA}_{DocKey}.xml`, `rep1/data/{DocKey}{đuôi}` | mọi loại |
-| `metadata/preservation/PREMIS.xml`, `rep1/metadata/preservation/PREMIS_rep1.xml` | AIP_hoso, AIP_tailieu, DIP |
+| `METS.xml`, `metadata/descriptive/EAD.xml`, `schemas/` (8 file; AIP 10 file, thêm `METS.xsd` + `premis.xsd`) | mọi loại |
+| Thư mục đại diện: `representations/rep1/`, riêng AIP là `representations/uuid-{UUID HOA}/` như gói Đồng Nai | |
+| `rep1/METS.xml`, `rep1/metadata/descriptive/EAD_{DOC\|PIC\|MEDIA}_{DocKey}.xml`, `rep1/data/{DocKey}{đuôi}` | mọi loại |
+| `metadata/preservation/PREMIS.xml`, `rep1/metadata/preservation/PREMIS_{tên thư mục đại diện}.xml` (hai file cùng nội dung) | AIP_hoso, AIP_tailieu, DIP |
 | `documentation/{requestID}.pdf` (file xác thực người dùng đưa) | DIP |
 
-Thư mục gói = `OBJID` đổi `:` thành `_`. `OBJID`: AIP `urn:{fondsCode}:uuid:{UUID HOA}`, SIP / DIP `uuid-{UUID HOA}`. Tên ZIP = GUID
-chữ thường.
+Thư mục gói = `OBJID` đổi `:` thành `_`. `OBJID`: AIP `urn:{fondsCode}:uuid:{UUID HOA}`, SIP / DIP `uuid-{UUID HOA}`. Tên ZIP: SIP
+`{số thứ tự}_{OBJID}.zip` (tr.238, 291), AIP `AIP_ho-so_{mã}.zip` / `AIP_tai-lieu_{mã}.zip` (như gói Đồng Nai), DIP `{OBJID}.zip`; khoá trên MinIO vẫn là
+GUID nên tên trùng không đè nhau.
 
 ## Khuôn byte và XML
 
@@ -76,21 +78,21 @@ chữ thường.
 | | AIP_hoso | AIP_tailieu | SIP_hoso | SIP_tailieu | DIP |
 |---|---|---|---|---|---|
 | `TYPE` | Mixed | Collection | Mixed | Collection | MIXED |
-| `PROFILE` gốc | ra.ee IP | ra.ee IP | E-ARK-CSIP | E-ARK-CSIP | E-ARK-DIP |
+| `PROFILE` gốc (đại diện: AIP như gốc, còn lại E-ARK-CSIP) | ra.ee IP | ra.ee IP | E-ARK-CSIP | E-ARK-CSIP | E-ARK-DIP |
 | div rep1 | NORMALIZED | NORMALIZED | ORIGINAL | ORIGINAL | ORIGINAL |
 | `amdSec` | digiprovMD → PREMIS | như trái | rỗng có ID | rỗng có ID | digiprovMD → PREMIS |
-| agent rep1 | CREATOR + fondsCode (+ ARCHIVIST) | như trái | CREATOR + fondsCode | như trái | DISSEMINATOR + requestID (+ ARCHIVIST) |
+| agent rep1 | phần mềm, CREATOR / ORGANIZATION + fondsCode (+ ARCHIVIST) | như trái | CREATOR + fondsCode | như trái | DISSEMINATOR + requestID (+ ARCHIVIST) |
 
-  Agent gốc mọi loại: `CREATOR / OTHER / SOFTWARE`, `name` = `Packaging:SoftwareName`, note `IDENTIFICATIONCODE` = fondsCode + note
-  `SOFTWARE VERSION`. `altRecordID SUBMISSIONAGREEMENT` = mã gói chỉ có ở SIP. `LABEL` gốc = ô `title` cấp gói, DIP để `""`.
+  Agent gốc mọi loại: `CREATOR / OTHER / SOFTWARE`, `name` = `Packaging:SoftwareName`, note `IDENTIFICATIONCODE` = fondsCode
+  (AIP không ghi) + note `SOFTWARE VERSION`. `altRecordID SUBMISSIONAGREEMENT` chỉ có ở SIP: mã đăng ký nộp, trống thì mã gói. `LABEL` gốc = ô `title` cấp gói, DIP để `""`.
 - EAD: bộ thẻ = trường seed của schema, ghi **nguyên ô** Excel. Thứ tự: SIP_hoso cấp gói + văn bản theo gói mẫu
   (`PackageBuildConst.SIP_HOSO_ELEMENT_ORDERS`), còn lại theo `SortOrder`.
 - Schemas: 4 file `mets1_12.xsd`, `xlink.xsd`, `DILCISExtension*.xsd` là EmbeddedResource `Storage/Files/*.xsd` chép nguyên byte gói
   mẫu; 4 file `ead*.xsd` sinh theo bộ trường của đúng loại gói, khuôn byte gói mẫu, **không** xuống dòng cuối, thẻ theo `SortOrder`
   (không theo thứ tự EAD: `ead.xsd` gói mẫu khác thứ tự `EAD.xml`).
 - PREMIS v3 ([11 §4](../dong-goi/11-premis-amdsec-structmap.md)): thẻ không tiền tố, khai cả `xmlns` mặc định lẫn `xmlns:premis`.
-  `PREMIS.xml` 1 `intellectualEntity` (OBJID); `PREMIS_rep1.xml` mỗi file data 1 `file` (Doc / Pic / Media = ID file trong rep1 METS,
-  digest chữ thường, size, mimetype); 1 event (`transfer` AIP, `dissemination` DIP) + 1 agent phần mềm. Không nhúng `premis.xsd`.
+  Hai file cùng nội dung: 1 `representation`, mỗi file data 1 `file` (Doc / Pic / Media = ID file trong METS đại diện, digest chữ thường,
+  size, mimetype), có `objectCategory`; 1 event (`transfer` AIP, `dissemination` DIP); tác nhân phần mềm và người đóng gói.
 - `appsettings` `Packaging`: `SoftwareName` "Thi công số hoá", `SoftwareVersion` "1.0.0" (`IOptions<PackagingSettings>`).
 
 ## Sửa kèm của Task 65

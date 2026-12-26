@@ -1,6 +1,6 @@
 # Thông tư 05/2025/TT-BNV — nghiệp vụ lưu trữ tài liệu lưu trữ số
 
-> **Phần 1/11** · mục lục: [README.md](README.md)
+> **Phần 1/12** · mục lục: [README.md](README.md)
 
 Luật gốc của mọi việc đóng gói SIP/AIP/DIP. Tổng hợp từ bản PDF chính thức trên `moha.gov.vn` (364 trang);
 thân thông tư Điều 1–52 nằm ở trang 1–32.
@@ -129,9 +129,9 @@ metadata từng tài liệu, schema, mimetype) gần như trùng nhau:
 
 | Trục | SIP | AIP | DIP |
 |---|---|---|---|
-| **Siêu dữ liệu bảo quản** | **không có** PREMIS (`amdSec` vẫn phát nhưng **rỗng** — theo gói mẫu) | `PREMIS.xml` ở gốc + `PREMIS_rep1.xml` ở rep1, **bắt buộc**; `amdSec` có nội dung | cây thư mục ghi không bắt buộc, bảng phần tử METS đòi `digiprovMD` (tr.302) ⇒ sh.be **luôn sinh** (Q5, 27/11) |
-| **Mã định danh nghiệp vụ** | `fileCode` / `docCode` | `arcFileCode` / `arcDocCode` — **cộng thêm mã cơ quan lưu trữ** ở đầu | `arcDocCode` (dùng lại của AIP) |
-| **Metadata cấp gói mô tả cái gì** | hồ sơ (18 trường) hoặc lô tài liệu nộp (5 trường) | hồ sơ lưu trữ (18 trường) hoặc gói tài liệu lưu trữ (4 trường) | **yêu cầu khai thác của người dùng** (7 trường) — không mô tả tài liệu |
+| **Siêu dữ liệu bảo quản** | **không có** PREMIS (`amdSec` vẫn phát nhưng **rỗng** — theo gói mẫu) | `PREMIS.xml` ở gốc + một bản cùng nội dung ở bản đại diện, **bắt buộc**; `amdSec` có nội dung | cây thư mục ghi không bắt buộc, bảng phần tử METS đòi `digiprovMD` (tr.302) ⇒ sh.be **luôn sinh** (Q5, 27/11) |
+| **Mã định danh nghiệp vụ** | `fileCode` / `docCode` | `arcFileCode` / `arcDocCode`; thông tư cộng thêm mã cơ quan lưu trữ ở đầu, gói Đồng Nai thì không nên code cũng không | `arcDocCode` (dùng lại của AIP) |
+| **Metadata cấp gói mô tả cái gì** | hồ sơ (18 trường) hoặc lô tài liệu nộp (5 trường) | hồ sơ lưu trữ (18 trường) hoặc gói tài liệu lưu trữ (5 trường) | **yêu cầu khai thác của người dùng** (7 trường) — không mô tả tài liệu |
 
 ## 9. Bảng đối chiếu nhanh ba chuẩn
 
@@ -140,14 +140,14 @@ metadata từng tài liệu, schema, mimetype) gần như trùng nhau:
 | Phụ lục | III (hoso) · IV (tailieu) | I (hoso) · II (tailieu) | V |
 | `csip:OAISPACKAGETYPE` | `SIP` | `AIP` | `DIP` |
 | `PROFILE` gốc | E-ARK-**CSIP** | `ra.ee/METS/v01/IP.xml` | E-ARK-**DIP** |
-| `PROFILE` rep1 | E-ARK-CSIP | E-ARK-CSIP | E-ARK-CSIP |
+| `PROFILE` rep1 | E-ARK-CSIP | như gốc (gói Đồng Nai; thông tư ghi E-ARK-CSIP) | E-ARK-CSIP |
 | `mets/@TYPE` | `Mixed` / `Collection` | `Mixed` / `Collection` | `MIXED` |
 | `OBJID` | `uuid-…` | `urn:{mã phông}:uuid:{UUID}` (bảng tr.38, 115) | `uuid-…` |
 | Tên thư mục | nguyên `OBJID` | `OBJID` đổi `:` → `_` | `OBJID` đổi `:` → `_` |
 | `amdSec` | có nhưng **rỗng** (theo gói mẫu) | **có, trỏ PREMIS** | có |
 | `metadata/preservation/` + PREMIS | **không có** | **bắt buộc** | **tùy chọn** |
 | Mã gói / mã tài liệu | `fileCode` / `docCode` | `arcFileCode` / `arcDocCode` | — / `arcDocCode` |
-| `EAD.xml` cấp gói mô tả | hồ sơ (18) hoặc lô nộp (5) | hồ sơ lưu trữ (18) hoặc gói lưu trữ (4) | **yêu cầu khai thác (7)** |
+| `EAD.xml` cấp gói mô tả | hồ sơ (18) hoặc lô nộp (5) | hồ sơ lưu trữ (18) hoặc gói lưu trữ (5) | **yêu cầu khai thác (7)** |
 | `.fetch.txt` | `SIP_hoso` — chỉ định danh tài liệu | `AIP_hoso` — urn + size + đường dẫn + ID | không có |
 | Quy tắc tên ZIP | **có** (STT + OBJID) | không quy định | không quy định |
 
