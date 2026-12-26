@@ -176,7 +176,11 @@ export class DossierDetailComponent extends BaseComponent {
             return;
         }
         if (!this.canEdit) {
-            this.messageWarning('Gói AIP chưa theo đặc tả hiện hành, cần Cập nhật AIP trước khi tải');
+            this.messageWarning(
+                this.isDisposalReview
+                    ? 'Gói AIP chưa theo đặc tả hiện hành, hồ sơ đang xem xét hủy nên không cập nhật được'
+                    : 'Gói AIP chưa theo đặc tả hiện hành, cần Cập nhật AIP trước khi tải'
+            );
             return;
         }
         this.confirmAction({ header: 'Tải AIP', message: 'Gói AIP chưa theo đặc tả hiện hành. Cập nhật gói rồi tải?' }, () => this.startAipRebuild(true));
