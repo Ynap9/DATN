@@ -203,7 +203,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                         {
                             throw new UserFriendlyException(ErrorCodes.DisposalErrorFileNotDeleted);
                         }
-                        _searchIndexService.DeletePageTexts(documentIds);
+                        _searchIndexService.RemoveDestroyedDocuments(documentIds);
                         var keptBackupCount = await _backupService.RemoveObjectsExceptLatestAsync(keys, aipPrefix);
                         var now = GetVietnamTime();
                         foreach (var copy in usageCopies)

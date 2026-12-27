@@ -4,10 +4,14 @@ namespace kho.be.shared.Constants.Search
     {
         public const string CONFIG_SECTION = "OpenSearch";
         public const int REQUEST_TIMEOUT_SECONDS = 3;
+        public const int WRITE_TIMEOUT_SECONDS = 30;
+        public const int SAVE_BATCH_SIZE = 200;
 
         // Code chỉ gọi tên thay thế; đổi cấu trúc thì tăng số phiên bản, nạp đủ rồi mới chuyển tên thay thế sang
         public const string PAGE_ALIAS_FORMAT = "{0}-pages";
         public const string PAGE_INDEX_FORMAT = "{0}-pages-v1";
+        // Văn bản - trang
+        public const string PAGE_ID_FORMAT = "{0}-{1}";
 
         public const string FOLD_FIELD = "fold";
 

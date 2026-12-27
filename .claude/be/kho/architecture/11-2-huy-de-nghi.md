@@ -37,7 +37,7 @@ manifest của nhau. Mỗi dòng Đồng ý, hồ sơ trước tài liệu lẻ:
    (`UsageCopy` còn tệp: `ObjectKey`, `SignedObjectKey`, `PackageObjectKey`); bản sao thành Đã xoá tệp, giữ ghi chú bản giấy.
 2. Giữ tệp ở lượt sao lưu mới nhất có tệp đó để phục hồi khi cần, xoá ở các lượt cũ hơn và gỡ tên khỏi manifest
    (`BackupService.RemoveObjectsExceptLatestAsync`). Số tệp giữ ghi vào PREMIS `deletion`.
-   Chữ từng trang (`DocumentPageText`) xoá cứng cùng lúc với tệp (`SearchIndexService.DeletePageTexts`).
+   Chữ từng trang (`DocumentPageText`) xoá cứng cùng lúc với tệp (`SearchIndexService.RemoveDestroyedDocuments`).
 3. Một `SaveChanges`: hồ sơ → Đã hủy, hoặc văn bản xoá mềm và trừ `TotalDoc`, `NumberOfPage`; dòng danh mục → Đã huỷ; gỡ liên kết hồ sơ gốc;
    PREMIS `deletion`; kết quả dòng.
 
@@ -55,7 +55,7 @@ sách trước rồi đọc tệp sau cũng phải kiểm lại trạng thái nh
 
 Lưu ý: bản sao lưu CSDL `.bak` không sửa được, còn đặc tả và chữ từng trang của tài liệu đã huỷ. Hết theo chu kỳ giữ, riêng bản đầy đủ
 3 năm không tự xoá. Chấp nhận và nêu ở `ExecutionNotes`.
-Lưu ý: huỷ mới ghi hồ sơ vào `SearchOutbox`. Khi đưa văn bản lên OpenSearch phải xoá trang của văn bản đã huỷ khỏi chỉ mục.
+Lưu ý: trang của văn bản đã huỷ được gỡ khỏi OpenSearch ngay trong hàm trên. Máy chủ tìm kiếm hỏng thì việc huỷ vẫn xong, tác vụ hàng đợi gỡ sau.
 Lưu ý: bản đã ký trong lô ký số (`SigningBatchFile.SignedObjectKey`) chưa bị xoá, còn ở kho chính và bộ sao lưu.
 Lưu ý: bản cấp cho độc giả (`usage/copy/`) không thuộc bước huỷ, xoá theo hạn riêng, xem [14-module-ban-cap.md](14-module-ban-cap.md).
 

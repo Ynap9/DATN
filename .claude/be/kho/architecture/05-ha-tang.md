@@ -50,8 +50,8 @@ cấu hình và bẫy MinIO / Cloudflare ở [08-2](08-2-luu-tru-sao-luu.md).
 
 ## OpenSearch
 
-`ISearchExternal` / `OpenSearchExternal` (thư viện `OpenSearch.Client`, một bản cho cả tiến trình), chờ tối đa 3 giây, không tự gọi lại.
-Mới có kiểm kết nối và hàm tạo chỉ mục, chưa đưa văn bản lên, chưa có API tìm. Chưa cấu hình hoặc máy chủ hỏng thì kho vẫn chạy.
+`ISearchExternal` / `OpenSearchExternal` (thư viện `OpenSearch.Client`, một bản cho cả tiến trình), chờ tối đa 3 giây (ghi lô: 30 giây), không tự gọi lại.
+Văn bản được đưa lên bằng tác vụ nền, chưa có API tìm. Chưa cấu hình hoặc máy chủ hỏng thì kho vẫn chạy.
 
 - Đồ án dùng tài khoản `admin` của OpenSearch; chạy thật nên tạo tài khoản riêng chỉ có quyền trên chỉ mục `kho-*`.
 - Máy chủ dùng chứng thư mẫu của image nên kho chỉ nhận đúng chứng thư có mã SHA-256 ở `OpenSearch:CertificateSha256`. Đổi chứng thư thì
@@ -65,15 +65,16 @@ Chỉ mục trang văn bản (`CreatePageIndex`, cấu trúc theo `SearchPageDto
   Số, ký hiệu, mã phải khớp cả chuỗi, không phân biệt hoa thường và dấu (`qd-ubnd` ra `QĐ-UBND`).
 - Bảng viết tắt (`ABBREVIATIONS`) chỉ áp lúc tìm. Sửa bảng thì đóng chỉ mục, cập nhật cấu hình, mở lại; không phải nạp lại dữ liệu. Không thêm
   từ nhiều nghĩa (TT, CP, KH, BC, CV, CT, HĐ, TB, CTr); từ bỏ dấu thành từ khác (NĐ) thì để ở `ACCENTED_ABBREVIATIONS`.
-  Tên loại văn bản theo Nghị định 30/2020/NĐ-CP Phụ lục III.
 - Quy tắc dấu và i / y (`TONE_MAPPINGS`, `I_Y_RULES`) áp cả lúc lưu, nên sửa thì phải tạo bản chỉ mục mới và nạp lại dữ liệu.
 
 Hàng đợi (`SearchOutbox`): service nào đổi trạng thái, đặc tả, nhóm hoặc mức công bố của hồ sơ thì gọi `ISearchIndexService.Enqueue(dossierId)`
-**trước** `SaveChanges`, để hai việc cùng lưu. Thêm đường đổi hồ sơ mới mà quên gọi thì kết quả tìm bị cũ. Chưa có tác vụ đọc hàng đợi.
+**trước** `SaveChanges`, để hai việc cùng lưu. Thêm đường đổi hồ sơ mới mà quên gọi thì kết quả tìm bị cũ.
+`SearchIndexJob` chạy mỗi phút (`ProcessQueueAsync`): đang sao lưu hoặc lượt trước chưa xong thì bỏ qua; lỗi thì chờ gấp đôi, tối đa 1 giờ. Chữ PDF tách
+một lần bằng PdfPig (`PdfTextExternal`), lưu ở `DocumentPageText`. Chỉ hồ sơ Đang lưu, không Mật mới có trong chỉ mục; xoá chỉ mục thì lượt sau tự
+nạp lại. Trang chữ hỏng (`VietnameseTextUtils.IsBroken`) chỉ tìm được theo đặc tả.
 
 Lưu ý: cấu trúc để `strict`, nên thêm thuộc tính vào `SearchPageDto` mà không khai trong `CreatePageIndex` thì ghi bị từ chối (400); `kho.be.tests` có
 test so hai bên.
-
 Lưu ý: khoá riêng của chứng thư mẫu là công khai, chỉ chấp nhận trong mạng nội bộ; chạy thật phải thay chứng thư riêng.
 
 ## Mail

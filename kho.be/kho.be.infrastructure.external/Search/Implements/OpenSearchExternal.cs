@@ -38,15 +38,25 @@ namespace kho.be.infrastructure.external.Search.Implements
             }
         }
 
+        public bool PageIndexExists()
+        {
+            var response = _client.Value.Indices.Exists(PageAlias);
+            // Máy chủ hỏng cũng cho Exists = false, không được hiểu nhầm là chưa có chỉ mục
+            if (response.ApiCall?.HttpStatusCode is not (200 or 404))
+            {
+                throw new InvalidOperationException($"OpenSearch http={response.ApiCall?.HttpStatusCode}", response.OriginalException);
+            }
+            return response.Exists;
+        }
+
         public void CreatePageIndex()
         {
-            var alias = String.Format(OpenSearchConst.PAGE_ALIAS_FORMAT, _openSearchSettings.IndexPrefix);
-            if (_client.Value.Indices.Exists(alias).Exists)
+            if (PageIndexExists())
             {
                 return;
             }
             var response = _client.Value.Indices.Create(String.Format(OpenSearchConst.PAGE_INDEX_FORMAT, _openSearchSettings.IndexPrefix), index => index
-                .Aliases(aliases => aliases.Alias(alias))
+                .Aliases(aliases => aliases.Alias(PageAlias))
                 .Settings(settings => settings
                     .NumberOfShards(1)
                     .NumberOfReplicas(0)
@@ -101,6 +111,57 @@ namespace kho.be.infrastructure.external.Search.Implements
                         .Number(field => field.Name(page => page.OrganizationScope).Type(NumberType.Integer))
                         .Date(field => field.Name(page => page.IssuedDate))
                         .Date(field => field.Name(page => page.SourceDate)))));
+            EnsureValid(response);
+        }
+
+        public void SavePages(List<SearchPageDto> pages)
+        {
+            foreach (var batch in pages.Chunk(OpenSearchConst.SAVE_BATCH_SIZE))
+            {
+                var response = _client.Value.Bulk(bulk => bulk
+                    .Index(PageAlias)
+                    .IndexMany(batch, (operation, page) => operation.Id(String.Format(OpenSearchConst.PAGE_ID_FORMAT, page.DocumentId, page.PageNumber)))
+                    // Trang vừa ghi phải thấy ngay để lệnh gỡ trang chạy liền sau không bỏ sót
+                    .Refresh(Refresh.True)
+                    .RequestConfiguration(WriteTimeout));
+                var rejected = response.ItemsWithErrors.FirstOrDefault();
+                if (rejected != null)
+                {
+                    throw new InvalidOperationException($"OpenSearch page={rejected.Id} {rejected.Error?.Reason}");
+                }
+                EnsureValid(response);
+            }
+        }
+
+        public void DeleteDossierPages(int dossierId, List<int> keptDocumentIds)
+        {
+            EnsureValid(_client.Value.DeleteByQuery<SearchPageDto>(delete => delete
+                .Index(PageAlias)
+                .Query(query => query.Bool(filter => filter
+                    .Filter(must => must.Term(page => page.DossierId, dossierId))
+                    .MustNot(not => not.Terms(terms => terms.Field(page => page.DocumentId).Terms(keptDocumentIds)))))
+                .Refresh(Refresh.True)
+                .RequestConfiguration(WriteTimeout)));
+        }
+
+        // Người dùng đang chờ kết quả nên giữ thời gian chờ ngắn
+        public void DeleteDocumentPages(List<int> documentIds)
+        {
+            EnsureValid(_client.Value.DeleteByQuery<SearchPageDto>(delete => delete
+                .Index(PageAlias)
+                .Query(query => query.Terms(terms => terms.Field(page => page.DocumentId).Terms(documentIds)))
+                .Refresh(Refresh.True)));
+        }
+
+        private string PageAlias => String.Format(OpenSearchConst.PAGE_ALIAS_FORMAT, _openSearchSettings.IndexPrefix);
+
+        private static IRequestConfiguration WriteTimeout(RequestConfigurationDescriptor request)
+        {
+            return request.RequestTimeout(TimeSpan.FromSeconds(OpenSearchConst.WRITE_TIMEOUT_SECONDS));
+        }
+
+        private static void EnsureValid(ResponseBase response)
+        {
             if (!response.IsValid)
             {
                 throw new InvalidOperationException($"OpenSearch http={response.ApiCall?.HttpStatusCode} {response.ServerError?.Error?.Reason}", response.OriginalException);
