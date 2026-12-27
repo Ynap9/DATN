@@ -144,12 +144,14 @@ namespace kho.be.infrastructure.external.Search.Implements
                     .NumberOfShards(1)
                     .NumberOfReplicas(0)
                     .Analysis(analysis => analysis
-                        .CharFilters(filters => filters.Mapping(OpenSearchConst.CHAR_FILTER_TONE, filter => filter.Mappings(OpenSearchConst.TONE_MAPPINGS)))
+                        .CharFilters(filters => filters
+                            .Mapping(OpenSearchConst.CHAR_FILTER_TONE, filter => filter.Mappings(OpenSearchConst.TONE_MAPPINGS))
+                            .Mapping(OpenSearchConst.CHAR_FILTER_SPACE, filter => filter.Mappings(OpenSearchConst.SPACE_MAPPINGS)))
                         .TokenFilters(filters => filters
                             .StemmerOverride(OpenSearchConst.FILTER_I_Y, filter => filter.Rules(OpenSearchConst.I_Y_RULES))
                             .SynonymGraph(OpenSearchConst.FILTER_ABBREVIATION, filter => filter.Synonyms(OpenSearchConst.ABBREVIATIONS.Concat(OpenSearchConst.ACCENTED_ABBREVIATIONS)))
                             .SynonymGraph(OpenSearchConst.FILTER_ABBREVIATION_FOLD, filter => filter.Synonyms(OpenSearchConst.ABBREVIATIONS)))
-                        .Normalizers(normalizers => normalizers.Custom(OpenSearchConst.NORMALIZER_CODE, normalizer => normalizer.Filters(OpenSearchConst.ICU_FOLDING)))
+                        .Normalizers(normalizers => normalizers.Custom(OpenSearchConst.NORMALIZER_CODE, normalizer => normalizer.CharFilters(OpenSearchConst.CHAR_FILTER_SPACE).Filters(OpenSearchConst.ICU_FOLDING)))
                         // Viết tắt chỉ áp lúc tìm nên thêm từ mới không phải nạp lại dữ liệu
                         .Analyzers(analyzers => analyzers
                             .Custom(OpenSearchConst.ANALYZER_TEXT, analyzer => analyzer
@@ -291,17 +293,17 @@ namespace kho.be.infrastructure.external.Search.Implements
             {
                 metadata.Add(new TermQuery { Field = code, Value = query.Keyword, Boost = OpenSearchConst.BOOST_CODE });
             }
-            // "15/PA-STC" là số 15, ký hiệu PA-STC
-            var separatorIndex = query.Keyword.IndexOf(ArchiveConst.CODE_NUMBER_NOTATION_SEPARATOR);
-            if (separatorIndex > 0)
+            // "15/PA-STC" là số 15, ký hiệu PA-STC; nhận cả khi nằm trong câu ("quyết định số 15/PA-STC")
+            var numberAndNotation = CodeRegex().Match(query.Keyword);
+            if (numberAndNotation.Success)
             {
                 metadata.Add(new BoolQuery
                 {
                     Boost = OpenSearchConst.BOOST_CODE,
                     Must =
                     [
-                        new TermQuery { Field = FieldOf(page => page.CodeNumber), Value = query.Keyword[..separatorIndex].Trim() },
-                        new TermQuery { Field = FieldOf(page => page.CodeNotation), Value = query.Keyword[(separatorIndex + 1)..].Trim() },
+                        new TermQuery { Field = FieldOf(page => page.CodeNumber), Value = numberAndNotation.Groups[1].Value },
+                        new TermQuery { Field = FieldOf(page => page.CodeNotation), Value = numberAndNotation.Groups[2].Value },
                     ],
                 });
             }
@@ -433,13 +435,35 @@ namespace kho.be.infrastructure.external.Search.Implements
             };
         }
 
-        private static MultiMatchQuery MatchText(string keyword, double boost, params Expression<Func<SearchPageDto, object?>>[] names)
+        // Cụm có từ viết tắt ("thủ tục hành chính") bị buộc khớp nguyên cụm, nhận dạng sai một chữ là mất.
+        // Nên tìm thêm lượt không đổi viết tắt, lấy điểm của lượt cao nhất
+        private static DisMaxQuery MatchText(string keyword, double boost, params Expression<Func<SearchPageDto, object?>>[] names)
         {
-            return new MultiMatchQuery
+            return new DisMaxQuery
             {
-                Query = keyword,
-                MinimumShouldMatch = OpenSearchConst.MINIMUM_SHOULD_MATCH,
-                Fields = names.SelectMany(name => AccentedAndFold(name, boost)).ToArray(),
+                Queries =
+                [
+                    new MultiMatchQuery
+                    {
+                        Query = keyword,
+                        MinimumShouldMatch = OpenSearchConst.MINIMUM_SHOULD_MATCH,
+                        Fields = names.SelectMany(name => AccentedAndFold(name, boost)).ToArray(),
+                    },
+                    new MultiMatchQuery
+                    {
+                        Query = keyword,
+                        Analyzer = OpenSearchConst.ANALYZER_TEXT,
+                        MinimumShouldMatch = OpenSearchConst.MINIMUM_SHOULD_MATCH,
+                        Fields = names.Select(name => AccentedAndFold(name, boost)[0]).ToArray(),
+                    },
+                    new MultiMatchQuery
+                    {
+                        Query = keyword,
+                        Analyzer = OpenSearchConst.ANALYZER_FOLD,
+                        MinimumShouldMatch = OpenSearchConst.MINIMUM_SHOULD_MATCH,
+                        Fields = names.Select(name => AccentedAndFold(name, boost)[1]).ToArray(),
+                    },
+                ],
             };
         }
 
@@ -484,6 +508,10 @@ namespace kho.be.infrastructure.external.Search.Implements
                 .MaxBy(fragment => fragment.Split(OpenSearchConst.HIGHLIGHT_PRE_TAG).Length);
             return text == null ? null : AdjacentMarkRegex().Replace(WhitespaceRegex().Replace(text, " "), " ").Trim();
         }
+
+        // Số (có thể kèm một chữ cái: 325a), dấu gạch chéo, ký hiệu gồm các cụm nối bằng "-" hoặc "/"
+        [GeneratedRegex(@"(\d+\p{L}?)\s*/\s*([\p{L}\d&]+(?:\s*[-/]\s*[\p{L}\d&]+)*)")]
+        private static partial Regex CodeRegex();
 
         [GeneratedRegex(@"\s+")]
         private static partial Regex WhitespaceRegex();

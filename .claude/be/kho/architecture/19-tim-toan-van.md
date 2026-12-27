@@ -32,9 +32,14 @@ Lưu ý: văn bản bị bỏ ở lần kiểm sau vẫn nằm trong tổng số
 
 ## Thứ hạng
 
-- Mã, số, ký hiệu khớp cả chuỗi đứng đầu; `15/PA-STC` được tách thành số 15 và ký hiệu PA-STC. Sau đó là trích yếu, đặc tả khác, chữ tài liệu.
+- Mã, số, ký hiệu khớp cả chuỗi đứng đầu; `15/PA-STC` được tách thành số 15 và ký hiệu PA-STC,
+  kể cả khi nằm trong câu ("quyết định số 15/PA-STC"). Khoảng trắng trong ký hiệu không tính (`KH - UBND` là `KH-UBND`). Sau đó là trích yếu, đặc tả khác, chữ tài liệu.
 - Khớp đúng dấu được điểm gấp đôi khớp bỏ dấu; các từ đứng gần nhau đúng thứ tự được cộng điểm.
-- Từ khoá tới 2 từ phải khớp hết, dài hơn thì khớp từ 75%. Hệ số ở `OpenSearchConst`, chưa đo trên bộ câu hỏi mẫu.
+- Từ khoá tới 2 từ phải khớp hết, dài hơn thì khớp từ 75%. Hệ số ở `OpenSearchConst`.
+- Mỗi từ khoá tìm hai lượt: có đổi viết tắt và không đổi, lấy điểm cao hơn. Chỉ có lượt đổi thì cụm như "thủ tục hành chính" phải khớp nguyên
+  cụm, nhận dạng sai một chữ là mất văn bản.
+- Đã đo trên 1.000 văn bản, 91 câu tìm (39 câu chỉ dùng để kiểm): văn bản đúng đứng đầu ở 95% câu kiểm, trước khi chỉnh là 79%. Đáp án do bên
+  phát triển soạn, chưa được người dùng xác nhận; dữ liệu mẫu không có tiêu đề hồ sơ, tên loại, từ khoá nên chưa đo được hệ số các trường đó.
 - Lật tối đa 10.000 kết quả; tổng số lớn hơn thì ghi 10.000.
 
 Đoạn trích và trích yếu tô đậm đã mã hoá HTML, chỉ có thẻ `mark` là thẻ thật, nên giao diện hiện bằng `innerHTML` được.

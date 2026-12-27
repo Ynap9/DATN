@@ -21,7 +21,7 @@ namespace kho.be.shared.Constants.Search
         public const string FOLD_FIELD = "fold";
 
         // Đặc tả đã chỉnh lý nên đáng tin hơn chữ nhận dạng; đúng dấu hơn bỏ dấu
-        public const double BOOST_CODE = 20;
+        public const double BOOST_CODE = 60;
         public const double BOOST_SUBJECT = 6;
         public const double BOOST_METADATA = 3;
         public const double BOOST_CONTENT = 1.5;
@@ -52,6 +52,7 @@ namespace kho.be.shared.Constants.Search
         public const string ANALYZER_FOLD_SEARCH = "vi_fold_search";
         public const string NORMALIZER_CODE = "vi_code";
         public const string CHAR_FILTER_TONE = "vi_tone";
+        public const string CHAR_FILTER_SPACE = "vi_space";
         public const string FILTER_ABBREVIATION = "vi_abbreviation";
         public const string FILTER_ABBREVIATION_FOLD = "vi_abbreviation_fold";
         public const string FILTER_I_Y = "vi_i_y";
@@ -69,6 +70,9 @@ namespace kho.be.shared.Constants.Search
             // "qu" là phụ âm nên dấu nằm ở y, giữ nguyên
             "quỳ => quỳ", "quý => quý", "quỷ => quỷ", "quỹ => quỹ", "quỵ => quỵ",
         ];
+
+        // Ký hiệu có nơi nhập "KH - UBND", có nơi "KH-UBND": bỏ hết khoảng trắng để coi là một
+        public static readonly string[] SPACE_MAPPINGS = ["\\u0020 => "];
 
         // Hai cách viết i / y của cùng một tiếng (kỹ / kĩ, quý / quí). Chỉ đổi khi khớp cả tiếng nên tên như Thy, Vy giữ nguyên
         public static readonly string[] I_Y_RULES =
@@ -104,6 +108,17 @@ namespace kho.be.shared.Constants.Search
             "gcn, giấy chứng nhận",
             "qsdđ, quyền sử dụng đất",
             "pccc, phòng cháy chữa cháy",
+            "tthc, thủ tục hành chính",
+            "cchc, cải cách hành chính",
+            "cntt, công nghệ thông tin",
+            "khcn, khoa học công nghệ, khoa học và công nghệ",
+            "bcđ, ban chỉ đạo",
+            "cbcc, cán bộ công chức",
+            "hđlđ, hợp đồng lao động",
+            "bhxh, bảo hiểm xã hội",
+            "tscđ, tài sản cố định",
+            "attp, an toàn thực phẩm",
+            "vsattp, atvstp, vệ sinh an toàn thực phẩm, an toàn vệ sinh thực phẩm",
         ];
 
         // Bỏ dấu thì thành từ khác (NĐ thành ND: nhân dân, nội dung) nên chỉ áp cho bản có dấu

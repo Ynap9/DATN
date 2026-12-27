@@ -66,7 +66,7 @@ Chỉ mục trang văn bản (`CreatePageIndex`, cấu trúc theo `SearchPageDto
   Số, ký hiệu, mã phải khớp cả chuỗi, không phân biệt hoa thường và dấu (`qd-ubnd` ra `QĐ-UBND`).
 - Bảng viết tắt (`ABBREVIATIONS`) chỉ áp lúc tìm. Sửa bảng thì đóng chỉ mục, cập nhật cấu hình, mở lại; không phải nạp lại dữ liệu. Không thêm
   từ nhiều nghĩa (TT, CP, KH, BC, CV, CT, HĐ, TB, CTr); từ bỏ dấu thành từ khác (NĐ) thì để ở `ACCENTED_ABBREVIATIONS`.
-- Quy tắc dấu và i / y (`TONE_MAPPINGS`, `I_Y_RULES`) áp cả lúc lưu, nên sửa thì phải dựng lại chỉ mục.
+- Quy tắc dấu, i / y, bỏ khoảng trắng trong ký hiệu (`TONE_MAPPINGS`, `I_Y_RULES`, `SPACE_MAPPINGS`) áp cả lúc lưu, nên sửa thì phải dựng lại chỉ mục.
 
 Hàng đợi cập nhật, đối soát hằng đêm, dựng lại chỉ mục: [19-2](19-2-chi-muc-tim-kiem.md).
 
