@@ -65,31 +65,25 @@ namespace kho.be.tests.Search
             using var listener = new HttpListener();
             listener.Prefixes.Add($"http://127.0.0.1:{port}/");
             listener.Start();
+            // Đã có chỉ mục thì chỉ có lượt hỏi, chưa có thì thêm lượt tạo. Nhận đủ là tự kết thúc: đóng HttpListener khi đang chờ yêu cầu làm sập tiến trình test
             var server = Task.Run(() =>
             {
-                while (listener.IsListening)
+                for (var i = 0; i < (aliasExists ? 1 : 2); i++)
                 {
-                    try
+                    var context = listener.GetContext();
+                    using var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8);
+                    requests.Add((context.Request.HttpMethod, context.Request.Url!.AbsolutePath, reader.ReadToEnd()));
+                    context.Response.ContentType = "application/json";
+                    context.Response.StatusCode = context.Request.HttpMethod == "HEAD" && !aliasExists ? 404 : 200;
+                    if (context.Request.HttpMethod != "HEAD")
                     {
-                        var context = listener.GetContext();
-                        using var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8);
-                        requests.Add((context.Request.HttpMethod, context.Request.Url!.AbsolutePath, reader.ReadToEnd()));
-                        context.Response.ContentType = "application/json";
-                        context.Response.StatusCode = context.Request.HttpMethod == "HEAD" && !aliasExists ? 404 : 200;
-                        if (context.Request.HttpMethod != "HEAD")
-                        {
-                            context.Response.OutputStream.Write(Encoding.UTF8.GetBytes("{\"acknowledged\":true,\"shards_acknowledged\":true,\"index\":\"kho-pages-v1\"}"));
-                        }
-                        context.Response.Close();
+                        context.Response.OutputStream.Write(Encoding.UTF8.GetBytes("{\"acknowledged\":true,\"shards_acknowledged\":true,\"index\":\"kho-pages-v1\"}"));
                     }
-                    catch (HttpListenerException) { }
-                    // Máy chủ giả đã dừng trước khi kịp chờ yêu cầu tiếp theo
-                    catch (InvalidOperationException) { }
+                    context.Response.Close();
                 }
             });
             new OpenSearchExternal(Options.Create(new OpenSearchSettings { Url = $"http://127.0.0.1:{port}", IndexPrefix = "kho" })).CreatePageIndex();
-            listener.Stop();
-            server.Wait();
+            Assert.True(server.Wait(TimeSpan.FromSeconds(10)));
             return requests;
         }
     }

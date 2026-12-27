@@ -6,6 +6,7 @@ using kho.be.applications.Module.Usage.Interfaces;
 using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Base.Interfaces.External.Storage;
 using kho.be.applications.Module.Archive.Dtos.ArchiveDocument;
+using kho.be.applications.Module.Archive.Dtos.FullTextSearch;
 using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.applications.Module.Packaging.Interfaces;
 using kho.be.domain.Module.Archive.Entities;
@@ -14,12 +15,12 @@ using kho.be.infrastructure.data.Persistence.Db;
 using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Category;
 using kho.be.shared.Constants.Packaging;
+using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Globalization;
-using System.Text.Json;
 
 namespace kho.be.applications.Module.Archive.Implements
 {
@@ -29,24 +30,34 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IFondsService _fondsService;
         private readonly IPermissionService _permissionService;
         private readonly IAccessLogService _accessLogService;
+        private readonly IFullTextSearchService _fullTextSearchService;
         private readonly IFileStorageExternal _fileStorageExternal;
 
         public ArchiveDocumentService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveDocumentService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IPackageConfigService packageConfigService, IFondsService fondsService, IPermissionService permissionService, IAccessLogService accessLogService,
-            IFileStorageExternal fileStorageExternal)
+            IFullTextSearchService fullTextSearchService, IFileStorageExternal fileStorageExternal)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _packageConfigService = packageConfigService;
             _fondsService = fondsService;
             _permissionService = permissionService;
             _accessLogService = accessLogService;
+            _fullTextSearchService = fullTextSearchService;
             _fileStorageExternal = fileStorageExternal;
+        }
+
+        // Tìm trong nội dung văn bản của mọi hồ sơ Đang lưu, không xét mức công bố
+        public PagingResult<GetListFullTextDocumentDto> SearchFullText(FindPagingArchiveFullTextDto dto)
+        {
+            var groupIds = dto.GroupId != null ? _fondsService.FindGroupWithDescendantIds(dto.GroupId.Value) : null;
+            return _fullTextSearchService.SearchDocuments(dto, groupIds, null, _khoDbContext.ArchiveDossiers.Where(d => d.Status == ArchiveConst.STATUS_ACTIVE));
         }
 
         // Tìm văn bản của hồ sơ Đang lưu theo phông / nhóm / loại, từ khoá và điều kiện từng trường; trả cột và giá trị cho đúng trang
         public SearchArchiveDocumentResultDto Search(SearchArchiveDocumentDto dto)
         {
-            _logger.LogInformation($"{nameof(Search)} dto={JsonSerializer.Serialize(dto)}");
+            // Không ghi từ khoá và giá trị điều kiện vào log ứng dụng
+            _logger.LogInformation($"{nameof(Search)} fondsId={dto.FondsId}, groupId={dto.GroupId}, documentTypeId={dto.DocumentTypeId}, page={dto.PageNumber}");
             var filterFields = FindFilterFields(new FindArchiveFilterFieldDto { DocumentTypeId = dto.DocumentTypeId }).ToDictionary(f => f.Code);
             var multipleValueCodes = FindTextSchemaFields().Where(f => f.AllowMultipleValues).Select(f => f.ElementName).ToHashSet();
             var groupIds = dto.GroupId != null ? _fondsService.FindGroupWithDescendantIds(dto.GroupId.Value) : null;

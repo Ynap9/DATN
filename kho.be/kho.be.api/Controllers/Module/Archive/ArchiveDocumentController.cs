@@ -3,13 +3,16 @@ using kho.be.api.Attributes;
 using kho.be.api.Base;
 using kho.be.applications.Module.Archive.Dtos.ArchiveDocument;
 using kho.be.applications.Module.Archive.Dtos.ArchiveEdit;
+using kho.be.applications.Module.Archive.Dtos.FullTextSearch;
 using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.shared.Constants.Auth;
+using kho.be.shared.Constants.Search;
 using kho.be.shared.Constants.Versioning;
 using kho.be.shared.HttpRequest;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace kho.be.api.Controllers.Module.Archive
 {
@@ -35,6 +38,21 @@ namespace kho.be.api.Controllers.Module.Archive
             try
             {
                 return new(_archiveDocumentService.Search(dto));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
+        [HttpGet("full-text")]
+        [Permission(PermissionConstants.FUNCTION_ARCHIVE_VIEW)]
+        [EnableRateLimiting(SearchKeywordConst.SEARCH_RATE_LIMIT_POLICY)]
+        public ApiResponse SearchFullText([FromQuery] FindPagingArchiveFullTextDto dto)
+        {
+            try
+            {
+                return new(_archiveDocumentService.SearchFullText(dto));
             }
             catch (Exception ex)
             {

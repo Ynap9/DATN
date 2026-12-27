@@ -1,9 +1,12 @@
 using AutoMapper;
 using kho.be.applications.Base;
+using kho.be.applications.Base.Dtos.Search;
 using kho.be.applications.Base.Interfaces.Api;
 using kho.be.applications.Base.Interfaces.External.Storage;
 using kho.be.applications.Base.Interfaces.External.Usage;
+using kho.be.applications.Module.Archive.Dtos.FullTextSearch;
 using kho.be.applications.Module.Archive.Implements;
+using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.applications.Module.Packaging.Interfaces;
 using kho.be.applications.Module.Usage.Dtos.ArchiveSearch;
 using kho.be.applications.Module.Usage.Interfaces;
@@ -19,7 +22,6 @@ using kho.be.shared.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using System.Text.Json;
 
 namespace kho.be.applications.Module.Usage.Implements
 {
@@ -30,24 +32,27 @@ namespace kho.be.applications.Module.Usage.Implements
         private readonly IReadingCopyPdfExternal _readingCopyPdfExternal;
         private readonly IPackageConfigService _packageConfigService;
         private readonly IAccessLogService _accessLogService;
+        private readonly IFullTextSearchService _fullTextSearchService;
         private readonly ArchiveSettings _archiveSettings;
 
         public ArchiveSearchService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveSearchService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IFileStorageExternal fileStorageExternal, IReadingCopyPdfExternal readingCopyPdfExternal, IPackageConfigService packageConfigService,
-            IAccessLogService accessLogService, IOptions<ArchiveSettings> archiveSettings)
+            IAccessLogService accessLogService, IFullTextSearchService fullTextSearchService, IOptions<ArchiveSettings> archiveSettings)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _fileStorageExternal = fileStorageExternal;
             _readingCopyPdfExternal = readingCopyPdfExternal;
             _packageConfigService = packageConfigService;
             _accessLogService = accessLogService;
+            _fullTextSearchService = fullTextSearchService;
             _archiveSettings = archiveSettings.Value;
         }
 
         // Tìm hồ sơ công bố theo từ khoá (mã, tiêu đề hồ sơ, trích yếu văn bản), phông, khoảng năm (giao nhau), loại, chuyên đề công khai; sắp theo mã
         public PagingResult<GetListPublicDossierDto> SearchDossiers(FindPagingPublicDossierDto dto)
         {
-            _logger.LogInformation($"{nameof(SearchDossiers)} dto={JsonSerializer.Serialize(dto)}");
+            // Không ghi từ khoá vào log ứng dụng
+            _logger.LogInformation($"{nameof(SearchDossiers)} fondsId={dto.FondsId}, topicId={dto.TopicId}, page={dto.PageNumber}");
             // API mở cho độc giả: Paging coi cỡ trang -1 là lấy hết, nên chặn trần để không tải cả mục lục công bố một lượt
             if (dto.PageSize <= 0 || dto.PageSize > ArchiveSearchConst.PAGE_SIZE_MAX)
             {
@@ -102,6 +107,13 @@ namespace kho.be.applications.Module.Usage.Implements
                 item.PublishLevelName = PublishConst.LEVEL_NAMES.GetValueOrDefault(item.PublishLevel, String.Empty);
             }
             return new PagingResult<GetListPublicDossierDto> { Items = items, TotalItems = total };
+        }
+
+        // Tìm trong nội dung văn bản của hồ sơ công bố; mức mục lục chỉ khớp theo đặc tả
+        public PagingResult<GetListFullTextDocumentDto> SearchFullText(FindPagingFullTextDto dto)
+        {
+            var scope = FindCurrentReaderScope();
+            return _fullTextSearchService.SearchDocuments(dto, null, new SearchReaderScopeDto(scope.Nationality, scope.Organization), FindPublicDossierQuery(scope));
         }
 
         // Thông tin hồ sơ công bố cho độc giả, không có dữ liệu quản lý nội bộ (người nạp, lần nộp, cảnh báo, AIP, lịch sử sửa, PREMIS)

@@ -21,5 +21,8 @@ namespace kho.be.applications.Base.Interfaces.External.Search
         void DeleteDossierPages(int dossierId, List<int> keptDocumentIds);
 
         void DeleteDocumentPages(List<int> documentIds);
+
+        // Chỉ tìm hồ sơ Đang lưu; mỗi văn bản một kết quả kèm vài trang khớp nhất
+        SearchPageResultDto SearchPages(SearchPageQueryDto query);
     }
 }

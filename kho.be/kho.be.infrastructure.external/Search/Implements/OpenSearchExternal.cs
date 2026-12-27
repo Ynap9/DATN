@@ -1,17 +1,20 @@
 using kho.be.applications.Base.Dtos.Search;
 using kho.be.applications.Base.Interfaces.External.Search;
+using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Search;
+using kho.be.shared.Constants.Usage;
 using kho.be.shared.Settings;
 using Microsoft.Extensions.Options;
 using OpenSearch.Client;
 using OpenSearch.Net;
 using System.Linq.Expressions;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 
 namespace kho.be.infrastructure.external.Search.Implements
 {
     // Client giữ kết nối dùng lại nên đăng ký một bản cho cả tiến trình
-    public class OpenSearchExternal : ISearchExternal
+    public partial class OpenSearchExternal : ISearchExternal
     {
         private readonly OpenSearchSettings _openSearchSettings;
         private readonly Lazy<OpenSearchClient> _client;
@@ -153,6 +156,203 @@ namespace kho.be.infrastructure.external.Search.Implements
                 .Refresh(Refresh.True)));
         }
 
+        public SearchPageResultDto SearchPages(SearchPageQueryDto query)
+        {
+            if (query.Skip + query.Take > OpenSearchConst.MAX_RESULT_WINDOW)
+            {
+                return new SearchPageResultDto { Total = OpenSearchConst.MAX_RESULT_WINDOW };
+            }
+            var filters = new List<QueryContainer> { new TermQuery { Field = FieldOf(page => page.Status), Value = ArchiveConst.STATUS_ACTIVE } };
+            if (query.FondsId != null)
+            {
+                filters.Add(new TermQuery { Field = FieldOf(page => page.FondsId), Value = query.FondsId });
+            }
+            if (query.GroupIds != null)
+            {
+                filters.Add(new TermsQuery { Field = FieldOf(page => page.GroupId), Terms = query.GroupIds.Cast<object>() });
+            }
+            if (query.DocumentTypeId != null)
+            {
+                filters.Add(new TermQuery { Field = FieldOf(page => page.DocumentTypeId), Value = query.DocumentTypeId });
+            }
+            if (query.FromYear is >= 1 and <= 9999)
+            {
+                filters.Add(new DateRangeQuery { Field = FieldOf(page => page.IssuedDate), GreaterThanOrEqualTo = new DateTime(query.FromYear.Value, 1, 1) });
+            }
+            if (query.ToYear is >= 1 and <= 9998)
+            {
+                filters.Add(new DateRangeQuery { Field = FieldOf(page => page.IssuedDate), LessThan = new DateTime(query.ToYear.Value + 1, 1, 1) });
+            }
+            // Chữ của tài liệu: độc giả chỉ tìm được ở hồ sơ công bố toàn văn
+            var contentFilters = new List<QueryContainer>();
+            if (query.Reader != null)
+            {
+                filters.Add(new NumericRangeQuery { Field = FieldOf(page => page.PublishLevel), GreaterThanOrEqualTo = PublishConst.LEVEL_CATALOG });
+                filters.Add(MatchScope(FieldOf(page => page.NationalityScope), query.Reader.Nationality));
+                filters.Add(MatchScope(FieldOf(page => page.OrganizationScope), query.Reader.Organization));
+                contentFilters.Add(new TermQuery { Field = FieldOf(page => page.PublishLevel), Value = PublishConst.LEVEL_FULL_TEXT });
+            }
+
+            var metadata = new List<QueryContainer>
+            {
+                MatchText(query.Keyword, OpenSearchConst.BOOST_SUBJECT, page => page.Subject),
+                MatchPhrase(query.Keyword, OpenSearchConst.BOOST_SUBJECT, page => page.Subject),
+                MatchText(query.Keyword, OpenSearchConst.BOOST_METADATA, page => page.DossierTitle, page => page.OrganName, page => page.TypeName,
+                    page => page.Keyword, page => page.DossierKeyword),
+            };
+            foreach (var code in new[] { FieldOf(page => page.DocId), FieldOf(page => page.FileCode), FieldOf(page => page.CodeNumber), FieldOf(page => page.CodeNotation) })
+            {
+                metadata.Add(new TermQuery { Field = code, Value = query.Keyword, Boost = OpenSearchConst.BOOST_CODE });
+            }
+            // "15/PA-STC" là số 15, ký hiệu PA-STC
+            var separatorIndex = query.Keyword.IndexOf(ArchiveConst.CODE_NUMBER_NOTATION_SEPARATOR);
+            if (separatorIndex > 0)
+            {
+                metadata.Add(new BoolQuery
+                {
+                    Boost = OpenSearchConst.BOOST_CODE,
+                    Must =
+                    [
+                        new TermQuery { Field = FieldOf(page => page.CodeNumber), Value = query.Keyword[..separatorIndex].Trim() },
+                        new TermQuery { Field = FieldOf(page => page.CodeNotation), Value = query.Keyword[(separatorIndex + 1)..].Trim() },
+                    ],
+                });
+            }
+            var response = _client.Value.Search<SearchPageDto>(new SearchRequest<SearchPageDto>(PageAlias)
+            {
+                From = query.Skip,
+                Size = query.Take,
+                Source = new SourceFilter { Includes = FieldOf(page => page.DocumentId) },
+                Query = new BoolQuery
+                {
+                    Filter = filters,
+                    MinimumShouldMatch = 1,
+                    Should =
+                    [
+                        new BoolQuery { Name = OpenSearchConst.METADATA_QUERY_NAME, Should = metadata, MinimumShouldMatch = 1 },
+                        new BoolQuery
+                        {
+                            Filter = contentFilters,
+                            Must = [MatchText(query.Keyword, OpenSearchConst.BOOST_CONTENT, page => page.Content)],
+                            Should =
+                            [
+                                MatchPhrase(query.Keyword, OpenSearchConst.BOOST_CONTENT, page => page.Content),
+                            ],
+                        },
+                    ],
+                },
+                Highlight = Highlight(page => page.Subject, 0),
+                Collapse = new FieldCollapse
+                {
+                    Field = FieldOf(page => page.DocumentId),
+                    InnerHits = new InnerHits
+                    {
+                        Name = OpenSearchConst.PAGES_INNER_HITS,
+                        Size = OpenSearchConst.PAGES_PER_DOCUMENT,
+                        Source = new SourceFilter { Includes = FieldOf(page => page.PageNumber) },
+                        Highlight = Highlight(page => page.Content, 1),
+                    },
+                },
+                Aggregations = new CardinalityAggregation(OpenSearchConst.DOCUMENT_COUNT_AGGREGATION, FieldOf(page => page.DocumentId))
+                {
+                    PrecisionThreshold = OpenSearchConst.DOCUMENT_COUNT_PRECISION,
+                },
+            });
+            EnsureValid(response);
+            return new SearchPageResultDto
+            {
+                Total = (int)Math.Min(response.Aggregations.Cardinality(OpenSearchConst.DOCUMENT_COUNT_AGGREGATION)?.Value ?? 0, OpenSearchConst.MAX_RESULT_WINDOW),
+                Documents = response.Hits.Select(hit => new SearchDocumentHitDto
+                {
+                    DocumentId = hit.Source.DocumentId,
+                    MatchedMetadata = hit.MatchedQueries.Contains(OpenSearchConst.METADATA_QUERY_NAME),
+                    SubjectHighlight = ReadHighlight(hit.Highlight),
+                    // Trang chỉ khớp ở đặc tả không có đoạn trích
+                    Pages = hit.InnerHits[OpenSearchConst.PAGES_INNER_HITS].Hits.Hits
+                        .Select(page => new SearchPageHitDto { PageNumber = page.Source.As<SearchPageDto>().PageNumber, Highlight = ReadHighlight(page.Highlight) ?? String.Empty })
+                        .Where(page => page.Highlight.Length > 0).OrderBy(page => page.PageNumber).ToList(),
+                }).ToList(),
+            };
+        }
+
+        private static Field FieldOf(Expression<Func<SearchPageDto, object?>> name)
+        {
+            return new Field(name);
+        }
+
+        private static Field FoldOf(Expression<Func<SearchPageDto, object?>> name)
+        {
+            return new Field(name.AppendSuffix(OpenSearchConst.FOLD_FIELD));
+        }
+
+        // Khoanh vùng trống là công bố cho cả hai nhóm
+        private static BoolQuery MatchScope(Field field, int value)
+        {
+            return new BoolQuery
+            {
+                MinimumShouldMatch = 1,
+                Should = [new TermQuery { Field = field, Value = value }, new BoolQuery { MustNot = [new ExistsQuery { Field = field }] }],
+            };
+        }
+
+        private static MultiMatchQuery MatchText(string keyword, double boost, params Expression<Func<SearchPageDto, object?>>[] names)
+        {
+            return new MultiMatchQuery
+            {
+                Query = keyword,
+                MinimumShouldMatch = OpenSearchConst.MINIMUM_SHOULD_MATCH,
+                Fields = names.SelectMany(name => AccentedAndFold(name, boost)).ToArray(),
+            };
+        }
+
+        // Cộng điểm khi các từ đứng gần nhau đúng thứ tự: "nghị định" xếp trên "đề nghị ... quyết định"
+        private static MultiMatchQuery MatchPhrase(string keyword, double boost, Expression<Func<SearchPageDto, object?>> name)
+        {
+            return new MultiMatchQuery
+            {
+                Query = keyword,
+                Type = TextQueryType.Phrase,
+                Slop = OpenSearchConst.PHRASE_SLOP,
+                Fields = AccentedAndFold(name, boost),
+            };
+        }
+
+        private static Field[] AccentedAndFold(Expression<Func<SearchPageDto, object?>> name, double boost)
+        {
+            return [new Field(name, boost), new Field(name.AppendSuffix(OpenSearchConst.FOLD_FIELD), boost * OpenSearchConst.FOLD_BOOST_RATIO)];
+        }
+
+        // Mã hoá HTML phần chữ gốc nên giao diện hiện được thẻ mark mà không chạy mã nằm trong tài liệu
+        private static Highlight Highlight(Expression<Func<SearchPageDto, object?>> name, int fragments)
+        {
+            var highlightField = new HighlightField { NumberOfFragments = fragments, FragmentSize = OpenSearchConst.HIGHLIGHT_FRAGMENT_SIZE };
+            return new Highlight
+            {
+                Encoder = HighlighterEncoder.Html,
+                PreTags = [OpenSearchConst.HIGHLIGHT_PRE_TAG],
+                PostTags = [OpenSearchConst.HIGHLIGHT_POST_TAG],
+                Fields = new Dictionary<Field, IHighlightField>
+                {
+                    [FieldOf(name)] = highlightField,
+                    [FoldOf(name)] = highlightField,
+                },
+            };
+        }
+
+        // Lấy bản tô được nhiều từ nhất (gõ không dấu thì bản bỏ dấu tô đủ hơn), bằng nhau thì bản đúng dấu; gộp các từ khớp liền nhau vào một thẻ
+        private static string? ReadHighlight(IReadOnlyDictionary<string, IReadOnlyCollection<string>> highlights)
+        {
+            var text = highlights.OrderBy(h => h.Key.EndsWith(OpenSearchConst.FOLD_FIELD)).SelectMany(h => h.Value)
+                .MaxBy(fragment => fragment.Split(OpenSearchConst.HIGHLIGHT_PRE_TAG).Length);
+            return text == null ? null : AdjacentMarkRegex().Replace(WhitespaceRegex().Replace(text, " "), " ").Trim();
+        }
+
+        [GeneratedRegex(@"\s+")]
+        private static partial Regex WhitespaceRegex();
+
+        [GeneratedRegex("</mark> <mark>")]
+        private static partial Regex AdjacentMarkRegex();
+
         private string PageAlias => String.Format(OpenSearchConst.PAGE_ALIAS_FORMAT, _openSearchSettings.IndexPrefix);
 
         private static IRequestConfiguration WriteTimeout(RequestConfigurationDescriptor request)
@@ -160,7 +360,7 @@ namespace kho.be.infrastructure.external.Search.Implements
             return request.RequestTimeout(TimeSpan.FromSeconds(OpenSearchConst.WRITE_TIMEOUT_SECONDS));
         }
 
-        private static void EnsureValid(ResponseBase response)
+        private static void EnsureValid(IResponse response)
         {
             if (!response.IsValid)
             {

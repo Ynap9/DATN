@@ -84,6 +84,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
@@ -175,12 +176,20 @@ builder.Services.AddRateLimiter(options =>
             PermitLimit = ReaderConst.REGISTER_LIMIT_PER_WINDOW,
             Window = TimeSpan.FromMinutes(ReaderConst.REGISTER_LIMIT_WINDOW_MINUTES),
         }));
+    options.AddPolicy(SearchKeywordConst.SEARCH_RATE_LIMIT_POLICY, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.RequestServices.GetRequiredService<IRequestContext>().UserId ?? String.Empty,
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = SearchKeywordConst.SEARCH_LIMIT_PER_MINUTE,
+            Window = TimeSpan.FromMinutes(1),
+        }));
     // Trả envelope như lỗi nghiệp vụ để FE hiện đúng câu báo
     options.OnRejected = async (context, cancellationToken) =>
     {
+        var policyName = context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName;
+        var errorCode = policyName == SearchKeywordConst.SEARCH_RATE_LIMIT_POLICY ? ErrorCodes.UsageErrorSearchTooMany : ErrorCodes.UsageErrorReaderRegisterTooMany;
         context.HttpContext.Response.StatusCode = StatusCodes.Status200OK;
-        await context.HttpContext.Response.WriteAsJsonAsync(new ApiResponse(StatusCodeE.Error, null, ErrorCodes.UsageErrorReaderRegisterTooMany,
-            ErrorMessages.GetMessage(ErrorCodes.UsageErrorReaderRegisterTooMany)), cancellationToken);
+        await context.HttpContext.Response.WriteAsJsonAsync(new ApiResponse(StatusCodeE.Error, null, errorCode, ErrorMessages.GetMessage(errorCode)), cancellationToken);
     };
 });
 #endregion
@@ -338,6 +347,7 @@ builder.Services.AddScoped<IPackageBuildService, PackageBuildService>();
 builder.Services.AddScoped<IAgencyService, AgencyService>();
 builder.Services.AddScoped<IPreservationEventService, PreservationEventService>();
 builder.Services.AddScoped<ISearchIndexService, SearchIndexService>();
+builder.Services.AddScoped<IFullTextSearchService, FullTextSearchService>();
 builder.Services.AddScoped<IArchiveAipService, ArchiveAipService>();
 builder.Services.AddScoped<IArchiveDossierService, ArchiveDossierService>();
 builder.Services.AddScoped<IArchiveDocumentService, ArchiveDocumentService>();
@@ -591,10 +601,11 @@ app.UseRequestLocalization(new RequestLocalizationOptions()
     .AddSupportedCultures(CultureInfo.InvariantCulture.Name)
     .AddSupportedUICultures(CultureInfo.InvariantCulture.Name));
 app.UseCors(ProgramExtensions.CorsPolicy);
-app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<TokenRevocationMiddleware>();
 app.UseAuthorization();
+// Giới hạn lượt tìm tính theo tài khoản; scheme mặc định là Cookie nên người dùng của JWT chỉ có sau UseAuthorization
+app.UseRateLimiter();
 // Dashboard Hangfire không có đăng nhập riêng nên chỉ mở khi chạy Development
 if (app.Environment.IsDevelopment())
 {

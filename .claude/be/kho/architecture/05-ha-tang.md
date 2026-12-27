@@ -51,7 +51,7 @@ cấu hình và bẫy MinIO / Cloudflare ở [08-2](08-2-luu-tru-sao-luu.md).
 ## OpenSearch
 
 `ISearchExternal` / `OpenSearchExternal` (thư viện `OpenSearch.Client`, một bản cho cả tiến trình), chờ tối đa 3 giây (ghi lô: 30 giây), không tự gọi lại.
-Văn bản được đưa lên bằng tác vụ nền, chưa có API tìm. Chưa cấu hình hoặc máy chủ hỏng thì kho vẫn chạy.
+Văn bản được đưa lên bằng tác vụ nền; phần tìm ở [19](19-tim-toan-van.md). Chưa cấu hình hoặc máy chủ hỏng thì kho vẫn chạy.
 
 - Đồ án dùng tài khoản `admin` của OpenSearch; chạy thật nên tạo tài khoản riêng chỉ có quyền trên chỉ mục `kho-*`.
 - Máy chủ dùng chứng thư mẫu của image nên kho chỉ nhận đúng chứng thư có mã SHA-256 ở `OpenSearch:CertificateSha256`. Đổi chứng thư thì

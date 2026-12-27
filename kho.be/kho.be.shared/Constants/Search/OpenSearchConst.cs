@@ -15,6 +15,27 @@ namespace kho.be.shared.Constants.Search
 
         public const string FOLD_FIELD = "fold";
 
+        // Đặc tả đã chỉnh lý nên đáng tin hơn chữ nhận dạng; đúng dấu hơn bỏ dấu
+        public const double BOOST_CODE = 20;
+        public const double BOOST_SUBJECT = 6;
+        public const double BOOST_METADATA = 3;
+        public const double BOOST_CONTENT = 1.5;
+        public const double FOLD_BOOST_RATIO = 0.5;
+        // Tối đa 2 từ thì phải khớp hết, nhiều hơn thì khớp từ 75%
+        public const string MINIMUM_SHOULD_MATCH = "2<75%";
+        public const int PHRASE_SLOP = 2;
+        public const string METADATA_QUERY_NAME = "metadata";
+
+        public const int PAGES_PER_DOCUMENT = 3;
+        public const int HIGHLIGHT_FRAGMENT_SIZE = 160;
+        public const string HIGHLIGHT_PRE_TAG = "<mark>";
+        public const string HIGHLIGHT_POST_TAG = "</mark>";
+        public const string PAGES_INNER_HITS = "pages";
+        public const string DOCUMENT_COUNT_AGGREGATION = "documents";
+        public const int DOCUMENT_COUNT_PRECISION = 40000;
+        // OpenSearch không cho lật quá số kết quả này
+        public const int MAX_RESULT_WINDOW = 10000;
+
         public const string ANALYZER_TEXT = "vi_text";
         public const string ANALYZER_TEXT_SEARCH = "vi_text_search";
         public const string ANALYZER_FOLD = "vi_fold";
