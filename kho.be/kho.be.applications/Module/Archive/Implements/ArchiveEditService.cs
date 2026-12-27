@@ -415,6 +415,23 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 dossier.ExpiryYear = endDate != null && ArchiveConst.MAINTENANCE_YEARS.TryGetValue(maintenance, out var years) ? endDate.Value.Year + years : null;
             }
+            // Chế độ sử dụng giới hạn mức công bố: Mật thì Ẩn, Có điều kiện thì cao nhất là mục lục. Đổi về Công khai không tự nâng lại
+            var maxPublishLevel = dossier.Mode == PublishConst.MODE_SECRET ? PublishConst.LEVEL_HIDDEN
+                : dossier.Mode == PublishConst.MODE_CONDITIONAL ? PublishConst.LEVEL_CATALOG : PublishConst.LEVEL_FULL_TEXT;
+            if (dossier.PublishLevel > maxPublishLevel)
+            {
+                var oldPublish = new { dossier.PublishLevel, dossier.PublishNationalityScope, dossier.PublishOrganizationScope };
+                dossier.PublishLevel = maxPublishLevel;
+                if (maxPublishLevel == PublishConst.LEVEL_HIDDEN)
+                {
+                    dossier.PublishNationalityScope = null;
+                    dossier.PublishOrganizationScope = null;
+                }
+                AddAuditLog(AuditLogConstants.ACTION_PUBLISH_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
+                    String.Format(PublishConst.AUDIT_LOWER_BY_MODE_FORMAT, dossier.FileCode, PublishConst.LEVEL_NAMES.GetValueOrDefault(oldPublish.PublishLevel, String.Empty),
+                        PublishConst.LEVEL_NAMES.GetValueOrDefault(maxPublishLevel, String.Empty)),
+                    oldPublish, new { dossier.PublishLevel, dossier.PublishNationalityScope, dossier.PublishOrganizationScope });
+            }
             var now = GetVietnamTime();
             dossier.AipOutdated = true;
             // Luôn gán ModifiedDate: tác vụ dựng AIP so mốc này để biết có lần sửa chen vào lúc đang dựng

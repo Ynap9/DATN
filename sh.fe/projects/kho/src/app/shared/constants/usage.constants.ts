@@ -68,6 +68,12 @@ export function scopeLabel(options: { value: number; label: string }[], value: n
 export const MODE_CONDITIONAL = '02';
 export const MODE_SECRET = '03';
 
+// Mức công bố cao nhất mà chế độ sử dụng cho phép; BE tự hạ về mức này khi lưu hồ sơ
+export function maxPublishLevel(mode: string | null) {
+    if (mode === MODE_SECRET) return PUBLISH_LEVEL.HIDDEN;
+    return mode === MODE_CONDITIONAL ? PUBLISH_LEVEL.CATALOG : PUBLISH_LEVEL.FULL_TEXT;
+}
+
 export const PUBLISH_MAX_LENGTH = {
     REASON: 2000,
     NOTE: 2000,

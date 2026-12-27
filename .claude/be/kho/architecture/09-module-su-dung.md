@@ -16,6 +16,8 @@ Lưu ý: chốt cũ "hồ sơ mode 01/02 luôn tìm được ở mục lục" b�
 Mức Ẩn thì hai cột khoanh vùng luôn null.
 
 Ràng buộc theo chế độ sử dụng (`Mode`): 03 Mật chặn mọi mức công bố (`3009`), 02 Có điều kiện chặn toàn văn (`3003`).
+Sửa, khôi phục hoặc gia hạn hồ sơ làm `Mode` không còn cho phép mức đang công bố thì `ArchiveEditService.SaveDossier` tự hạ: 02 về mục lục,
+03 về Ẩn và xoá khoanh vùng, ghi nhật ký `PUBLISH_UPDATE`. Đổi về 01 không tự nâng lại, phải gửi đề xuất.
 
 ## Đề xuất và duyệt (`PublishRequestService`)
 

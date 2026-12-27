@@ -14,6 +14,7 @@ import {
     ARCHIVE_EDIT_ERROR,
     ARCHIVE_MAINTENANCE_YEARS,
 } from '@/shared/constants/archive.constants';
+import { maxPublishLevel, publishLevelBadge } from '@/shared/constants/usage.constants';
 import { ArchiveFieldInputComponent, archiveRequiredValidator, toArchiveControlValue, toArchiveRawValue } from '../../shared/archive-field-input.component';
 
 const PERMANENT_MAINTENANCE = '01';
@@ -70,6 +71,13 @@ export class DossierEditDialogComponent extends BaseComponent {
         const years = maintenance ? ARCHIVE_MAINTENANCE_YEARS[maintenance] : undefined;
         if (!years) return 'Không';
         return endDate ? String(endDate.getFullYear() + years) : 'Chưa có thời gian kết thúc';
+    }
+
+    // Chế độ sử dụng đang chọn không cho giữ mức công bố hiện tại thì báo trước khi lưu
+    get publishWarning() {
+        const maxLevel = maxPublishLevel(this.fieldsForm.controls['mode']?.value as string | null);
+        if (this.dossier.publishLevel <= maxLevel) return null;
+        return `Lưu xong, mức công bố tự hạ từ ${publishLevelBadge(this.dossier.publishLevel).label} xuống ${publishLevelBadge(maxLevel).label}. Muốn công bố lại phải gửi đề xuất.`;
     }
 
     get canSave() {
