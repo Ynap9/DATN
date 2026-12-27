@@ -4,6 +4,7 @@ using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Search;
 using kho.be.shared.Constants.Usage;
 using kho.be.shared.Settings;
+using kho.be.shared.Utils;
 using Microsoft.Extensions.Options;
 using OpenSearch.Client;
 using OpenSearch.Net;
@@ -14,14 +15,18 @@ using System.Text.RegularExpressions;
 namespace kho.be.infrastructure.external.Search.Implements
 {
     // Client giữ kết nối dùng lại nên đăng ký một bản cho cả tiến trình
-    public partial class OpenSearchExternal : ISearchExternal
+    public class OpenSearchExternal : ISearchExternal
     {
+        private static readonly Regex CodeRegex = new(OpenSearchConst.CODE_PATTERN, RegexOptions.Compiled);
+
         private readonly OpenSearchSettings _openSearchSettings;
+        private readonly string _pageAlias;
         private readonly Lazy<OpenSearchClient> _client;
 
         public OpenSearchExternal(IOptions<OpenSearchSettings> openSearchSettings)
         {
             _openSearchSettings = openSearchSettings.Value;
+            _pageAlias = String.Format(OpenSearchConst.PAGE_ALIAS_FORMAT, _openSearchSettings.IndexPrefix);
             _client = new Lazy<OpenSearchClient>(CreateClient);
         }
 
@@ -43,7 +48,7 @@ namespace kho.be.infrastructure.external.Search.Implements
 
         public bool PageIndexExists()
         {
-            var response = _client.Value.Indices.Exists(PageAlias);
+            var response = _client.Value.Indices.Exists(_pageAlias);
             // Máy chủ hỏng cũng cho Exists = false, không được hiểu nhầm là chưa có chỉ mục
             if (response.ApiCall?.HttpStatusCode is not (200 or 404))
             {
@@ -58,7 +63,7 @@ namespace kho.be.infrastructure.external.Search.Implements
             {
                 return;
             }
-            CreateIndex(String.Format(OpenSearchConst.PAGE_INDEX_FORMAT, _openSearchSettings.IndexPrefix), aliases => aliases.Alias(PageAlias));
+            CreateIndex(String.Format(OpenSearchConst.PAGE_INDEX_FORMAT, _openSearchSettings.IndexPrefix), aliases => aliases.Alias(_pageAlias));
         }
 
         public string CreateRebuildIndex(DateTime createdDate)
@@ -75,9 +80,9 @@ namespace kho.be.infrastructure.external.Search.Implements
             {
                 foreach (var name in currentNames)
                 {
-                    actions.Remove(remove => remove.Index(name).Alias(PageAlias));
+                    actions.Remove(remove => remove.Index(name).Alias(_pageAlias));
                 }
-                return actions.Add(add => add.Index(indexName).Alias(PageAlias)).RequestConfiguration(WriteTimeout);
+                return actions.Add(add => add.Index(indexName).Alias(_pageAlias)).RequestConfiguration(WriteTimeout);
             }));
         }
 
@@ -92,7 +97,7 @@ namespace kho.be.infrastructure.external.Search.Implements
         public SearchIndexSizeDto CountPages()
         {
             var response = _client.Value.Search<SearchPageDto>(search => search
-                .Index(PageAlias)
+                .Index(_pageAlias)
                 .Size(0)
                 .TrackTotalHits()
                 .Aggregations(aggregations => aggregations.Cardinality(OpenSearchConst.DOSSIER_COUNT_AGGREGATION, count => count
@@ -113,7 +118,7 @@ namespace kho.be.infrastructure.external.Search.Implements
             do
             {
                 var response = _client.Value.Search<SearchPageDto>(search => search
-                    .Index(PageAlias)
+                    .Index(_pageAlias)
                     .Size(0)
                     .Aggregations(aggregations => aggregations.Composite(OpenSearchConst.DOCUMENT_COUNT_AGGREGATION, documents => documents
                         .Size(OpenSearchConst.STATE_BATCH_SIZE)
@@ -205,7 +210,7 @@ namespace kho.be.infrastructure.external.Search.Implements
         {
             var response = _client.Value.Indices.Get(String.Format(OpenSearchConst.PAGE_INDEX_PATTERN_FORMAT, _openSearchSettings.IndexPrefix));
             EnsureValid(response);
-            return response.Indices.ToDictionary(index => index.Key.Name, index => index.Value.Aliases.Keys.Any(alias => alias.Name == PageAlias));
+            return response.Indices.ToDictionary(index => index.Key.Name, index => index.Value.Aliases.Keys.Any(alias => alias.Name == _pageAlias));
         }
 
         public void SavePages(List<SearchPageDto> pages, string? indexName = null)
@@ -213,7 +218,7 @@ namespace kho.be.infrastructure.external.Search.Implements
             foreach (var batch in pages.Chunk(OpenSearchConst.SAVE_BATCH_SIZE))
             {
                 var response = _client.Value.Bulk(bulk => bulk
-                    .Index(indexName ?? PageAlias)
+                    .Index(indexName ?? _pageAlias)
                     .IndexMany(batch, (operation, page) => operation.Id(String.Format(OpenSearchConst.PAGE_ID_FORMAT, page.DocumentId, page.PageNumber)))
                     // Trang vừa ghi phải thấy ngay để lệnh gỡ trang chạy liền sau không bỏ sót
                     .Refresh(Refresh.True)
@@ -230,7 +235,7 @@ namespace kho.be.infrastructure.external.Search.Implements
         public void DeleteDossierPages(int dossierId, List<int> keptDocumentIds)
         {
             EnsureValid(_client.Value.DeleteByQuery<SearchPageDto>(delete => delete
-                .Index(PageAlias)
+                .Index(_pageAlias)
                 .Query(query => query.Bool(filter => filter
                     .Filter(must => must.Term(page => page.DossierId, dossierId))
                     .MustNot(not => not.Terms(terms => terms.Field(page => page.DocumentId).Terms(keptDocumentIds)))))
@@ -242,7 +247,7 @@ namespace kho.be.infrastructure.external.Search.Implements
         public void DeleteDocumentPages(List<int> documentIds)
         {
             EnsureValid(_client.Value.DeleteByQuery<SearchPageDto>(delete => delete
-                .Index(PageAlias)
+                .Index(_pageAlias)
                 .Query(query => query.Terms(terms => terms.Field(page => page.DocumentId).Terms(documentIds)))
                 .Refresh(Refresh.True)));
         }
@@ -294,7 +299,7 @@ namespace kho.be.infrastructure.external.Search.Implements
                 metadata.Add(new TermQuery { Field = code, Value = query.Keyword, Boost = OpenSearchConst.BOOST_CODE });
             }
             // "15/PA-STC" là số 15, ký hiệu PA-STC; nhận cả khi nằm trong câu ("quyết định số 15/PA-STC")
-            var numberAndNotation = CodeRegex().Match(query.Keyword);
+            var numberAndNotation = CodeRegex.Match(query.Keyword);
             if (numberAndNotation.Success)
             {
                 metadata.Add(new BoolQuery
@@ -307,7 +312,7 @@ namespace kho.be.infrastructure.external.Search.Implements
                     ],
                 });
             }
-            var response = _client.Value.Search<SearchPageDto>(new SearchRequest<SearchPageDto>(PageAlias)
+            var response = _client.Value.Search<SearchPageDto>(new SearchRequest<SearchPageDto>(_pageAlias)
             {
                 From = query.Skip,
                 Size = query.Take,
@@ -364,17 +369,17 @@ namespace kho.be.infrastructure.external.Search.Implements
             };
         }
 
-        public List<int> SuggestDossiers(string keyword, SearchReaderScopeDto? reader, int take)
+        public List<int> SuggestDossiers(string keyword, ReaderScopeDto? reader, int take)
         {
             return Suggest(keyword, reader, take, page => page.DossierTitle, page => page.DossierId).Select(page => page.DossierId).ToList();
         }
 
-        public List<int> SuggestDocuments(string keyword, SearchReaderScopeDto? reader, int take)
+        public List<int> SuggestDocuments(string keyword, ReaderScopeDto? reader, int take)
         {
             return Suggest(keyword, reader, take, page => page.Subject, page => page.DocumentId).Select(page => page.DocumentId).ToList();
         }
 
-        private List<SearchPageDto> Suggest(string keyword, SearchReaderScopeDto? reader, int take, Expression<Func<SearchPageDto, object?>> name,
+        private List<SearchPageDto> Suggest(string keyword, ReaderScopeDto? reader, int take, Expression<Func<SearchPageDto, object?>> name,
             Expression<Func<SearchPageDto, object?>> groupBy)
         {
             var filters = new List<QueryContainer> { new TermQuery { Field = FieldOf(page => page.Status), Value = ArchiveConst.STATUS_ACTIVE } };
@@ -382,7 +387,7 @@ namespace kho.be.infrastructure.external.Search.Implements
             {
                 filters.AddRange(MatchReader(reader));
             }
-            var response = _client.Value.Search<SearchPageDto>(new SearchRequest<SearchPageDto>(PageAlias)
+            var response = _client.Value.Search<SearchPageDto>(new SearchRequest<SearchPageDto>(_pageAlias)
             {
                 RequestConfiguration = new RequestConfiguration { RequestTimeout = TimeSpan.FromSeconds(OpenSearchConst.SUGGEST_TIMEOUT_SECONDS) },
                 Size = take,
@@ -405,7 +410,7 @@ namespace kho.be.infrastructure.external.Search.Implements
         }
 
         // Độc giả chỉ thấy hồ sơ công bố từ mục lục, đúng khoanh vùng
-        private static List<QueryContainer> MatchReader(SearchReaderScopeDto reader)
+        private static List<QueryContainer> MatchReader(ReaderScopeDto reader)
         {
             return
             [
@@ -415,14 +420,15 @@ namespace kho.be.infrastructure.external.Search.Implements
             ];
         }
 
-        private static Field FieldOf(Expression<Func<SearchPageDto, object?>> name)
+        private static Field FieldOf(Expression<Func<SearchPageDto, object?>> name, double? boost = null)
         {
-            return new Field(name);
+            return new Field(name, boost);
         }
 
-        private static Field FoldOf(Expression<Func<SearchPageDto, object?>> name)
+        // Bản bỏ dấu của trường, khớp ở đây được ít điểm hơn khớp đúng dấu
+        private static Field FoldOf(Expression<Func<SearchPageDto, object?>> name, double? boost = null)
         {
-            return new Field(name.AppendSuffix(OpenSearchConst.FOLD_FIELD));
+            return new Field(name.AppendSuffix(OpenSearchConst.FOLD_FIELD), boost * OpenSearchConst.FOLD_BOOST_RATIO);
         }
 
         // Khoanh vùng trống là công bố cho cả hai nhóm
@@ -439,6 +445,8 @@ namespace kho.be.infrastructure.external.Search.Implements
         // Nên tìm thêm lượt không đổi viết tắt, lấy điểm của lượt cao nhất
         private static DisMaxQuery MatchText(string keyword, double boost, params Expression<Func<SearchPageDto, object?>>[] names)
         {
+            var textFields = names.Select(name => FieldOf(name, boost)).ToArray();
+            var foldFields = names.Select(name => FoldOf(name, boost)).ToArray();
             return new DisMaxQuery
             {
                 Queries =
@@ -447,21 +455,21 @@ namespace kho.be.infrastructure.external.Search.Implements
                     {
                         Query = keyword,
                         MinimumShouldMatch = OpenSearchConst.MINIMUM_SHOULD_MATCH,
-                        Fields = names.SelectMany(name => AccentedAndFold(name, boost)).ToArray(),
+                        Fields = textFields.Concat(foldFields).ToArray(),
                     },
                     new MultiMatchQuery
                     {
                         Query = keyword,
                         Analyzer = OpenSearchConst.ANALYZER_TEXT,
                         MinimumShouldMatch = OpenSearchConst.MINIMUM_SHOULD_MATCH,
-                        Fields = names.Select(name => AccentedAndFold(name, boost)[0]).ToArray(),
+                        Fields = textFields,
                     },
                     new MultiMatchQuery
                     {
                         Query = keyword,
                         Analyzer = OpenSearchConst.ANALYZER_FOLD,
                         MinimumShouldMatch = OpenSearchConst.MINIMUM_SHOULD_MATCH,
-                        Fields = names.Select(name => AccentedAndFold(name, boost)[1]).ToArray(),
+                        Fields = foldFields,
                     },
                 ],
             };
@@ -475,13 +483,8 @@ namespace kho.be.infrastructure.external.Search.Implements
                 Query = keyword,
                 Type = TextQueryType.Phrase,
                 Slop = OpenSearchConst.PHRASE_SLOP,
-                Fields = AccentedAndFold(name, boost),
+                Fields = new[] { FieldOf(name, boost), FoldOf(name, boost) },
             };
-        }
-
-        private static Field[] AccentedAndFold(Expression<Func<SearchPageDto, object?>> name, double boost)
-        {
-            return [new Field(name, boost), new Field(name.AppendSuffix(OpenSearchConst.FOLD_FIELD), boost * OpenSearchConst.FOLD_BOOST_RATIO)];
         }
 
         // Mã hoá HTML phần chữ gốc nên giao diện hiện được thẻ mark mà không chạy mã nằm trong tài liệu
@@ -506,20 +509,9 @@ namespace kho.be.infrastructure.external.Search.Implements
         {
             var text = highlights.OrderBy(h => h.Key.EndsWith(OpenSearchConst.FOLD_FIELD)).SelectMany(h => h.Value)
                 .MaxBy(fragment => fragment.Split(OpenSearchConst.HIGHLIGHT_PRE_TAG).Length);
-            return text == null ? null : AdjacentMarkRegex().Replace(WhitespaceRegex().Replace(text, " "), " ").Trim();
+            return text == null ? null
+                : VietnameseTextUtils.CollapseSpaces(text).Replace($"{OpenSearchConst.HIGHLIGHT_POST_TAG} {OpenSearchConst.HIGHLIGHT_PRE_TAG}", " ");
         }
-
-        // Số (có thể kèm một chữ cái: 325a), dấu gạch chéo, ký hiệu gồm các cụm nối bằng "-" hoặc "/"
-        [GeneratedRegex(@"(\d+\p{L}?)\s*/\s*([\p{L}\d&]+(?:\s*[-/]\s*[\p{L}\d&]+)*)")]
-        private static partial Regex CodeRegex();
-
-        [GeneratedRegex(@"\s+")]
-        private static partial Regex WhitespaceRegex();
-
-        [GeneratedRegex("</mark> <mark>")]
-        private static partial Regex AdjacentMarkRegex();
-
-        private string PageAlias => String.Format(OpenSearchConst.PAGE_ALIAS_FORMAT, _openSearchSettings.IndexPrefix);
 
         private static IRequestConfiguration WriteTimeout(RequestConfigurationDescriptor request)
         {

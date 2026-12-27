@@ -8,13 +8,12 @@ using Microsoft.Extensions.Options;
 
 namespace kho.be.tests.Search
 {
-    // Máy chủ giả ghi lại yêu cầu tạo chỉ mục, không cần OpenSearch thật
     public class OpenSearchPageIndexTests
     {
         [Fact]
         public void CreatePageIndex_WhenMissing_MapsEveryFieldOfPage()
         {
-            var requests = Run(aliasExists: false);
+            var requests = CreatePageIndex(aliasExists: false);
 
             var create = Assert.Single(requests, r => r.Method == "PUT");
             Assert.Equal("/kho-pages-v1", create.Path);
@@ -28,7 +27,7 @@ namespace kho.be.tests.Search
         [Fact]
         public void CreatePageIndex_AppliesAbbreviationOnlyWhenSearching()
         {
-            var create = Assert.Single(Run(aliasExists: false), r => r.Method == "PUT");
+            var create = Assert.Single(CreatePageIndex(aliasExists: false), r => r.Method == "PUT");
 
             var analyzers = JsonDocument.Parse(create.Body).RootElement.GetProperty("settings").GetProperty("analysis").GetProperty("analyzer");
             Assert.DoesNotContain("vi_abbreviation", analyzers.GetProperty("vi_text").ToString());
@@ -42,7 +41,7 @@ namespace kho.be.tests.Search
         [Fact]
         public void CreatePageIndex_KeepsAccentedAbbreviationOutOfFoldedText()
         {
-            var create = Assert.Single(Run(aliasExists: false), r => r.Method == "PUT");
+            var create = Assert.Single(CreatePageIndex(aliasExists: false), r => r.Method == "PUT");
 
             var analysis = JsonDocument.Parse(create.Body).RootElement.GetProperty("settings").GetProperty("analysis");
             var synonyms = analysis.GetProperty("filter").GetProperty("vi_abbreviation").GetProperty("synonyms").EnumerateArray().Select(s => s.GetString());
@@ -55,13 +54,13 @@ namespace kho.be.tests.Search
         [Fact]
         public void CreatePageIndex_WhenAliasExists_DoesNothing()
         {
-            Assert.DoesNotContain(Run(aliasExists: true), r => r.Method == "PUT");
+            Assert.DoesNotContain(CreatePageIndex(aliasExists: true), r => r.Method == "PUT");
         }
 
         [Fact]
         public void CreateRebuildIndex_IsNotVisibleToSearchUntilSwitched()
         {
-            var requests = Serve(1, _ => "{\"acknowledged\":true,\"shards_acknowledged\":true}",
+            var requests = FakeOpenSearchServer.Run(1, _ => "{\"acknowledged\":true,\"shards_acknowledged\":true}",
                 external => Assert.Equal("kho-pages-20261227040506", external.CreateRebuildIndex(new DateTime(2026, 12, 27, 4, 5, 6))));
 
             var create = Assert.Single(requests);
@@ -74,7 +73,7 @@ namespace kho.be.tests.Search
         [Fact]
         public void SwitchPageIndex_MovesAliasInOneRequest()
         {
-            var requests = Serve(2, method => method == "GET" ? TwoIndexes : "{\"acknowledged\":true}", external => external.SwitchPageIndex("kho-pages-20261227040506"));
+            var requests = FakeOpenSearchServer.Run(2, method => method == "GET" ? TwoIndexes : "{\"acknowledged\":true}", external => external.SwitchPageIndex("kho-pages-20261227040506"));
 
             var switched = Assert.Single(requests, r => r.Method == "POST");
             Assert.Equal("/_aliases", switched.Path);
@@ -86,7 +85,7 @@ namespace kho.be.tests.Search
         [Fact]
         public void DeleteUnusedPageIndexes_KeepsIndexInUse()
         {
-            var requests = Serve(2, method => method == "GET" ? TwoIndexes : "{\"acknowledged\":true}", external => external.DeleteUnusedPageIndexes());
+            var requests = FakeOpenSearchServer.Run(2, method => method == "GET" ? TwoIndexes : "{\"acknowledged\":true}", external => external.DeleteUnusedPageIndexes());
 
             Assert.Equal("/kho-pages-*", Uri.UnescapeDataString(Assert.Single(requests, r => r.Method == "GET").Path));
             Assert.Equal("/kho-pages-20261227040506", Assert.Single(requests, r => r.Method == "DELETE").Path);
@@ -94,58 +93,11 @@ namespace kho.be.tests.Search
 
         private const string TwoIndexes = "{\"kho-pages-v1\":{\"aliases\":{\"kho-pages\":{}}},\"kho-pages-20261227040506\":{\"aliases\":{}}}";
 
-        private static List<(string Method, string Path, string Body)> Serve(int requestCount, Func<string, string> respond, Action<OpenSearchExternal> act)
+        // Đã có chỉ mục thì chỉ có lượt hỏi, chưa có thì thêm lượt tạo
+        private static List<(string Method, string Path, string Body)> CreatePageIndex(bool aliasExists)
         {
-            var port = Random.Shared.Next(20000, 40000);
-            var requests = new List<(string, string, string)>();
-            using var listener = new HttpListener();
-            listener.Prefixes.Add($"http://127.0.0.1:{port}/");
-            listener.Start();
-            // Nhận đủ là tự kết thúc: đóng HttpListener khi đang chờ yêu cầu làm sập tiến trình test
-            var server = Task.Run(() =>
-            {
-                for (var i = 0; i < requestCount; i++)
-                {
-                    var context = listener.GetContext();
-                    using var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8);
-                    requests.Add((context.Request.HttpMethod, context.Request.Url!.AbsolutePath, reader.ReadToEnd()));
-                    context.Response.ContentType = "application/json";
-                    context.Response.OutputStream.Write(Encoding.UTF8.GetBytes(respond(context.Request.HttpMethod)));
-                    context.Response.Close();
-                }
-            });
-            act(new OpenSearchExternal(Options.Create(new OpenSearchSettings { Url = $"http://127.0.0.1:{port}", IndexPrefix = "kho" })));
-            Assert.True(server.Wait(TimeSpan.FromSeconds(10)));
-            return requests;
-        }
-
-        private static List<(string Method, string Path, string Body)> Run(bool aliasExists)
-        {
-            var port = Random.Shared.Next(20000, 40000);
-            var requests = new List<(string, string, string)>();
-            using var listener = new HttpListener();
-            listener.Prefixes.Add($"http://127.0.0.1:{port}/");
-            listener.Start();
-            // Đã có chỉ mục thì chỉ có lượt hỏi, chưa có thì thêm lượt tạo. Nhận đủ là tự kết thúc: đóng HttpListener khi đang chờ yêu cầu làm sập tiến trình test
-            var server = Task.Run(() =>
-            {
-                for (var i = 0; i < (aliasExists ? 1 : 2); i++)
-                {
-                    var context = listener.GetContext();
-                    using var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8);
-                    requests.Add((context.Request.HttpMethod, context.Request.Url!.AbsolutePath, reader.ReadToEnd()));
-                    context.Response.ContentType = "application/json";
-                    context.Response.StatusCode = context.Request.HttpMethod == "HEAD" && !aliasExists ? 404 : 200;
-                    if (context.Request.HttpMethod != "HEAD")
-                    {
-                        context.Response.OutputStream.Write(Encoding.UTF8.GetBytes("{\"acknowledged\":true,\"shards_acknowledged\":true,\"index\":\"kho-pages-v1\"}"));
-                    }
-                    context.Response.Close();
-                }
-            });
-            new OpenSearchExternal(Options.Create(new OpenSearchSettings { Url = $"http://127.0.0.1:{port}", IndexPrefix = "kho" })).CreatePageIndex();
-            Assert.True(server.Wait(TimeSpan.FromSeconds(10)));
-            return requests;
+            return FakeOpenSearchServer.Run(aliasExists ? 1 : 2, method => method != "HEAD" ? "{\"acknowledged\":true,\"shards_acknowledged\":true}" : aliasExists ? String.Empty : null,
+                external => external.CreatePageIndex());
         }
     }
 }

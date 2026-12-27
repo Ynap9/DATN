@@ -31,6 +31,8 @@ namespace kho.be.shared.Constants.Search
         public const int PHRASE_SLOP = 2;
         // Số từ tối đa mà chữ cuối đang gõ dở được mở rộng ra
         public const int SUGGEST_MAX_EXPANSIONS = 200;
+        // Số (có thể kèm một chữ cái: 325a), dấu gạch chéo, ký hiệu gồm các cụm nối bằng "-" hoặc "/"
+        public const string CODE_PATTERN = @"(\d+\p{L}?)\s*/\s*([\p{L}\d&]+(?:\s*[-/]\s*[\p{L}\d&]+)*)";
         public const string METADATA_QUERY_NAME = "metadata";
 
         public const int PAGES_PER_DOCUMENT = 3;

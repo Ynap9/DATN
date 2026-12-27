@@ -15,8 +15,8 @@ import { FullTextResultComponent } from '@/shared/components/full-text-result/fu
 import { SearchKeywordInputComponent } from '@/shared/components/search-keyword-input/search-keyword-input.component';
 import { ARCHIVE_DOCUMENT_URL, archiveGroupLabel } from '@/shared/constants/archive.constants';
 import { FULL_TEXT_ERROR_UNAVAILABLE, FULL_TEXT_PAGE_SIZE, PDF_PAGE_PARAM, SEARCH_TAB, SEARCH_TAB_PARAM } from '@/shared/constants/full-text-search.constants';
-import { SEARCH_BACK_STATE } from '@/shared/constants/usage.constants';
 import { SEARCH_KEYWORD_RETENTION_MONTHS } from '@/shared/constants/search-keyword.constants';
+import { SEARCH_BACK_STATE } from '@/shared/constants/usage.constants';
 import { numberParam } from '@/shared/utils/number-param';
 
 // Thẻ Nội dung văn bản của màn Tìm văn bản. Bộ lọc nằm trên URL để quay lại từ màn xem văn bản vẫn giữ kết quả

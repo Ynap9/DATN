@@ -1,6 +1,6 @@
 # Lưu trữ: sao lưu và phục hồi
 
-> **Phần 8.2 của module lưu trữ** · trước: [08-module-luu-tru.md](08-module-luu-tru.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-21 (KHO-BQ-B, TT05 Đ30–31, NĐ 113 Đ21–22).
+> **Phần 8.2 của module lưu trữ** · trước: [08-module-luu-tru.md](08-module-luu-tru.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-28 (KHO-BQ-B, TT05 Đ30–31, NĐ 113 Đ21–22).
 
 ## Cấu hình (`Backup`, `BackupSettings`)
 
@@ -62,7 +62,8 @@ nó; mọi lượt Lỗi (chỉ còn tệp dở). Lượt loại 3 Đạt / Khô
 - Huỷ tài liệu (`RemoveObjectsExceptLatestAsync`) giữ tệp ở lượt mới nhất có tệp đó để phục hồi tay khi cần, gỡ tệp và tên tệp khỏi các lượt
   cũ hơn. Lượt giữ hết theo chu kỳ giữ như mọi lượt. Phục hồi theo sự cố vẫn chặn hồ sơ Đã hủy (`4452`). Số tệp / dung lượng ghi ở lượt giữ như lúc sao lưu.
 - Phục hồi CSDL làm ngoài hệ thống: `database-url` (link tạm `.bak`, cần `Backup.Update`) + `RecordDatabaseRestore` (sự cố Mới ghi thành
-  Đã phục hồi, Lỗi giữ nguyên). Biên bản PL7_04.
+  Đã phục hồi, Lỗi giữ nguyên). Biên bản PL7_04. Xong thì bấm Dựng lại toàn bộ ở màn Chỉ mục tìm kiếm ([19-2](19-2-chi-muc-tim-kiem.md)): chỉ mục
+  không nằm trong bản sao lưu nên đang mới hơn DB vừa phục hồi.
 
 ## API `api/v1/archive/backup` (View xem / xuất, Update chạy / nhập / phục hồi / link `.bak`)
 

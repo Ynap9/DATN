@@ -1,7 +1,7 @@
 # Tìm trong nội dung văn bản
 
 > Tìm theo chữ của tài liệu và đặc tả bằng OpenSearch. Máy chủ, chỉ mục ở [05-ha-tang.md](05-ha-tang.md), hàng đợi và dựng lại ở [19-2](19-2-chi-muc-tim-kiem.md); màn hình ở
-> [fe 06](../../../fe/kho/architecture/06-khai-thac.md) (độc giả), [fe 04](../../../fe/kho/architecture/04-tai-lieu-luu-tru.md) (cán bộ). Cập nhật 2026-12-27.
+> [fe 06](../../../fe/kho/architecture/06-khai-thac.md) (độc giả), [fe 04](../../../fe/kho/architecture/04-tai-lieu-luu-tru.md) (cán bộ). Cập nhật 2026-12-28.
 
 | API | Quyền | Phạm vi |
 |---|---|---|
@@ -25,7 +25,8 @@ Từ khoá trống thì trả rỗng, dài hơn 200 ký tự thì cắt.
 | Mục lục | Chỉ đặc tả | Không |
 | Chưa công bố | Không thấy | Không |
 
-Quyền được kiểm hai lần vì chỉ mục chậm hơn DB tới một phút: lần đầu trong câu tìm, lần sau bằng DB. Hồ sơ vừa hạ xuống mục lục thì bỏ đoạn
+Quyền được kiểm hai lần vì chỉ mục chậm hơn DB tới một phút: lần đầu trong câu tìm, lần sau bằng DB.
+Lần sau xét cả chế độ Mật của từng văn bản, vì hồ sơ không Mật vẫn có thể chứa văn bản Mật. Hồ sơ vừa hạ xuống mục lục thì bỏ đoạn
 trích; văn bản chỉ khớp ở nội dung thì bỏ hẳn, vì chỉ riêng việc nó có trong kết quả đã lộ là tài liệu chứa từ đó.
 
 Lưu ý: văn bản bị bỏ ở lần kiểm sau vẫn nằm trong tổng số, nên trong khoảng một phút đó tổng có thể lớn hơn số dòng hiện ra.

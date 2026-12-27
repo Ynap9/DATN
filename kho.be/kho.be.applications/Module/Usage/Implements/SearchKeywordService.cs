@@ -37,6 +37,7 @@ namespace kho.be.applications.Module.Usage.Implements
         // Gọi sau khi đã có kết quả tìm; ghi lỗi thì người dùng vẫn phải nhận được kết quả
         public void Add(string? keyword, int searchTab, int pageNumber, int resultCount)
         {
+            _logger.LogInformation($"{nameof(Add)} searchTab={searchTab}, page={pageNumber}, resultCount={resultCount}");
             if (String.IsNullOrWhiteSpace(keyword) || pageNumber > 1)
             {
                 return;
@@ -45,8 +46,7 @@ namespace kho.be.applications.Module.Usage.Implements
             {
                 var userId = getCurrentUserId();
                 var now = GetVietnamTime();
-                var text = VietnameseTextUtils.CollapseSpaces(keyword);
-                text = text.Length > SearchKeywordConst.KEYWORD_MAX_LENGTH ? text[..SearchKeywordConst.KEYWORD_MAX_LENGTH] : text;
+                var text = StringUtils.Truncate(VietnameseTextUtils.CollapseSpaces(keyword), SearchKeywordConst.KEYWORD_MAX_LENGTH);
                 var normalized = VietnameseTextUtils.NormalizeKeyword(text);
                 var duplicateFrom = now.AddMinutes(-SearchKeywordConst.DUPLICATE_MINUTES);
                 if (_khoDbContext.SearchKeywordLogs.Any(x => x.UserId == userId && x.CreatedDate >= duplicateFrom && x.SearchTab == searchTab && x.KeywordNormalized == normalized))
@@ -76,6 +76,7 @@ namespace kho.be.applications.Module.Usage.Implements
         // Từ hay tìm bắt đầu bằng chữ đang gõ, chỉ lấy của nhóm người đang tìm; hiện cách viết được dùng nhiều nhất
         public List<string> FindPopular(string keyword)
         {
+            _logger.LogInformation($"{nameof(FindPopular)}");
             var audience = FindCurrentAudience();
             var normalized = VietnameseTextUtils.NormalizeKeyword(keyword);
             var popular = _khoDbContext.SearchKeywordLogs

@@ -13,6 +13,6 @@ namespace kho.be.applications.Base.Dtos.Search
         public int? FromYear { get; set; }
         public int? ToYear { get; set; }
         // null là cán bộ: thấy mọi hồ sơ đang lưu, không xét công bố
-        public SearchReaderScopeDto? Reader { get; set; }
+        public ReaderScopeDto? Reader { get; set; }
     }
 }

@@ -59,6 +59,7 @@ Khác sh.be: `applications → data` (sh.be ngược lại, data implement Repos
 | [17-module-so-phuc-vu-doc-gia.md](17-module-so-phuc-vu-doc-gia.md) | Bốn sổ TT06 (độc giả, phiếu đọc, phiếu sao, xác thực): xem theo khoảng ngày, xuất Excel có tờ bìa |
 | [19-tim-toan-van.md](19-tim-toan-van.md) | Tìm trong nội dung văn bản bằng OpenSearch: quyền xem, thứ hạng, giới hạn lượt, từ khoá không vào log |
 | [19-2-chi-muc-tim-kiem.md](19-2-chi-muc-tim-kiem.md) | Quản lý chỉ mục tìm kiếm: hàng đợi, đối soát hằng đêm, dựng lại, hồ sơ lỗi |
+| [19-3-van-hanh-tim-kiem.md](19-3-van-hanh-tim-kiem.md) | Vận hành máy chủ OpenSearch: cài, đổi mật khẩu / chứng thư, khi nào dựng lại, xử lý lỗi |
 | [18-trang-chu-so-lieu.md](18-trang-chu-so-lieu.md) | Trang chủ số liệu: thẻ số liệu, việc cần chú ý, hoạt động và tỷ lệ đúng hạn trong kỳ, xuất Excel thống kê |
 | [09-module-su-dung.md](09-module-su-dung.md) | Tra cứu cho độc giả: lọc hồ sơ công bố, mục lục, bản đọc toàn văn đóng tên lưu trữ |
 | [08-module-luu-tru.md](08-module-luu-tru.md) | Sổ phương tiện lưu trữ: hạn chuyển đổi = hết độ bền − 1 năm, cờ vàng / đỏ, đổi trạng thái, chặn xoá |

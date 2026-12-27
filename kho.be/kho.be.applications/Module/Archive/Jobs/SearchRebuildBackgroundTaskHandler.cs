@@ -23,7 +23,7 @@ namespace kho.be.applications.Module.Archive.Jobs
         // Dựng lại toàn bộ chỉ mục tìm kiếm
         public async Task<object?> ExecuteAsync(BackgroundTask backgroundTask, IBackgroundTaskProgress progress)
         {
-            return await _searchIndexService.RebuildFromJobAsync(progress);
+            return await _searchIndexService.RebuildFromJob(progress);
         }
     }
 }

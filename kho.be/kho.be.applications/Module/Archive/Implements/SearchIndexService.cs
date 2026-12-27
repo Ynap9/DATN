@@ -75,9 +75,8 @@ namespace kho.be.applications.Module.Archive.Implements
             }
         }
 
-        // Đưa các hồ sơ trong hàng đợi lên máy chủ tìm kiếm, từng lô tới khi hết; mỗi hồ sơ lấy trạng thái mới nhất trong DB nên nhiều dòng
-        // của một hồ sơ chỉ làm một lần. Dừng khi đang sao lưu vì tác vụ này có ghi DB
-        public async Task ProcessQueueAsync()
+        // Mỗi hồ sơ lấy trạng thái mới nhất trong DB nên nhiều dòng chỉ làm một lần. Dừng khi đang sao lưu vì tác vụ này có ghi DB
+        public async Task IndexQueuedDossiers()
         {
             if (!_searchExternal.IsConfigured || _backupService.IsWriteLocked())
             {
@@ -100,7 +99,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 catch (Exception ex)
                 {
                     // Máy chủ tìm kiếm tắt thì hàng đợi nằm chờ, không tính là lần lỗi của hồ sơ
-                    _logger.LogWarning(ex, $"{nameof(ProcessQueueAsync)}");
+                    _logger.LogWarning(ex, $"{nameof(IndexQueuedDossiers)}");
                     return;
                 }
                 if (!_searchExternal.PageIndexExists())
@@ -138,7 +137,7 @@ namespace kho.be.applications.Module.Archive.Implements
                         }
                         catch (Exception ex)
                         {
-                            _logger.LogError(ex, $"{nameof(ProcessQueueAsync)} dossierId={dossierRows.Key}");
+                            _logger.LogError(ex, $"{nameof(IndexQueuedDossiers)} dossierId={dossierRows.Key}");
                             var attempts = dossierRows.Max(o => o.Attempts) + 1;
                             var nextAttemptDate = GetVietnamTime().AddMinutes(RetryDelayMinutes(attempts));
                             var error = ex is UserFriendlyException ? StringUtils.Truncate(ex.Message, SearchIndexConst.LAST_ERROR_MAX_LENGTH) : SearchIndexConst.ERROR_SAVE;
@@ -149,7 +148,7 @@ namespace kho.be.applications.Module.Archive.Implements
                         }
                         _khoDbContext.ChangeTracker.Clear();
                     }
-                    _logger.LogInformation($"{nameof(ProcessQueueAsync)} rows={rows.Count}");
+                    _logger.LogInformation($"{nameof(IndexQueuedDossiers)} rows={rows.Count}");
                 }
             }
             finally
@@ -162,8 +161,7 @@ namespace kho.be.applications.Module.Archive.Implements
             }
         }
 
-        // So từng văn bản trong chỉ mục với DB, hồ sơ thiếu, thừa hoặc lệch thì đưa vào hàng đợi để cập nhật lại. Bắt trường hợp có chỗ đổi hồ sơ
-        // mà không báo hàng đợi, hoặc chỉ mục bị sửa từ bên ngoài
+        // Bắt trường hợp có chỗ đổi hồ sơ mà không báo hàng đợi, hoặc chỉ mục bị sửa từ bên ngoài
         public void Reconcile()
         {
             if (!_searchExternal.IsConfigured || _backupService.IsWriteLocked() || !_searchExternal.PageIndexExists())
@@ -292,7 +290,7 @@ namespace kho.be.applications.Module.Archive.Implements
             };
         }
 
-        // Chỉ dời giờ thử về hiện tại, tác vụ mỗi phút sẽ làm. Hồ sơ vừa xong thì không còn dòng nào để dời
+        // Chỉ dời giờ thử về hiện tại, tác vụ mỗi phút sẽ làm
         public void Retry(int dossierId)
         {
             _logger.LogInformation($"{nameof(Retry)} dossierId={dossierId}");
@@ -301,7 +299,6 @@ namespace kho.be.applications.Module.Archive.Implements
                 .ExecuteUpdate(s => s.SetProperty(o => o.NextAttemptDate, now));
         }
 
-        // Mỗi lúc chỉ một lượt (khoá độc quyền của tác vụ nền)
         public int StartRebuild(StartSearchRebuildDto dto)
         {
             _logger.LogInformation($"{nameof(StartRebuild)} dto={JsonSerializer.Serialize(dto)}");
@@ -336,19 +333,21 @@ namespace kho.be.applications.Module.Archive.Implements
             return taskId;
         }
 
-        // Nạp đủ vào bản chỉ mục mới rồi mới chuyển sang, trong lúc đó người dùng vẫn tìm trên bản cũ. Giữ khoá hàng đợi suốt lượt: hồ sơ đổi giữa
-        // chừng nằm chờ, chuyển xong mới được cập nhật vào bản mới nên không sót. Không dừng khi đang sao lưu vì lượt sao lưu chờ tác vụ này xong
-        public async Task<SearchRebuildResultDto> RebuildFromJobAsync(IBackgroundTaskProgress progress)
+        // Nạp đủ vào bản mới rồi mới chuyển sang, trong lúc đó vẫn tìm trên bản cũ. Giữ khoá hàng đợi suốt lượt để hồ sơ đổi giữa chừng
+        // được cập nhật vào bản mới. Không dừng khi đang sao lưu vì lượt sao lưu chờ tác vụ này xong
+        public async Task<SearchRebuildResultDto> RebuildFromJob(IBackgroundTaskProgress progress)
         {
-            _logger.LogInformation(nameof(RebuildFromJobAsync));
+            _logger.LogInformation(nameof(RebuildFromJob));
             _khoDbContext.Database.OpenConnection();
             var locked = false;
             try
             {
-                while (!(locked = TryLockQueue()))
+                locked = TryLockQueue();
+                while (!locked)
                 {
                     await progress.ReportAsync(0, SearchIndexConst.PROGRESS_WAITING);
                     await Task.Delay(TimeSpan.FromSeconds(SearchIndexConst.LOCK_POLL_SECONDS));
+                    locked = TryLockQueue();
                 }
                 // Bản dở của lượt trước bị ngắt giữa chừng
                 _searchExternal.DeleteUnusedPageIndexes();
@@ -356,40 +355,41 @@ namespace kho.be.applications.Module.Archive.Implements
                     .Select(d => new { d.Id, DocumentCount = _khoDbContext.ArchiveDocuments.Count(x => x.DossierId == d.Id) }).ToList();
                 var result = new SearchRebuildResultDto { DossierCount = dossiers.Count };
                 var total = dossiers.Sum(d => d.DocumentCount);
-                try
+                var indexName = _searchExternal.CreateRebuildIndex(GetVietnamTime());
+                foreach (var dossier in dossiers)
                 {
-                    var indexName = _searchExternal.CreateRebuildIndex(GetVietnamTime());
-                    foreach (var dossier in dossiers)
+                    try
                     {
-                        try
-                        {
-                            await IndexDossierAsync(dossier.Id, indexName);
-                        }
-                        // Chỉ bỏ qua hồ sơ hỏng tệp. Lỗi khác (máy chủ tìm kiếm, DB) thì dừng cả lượt, không chuyển sang bản thiếu dữ liệu
-                        catch (UserFriendlyException ex)
-                        {
-                            _logger.LogWarning(ex, $"{nameof(RebuildFromJobAsync)} dossierId={dossier.Id}");
-                            _khoDbContext.ChangeTracker.Clear();
-                            result.ErrorCount++;
-                            var now = GetVietnamTime();
-                            _khoDbContext.SearchOutboxes.Add(new SearchOutbox
-                            {
-                                DossierId = dossier.Id,
-                                CreatedDate = now,
-                                Attempts = 1,
-                                NextAttemptDate = now.AddMinutes(RetryDelayMinutes(1)),
-                                LastError = StringUtils.Truncate(ex.Message, SearchIndexConst.LAST_ERROR_MAX_LENGTH),
-                            });
-                            _khoDbContext.SaveChanges();
-                        }
-                        _khoDbContext.ChangeTracker.Clear();
-                        result.DocumentCount += dossier.DocumentCount;
-                        await progress.ReportAsync(total == 0 ? 0 : result.DocumentCount * 100 / total,
-                            String.Format(CultureInfo.GetCultureInfo("vi-VN"), SearchIndexConst.PROGRESS_FORMAT, result.DocumentCount, total));
+                        await IndexDossierAsync(dossier.Id, indexName);
                     }
-                    _searchExternal.SwitchPageIndex(indexName);
+                    // Chỉ bỏ qua hồ sơ hỏng tệp. Lỗi khác (máy chủ tìm kiếm, DB) thì dừng cả lượt, không chuyển sang bản thiếu dữ liệu
+                    catch (UserFriendlyException ex)
+                    {
+                        _logger.LogWarning(ex, $"{nameof(RebuildFromJob)} dossierId={dossier.Id}");
+                        _khoDbContext.ChangeTracker.Clear();
+                        result.ErrorCount++;
+                        var now = GetVietnamTime();
+                        _khoDbContext.SearchOutboxes.Add(new SearchOutbox
+                        {
+                            DossierId = dossier.Id,
+                            CreatedDate = now,
+                            Attempts = 1,
+                            NextAttemptDate = now.AddMinutes(RetryDelayMinutes(1)),
+                            LastError = StringUtils.Truncate(ex.Message, SearchIndexConst.LAST_ERROR_MAX_LENGTH),
+                        });
+                        _khoDbContext.SaveChanges();
+                    }
+                    _khoDbContext.ChangeTracker.Clear();
+                    result.DocumentCount += dossier.DocumentCount;
+                    await progress.ReportAsync(total == 0 ? 0 : result.DocumentCount * 100 / total,
+                        String.Format(CultureInfo.GetCultureInfo("vi-VN"), SearchIndexConst.PROGRESS_FORMAT, result.DocumentCount, total));
                 }
-                finally
+                _searchExternal.SwitchPageIndex(indexName);
+                return result;
+            }
+            finally
+            {
+                if (locked)
                 {
                     // Xong thì xoá bản cũ, hỏng thì xoá bản mới. Xoá không được thì lượt sau dọn
                     try
@@ -398,15 +398,8 @@ namespace kho.be.applications.Module.Archive.Implements
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogWarning(ex, $"{nameof(RebuildFromJobAsync)}");
+                        _logger.LogWarning(ex, $"{nameof(RebuildFromJob)}");
                     }
-                }
-                return result;
-            }
-            finally
-            {
-                if (locked)
-                {
                     UnlockQueue();
                 }
                 _khoDbContext.Database.CloseConnection();

@@ -40,9 +40,9 @@ namespace kho.be.applications.Base.Interfaces.External.Search
         SearchPageResultDto SearchPages(SearchPageQueryDto query);
 
         // Hồ sơ Đang lưu có tiêu đề chứa cụm đang gõ, chữ cuối có thể gõ dở; reader null là cán bộ
-        List<int> SuggestDossiers(string keyword, SearchReaderScopeDto? reader, int take);
+        List<int> SuggestDossiers(string keyword, ReaderScopeDto? reader, int take);
 
         // Như trên nhưng theo trích yếu văn bản
-        List<int> SuggestDocuments(string keyword, SearchReaderScopeDto? reader, int take);
+        List<int> SuggestDocuments(string keyword, ReaderScopeDto? reader, int take);
     }
 }

@@ -16,10 +16,10 @@ import { UsageCartService } from '@/services/usage-cart.service';
 import { FullTextResultComponent } from '@/shared/components/full-text-result/full-text-result.component';
 import { SearchKeywordInputComponent } from '@/shared/components/search-keyword-input/search-keyword-input.component';
 import { DOCUMENT_ID_PARAM, FULL_TEXT_ERROR_UNAVAILABLE, PDF_PAGE_PARAM, SEARCH_TAB, SEARCH_TAB_PARAM } from '@/shared/constants/full-text-search.constants';
-import { SEARCH_KEYWORD_RETENTION_MONTHS } from '@/shared/constants/search-keyword.constants';
-import { numberParam } from '@/shared/utils/number-param';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
+import { SEARCH_KEYWORD_RETENTION_MONTHS } from '@/shared/constants/search-keyword.constants';
 import { ARCHIVE_KINDS, publishLevelBadge, SEARCH_BACK_STATE, SEARCH_PAGE_SIZE, USAGE_SEARCH_URL, yearRange } from '@/shared/constants/usage.constants';
+import { numberParam } from '@/shared/utils/number-param';
 import { UsageCartPanelComponent } from '../shared/usage-cart-panel.component';
 import { SearchCartCellComponent } from './search-cart-cell.component';
 import { SearchCodeCellComponent } from './search-code-cell.component';
@@ -28,7 +28,7 @@ type SearchRow = IViewPublicDossier & { yearText: string };
 
 const FILTER_KEYS = ['keyword', 'fondsId', 'fromYear', 'toYear', 'kind', 'topicId'];
 
-// Tra cứu cho độc giả: thẻ Hồ sơ chưa tìm thì hiện chuyên đề công khai, tìm thì hiện bảng; thẻ Nội dung văn bản tìm theo chữ của tài liệu. Bộ lọc nằm trên URL để quay lại từ trang hồ sơ vẫn giữ kết quả
+// Bộ lọc nằm trên URL để quay lại từ trang hồ sơ vẫn giữ kết quả
 @Component({
     selector: 'app-search-page',
     imports: [SharedImports, PageHeader, DataTable, AppSelectComponent, InputNumberModule, TabsModule, UsageCartPanelComponent, FullTextResultComponent, SearchKeywordInputComponent],

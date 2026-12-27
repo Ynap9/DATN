@@ -52,6 +52,7 @@ namespace kho.be.applications.Module.Archive.Implements
         // Tìm trong nội dung văn bản của mọi hồ sơ Đang lưu, không xét mức công bố
         public PagingResult<GetListFullTextDocumentDto> SearchFullText(FindPagingArchiveFullTextDto dto)
         {
+            _logger.LogInformation($"{nameof(SearchFullText)} fondsId={dto.FondsId}, groupId={dto.GroupId}, documentTypeId={dto.DocumentTypeId}, page={dto.PageNumber}");
             var groupIds = dto.GroupId != null ? _fondsService.FindGroupWithDescendantIds(dto.GroupId.Value) : null;
             var result = _fullTextSearchService.SearchDocuments(dto, groupIds, null, _khoDbContext.ArchiveDossiers.Where(d => d.Status == ArchiveConst.STATUS_ACTIVE));
             _searchKeywordService.Add(dto.Keyword, SearchKeywordConst.TAB_CONTENT, dto.PageNumber, result.TotalItems);
@@ -60,6 +61,7 @@ namespace kho.be.applications.Module.Archive.Implements
 
         public List<string> Suggest(string? keyword)
         {
+            _logger.LogInformation($"{nameof(Suggest)}");
             return _fullTextSearchService.Suggest(keyword, null, _khoDbContext.ArchiveDossiers.Where(d => d.Status == ArchiveConst.STATUS_ACTIVE));
         }
 

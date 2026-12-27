@@ -44,5 +44,17 @@ namespace kho.be.shared.Constants.Search
         public const int TEXT_SOURCE_PDF = 1;
         public const int TEXT_SOURCE_OCR = 2;
         public const int TEXT_SOURCE_BROKEN = 3;
+
+        // Trang quét hỏng thật có 30–59% từ đúng âm tiết và từ 17% chữ cái đứng lẻ. Xét cả hai để không loại trang tiếng nước ngoài
+        // (ít âm tiết đúng nhưng cũng ít chữ cái đứng lẻ)
+        public const double BROKEN_SYLLABLE_RATIO = 0.6;
+        public const double BROKEN_SINGLE_LETTER_RATIO = 0.15;
+        // Ít từ quá thì tỷ lệ không có nghĩa
+        public const int BROKEN_MIN_WORDS = 10;
+        public const string WORD_PATTERN = @"\p{L}[\p{L}\p{M}]*";
+        // Phụ âm đầu + vần + phụ âm cuối của một âm tiết tiếng Việt đã bỏ dấu
+        public const string SYLLABLE_PATTERN = "^(ngh?|ch|gh|gi|kh|nh|ph|qu|th|tr|[bcdghklmnpqrstvx])?"
+            + "(uye|uya|oai|oay|oeo|uay|uoi|uou|ieu|yeu|uyu|ai|ao|au|ay|eo|eu|ia|ie|iu|oa|oe|oi|oo|ua|ue|ui|uo|uu|uy|ye|a|e|i|o|u|y)"
+            + "(ch|ng|nh|c|m|n|p|t)?$";
     }
 }

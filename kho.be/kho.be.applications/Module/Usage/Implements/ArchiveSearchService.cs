@@ -20,6 +20,7 @@ using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
 using kho.be.shared.Settings;
+using kho.be.shared.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -62,11 +63,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 dto.PageSize = ArchiveSearchConst.PAGE_SIZE_MAX;
             }
             var scope = FindCurrentReaderScope();
-            var keyword = dto.Keyword?.Trim();
-            if (keyword?.Length > ArchiveSearchConst.KEYWORD_MAX_LENGTH)
-            {
-                keyword = keyword[..ArchiveSearchConst.KEYWORD_MAX_LENGTH];
-            }
+            var keyword = StringUtils.Truncate(dto.Keyword ?? String.Empty, SearchKeywordConst.KEYWORD_MAX_LENGTH);
             var subjectFieldIds = String.IsNullOrEmpty(keyword)
                 ? []
                 : _khoDbContext.DocumentFields.IgnoreQueryFilters().Where(f => f.Code == ArchiveConst.ELEMENT_SUBJECT).Select(f => f.Id).ToList();
@@ -116,16 +113,18 @@ namespace kho.be.applications.Module.Usage.Implements
         // Tìm trong nội dung văn bản của hồ sơ công bố; mức mục lục chỉ khớp theo đặc tả
         public PagingResult<GetListFullTextDocumentDto> SearchFullText(FindPagingFullTextDto dto)
         {
+            _logger.LogInformation($"{nameof(SearchFullText)} fondsId={dto.FondsId}, documentTypeId={dto.DocumentTypeId}, page={dto.PageNumber}");
             var scope = FindCurrentReaderScope();
-            var result = _fullTextSearchService.SearchDocuments(dto, null, new SearchReaderScopeDto(scope.Nationality, scope.Organization), FindPublicDossierQuery(scope));
+            var result = _fullTextSearchService.SearchDocuments(dto, null, scope, FindPublicDossierQuery(scope));
             _searchKeywordService.Add(dto.Keyword, SearchKeywordConst.TAB_CONTENT, dto.PageNumber, result.TotalItems);
             return result;
         }
 
         public List<string> Suggest(string? keyword)
         {
+            _logger.LogInformation($"{nameof(Suggest)}");
             var scope = FindCurrentReaderScope();
-            return _fullTextSearchService.Suggest(keyword, new SearchReaderScopeDto(scope.Nationality, scope.Organization), FindPublicDossierQuery(scope));
+            return _fullTextSearchService.Suggest(keyword, scope, FindPublicDossierQuery(scope));
         }
 
         // Thông tin hồ sơ công bố cho độc giả, không có dữ liệu quản lý nội bộ (người nạp, lần nộp, cảnh báo, AIP, lịch sử sửa, PREMIS)

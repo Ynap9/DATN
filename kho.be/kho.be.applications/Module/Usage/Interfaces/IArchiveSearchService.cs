@@ -1,3 +1,4 @@
+using kho.be.applications.Base.Dtos.Search;
 using kho.be.applications.Module.Archive.Dtos.FullTextSearch;
 using kho.be.applications.Module.Usage.Dtos.ArchiveSearch;
 using kho.be.shared.HttpRequest.BaseRequest;

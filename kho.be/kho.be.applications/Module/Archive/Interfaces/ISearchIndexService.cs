@@ -8,12 +8,12 @@ namespace kho.be.applications.Module.Archive.Interfaces
     {
         void Enqueue(int dossierId);
         void RemoveDestroyedDocuments(List<int> documentIds);
-        Task ProcessQueueAsync();
+        Task IndexQueuedDossiers();
         void Reconcile();
         ViewSearchIndexStatusDto FindStatus();
         PagingResult<ViewSearchIndexErrorDto> FindErrorPaging(FindPagingSearchIndexErrorDto dto);
         void Retry(int dossierId);
         int StartRebuild(StartSearchRebuildDto dto);
-        Task<SearchRebuildResultDto> RebuildFromJobAsync(IBackgroundTaskProgress progress);
+        Task<SearchRebuildResultDto> RebuildFromJob(IBackgroundTaskProgress progress);
     }
 }

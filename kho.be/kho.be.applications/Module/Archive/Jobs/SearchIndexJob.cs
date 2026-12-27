@@ -21,7 +21,7 @@ namespace kho.be.applications.Module.Archive.Jobs
         // Mỗi phút: đưa hồ sơ vừa đổi lên máy chủ tìm kiếm
         public async Task ExecuteAsync()
         {
-            await _searchIndexService.ProcessQueueAsync();
+            await _searchIndexService.IndexQueuedDossiers();
         }
     }
 }

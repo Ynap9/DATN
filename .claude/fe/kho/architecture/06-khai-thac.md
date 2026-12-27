@@ -49,6 +49,6 @@ Bẫy: `app-select` không có input `disabled`; khoá ô bằng `FormControl.di
 
 Lưu ý: `history.state` đọc lúc bấm nút, không đọc ở hàm dựng component, vì lúc component tạo ra router có thể chưa ghi URL mới vào lịch sử.
 
-`npm run build:kho` sạch. Đã bấm thử hai thẻ trên trình duyệt (2026-12-27) bằng tài khoản quản trị; chưa thử bằng tài khoản độc giả.
+`npm run build:kho` sạch. Đã bấm thử hai thẻ trên trình duyệt (2026-12-27) bằng tài khoản quản trị và (2026-12-28) độc giả, viên chức lưu trữ, cơ quan nộp.
 
 > **Tiếp:** [07-so-phuong-tien.md](07-so-phuong-tien.md) — sổ phương tiện lưu trữ: bảng, cờ hạn chuyển đổi, đổi trạng thái.

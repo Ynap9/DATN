@@ -1,15 +1,15 @@
 # Quản lý chỉ mục tìm kiếm
 
 > Giữ chỉ mục OpenSearch khớp với DB: hàng đợi, đối soát, dựng lại, thử lại hồ sơ lỗi. Cấu trúc chỉ mục ở [05-ha-tang.md](05-ha-tang.md), phần tìm ở
-> [19-tim-toan-van.md](19-tim-toan-van.md), màn ở [fe 03](../../../fe/kho/architecture/03-man-va-ban-chep.md). Cập nhật 2026-12-27.
+> [19-tim-toan-van.md](19-tim-toan-van.md), màn ở [fe 03](../../../fe/kho/architecture/03-man-va-ban-chep.md). Vận hành máy chủ ở [19-3](19-3-van-hanh-tim-kiem.md). Cập nhật 2026-12-28.
 
 Mọi việc nằm ở `SearchIndexService`. Chỉ hồ sơ Đang lưu, không Mật mới có trong chỉ mục.
 
 | Việc | Khi nào | Hàm |
 |---|---|---|
-| Cập nhật hồ sơ vừa đổi | Mỗi phút, `SearchIndexJob` | `ProcessQueueAsync` |
+| Cập nhật hồ sơ vừa đổi | Mỗi phút, `SearchIndexJob` | `IndexQueuedDossiers` |
 | Đối soát với DB | 4 giờ sáng, `SearchReconcileJob` (`BackgroundJob:Jobs:SearchReconcile`) | `Reconcile` |
-| Dựng lại toàn bộ | Người quản trị bấm, tác vụ nền `SEARCH_REBUILD` | `StartRebuild`, `RebuildFromJobAsync` |
+| Dựng lại toàn bộ | Người quản trị bấm, tác vụ nền `SEARCH_REBUILD` | `StartRebuild`, `RebuildFromJob` |
 
 ## Hàng đợi
 
@@ -19,7 +19,7 @@ việc cùng lưu. Quên gọi thì kết quả tìm bị cũ tới lượt đ�
 - Đang sao lưu hoặc lượt trước chưa xong thì bỏ qua. Hồ sơ lỗi thì chờ gấp đôi lần trước, tối đa 1 giờ.
 - Chữ PDF tách một lần bằng PdfPig (`PdfTextExternal`), lưu ở `DocumentPageText`. Trang chữ hỏng (`VietnameseTextUtils.IsBroken`) chỉ tìm được theo đặc tả.
 - Một tệp PDF không đọc được thì các văn bản còn lại của hồ sơ vẫn lên chỉ mục, hồ sơ nằm lại hàng đợi kèm mã văn bản hỏng.
-- Xoá chỉ mục trên máy chủ thì lượt sau tự tạo và nạp lại.
+- Xoá chỉ mục trên máy chủ thì lượt sau tự tạo và nạp lại. Máy chủ tắt thì hàng đợi nằm chờ, không tính là lần lỗi.
 
 ## Đối soát
 
