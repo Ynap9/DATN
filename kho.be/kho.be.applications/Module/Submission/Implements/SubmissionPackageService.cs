@@ -253,7 +253,7 @@ namespace kho.be.applications.Module.Submission.Implements
                         where p.AccessionId == accessionId
                         orderby p.SortOrder
                         select new { Package = p, CreatedByName = u != null ? u.FullName : null }).ToList();
-            var (catalogCount, submittedCount, missingCodes) = Reconcile(registrationId, accessionId);
+            var (catalogCount, submittedCount, missingCodes) = Reconcile(registrationId, accessionId, registration.Status);
             return new FindSubmissionPackagesDto
             {
                 RegistrationId = registrationId,
@@ -338,7 +338,7 @@ namespace kho.be.applications.Module.Submission.Implements
                     () => progress.ReportAsync(progressPercent, progressText));
             }
 
-            var (_, submittedCount, missingCodes) = Reconcile(registration.Id, accession.Id);
+            var (_, submittedCount, missingCodes) = Reconcile(registration.Id, accession.Id, registration.Status);
             accession.DossierCount = submittedCount;
             accession.DocumentCount = _khoDbContext.ArchiveDossiers
                 .Where(d => d.AccessionId == accession.Id && d.Status == ArchiveConst.STATUS_PENDING_APPROVAL)
@@ -734,9 +734,14 @@ namespace kho.be.applications.Module.Submission.Implements
         }
 
         // Số dòng mục lục, số hồ sơ đã nộp hợp lệ (Chờ duyệt) và các mã mục lục chưa nộp, theo thứ tự mục lục
-        private (int CatalogCount, int SubmittedCount, List<string> MissingCodes) Reconcile(int registrationId, int? accessionId)
+        private (int CatalogCount, int SubmittedCount, List<string> MissingCodes) Reconcile(int registrationId, int? accessionId, int registrationStatus)
         {
             var catalog = _khoDbContext.SubmissionCatalogItems.Where(i => i.RegistrationId == registrationId).OrderBy(i => i.OrderNo).Select(i => i.Code).ToList();
+            // Duyệt xong hồ sơ rời Chờ duyệt và có thể đổi mã vì trùng; đăng ký chỉ Hoàn thành khi đã nộp đủ mục lục
+            if (registrationStatus == SubmissionConst.REGISTRATION_STATUS_COMPLETED)
+            {
+                return (catalog.Count, catalog.Count, []);
+            }
             var submitted = _khoDbContext.ArchiveDossiers.Where(d => d.AccessionId == accessionId && d.Status == ArchiveConst.STATUS_PENDING_APPROVAL)
                 .Select(d => d.FileCode).ToList().ToHashSet(StringComparer.OrdinalIgnoreCase);
             var missing = catalog.Where(c => !submitted.Contains(c)).ToList();
