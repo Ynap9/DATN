@@ -4,5 +4,77 @@ namespace kho.be.shared.Constants.Search
     {
         public const string CONFIG_SECTION = "OpenSearch";
         public const int REQUEST_TIMEOUT_SECONDS = 3;
+
+        // Code chỉ gọi tên thay thế; đổi cấu trúc thì tăng số phiên bản, nạp đủ rồi mới chuyển tên thay thế sang
+        public const string PAGE_ALIAS_FORMAT = "{0}-pages";
+        public const string PAGE_INDEX_FORMAT = "{0}-pages-v1";
+
+        public const string FOLD_FIELD = "fold";
+
+        public const string ANALYZER_TEXT = "vi_text";
+        public const string ANALYZER_TEXT_SEARCH = "vi_text_search";
+        public const string ANALYZER_FOLD = "vi_fold";
+        public const string ANALYZER_FOLD_SEARCH = "vi_fold_search";
+        public const string NORMALIZER_CODE = "vi_code";
+        public const string CHAR_FILTER_TONE = "vi_tone";
+        public const string FILTER_ABBREVIATION = "vi_abbreviation";
+        public const string FILTER_ABBREVIATION_FOLD = "vi_abbreviation_fold";
+        public const string FILTER_I_Y = "vi_i_y";
+
+        public const string ICU_TOKENIZER = "icu_tokenizer";
+        public const string ICU_NORMALIZER = "icu_normalizer";
+        public const string ICU_FOLDING = "icu_folding";
+
+        // Hai kiểu đặt dấu của cùng một từ (hoà / hòa, uỷ / ủy) đưa về một kiểu
+        public static readonly string[] TONE_MAPPINGS =
+        [
+            "oà => òa", "oá => óa", "oả => ỏa", "oã => õa", "oạ => ọa",
+            "oè => òe", "oé => óe", "oẻ => ỏe", "oẽ => õe", "oẹ => ọe",
+            "uỳ => ùy", "uý => úy", "uỷ => ủy", "uỹ => ũy", "uỵ => ụy",
+            // "qu" là phụ âm nên dấu nằm ở y, giữ nguyên
+            "quỳ => quỳ", "quý => quý", "quỷ => quỷ", "quỹ => quỹ", "quỵ => quỵ",
+        ];
+
+        // Hai cách viết i / y của cùng một tiếng (kỹ / kĩ, quý / quí). Chỉ đổi khi khớp cả tiếng nên tên như Thy, Vy giữ nguyên
+        public static readonly string[] I_Y_RULES =
+        [
+            "hy => hi", "hỳ => hì", "hý => hí", "hỷ => hỉ", "hỹ => hĩ", "hỵ => hị",
+            "ky => ki", "kỳ => kì", "ký => kí", "kỷ => kỉ", "kỹ => kĩ", "kỵ => kị",
+            "ly => li", "lỳ => lì", "lý => lí", "lỷ => lỉ", "lỹ => lĩ", "lỵ => lị",
+            "my => mi", "mỳ => mì", "mý => mí", "mỷ => mỉ", "mỹ => mĩ", "mỵ => mị",
+            "sy => si", "sỳ => sì", "sý => sí", "sỷ => sỉ", "sỹ => sĩ", "sỵ => sị",
+            "ty => ti", "tỳ => tì", "tý => tí", "tỷ => tỉ", "tỹ => tĩ", "tỵ => tị",
+            "quy => qui", "quỳ => quì", "quý => quí", "quỷ => quỉ", "quỹ => quĩ", "quỵ => quị",
+        ];
+
+        // Tên loại văn bản lấy theo Nghị định 30/2020/NĐ-CP Phụ lục III, còn lại là tên cơ quan, thuật ngữ hay gặp.
+        // Chỉ nhận từ viết tắt có một nghĩa. Từ nhiều nghĩa (TT, CP, KH, BC, CV, CT, HĐ, TB, CTr) làm kết quả lẫn văn bản không liên quan
+        public static readonly string[] ABBREVIATIONS =
+        [
+            "ubnd, ủy ban nhân dân",
+            "hđnd, hội đồng nhân dân",
+            "ubmttq, ủy ban mặt trận tổ quốc",
+            "qđ, quyết định",
+            "nq, nghị quyết",
+            "qyđ, quy định",
+            "ttr, tờ trình",
+            "bb, biên bản",
+            "bgn, bản ghi nhớ",
+            "guq, giấy ủy quyền",
+            "ggt, giấy giới thiệu",
+            "tnhh, trách nhiệm hữu hạn",
+            "tnmt, tài nguyên môi trường, tài nguyên và môi trường",
+            "bql, ban quản lý",
+            "gpmb, giải phóng mặt bằng",
+            "gcn, giấy chứng nhận",
+            "qsdđ, quyền sử dụng đất",
+            "pccc, phòng cháy chữa cháy",
+        ];
+
+        // Bỏ dấu thì thành từ khác (NĐ thành ND: nhân dân, nội dung) nên chỉ áp cho bản có dấu
+        public static readonly string[] ACCENTED_ABBREVIATIONS =
+        [
+            "nđ, nghị định",
+        ];
     }
 }

@@ -51,11 +51,25 @@ cấu hình và bẫy MinIO / Cloudflare ở [08-2](08-2-luu-tru-sao-luu.md).
 ## OpenSearch
 
 `ISearchExternal` / `OpenSearchExternal` (thư viện `OpenSearch.Client`, một bản cho cả tiến trình), chờ tối đa 3 giây, không tự gọi lại.
-Hiện mới kiểm kết nối, chưa có chỉ mục và chưa có API tìm. Chưa cấu hình hoặc máy chủ hỏng thì kho vẫn chạy.
+Mới có kiểm kết nối và hàm tạo chỉ mục, chưa đưa văn bản lên, chưa có API tìm. Chưa cấu hình hoặc máy chủ hỏng thì kho vẫn chạy.
 
 - Đồ án dùng tài khoản `admin` của OpenSearch; chạy thật nên tạo tài khoản riêng chỉ có quyền trên chỉ mục `kho-*`.
 - Máy chủ dùng chứng thư mẫu của image nên kho chỉ nhận đúng chứng thư có mã SHA-256 ở `OpenSearch:CertificateSha256`. Đổi chứng thư thì
   sửa khoá này; để trống thì kiểm chứng thư theo cách thông thường.
+
+Chỉ mục trang văn bản (`CreatePageIndex`, cấu trúc theo `SearchPageDto`, hằng ở `OpenSearchConst`):
+
+- Mỗi trang một dòng, khoá `{documentId}-{pageNumber}`. Trang không có chữ vẫn có dòng để tìm được theo đặc tả.
+- Code chỉ gọi tên thay thế `kho-pages`; chỉ mục thật là `kho-pages-v1`. Đổi cấu trúc thì tạo bản v2, nạp đủ rồi chuyển tên thay thế.
+- Trường chữ giữ bản có dấu (`subject`) và bản bỏ dấu (`subject.fold`). `hoà` / `hòa`, `uỷ` / `ủy`, `kỹ` / `kĩ`, `quý` / `quí` là một.
+  Số, ký hiệu, mã phải khớp cả chuỗi, không phân biệt hoa thường và dấu (`qd-ubnd` ra `QĐ-UBND`).
+- Bảng viết tắt (`ABBREVIATIONS`) chỉ áp lúc tìm. Sửa bảng thì đóng chỉ mục, cập nhật cấu hình, mở lại; không phải nạp lại dữ liệu. Không thêm
+  từ nhiều nghĩa (TT, CP, KH, BC, CV, CT, HĐ, TB, CTr); từ bỏ dấu thành từ khác (NĐ) thì để ở `ACCENTED_ABBREVIATIONS`.
+  Tên loại văn bản theo Nghị định 30/2020/NĐ-CP Phụ lục III.
+- Quy tắc dấu và i / y (`TONE_MAPPINGS`, `I_Y_RULES`) áp cả lúc lưu, nên sửa thì phải tạo bản chỉ mục mới và nạp lại dữ liệu.
+
+Lưu ý: cấu trúc để `strict`, nên thêm thuộc tính vào `SearchPageDto` mà không khai trong `CreatePageIndex` thì ghi bị từ chối (400); `kho.be.tests` có
+test so hai bên.
 
 Lưu ý: khoá riêng của chứng thư mẫu là công khai, chỉ chấp nhận trong mạng nội bộ; chạy thật phải thay chứng thư riêng.
 
