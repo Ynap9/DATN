@@ -6,7 +6,7 @@
 
 | Khoá | Ý nghĩa |
 |---|---|
-| `Backup:Secondary:{Endpoint, AccessKey, SecretKey, Bucket, UseSsl, Region}` | Bộ thứ hai = bucket MinIO riêng; khoá đặt trong user-secrets, appsettings để trống |
+| `Backup:Secondary:{Endpoint, AccessKey, SecretKey, Bucket, UseSsl, Region}` | Bộ thứ hai = bucket MinIO riêng; `Endpoint`, `Bucket` ở appsettings, `AccessKey` / `SecretKey` đặt trong user-secrets |
 | `Backup:StorageMediumId` | Dòng sổ phương tiện (BQ-D) của bucket 2, in "Mã phương tiện" ở nhật ký / biên bản |
 | `Backup:DatabaseBackupPath` | Thư mục SQL Server ghi được **và** API đọc được (`.bak` tạm, xoá sau khi tải lên) |
 | `Backup:SourcePrefix` | Chỉ chép object dưới prefix này (dev thử trên một hồ sơ); trống = cả bucket chính |
