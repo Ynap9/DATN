@@ -39,6 +39,29 @@ Lưu ý: văn bản bị bỏ ở lần kiểm sau vẫn nằm trong tổng số
 
 Đoạn trích và trích yếu tô đậm đã mã hoá HTML, chỉ có thẻ `mark` là thẻ thật, nên giao diện hiện bằng `innerHTML` được.
 
+## Lưu từ khoá
+
+`SearchKeywordService.Add` ghi `SearchKeywordLog` sau khi có kết quả, ở ba chỗ: tìm hồ sơ và tìm nội dung của độc giả, tìm nội dung của cán bộ.
+Màn tìm văn bản theo trường không ghi vì tự tìm khi đang gõ, sẽ lưu cả từ gõ dở.
+
+- Không ghi khi: từ khoá trống, từ trang 2, hoặc cùng người tìm lại cùng từ ở cùng thẻ trong 5 phút (không phân biệt dấu, hoa thường).
+- Nhóm xét theo quyền `FUNCTION_ARCHIVE_VIEW` của người tìm, không theo API: cán bộ dùng màn tra cứu của độc giả vẫn là cán bộ.
+- Ghi lỗi thì vẫn trả kết quả tìm. `SearchKeywordPurgeJob` (45 1 * * *) xoá cứng từ quá 12 tháng.
+
+Đối soát: `GET api/v1/usage/search-keyword/paging`, `/users`, `/export`, cùng quyền `FUNCTION_ACCESS_LOG_VIEW` với nhật ký truy cập.
+
+## Gợi ý khi gõ
+
+`GET usage/search/suggest` (độc giả), `GET archive/document/suggest` (cán bộ), tham số `keyword` từ 2 tới 200 ký tự, trả tối đa 8 dòng chữ:
+
+1. Tối đa 3 từ hay tìm bắt đầu bằng chữ đang gõ, chỉ của nhóm người đang gõ, phải có kết quả và từ 3 người khác nhau tìm. Ít người tìm thì có thể là tên
+   riêng của một vụ việc, gợi ý cho người khác là lộ việc người trước đang tìm.
+2. Tiêu đề hồ sơ (2 dòng, nhiều hơn nếu thiếu trích yếu) rồi trích yếu văn bản. Chỉ mục chỉ trả mã, chữ hiện ra lấy từ DB sau khi kiểm lại quyền.
+
+Máy chủ tìm kiếm hỏng hoặc quá 1 giây thì chỉ còn từ hay tìm.
+
+Lưu ý: quy tắc i / y làm chữ gõ dở "quy" chỉ khớp quy, quỹ, quý; gõ thêm một chữ (quyế, quye) mới ra "quyết định".
+
 ## Từ khoá không vào log ứng dụng
 
 - Service chỉ ghi điều kiện lọc; `BaseController.OkException` bỏ tham số `keyword` trước khi ghi.
@@ -51,6 +74,7 @@ Bẫy: cấu hình `Logging:LogLevel` trong appsettings không chặn được d
 | Mã | Khi nào |
 |---|---|
 | `3045` | Máy chủ tìm kiếm hỏng hoặc chưa cấu hình. Tìm theo hồ sơ vẫn chạy |
-| `3046` | Quá 60 lượt / phút mỗi tài khoản, tính chung hai API |
+| `3046` | Quá 60 lượt tìm / phút mỗi tài khoản, tính chung hai API; gợi ý đếm riêng, 120 lượt / phút |
+| `3047`, `3048` | Đối soát từ khoá: khoảng ngày ngược; xuất quá 100.000 dòng |
 
 `UseRateLimiter` đặt sau `UseAuthorization`: scheme mặc định là Cookie nên trước đó chưa có người dùng của JWT, mọi tài khoản sẽ dùng chung một hạn mức.

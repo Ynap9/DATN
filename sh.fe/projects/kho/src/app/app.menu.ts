@@ -9,6 +9,7 @@ import { DISPOSAL_LIST_URL, DISPOSAL_PROPOSAL_URL } from '@/shared/constants/dis
 import { SIGNATURE_CHECK_URL, SIGNING_BATCH_LIST_URL, SIGNING_BATCH_URL, TEMPLATE_URL } from '@/shared/constants/digital-signature.constants';
 import { PACKAGE_CONFIG_URL, PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
+import { SEARCH_KEYWORD_URL } from '@/shared/constants/search-keyword.constants';
 import { APPROVAL_URL, RECEIVE_URL, REGISTRATION_URL, SUBMISSION_DUE_URL } from '@/shared/constants/submission.constants';
 import { USAGE_LEDGER_URL, USAGE_MY_REQUEST_URL, USAGE_PUBLISH_URL, USAGE_READER_URL, USAGE_REQUEST_URL, USAGE_SEARCH_URL, USAGE_TRACKING_URL } from '@/shared/constants/usage.constants';
 
@@ -138,6 +139,7 @@ export const APP_MENU_ITEMS: AppMenuGroup[] = [
                 tabs: [
                     { label: 'Sổ', routerLink: USAGE_LEDGER_URL, permission: [PermissionConstants.MENU_LEDGER, PermissionConstants.FUNCTION_LEDGER_VIEW] },
                     { label: 'Nhật ký truy cập', routerLink: ACCESS_LOG_URL, permission: [PermissionConstants.MENU_ACCESS_LOG, PermissionConstants.FUNCTION_ACCESS_LOG_VIEW] },
+                    { label: 'Từ khoá đã tìm', routerLink: SEARCH_KEYWORD_URL, permission: [PermissionConstants.MENU_ACCESS_LOG, PermissionConstants.FUNCTION_ACCESS_LOG_VIEW] },
                 ],
             },
         ],

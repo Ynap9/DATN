@@ -187,9 +187,7 @@ namespace kho.be.infrastructure.external.Search.Implements
             var contentFilters = new List<QueryContainer>();
             if (query.Reader != null)
             {
-                filters.Add(new NumericRangeQuery { Field = FieldOf(page => page.PublishLevel), GreaterThanOrEqualTo = PublishConst.LEVEL_CATALOG });
-                filters.Add(MatchScope(FieldOf(page => page.NationalityScope), query.Reader.Nationality));
-                filters.Add(MatchScope(FieldOf(page => page.OrganizationScope), query.Reader.Organization));
+                filters.AddRange(MatchReader(query.Reader));
                 contentFilters.Add(new TermQuery { Field = FieldOf(page => page.PublishLevel), Value = PublishConst.LEVEL_FULL_TEXT });
             }
 
@@ -273,6 +271,57 @@ namespace kho.be.infrastructure.external.Search.Implements
                         .Where(page => page.Highlight.Length > 0).OrderBy(page => page.PageNumber).ToList(),
                 }).ToList(),
             };
+        }
+
+        public List<int> SuggestDossiers(string keyword, SearchReaderScopeDto? reader, int take)
+        {
+            return Suggest(keyword, reader, take, page => page.DossierTitle, page => page.DossierId).Select(page => page.DossierId).ToList();
+        }
+
+        public List<int> SuggestDocuments(string keyword, SearchReaderScopeDto? reader, int take)
+        {
+            return Suggest(keyword, reader, take, page => page.Subject, page => page.DocumentId).Select(page => page.DocumentId).ToList();
+        }
+
+        private List<SearchPageDto> Suggest(string keyword, SearchReaderScopeDto? reader, int take, Expression<Func<SearchPageDto, object?>> name,
+            Expression<Func<SearchPageDto, object?>> groupBy)
+        {
+            var filters = new List<QueryContainer> { new TermQuery { Field = FieldOf(page => page.Status), Value = ArchiveConst.STATUS_ACTIVE } };
+            if (reader != null)
+            {
+                filters.AddRange(MatchReader(reader));
+            }
+            var response = _client.Value.Search<SearchPageDto>(new SearchRequest<SearchPageDto>(PageAlias)
+            {
+                RequestConfiguration = new RequestConfiguration { RequestTimeout = TimeSpan.FromSeconds(OpenSearchConst.SUGGEST_TIMEOUT_SECONDS) },
+                Size = take,
+                Source = new SourceFilter { Includes = FieldOf(groupBy) },
+                Query = new BoolQuery
+                {
+                    Filter = filters,
+                    MinimumShouldMatch = 1,
+                    // Dùng bộ tách chữ lúc lưu: mở rộng viết tắt làm hỏng việc khớp chữ cuối đang gõ dở
+                    Should =
+                    [
+                        new MatchPhrasePrefixQuery { Field = FieldOf(name), Query = keyword, Analyzer = OpenSearchConst.ANALYZER_TEXT, MaxExpansions = OpenSearchConst.SUGGEST_MAX_EXPANSIONS },
+                        new MatchPhrasePrefixQuery { Field = FoldOf(name), Query = keyword, Analyzer = OpenSearchConst.ANALYZER_FOLD, MaxExpansions = OpenSearchConst.SUGGEST_MAX_EXPANSIONS },
+                    ],
+                },
+                Collapse = new FieldCollapse { Field = FieldOf(groupBy) },
+            });
+            EnsureValid(response);
+            return response.Documents.ToList();
+        }
+
+        // Độc giả chỉ thấy hồ sơ công bố từ mục lục, đúng khoanh vùng
+        private static List<QueryContainer> MatchReader(SearchReaderScopeDto reader)
+        {
+            return
+            [
+                new NumericRangeQuery { Field = FieldOf(page => page.PublishLevel), GreaterThanOrEqualTo = PublishConst.LEVEL_CATALOG },
+                MatchScope(FieldOf(page => page.NationalityScope), reader.Nationality),
+                MatchScope(FieldOf(page => page.OrganizationScope), reader.Organization),
+            ];
         }
 
         private static Field FieldOf(Expression<Func<SearchPageDto, object?>> name)

@@ -1,9 +1,6 @@
 <form class="mb-4 flex flex-col gap-4" (ngSubmit)="search()">
     <div class="flex gap-3">
-        <p-iconfield class="min-w-0 flex-1">
-            <p-inputicon class="pi pi-search" />
-            <input pInputText class="w-full" placeholder="Tìm trong nội dung, trích yếu, số ký hiệu văn bản" [maxlength]="keywordMaxLength" [formControl]="keyword" />
-        </p-iconfield>
+        <app-search-keyword-input class="min-w-0 flex-1" placeholder="Tìm trong nội dung, trích yếu, số ký hiệu văn bản" [control]="keyword" [suggest]="suggest" (searched)="search()" />
         <p-button type="submit" label="Tìm" icon="pi pi-search" />
     </div>
     <div class="flex flex-wrap items-center gap-3">
@@ -24,3 +21,5 @@
 
 <app-full-text-result [items]="items" [total]="totalRecords" [keyword]="searchedKeyword" [loading]="loading" [unavailable]="unavailable"
     unavailableHint="Bạn vẫn tìm được ở thẻ Theo trường" [pageNumber]="pageNumber" [pageSize]="pageSize" (opened)="open($event)" (pageChange)="onPageChange($event)" />
+
+<div class="mt-4 text-center text-xs text-muted-color">Từ khoá tìm kiếm được lưu {{ retentionMonths }} tháng</div>

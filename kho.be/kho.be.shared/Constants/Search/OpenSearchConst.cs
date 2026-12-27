@@ -5,6 +5,8 @@ namespace kho.be.shared.Constants.Search
         public const string CONFIG_SECTION = "OpenSearch";
         public const int REQUEST_TIMEOUT_SECONDS = 3;
         public const int WRITE_TIMEOUT_SECONDS = 30;
+        // Gợi ý chậm thì bỏ, người dùng đang gõ tiếp
+        public const int SUGGEST_TIMEOUT_SECONDS = 1;
         public const int SAVE_BATCH_SIZE = 200;
 
         // Code chỉ gọi tên thay thế; đổi cấu trúc thì tăng số phiên bản, nạp đủ rồi mới chuyển tên thay thế sang
@@ -24,6 +26,8 @@ namespace kho.be.shared.Constants.Search
         // Tối đa 2 từ thì phải khớp hết, nhiều hơn thì khớp từ 75%
         public const string MINIMUM_SHOULD_MATCH = "2<75%";
         public const int PHRASE_SLOP = 2;
+        // Số từ tối đa mà chữ cuối đang gõ dở được mở rộng ra
+        public const int SUGGEST_MAX_EXPANSIONS = 200;
         public const string METADATA_QUERY_NAME = "metadata";
 
         public const int PAGES_PER_DOCUMENT = 3;

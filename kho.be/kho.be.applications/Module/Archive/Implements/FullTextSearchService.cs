@@ -5,6 +5,7 @@ using kho.be.applications.Base.Interfaces.Api;
 using kho.be.applications.Base.Interfaces.External.Search;
 using kho.be.applications.Module.Archive.Dtos.FullTextSearch;
 using kho.be.applications.Module.Archive.Interfaces;
+using kho.be.applications.Module.Usage.Interfaces;
 using kho.be.domain.Module.Archive.Entities;
 using kho.be.infrastructure.data.Persistence.Db;
 using kho.be.shared.Constants.Archive;
@@ -13,6 +14,7 @@ using kho.be.shared.Constants.Usage;
 using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
+using kho.be.shared.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -22,12 +24,14 @@ namespace kho.be.applications.Module.Archive.Implements
     public class FullTextSearchService : BaseService, IFullTextSearchService
     {
         private readonly ISearchExternal _searchExternal;
+        private readonly ISearchKeywordService _searchKeywordService;
 
         public FullTextSearchService(KhoDbContext khoDbContext, IMapper mapper, ILogger<FullTextSearchService> logger, IRequestContext requestContext, TimeProvider timeProvider,
-            ISearchExternal searchExternal)
+            ISearchExternal searchExternal, ISearchKeywordService searchKeywordService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _searchExternal = searchExternal;
+            _searchKeywordService = searchKeywordService;
         }
 
         // Không ghi từ khoá vào log ứng dụng. Kết quả luôn kiểm lại quyền bằng DB vì chỉ mục chậm hơn DB tới một phút
@@ -110,6 +114,46 @@ namespace kho.be.applications.Module.Archive.Implements
                 });
             }
             return new PagingResult<GetListFullTextDocumentDto> { Items = items, TotalItems = result.Total };
+        }
+
+        // Gợi ý khi đang gõ: từ hay tìm, tiêu đề hồ sơ rồi trích yếu. Chữ hiện ra lấy từ DB sau khi kiểm lại quyền
+        public List<string> Suggest(string? keyword, SearchReaderScopeDto? reader, IQueryable<ArchiveDossier> visibleDossiers)
+        {
+            _logger.LogInformation($"{nameof(Suggest)} isReader={reader != null}");
+            keyword = keyword?.Trim();
+            if (keyword == null || keyword.Length < SearchKeywordConst.SUGGEST_MIN_LENGTH || keyword.Length > SearchKeywordConst.KEYWORD_MAX_LENGTH)
+            {
+                return [];
+            }
+            var suggestions = _searchKeywordService.FindPopular(keyword);
+            List<int> dossierIds;
+            List<int> documentIds;
+            try
+            {
+                dossierIds = _searchExternal.SuggestDossiers(keyword, reader, SearchKeywordConst.SUGGEST_MAX_ITEMS);
+                documentIds = _searchExternal.SuggestDocuments(keyword, reader, SearchKeywordConst.SUGGEST_MAX_ITEMS);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, $"{nameof(Suggest)}");
+                return suggestions;
+            }
+            var titles = visibleDossiers.Where(d => dossierIds.Contains(d.Id) && d.Mode != ArchiveConst.MODE_SECRET)
+                .Select(d => new { d.Id, d.Title }).ToDictionary(d => d.Id, d => d.Title);
+            var subjects = (from x in _khoDbContext.ArchiveDocuments
+                            join d in visibleDossiers on x.DossierId equals d.Id
+                            join v in _khoDbContext.ArchiveDocumentDatas on x.Id equals v.DocumentId
+                            join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
+                            where documentIds.Contains(x.Id) && !x.Deleted && d.Mode != ArchiveConst.MODE_SECRET && f.Code == ArchiveConst.ELEMENT_SUBJECT
+                            select new { x.Id, v.Value })
+                .AsEnumerable().ToLookup(x => x.Id, x => x.Value);
+            var subjectTexts = documentIds.SelectMany(id => subjects[id]).Distinct().ToList();
+            // Ít trích yếu khớp thì tiêu đề lấp chỗ trống
+            var titleCount = Math.Max(SearchKeywordConst.SUGGEST_MAX_TITLES, SearchKeywordConst.SUGGEST_MAX_ITEMS - suggestions.Count - subjectTexts.Count);
+            suggestions.AddRange(dossierIds.Where(titles.ContainsKey).Select(id => titles[id]).Distinct().Take(titleCount));
+            suggestions.AddRange(subjectTexts);
+            return suggestions.Where(text => !String.IsNullOrWhiteSpace(text)).Select(VietnameseTextUtils.CollapseSpaces)
+                .Distinct(StringComparer.OrdinalIgnoreCase).Take(SearchKeywordConst.SUGGEST_MAX_ITEMS).ToList();
         }
     }
 }

@@ -15,6 +15,7 @@ using kho.be.infrastructure.data.Persistence.Db;
 using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Category;
 using kho.be.shared.Constants.Packaging;
+using kho.be.shared.Constants.Search;
 using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
@@ -31,11 +32,12 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IPermissionService _permissionService;
         private readonly IAccessLogService _accessLogService;
         private readonly IFullTextSearchService _fullTextSearchService;
+        private readonly ISearchKeywordService _searchKeywordService;
         private readonly IFileStorageExternal _fileStorageExternal;
 
         public ArchiveDocumentService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveDocumentService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IPackageConfigService packageConfigService, IFondsService fondsService, IPermissionService permissionService, IAccessLogService accessLogService,
-            IFullTextSearchService fullTextSearchService, IFileStorageExternal fileStorageExternal)
+            IFullTextSearchService fullTextSearchService, ISearchKeywordService searchKeywordService, IFileStorageExternal fileStorageExternal)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _packageConfigService = packageConfigService;
@@ -43,6 +45,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _permissionService = permissionService;
             _accessLogService = accessLogService;
             _fullTextSearchService = fullTextSearchService;
+            _searchKeywordService = searchKeywordService;
             _fileStorageExternal = fileStorageExternal;
         }
 
@@ -50,7 +53,14 @@ namespace kho.be.applications.Module.Archive.Implements
         public PagingResult<GetListFullTextDocumentDto> SearchFullText(FindPagingArchiveFullTextDto dto)
         {
             var groupIds = dto.GroupId != null ? _fondsService.FindGroupWithDescendantIds(dto.GroupId.Value) : null;
-            return _fullTextSearchService.SearchDocuments(dto, groupIds, null, _khoDbContext.ArchiveDossiers.Where(d => d.Status == ArchiveConst.STATUS_ACTIVE));
+            var result = _fullTextSearchService.SearchDocuments(dto, groupIds, null, _khoDbContext.ArchiveDossiers.Where(d => d.Status == ArchiveConst.STATUS_ACTIVE));
+            _searchKeywordService.Add(dto.Keyword, SearchKeywordConst.TAB_CONTENT, dto.PageNumber, result.TotalItems);
+            return result;
+        }
+
+        public List<string> Suggest(string? keyword)
+        {
+            return _fullTextSearchService.Suggest(keyword, null, _khoDbContext.ArchiveDossiers.Where(d => d.Status == ArchiveConst.STATUS_ACTIVE));
         }
 
         // Tìm văn bản của hồ sơ Đang lưu theo phông / nhóm / loại, từ khoá và điều kiện từng trường; trả cột và giá trị cho đúng trang

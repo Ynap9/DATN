@@ -16,5 +16,15 @@ namespace kho.be.tests.Shared
         {
             Assert.Equal(expected, VietnameseTextUtils.IsBroken(text));
         }
+
+        [Theory]
+        [InlineData("  Cổ   PHẦN hoá ", "co phan hoa")]
+        [InlineData("Đăng ký 412/QĐ-UB", "dang ky 412/qd-ub")]
+        // Chữ gõ kiểu dấu rời phải ra cùng một từ
+        [InlineData("cô\u0309 phâ\u0300n", "co phan")]
+        public void NormalizeKeyword_JoinsWaysOfTypingSameWord(string keyword, string expected)
+        {
+            Assert.Equal(expected, VietnameseTextUtils.NormalizeKeyword(keyword));
+        }
     }
 }

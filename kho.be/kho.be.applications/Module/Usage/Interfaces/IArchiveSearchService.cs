@@ -8,6 +8,7 @@ namespace kho.be.applications.Module.Usage.Interfaces
     {
         PagingResult<GetListPublicDossierDto> SearchDossiers(FindPagingPublicDossierDto dto);
         PagingResult<GetListFullTextDocumentDto> SearchFullText(FindPagingFullTextDto dto);
+        List<string> Suggest(string? keyword);
         FindPublicDossierByIdDto FindPublicDossier(int id);
         List<GetListPublicDocumentDto> FindPublicDocuments(int dossierId);
         Task<ViewReadingCopyDto> FindPublicReadingCopy(int documentId);

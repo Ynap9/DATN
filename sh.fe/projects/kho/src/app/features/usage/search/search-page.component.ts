@@ -4,8 +4,6 @@ import { FormControl } from '@angular/forms';
 import { Params } from '@angular/router';
 import { AppSelectComponent, BaseComponent, CellViewTypes, DataTable, IColumn, ITableEvent, PageHeader, SharedImports, TableEventTypes } from '@app/ui';
 import { MenuItem } from 'primeng/api';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { PaginatorState } from 'primeng/paginator';
 import { TabsModule } from 'primeng/tabs';
@@ -16,10 +14,12 @@ import { ArchiveSearchService } from '@/services/archive-search.service';
 import { SharedService } from '@/services/shared.service';
 import { UsageCartService } from '@/services/usage-cart.service';
 import { FullTextResultComponent } from '@/shared/components/full-text-result/full-text-result.component';
+import { SearchKeywordInputComponent } from '@/shared/components/search-keyword-input/search-keyword-input.component';
 import { DOCUMENT_ID_PARAM, FULL_TEXT_ERROR_UNAVAILABLE, PDF_PAGE_PARAM, SEARCH_TAB, SEARCH_TAB_PARAM } from '@/shared/constants/full-text-search.constants';
+import { SEARCH_KEYWORD_RETENTION_MONTHS } from '@/shared/constants/search-keyword.constants';
 import { numberParam } from '@/shared/utils/number-param';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
-import { ARCHIVE_KINDS, publishLevelBadge, SEARCH_KEYWORD_MAX_LENGTH, SEARCH_BACK_STATE, SEARCH_PAGE_SIZE, USAGE_SEARCH_URL, yearRange } from '@/shared/constants/usage.constants';
+import { ARCHIVE_KINDS, publishLevelBadge, SEARCH_BACK_STATE, SEARCH_PAGE_SIZE, USAGE_SEARCH_URL, yearRange } from '@/shared/constants/usage.constants';
 import { UsageCartPanelComponent } from '../shared/usage-cart-panel.component';
 import { SearchCartCellComponent } from './search-cart-cell.component';
 import { SearchCodeCellComponent } from './search-code-cell.component';
@@ -31,7 +31,7 @@ const FILTER_KEYS = ['keyword', 'fondsId', 'fromYear', 'toYear', 'kind', 'topicI
 // Tra cứu cho độc giả: thẻ Hồ sơ chưa tìm thì hiện chuyên đề công khai, tìm thì hiện bảng; thẻ Nội dung văn bản tìm theo chữ của tài liệu. Bộ lọc nằm trên URL để quay lại từ trang hồ sơ vẫn giữ kết quả
 @Component({
     selector: 'app-search-page',
-    imports: [SharedImports, PageHeader, DataTable, AppSelectComponent, IconFieldModule, InputIconModule, InputNumberModule, TabsModule, UsageCartPanelComponent, FullTextResultComponent],
+    imports: [SharedImports, PageHeader, DataTable, AppSelectComponent, InputNumberModule, TabsModule, UsageCartPanelComponent, FullTextResultComponent, SearchKeywordInputComponent],
     templateUrl: './search-page.component.html',
 })
 export class SearchPageComponent extends BaseComponent {
@@ -46,7 +46,8 @@ export class SearchPageComponent extends BaseComponent {
     readonly breadcrumbs: MenuItem[] = [{ label: 'Khai thác' }, { label: 'Tra cứu' }];
     readonly kinds = ARCHIVE_KINDS;
     readonly tabs = SEARCH_TAB;
-    readonly keywordMaxLength = SEARCH_KEYWORD_MAX_LENGTH;
+    readonly retentionMonths = SEARCH_KEYWORD_RETENTION_MONTHS;
+    readonly suggest = (keyword: string) => this._archiveSearchService.suggest(keyword);
     readonly rowsPerPageOptions = [SEARCH_PAGE_SIZE, 50, 100];
 
     keyword = new FormControl('', { nonNullable: true });

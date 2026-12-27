@@ -231,6 +231,8 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.UsageErrorSearchReadingCopyFailed, "Không đọc được tệp gốc để tạo bản đọc" },
             { ErrorCodes.UsageErrorSearchUnavailable, "Tìm trong nội dung đang tạm ngừng" },
             { ErrorCodes.UsageErrorSearchTooMany, "Bạn tìm quá nhanh, hãy thử lại sau ít phút" },
+            { ErrorCodes.UsageErrorSearchKeywordDateRangeInvalid, "Khoảng ngày không hợp lệ" },
+            { ErrorCodes.UsageErrorSearchKeywordExportTooMany, "Quá 100.000 dòng xuất một lần, thu hẹp khoảng ngày" },
             { ErrorCodes.UsageErrorAccessLogDateRangeInvalid, "Khoảng ngày không hợp lệ" },
             { ErrorCodes.UsageErrorAccessLogExportTooMany, "Quá nhiều dòng để xuất, thu hẹp khoảng ngày" },
             { ErrorCodes.UsageErrorReaderNotFound, "Không tìm thấy độc giả" },

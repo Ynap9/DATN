@@ -183,11 +183,18 @@ builder.Services.AddRateLimiter(options =>
             PermitLimit = SearchKeywordConst.SEARCH_LIMIT_PER_MINUTE,
             Window = TimeSpan.FromMinutes(1),
         }));
+    options.AddPolicy(SearchKeywordConst.SUGGEST_RATE_LIMIT_POLICY, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.RequestServices.GetRequiredService<IRequestContext>().UserId ?? String.Empty,
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = SearchKeywordConst.SUGGEST_LIMIT_PER_MINUTE,
+            Window = TimeSpan.FromMinutes(1),
+        }));
     // Trả envelope như lỗi nghiệp vụ để FE hiện đúng câu báo
     options.OnRejected = async (context, cancellationToken) =>
     {
         var policyName = context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName;
-        var errorCode = policyName == SearchKeywordConst.SEARCH_RATE_LIMIT_POLICY ? ErrorCodes.UsageErrorSearchTooMany : ErrorCodes.UsageErrorReaderRegisterTooMany;
+        var errorCode = policyName == ReaderConst.REGISTER_RATE_LIMIT_POLICY ? ErrorCodes.UsageErrorReaderRegisterTooMany : ErrorCodes.UsageErrorSearchTooMany;
         context.HttpContext.Response.StatusCode = StatusCodes.Status200OK;
         await context.HttpContext.Response.WriteAsJsonAsync(new ApiResponse(StatusCodeE.Error, null, errorCode, ErrorMessages.GetMessage(errorCode)), cancellationToken);
     };
@@ -369,10 +376,12 @@ builder.Services.AddScoped<IUsageCopyService, UsageCopyService>();
 builder.Services.AddScoped<IUsageInfoService, UsageInfoService>();
 builder.Services.AddScoped<IUsageDipService, UsageDipService>();
 builder.Services.AddScoped<UsageCopyPurgeJob>();
+builder.Services.AddScoped<SearchKeywordPurgeJob>();
 builder.Services.AddScoped<ITrackingService, TrackingService>();
 builder.Services.AddScoped<ILedgerService, LedgerService>();
 builder.Services.AddScoped<TrackingRemindJob>();
 builder.Services.AddScoped<IAccessLogService, AccessLogService>();
+builder.Services.AddScoped<ISearchKeywordService, SearchKeywordService>();
 builder.Services.AddScoped<IArchiveSearchService, ArchiveSearchService>();
 builder.Services.AddScoped<ISubmissionRegistrationService, SubmissionRegistrationService>();
 builder.Services.AddScoped<ISubmissionPackageService, SubmissionPackageService>();

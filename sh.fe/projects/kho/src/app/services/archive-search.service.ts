@@ -20,6 +20,10 @@ export class ArchiveSearchService {
         return this.http.get<IBaseResponsePaging<IFullTextDocument>>(`${this.api}/full-text`, { params: { ...query } });
     }
 
+    suggest(keyword: string) {
+        return this.http.get<IBaseResponseWithData<string[]>>(`${this.api}/suggest`, { params: { keyword } });
+    }
+
     findDossier(id: number) {
         return this.http.get<IBaseResponseWithData<IPublicDossierDetail>>(`${this.api}/${id}`);
     }

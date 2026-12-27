@@ -8,6 +8,7 @@ namespace kho.be.applications.Module.Archive.Interfaces
     {
         SearchArchiveDocumentResultDto Search(SearchArchiveDocumentDto dto);
         PagingResult<GetListFullTextDocumentDto> SearchFullText(FindPagingArchiveFullTextDto dto);
+        List<string> Suggest(string? keyword);
         List<ViewArchiveFilterFieldDto> FindFilterFields(FindArchiveFilterFieldDto dto);
         List<ViewArchiveDocumentTypeDto> FindDocumentTypes();
         List<ViewDocumentVersionDto> FindDocumentVersions(int documentId);

@@ -27,6 +27,17 @@ namespace kho.be.shared.Utils
             return syllableRatio < BROKEN_SYLLABLE_RATIO && singleLetterRatio >= BROKEN_SINGLE_LETTER_RATIO;
         }
 
+        // Chữ thường, bỏ dấu, gộp khoảng trắng, để các cách gõ của cùng một từ thành một
+        public static string NormalizeKeyword(string keyword)
+        {
+            return RemoveAccents(CollapseSpaces(keyword)).Normalize(NormalizationForm.FormC);
+        }
+
+        public static string CollapseSpaces(string text)
+        {
+            return String.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        }
+
         private static string RemoveAccents(string word)
         {
             var letters = word.ToLowerInvariant().Replace('đ', 'd').Normalize(NormalizationForm.FormD)

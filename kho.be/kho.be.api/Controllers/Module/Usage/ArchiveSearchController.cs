@@ -58,6 +58,21 @@ namespace kho.be.api.Controllers.Module.Usage
             }
         }
 
+        [HttpGet("suggest")]
+        [Permission(PermissionConstants.FUNCTION_SEARCH)]
+        [EnableRateLimiting(SearchKeywordConst.SUGGEST_RATE_LIMIT_POLICY)]
+        public ApiResponse Suggest([FromQuery] string? keyword)
+        {
+            try
+            {
+                return new(_archiveSearchService.Suggest(keyword));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
         [HttpGet("{id:int}")]
         [Permission(PermissionConstants.FUNCTION_SEARCH)]
         public ApiResponse FindPublicDossier([FromRoute] int id)

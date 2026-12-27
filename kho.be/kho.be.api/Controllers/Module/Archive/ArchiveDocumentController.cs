@@ -60,6 +60,21 @@ namespace kho.be.api.Controllers.Module.Archive
             }
         }
 
+        [HttpGet("suggest")]
+        [Permission(PermissionConstants.FUNCTION_ARCHIVE_VIEW)]
+        [EnableRateLimiting(SearchKeywordConst.SUGGEST_RATE_LIMIT_POLICY)]
+        public ApiResponse Suggest([FromQuery] string? keyword)
+        {
+            try
+            {
+                return new(_archiveDocumentService.Suggest(keyword));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
         [HttpGet("filter-fields")]
         [Permission(PermissionConstants.FUNCTION_ARCHIVE_VIEW)]
         public ApiResponse FindFilterFields([FromQuery] FindArchiveFilterFieldDto dto)

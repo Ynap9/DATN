@@ -70,6 +70,8 @@ namespace kho.be.api.Worker
                 job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.SignatureCheck, BaseService.VietnamTimeZone);
             backgroundJobExternal.AddOrUpdateRecurring<SearchIndexJob>(SearchIndexConst.RECURRING_JOB_ID,
                 job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.SearchIndex, BaseService.VietnamTimeZone);
+            backgroundJobExternal.AddOrUpdateRecurring<SearchKeywordPurgeJob>(SearchKeywordConst.PURGE_RECURRING_JOB_ID,
+                job => job.Execute(), _backgroundJobSettings.Jobs.SearchKeywordPurge, BaseService.VietnamTimeZone);
             return Task.CompletedTask;
         }
 

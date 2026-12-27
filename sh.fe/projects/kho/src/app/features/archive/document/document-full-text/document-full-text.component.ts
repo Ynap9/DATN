@@ -3,8 +3,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
 import { Params } from '@angular/router';
 import { AppSelectComponent, BaseComponent, SharedImports } from '@app/ui';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { PaginatorState } from 'primeng/paginator';
 import { finalize, Subscription } from 'rxjs';
@@ -14,15 +12,17 @@ import { IFindPagingFullText, IFullTextDocument, IFullTextOpenEvent } from '@/mo
 import { ArchiveDocumentService } from '@/services/archive-document.service';
 import { ArchiveDossierService } from '@/services/archive-dossier.service';
 import { FullTextResultComponent } from '@/shared/components/full-text-result/full-text-result.component';
+import { SearchKeywordInputComponent } from '@/shared/components/search-keyword-input/search-keyword-input.component';
 import { ARCHIVE_DOCUMENT_URL, archiveGroupLabel } from '@/shared/constants/archive.constants';
 import { FULL_TEXT_ERROR_UNAVAILABLE, FULL_TEXT_PAGE_SIZE, PDF_PAGE_PARAM, SEARCH_TAB, SEARCH_TAB_PARAM } from '@/shared/constants/full-text-search.constants';
-import { SEARCH_BACK_STATE, SEARCH_KEYWORD_MAX_LENGTH } from '@/shared/constants/usage.constants';
+import { SEARCH_BACK_STATE } from '@/shared/constants/usage.constants';
+import { SEARCH_KEYWORD_RETENTION_MONTHS } from '@/shared/constants/search-keyword.constants';
 import { numberParam } from '@/shared/utils/number-param';
 
 // Thẻ Nội dung văn bản của màn Tìm văn bản. Bộ lọc nằm trên URL để quay lại từ màn xem văn bản vẫn giữ kết quả
 @Component({
     selector: 'app-document-full-text',
-    imports: [SharedImports, AppSelectComponent, IconFieldModule, InputIconModule, InputNumberModule, FullTextResultComponent],
+    imports: [SharedImports, AppSelectComponent, InputNumberModule, FullTextResultComponent, SearchKeywordInputComponent],
     templateUrl: './document-full-text.component.html',
 })
 export class DocumentFullTextComponent extends BaseComponent {
@@ -30,7 +30,8 @@ export class DocumentFullTextComponent extends BaseComponent {
     private readonly _archiveDossierService = inject(ArchiveDossierService);
     private readonly _destroyRef = inject(DestroyRef);
     private _loadSubscription?: Subscription;
-    readonly keywordMaxLength = SEARCH_KEYWORD_MAX_LENGTH;
+    readonly retentionMonths = SEARCH_KEYWORD_RETENTION_MONTHS;
+    readonly suggest = (keyword: string) => this._archiveDocumentService.suggest(keyword);
 
     keyword = new FormControl('', { nonNullable: true });
     fondsId = new FormControl<number | null>(null);

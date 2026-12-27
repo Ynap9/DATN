@@ -247,6 +247,8 @@ namespace kho.be.shared.HttpRequest.Error
         public const int UsageErrorSearchReadingCopyFailed = 3044;
         public const int UsageErrorSearchUnavailable = 3045;
         public const int UsageErrorSearchTooMany = 3046;
+        public const int UsageErrorSearchKeywordDateRangeInvalid = 3047;
+        public const int UsageErrorSearchKeywordExportTooMany = 3048;
 
         public const int UsageErrorAccessLogDateRangeInvalid = 3061;
         public const int UsageErrorAccessLogExportTooMany = 3062;

@@ -21,6 +21,10 @@ export class ArchiveDocumentService {
         return this.http.get<IBaseResponsePaging<IFullTextDocument>>(`${this.api}/full-text`, { params: { ...query } });
     }
 
+    suggest(keyword: string) {
+        return this.http.get<IBaseResponseWithData<string[]>>(`${this.api}/suggest`, { params: { keyword } });
+    }
+
     // Không gửi loại văn bản thì chỉ trường TT05 dùng chung
     findFilterFields(documentTypeId: number | null) {
         return this.http.get<IBaseResponseWithData<IArchiveFilterField[]>>(`${this.api}/filter-fields`, {

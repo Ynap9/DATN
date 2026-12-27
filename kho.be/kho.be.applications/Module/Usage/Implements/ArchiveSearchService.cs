@@ -14,6 +14,7 @@ using kho.be.domain.Module.Archive.Entities;
 using kho.be.infrastructure.data.Persistence.Db;
 using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Packaging;
+using kho.be.shared.Constants.Search;
 using kho.be.shared.Constants.Usage;
 using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.HttpRequest.Error;
@@ -33,11 +34,12 @@ namespace kho.be.applications.Module.Usage.Implements
         private readonly IPackageConfigService _packageConfigService;
         private readonly IAccessLogService _accessLogService;
         private readonly IFullTextSearchService _fullTextSearchService;
+        private readonly ISearchKeywordService _searchKeywordService;
         private readonly ArchiveSettings _archiveSettings;
 
         public ArchiveSearchService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveSearchService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IFileStorageExternal fileStorageExternal, IReadingCopyPdfExternal readingCopyPdfExternal, IPackageConfigService packageConfigService,
-            IAccessLogService accessLogService, IFullTextSearchService fullTextSearchService, IOptions<ArchiveSettings> archiveSettings)
+            IAccessLogService accessLogService, IFullTextSearchService fullTextSearchService, ISearchKeywordService searchKeywordService, IOptions<ArchiveSettings> archiveSettings)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _fileStorageExternal = fileStorageExternal;
@@ -45,6 +47,7 @@ namespace kho.be.applications.Module.Usage.Implements
             _packageConfigService = packageConfigService;
             _accessLogService = accessLogService;
             _fullTextSearchService = fullTextSearchService;
+            _searchKeywordService = searchKeywordService;
             _archiveSettings = archiveSettings.Value;
         }
 
@@ -106,6 +109,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 item.KindName = ArchiveConst.KIND_NAMES.GetValueOrDefault(item.Kind, String.Empty);
                 item.PublishLevelName = PublishConst.LEVEL_NAMES.GetValueOrDefault(item.PublishLevel, String.Empty);
             }
+            _searchKeywordService.Add(keyword, SearchKeywordConst.TAB_DOSSIER, dto.PageNumber, total);
             return new PagingResult<GetListPublicDossierDto> { Items = items, TotalItems = total };
         }
 
@@ -113,7 +117,15 @@ namespace kho.be.applications.Module.Usage.Implements
         public PagingResult<GetListFullTextDocumentDto> SearchFullText(FindPagingFullTextDto dto)
         {
             var scope = FindCurrentReaderScope();
-            return _fullTextSearchService.SearchDocuments(dto, null, new SearchReaderScopeDto(scope.Nationality, scope.Organization), FindPublicDossierQuery(scope));
+            var result = _fullTextSearchService.SearchDocuments(dto, null, new SearchReaderScopeDto(scope.Nationality, scope.Organization), FindPublicDossierQuery(scope));
+            _searchKeywordService.Add(dto.Keyword, SearchKeywordConst.TAB_CONTENT, dto.PageNumber, result.TotalItems);
+            return result;
+        }
+
+        public List<string> Suggest(string? keyword)
+        {
+            var scope = FindCurrentReaderScope();
+            return _fullTextSearchService.Suggest(keyword, new SearchReaderScopeDto(scope.Nationality, scope.Organization), FindPublicDossierQuery(scope));
         }
 
         // Thông tin hồ sơ công bố cho độc giả, không có dữ liệu quản lý nội bộ (người nạp, lần nộp, cảnh báo, AIP, lịch sử sửa, PREMIS)
