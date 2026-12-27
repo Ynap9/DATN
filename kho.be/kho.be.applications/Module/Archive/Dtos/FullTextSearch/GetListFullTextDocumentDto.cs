@@ -14,6 +14,7 @@ namespace kho.be.applications.Module.Archive.Dtos.FullTextSearch
         public string? Subject { get; set; }
         // Trích yếu đã mã hoá HTML, từ khớp nằm trong thẻ mark; null thì hiện Subject
         public string? SubjectHighlight { get; set; }
+        public string? NumberOfPage { get; set; }
         public int PublishLevel { get; set; }
         public string PublishLevelName { get; set; } = String.Empty;
         public List<ViewFullTextPageDto> Pages { get; set; } = [];

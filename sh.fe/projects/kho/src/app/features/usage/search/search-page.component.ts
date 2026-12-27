@@ -8,11 +8,16 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { PaginatorState } from 'primeng/paginator';
+import { TabsModule } from 'primeng/tabs';
 import { finalize, Subscription } from 'rxjs';
-import { IFindPagingPublicDossier, IPublicFonds, IPublicTopic, IViewPublicDossier } from '@/models/archive-search.model';
+import { IFindPagingPublicDossier, IPublicDocumentType, IPublicFonds, IPublicTopic, IViewPublicDossier } from '@/models/archive-search.model';
+import { IFindPagingFullText, IFullTextDocument, IFullTextOpenEvent } from '@/models/full-text-search.model';
 import { ArchiveSearchService } from '@/services/archive-search.service';
 import { SharedService } from '@/services/shared.service';
 import { UsageCartService } from '@/services/usage-cart.service';
+import { FullTextResultComponent } from '@/shared/components/full-text-result/full-text-result.component';
+import { DOCUMENT_ID_PARAM, FULL_TEXT_ERROR_UNAVAILABLE, PDF_PAGE_PARAM, SEARCH_TAB, SEARCH_TAB_PARAM } from '@/shared/constants/full-text-search.constants';
+import { numberParam } from '@/shared/utils/number-param';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { ARCHIVE_KINDS, publishLevelBadge, SEARCH_KEYWORD_MAX_LENGTH, SEARCH_BACK_STATE, SEARCH_PAGE_SIZE, USAGE_SEARCH_URL, yearRange } from '@/shared/constants/usage.constants';
 import { UsageCartPanelComponent } from '../shared/usage-cart-panel.component';
@@ -23,15 +28,10 @@ type SearchRow = IViewPublicDossier & { yearText: string };
 
 const FILTER_KEYS = ['keyword', 'fondsId', 'fromYear', 'toYear', 'kind', 'topicId'];
 
-function numberParam(params: Params, key: string): number | null {
-    const value = Number(params[key]);
-    return Number.isInteger(value) && value > 0 ? value : null;
-}
-
-// Tra cứu cho độc giả: chưa tìm thì hiện chuyên đề công khai, tìm thì hiện bảng hồ sơ. Bộ lọc nằm trên URL để quay lại từ trang hồ sơ vẫn giữ kết quả
+// Tra cứu cho độc giả: thẻ Hồ sơ chưa tìm thì hiện chuyên đề công khai, tìm thì hiện bảng; thẻ Nội dung văn bản tìm theo chữ của tài liệu. Bộ lọc nằm trên URL để quay lại từ trang hồ sơ vẫn giữ kết quả
 @Component({
     selector: 'app-search-page',
-    imports: [SharedImports, PageHeader, DataTable, AppSelectComponent, IconFieldModule, InputIconModule, InputNumberModule, UsageCartPanelComponent],
+    imports: [SharedImports, PageHeader, DataTable, AppSelectComponent, IconFieldModule, InputIconModule, InputNumberModule, TabsModule, UsageCartPanelComponent, FullTextResultComponent],
     templateUrl: './search-page.component.html',
 })
 export class SearchPageComponent extends BaseComponent {
@@ -45,6 +45,7 @@ export class SearchPageComponent extends BaseComponent {
 
     readonly breadcrumbs: MenuItem[] = [{ label: 'Khai thác' }, { label: 'Tra cứu' }];
     readonly kinds = ARCHIVE_KINDS;
+    readonly tabs = SEARCH_TAB;
     readonly keywordMaxLength = SEARCH_KEYWORD_MAX_LENGTH;
     readonly rowsPerPageOptions = [SEARCH_PAGE_SIZE, 50, 100];
 
@@ -53,11 +54,17 @@ export class SearchPageComponent extends BaseComponent {
     fromYear = new FormControl<number | null>(null);
     toYear = new FormControl<number | null>(null);
     kind = new FormControl<number | null>(null);
+    documentTypeId = new FormControl<number | null>(null);
     topicId: number | null = null;
+    activeTab: string = SEARCH_TAB.DOSSIER;
 
     fonds: IPublicFonds[] = [];
     topics: IPublicTopic[] = [];
+    documentTypes: IPublicDocumentType[] = [];
     dossiers: SearchRow[] = [];
+    fullTextItems: IFullTextDocument[] = [];
+    searchedKeyword = '';
+    unavailable = false;
     searched = false;
     pageNumber = this.START_PAGE_NUMBER;
     pageSize = SEARCH_PAGE_SIZE;
@@ -88,6 +95,12 @@ export class SearchPageComponent extends BaseComponent {
             .subscribe((res) => {
                 if (this.isResponseSucceed(res)) this.topics = res.data;
             });
+        this._archiveSearchService
+            .findDocumentTypes()
+            .pipe(takeUntilDestroyed(this._destroyRef))
+            .subscribe((res) => {
+                if (this.isResponseSucceed(res)) this.documentTypes = res.data;
+            });
         this._activatedRoute.queryParams.pipe(takeUntilDestroyed(this._destroyRef)).subscribe((params) => this.applyParams(params));
     }
 
@@ -95,12 +108,17 @@ export class SearchPageComponent extends BaseComponent {
         this.navigate({ ...this.formParams(), topicId: this.topicId });
     }
 
+    // Đổi thẻ giữ từ khoá và bộ lọc, về trang đầu
+    onTabChange(value: string | number | undefined) {
+        this.navigate({ ...this.formParams(), topicId: this.topicId, [SEARCH_TAB_PARAM]: value === SEARCH_TAB.CONTENT ? value : null });
+    }
+
     toggleTopic(topic: IPublicTopic) {
         this.navigate({ ...this.formParams(), topicId: topic.id === this.topicId ? null : topic.id });
     }
 
     reset() {
-        this.navigate({});
+        this.navigate({ [SEARCH_TAB_PARAM]: this.formParams()[SEARCH_TAB_PARAM] });
     }
 
     topicYears(topic: IPublicTopic) {
@@ -109,7 +127,7 @@ export class SearchPageComponent extends BaseComponent {
 
     onPageChange(event: PaginatorState) {
         const params = this._activatedRoute.snapshot.queryParams;
-        this.navigate({ ...params, page: (event.page ?? 0) + 1, size: event.rows ?? this.pageSize }, false);
+        this.navigate({ ...params, page: (event.page ?? 0) + 1, size: event.rows ?? this.pageSize });
     }
 
     onAction(event: ITableEvent<SearchRow>) {
@@ -117,8 +135,15 @@ export class SearchPageComponent extends BaseComponent {
         this.router.navigateByUrl(`${USAGE_SEARCH_URL}/${event.row.id}`, { state: { [SEARCH_BACK_STATE]: true } });
     }
 
-    private navigate(params: Params, keepPage = false) {
-        const queryParams = Object.fromEntries(Object.entries(params).filter(([key, value]) => value !== null && value !== undefined && value !== '' && (keepPage || key !== 'page')));
+    openDocument(event: IFullTextOpenEvent) {
+        this.router.navigate([USAGE_SEARCH_URL, event.item.dossierId], {
+            queryParams: { [DOCUMENT_ID_PARAM]: event.item.documentId, [PDF_PAGE_PARAM]: event.pageNumber },
+            state: { [SEARCH_BACK_STATE]: true },
+        });
+    }
+
+    private navigate(params: Params) {
+        const queryParams = Object.fromEntries(Object.entries(params).filter(([, value]) => value !== null && value !== undefined && value !== ''));
         this.router.navigate([USAGE_SEARCH_URL], { queryParams });
     }
 
@@ -133,6 +158,8 @@ export class SearchPageComponent extends BaseComponent {
             fromYear: swap ? toYear : fromYear,
             toYear: swap ? fromYear : toYear,
             kind: this.kind.value,
+            documentTypeId: this.documentTypeId.value,
+            [SEARCH_TAB_PARAM]: this.activeTab === SEARCH_TAB.CONTENT ? this.activeTab : null,
             size: this.pageSize === SEARCH_PAGE_SIZE ? null : this.pageSize,
         };
     }
@@ -143,19 +170,48 @@ export class SearchPageComponent extends BaseComponent {
         this.fromYear.setValue(numberParam(params, 'fromYear'));
         this.toYear.setValue(numberParam(params, 'toYear'));
         this.kind.setValue(numberParam(params, 'kind'));
+        this.documentTypeId.setValue(numberParam(params, 'documentTypeId'));
         this.topicId = numberParam(params, 'topicId');
+        this.activeTab = params[SEARCH_TAB_PARAM] === SEARCH_TAB.CONTENT ? SEARCH_TAB.CONTENT : SEARCH_TAB.DOSSIER;
         this.pageNumber = numberParam(params, 'page') ?? this.START_PAGE_NUMBER;
         this.pageSize = numberParam(params, 'size') ?? SEARCH_PAGE_SIZE;
-        this.searched = FILTER_KEYS.some((key) => params[key] !== undefined && params[key] !== '');
+        this.searchedKeyword = this.keyword.value.trim();
+        this.unavailable = false;
+        // Tìm nội dung phải có từ khoá; tìm hồ sơ chỉ cần một điều kiện
+        this.searched = this.activeTab === SEARCH_TAB.CONTENT ? !!this.searchedKeyword : FILTER_KEYS.some((key) => params[key] !== undefined && params[key] !== '');
         // Huỷ lượt nạp đang chạy: lượt cũ trả về sau không được đè kết quả lọc mới
         this._loadSubscription?.unsubscribe();
-        if (this.searched) {
-            this.load();
-        } else {
+        this.fullTextItems = [];
+        if (!this.searched) {
             this.loading = false;
             this.dossiers = [];
             this.totalRecords = 0;
+        } else if (this.activeTab === SEARCH_TAB.CONTENT) {
+            this.loadFullText();
+        } else {
+            this.load();
         }
+    }
+
+    private loadFullText() {
+        this.loading = true;
+        const query: IFindPagingFullText = { pageNumber: this.pageNumber, pageSize: this.pageSize, keyword: this.searchedKeyword };
+        if (this.fondsId.value) query.fondsId = this.fondsId.value;
+        if (this.fromYear.value) query.fromYear = this.fromYear.value;
+        if (this.toYear.value) query.toYear = this.toYear.value;
+        if (this.documentTypeId.value) query.documentTypeId = this.documentTypeId.value;
+        this._loadSubscription = this._archiveSearchService
+            .searchFullText(query)
+            .pipe(
+                finalize(() => (this.loading = false)),
+                takeUntilDestroyed(this._destroyRef),
+            )
+            .subscribe((res) => {
+                this.unavailable = res.code === FULL_TEXT_ERROR_UNAVAILABLE;
+                if (!this.isResponseSucceed(res, !this.unavailable)) return;
+                this.fullTextItems = res.data.items;
+                this.totalRecords = res.data.totalItems;
+            });
     }
 
     private load() {

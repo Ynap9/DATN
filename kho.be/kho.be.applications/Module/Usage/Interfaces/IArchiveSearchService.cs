@@ -13,6 +13,7 @@ namespace kho.be.applications.Module.Usage.Interfaces
         Task<ViewReadingCopyDto> FindPublicReadingCopy(int documentId);
         List<GetListPublicTopicDto> FindPublicTopics();
         List<GetListPublicFondsDto> FindPublicFonds();
+        List<GetListPublicDocumentTypeDto> FindPublicDocumentTypes();
         ReaderScopeDto FindCurrentReaderScope();
         List<int> FindVisibleDossierIds(List<int> dossierIds);
     }

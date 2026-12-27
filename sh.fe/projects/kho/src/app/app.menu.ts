@@ -68,6 +68,7 @@ export const APP_MENU_ITEMS: AppMenuGroup[] = [
                         permission: [PermissionConstants.MENU_FONDS, PermissionConstants.FUNCTION_FONDS_VIEW, PermissionConstants.MENU_DOSSIER, PermissionConstants.FUNCTION_ARCHIVE_VIEW],
                         match: [ARCHIVE_DOSSIER_URL, ARCHIVE_DOCUMENT_URL],
                     },
+                    { label: 'Tìm văn bản', routerLink: ARCHIVE_DOCUMENT_URL, permission: [PermissionConstants.MENU_DOCUMENT, PermissionConstants.FUNCTION_ARCHIVE_VIEW] },
                     { label: 'Chuyên đề', routerLink: ARCHIVE_TOPIC_URL, permission: [PermissionConstants.MENU_TOPIC, PermissionConstants.FUNCTION_TOPIC_VIEW] },
                 ],
             },

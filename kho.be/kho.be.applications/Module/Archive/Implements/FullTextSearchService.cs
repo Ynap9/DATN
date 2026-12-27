@@ -68,7 +68,7 @@ namespace kho.be.applications.Module.Archive.Implements
                              select new { x.Id, x.DocId, x.DossierId, d.FileCode, d.Title, d.PublishLevel })
                             .ToDictionary(x => x.Id);
             List<string> fieldCodes = [ArchiveConst.ELEMENT_CODE_NUMBER, ArchiveConst.ELEMENT_CODE_NOTATION, ArchiveConst.ELEMENT_ISSUED_DATE,
-                ArchiveConst.ELEMENT_ORGAN_NAME, ArchiveConst.ELEMENT_SUBJECT];
+                ArchiveConst.ELEMENT_ORGAN_NAME, ArchiveConst.ELEMENT_SUBJECT, ArchiveConst.ELEMENT_NUMBER_OF_PAGE];
             var values = (from v in _khoDbContext.ArchiveDocumentDatas
                           join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
                           where documentIds.Contains(v.DocumentId) && fieldCodes.Contains(f.Code)
@@ -101,6 +101,7 @@ namespace kho.be.applications.Module.Archive.Implements
                     OrganName = values[(document.Id, ArchiveConst.ELEMENT_ORGAN_NAME)].FirstOrDefault(),
                     Subject = values[(document.Id, ArchiveConst.ELEMENT_SUBJECT)].FirstOrDefault(),
                     SubjectHighlight = hit.SubjectHighlight,
+                    NumberOfPage = values[(document.Id, ArchiveConst.ELEMENT_NUMBER_OF_PAGE)].FirstOrDefault(),
                     PublishLevel = document.PublishLevel,
                     PublishLevelName = PublishConst.LEVEL_NAMES.GetValueOrDefault(document.PublishLevel, String.Empty),
                     Pages = canSeeContent

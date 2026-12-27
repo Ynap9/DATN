@@ -263,6 +263,18 @@ namespace kho.be.applications.Module.Usage.Implements
                 .ToList();
         }
 
+        // Loại văn bản có trong hồ sơ độc giả thấy được, cho ô lọc loại
+        public List<GetListPublicDocumentTypeDto> FindPublicDocumentTypes()
+        {
+            _logger.LogInformation($"{nameof(FindPublicDocumentTypes)}");
+            var typeIds = (from x in _khoDbContext.ArchiveDocuments
+                           join d in FindPublicDossierQuery(FindCurrentReaderScope()) on x.DossierId equals d.Id
+                           select x.DocumentTypeId).Distinct();
+            return _khoDbContext.DocumentTypes.Where(t => typeIds.Contains(t.Id)).OrderBy(t => t.SortOrder).ThenBy(t => t.Code)
+                .Select(t => new GetListPublicDocumentTypeDto { Id = t.Id, Code = t.Code, Name = t.Name })
+                .ToList();
+        }
+
         // Đối tượng độc giả lấy từ đăng ký đã duyệt của người đang tra cứu; người không có (viên chức, tài khoản cấp tay) coi là trong nước, bên ngoài
         public ReaderScopeDto FindCurrentReaderScope()
         {

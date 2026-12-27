@@ -2,7 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { IBaseResponsePaging, IBaseResponseWithData } from '@app/ui';
 import { DownloadService } from '@/core/http/download.service';
-import { IFindPagingPublicDossier, IPublicDocument, IPublicDossierDetail, IPublicFonds, IPublicTopic, IViewPublicDossier } from '@/models/archive-search.model';
+import { IFindPagingPublicDossier, IPublicDocument, IPublicDocumentType, IPublicDossierDetail, IPublicFonds, IPublicTopic, IViewPublicDossier } from '@/models/archive-search.model';
+import { IFindPagingFullText, IFullTextDocument } from '@/models/full-text-search.model';
 import { apiUrl } from '@/shared/utils/api-url';
 
 @Injectable({ providedIn: 'root' })
@@ -13,6 +14,10 @@ export class ArchiveSearchService {
 
     search(query: IFindPagingPublicDossier) {
         return this.http.get<IBaseResponsePaging<IViewPublicDossier>>(this.api, { params: { ...query } });
+    }
+
+    searchFullText(query: IFindPagingFullText) {
+        return this.http.get<IBaseResponsePaging<IFullTextDocument>>(`${this.api}/full-text`, { params: { ...query } });
     }
 
     findDossier(id: number) {
@@ -29,6 +34,10 @@ export class ArchiveSearchService {
 
     findFonds() {
         return this.http.get<IBaseResponseWithData<IPublicFonds[]>>(`${this.api}/fonds`);
+    }
+
+    findDocumentTypes() {
+        return this.http.get<IBaseResponseWithData<IPublicDocumentType[]>>(`${this.api}/document-types`);
     }
 
     // Bản đọc là luồng PDF; lỗi (mức mục lục, thiếu tệp gốc) BE trả JSON thay cho tệp

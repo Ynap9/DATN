@@ -59,6 +59,12 @@ export interface IPublicTopic {
     dossierCount: number;
 }
 
+export interface IPublicDocumentType {
+    id: number;
+    code: string;
+    name: string;
+}
+
 export interface IPublicFonds {
     id: number;
     code: string;

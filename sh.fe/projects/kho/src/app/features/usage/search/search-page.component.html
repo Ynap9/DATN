@@ -7,25 +7,40 @@
     <app-usage-cart-panel [(visible)]="cartVisible" />
 }
 
-<form class="mb-4 flex flex-wrap items-center gap-3" (ngSubmit)="search()">
-    <p-iconfield class="w-full lg:min-w-80 lg:flex-1">
-        <p-inputicon class="pi pi-search" />
-        <input pInputText class="w-full" placeholder="Tìm theo tiêu đề, mã hồ sơ, trích yếu văn bản" [maxlength]="keywordMaxLength" [formControl]="keyword" />
-    </p-iconfield>
-    <app-select class="w-full sm:w-56" placeholder="Mọi phông" [formControl]="fondsId" [options]="fonds" optionLabel="name" optionValue="id" [filter]="true" [showClear]="true" />
-    <div class="flex w-full items-center gap-2 sm:w-auto">
-        <p-inputnumber class="w-full sm:w-24" placeholder="Từ năm" [formControl]="fromYear" [useGrouping]="false" [min]="1000" [max]="9999" inputStyleClass="w-full" />
-        <span class="text-muted-color">–</span>
-        <p-inputnumber class="w-full sm:w-24" placeholder="Đến năm" [formControl]="toYear" [useGrouping]="false" [min]="1000" [max]="9999" inputStyleClass="w-full" />
+<form class="mb-4 flex flex-col gap-4" (ngSubmit)="search()">
+    <div class="flex gap-3">
+        <p-iconfield class="min-w-0 flex-1">
+            <p-inputicon class="pi pi-search" />
+            <input pInputText class="w-full" placeholder="Tìm theo tiêu đề, mã hồ sơ, trích yếu, nội dung văn bản" [maxlength]="keywordMaxLength" [formControl]="keyword" />
+        </p-iconfield>
+        <p-button type="submit" label="Tìm" icon="pi pi-search" />
     </div>
-    <app-select class="w-full sm:w-48" placeholder="Hồ sơ và gói tài liệu" [formControl]="kind" [options]="kinds" optionLabel="label" optionValue="value" [showClear]="true" />
-    <p-button type="submit" label="Tìm" icon="pi pi-search" />
-    @if (searched) {
-        <p-button type="button" label="Xoá lọc" severity="secondary" [text]="true" (onClick)="reset()" />
-    }
+    <p-tabs [value]="activeTab" (valueChange)="onTabChange($event)">
+        <p-tablist>
+            <p-tab [value]="tabs.DOSSIER">Hồ sơ</p-tab>
+            <p-tab [value]="tabs.CONTENT">Nội dung văn bản</p-tab>
+        </p-tablist>
+    </p-tabs>
+    <div class="flex flex-wrap items-center gap-3">
+        <span class="mr-auto text-sm text-muted-color">@if (searched && !loading && !unavailable) { {{ totalRecords | number: '1.0-0' : 'en-US' }} {{ activeTab === tabs.CONTENT ? 'văn bản' : 'hồ sơ' }} }</span>
+        <app-select class="w-full sm:w-56" placeholder="Mọi phông" [formControl]="fondsId" [options]="fonds" optionLabel="name" optionValue="id" [filter]="true" [showClear]="true" (onChange)="search()" />
+        <div class="flex w-full items-center gap-2 sm:w-auto">
+            <p-inputnumber class="w-full sm:w-24" placeholder="Từ năm" [formControl]="fromYear" [useGrouping]="false" [min]="1000" [max]="9999" inputStyleClass="w-full" />
+            <span class="text-muted-color">–</span>
+            <p-inputnumber class="w-full sm:w-24" placeholder="Đến năm" [formControl]="toYear" [useGrouping]="false" [min]="1000" [max]="9999" inputStyleClass="w-full" />
+        </div>
+        @if (activeTab === tabs.CONTENT) {
+            <app-select class="w-full sm:w-48" placeholder="Mọi loại" [formControl]="documentTypeId" [options]="documentTypes" optionLabel="name" optionValue="id" [filter]="true" [showClear]="true" (onChange)="search()" />
+        } @else {
+            <app-select class="w-full sm:w-48" placeholder="Hồ sơ và gói tài liệu" [formControl]="kind" [options]="kinds" optionLabel="label" optionValue="value" [showClear]="true" (onChange)="search()" />
+        }
+        @if (searched) {
+            <p-button type="button" label="Xoá lọc" severity="secondary" [text]="true" (onClick)="reset()" />
+        }
+    </div>
 </form>
 
-@if (topics.length) {
+@if (activeTab === tabs.DOSSIER && topics.length) {
     <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
         <span class="text-muted-color">Chủ đề:</span>
         @for (topic of topics; track topic.id) {
@@ -38,7 +53,13 @@
     </div>
 }
 
-@if (searched) {
+@if (activeTab === tabs.CONTENT) {
+    <app-full-text-result [items]="fullTextItems" [total]="totalRecords" [keyword]="searchedKeyword" [loading]="loading" [unavailable]="unavailable"
+        unavailableHint="Bạn vẫn tìm được theo mã, tiêu đề ở thẻ Hồ sơ" [pageNumber]="pageNumber" [pageSize]="pageSize" [isReader]="true" [canRequest]="canRequest"
+        (opened)="openDocument($event)" (pageChange)="onPageChange($event)">
+        <div class="mt-4"><p-button label="Sang thẻ Hồ sơ" severity="secondary" [outlined]="true" (onClick)="onTabChange(tabs.DOSSIER)" /></div>
+    </app-full-text-result>
+} @else if (searched) {
     <app-data-table [columns]="columns" [data]="dossiers" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize" [total]="totalRecords"
         [rowsPerPageOptions]="rowsPerPageOptions" (pageChange)="onPageChange($event)" (action)="onAction($event)" />
 } @else if (topics.length) {

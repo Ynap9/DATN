@@ -10,6 +10,8 @@ import { UsageCartService } from '@/services/usage-cart.service';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { PdfViewerComponent } from '@/shared/components/pdf-viewer/pdf-viewer.component';
 import { UsageCartPanelComponent } from '../../shared/usage-cart-panel.component';
+import { DOCUMENT_ID_PARAM, PDF_PAGE_PARAM } from '@/shared/constants/full-text-search.constants';
+import { numberParam } from '@/shared/utils/number-param';
 import { PUBLISH_LEVEL, PUBLISH_LEVELS, SEARCH_BACK_STATE, USAGE_SEARCH_URL } from '@/shared/constants/usage.constants';
 
 // Hồ sơ công bố cho độc giả: mục lục văn bản; mức toàn văn thì xem bản đọc ngay trong trang (không tải, không in)
@@ -32,6 +34,7 @@ export class SearchDetailComponent extends BaseComponent {
     documents: IPublicDocument[] = [];
     selected: IPublicDocument | null = null;
     pdf: ArrayBuffer | null = null;
+    startPage: number | null = null;
     readingError: string | null = null;
     reading = false;
     notFound = false;
@@ -85,9 +88,10 @@ export class SearchDetailComponent extends BaseComponent {
         return [document.codeNumber, document.codeNotation].filter(Boolean).join('/');
     }
 
-    select(document: IPublicDocument) {
+    select(document: IPublicDocument, startPage: number | null = null) {
         if (!this.isFullText || document.id === this.selected?.id) return;
         this.selected = document;
+        this.startPage = startPage;
         this.pdf = null;
         this.readingError = null;
         this.reading = true;
@@ -150,7 +154,11 @@ export class SearchDetailComponent extends BaseComponent {
             .subscribe((res) => {
                 if (!this.isResponseSucceed(res)) return;
                 this.documents = res.data;
-                if (this.documents.length) this.select(this.documents[0]);
+                if (!this.documents.length) return;
+                // Mở từ kết quả tìm nội dung: đúng văn bản, đúng trang
+                const params = this._activatedRoute.snapshot.queryParams;
+                const target = this.documents.find((document) => document.id === numberParam(params, DOCUMENT_ID_PARAM));
+                this.select(target ?? this.documents[0], target ? numberParam(params, PDF_PAGE_PARAM) : null);
             });
     }
 

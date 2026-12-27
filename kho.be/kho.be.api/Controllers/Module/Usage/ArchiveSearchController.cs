@@ -130,5 +130,19 @@ namespace kho.be.api.Controllers.Module.Usage
                 return OkException(ex);
             }
         }
+
+        [HttpGet("document-types")]
+        [Permission(PermissionConstants.FUNCTION_SEARCH)]
+        public ApiResponse FindPublicDocumentTypes()
+        {
+            try
+            {
+                return new(_archiveSearchService.FindPublicDocumentTypes());
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
     }
 }

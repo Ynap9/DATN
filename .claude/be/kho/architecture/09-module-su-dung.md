@@ -159,7 +159,8 @@ không phải bản sao có giá trị pháp lý. Lần bị chặn không thàn
 | `GET` | Tìm, phân trang |
 | `GET {id}`, `GET {id}/documents` | Thông tin hồ sơ, mục lục |
 | `GET document/{documentId}/reading-copy` | Luồng PDF; lỗi trả HTTP 200 kèm JSON, FE đọc `Content-Type` |
-| `GET topics`, `GET fonds` | Chuyên đề công khai, phông cho ô lọc |
+| `GET full-text` | Tìm trong nội dung văn bản, xem [19](19-tim-toan-van.md) |
+| `GET topics`, `GET fonds`, `GET document-types` | Chuyên đề công khai, phông và loại văn bản cho ô lọc |
 
 | Mã | Khi nào |
 |---|---|

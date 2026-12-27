@@ -5,7 +5,7 @@ import { BackupIncidentDetailComponent } from './backup/backup-incident-detail/b
 import { BackupPageComponent } from './backup/backup-page.component';
 import { BackupRunDetailComponent } from './backup/backup-run-detail/backup-run-detail.component';
 import { DocumentEditComponent } from './document/document-edit/document-edit.component';
-import { DocumentListComponent } from './document/document-list.component';
+import { DocumentSearchPageComponent } from './document/document-search-page.component';
 import { DossierDetailComponent } from './dossier/dossier-detail/dossier-detail.component';
 import { DossierDuplicateComponent } from './dossier/dossier-duplicate/dossier-duplicate.component';
 import { DossierDocumentPageComponent } from './dossier/dossier-document-page/dossier-document-page.component';
@@ -39,7 +39,7 @@ export const ARCHIVE_ROUTES: Routes = [
     { path: 'dossier/:id', component: DossierDetailComponent, canActivate: [permissionGuard], data: { permissions: DOSSIER_PERMISSIONS } },
     { path: 'dossier/:id/document', component: DossierDocumentPageComponent, canActivate: [permissionGuard], data: { permissions: DOSSIER_PERMISSIONS } },
     { path: 'dossier/:id/duplicate', component: DossierDuplicateComponent, canActivate: [permissionGuard], data: { permissions: DOSSIER_PERMISSIONS } },
-    { path: 'document', component: DocumentListComponent, canActivate: [permissionGuard], data: { permissions: DOCUMENT_PERMISSIONS } },
+    { path: 'document', component: DocumentSearchPageComponent, canActivate: [permissionGuard], data: { permissions: DOCUMENT_PERMISSIONS } },
     { path: 'document/:id', component: DocumentEditComponent, canActivate: [permissionGuard], data: { permissions: DOCUMENT_EDIT_PERMISSIONS } },
     { path: 'topic', component: TopicPageComponent, canActivate: [permissionGuard], data: { permissions: TOPIC_PERMISSIONS } },
     { path: 'integrity', component: IntegrityPageComponent, canActivate: [permissionGuard], data: { permissions: INTEGRITY_PERMISSIONS } },
