@@ -9,6 +9,7 @@ import { DISPOSAL_LIST_URL, DISPOSAL_PROPOSAL_URL } from '@/shared/constants/dis
 import { SIGNATURE_CHECK_URL, SIGNING_BATCH_LIST_URL, SIGNING_BATCH_URL, TEMPLATE_URL } from '@/shared/constants/digital-signature.constants';
 import { PACKAGE_CONFIG_URL, PACKAGE_SESSION_URL } from '@/shared/constants/package-session.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
+import { SEARCH_INDEX_URL } from '@/shared/constants/search-index.constants';
 import { SEARCH_KEYWORD_URL } from '@/shared/constants/search-keyword.constants';
 import { APPROVAL_URL, RECEIVE_URL, REGISTRATION_URL, SUBMISSION_DUE_URL } from '@/shared/constants/submission.constants';
 import { USAGE_LEDGER_URL, USAGE_MY_REQUEST_URL, USAGE_PUBLISH_URL, USAGE_READER_URL, USAGE_REQUEST_URL, USAGE_SEARCH_URL, USAGE_TRACKING_URL } from '@/shared/constants/usage.constants';
@@ -196,6 +197,7 @@ export const APP_MENU_ITEMS: AppMenuGroup[] = [
                     { label: 'Vai trò và phân quyền', routerLink: '/kho/auth/role', permission: PermissionConstants.MENU_AUTH },
                     { label: 'Nhật ký hệ thống', routerLink: '/kho/core/audit-log', permission: PermissionConstants.FUNCTION_AUDIT_LOG_VIEW },
                     { label: 'Tiến độ xử lý', routerLink: BACKGROUND_TASK_URL, permission: PermissionConstants.FUNCTION_BACKGROUND_TASK_VIEW },
+                    { label: 'Chỉ mục tìm kiếm', routerLink: SEARCH_INDEX_URL, permission: PermissionConstants.FUNCTION_SEARCH_INDEX_MANAGE },
                 ],
             },
         ],

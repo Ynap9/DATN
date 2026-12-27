@@ -195,6 +195,8 @@ namespace kho.be.shared.HttpRequest.Error
         public const int SignatureCheckErrorVersionNotFound = 2486;
         public const int SignatureCheckErrorDocumentInOpenBatch = 2487;
 
+        public const int SearchIndexErrorUnavailable = 2501;
+
         public const int DisposalErrorItemNotFound = 4401;
         public const int DisposalErrorItemExists = 4402;
         public const int DisposalErrorItemNotReview = 4403;

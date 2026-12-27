@@ -35,6 +35,7 @@ namespace kho.be.shared.Constants.Core
         public const string KIND_SIGNATURE_CHECK = "SIGNATURE_CHECK";
         public const string KIND_DISPOSAL_EXECUTE = "DISPOSAL_EXECUTE";
         public const string KIND_ARCHIVE_TIMESTAMP = "ARCHIVE_TIMESTAMP";
+        public const string KIND_SEARCH_REBUILD = "SEARCH_REBUILD";
         public const string REF_TYPE_SIGNING_BATCH = "SIGNING_BATCH";
         public const string REF_TYPE_PACKAGE_SESSION = "PACKAGE_SESSION";
 
@@ -76,6 +77,7 @@ namespace kho.be.shared.Constants.Core
         public const string TITLE_SIGNATURE_CHECK = "Kiểm chữ ký số";
         public const string TITLE_ARCHIVE_TIMESTAMP = "Gia hạn dấu thời gian lưu trữ";
         public const string TITLE_DISPOSAL_EXECUTE = "Thực hiện huỷ tài liệu";
+        public const string TITLE_SEARCH_REBUILD = "Dựng lại chỉ mục tìm kiếm";
 
         public const string FAILED_MESSAGE = "Tác vụ lỗi do sự cố hệ thống, vui lòng chạy lại";
         public const string INTERRUPTED_MESSAGE = "Tác vụ bị gián đoạn, vui lòng chạy lại";

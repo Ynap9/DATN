@@ -24,6 +24,7 @@ namespace kho.be.shared.Settings
         public string BackupPurge { get; set; } = "0 5 * * *";
         public string SignatureCheck { get; set; } = "0 2 2 * *";
         public string SearchIndex { get; set; } = "* * * * *";
+        public string SearchReconcile { get; set; } = "0 4 * * *";
         public string SearchKeywordPurge { get; set; } = "45 1 * * *";
     }
 }

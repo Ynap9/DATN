@@ -4,14 +4,21 @@ using kho.be.applications.Base.Dtos.Search;
 using kho.be.applications.Base.Interfaces.Api;
 using kho.be.applications.Base.Interfaces.External.Search;
 using kho.be.applications.Base.Interfaces.External.Storage;
+using kho.be.applications.Module.Archive.Dtos.SearchIndex;
 using kho.be.applications.Module.Archive.Interfaces;
+using kho.be.applications.Module.Core.Interfaces;
 using kho.be.domain.Module.Archive.Entities;
 using kho.be.infrastructure.data.Persistence.Db;
 using kho.be.shared.Constants.Archive;
+using kho.be.shared.Constants.Core;
 using kho.be.shared.Constants.Search;
+using kho.be.shared.HttpRequest.BaseRequest;
+using kho.be.shared.HttpRequest.Error;
+using kho.be.shared.HttpRequest.Exception;
 using kho.be.shared.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using System.Globalization;
 using System.Text.Json;
 
 namespace kho.be.applications.Module.Archive.Implements
@@ -22,15 +29,18 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IPdfTextExternal _pdfTextExternal;
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly IBackupService _backupService;
+        private readonly IBackgroundTaskService _backgroundTaskService;
 
         public SearchIndexService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SearchIndexService> logger, IRequestContext requestContext, TimeProvider timeProvider,
-            ISearchExternal searchExternal, IPdfTextExternal pdfTextExternal, IFileStorageExternal fileStorageExternal, IBackupService backupService)
+            ISearchExternal searchExternal, IPdfTextExternal pdfTextExternal, IFileStorageExternal fileStorageExternal, IBackupService backupService,
+            IBackgroundTaskService backgroundTaskService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _searchExternal = searchExternal;
             _pdfTextExternal = pdfTextExternal;
             _fileStorageExternal = fileStorageExternal;
             _backupService = backupService;
+            _backgroundTaskService = backgroundTaskService;
         }
 
         // Không SaveChanges, người gọi lưu cùng thay đổi của hồ sơ: việc lỗi thì không có dòng thừa, việc xong thì không sót dòng
@@ -78,11 +88,7 @@ namespace kho.be.applications.Module.Archive.Implements
             var locked = false;
             try
             {
-                locked = _khoDbContext.Database.SqlQuery<int>($"""
-                    DECLARE @result int;
-                    EXEC @result = sp_getapplock @Resource = {SearchIndexConst.QUEUE_LOCK_NAME}, @LockMode = 'Exclusive', @LockOwner = 'Session', @LockTimeout = 0;
-                    SELECT @result AS [Value]
-                    """).AsEnumerable().First() >= 0;
+                locked = TryLockQueue();
                 if (!locked)
                 {
                     return;
@@ -134,8 +140,8 @@ namespace kho.be.applications.Module.Archive.Implements
                         {
                             _logger.LogError(ex, $"{nameof(ProcessQueueAsync)} dossierId={dossierRows.Key}");
                             var attempts = dossierRows.Max(o => o.Attempts) + 1;
-                            var nextAttemptDate = GetVietnamTime().AddMinutes(Math.Min(Math.Pow(2, attempts), SearchIndexConst.MAX_RETRY_DELAY_MINUTES));
-                            var error = StringUtils.Truncate(ex.Message, SearchIndexConst.LAST_ERROR_MAX_LENGTH);
+                            var nextAttemptDate = GetVietnamTime().AddMinutes(RetryDelayMinutes(attempts));
+                            var error = ex is UserFriendlyException ? StringUtils.Truncate(ex.Message, SearchIndexConst.LAST_ERROR_MAX_LENGTH) : SearchIndexConst.ERROR_SAVE;
                             _khoDbContext.SearchOutboxes.Where(o => rowIds.Contains(o.Id)).ExecuteUpdate(s => s
                                 .SetProperty(o => o.Attempts, attempts)
                                 .SetProperty(o => o.NextAttemptDate, nextAttemptDate)
@@ -150,13 +156,285 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 if (locked)
                 {
-                    _khoDbContext.Database.ExecuteSql($"EXEC sp_releaseapplock @Resource = {SearchIndexConst.QUEUE_LOCK_NAME}, @LockOwner = 'Session'");
+                    UnlockQueue();
                 }
                 _khoDbContext.Database.CloseConnection();
             }
         }
 
-        private async Task IndexDossierAsync(int dossierId)
+        // So từng văn bản trong chỉ mục với DB, hồ sơ thiếu, thừa hoặc lệch thì đưa vào hàng đợi để cập nhật lại. Bắt trường hợp có chỗ đổi hồ sơ
+        // mà không báo hàng đợi, hoặc chỉ mục bị sửa từ bên ngoài
+        public void Reconcile()
+        {
+            if (!_searchExternal.IsConfigured || _backupService.IsWriteLocked() || !_searchExternal.PageIndexExists())
+            {
+                return;
+            }
+            var indexed = _searchExternal.FindDocumentStates().ToDictionary(state => state.Page.DocumentId);
+            var pageCounts = _khoDbContext.DocumentPageTexts.GroupBy(t => t.DocumentId).Select(g => new { g.Key, Count = g.Count() }).ToDictionary(g => g.Key, g => g.Count);
+            var expected = (from x in _khoDbContext.ArchiveDocuments
+                            join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
+                            join t in _khoDbContext.DocumentTypes.IgnoreQueryFilters() on x.DocumentTypeId equals t.Id into types
+                            from t in types.DefaultIfEmpty()
+                            where d.Status == ArchiveConst.STATUS_ACTIVE && d.Mode != ArchiveConst.MODE_SECRET
+                                && !(from v in _khoDbContext.ArchiveDocumentDatas
+                                     join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
+                                     where v.DocumentId == x.Id && f.Code == ArchiveConst.ELEMENT_MODE && v.Value == ArchiveConst.MODE_SECRET
+                                     select v.Id).Any()
+                            select new
+                            {
+                                x.Id,
+                                x.DossierId,
+                                x.DocumentTypeId,
+                                TypeName = t != null ? t.Name : null,
+                                d.GroupId,
+                                d.Status,
+                                d.Mode,
+                                d.PublishLevel,
+                                d.PublishNationalityScope,
+                                d.PublishOrganizationScope,
+                                d.ModifiedDate,
+                            }).ToList();
+
+            var expectedIds = expected.Select(x => x.Id).ToHashSet();
+            var dossierIds = indexed.Values.Where(state => !expectedIds.Contains(state.Page.DocumentId)).Select(state => state.Page.DossierId).ToHashSet();
+            foreach (var document in expected)
+            {
+                var state = indexed.GetValueOrDefault(document.Id);
+                var page = state?.Page;
+                if (page == null || state!.PageCount != pageCounts.GetValueOrDefault(document.Id)
+                    || page.DossierId != document.DossierId || page.GroupId != document.GroupId
+                    || page.DocumentTypeId != document.DocumentTypeId || page.TypeName != document.TypeName
+                    || page.Status != document.Status || page.Mode != document.Mode || page.PublishLevel != document.PublishLevel
+                    || page.NationalityScope != document.PublishNationalityScope || page.OrganizationScope != document.PublishOrganizationScope
+                    || page.SourceDate != document.ModifiedDate)
+                {
+                    dossierIds.Add(document.DossierId);
+                }
+            }
+            dossierIds.ExceptWith(_khoDbContext.SearchOutboxes.Select(o => o.DossierId).Distinct().ToList());
+            foreach (var dossierId in dossierIds)
+            {
+                Enqueue(dossierId);
+            }
+            _khoDbContext.SaveChanges();
+            _logger.LogInformation($"{nameof(Reconcile)} documents={expected.Count}, indexed={indexed.Count}, dossierIds={JsonSerializer.Serialize(dossierIds)}");
+        }
+
+        public ViewSearchIndexStatusDto FindStatus()
+        {
+            _logger.LogInformation(nameof(FindStatus));
+            var status = new ViewSearchIndexStatusDto
+            {
+                State = SearchIndexConst.STATE_NOT_CONFIGURED,
+                WaitingDossierCount = _khoDbContext.SearchOutboxes.Select(o => o.DossierId).Distinct().Count(),
+                OcrPageCount = _khoDbContext.DocumentPageTexts.Count(t => t.Source == SearchIndexConst.TEXT_SOURCE_NONE || t.Source == SearchIndexConst.TEXT_SOURCE_BROKEN),
+                Rebuild = _khoDbContext.BackgroundTasks.Where(t => t.Kind == BackgroundTaskConst.KIND_SEARCH_REBUILD)
+                    .OrderByDescending(t => t.Id)
+                    .Select(t => new ViewSearchRebuildDto
+                    {
+                        BackgroundTaskId = t.Id,
+                        Status = t.Status,
+                        Progress = t.Progress,
+                        ProgressText = t.ProgressText,
+                        ErrorMessage = t.ErrorMessage,
+                        CreatedDate = t.CreatedDate,
+                        FinishedDate = t.FinishedDate,
+                    }).FirstOrDefault(),
+            };
+            if (!_searchExternal.IsConfigured)
+            {
+                return status;
+            }
+            try
+            {
+                status.State = SearchIndexConst.STATE_NO_INDEX;
+                if (_searchExternal.PageIndexExists())
+                {
+                    var size = _searchExternal.CountPages();
+                    status.DossierCount = size.DossierCount;
+                    status.PageCount = size.PageCount;
+                    status.State = SearchIndexConst.STATE_ACTIVE;
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, $"{nameof(FindStatus)}");
+                status.State = SearchIndexConst.STATE_UNAVAILABLE;
+            }
+            return status;
+        }
+
+        // Mỗi hồ sơ một dòng, lấy dòng hàng đợi thử nhiều lần nhất
+        public PagingResult<ViewSearchIndexErrorDto> FindErrorPaging(FindPagingSearchIndexErrorDto dto)
+        {
+            _logger.LogInformation($"{nameof(FindErrorPaging)} dto={JsonSerializer.Serialize(dto)}");
+            var query = from o in _khoDbContext.SearchOutboxes
+                        join d in _khoDbContext.ArchiveDossiers.IgnoreQueryFilters() on o.DossierId equals d.Id into dossiers
+                        from d in dossiers.DefaultIfEmpty()
+                        where o.Attempts > 0
+                            && !_khoDbContext.SearchOutboxes.Any(other => other.DossierId == o.DossierId
+                                && (other.Attempts > o.Attempts || (other.Attempts == o.Attempts && other.Id > o.Id)))
+                        orderby o.Attempts descending, o.Id
+                        select new { o.DossierId, FileCode = d != null ? d.FileCode : null, o.LastError, o.Attempts, o.NextAttemptDate };
+            var now = GetVietnamTime();
+            return new PagingResult<ViewSearchIndexErrorDto>
+            {
+                Items = query.Paging(dto).AsEnumerable().Select(o => new ViewSearchIndexErrorDto
+                {
+                    DossierId = o.DossierId,
+                    FileCode = o.FileCode,
+                    ErrorMessage = o.LastError,
+                    Attempts = o.Attempts,
+                    LastAttemptDate = o.NextAttemptDate <= now ? null : o.NextAttemptDate.AddMinutes(-RetryDelayMinutes(o.Attempts)),
+                }).ToList(),
+                TotalItems = query.Count(),
+            };
+        }
+
+        // Chỉ dời giờ thử về hiện tại, tác vụ mỗi phút sẽ làm. Hồ sơ vừa xong thì không còn dòng nào để dời
+        public void Retry(int dossierId)
+        {
+            _logger.LogInformation($"{nameof(Retry)} dossierId={dossierId}");
+            var now = GetVietnamTime();
+            _khoDbContext.SearchOutboxes.Where(o => o.DossierId == dossierId && o.NextAttemptDate > now)
+                .ExecuteUpdate(s => s.SetProperty(o => o.NextAttemptDate, now));
+        }
+
+        // Mỗi lúc chỉ một lượt (khoá độc quyền của tác vụ nền)
+        public int StartRebuild(StartSearchRebuildDto dto)
+        {
+            _logger.LogInformation($"{nameof(StartRebuild)} dto={JsonSerializer.Serialize(dto)}");
+            // Bấm lại cùng RequestId (lỗi mạng) trả lượt cũ, không ghi AuditLog lần nữa
+            var currentUserId = getCurrentUserId();
+            var existingTaskId = _khoDbContext.BackgroundTasks
+                .Where(t => t.CreatedByUserId == currentUserId && t.RequestId == dto.RequestId && t.Kind == BackgroundTaskConst.KIND_SEARCH_REBUILD)
+                .Select(t => (int?)t.Id)
+                .FirstOrDefault();
+            if (existingTaskId != null)
+            {
+                return existingTaskId.Value;
+            }
+            if (!_searchExternal.IsConfigured)
+            {
+                throw new UserFriendlyException(ErrorCodes.SearchIndexErrorUnavailable);
+            }
+            try
+            {
+                _searchExternal.Check();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, $"{nameof(StartRebuild)}");
+                throw new UserFriendlyException(ErrorCodes.SearchIndexErrorUnavailable);
+            }
+            var taskId = _backgroundTaskService.Enqueue(BackgroundTaskConst.KIND_SEARCH_REBUILD, SearchIndexConst.REF_TYPE_REBUILD,
+                SearchIndexConst.REF_ID_ALL, dto.RequestId, new { }, SearchIndexConst.REBUILD_EXCLUSIVE_KEY);
+            AddAuditLog(AuditLogConstants.ACTION_SEARCH_INDEX_REBUILD, AuditLogConstants.ACTION_TYPE_CREATE,
+                String.Format(SearchIndexConst.AUDIT_REBUILD_FORMAT, taskId), null, new { BackgroundTaskId = taskId });
+            _khoDbContext.SaveChanges();
+            return taskId;
+        }
+
+        // Nạp đủ vào bản chỉ mục mới rồi mới chuyển sang, trong lúc đó người dùng vẫn tìm trên bản cũ. Giữ khoá hàng đợi suốt lượt: hồ sơ đổi giữa
+        // chừng nằm chờ, chuyển xong mới được cập nhật vào bản mới nên không sót. Không dừng khi đang sao lưu vì lượt sao lưu chờ tác vụ này xong
+        public async Task<SearchRebuildResultDto> RebuildFromJobAsync(IBackgroundTaskProgress progress)
+        {
+            _logger.LogInformation(nameof(RebuildFromJobAsync));
+            _khoDbContext.Database.OpenConnection();
+            var locked = false;
+            try
+            {
+                while (!(locked = TryLockQueue()))
+                {
+                    await progress.ReportAsync(0, SearchIndexConst.PROGRESS_WAITING);
+                    await Task.Delay(TimeSpan.FromSeconds(SearchIndexConst.LOCK_POLL_SECONDS));
+                }
+                // Bản dở của lượt trước bị ngắt giữa chừng
+                _searchExternal.DeleteUnusedPageIndexes();
+                var dossiers = _khoDbContext.ArchiveDossiers.Where(d => d.Status == ArchiveConst.STATUS_ACTIVE).OrderBy(d => d.Id)
+                    .Select(d => new { d.Id, DocumentCount = _khoDbContext.ArchiveDocuments.Count(x => x.DossierId == d.Id) }).ToList();
+                var result = new SearchRebuildResultDto { DossierCount = dossiers.Count };
+                var total = dossiers.Sum(d => d.DocumentCount);
+                try
+                {
+                    var indexName = _searchExternal.CreateRebuildIndex(GetVietnamTime());
+                    foreach (var dossier in dossiers)
+                    {
+                        try
+                        {
+                            await IndexDossierAsync(dossier.Id, indexName);
+                        }
+                        // Chỉ bỏ qua hồ sơ hỏng tệp. Lỗi khác (máy chủ tìm kiếm, DB) thì dừng cả lượt, không chuyển sang bản thiếu dữ liệu
+                        catch (UserFriendlyException ex)
+                        {
+                            _logger.LogWarning(ex, $"{nameof(RebuildFromJobAsync)} dossierId={dossier.Id}");
+                            _khoDbContext.ChangeTracker.Clear();
+                            result.ErrorCount++;
+                            var now = GetVietnamTime();
+                            _khoDbContext.SearchOutboxes.Add(new SearchOutbox
+                            {
+                                DossierId = dossier.Id,
+                                CreatedDate = now,
+                                Attempts = 1,
+                                NextAttemptDate = now.AddMinutes(RetryDelayMinutes(1)),
+                                LastError = StringUtils.Truncate(ex.Message, SearchIndexConst.LAST_ERROR_MAX_LENGTH),
+                            });
+                            _khoDbContext.SaveChanges();
+                        }
+                        _khoDbContext.ChangeTracker.Clear();
+                        result.DocumentCount += dossier.DocumentCount;
+                        await progress.ReportAsync(total == 0 ? 0 : result.DocumentCount * 100 / total,
+                            String.Format(CultureInfo.GetCultureInfo("vi-VN"), SearchIndexConst.PROGRESS_FORMAT, result.DocumentCount, total));
+                    }
+                    _searchExternal.SwitchPageIndex(indexName);
+                }
+                finally
+                {
+                    // Xong thì xoá bản cũ, hỏng thì xoá bản mới. Xoá không được thì lượt sau dọn
+                    try
+                    {
+                        _searchExternal.DeleteUnusedPageIndexes();
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, $"{nameof(RebuildFromJobAsync)}");
+                    }
+                }
+                return result;
+            }
+            finally
+            {
+                if (locked)
+                {
+                    UnlockQueue();
+                }
+                _khoDbContext.Database.CloseConnection();
+            }
+        }
+
+        // Khoá theo phiên nên người gọi phải giữ kết nối mở tới khi nhả
+        private bool TryLockQueue()
+        {
+            return _khoDbContext.Database.SqlQuery<int>($"""
+                DECLARE @result int;
+                EXEC @result = sp_getapplock @Resource = {SearchIndexConst.QUEUE_LOCK_NAME}, @LockMode = 'Exclusive', @LockOwner = 'Session', @LockTimeout = 0;
+                SELECT @result AS [Value]
+                """).AsEnumerable().First() >= 0;
+        }
+
+        private void UnlockQueue()
+        {
+            _khoDbContext.Database.ExecuteSql($"EXEC sp_releaseapplock @Resource = {SearchIndexConst.QUEUE_LOCK_NAME}, @LockOwner = 'Session'");
+        }
+
+        private static double RetryDelayMinutes(int attempts)
+        {
+            return Math.Min(Math.Pow(2, attempts), SearchIndexConst.MAX_RETRY_DELAY_MINUTES);
+        }
+
+        // indexName trống thì cập nhật chỉ mục đang dùng; có thì chỉ nạp vào bản mới, vốn chưa có gì để gỡ
+        private async Task IndexDossierAsync(int dossierId, string? indexName = null)
         {
             var dossier = _khoDbContext.ArchiveDossiers.IgnoreQueryFilters().AsNoTracking().FirstOrDefault(d => d.Id == dossierId);
             var documents = _khoDbContext.ArchiveDocuments.IgnoreQueryFilters().AsNoTracking().Where(x => x.DossierId == dossierId).OrderBy(x => x.OrderNo).ToList();
@@ -178,12 +456,25 @@ namespace kho.be.applications.Module.Archive.Implements
             var searchable = dossier?.Status == ArchiveConst.STATUS_ACTIVE ? documents.Where(x => !forbiddenIds.Contains(x.Id)).ToList() : [];
             var typeIds = searchable.Select(x => x.DocumentTypeId).Distinct().ToList();
             var typeNames = _khoDbContext.DocumentTypes.IgnoreQueryFilters().Where(t => typeIds.Contains(t.Id)).ToDictionary(t => t.Id, t => t.Name);
+            // Một tệp hỏng không chặn các văn bản còn lại của hồ sơ, báo lỗi sau khi làm hết
+            string? unreadableDocId = null;
             foreach (var document in searchable)
             {
                 var texts = _khoDbContext.DocumentPageTexts.AsNoTracking().Where(t => t.DocumentId == document.Id).OrderBy(t => t.PageNumber).ToList();
                 if (texts.Count == 0)
                 {
-                    var pages = _pdfTextExternal.ReadPages(await _fileStorageExternal.DownloadAsync(document.ObjectKey));
+                    byte[] pdf;
+                    try
+                    {
+                        pdf = await _fileStorageExternal.DownloadAsync(document.ObjectKey);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, $"{nameof(IndexDossierAsync)} documentId={document.Id}");
+                        unreadableDocId ??= document.DocId;
+                        continue;
+                    }
+                    var pages = _pdfTextExternal.ReadPages(pdf);
                     var now = GetVietnamTime();
                     texts = pages.Select((text, index) => new DocumentPageText
                     {
@@ -230,9 +521,16 @@ namespace kho.be.applications.Module.Archive.Implements
                     NationalityScope = dossier.PublishNationalityScope,
                     OrganizationScope = dossier.PublishOrganizationScope,
                     SourceDate = dossier.ModifiedDate,
-                }).ToList());
+                }).ToList(), indexName);
             }
-            _searchExternal.DeleteDossierPages(dossierId, searchable.Select(x => x.Id).ToList());
+            if (indexName == null)
+            {
+                _searchExternal.DeleteDossierPages(dossierId, searchable.Select(x => x.Id).ToList());
+            }
+            if (unreadableDocId != null)
+            {
+                throw new UserFriendlyException(ErrorCodes.CoreErrorDownloadFileFailed, String.Format(SearchIndexConst.ERROR_PDF_FORMAT, unreadableDocId));
+            }
         }
     }
 }

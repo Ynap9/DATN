@@ -14,8 +14,22 @@ namespace kho.be.applications.Base.Interfaces.External.Search
         // Tạo chỉ mục trang văn bản kèm tên thay thế; đã có thì bỏ qua
         void CreatePageIndex();
 
-        // Ghi đè theo khoá văn bản + trang; một trang bị từ chối thì ném lỗi
-        void SavePages(List<SearchPageDto> pages);
+        // Tạo bản chỉ mục mới chưa ai tìm tới, trả tên để ghi dữ liệu vào
+        string CreateRebuildIndex(DateTime createdDate);
+
+        // Chuyển tên thay thế sang bản chỉ mục này trong một lệnh, người đang tìm không bị gián đoạn
+        void SwitchPageIndex(string indexName);
+
+        // Xoá các bản chỉ mục không được tên thay thế trỏ tới
+        void DeleteUnusedPageIndexes();
+
+        SearchIndexSizeDto CountPages();
+
+        // Mọi văn bản đang có trong chỉ mục
+        List<SearchDocumentStateDto> FindDocumentStates();
+
+        // Ghi đè theo khoá văn bản + trang; một trang bị từ chối thì ném lỗi. indexName trống thì ghi vào chỉ mục đang dùng
+        void SavePages(List<SearchPageDto> pages, string? indexName = null);
 
         // Gỡ trang của hồ sơ, trừ các văn bản còn giữ
         void DeleteDossierPages(int dossierId, List<int> keptDocumentIds);

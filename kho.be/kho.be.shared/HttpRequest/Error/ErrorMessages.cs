@@ -215,6 +215,7 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.SignatureCheckErrorNotPdf, "Chỉ gia hạn được văn bản PDF" },
             { ErrorCodes.SignatureCheckErrorVersionNotFound, "Không tìm thấy phiên bản văn bản" },
             { ErrorCodes.SignatureCheckErrorDocumentInOpenBatch, "Văn bản đang ở lô ký chưa xong" },
+            { ErrorCodes.SearchIndexErrorUnavailable, "Không kết nối được máy chủ tìm kiếm" },
             { ErrorCodes.UsageErrorPublishRequestNotFound, "Không tìm thấy đề xuất công bố" },
             { ErrorCodes.UsageErrorPublishDossierPending, "Hồ sơ đang có đề xuất chờ duyệt" },
             { ErrorCodes.UsageErrorPublishConditionalFullText, "Hồ sơ có điều kiện không công bố toàn văn" },

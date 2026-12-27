@@ -58,8 +58,88 @@ namespace kho.be.infrastructure.external.Search.Implements
             {
                 return;
             }
-            var response = _client.Value.Indices.Create(String.Format(OpenSearchConst.PAGE_INDEX_FORMAT, _openSearchSettings.IndexPrefix), index => index
-                .Aliases(aliases => aliases.Alias(PageAlias))
+            CreateIndex(String.Format(OpenSearchConst.PAGE_INDEX_FORMAT, _openSearchSettings.IndexPrefix), aliases => aliases.Alias(PageAlias));
+        }
+
+        public string CreateRebuildIndex(DateTime createdDate)
+        {
+            var indexName = String.Format(OpenSearchConst.PAGE_REBUILD_INDEX_FORMAT, _openSearchSettings.IndexPrefix, createdDate);
+            CreateIndex(indexName, aliases => aliases);
+            return indexName;
+        }
+
+        public void SwitchPageIndex(string indexName)
+        {
+            var currentNames = FindPageIndexes().Where(index => index.Value).Select(index => index.Key).ToList();
+            EnsureValid(_client.Value.Indices.BulkAlias(actions =>
+            {
+                foreach (var name in currentNames)
+                {
+                    actions.Remove(remove => remove.Index(name).Alias(PageAlias));
+                }
+                return actions.Add(add => add.Index(indexName).Alias(PageAlias)).RequestConfiguration(WriteTimeout);
+            }));
+        }
+
+        public void DeleteUnusedPageIndexes()
+        {
+            foreach (var index in FindPageIndexes().Where(index => !index.Value))
+            {
+                EnsureValid(_client.Value.Indices.Delete(index.Key, delete => delete.RequestConfiguration(WriteTimeout)));
+            }
+        }
+
+        public SearchIndexSizeDto CountPages()
+        {
+            var response = _client.Value.Search<SearchPageDto>(search => search
+                .Index(PageAlias)
+                .Size(0)
+                .TrackTotalHits()
+                .Aggregations(aggregations => aggregations.Cardinality(OpenSearchConst.DOSSIER_COUNT_AGGREGATION, count => count
+                    .Field(page => page.DossierId)
+                    .PrecisionThreshold(OpenSearchConst.DOCUMENT_COUNT_PRECISION))));
+            EnsureValid(response);
+            return new SearchIndexSizeDto
+            {
+                DossierCount = (int)(response.Aggregations.Cardinality(OpenSearchConst.DOSSIER_COUNT_AGGREGATION)?.Value ?? 0),
+                PageCount = (int)response.Total,
+            };
+        }
+
+        public List<SearchDocumentStateDto> FindDocumentStates()
+        {
+            var states = new List<SearchDocumentStateDto>();
+            CompositeKey? after = null;
+            do
+            {
+                var response = _client.Value.Search<SearchPageDto>(search => search
+                    .Index(PageAlias)
+                    .Size(0)
+                    .Aggregations(aggregations => aggregations.Composite(OpenSearchConst.DOCUMENT_COUNT_AGGREGATION, documents => documents
+                        .Size(OpenSearchConst.STATE_BATCH_SIZE)
+                        .After(after)
+                        .Sources(sources => sources.Terms(nameof(SearchPageDto.DocumentId), source => source.Field(page => page.DocumentId)))
+                        .Aggregations(pages => pages.TopHits(OpenSearchConst.PAGES_INNER_HITS, hits => hits
+                            .Size(1)
+                            .Source(source => source.Excludes(fields => fields.Field(page => page.Content)))))))
+                    .RequestConfiguration(WriteTimeout));
+                EnsureValid(response);
+                var composite = response.Aggregations.Composite(OpenSearchConst.DOCUMENT_COUNT_AGGREGATION);
+                states.AddRange(composite.Buckets.Select(bucket => new SearchDocumentStateDto
+                {
+                    Page = bucket.TopHits(OpenSearchConst.PAGES_INNER_HITS).Documents<SearchPageDto>().First(),
+                    PageCount = (int)(bucket.DocCount ?? 0),
+                }));
+                after = composite.AfterKey;
+            }
+            while (after != null);
+            return states;
+        }
+
+        private void CreateIndex(string indexName, Func<AliasesDescriptor, IPromise<IAliases>> aliases)
+        {
+            var response = _client.Value.Indices.Create(indexName, index => index
+                .Aliases(aliases)
                 .Settings(settings => settings
                     .NumberOfShards(1)
                     .NumberOfReplicas(0)
@@ -113,16 +193,25 @@ namespace kho.be.infrastructure.external.Search.Implements
                         .Number(field => field.Name(page => page.NationalityScope).Type(NumberType.Integer))
                         .Number(field => field.Name(page => page.OrganizationScope).Type(NumberType.Integer))
                         .Date(field => field.Name(page => page.IssuedDate))
-                        .Date(field => field.Name(page => page.SourceDate)))));
+                        .Date(field => field.Name(page => page.SourceDate))))
+                .RequestConfiguration(WriteTimeout));
             EnsureValid(response);
         }
 
-        public void SavePages(List<SearchPageDto> pages)
+        // Tên các bản chỉ mục trang, kèm có được tên thay thế trỏ tới không
+        private Dictionary<string, bool> FindPageIndexes()
+        {
+            var response = _client.Value.Indices.Get(String.Format(OpenSearchConst.PAGE_INDEX_PATTERN_FORMAT, _openSearchSettings.IndexPrefix));
+            EnsureValid(response);
+            return response.Indices.ToDictionary(index => index.Key.Name, index => index.Value.Aliases.Keys.Any(alias => alias.Name == PageAlias));
+        }
+
+        public void SavePages(List<SearchPageDto> pages, string? indexName = null)
         {
             foreach (var batch in pages.Chunk(OpenSearchConst.SAVE_BATCH_SIZE))
             {
                 var response = _client.Value.Bulk(bulk => bulk
-                    .Index(PageAlias)
+                    .Index(indexName ?? PageAlias)
                     .IndexMany(batch, (operation, page) => operation.Id(String.Format(OpenSearchConst.PAGE_ID_FORMAT, page.DocumentId, page.PageNumber)))
                     // Trang vừa ghi phải thấy ngay để lệnh gỡ trang chạy liền sau không bỏ sót
                     .Refresh(Refresh.True)

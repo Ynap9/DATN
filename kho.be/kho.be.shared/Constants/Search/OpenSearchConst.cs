@@ -12,6 +12,9 @@ namespace kho.be.shared.Constants.Search
         // Code chỉ gọi tên thay thế; đổi cấu trúc thì tăng số phiên bản, nạp đủ rồi mới chuyển tên thay thế sang
         public const string PAGE_ALIAS_FORMAT = "{0}-pages";
         public const string PAGE_INDEX_FORMAT = "{0}-pages-v1";
+        // Bản dựng lại mang thời điểm tạo. Mẫu tên phải bao mọi bản để dọn được bản thừa
+        public const string PAGE_REBUILD_INDEX_FORMAT = "{0}-pages-{1:yyyyMMddHHmmss}";
+        public const string PAGE_INDEX_PATTERN_FORMAT = "{0}-pages-*";
         // Văn bản - trang
         public const string PAGE_ID_FORMAT = "{0}-{1}";
 
@@ -36,7 +39,10 @@ namespace kho.be.shared.Constants.Search
         public const string HIGHLIGHT_POST_TAG = "</mark>";
         public const string PAGES_INNER_HITS = "pages";
         public const string DOCUMENT_COUNT_AGGREGATION = "documents";
+        public const string DOSSIER_COUNT_AGGREGATION = "dossiers";
         public const int DOCUMENT_COUNT_PRECISION = 40000;
+        // Số văn bản đọc mỗi lần khi so chỉ mục với DB
+        public const int STATE_BATCH_SIZE = 1000;
         // OpenSearch không cho lật quá số kết quả này
         public const int MAX_RESULT_WINDOW = 10000;
 

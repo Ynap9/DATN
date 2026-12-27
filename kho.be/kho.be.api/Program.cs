@@ -412,6 +412,7 @@ builder.Services.AddScoped<SubmissionDueJob>();
 builder.Services.AddScoped<BackupJob>();
 builder.Services.AddScoped<SignatureCheckJob>();
 builder.Services.AddScoped<SearchIndexJob>();
+builder.Services.AddScoped<SearchReconcileJob>();
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageVerifyBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_VERIFY);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_BUILD);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveImportBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_IMPORT);
@@ -427,6 +428,7 @@ builder.Services.AddKeyedScoped<IBackgroundTaskHandler, BackupRestoreBackgroundT
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SignatureCheckBackgroundTaskHandler>(BackgroundTaskConst.KIND_SIGNATURE_CHECK);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveTimestampBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_TIMESTAMP);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DisposalExecuteBackgroundTaskHandler>(BackgroundTaskConst.KIND_DISPOSAL_EXECUTE);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SearchRebuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_SEARCH_REBUILD);
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DevDelayBackgroundTaskHandler>(BackgroundTaskConst.KIND_DEV_DELAY);

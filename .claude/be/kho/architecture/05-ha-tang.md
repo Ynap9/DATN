@@ -60,20 +60,17 @@ Văn bản được đưa lên bằng tác vụ nền; phần tìm ở [19](19-t
 Chỉ mục trang văn bản (`CreatePageIndex`, cấu trúc theo `SearchPageDto`, hằng ở `OpenSearchConst`):
 
 - Mỗi trang một dòng, khoá `{documentId}-{pageNumber}`. Trang không có chữ vẫn có dòng để tìm được theo đặc tả.
-- Code chỉ gọi tên thay thế `kho-pages`; chỉ mục thật là `kho-pages-v1`. Đổi cấu trúc thì tạo bản v2, nạp đủ rồi chuyển tên thay thế.
+- Code chỉ gọi tên thay thế `kho-pages`; chỉ mục thật là `kho-pages-v1`, sau lần dựng lại đầu tiên là `kho-pages-<ngày giờ>`. Đổi cấu
+  trúc thì sửa `CreateIndex` rồi dựng lại.
 - Trường chữ giữ bản có dấu (`subject`) và bản bỏ dấu (`subject.fold`). `hoà` / `hòa`, `uỷ` / `ủy`, `kỹ` / `kĩ`, `quý` / `quí` là một.
   Số, ký hiệu, mã phải khớp cả chuỗi, không phân biệt hoa thường và dấu (`qd-ubnd` ra `QĐ-UBND`).
 - Bảng viết tắt (`ABBREVIATIONS`) chỉ áp lúc tìm. Sửa bảng thì đóng chỉ mục, cập nhật cấu hình, mở lại; không phải nạp lại dữ liệu. Không thêm
   từ nhiều nghĩa (TT, CP, KH, BC, CV, CT, HĐ, TB, CTr); từ bỏ dấu thành từ khác (NĐ) thì để ở `ACCENTED_ABBREVIATIONS`.
-- Quy tắc dấu và i / y (`TONE_MAPPINGS`, `I_Y_RULES`) áp cả lúc lưu, nên sửa thì phải tạo bản chỉ mục mới và nạp lại dữ liệu.
+- Quy tắc dấu và i / y (`TONE_MAPPINGS`, `I_Y_RULES`) áp cả lúc lưu, nên sửa thì phải dựng lại chỉ mục.
 
-Hàng đợi (`SearchOutbox`): service nào đổi trạng thái, đặc tả, nhóm hoặc mức công bố của hồ sơ thì gọi `ISearchIndexService.Enqueue(dossierId)`
-**trước** `SaveChanges`, để hai việc cùng lưu. Thêm đường đổi hồ sơ mới mà quên gọi thì kết quả tìm bị cũ.
-`SearchIndexJob` chạy mỗi phút (`ProcessQueueAsync`): đang sao lưu hoặc lượt trước chưa xong thì bỏ qua; lỗi thì chờ gấp đôi, tối đa 1 giờ. Chữ PDF tách
-một lần bằng PdfPig (`PdfTextExternal`), lưu ở `DocumentPageText`. Chỉ hồ sơ Đang lưu, không Mật mới có trong chỉ mục; xoá chỉ mục thì lượt sau tự
-nạp lại. Trang chữ hỏng (`VietnameseTextUtils.IsBroken`) chỉ tìm được theo đặc tả.
+Hàng đợi cập nhật, đối soát hằng đêm, dựng lại chỉ mục: [19-2](19-2-chi-muc-tim-kiem.md).
 
-Lưu ý: cấu trúc để `strict`, nên thêm thuộc tính vào `SearchPageDto` mà không khai trong `CreatePageIndex` thì ghi bị từ chối (400); `kho.be.tests` có
+Lưu ý: cấu trúc để `strict`, nên thêm thuộc tính vào `SearchPageDto` mà không khai trong `CreateIndex` thì ghi bị từ chối (400); `kho.be.tests` có
 test so hai bên.
 Lưu ý: khoá riêng của chứng thư mẫu là công khai, chỉ chấp nhận trong mạng nội bộ; chạy thật phải thay chứng thư riêng.
 

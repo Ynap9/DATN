@@ -1,6 +1,6 @@
 # Tìm trong nội dung văn bản
 
-> Tìm theo chữ của tài liệu và đặc tả bằng OpenSearch. Máy chủ, chỉ mục, hàng đợi ở [05-ha-tang.md](05-ha-tang.md); màn hình ở
+> Tìm theo chữ của tài liệu và đặc tả bằng OpenSearch. Máy chủ, chỉ mục ở [05-ha-tang.md](05-ha-tang.md), hàng đợi và dựng lại ở [19-2](19-2-chi-muc-tim-kiem.md); màn hình ở
 > [fe 06](../../../fe/kho/architecture/06-khai-thac.md) (độc giả), [fe 04](../../../fe/kho/architecture/04-tai-lieu-luu-tru.md) (cán bộ). Cập nhật 2026-12-27.
 
 | API | Quyền | Phạm vi |

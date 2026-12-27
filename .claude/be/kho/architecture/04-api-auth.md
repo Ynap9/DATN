@@ -52,7 +52,7 @@ public class XController : BaseController
   `Registration.View`, Cơ quan nộp có `Registration.Submit`.
 - Key lô 2 đợt 2 (khai sẵn, màn làm theo từng task): `ThuNop.Approve`, `ThuNop.Due.View`, `ThuNop.Report.View` (QLNN xem hồ sơ quá trình đã báo cáo), `BaoQuan.Backup.*`, `BaoQuan.Signature.*`,
   `Huy.Disposal.View / Propose / Appraise / Decide / Execute`, `SuDung.Reader.*`, `SuDung.Request.Create / Review / Approve / StateApprove`,
-  `SuDung.Copy.Issue`, `SuDung.Info.Approve`, `SuDung.Tracking.View`, `SuDung.Ledger.View`, `Core.Dashboard.View`,
+  `SuDung.Copy.Issue`, `SuDung.Info.Approve`, `SuDung.Tracking.View`, `SuDung.Ledger.View`, `Core.Dashboard.View`, `Core.SearchIndex.Manage`,
   `DigitalSignature.SystemSign`. Mặc định thêm: Viên chức lưu trữ `Due.View`, `Disposal.View / Propose / Execute`, `Dashboard.View`,
   `SystemSign` (Backup / Signature tự có theo luật Bảo quản); Lãnh đạo `ThuNop.Approve`, `Disposal.View / Decide`, `Request.Approve`, `Info.Approve`,
   `Tracking.View`, `Ledger.View`, `Dashboard.View`, `SystemSign`; Phục vụ độc giả `Reader.*`, `Request.Review`, `Copy.Issue`,
