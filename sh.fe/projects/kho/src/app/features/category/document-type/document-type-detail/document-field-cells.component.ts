@@ -52,7 +52,7 @@ export class DocumentFieldAllowEditCellComponent extends DocumentFieldFlagCell {
     readonly flag = 'allowEdit';
 
     override lockedReason() {
-        return this.row().canEditFlagAllowEdit ? null : 'Trường do gói quyết định (mã định danh, loại văn bản) nên không cho sửa';
+        return this.row().canEditFlagAllowEdit ? null : 'Trường do gói quyết định (mã định danh, loại văn bản, chế độ sử dụng) nên không cho sửa';
     }
 }
 
