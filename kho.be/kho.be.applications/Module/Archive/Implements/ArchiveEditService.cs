@@ -37,10 +37,12 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly IFondsService _fondsService;
         private readonly IAccessLogService _accessLogService;
+        private readonly ISearchIndexService _searchIndexService;
 
         public ArchiveEditService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveEditService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IPackageConfigService packageConfigService, IPreservationEventService preservationEventService, IArchiveAipService archiveAipService,
-            IFileStorageExternal fileStorageExternal, IFondsService fondsService, IPermissionService permissionService, IAccessLogService accessLogService)
+            IFileStorageExternal fileStorageExternal, IFondsService fondsService, IPermissionService permissionService, IAccessLogService accessLogService,
+            ISearchIndexService searchIndexService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _permissionService = permissionService;
@@ -50,6 +52,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _fileStorageExternal = fileStorageExternal;
             _fondsService = fondsService;
             _accessLogService = accessLogService;
+            _searchIndexService = searchIndexService;
         }
 
         // Sửa các trường hồ sơ viên chức được sửa; lý do bắt buộc
@@ -473,6 +476,7 @@ namespace kho.be.applications.Module.Archive.Implements
             AddAuditLog(kind == ArchiveEditLogConst.KIND_RESTORE ? AuditLogConstants.ACTION_ARCHIVE_EDIT_RESTORE : AuditLogConstants.ACTION_ARCHIVE_DOSSIER_EDIT,
                 AuditLogConstants.ACTION_TYPE_UPDATE, String.Format(ArchiveEditLogConst.AUDIT_EDIT_FORMAT, dossier.FileCode, labels),
                 changes.ToDictionary(c => c.Field, c => c.OldValue), changes.ToDictionary(c => c.Field, c => c.NewValue));
+            _searchIndexService.Enqueue(dossier.Id);
             _khoDbContext.SaveChanges();
         }
 
@@ -640,6 +644,7 @@ namespace kho.be.applications.Module.Archive.Implements
             AddAuditLog(kind == ArchiveEditLogConst.KIND_RESTORE ? AuditLogConstants.ACTION_ARCHIVE_EDIT_RESTORE : AuditLogConstants.ACTION_ARCHIVE_DOCUMENT_EDIT,
                 AuditLogConstants.ACTION_TYPE_UPDATE, String.Format(ArchiveEditLogConst.AUDIT_EDIT_FORMAT, document.DocId, labels),
                 changes.ToDictionary(c => c.Field, c => c.OldValue), changes.ToDictionary(c => c.Field, c => c.NewValue));
+            _searchIndexService.Enqueue(dossier.Id);
             _khoDbContext.SaveChanges();
         }
 
@@ -754,6 +759,7 @@ namespace kho.be.applications.Module.Archive.Implements
             foreach (var dossier in moving)
             {
                 dossier.GroupId = target.Id;
+                _searchIndexService.Enqueue(dossier.Id);
             }
             _khoDbContext.SaveChanges();
             return moving.Count;

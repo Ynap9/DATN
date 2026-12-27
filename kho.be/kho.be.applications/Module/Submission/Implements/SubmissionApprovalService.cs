@@ -59,6 +59,7 @@ namespace kho.be.applications.Module.Submission.Implements
         private readonly IAgencyService _agencyService;
         private readonly IPackageConfigService _packageConfigService;
         private readonly IPackageArchiveExternal _packageArchiveExternal;
+        private readonly ISearchIndexService _searchIndexService;
 
         public SubmissionApprovalService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SubmissionApprovalService> logger, IRequestContext requestContext,
             TimeProvider timeProvider, ISubmissionReceiveService receiveService, IArchiveDossierService archiveDossierService,
@@ -66,7 +67,7 @@ namespace kho.be.applications.Module.Submission.Implements
             IFormTemplateService formTemplateService, IFormTemplatePdfExternal formTemplatePdfExternal, IFileStorageExternal fileStorageExternal,
             ISystemSigningService systemSigningService, ISignatureToolService signatureToolService, IPermissionService permissionService,
             IBackgroundTaskService backgroundTaskService, IAgencyService agencyService, IPackageConfigService packageConfigService,
-            IPackageArchiveExternal packageArchiveExternal)
+            IPackageArchiveExternal packageArchiveExternal, ISearchIndexService searchIndexService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _backgroundTaskService = backgroundTaskService;
@@ -84,6 +85,7 @@ namespace kho.be.applications.Module.Submission.Implements
             _agencyService = agencyService;
             _packageConfigService = packageConfigService;
             _packageArchiveExternal = packageArchiveExternal;
+            _searchIndexService = searchIndexService;
         }
 
         // Đăng ký Đã trình / Hoàn thành, tìm theo mã / cơ quan, lọc trạng thái; cờ quá hạn phê duyệt
@@ -198,6 +200,7 @@ namespace kho.be.applications.Module.Submission.Implements
                     dossier.ModifiedDate = now;
                     _preservationEventService.Add(dossier.Id, PreservationEventConst.OBJECT_DOSSIER, dossier.Id, PreservationEventConst.TYPE_ACCESSION,
                         eventDetail, PreservationEventConst.OUTCOME_SUCCESS, currentUserId);
+                    _searchIndexService.Enqueue(dossier.Id);
                     passedIds.Add(dossier.Id);
                 }
                 // Hồ sơ không đạt giữ tệp để cơ quan nộp tải lại phần trả lại (TT05 Đ25.4b)

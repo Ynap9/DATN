@@ -68,6 +68,9 @@ Chỉ mục trang văn bản (`CreatePageIndex`, cấu trúc theo `SearchPageDto
   Tên loại văn bản theo Nghị định 30/2020/NĐ-CP Phụ lục III.
 - Quy tắc dấu và i / y (`TONE_MAPPINGS`, `I_Y_RULES`) áp cả lúc lưu, nên sửa thì phải tạo bản chỉ mục mới và nạp lại dữ liệu.
 
+Hàng đợi (`SearchOutbox`): service nào đổi trạng thái, đặc tả, nhóm hoặc mức công bố của hồ sơ thì gọi `ISearchIndexService.Enqueue(dossierId)`
+**trước** `SaveChanges`, để hai việc cùng lưu. Thêm đường đổi hồ sơ mới mà quên gọi thì kết quả tìm bị cũ. Chưa có tác vụ đọc hàng đợi.
+
 Lưu ý: cấu trúc để `strict`, nên thêm thuộc tính vào `SearchPageDto` mà không khai trong `CreatePageIndex` thì ghi bị từ chối (400); `kho.be.tests` có
 test so hai bên.
 

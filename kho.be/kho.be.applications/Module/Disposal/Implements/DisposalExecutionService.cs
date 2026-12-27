@@ -34,10 +34,12 @@ namespace kho.be.applications.Module.Disposal.Implements
         private readonly IDocumentFileLinkService _documentFileLinkService;
         private readonly IPreservationEventService _preservationEventService;
         private readonly IBackgroundTaskService _backgroundTaskService;
+        private readonly ISearchIndexService _searchIndexService;
 
         public DisposalExecutionService(KhoDbContext khoDbContext, IMapper mapper, ILogger<DisposalExecutionService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IFileStorageExternal fileStorageExternal, IBackupStorageExternal backupStorageExternal, IBackupService backupService, IArchiveAipService archiveAipService,
-            IDocumentFileLinkService documentFileLinkService, IPreservationEventService preservationEventService, IBackgroundTaskService backgroundTaskService)
+            IDocumentFileLinkService documentFileLinkService, IPreservationEventService preservationEventService, IBackgroundTaskService backgroundTaskService,
+            ISearchIndexService searchIndexService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _fileStorageExternal = fileStorageExternal;
@@ -47,6 +49,7 @@ namespace kho.be.applications.Module.Disposal.Implements
             _documentFileLinkService = documentFileLinkService;
             _preservationEventService = preservationEventService;
             _backgroundTaskService = backgroundTaskService;
+            _searchIndexService = searchIndexService;
         }
 
         // Đưa việc huỷ vào tác vụ nền sau khi gõ lại đúng mã đề nghị; đề nghị Đang huỷ còn dòng lỗi thì chạy lại chỉ các dòng chưa huỷ
@@ -200,6 +203,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                         {
                             throw new UserFriendlyException(ErrorCodes.DisposalErrorFileNotDeleted);
                         }
+                        _searchIndexService.DeletePageTexts(documentIds);
                         var keptBackupCount = await _backupService.RemoveObjectsExceptLatestAsync(keys, aipPrefix);
                         var now = GetVietnamTime();
                         foreach (var copy in usageCopies)
@@ -260,6 +264,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                             package.ModifiedDate = GetVietnamTime();
                         }
                         _documentFileLinkService.RemoveByDestroyed(dossier.Id, document?.Id, userId);
+                        _searchIndexService.Enqueue(dossier.Id);
                         _preservationEventService.Add(dossier.Id, document == null ? PreservationEventConst.OBJECT_DOSSIER : PreservationEventConst.OBJECT_DOCUMENT,
                             document?.Id ?? dossier.Id, PreservationEventConst.TYPE_DELETION, String.Format(DisposalProposalConst.EVENT_DESTROY_FORMAT, detail, keys.Count, keptBackupCount),
                             PreservationEventConst.OUTCOME_SUCCESS, userId);

@@ -69,6 +69,8 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<Topic> Topics { get; set; }
         public DbSet<TopicDossier> TopicDossiers { get; set; }
         public DbSet<DocumentFileLink> DocumentFileLinks { get; set; }
+        public DbSet<SearchOutbox> SearchOutboxes { get; set; }
+        public DbSet<DocumentPageText> DocumentPageTexts { get; set; }
         public DbSet<IntegrityCheckPlan> IntegrityCheckPlans { get; set; }
         public DbSet<IntegrityCheckRun> IntegrityCheckRuns { get; set; }
         public DbSet<IntegrityCheckError> IntegrityCheckErrors { get; set; }
@@ -84,6 +86,7 @@ namespace kho.be.infrastructure.data.Persistence.Db
         public DbSet<UsageCopy> UsageCopies { get; set; }
         public DbSet<TrackingReminder> TrackingReminders { get; set; }
         public DbSet<AccessLog> AccessLogs { get; set; }
+        public DbSet<SearchKeywordLog> SearchKeywordLogs { get; set; }
         public DbSet<SubmissionRegistration> SubmissionRegistrations { get; set; }
         public DbSet<SubmissionCatalogItem> SubmissionCatalogItems { get; set; }
         public DbSet<SubmissionStatusHistory> SubmissionStatusHistories { get; set; }

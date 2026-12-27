@@ -337,6 +337,7 @@ builder.Services.AddScoped<IPackageSessionService, PackageSessionService>();
 builder.Services.AddScoped<IPackageBuildService, PackageBuildService>();
 builder.Services.AddScoped<IAgencyService, AgencyService>();
 builder.Services.AddScoped<IPreservationEventService, PreservationEventService>();
+builder.Services.AddScoped<ISearchIndexService, SearchIndexService>();
 builder.Services.AddScoped<IArchiveAipService, ArchiveAipService>();
 builder.Services.AddScoped<IArchiveDossierService, ArchiveDossierService>();
 builder.Services.AddScoped<IArchiveDocumentService, ArchiveDocumentService>();

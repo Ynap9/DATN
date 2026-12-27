@@ -39,11 +39,12 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IArchiveAipService _archiveAipService;
         private readonly IArchiveDossierService _archiveDossierService;
         private readonly INotificationService _notificationService;
+        private readonly ISearchIndexService _searchIndexService;
 
         public ArchiveImportService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveImportService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IFileStorageExternal fileStorageExternal, IBackgroundTaskService backgroundTaskService, IPackageConfigService packageConfigService,
             IPreservationEventService preservationEventService, IArchiveAipService archiveAipService, IArchiveDossierService archiveDossierService,
-            INotificationService notificationService)
+            INotificationService notificationService, ISearchIndexService searchIndexService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _fileStorageExternal = fileStorageExternal;
@@ -53,6 +54,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _archiveAipService = archiveAipService;
             _archiveDossierService = archiveDossierService;
             _notificationService = notificationService;
+            _searchIndexService = searchIndexService;
         }
 
         // Nhận ZIP của một lần nộp, tải lên MinIO rồi đưa vào tác vụ nền đọc / kiểm; gửi lại cùng RequestId trả lần nộp cũ
@@ -984,6 +986,10 @@ namespace kho.be.applications.Module.Archive.Implements
                     String.Format(ArchiveConst.EVENT_RECEIVED_FORMAT, item.Package.FileName), PreservationEventConst.OUTCOME_SUCCESS, userId);
                 _preservationEventService.Add(dossier.Id, PreservationEventConst.OBJECT_DOSSIER, dossier.Id, PreservationEventConst.TYPE_FIXITY_CHECK,
                     String.Format(ArchiveConst.EVENT_FIXITY_FORMAT, item.Read.VerifiedFileCount, item.Read.CheckedFileCount), PreservationEventConst.OUTCOME_SUCCESS, userId);
+                if (dossier.Status == ArchiveConst.STATUS_ACTIVE)
+                {
+                    _searchIndexService.Enqueue(dossier.Id);
+                }
             }
             return dossiers;
         }
