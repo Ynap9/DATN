@@ -8,6 +8,8 @@ namespace kho.be.shared.Settings
         public int? StorageMediumId { get; set; }
         // Thư mục SQL Server ghi tệp .bak và API đọc lại được; trống thì lượt sao lưu Lỗi
         public string? DatabaseBackupPath { get; set; }
+        // SQL Server ở máy khác API: đọc tệp .bak qua kết nối SQL (tài khoản cần quyền ADMINISTER BULK OPERATIONS), tệp dưới 2 GB
+        public bool ReadDatabaseBackupViaSql { get; set; }
         // Chỉ chép object dưới prefix này của bucket chính (dev giới hạn để thử); trống là cả bucket
         public string? SourcePrefix { get; set; }
     }

@@ -25,6 +25,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using System.Data;
 using System.Globalization;
 using System.IO.Compression;
 using System.Text.Json;
@@ -652,7 +653,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 throw new UserFriendlyException(ErrorCodes.BackupErrorSecondaryNotConfigured);
             }
             var path = StringUtils.TrimToNull(_backupSettings.DatabaseBackupPath);
-            if (path == null || !Directory.Exists(path))
+            if (path == null || (!_backupSettings.ReadDatabaseBackupViaSql && !Directory.Exists(path)))
             {
                 throw new UserFriendlyException(ErrorCodes.BackupErrorDatabasePathInvalid);
             }
@@ -666,11 +667,20 @@ namespace kho.be.applications.Module.Archive.Implements
             var connectionString = _khoDbContext.Database.GetConnectionString()!;
             var databaseName = new SqlConnectionStringBuilder(connectionString).InitialCatalog;
             var fileName = String.Format(CultureInfo.InvariantCulture, BackupConst.DATABASE_FILE_NAME_FORMAT, databaseName, run.StartedDate, run.Kind);
-            var localPath = Path.Combine(StringUtils.TrimToNull(_backupSettings.DatabaseBackupPath)!, fileName);
+            var backupFolder = StringUtils.TrimToNull(_backupSettings.DatabaseBackupPath)!;
+            var localPath = Path.Combine(_backupSettings.ReadDatabaseBackupViaSql ? Path.GetTempPath() : backupFolder, fileName);
+            // Máy SQL Server có thể chạy Linux nên không ghép đường dẫn bằng Path.Combine của máy chạy API
+            var serverPath = _backupSettings.ReadDatabaseBackupViaSql
+                ? $"{backupFolder.TrimEnd('/')}/{String.Format(BackupConst.REMOTE_DATABASE_FILE_NAME_FORMAT, databaseName)}"
+                : localPath;
             try
             {
                 var sql = run.Kind == BackupConst.KIND_INCREMENTAL ? BackupConst.SQL_BACKUP_DIFFERENTIAL : BackupConst.SQL_BACKUP_FULL;
-                await ExecuteSqlAsync(connectionString, sql, databaseName, localPath, reporter);
+                await ExecuteSqlAsync(connectionString, sql, databaseName, serverPath, reporter);
+                if (_backupSettings.ReadDatabaseBackupViaSql)
+                {
+                    await reporter.KeepAliveAsync(DownloadDatabaseBackupAsync(connectionString, serverPath, localPath));
+                }
                 if (!File.Exists(localPath))
                 {
                     throw new UserFriendlyException(ErrorCodes.BackupErrorDatabasePathInvalid);
@@ -678,7 +688,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 string? verifyError = null;
                 try
                 {
-                    await ExecuteSqlAsync(connectionString, BackupConst.SQL_VERIFY, databaseName, localPath, reporter);
+                    await ExecuteSqlAsync(connectionString, BackupConst.SQL_VERIFY, databaseName, serverPath, reporter);
                 }
                 catch (SqlException ex)
                 {
@@ -718,6 +728,22 @@ namespace kho.be.applications.Module.Archive.Implements
             command.Parameters.AddWithValue(BackupConst.SQL_PARAM_DATABASE, databaseName);
             command.Parameters.AddWithValue(BackupConst.SQL_PARAM_PATH, path);
             await reporter.KeepAliveAsync(command.ExecuteNonQueryAsync());
+        }
+
+        private static async Task DownloadDatabaseBackupAsync(string connectionString, string serverPath, string localPath)
+        {
+            await using var connection = new SqlConnection(connectionString);
+            await connection.OpenAsync();
+            await using var command = new SqlCommand(BackupConst.SQL_READ_FILE, connection) { CommandTimeout = BackupConst.SQL_COMMAND_TIMEOUT_SECONDS };
+            command.Parameters.AddWithValue(BackupConst.SQL_PARAM_PATH, serverPath);
+            await using var reader = await command.ExecuteReaderAsync(CommandBehavior.SequentialAccess);
+            if (!await reader.ReadAsync())
+            {
+                throw new UserFriendlyException(ErrorCodes.BackupErrorDatabasePathInvalid);
+            }
+            await using var source = reader.GetStream(0);
+            await using var target = new FileStream(localPath, FileMode.Create, FileAccess.Write, FileShare.None, StorageCopyBufferBytes, FileOptions.Asynchronous);
+            await source.CopyToAsync(target);
         }
 
         // Tệp đang có của lượt trên bộ thứ hai: key đầy đủ → dung lượng
