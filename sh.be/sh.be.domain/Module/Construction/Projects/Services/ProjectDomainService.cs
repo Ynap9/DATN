@@ -197,6 +197,12 @@ namespace sh.be.domain.Module.Construction.Projects.Services
             return string.Format(subject, projectName);
         }
 
+        // Đã gửi được, hôm nay đã thử, hoặc đã lỗi đủ số lần thì không gửi nữa
+        public static bool IsDeadlineMailClosed(bool isSent, int attemptCount, DateTime? lastAttemptDate, DateTime today)
+        {
+            return isSent || attemptCount >= ProjectDeadlineConst.MAX_MAIL_ATTEMPTS || lastAttemptDate >= today;
+        }
+
         public static string BuildDeadlineSentKey(int projectId, int notificationType, DateTime endedAt, string toAddress)
         {
             return $"{projectId}|{notificationType}|{endedAt:yyyyMMdd}|{toAddress.Trim().ToLowerInvariant()}";

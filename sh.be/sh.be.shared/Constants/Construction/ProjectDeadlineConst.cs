@@ -11,6 +11,9 @@ namespace sh.be.shared.Constants.Construction
 
         public static readonly IReadOnlyList<int> NOTIFICATION_TYPES = [NOTIFICATION_WARNING, NOTIFICATION_EXPIRED, NOTIFICATION_ACCEPTING_OVERDUE];
 
+        // Mail lỗi thử lại mỗi ngày một lần, quá số lần này thì thôi: địa chỉ sai hoặc hộp gửi bị chặn mà gửi mãi thì bị tính là spam
+        public const int MAX_MAIL_ATTEMPTS = 3;
+
         public const string RECURRING_JOB_ID = "project-deadline-check";
         public const string LOCK_NAME = "project-deadline-check";
     }
