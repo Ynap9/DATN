@@ -136,8 +136,7 @@ namespace kho.be.api.Controllers.Module.Usage
             try
             {
                 var file = await _usageCopyService.Download(id);
-                Response.Headers.ContentDisposition = String.Format(UsageCopyConst.ATTACHMENT_DISPOSITION_FORMAT, file.FileName);
-                return File(file.Content, file.ContentType);
+                return File(file.Content, file.ContentType, file.FileName);
             }
             catch (Exception ex)
             {

@@ -51,8 +51,7 @@ Người ngoài tự đăng ký sử dụng tài liệu (TT05 Đ35.2, mẫu TT06
 - Tệp kèm theo được tải lên trước khi ghi DB, ở key `usage/reader/<guid><đuôi>`. Ghi lỗi thì xoá tệp.
 - Thông báo `READER_REGISTERED` gửi sau commit tới người có `Reader.Approve` (tính cả quyền cấp qua key cha) và SuperAdmin.
 
-Lưu ý: route đăng ký chưa có giới hạn tần suất (rate limit). Ai cũng gửi được nhiều đơn rác, kèm tệp tới 10 MB mỗi đơn. Đây là việc
-cần làm trước khi đưa lên mạng thật.
+Route đăng ký giới hạn số đơn mỗi giờ theo địa chỉ IP (`ReaderConst.REGISTER_RATE_LIMIT_POLICY`), quá thì trả `3114`.
 
 Lưu ý: vì kiểm trùng ngay lúc đăng ký, người chưa đăng nhập có thể gõ thử số CCCD hoặc email để biết đã có đơn hay tài khoản chưa
 (phân biệt qua `3102` / `3108` / `3109`). Muốn chặn kiểu dò này thì gộp ba mã thành một câu chung, và báo chi tiết cho viên chức lúc duyệt.

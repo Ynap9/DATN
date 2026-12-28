@@ -67,7 +67,6 @@ namespace kho.be.shared.Constants.Usage
         public const string DIP_FILE_NAME_FORMAT = "DIP_{0}.zip";
         public const string INFO_RESULT_FILE_NAME_FORMAT = "KetQua_{0}.pdf";
         public const string SIGNING_FOLDER_FORMAT = "Bản sao phiếu {0}";
-        public const string ATTACHMENT_DISPOSITION_FORMAT = "attachment; filename=\"{0}\"";
 
         // Chữ "BẢN SAO" Đ40.4: góc trên bên phải trang đầu, Times New Roman, in thường, đứng, cỡ 10, màu đen
         public const string COPY_MARK_TEXT = "BẢN SAO";

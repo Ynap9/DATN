@@ -43,6 +43,10 @@ export class EditLogRestoreDialogComponent extends BaseComponent {
             });
     }
 
+    get hasMode() {
+        return this.items.some((item) => item.field === 'mode');
+    }
+
     get canRestore() {
         return !this.restoring && !this.loading && this.reason.valid && this.reason.value.trim().length > 0;
     }

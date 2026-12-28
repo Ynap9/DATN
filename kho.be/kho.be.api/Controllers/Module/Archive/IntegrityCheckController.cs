@@ -175,8 +175,7 @@ namespace kho.be.api.Controllers.Module.Archive
             try
             {
                 var pdf = _integrityCheckService.ExportRunReport(id);
-                Response.Headers.ContentDisposition = $"attachment; filename=\"{String.Format(IntegrityCheckConst.REPORT_FILE_NAME_FORMAT, id)}\"";
-                return File(pdf, ArchiveConst.PDF_MIME_TYPE);
+                return File(pdf, ArchiveConst.PDF_MIME_TYPE, String.Format(IntegrityCheckConst.REPORT_FILE_NAME_FORMAT, id));
             }
             catch (Exception ex)
             {

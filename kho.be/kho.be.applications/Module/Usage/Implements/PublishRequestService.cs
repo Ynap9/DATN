@@ -1,6 +1,7 @@
 using AutoMapper;
 using kho.be.applications.Base;
 using kho.be.applications.Base.Interfaces.Api;
+using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Core.Dtos.Notification;
 using kho.be.applications.Module.Core.Interfaces;
@@ -28,13 +29,15 @@ namespace kho.be.applications.Module.Usage.Implements
     {
         private readonly IPermissionService _permissionService;
         private readonly INotificationService _notificationService;
+        private readonly ISearchIndexService _searchIndexService;
 
         public PublishRequestService(KhoDbContext khoDbContext, IMapper mapper, ILogger<PublishRequestService> logger, IRequestContext requestContext, TimeProvider timeProvider,
-            IPermissionService permissionService, INotificationService notificationService)
+            IPermissionService permissionService, INotificationService notificationService, ISearchIndexService searchIndexService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _permissionService = permissionService;
             _notificationService = notificationService;
+            _searchIndexService = searchIndexService;
         }
 
         // Phân trang đề xuất công bố theo trạng thái, tìm theo mã / tên người đề xuất, mới → cũ
@@ -356,6 +359,7 @@ namespace kho.be.applications.Module.Usage.Implements
                 dossier.PublishLevel = row.NewLevel;
                 dossier.PublishNationalityScope = row.NewNationalityScope;
                 dossier.PublishOrganizationScope = row.NewOrganizationScope;
+                _searchIndexService.Enqueue(dossier.Id);
                 row.Applied = true;
                 result.AppliedCount++;
                 AddAuditLog(AuditLogConstants.ACTION_PUBLISH_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,

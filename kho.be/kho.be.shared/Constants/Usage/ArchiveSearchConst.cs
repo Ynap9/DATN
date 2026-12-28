@@ -3,7 +3,6 @@ namespace kho.be.shared.Constants.Usage
     // Tra cứu hồ sơ đã công bố cho độc giả và bản đọc toàn văn (TT05 Đ37)
     public static class ArchiveSearchConst
     {
-        public const int KEYWORD_MAX_LENGTH = 200;
         // API mở cho độc giả nên không cho lấy cả danh sách một lượt (cỡ trang -1)
         public const int PAGE_SIZE_MAX = 100;
 

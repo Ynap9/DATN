@@ -95,7 +95,7 @@ namespace kho.be.shared.Constants.Disposal
 
         // Ghi chú kết quả thực hiện: phần dữ liệu huỷ chưa xoá được
         public const string NOTE_SEPARATOR = "; ";
-        public const string NOTE_DATABASE_BACKUP = "lượt sao lưu mới nhất còn giữ tệp của tài liệu đã huỷ để phục hồi khi cần, bản sao lưu cơ sở dữ liệu (.bak) chỉ chứa đặc tả; cả hai hết theo chu kỳ giữ";
+        public const string NOTE_DATABASE_BACKUP = "lượt sao lưu mới nhất còn giữ tệp của tài liệu đã huỷ để phục hồi khi cần, bản sao lưu cơ sở dữ liệu (.bak) còn đặc tả và chữ tách từ tài liệu; cả hai hết theo chu kỳ giữ, riêng bản đầy đủ định kỳ 3 năm không tự xoá";
         public const string NOTE_PACKAGE_KEPT_FORMAT = "Gói nộp {0} còn giữ vì có hồ sơ chưa huỷ, trong gói còn bản sao của: {1}";
         public const string NOTE_AIP_FORMAT = "Chưa dựng lại được gói AIP của hồ sơ: {0}";
     }

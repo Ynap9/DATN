@@ -47,13 +47,14 @@ Menu: mục "Phiếu của tôi" (`Request.Create`) sau Tra cứu; mục "Độc
 - Xét dòng: chỉ gửi dòng đã đổi ý kiến. Dòng có điều kiện đồng ý thì vẫn Chờ xét tới khi Trình QLNN. Nút Trình duyệt đợt ẩn khi còn ý
   kiến chưa lưu.
 - Cấp bản (KT-E) theo nhóm: Cấp bản sao (bản số không xác thực / có xác thực), Dựng DIP, Đã cấp bản giấy, Ký xác thực, Đóng gói DIP;
-  mỗi nút áp cho mọi dòng đủ điều kiện. Tạo tệp chạy tác vụ nền, xong (SignalR, mất kết nối thì hỏi lại) thì nạp lại bản cấp.
+  mỗi nút áp cho mọi dòng đủ điều kiện. Cơ quan quản lý nhà nước không gọi API bản cấp. Tạo tệp chạy tác vụ nền, xong (SignalR, mất kết nối thì hỏi lại) thì nạp lại bản cấp.
 - Ký (bản sao có xác thực, kết quả trích xuất / tổng hợp) chọn mẫu chữ ký rồi mở màn ký với `?batchId=`.
 - Tải bản cấp và bản đọc đi qua `DownloadService` (blob); lỗi nghiệp vụ là JSON trong blob, đọc bằng `readErrorResponse`.
 
 Bẫy: thiết kế có cột "Kết quả" ở Phiếu của tôi và bộ lọc "Mọi quốc tịch" ở danh sách độc giả, nhưng API danh sách không trả / không lọc
 các trường đó; muốn có thì thêm ở BE trước.
 
-`npm run build:kho` sạch. Chưa kiểm: giao diện trên trình duyệt và mọi API ghi (phiên không chạy app).
+Đã bấm trên trình duyệt với kho thật 2026-12-28: phiếu sao bản số (trả lại viên chức, trình lại, duyệt, cấp, độc giả tải), phiếu đọc hồ sơ có điều kiện
+(QLNN cho ý kiến, lãnh đạo duyệt, độc giả đọc trên màn). Chưa bấm: phiếu DIP và bản sao có xác thực vì cần ký token.
 
 > **Tiếp:** [README.md](README.md)

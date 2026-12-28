@@ -43,10 +43,12 @@ namespace kho.be.applications.Module.Disposal.Implements
         private readonly IPackageConfigService _packageConfigService;
         private readonly IFormTemplateService _formTemplateService;
         private readonly IPermissionService _permissionService;
+        private readonly ISearchIndexService _searchIndexService;
 
         public DisposalListService(KhoDbContext khoDbContext, IMapper mapper, ILogger<DisposalListService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IArchiveEditService archiveEditService, IPreservationEventService preservationEventService, INotificationService notificationService,
-            IPackageConfigService packageConfigService, IFormTemplateService formTemplateService, IPermissionService permissionService)
+            IPackageConfigService packageConfigService, IFormTemplateService formTemplateService, IPermissionService permissionService,
+            ISearchIndexService searchIndexService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _archiveEditService = archiveEditService;
@@ -55,6 +57,7 @@ namespace kho.be.applications.Module.Disposal.Implements
             _packageConfigService = packageConfigService;
             _formTemplateService = formTemplateService;
             _permissionService = permissionService;
+            _searchIndexService = searchIndexService;
         }
 
         // Hồ sơ cũ vừa sang Xem xét hủy vì bị thay thế: thêm dòng Trùng lặp; không SaveChanges, lưu cùng lần quyết trùng
@@ -108,6 +111,7 @@ namespace kho.be.applications.Module.Disposal.Implements
                 AddItem(dossier, null, DisposalConst.REASON_EXPIRED, reasonText, userId, now);
                 _preservationEventService.Add(dossier.Id, PreservationEventConst.OBJECT_DOSSIER, dossier.Id, PreservationEventConst.TYPE_APPRAISAL,
                     String.Format(DisposalConst.EVENT_EXPIRED_FORMAT, result.ListYear, reasonText), PreservationEventConst.OUTCOME_SUCCESS, userId);
+                _searchIndexService.Enqueue(dossier.Id);
                 _khoDbContext.SaveChanges();
                 result.ExpiredDossierCount++;
             }
@@ -748,6 +752,7 @@ namespace kho.be.applications.Module.Disposal.Implements
             dossier.Status = ArchiveConst.STATUS_ACTIVE;
             dossier.ModifiedBy = userId;
             dossier.ModifiedDate = now;
+            _searchIndexService.Enqueue(dossier.Id);
             _khoDbContext.ArchiveEditLogs.Add(new ArchiveEditLog
             {
                 TargetType = ArchiveEditLogConst.TARGET_DOSSIER,

@@ -1,9 +1,12 @@
 using AutoMapper;
 using kho.be.applications.Base;
+using kho.be.applications.Base.Dtos.Search;
 using kho.be.applications.Base.Interfaces.Api;
 using kho.be.applications.Base.Interfaces.External.Storage;
 using kho.be.applications.Base.Interfaces.External.Usage;
+using kho.be.applications.Module.Archive.Dtos.FullTextSearch;
 using kho.be.applications.Module.Archive.Implements;
+using kho.be.applications.Module.Archive.Interfaces;
 using kho.be.applications.Module.Packaging.Interfaces;
 using kho.be.applications.Module.Usage.Dtos.ArchiveSearch;
 using kho.be.applications.Module.Usage.Interfaces;
@@ -11,15 +14,16 @@ using kho.be.domain.Module.Archive.Entities;
 using kho.be.infrastructure.data.Persistence.Db;
 using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Packaging;
+using kho.be.shared.Constants.Search;
 using kho.be.shared.Constants.Usage;
 using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
 using kho.be.shared.Settings;
+using kho.be.shared.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using System.Text.Json;
 
 namespace kho.be.applications.Module.Usage.Implements
 {
@@ -30,35 +34,36 @@ namespace kho.be.applications.Module.Usage.Implements
         private readonly IReadingCopyPdfExternal _readingCopyPdfExternal;
         private readonly IPackageConfigService _packageConfigService;
         private readonly IAccessLogService _accessLogService;
+        private readonly IFullTextSearchService _fullTextSearchService;
+        private readonly ISearchKeywordService _searchKeywordService;
         private readonly ArchiveSettings _archiveSettings;
 
         public ArchiveSearchService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveSearchService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IFileStorageExternal fileStorageExternal, IReadingCopyPdfExternal readingCopyPdfExternal, IPackageConfigService packageConfigService,
-            IAccessLogService accessLogService, IOptions<ArchiveSettings> archiveSettings)
+            IAccessLogService accessLogService, IFullTextSearchService fullTextSearchService, ISearchKeywordService searchKeywordService, IOptions<ArchiveSettings> archiveSettings)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _fileStorageExternal = fileStorageExternal;
             _readingCopyPdfExternal = readingCopyPdfExternal;
             _packageConfigService = packageConfigService;
             _accessLogService = accessLogService;
+            _fullTextSearchService = fullTextSearchService;
+            _searchKeywordService = searchKeywordService;
             _archiveSettings = archiveSettings.Value;
         }
 
         // Tìm hồ sơ công bố theo từ khoá (mã, tiêu đề hồ sơ, trích yếu văn bản), phông, khoảng năm (giao nhau), loại, chuyên đề công khai; sắp theo mã
         public PagingResult<GetListPublicDossierDto> SearchDossiers(FindPagingPublicDossierDto dto)
         {
-            _logger.LogInformation($"{nameof(SearchDossiers)} dto={JsonSerializer.Serialize(dto)}");
+            // Không ghi từ khoá vào log ứng dụng
+            _logger.LogInformation($"{nameof(SearchDossiers)} fondsId={dto.FondsId}, topicId={dto.TopicId}, page={dto.PageNumber}");
             // API mở cho độc giả: Paging coi cỡ trang -1 là lấy hết, nên chặn trần để không tải cả mục lục công bố một lượt
             if (dto.PageSize <= 0 || dto.PageSize > ArchiveSearchConst.PAGE_SIZE_MAX)
             {
                 dto.PageSize = ArchiveSearchConst.PAGE_SIZE_MAX;
             }
             var scope = FindCurrentReaderScope();
-            var keyword = dto.Keyword?.Trim();
-            if (keyword?.Length > ArchiveSearchConst.KEYWORD_MAX_LENGTH)
-            {
-                keyword = keyword[..ArchiveSearchConst.KEYWORD_MAX_LENGTH];
-            }
+            var keyword = StringUtils.Truncate(dto.Keyword ?? String.Empty, SearchKeywordConst.KEYWORD_MAX_LENGTH);
             var subjectFieldIds = String.IsNullOrEmpty(keyword)
                 ? []
                 : _khoDbContext.DocumentFields.IgnoreQueryFilters().Where(f => f.Code == ArchiveConst.ELEMENT_SUBJECT).Select(f => f.Id).ToList();
@@ -101,7 +106,25 @@ namespace kho.be.applications.Module.Usage.Implements
                 item.KindName = ArchiveConst.KIND_NAMES.GetValueOrDefault(item.Kind, String.Empty);
                 item.PublishLevelName = PublishConst.LEVEL_NAMES.GetValueOrDefault(item.PublishLevel, String.Empty);
             }
+            _searchKeywordService.Add(keyword, SearchKeywordConst.TAB_DOSSIER, dto.PageNumber, total);
             return new PagingResult<GetListPublicDossierDto> { Items = items, TotalItems = total };
+        }
+
+        // Tìm trong nội dung văn bản của hồ sơ công bố; mức mục lục chỉ khớp theo đặc tả
+        public PagingResult<GetListFullTextDocumentDto> SearchFullText(FindPagingFullTextDto dto)
+        {
+            _logger.LogInformation($"{nameof(SearchFullText)} fondsId={dto.FondsId}, documentTypeId={dto.DocumentTypeId}, page={dto.PageNumber}");
+            var scope = FindCurrentReaderScope();
+            var result = _fullTextSearchService.SearchDocuments(dto, null, scope, FindPublicDossierQuery(scope));
+            _searchKeywordService.Add(dto.Keyword, SearchKeywordConst.TAB_CONTENT, dto.PageNumber, result.TotalItems);
+            return result;
+        }
+
+        public List<string> Suggest(string? keyword)
+        {
+            _logger.LogInformation($"{nameof(Suggest)}");
+            var scope = FindCurrentReaderScope();
+            return _fullTextSearchService.Suggest(keyword, scope, FindPublicDossierQuery(scope));
         }
 
         // Thông tin hồ sơ công bố cho độc giả, không có dữ liệu quản lý nội bộ (người nạp, lần nộp, cảnh báo, AIP, lịch sử sửa, PREMIS)
@@ -248,6 +271,18 @@ namespace kho.be.applications.Module.Usage.Implements
             var fondsIds = FindPublicDossierQuery(FindCurrentReaderScope()).Select(d => d.FondsId).Distinct();
             return _khoDbContext.Fonds.IgnoreQueryFilters().Where(f => fondsIds.Contains(f.Id)).OrderBy(f => f.Code)
                 .Select(f => new GetListPublicFondsDto { Id = f.Id, Code = f.Code, Name = f.Name })
+                .ToList();
+        }
+
+        // Loại văn bản có trong hồ sơ độc giả thấy được, cho ô lọc loại
+        public List<GetListPublicDocumentTypeDto> FindPublicDocumentTypes()
+        {
+            _logger.LogInformation($"{nameof(FindPublicDocumentTypes)}");
+            var typeIds = (from x in _khoDbContext.ArchiveDocuments
+                           join d in FindPublicDossierQuery(FindCurrentReaderScope()) on x.DossierId equals d.Id
+                           select x.DocumentTypeId).Distinct();
+            return _khoDbContext.DocumentTypes.Where(t => typeIds.Contains(t.Id)).OrderBy(t => t.SortOrder).ThenBy(t => t.Code)
+                .Select(t => new GetListPublicDocumentTypeDto { Id = t.Id, Code = t.Code, Name = t.Name })
                 .ToList();
         }
 

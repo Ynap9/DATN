@@ -46,6 +46,12 @@ Hai bảng Các bước và Văn bản (tải từng tệp) của đăng ký Ho�
 Tab thứ hai của mục menu Đăng ký nộp. Không lọc sẵn vì BE đã xếp quá hạn trước. Nhãn tình trạng trên bảng lấy `statusName` của BE (số tháng
 cảnh báo theo quy tắc nghiệp vụ), ô lọc ghi "Sắp đến hạn". Xuất Excel theo bộ lọc đang chọn.
 
+Màn Tiếp nhận: đăng ký bị người phê duyệt trả về thì `receive-detail` hiện lý do của lần trả gần nhất, lấy từ `histories` của đăng ký
+(Đã trình → Đang xử lý).
+
+Bẫy: đừng nạp dữ liệu ở `(onShow)` của `p-dialog`. PrimeNG phát sự kiện này ngoài zone nên dữ liệu về mà hộp vẫn quay mãi (đã gặp ở
+`receive-report`, `registration-handover`). Nạp trong `ngOnChanges` khi `visible` chuyển sang mở, hoặc dùng signal.
+
 Lưu ý: `pdf-viewer` dùng `pdfjs-dist` 6.5, cần `Map.getOrInsertComputed`. Chrome 130 chưa có hàm này nên mọi màn xem PDF báo "Không mở được tệp
 PDF này" dù link và CORS đều đúng; kiểm phiên bản trình duyệt trước khi sửa link hay CORS.
 

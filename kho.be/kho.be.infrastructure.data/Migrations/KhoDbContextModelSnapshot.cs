@@ -1226,6 +1226,38 @@ namespace kho.be.infrastructure.data.Migrations
                     b.ToTable("DocumentFileLink", "baoquan");
                 });
 
+            modelBuilder.Entity("kho.be.domain.Module.Archive.Entities.DocumentPageText", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DocumentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PageNumber")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "DocumentId", "PageNumber" }, "IX_DocumentPageText_DocumentId_PageNumber")
+                        .IsUnique();
+
+                    b.ToTable("DocumentPageText", "baoquan");
+                });
+
             modelBuilder.Entity("kho.be.domain.Module.Archive.Entities.Fonds", b =>
                 {
                     b.Property<int>("Id")
@@ -1632,6 +1664,37 @@ namespace kho.be.infrastructure.data.Migrations
                     b.HasIndex(new[] { "DossierId", "EventDate" }, "IX_PreservationEvent_DossierId_EventDate");
 
                     b.ToTable("PreservationEvent", "baoquan");
+                });
+
+            modelBuilder.Entity("kho.be.domain.Module.Archive.Entities.SearchOutbox", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DossierId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("NextAttemptDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "NextAttemptDate" }, "IX_SearchOutbox_NextAttemptDate");
+
+                    b.ToTable("SearchOutbox", "baoquan");
                 });
 
             modelBuilder.Entity("kho.be.domain.Module.Archive.Entities.SignatureCheckItem", b =>
@@ -5069,6 +5132,55 @@ namespace kho.be.infrastructure.data.Migrations
                     b.HasIndex(new[] { "UserId" }, "IX_Reader_UserId");
 
                     b.ToTable("Reader", "sudung");
+                });
+
+            modelBuilder.Entity("kho.be.domain.Module.Usage.Entities.SearchKeywordLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Audience")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Keyword")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("KeywordNormalized")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("ResultCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SearchTab")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("UserName")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "Audience", "KeywordNormalized" }, "IX_SearchKeywordLog_Audience_KeywordNormalized");
+
+                    b.HasIndex(new[] { "CreatedDate" }, "IX_SearchKeywordLog_CreatedDate");
+
+                    b.HasIndex(new[] { "UserId", "CreatedDate" }, "IX_SearchKeywordLog_UserId_CreatedDate");
+
+                    b.ToTable("SearchKeywordLog", "sudung");
                 });
 
             modelBuilder.Entity("kho.be.domain.Module.Usage.Entities.TrackingReminder", b =>

@@ -195,6 +195,8 @@ namespace kho.be.shared.HttpRequest.Error
         public const int SignatureCheckErrorVersionNotFound = 2486;
         public const int SignatureCheckErrorDocumentInOpenBatch = 2487;
 
+        public const int SearchIndexErrorUnavailable = 2501;
+
         public const int DisposalErrorItemNotFound = 4401;
         public const int DisposalErrorItemExists = 4402;
         public const int DisposalErrorItemNotReview = 4403;
@@ -245,6 +247,10 @@ namespace kho.be.shared.HttpRequest.Error
         public const int UsageErrorSearchCatalogOnly = 3042;
         public const int UsageErrorSearchDocumentNotFound = 3043;
         public const int UsageErrorSearchReadingCopyFailed = 3044;
+        public const int UsageErrorSearchUnavailable = 3045;
+        public const int UsageErrorSearchTooMany = 3046;
+        public const int UsageErrorSearchKeywordDateRangeInvalid = 3047;
+        public const int UsageErrorSearchKeywordExportTooMany = 3048;
 
         public const int UsageErrorAccessLogDateRangeInvalid = 3061;
         public const int UsageErrorAccessLogExportTooMany = 3062;

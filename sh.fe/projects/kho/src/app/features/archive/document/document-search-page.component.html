@@ -1,0 +1,14 @@
+<app-page-header title="Tìm văn bản" [breadcrumbs]="breadcrumbs" />
+
+<p-tabs class="mb-4" [value]="activeTab" (valueChange)="onTabChange($event)">
+    <p-tablist>
+        <p-tab [value]="tabs.FIELD">Theo trường</p-tab>
+        <p-tab [value]="tabs.CONTENT">Nội dung văn bản</p-tab>
+    </p-tablist>
+</p-tabs>
+
+@if (activeTab === tabs.CONTENT) {
+    <app-document-full-text />
+} @else {
+    <app-document-list />
+}

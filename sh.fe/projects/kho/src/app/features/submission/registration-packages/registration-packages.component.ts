@@ -89,7 +89,7 @@ export class RegistrationPackagesComponent extends BaseComponent {
     }
 
     get isComplete() {
-        return !!this.data && this.missingCount === 0 && this.data.registrationStatus >= REGISTRATION_STATUS.WAITING_RECEIVE;
+        return !!this.data && this.missingCount === 0 && this.data.registrationStatus === REGISTRATION_STATUS.WAITING_RECEIVE;
     }
 
     get uploadTotalBytes() {

@@ -16,6 +16,7 @@ using kho.be.applications.Base.Interfaces.External.FormTemplate;
 using kho.be.applications.Base.Interfaces.External.Usage;
 using kho.be.applications.Base.Interfaces.External.Mail;
 using kho.be.applications.Base.Interfaces.External.SignalR;
+using kho.be.applications.Base.Interfaces.External.Search;
 using kho.be.applications.Base.Interfaces.External.Storage;
 using kho.be.applications.Module.Archive.Implements;
 using kho.be.applications.Module.Archive.Interfaces;
@@ -55,6 +56,8 @@ using kho.be.infrastructure.external.Usage.Implements;
 using kho.be.infrastructure.external.DigitalSignature.Implements;
 using kho.be.infrastructure.external.Health.Implements;
 using kho.be.infrastructure.external.Mail.Implements;
+using kho.be.infrastructure.external.Search.Base;
+using kho.be.infrastructure.external.Search.Implements;
 using kho.be.infrastructure.external.SignalR.Base;
 using kho.be.infrastructure.external.SignalR.Implements;
 using kho.be.infrastructure.external.Storage.Base;
@@ -64,6 +67,7 @@ using kho.be.shared.Constants.BackgroundJob;
 using kho.be.shared.Constants.Core;
 using kho.be.shared.Constants.DigitalSignature;
 using kho.be.shared.Constants.Packaging;
+using kho.be.shared.Constants.Search;
 using kho.be.shared.Constants.SignalR;
 using kho.be.shared.Constants.Swagger;
 using kho.be.shared.Constants.Usage;
@@ -80,6 +84,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.ApiExplorer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
@@ -171,12 +176,27 @@ builder.Services.AddRateLimiter(options =>
             PermitLimit = ReaderConst.REGISTER_LIMIT_PER_WINDOW,
             Window = TimeSpan.FromMinutes(ReaderConst.REGISTER_LIMIT_WINDOW_MINUTES),
         }));
+    options.AddPolicy(SearchKeywordConst.SEARCH_RATE_LIMIT_POLICY, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.RequestServices.GetRequiredService<IRequestContext>().UserId ?? String.Empty,
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = SearchKeywordConst.SEARCH_LIMIT_PER_MINUTE,
+            Window = TimeSpan.FromMinutes(1),
+        }));
+    options.AddPolicy(SearchKeywordConst.SUGGEST_RATE_LIMIT_POLICY, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.RequestServices.GetRequiredService<IRequestContext>().UserId ?? String.Empty,
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = SearchKeywordConst.SUGGEST_LIMIT_PER_MINUTE,
+            Window = TimeSpan.FromMinutes(1),
+        }));
     // Trả envelope như lỗi nghiệp vụ để FE hiện đúng câu báo
     options.OnRejected = async (context, cancellationToken) =>
     {
+        var policyName = context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName;
+        var errorCode = policyName == ReaderConst.REGISTER_RATE_LIMIT_POLICY ? ErrorCodes.UsageErrorReaderRegisterTooMany : ErrorCodes.UsageErrorSearchTooMany;
         context.HttpContext.Response.StatusCode = StatusCodes.Status200OK;
-        await context.HttpContext.Response.WriteAsJsonAsync(new ApiResponse(StatusCodeE.Error, null, ErrorCodes.UsageErrorReaderRegisterTooMany,
-            ErrorMessages.GetMessage(ErrorCodes.UsageErrorReaderRegisterTooMany)), cancellationToken);
+        await context.HttpContext.Response.WriteAsJsonAsync(new ApiResponse(StatusCodeE.Error, null, errorCode, ErrorMessages.GetMessage(errorCode)), cancellationToken);
     };
 });
 #endregion
@@ -212,6 +232,7 @@ var issuer = new Uri(authServerSettings.Authority);
 builder.Services.Configure<AuthServerSettings>(builder.Configuration.GetSection(AuthServerConstants.CONFIG_SECTION));
 builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Email"));
 builder.Services.Configure<S3Settings>(builder.Configuration.GetSection("S3"));
+builder.Services.Configure<OpenSearchSettings>(builder.Configuration.GetSection(OpenSearchConst.CONFIG_SECTION));
 builder.Services.Configure<BackupSettings>(builder.Configuration.GetSection("Backup"));
 builder.Services.Configure<SeedAdminSettings>(builder.Configuration.GetSection(SeedConst.ADMIN_CONFIG_SECTION));
 builder.Services.Configure<PluginSettings>(builder.Configuration.GetSection(PluginConst.CONFIG_SECTION));
@@ -332,6 +353,8 @@ builder.Services.AddScoped<IPackageSessionService, PackageSessionService>();
 builder.Services.AddScoped<IPackageBuildService, PackageBuildService>();
 builder.Services.AddScoped<IAgencyService, AgencyService>();
 builder.Services.AddScoped<IPreservationEventService, PreservationEventService>();
+builder.Services.AddScoped<ISearchIndexService, SearchIndexService>();
+builder.Services.AddScoped<IFullTextSearchService, FullTextSearchService>();
 builder.Services.AddScoped<IArchiveAipService, ArchiveAipService>();
 builder.Services.AddScoped<IArchiveDossierService, ArchiveDossierService>();
 builder.Services.AddScoped<IArchiveDocumentService, ArchiveDocumentService>();
@@ -353,10 +376,12 @@ builder.Services.AddScoped<IUsageCopyService, UsageCopyService>();
 builder.Services.AddScoped<IUsageInfoService, UsageInfoService>();
 builder.Services.AddScoped<IUsageDipService, UsageDipService>();
 builder.Services.AddScoped<UsageCopyPurgeJob>();
+builder.Services.AddScoped<SearchKeywordPurgeJob>();
 builder.Services.AddScoped<ITrackingService, TrackingService>();
 builder.Services.AddScoped<ILedgerService, LedgerService>();
 builder.Services.AddScoped<TrackingRemindJob>();
 builder.Services.AddScoped<IAccessLogService, AccessLogService>();
+builder.Services.AddScoped<ISearchKeywordService, SearchKeywordService>();
 builder.Services.AddScoped<IArchiveSearchService, ArchiveSearchService>();
 builder.Services.AddScoped<ISubmissionRegistrationService, SubmissionRegistrationService>();
 builder.Services.AddScoped<ISubmissionPackageService, SubmissionPackageService>();
@@ -386,6 +411,8 @@ builder.Services.AddScoped<DisposalScanJob>();
 builder.Services.AddScoped<SubmissionDueJob>();
 builder.Services.AddScoped<BackupJob>();
 builder.Services.AddScoped<SignatureCheckJob>();
+builder.Services.AddScoped<SearchIndexJob>();
+builder.Services.AddScoped<SearchReconcileJob>();
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageVerifyBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_VERIFY);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, PackageBuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_PACKAGE_BUILD);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveImportBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_IMPORT);
@@ -401,6 +428,7 @@ builder.Services.AddKeyedScoped<IBackgroundTaskHandler, BackupRestoreBackgroundT
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SignatureCheckBackgroundTaskHandler>(BackgroundTaskConst.KIND_SIGNATURE_CHECK);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, ArchiveTimestampBackgroundTaskHandler>(BackgroundTaskConst.KIND_ARCHIVE_TIMESTAMP);
 builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DisposalExecuteBackgroundTaskHandler>(BackgroundTaskConst.KIND_DISPOSAL_EXECUTE);
+builder.Services.AddKeyedScoped<IBackgroundTaskHandler, SearchRebuildBackgroundTaskHandler>(BackgroundTaskConst.KIND_SEARCH_REBUILD);
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddKeyedScoped<IBackgroundTaskHandler, DevDelayBackgroundTaskHandler>(BackgroundTaskConst.KIND_DEV_DELAY);
@@ -410,6 +438,8 @@ if (builder.Environment.IsDevelopment())
 builder.Services.AddScoped<IMailExternal, MailExternal>();
 builder.Services.AddScoped<IFileStorageExternal, S3FileStorageExternal>();
 builder.Services.AddScoped<IBackupStorageExternal, S3BackupStorageExternal>();
+builder.Services.AddSingleton<ISearchExternal, OpenSearchExternal>();
+builder.Services.AddSingleton<IPdfTextExternal, PdfTextExternal>();
 builder.Services.AddScoped<IBackgroundJobExternal, HangfireBackgroundJobExternal>();
 builder.Services.AddSingleton<ISignalRExternal, SignalRExternal>();
 builder.Services.AddSingleton<ISystemHealthExternal, SystemHealthExternal>();
@@ -442,12 +472,13 @@ builder.Services.AddControllers(options =>
     options.Filters.Add<BackupLockFilter>();
 });
 
-// DB bắt buộc nên lỗi là Unhealthy (/health trả 503); kho file và tác vụ nền chỉ làm hỏng một phần chức năng nên Degraded
+// DB bắt buộc nên lỗi là Unhealthy (/health trả 503); kho file, tác vụ nền và máy chủ tìm kiếm chỉ làm hỏng một phần chức năng nên Degraded
 var checkTimeout = TimeSpan.FromSeconds(SystemHealthConst.CHECK_TIMEOUT_SECONDS);
 builder.Services.AddHealthChecks()
     .AddCheck<SqlServerHealthCheck>(SystemHealthConst.DATABASE_CHECK_NAME, HealthStatus.Unhealthy, timeout: checkTimeout)
     .AddCheck<S3HealthCheck>(SystemHealthConst.STORAGE_CHECK_NAME, HealthStatus.Degraded, timeout: checkTimeout)
-    .AddCheck<HangfireHealthCheck>(SystemHealthConst.BACKGROUND_JOB_CHECK_NAME, HealthStatus.Degraded, timeout: checkTimeout);
+    .AddCheck<HangfireHealthCheck>(SystemHealthConst.BACKGROUND_JOB_CHECK_NAME, HealthStatus.Degraded, timeout: checkTimeout)
+    .AddCheck<OpenSearchHealthCheck>(SystemHealthConst.SEARCH_CHECK_NAME, HealthStatus.Degraded, timeout: checkTimeout);
 
 builder.Services.AddEndpointsApiExplorer();
 
@@ -581,10 +612,11 @@ app.UseRequestLocalization(new RequestLocalizationOptions()
     .AddSupportedCultures(CultureInfo.InvariantCulture.Name)
     .AddSupportedUICultures(CultureInfo.InvariantCulture.Name));
 app.UseCors(ProgramExtensions.CorsPolicy);
-app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<TokenRevocationMiddleware>();
 app.UseAuthorization();
+// Giới hạn lượt tìm tính theo tài khoản; scheme mặc định là Cookie nên người dùng của JWT chỉ có sau UseAuthorization
+app.UseRateLimiter();
 // Dashboard Hangfire không có đăng nhập riêng nên chỉ mở khi chạy Development
 if (app.Environment.IsDevelopment())
 {

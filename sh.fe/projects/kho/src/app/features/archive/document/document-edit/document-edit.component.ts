@@ -16,6 +16,9 @@ import {
     archiveDocumentEditUrl,
     dossierDocumentUrl,
 } from '@/shared/constants/archive.constants';
+import { PDF_PAGE_PARAM } from '@/shared/constants/full-text-search.constants';
+import { SEARCH_BACK_STATE } from '@/shared/constants/usage.constants';
+import { numberParam } from '@/shared/utils/number-param';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { ArchiveFieldInputComponent, archiveRequiredValidator, toArchiveControlValue, toArchiveRawValue } from '../../shared/archive-field-input.component';
 import { DocumentEditLogDialogComponent } from './document-edit-log-dialog.component';
@@ -41,6 +44,7 @@ export class DocumentEditComponent extends BaseComponent {
     fieldsForm = new FormGroup<Record<string, FormControl>>({});
     reason = new FormControl('', { nonNullable: true, validators: [Validators.maxLength(ARCHIVE_DECISION_NOTE_MAX_LENGTH)] });
     pdfUrl: string | null = null;
+    startPage: number | null = null;
     saving = false;
 
     // Bắt phím ở pha capture: ô chọn / lịch của PrimeNG chặn lan Enter và ↑ / ↓ nên lắng nghe thường không nhận được
@@ -113,8 +117,13 @@ export class DocumentEditComponent extends BaseComponent {
         this.router.navigateByUrl(archiveDocumentEditUrl(id));
     }
 
+    // Vào từ kết quả tìm thì lùi lịch sử để giữ kết quả; sang văn bản trước / sau rồi thì về hồ sơ
     back() {
         if (!this.document) return;
+        if (window.history.state?.[SEARCH_BACK_STATE]) {
+            window.history.back();
+            return;
+        }
         this.router.navigateByUrl(dossierDocumentUrl(this.document.dossierId));
     }
 
@@ -199,7 +208,9 @@ export class DocumentEditComponent extends BaseComponent {
                         ),
                     );
                     this.reason.reset('');
-                    if (!isSameDocument) this.pdfUrl = res.data.fileUrl;
+                    if (isSameDocument) return;
+                    this.startPage = numberParam(this._activatedRoute.snapshot.queryParams, PDF_PAGE_PARAM);
+                    this.pdfUrl = res.data.fileUrl;
                 },
                 error: () => (this.loading = false),
             });

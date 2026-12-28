@@ -1,8 +1,7 @@
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
-import { AppSelectComponent, BaseComponent, DataTable, IColumn, ITableEvent, PageHeader, SharedImports, TableEventTypes } from '@app/ui';
-import { MenuItem } from 'primeng/api';
+import { AppSelectComponent, BaseComponent, DataTable, IColumn, ITableEvent, SharedImports, TableEventTypes } from '@app/ui';
 import { PaginatorState } from 'primeng/paginator';
 import { debounceTime, distinctUntilChanged, finalize } from 'rxjs';
 import { IArchiveTreeFonds } from '@/models/archive-dossier.model';
@@ -14,18 +13,16 @@ import { DocumentFilterDialogComponent } from './document-filter-dialog.componen
 
 type DocumentRow = { id: number; dossierId: number } & Record<string, string | number | null>;
 
-// Văn bản lưu trữ: tra văn bản trên cả kho theo phông / nhóm / loại và điều kiện từng trường; cột theo BE trả
+// Thẻ Theo trường của màn Tìm văn bản: tra văn bản trên cả kho theo phông / nhóm / loại và điều kiện từng trường; cột theo BE trả
 @Component({
     selector: 'app-document-list',
-    imports: [SharedImports, DataTable, PageHeader, AppSelectComponent],
+    imports: [SharedImports, DataTable, AppSelectComponent],
     templateUrl: './document-list.component.html',
 })
 export class DocumentListComponent extends BaseComponent {
     private readonly _archiveDocumentService = inject(ArchiveDocumentService);
     private readonly _archiveDossierService = inject(ArchiveDossierService);
     private readonly _destroyRef = inject(DestroyRef);
-
-    readonly breadcrumbs: MenuItem[] = [{ label: 'Tài liệu lưu trữ' }, { label: 'Văn bản lưu trữ' }];
 
     keyword = new FormControl('', { nonNullable: true });
     fonds = new FormControl<number | null>(null);

@@ -32,6 +32,12 @@
         </table>
     </div>
 
+    @if (hasMode) {
+        <div class="rounded-md border border-[var(--app-amber-line)] bg-[var(--app-amber-soft)] px-3 py-2 text-sm">
+            Hồ sơ đang công bố sẽ tự hạ mức nếu chế độ sử dụng sau khôi phục không cho phép: có điều kiện cao nhất là Mục lục, mật là Ẩn.
+        </div>
+    }
+
     <div class="flex flex-col gap-1">
         <label class="text-xs font-medium text-muted-color" for="restore-reason">Lý do <span class="text-[var(--app-red)]">*</span></label>
         <textarea pTextarea id="restore-reason" [formControl]="reason" [attr.maxlength]="reasonMaxLength" rows="2" [autoResize]="true" class="w-full"></textarea>

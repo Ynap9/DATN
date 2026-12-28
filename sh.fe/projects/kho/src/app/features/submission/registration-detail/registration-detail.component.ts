@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import {
@@ -95,6 +95,7 @@ export class RegistrationDetailComponent extends BaseComponent {
     private readonly _registrationService = inject(SubmissionRegistrationService);
     private readonly _destroyRef = inject(DestroyRef);
     private readonly _sharedService = inject(SharedService);
+    private readonly _changeDetectorRef = inject(ChangeDetectorRef);
     private readonly _packagesComponent = viewChild(RegistrationPackagesComponent);
 
     // Viên chức tiếp nhận nộp hộ gói và lập biên bản khi đăng ký nộp Trực tiếp (TT05 Đ22.2)
@@ -248,10 +249,11 @@ export class RegistrationDetailComponent extends BaseComponent {
             });
     }
 
-    // Nộp hộ: mở tab Gói đã nộp rồi mở hộp nộp gói của tab (tab dựng sau lượt đổi tab)
+    // Nộp hộ: mở tab Gói đã nộp rồi mở hộp nộp gói của tab (vẽ tab ngay: app gộp lượt vẽ nên setTimeout chạy trước khi tab có)
     openDirectUpload() {
         this.activeTab = TABS.PACKAGES;
-        setTimeout(() => this._packagesComponent()?.openUpload());
+        this._changeDetectorRef.detectChanges();
+        this._packagesComponent()?.openUpload();
     }
 
     onTabChange(value: string | number | undefined) {

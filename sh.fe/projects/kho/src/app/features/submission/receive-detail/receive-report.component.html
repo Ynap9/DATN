@@ -1,4 +1,4 @@
-<p-dialog header="Báo cáo kết quả xử lý nghiệp vụ" [visible]="visible" (visibleChange)="visibleChange.emit($event)" (onShow)="onShow()" [modal]="true"
+<p-dialog header="Báo cáo kết quả xử lý nghiệp vụ" [visible]="visible" (visibleChange)="visibleChange.emit($event)" [modal]="true"
     [style]="{ width: '52rem' }" [breakpoints]="{ '640px': '95vw' }" [closable]="!saving">
     @if (data) {
         <div class="flex flex-col gap-4">
