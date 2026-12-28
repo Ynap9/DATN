@@ -10,7 +10,7 @@ namespace kho.be.shared.Constants.Usage
         public static readonly IReadOnlyDictionary<int, string> KIND_NAMES = new Dictionary<int, string>
         {
             [KIND_READ] = "Đọc",
-            [KIND_COPY] = "Sao",
+            [KIND_COPY] = "Sao chép",
             [KIND_INFO] = "Cung cấp thông tin",
         };
 
@@ -180,7 +180,7 @@ namespace kho.be.shared.Constants.Usage
         public const string LABEL_INFO_DESCRIPTION = "Mô tả yêu cầu";
         public const string LABEL_RESULT_NOTE = "Chỉ dẫn địa chỉ lưu trữ";
         public const string LABEL_RESULT_FILE = "Tên tệp kết quả";
-        public const string COPY_OPTION_INVALID = "Dòng sao phải chọn định dạng và hình thức bản sao";
+        public const string COPY_OPTION_INVALID = "Dòng sao chép phải chọn định dạng và hình thức bản sao";
         public const string ITEM_LIST_FORMAT = "{0}: {1}";
         public const string ERROR_SEPARATOR = "; ";
         public const int ERROR_LIST_LIMIT = 10;

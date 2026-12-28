@@ -99,7 +99,7 @@ namespace kho.be.shared.Constants.Core
         public const string TITLE_PUBLISH_REQUEST_DECIDED = "Đề xuất công bố đã được xử lý";
         public const string TITLE_READER_REGISTERED = "Có độc giả đăng ký chờ duyệt";
         public const string BODY_READER_REGISTERED_FORMAT = "Độc giả {0}, hạn duyệt {1}";
-        public const string TITLE_USAGE_REQUEST_SUBMITTED = "Có phiếu yêu cầu đọc / sao chờ xét";
+        public const string TITLE_USAGE_REQUEST_SUBMITTED = "Có phiếu yêu cầu đọc / sao chép chờ xét";
         public const string TITLE_USAGE_REQUEST_STATE_SUBMITTED = "Có tài liệu tiếp cận có điều kiện trình cho ý kiến";
         public const string TITLE_USAGE_REQUEST_STATE_REVIEWED = "Cơ quan QLNN đã cho ý kiến phiếu yêu cầu";
         public const string TITLE_USAGE_REQUEST_BATCH_SUBMITTED = "Có phiếu yêu cầu trình duyệt";

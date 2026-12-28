@@ -259,7 +259,7 @@ export class HomeComponent extends BaseComponent {
                 hint: this.dossierHint(activity.receivedDossierCount, activity.receivedPackageCount),
             },
             {
-                label: 'Phiếu đọc / sao / cung cấp thông tin',
+                label: 'Phiếu đọc / sao chép / cung cấp thông tin',
                 value: activity.requests.map((item) => this.toNumber(item.total)).join(' / '),
                 hint: sum('total') ? results.join(' · ') : undefined,
             },

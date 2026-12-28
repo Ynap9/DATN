@@ -65,9 +65,9 @@
                         </button>
                         @if (canRequest) {
                             @if (cartService.hasDocument(document.id)) {
-                                <span class="shrink-0 px-2 text-xs text-muted-color" pTooltip="Đã thêm vào phiếu sao"><i class="pi pi-check"></i></span>
+                                <span class="shrink-0 px-2 text-xs text-muted-color" pTooltip="Đã thêm vào phiếu sao chép"><i class="pi pi-check"></i></span>
                             } @else {
-                                <p-button class="shrink-0" label="Sao" icon="pi pi-plus" size="small" [text]="true" pTooltip="Thêm vào phiếu sao" (onClick)="addDocumentToCart(document)" />
+                                <p-button class="shrink-0" label="Xin bản sao" icon="pi pi-plus" size="small" [text]="true" pTooltip="Thêm vào phiếu sao chép" (onClick)="addDocumentToCart(document)" />
                             }
                         }
                     </div>

@@ -259,7 +259,7 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.UsageErrorRequestDossierNotVisible, "Có hồ sơ không có trong danh mục được tra cứu" },
             { ErrorCodes.UsageErrorRequestDossierSecret, "Có hồ sơ thuộc chế độ Mật, không được yêu cầu sử dụng" },
             { ErrorCodes.UsageErrorRequestDocumentNotFound, "Có văn bản không tìm thấy" },
-            { ErrorCodes.UsageErrorRequestPageRangeInvalid, "Khoảng trang sao không hợp lệ" },
+            { ErrorCodes.UsageErrorRequestPageRangeInvalid, "Khoảng trang sao chép không hợp lệ" },
             { ErrorCodes.UsageErrorRequestDeliveryAddressRequired, "Chọn gửi theo địa chỉ thì phải nhập địa chỉ nhận" },
             { ErrorCodes.UsageErrorRequestEvidenceInvalid, "Tệp bằng chứng phải là PDF hoặc ảnh JPG / PNG, không quá 10 MB" },
             { ErrorCodes.UsageErrorRequestNotCancelable, "Chỉ huỷ được phiếu đang Chờ xét" },

@@ -24,7 +24,7 @@ import { REQUEST_KIND, USAGE_MY_REQUEST_NEW_PATH, USAGE_MY_REQUEST_URL } from '@
                 </div>
             } @empty {
                 <div class="py-6 text-center text-sm text-muted-color">
-                    {{ kind === 'read' ? 'Bấm "Thêm vào phiếu" ở hồ sơ cần đọc' : 'Bấm "Sao" ở văn bản trong mục lục hồ sơ' }}
+                    {{ kind === 'read' ? 'Bấm "Thêm vào phiếu" ở hồ sơ cần đọc' : 'Bấm "Xin bản sao" ở văn bản trong mục lục hồ sơ' }}
                 </div>
             }
             <ng-template #footer>
@@ -43,7 +43,7 @@ export class UsageCartPanelComponent {
     readonly visible = model(false);
     readonly kinds = [
         { value: 'read', label: 'Đọc' },
-        { value: 'copy', label: 'Sao' },
+        { value: 'copy', label: 'Sao chép' },
     ];
     kind: UsageCartKind = 'read';
 
