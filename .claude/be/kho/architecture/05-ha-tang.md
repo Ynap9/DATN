@@ -23,6 +23,9 @@ dotnet user-secrets list --project kho.be/kho.be.api
 dotnet user-secrets set "Seed:Admin:Password" "<mat-khau>" --project kho.be/kho.be.api
 ```
 
+Lưu ý: máy cùng mạng với SQL Server (hoặc bật VPN) nên trỏ `ConnectionStrings:KHO_DB` thẳng vào máy chủ DB, cổng 1433, không qua tunnel. Đo 28/12/2026: một lượt tìm
+toàn văn 1,2 giây qua tunnel, 0,1 giây khi nối thẳng, vì mỗi request hỏi DB nhiều lượt nối tiếp.
+
 Bẫy: đừng đặt nguồn CORS vào `AllowedHosts`. Khoá đó cũng là bộ lọc Host của ASP.NET Core, và giá trị dạng `http://localhost:4300`
 khiến mọi request bị trả 400. Nguồn CORS đặt ở `AllowedOrigins`, còn `AllowedHosts` giữ `*`.
 

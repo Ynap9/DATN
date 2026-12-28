@@ -10,6 +10,7 @@ xem [../nghiep-vu/09-mau-chu-ky.md](../nghiep-vu/09-mau-chu-ky.md). Đây là ph
 | Thư mục / file | Chứa gì |
 |---|---|
 | `applications/.../DigitalSignature/Implements/SigningRunner.cs` | Điều phối pipeline lô ký (singleton, chạy bằng `Task.Run`) |
+
 Mọi file kỹ thuật nằm ở `infrastructure.external/DigitalSignature/` (`Implements/`, `Base/`), cổng ra ở
 `applications/Base/Interfaces/External/DigitalSignature/`, DTO ở `applications/Base/Dtos/DigitalSignature/`.
 
