@@ -35,6 +35,7 @@ namespace kho.be.infrastructure.external.Usage.Implements
                 {
                     using var input = new MemoryStream(pdf);
                     using var document = PdfReader.Open(input, PdfDocumentOpenMode.Modify);
+                    PdfSignatureFlattener.Flatten(document);
                     var font = new XFont(FormPdfConst.FONT_FAMILY, ArchiveSearchConst.READING_COPY_FONT_SIZE);
                     var gray = ArchiveSearchConst.READING_COPY_TEXT_GRAY;
                     var brush = new XSolidBrush(XColor.FromArgb(gray, gray, gray));
