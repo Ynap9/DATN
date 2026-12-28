@@ -87,6 +87,7 @@ namespace kho.be.shared.Constants.Core
         public const string ACTION_BACKUP = "Sao lưu dữ liệu";
         public const string ACTION_BACKUP_INCIDENT = "Sự cố và phục hồi";
         public const string ACTION_SIGNATURE_CHECK = "Kiểm chữ ký số";
+        public const string ACTION_SEARCH_INDEX_REBUILD = "Dựng lại chỉ mục tìm kiếm";
         public const string ACTION_STORAGE_MEDIUM_UPDATE = "Cập nhật sổ phương tiện lưu trữ";
         public const string ACTION_PUBLISH_UPDATE = "Cập nhật công bố tài liệu";
         public const string ACTION_DISPOSAL_LIST_SCAN = "Quét danh mục tài liệu hết giá trị";

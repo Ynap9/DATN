@@ -14,8 +14,8 @@
 | `/kho/archive/dossier/:id` | Thông tin hồ sơ, `?tab=spec \| events \| edit-logs`; `?tab=documents` cũ chuyển sang màn văn bản của hồ sơ | như trên |
 | `/kho/archive/dossier` | Hồ sơ mọi phông (không còn mục menu; quay về từ màn so trùng), chip Chờ xử lý trùng | như trên |
 | `/kho/archive/dossier/:id/duplicate` | So trùng | như trên |
-| `/kho/archive/document` | Văn bản lưu trữ + hộp Lọc theo trường (không còn mục menu, route giữ) | `Menu.BaoQuan.Document` hoặc `Function.BaoQuan.Archive.View` |
-| `/kho/archive/document/:id` | Xem và sửa văn bản (mở từ màn văn bản của hồ sơ, Quay lại về màn đó) | menu Hồ sơ, menu Văn bản hoặc `Function.BaoQuan.Archive.View` |
+| `/kho/archive/document` | Tìm văn bản (tab của Dữ liệu lưu trữ), hai thẻ: Theo trường (hộp Lọc theo trường), Nội dung văn bản (`?tab=content`) | `Menu.BaoQuan.Document` hoặc `Function.BaoQuan.Archive.View` |
+| `/kho/archive/document/:id` | Xem và sửa văn bản (mở từ màn văn bản của hồ sơ, Quay lại về màn đó; mở từ kết quả tìm nội dung thì `?pdfPage=` mở đúng trang, Quay lại về kết quả) | menu Hồ sơ, menu Văn bản hoặc `Function.BaoQuan.Archive.View` |
 | `/kho/archive/topic` | Chuyên đề: trái danh sách (tên + số hồ sơ), phải chi tiết + bảng hồ sơ tham chiếu (cột Trạng thái, Xem xét hủy tag đỏ) | `Menu.BaoQuan.Topic` hoặc `Function.BaoQuan.Topic.View` |
 
 Nhóm menu "Tài liệu lưu trữ" đứng sau "Tổng quan": Dữ liệu lưu trữ (một lối vào đi theo cấp Phông → Hồ sơ → Văn bản, hiện khi có quyền phông
@@ -50,7 +50,8 @@ chuyên đề" ở phần đầu chi tiết hồ sơ theo `Function.BaoQuan.Topi
 | `shared/archive-field-input` | Một ô theo kiểu trường: danh mục chọn một / nhiều, có / không (`"1"` / `"0"`), ngày `dd/MM/yyyy`, số nguyên, chữ (dài hơn 255 thì textarea); khoá bằng `disable()`; `archiveRequiredValidator` coi chuỗi toàn dấu cách, mảng rỗng là trống |
 | `document/document-edit` | Khung màn nhập liệu: PDF trái, trường phải (chỉ trường "Cho sửa" mở, nội bộ ghi "(trường nội bộ)"), khối vàng `warning`; chỉ gửi trường đã đổi; Ctrl + Enter lưu, Ctrl + ↑ / ↓ văn bản trước / sau (có sửa chưa lưu thì hỏi "Bỏ thay đổi?"); hộp Lịch sử sửa văn bản |
 | `dossier-duplicate` | Ba nút Không tiếp nhận / Tiếp nhận thay thế / Tiếp nhận thêm phụ tố (`DUPLICATE_DECISION`), nút gợi ý tô đặc + nhãn "Gợi ý"; khối Kết quả so (số văn bản trùng SHA-256 đếm ở FE theo số thứ tự), RECORDSTATUS, Gợi ý; hai mục lục cạnh nhau có cột SHA-256 rút gọn, ô bản mới khác bản trong kho tô xanh; bấm nút mở hộp lý do kèm câu hệ quả (Thêm phụ tố hiện `suffixFileCode`); quyết xong về danh sách |
-| `features/archive/document/*` | Cột lấy từ `columns` BE trả; chip điều kiện có dấu x, Xoá lọc; đổi loại văn bản bỏ điều kiện của trường không còn lọc được |
+| `document/document-search-page`, `document/document-full-text` | Khung hai thẻ; thẻ Nội dung văn bản gọi `archive/document/full-text`, bộ lọc trên URL, chọn phông rồi mới chọn được nhóm, kết quả dùng `shared/components/full-text-result` |
+| `document/document-list`, `document-filter-dialog` | Cột lấy từ `columns` BE trả; chip điều kiện có dấu x, Xoá lọc; đổi loại văn bản bỏ điều kiện của trường không còn lọc được |
 | `features/archive/topic/*` | `topic-page`, `topic-form` (thêm / sửa); `topic-add-dossier-dialog` gọi `archive/dossier/paging` không `fondsId` (toàn kho), chỉ Đang lưu, giữ hồ sơ đã chọn qua các trang trong `Map` riêng; `dossier-topic-dialog` đánh dấu sẵn chuyên đề đang chứa, hồ sơ không Đang lưu chỉ bỏ ra được |
 | `shared/components/pdf-viewer` | pdf.js vẽ từng trang ra canvas, phóng / thu 50–300 %, nhận URL hoặc `ArrayBuffer`; dùng lại cho màn sau (N08, N10) |
 

@@ -12,6 +12,7 @@ import { ReaderListComponent } from './reader/reader-list.component';
 import { RequestDetailComponent } from './request/request-detail.component';
 import { RequestListComponent } from './request/request-list.component';
 import { SearchDetailComponent } from './search/search-detail/search-detail.component';
+import { SearchKeywordListComponent } from './search-keyword/search-keyword-list.component';
 import { SearchPageComponent } from './search/search-page.component';
 import { TrackingListComponent } from './tracking/tracking-list.component';
 
@@ -43,4 +44,5 @@ export const USAGE_ROUTES: Routes = [
     { path: 'tracking', component: TrackingListComponent, canActivate: [permissionGuard], data: { permissions: TRACKING_PERMISSIONS } },
     { path: 'ledger', component: LedgerPageComponent, canActivate: [permissionGuard], data: { permissions: LEDGER_PERMISSIONS } },
     { path: 'access-log', component: AccessLogListComponent, canActivate: [permissionGuard], data: { permissions: [PermissionConstants.FUNCTION_ACCESS_LOG_VIEW] } },
+    { path: 'search-keyword', component: SearchKeywordListComponent, canActivate: [permissionGuard], data: { permissions: [PermissionConstants.FUNCTION_ACCESS_LOG_VIEW] } },
 ];

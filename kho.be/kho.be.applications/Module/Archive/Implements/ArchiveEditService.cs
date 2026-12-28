@@ -37,10 +37,12 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly IFondsService _fondsService;
         private readonly IAccessLogService _accessLogService;
+        private readonly ISearchIndexService _searchIndexService;
 
         public ArchiveEditService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveEditService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IPackageConfigService packageConfigService, IPreservationEventService preservationEventService, IArchiveAipService archiveAipService,
-            IFileStorageExternal fileStorageExternal, IFondsService fondsService, IPermissionService permissionService, IAccessLogService accessLogService)
+            IFileStorageExternal fileStorageExternal, IFondsService fondsService, IPermissionService permissionService, IAccessLogService accessLogService,
+            ISearchIndexService searchIndexService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _permissionService = permissionService;
@@ -50,6 +52,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _fileStorageExternal = fileStorageExternal;
             _fondsService = fondsService;
             _accessLogService = accessLogService;
+            _searchIndexService = searchIndexService;
         }
 
         // Sửa các trường hồ sơ viên chức được sửa; lý do bắt buộc
@@ -415,6 +418,23 @@ namespace kho.be.applications.Module.Archive.Implements
             {
                 dossier.ExpiryYear = endDate != null && ArchiveConst.MAINTENANCE_YEARS.TryGetValue(maintenance, out var years) ? endDate.Value.Year + years : null;
             }
+            // Chế độ sử dụng giới hạn mức công bố: Mật thì Ẩn, Có điều kiện thì cao nhất là mục lục. Đổi về Công khai không tự nâng lại
+            var maxPublishLevel = dossier.Mode == PublishConst.MODE_SECRET ? PublishConst.LEVEL_HIDDEN
+                : dossier.Mode == PublishConst.MODE_CONDITIONAL ? PublishConst.LEVEL_CATALOG : PublishConst.LEVEL_FULL_TEXT;
+            if (dossier.PublishLevel > maxPublishLevel)
+            {
+                var oldPublish = new { dossier.PublishLevel, dossier.PublishNationalityScope, dossier.PublishOrganizationScope };
+                dossier.PublishLevel = maxPublishLevel;
+                if (maxPublishLevel == PublishConst.LEVEL_HIDDEN)
+                {
+                    dossier.PublishNationalityScope = null;
+                    dossier.PublishOrganizationScope = null;
+                }
+                AddAuditLog(AuditLogConstants.ACTION_PUBLISH_UPDATE, AuditLogConstants.ACTION_TYPE_UPDATE,
+                    String.Format(PublishConst.AUDIT_LOWER_BY_MODE_FORMAT, dossier.FileCode, PublishConst.LEVEL_NAMES.GetValueOrDefault(oldPublish.PublishLevel, String.Empty),
+                        PublishConst.LEVEL_NAMES.GetValueOrDefault(maxPublishLevel, String.Empty)),
+                    oldPublish, new { dossier.PublishLevel, dossier.PublishNationalityScope, dossier.PublishOrganizationScope });
+            }
             var now = GetVietnamTime();
             dossier.AipOutdated = true;
             // Luôn gán ModifiedDate: tác vụ dựng AIP so mốc này để biết có lần sửa chen vào lúc đang dựng
@@ -456,6 +476,7 @@ namespace kho.be.applications.Module.Archive.Implements
             AddAuditLog(kind == ArchiveEditLogConst.KIND_RESTORE ? AuditLogConstants.ACTION_ARCHIVE_EDIT_RESTORE : AuditLogConstants.ACTION_ARCHIVE_DOSSIER_EDIT,
                 AuditLogConstants.ACTION_TYPE_UPDATE, String.Format(ArchiveEditLogConst.AUDIT_EDIT_FORMAT, dossier.FileCode, labels),
                 changes.ToDictionary(c => c.Field, c => c.OldValue), changes.ToDictionary(c => c.Field, c => c.NewValue));
+            _searchIndexService.Enqueue(dossier.Id);
             _khoDbContext.SaveChanges();
         }
 
@@ -623,6 +644,7 @@ namespace kho.be.applications.Module.Archive.Implements
             AddAuditLog(kind == ArchiveEditLogConst.KIND_RESTORE ? AuditLogConstants.ACTION_ARCHIVE_EDIT_RESTORE : AuditLogConstants.ACTION_ARCHIVE_DOCUMENT_EDIT,
                 AuditLogConstants.ACTION_TYPE_UPDATE, String.Format(ArchiveEditLogConst.AUDIT_EDIT_FORMAT, document.DocId, labels),
                 changes.ToDictionary(c => c.Field, c => c.OldValue), changes.ToDictionary(c => c.Field, c => c.NewValue));
+            _searchIndexService.Enqueue(dossier.Id);
             _khoDbContext.SaveChanges();
         }
 
@@ -737,6 +759,7 @@ namespace kho.be.applications.Module.Archive.Implements
             foreach (var dossier in moving)
             {
                 dossier.GroupId = target.Id;
+                _searchIndexService.Enqueue(dossier.Id);
             }
             _khoDbContext.SaveChanges();
             return moving.Count;

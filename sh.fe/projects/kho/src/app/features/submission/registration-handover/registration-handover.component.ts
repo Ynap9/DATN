@@ -1,5 +1,5 @@
 import { HttpResponse } from '@angular/common/http';
-import { Component, DestroyRef, EventEmitter, inject, Input, Output } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { AppCalendarComponent, AppInputNumberComponent, AppInputTextComponent, BaseComponent, SharedImports, Utils } from '@app/ui';
@@ -17,7 +17,7 @@ import { readErrorResponse } from '@/shared/utils/file-response';
     imports: [SharedImports, DialogModule, AppInputTextComponent, AppInputNumberComponent, AppCalendarComponent],
     templateUrl: './registration-handover.component.html',
 })
-export class RegistrationHandoverComponent extends BaseComponent {
+export class RegistrationHandoverComponent extends BaseComponent implements OnChanges {
     private readonly _registrationService = inject(SubmissionRegistrationService);
     private readonly _destroyRef = inject(DestroyRef);
 
@@ -40,8 +40,13 @@ export class RegistrationHandoverComponent extends BaseComponent {
         note: new FormControl('', { nonNullable: true }),
     });
 
+    // Không nạp ở (onShow) của p-dialog: PrimeNG phát sự kiện đó ngoài zone, dữ liệu về mà hộp không vẽ lại
+    ngOnChanges(changes: SimpleChanges) {
+        if (changes['visible'] && this.visible) this.load();
+    }
+
     // Mỗi lần mở đọc lại từ BE để phần tự điền (số hồ sơ, dung lượng) theo gói Hợp lệ mới nhất
-    onShow() {
+    private load() {
         this.data = null;
         this._registrationService
             .findHandover(this.registrationId)

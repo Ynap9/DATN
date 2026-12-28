@@ -47,7 +47,7 @@ còn thiếu, không xoá). Mỗi thao tác ghi một `SaveChanges` kèm nhật 
 
 - `FindFields(documentTypeId)` và `FindCommonFields()` (21 trường TT05, tên của loại 01, lọc được khi ít nhất một loại bật Tìm kiếm) để
   module nạp gói / sửa văn bản dùng, không có route riêng.
-- `docId`, `typeName` không bật được "Cho sửa" (`DocumentTypeConst.LOCKED_ALLOW_EDIT_FIELDS`, mã `4105`).
+- `docId`, `typeName`, `mode` không bật được "Cho sửa" (`DocumentTypeConst.LOCKED_ALLOW_EDIT_FIELDS`, mã `4105`).
 - `DocumentCount` đếm văn bản của hồ sơ Đang lưu; `FieldHasData` có giá trị ở `ArchiveDocumentData` thì khoá đổi mã / kiểu và xoá (`4104`).
 
 Lưu ý: so trùng mã trường không phân biệt hoa thường (khớp collation của DB), nên `docid` cũng trùng `docId` và trả `4103`.

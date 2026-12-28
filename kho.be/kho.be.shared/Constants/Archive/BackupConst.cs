@@ -87,6 +87,8 @@ namespace kho.be.shared.Constants.Archive
         public const string SQL_BACKUP_FULL = "BACKUP DATABASE @database TO DISK = @path WITH CHECKSUM, INIT";
         public const string SQL_BACKUP_DIFFERENTIAL = "BACKUP DATABASE @database TO DISK = @path WITH CHECKSUM, INIT, DIFFERENTIAL";
         public const string SQL_VERIFY = "RESTORE VERIFYONLY FROM DISK = @path WITH CHECKSUM";
+        // OPENROWSET không nhận tham số cho đường dẫn nên phải ghép câu lệnh
+        public const string SQL_READ_FILE = "DECLARE @sql nvarchar(max) = N'SELECT BulkColumn FROM OPENROWSET(BULK N''' + REPLACE(@path, N'''', N'''''') + N''', SINGLE_BLOB) f'; EXEC (@sql)";
         public const string LOG_TABLE_FIELD = "NhatKySaoLuu";
 
         public const string REF_TYPE_RUN = "BackupRun";
@@ -101,6 +103,8 @@ namespace kho.be.shared.Constants.Archive
         public const string PREFIX_FORMAT = "backup/{0:yyyyMMdd-HHmmss}-{1}/";
         public const string DATABASE_FOLDER = "database/";
         public const string DATABASE_FILE_NAME_FORMAT = "{0}_{1:yyyyMMdd-HHmmss}_{2}.bak";
+        // API không xoá được tệp trên máy SQL Server nên mọi lượt ghi đè cùng một tệp
+        public const string REMOTE_DATABASE_FILE_NAME_FORMAT = "{0}_kho_backup.bak";
         public const string MANIFEST_FILE_NAME = "manifest.json";
         public const string MANIFEST_CONTENT_TYPE = "application/json";
         public const string DATABASE_CONTENT_TYPE = "application/octet-stream";

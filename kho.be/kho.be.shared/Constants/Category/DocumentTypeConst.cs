@@ -19,8 +19,8 @@ namespace kho.be.shared.Constants.Category
         public static readonly IReadOnlyList<int> INTERNAL_DATA_TYPES =
             [PackageSchemaFieldConst.DATA_TYPE_TEXT, PackageSchemaFieldConst.DATA_TYPE_NUMBER, PackageSchemaFieldConst.DATA_TYPE_DATE];
 
-        // Mã định danh và tên loại do gói quyết định nên không cho viên chức sửa
-        public static readonly IReadOnlyList<string> LOCKED_ALLOW_EDIT_FIELDS = ["docId", "typeName"];
+        // Mã định danh và tên loại do gói quyết định. Chế độ sử dụng đổi ở hồ sơ: một văn bản Mật thì cả hồ sơ phải Mật
+        public static readonly IReadOnlyList<string> LOCKED_ALLOW_EDIT_FIELDS = ["docId", "typeName", "mode"];
 
         public static readonly IReadOnlyList<string> DEFAULT_ALLOW_EDIT_FIELDS =
             ["codeNumber", "codeNotation", "issuedDate", "organName", "subject", "inforSign", "keyword", "maintenance", "description"];

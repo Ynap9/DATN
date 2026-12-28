@@ -15,7 +15,7 @@ import { DisposalProposalService } from '@/services/disposal-proposal.service';
         <div class="mb-4 text-sm text-muted-color">{{ proposal.code }} · {{ count }} dòng · không khôi phục được</div>
         <div class="mb-4 rounded-xl border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-4 py-3 text-sm">
             <div class="mb-1 font-semibold">Xoá vĩnh viễn</div>
-            Tệp văn bản và mọi phiên bản, gói AIP, các bản trong bộ sao lưu thứ hai. Tệp sao lưu CSDL chỉ chứa đặc tả, không sửa được, ghi
+            Tệp văn bản và mọi phiên bản, gói AIP, các bản trong bộ sao lưu thứ hai. Tệp sao lưu CSDL còn đặc tả và chữ tách từ tài liệu, không sửa được, ghi
             rõ ở kết quả thực hiện.
         </div>
         <label class="mb-1 block text-sm font-medium" for="execute-confirm-code">

@@ -1,0 +1,67 @@
+@if (unavailable()) {
+    <div class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] px-5 py-10 text-center text-sm text-muted-color">
+        <div class="mb-1 text-base font-semibold text-[var(--app-ink)]">Tìm trong nội dung đang tạm ngừng</div>
+        {{ unavailableHint() }}
+        <ng-content />
+    </div>
+} @else if (loading() && !items().length) {
+    <div class="px-3 py-10 text-center text-sm text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tìm</div>
+} @else if (!keyword()) {
+    <div class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] px-5 py-10 text-center text-sm text-muted-color">
+        Nhập từ khoá rồi bấm Tìm
+    </div>
+} @else if (!items().length) {
+    <div class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] px-5 py-10 text-center text-sm text-muted-color">
+        <div class="mb-1 break-words text-base font-semibold text-[var(--app-ink)]">Không có văn bản nào khớp “{{ keyword() }}”</div>
+        Kiểm tra lại chính tả hoặc bỏ bớt bộ lọc
+    </div>
+} @else {
+    <!-- Kiểu mark toàn cục có nền, đệm và phông chữ riêng nên phải ghi đè bằng ! -->
+    <div class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] [&_mark]:bg-transparent! [&_mark]:p-0! [&_mark]:font-bold [&_mark]:text-inherit [&_mark]:[font-family:inherit]!" [class.opacity-60]="loading()">
+        @for (item of items(); track item.documentId) {
+            <div class="flex flex-col gap-3 border-b border-[var(--app-line)] px-5 py-4 sm:flex-row sm:gap-6">
+                <div class="min-w-0 flex-1">
+                    <button type="button" class="cursor-pointer border-0 bg-transparent p-0 text-left text-base font-medium break-words text-[var(--app-accent)] hover:underline"
+                        (click)="opened.emit({ item, pageNumber: null })">
+                        @if (item.subjectHighlight) {
+                            <span [innerHTML]="item.subjectHighlight"></span>
+                        } @else {
+                            {{ item.subject || item.docId }}
+                        }
+                    </button>
+                    <div class="mt-1 text-sm text-muted-color">
+                        @if (documentNumber(item); as number) {
+                            <span>Số <b class="font-semibold text-[var(--app-ink)]">{{ number }}</b>, </span>
+                        }
+                        <span>{{ item.issuedDate ? 'ngày ' + item.issuedDate : 'không rõ ngày' }}@if (item.organName) {, {{ item.organName }}}. </span>
+                        <span>Hồ sơ <b class="font-semibold text-[var(--app-ink)]">{{ item.fileCode }}</b></span>
+                        @if (isReader() && item.publishLevel === level.CATALOG) {
+                            <span>. Chỉ xem được mục lục</span>
+                        } @else if (!isReader() && item.publishLevel === level.HIDDEN) {
+                            <span>. Chưa công bố</span>
+                        }
+                    </div>
+                    @for (page of item.pages; track page.pageNumber) {
+                        <div class="mt-2 flex gap-3 text-sm">
+                            <button type="button" class="h-fit shrink-0 cursor-pointer border-0 bg-transparent p-0 whitespace-nowrap text-[var(--app-accent)] hover:underline"
+                                (click)="opened.emit({ item, pageNumber: page.pageNumber })">Trang {{ page.pageNumber }}</button>
+                            <span class="min-w-0 break-words">… <span [innerHTML]="page.highlight"></span> …</span>
+                        </div>
+                    }
+                </div>
+                @if (canRequest()) {
+                    <div class="shrink-0">
+                        @if (cartService.hasDocument(item.documentId)) {
+                            <span class="text-sm whitespace-nowrap text-muted-color"><i class="pi pi-check mr-1"></i>Đã thêm</span>
+                        } @else {
+                            <p-button label="Thêm vào phiếu" icon="pi pi-plus" size="small" [text]="true" pTooltip="Thêm vào phiếu sao" (onClick)="addToCart(item)" />
+                        }
+                    </div>
+                }
+            </div>
+        }
+        <div class="flex justify-end px-4 py-2">
+            <p-paginator [first]="(pageNumber() - 1) * pageSize()" [rows]="pageSize()" [totalRecords]="total()" [rowsPerPageOptions]="pageSizes" (onPageChange)="pageChange.emit($event)" />
+        </div>
+    </div>
+}

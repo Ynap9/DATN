@@ -30,8 +30,7 @@ namespace kho.be.api.Controllers.Module.Archive
             try
             {
                 var file = _archiveHistoryExportService.Export(id);
-                Response.Headers.ContentDisposition = $"attachment; filename=\"{file.FileName}\"";
-                return File(file.Content, file.ContentType);
+                return File(file.Content, file.ContentType, file.FileName);
             }
             catch (Exception ex)
             {

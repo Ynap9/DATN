@@ -1,5 +1,5 @@
 import { HttpResponse } from '@angular/common/http';
-import { Component, DestroyRef, EventEmitter, inject, Input, Output } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { AppInputTextComponent, BaseComponent, SharedImports, Utils } from '@app/ui';
@@ -17,7 +17,7 @@ import { readErrorResponse } from '@/shared/utils/file-response';
     imports: [SharedImports, DialogModule, AppInputTextComponent],
     templateUrl: './receive-report.component.html',
 })
-export class ReceiveReportComponent extends BaseComponent {
+export class ReceiveReportComponent extends BaseComponent implements OnChanges {
     private readonly _receiveService = inject(SubmissionReceiveService);
     private readonly _destroyRef = inject(DestroyRef);
 
@@ -37,8 +37,13 @@ export class ReceiveReportComponent extends BaseComponent {
         approverProposal: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     });
 
+    // Không nạp ở (onShow) của p-dialog: PrimeNG phát sự kiện đó ngoài zone, dữ liệu về mà hộp không vẽ lại
+    ngOnChanges(changes: SimpleChanges) {
+        if (changes['visible'] && this.visible) this.load();
+    }
+
     // Mỗi lần mở đọc lại từ BE để số đạt / không đạt theo đánh giá mới nhất
-    onShow() {
+    private load() {
         this.data = null;
         this._receiveService
             .findReport(this.registrationId)

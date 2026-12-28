@@ -13,6 +13,7 @@ using kho.be.shared.Constants.Category;
 using kho.be.shared.Constants.Core;
 using kho.be.shared.Constants.DigitalSignature;
 using kho.be.shared.Constants.Disposal;
+using kho.be.shared.Constants.Search;
 using kho.be.shared.Constants.Submission;
 using kho.be.shared.Constants.Packaging;
 using kho.be.shared.Constants.Usage;
@@ -67,6 +68,12 @@ namespace kho.be.api.Worker
                 job => job.PurgeAsync(), _backgroundJobSettings.Jobs.BackupPurge, BaseService.VietnamTimeZone);
             backgroundJobExternal.AddOrUpdateRecurring<SignatureCheckJob>(SignatureCheckConst.RECURRING_JOB_ID,
                 job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.SignatureCheck, BaseService.VietnamTimeZone);
+            backgroundJobExternal.AddOrUpdateRecurring<SearchIndexJob>(SearchIndexConst.RECURRING_JOB_ID,
+                job => job.ExecuteAsync(), _backgroundJobSettings.Jobs.SearchIndex, BaseService.VietnamTimeZone);
+            backgroundJobExternal.AddOrUpdateRecurring<SearchReconcileJob>(SearchIndexConst.RECONCILE_RECURRING_JOB_ID,
+                job => job.Execute(), _backgroundJobSettings.Jobs.SearchReconcile, BaseService.VietnamTimeZone);
+            backgroundJobExternal.AddOrUpdateRecurring<SearchKeywordPurgeJob>(SearchKeywordConst.PURGE_RECURRING_JOB_ID,
+                job => job.Execute(), _backgroundJobSettings.Jobs.SearchKeywordPurge, BaseService.VietnamTimeZone);
             return Task.CompletedTask;
         }
 

@@ -35,6 +35,7 @@ namespace kho.be.infrastructure.data.Persistence.Seeder
             (PermissionConstants.MENU_AUDIT_LOG, "Menu nhật ký hệ thống", PermissionConstants.MENU_CORE, PermissionConstants.MODULE_CORE),
             (PermissionConstants.FUNCTION_AUDIT_LOG_VIEW, "Xem danh sách và thông tin chi tiết nhật ký hệ thống", PermissionConstants.MENU_AUDIT_LOG, PermissionConstants.MODULE_CORE),
             (PermissionConstants.FUNCTION_BACKGROUND_TASK_VIEW, "Xem danh sách và chi tiết tác vụ nền", PermissionConstants.MENU_CORE, PermissionConstants.MODULE_CORE),
+            (PermissionConstants.FUNCTION_SEARCH_INDEX_MANAGE, "Quản lý chỉ mục tìm kiếm: xem tình trạng, thử lại hồ sơ lỗi, dựng lại toàn bộ", PermissionConstants.MENU_CORE, PermissionConstants.MODULE_CORE),
             (PermissionConstants.FUNCTION_DASHBOARD_VIEW, "Xem trang chủ số liệu và xuất báo cáo thống kê theo kỳ", PermissionConstants.MENU_CORE, PermissionConstants.MODULE_CORE),
 
             (PermissionConstants.MENU_THU_NOP, "Menu thu nộp hồ sơ", null, PermissionConstants.MODULE_THU_NOP),

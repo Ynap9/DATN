@@ -3,6 +3,7 @@ export const PermissionConstants = {
     FUNCTION_USER_DELETE: 'Function.Auth.User.Delete',
     FUNCTION_AUDIT_LOG_VIEW: 'Function.Core.AuditLog.View',
     FUNCTION_BACKGROUND_TASK_VIEW: 'Function.Core.BackgroundTask.View',
+    FUNCTION_SEARCH_INDEX_MANAGE: 'Function.Core.SearchIndex.Manage',
     FUNCTION_DASHBOARD_VIEW: 'Function.Core.Dashboard.View',
     MENU_TEMPLATE: 'Menu.DigitalSignature.Template',
     MENU_SIGNING_BATCH: 'Menu.DigitalSignature.SigningBatch',

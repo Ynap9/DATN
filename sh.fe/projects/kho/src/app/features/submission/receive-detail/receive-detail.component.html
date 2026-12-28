@@ -30,6 +30,9 @@
                     <b [style.color]="summary.isOverdue ? 'var(--app-red)' : null">{{ summary.approvalDeadline | date: 'dd/MM/yyyy' }}</b></span>
             }
         </div>
+        @if (sentBackNote; as note) {
+            <div class="mb-4 rounded-md border border-[var(--app-red-line)] bg-[var(--app-red-soft)] px-3 py-2 text-sm">{{ note }}</div>
+        }
         @if (isProposed) {
             <div class="mb-4 rounded-md border border-[var(--app-accent-line)] bg-[var(--app-accent-soft)] px-3 py-2 text-sm">
                 Đã trình ngày {{ summary.submittedForApprovalDate | date: 'dd/MM/yyyy' }}, chờ phê duyệt.

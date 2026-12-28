@@ -165,6 +165,15 @@ export class ReceiveDetailComponent extends BaseComponent {
         return this.summary?.status === REGISTRATION_STATUS.PROPOSED;
     }
 
+    // Người phê duyệt trả về thì người tiếp nhận phải thấy lý do của lần trả gần nhất
+    get sentBackNote() {
+        if (!this.isProcessing) return null;
+        const sentBacks = (this.detail?.histories ?? []).filter(
+            (history) => history.fromStatus === REGISTRATION_STATUS.PROPOSED && history.toStatus === REGISTRATION_STATUS.PROCESSING,
+        );
+        return sentBacks.sort((a, b) => b.createdDate.localeCompare(a.createdDate))[0]?.note ?? null;
+    }
+
     // Hồ sơ Không tiếp nhận vì trùng: Không đạt, không đánh giá văn bản
     get selectedRejected() {
         return this.selectedDossier?.duplicateDecision === DUPLICATE_DECISION.REJECT;
@@ -182,7 +191,7 @@ export class ReceiveDetailComponent extends BaseComponent {
                 if (!this.isResponseSucceed(res)) return;
                 this.summary = res.data;
                 this.breadcrumbs = [{ label: 'Thu nộp' }, { label: 'Tiếp nhận', routerLink: RECEIVE_URL }, { label: res.data.code ?? '' }];
-                if (this.isCompleted) this.loadDetail();
+                if (this.isCompleted || this.isProcessing) this.loadDetail();
             });
     }
 

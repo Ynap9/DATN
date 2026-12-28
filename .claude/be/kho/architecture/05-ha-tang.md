@@ -11,6 +11,7 @@
 | `AuthServer:ClientSecret` (trùng `authClientSecret` ở environment app `kho`) | appsettings.json (commit, chấp nhận lộ trên repo public) |
 | `Seed:Admin:UserName / Email / Password` | user-secrets |
 | `Email:Smtp:UserName / Password`, `Email:DefaultFromAddress`, `S3:S3_ACCESS_KEY / S3_SECRET_KEY` | user-secrets |
+| `OpenSearch:Url / UserName / Password / CertificateSha256 / IndexPrefix` (máy chủ tìm kiếm; `Url` trống là chưa cấu hình) | appsettings.json |
 | `AllowedOrigins` (`http://localhost:4300`, tách `;`), `AuthServer:Authority / AppUrl`, `S3:S3_URL / S3_BUCKET`, `BackgroundJob:*` | appsettings.json |
 | `Plugin:SupportedVersions`, `DigitalSignature:*` (TSA, chứng thư tin cậy, OCSP / CRL), `Packaging:*`, `Archive:Code / Name` (mã, tên cơ quan lưu trữ ghi vào AIP và đóng lên bản đọc cho độc giả; Development là `KHO_DEV`; `Name` trống thì bản đọc báo `3044`) | appsettings.json |
 
@@ -47,6 +48,32 @@ Cloudflare. Code không tự tạo bucket (sh.be cũng không tạo); chưa có 
 Bộ sao lưu thứ hai là bucket riêng (`Backup:Secondary`, khoá đặt trong user-secrets như `S3`), client riêng `S3BackupStorageExternal`;
 cấu hình và bẫy MinIO / Cloudflare ở [08-2](08-2-luu-tru-sao-luu.md).
 
+## OpenSearch
+
+`ISearchExternal` / `OpenSearchExternal` (thư viện `OpenSearch.Client`, một bản cho cả tiến trình), chờ tối đa 3 giây (ghi lô: 30 giây), không tự gọi lại.
+Văn bản được đưa lên bằng tác vụ nền; phần tìm ở [19](19-tim-toan-van.md). Chưa cấu hình hoặc máy chủ hỏng thì kho vẫn chạy.
+
+- Đồ án dùng tài khoản `admin` của OpenSearch; chạy thật nên tạo tài khoản riêng chỉ có quyền trên chỉ mục `kho-*`.
+- Máy chủ dùng chứng thư mẫu của image nên kho chỉ nhận đúng chứng thư có mã SHA-256 ở `OpenSearch:CertificateSha256`. Đổi chứng thư thì
+  sửa khoá này; để trống thì kiểm chứng thư theo cách thông thường.
+
+Chỉ mục trang văn bản (`CreatePageIndex`, cấu trúc theo `SearchPageDto`, hằng ở `OpenSearchConst`):
+
+- Mỗi trang một dòng, khoá `{documentId}-{pageNumber}`. Trang không có chữ vẫn có dòng để tìm được theo đặc tả.
+- Code chỉ gọi tên thay thế `kho-pages`; chỉ mục thật là `kho-pages-v1`, sau lần dựng lại đầu tiên là `kho-pages-<ngày giờ>`. Đổi cấu
+  trúc thì sửa `CreateIndex` rồi dựng lại.
+- Trường chữ giữ bản có dấu (`subject`) và bản bỏ dấu (`subject.fold`). `hoà` / `hòa`, `uỷ` / `ủy`, `kỹ` / `kĩ`, `quý` / `quí` là một.
+  Số, ký hiệu, mã phải khớp cả chuỗi, không phân biệt hoa thường và dấu (`qd-ubnd` ra `QĐ-UBND`).
+- Bảng viết tắt (`ABBREVIATIONS`) chỉ áp lúc tìm. Sửa bảng thì đóng chỉ mục, cập nhật cấu hình, mở lại; không phải nạp lại dữ liệu. Không thêm
+  từ nhiều nghĩa (TT, CP, KH, BC, CV, CT, HĐ, TB, CTr); từ bỏ dấu thành từ khác (NĐ) thì để ở `ACCENTED_ABBREVIATIONS`.
+- Quy tắc dấu, i / y, bỏ khoảng trắng trong ký hiệu (`TONE_MAPPINGS`, `I_Y_RULES`, `SPACE_MAPPINGS`) áp cả lúc lưu, nên sửa thì phải dựng lại chỉ mục.
+
+Hàng đợi cập nhật, đối soát hằng đêm, dựng lại chỉ mục: [19-2](19-2-chi-muc-tim-kiem.md).
+
+Lưu ý: cấu trúc để `strict`, nên thêm thuộc tính vào `SearchPageDto` mà không khai trong `CreateIndex` thì ghi bị từ chối (400); `kho.be.tests` có
+test so hai bên.
+Lưu ý: khoá riêng của chứng thư mẫu là công khai, chỉ chấp nhận trong mạng nội bộ; chạy thật phải thay chứng thư riêng.
+
 ## Mail
 
 `MailExternal` gửi qua SMTP; mẫu `Mail/Templates/AccountCreated.html` là embedded resource. Thêm mẫu mới: file `.html` cạnh mẫu cũ,
@@ -54,7 +81,7 @@ lớp `XMailTemplate` đọc qua `MailTemplateLoader`, tên file khai ở `MailT
 
 ## Health
 
-`/health` và `GET api/v1/core/system/health` (đệm 10 giây). DB lỗi thì Unhealthy (503); MinIO, Hangfire lỗi thì Degraded.
+`/health` và `GET api/v1/core/system/health` (đệm 10 giây). DB lỗi thì Unhealthy (503); MinIO, Hangfire, OpenSearch lỗi hoặc OpenSearch chưa cấu hình thì Degraded.
 Không kiểm Redis, không kiểm AI.
 
 ## Log, Docker

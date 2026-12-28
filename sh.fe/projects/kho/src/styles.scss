@@ -118,6 +118,16 @@ body .p-toast {
         width: 100%;
     }
 
+    // Ô số của thư viện mặc định cỡ nhỏ, đưa về cùng cỡ với ô chữ
+    app-input-number .p-inputnumber-input {
+        padding: var(--p-inputtext-padding-y) var(--p-inputtext-padding-x);
+        font-size: 14px;
+    }
+
+    app-input-number .p-error {
+        color: var(--app-red);
+    }
+
     .kho-field-value {
         display: flex;
         align-items: center;

@@ -57,6 +57,7 @@ namespace kho.be.shared.Constants.Usage
 
         public const string AUDIT_CREATE_FORMAT = "Đề xuất công bố {0}: {1} hồ sơ";
         public const string AUDIT_PUBLISH_FORMAT = "Công bố hồ sơ {0}: {1} → {2} theo đề xuất {3}";
+        public const string AUDIT_LOWER_BY_MODE_FORMAT = "Hạ mức công bố hồ sơ {0}: {1} → {2} do đổi chế độ sử dụng";
         public const string AUDIT_APPROVE_FORMAT = "Duyệt đề xuất công bố {0}: áp {1} hồ sơ, bỏ qua {2}";
         public const string AUDIT_REJECT_FORMAT = "Từ chối đề xuất công bố {0}";
         public const string AUDIT_TOPIC_PUBLIC_FORMAT = "Trưng bày chuyên đề {0}: {1}";

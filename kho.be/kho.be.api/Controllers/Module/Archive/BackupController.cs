@@ -263,8 +263,7 @@ namespace kho.be.api.Controllers.Module.Archive
             try
             {
                 var file = export();
-                Response.Headers.ContentDisposition = $"attachment; filename=\"{file.FileName}\"";
-                return File(file.Content, file.ContentType);
+                return File(file.Content, file.ContentType, file.FileName);
             }
             catch (Exception ex)
             {
