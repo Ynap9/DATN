@@ -7,6 +7,8 @@ export interface ISearchIndexStatus {
     dossierCount: number | null;
     pageCount: number | null;
     waitingDossierCount: number;
+    // Hàng đợi ngừng chạy từ lúc này; null là bình thường
+    blockedSince: string | null;
     ocrPageCount: number;
     // Lượt dựng lại gần nhất
     rebuild: ISearchRebuild | null;

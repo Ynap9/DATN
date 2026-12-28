@@ -6,6 +6,7 @@ using kho.be.applications.Base.Interfaces.External.Search;
 using kho.be.applications.Base.Interfaces.External.Storage;
 using kho.be.applications.Module.Archive.Dtos.SearchIndex;
 using kho.be.applications.Module.Archive.Interfaces;
+using kho.be.applications.Module.Core.Dtos.Notification;
 using kho.be.applications.Module.Core.Interfaces;
 using kho.be.domain.Module.Archive.Entities;
 using kho.be.infrastructure.data.Persistence.Db;
@@ -30,10 +31,11 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IFileStorageExternal _fileStorageExternal;
         private readonly IBackupService _backupService;
         private readonly IBackgroundTaskService _backgroundTaskService;
+        private readonly INotificationService _notificationService;
 
         public SearchIndexService(KhoDbContext khoDbContext, IMapper mapper, ILogger<SearchIndexService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             ISearchExternal searchExternal, IPdfTextExternal pdfTextExternal, IFileStorageExternal fileStorageExternal, IBackupService backupService,
-            IBackgroundTaskService backgroundTaskService)
+            IBackgroundTaskService backgroundTaskService, INotificationService notificationService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _searchExternal = searchExternal;
@@ -41,6 +43,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _fileStorageExternal = fileStorageExternal;
             _backupService = backupService;
             _backgroundTaskService = backgroundTaskService;
+            _notificationService = notificationService;
         }
 
         // Không SaveChanges, người gọi lưu cùng thay đổi của hồ sơ: việc lỗi thì không có dòng thừa, việc xong thì không sót dòng
@@ -90,6 +93,20 @@ namespace kho.be.applications.Module.Archive.Implements
                 locked = TryLockQueue();
                 if (!locked)
                 {
+                    var blockedSince = FindBlockedSince();
+                    var notifiedFrom = GetVietnamTime().AddMinutes(-SearchIndexConst.BLOCKED_NOTIFY_INTERVAL_MINUTES);
+                    if (blockedSince != null
+                        && !_khoDbContext.UserNotifications.Any(n => n.Type == NotificationConst.TYPE_SEARCH_QUEUE_BLOCKED && n.CreatedDate > notifiedFrom))
+                    {
+                        _logger.LogWarning($"{nameof(IndexQueuedDossiers)} blockedSince={blockedSince}");
+                        await _notificationService.NotifyAsync(new NotifyRequestDto
+                        {
+                            Type = NotificationConst.TYPE_SEARCH_QUEUE_BLOCKED,
+                            IncludeAdmins = true,
+                            Body = String.Format(CultureInfo.InvariantCulture, SearchIndexConst.BLOCKED_BODY_FORMAT,
+                                _khoDbContext.SearchOutboxes.Select(o => o.DossierId).Distinct().Count(), blockedSince),
+                        });
+                    }
                     return;
                 }
                 try
@@ -225,6 +242,7 @@ namespace kho.be.applications.Module.Archive.Implements
             var status = new ViewSearchIndexStatusDto
             {
                 State = SearchIndexConst.STATE_NOT_CONFIGURED,
+                BlockedSince = FindBlockedSince(),
                 WaitingDossierCount = _khoDbContext.SearchOutboxes.Select(o => o.DossierId).Distinct().Count(),
                 OcrPageCount = _khoDbContext.DocumentPageTexts.Count(t => t.Source == SearchIndexConst.TEXT_SOURCE_NONE || t.Source == SearchIndexConst.TEXT_SOURCE_BROKEN),
                 Rebuild = _khoDbContext.BackgroundTasks.Where(t => t.Kind == BackgroundTaskConst.KIND_SEARCH_REBUILD)
@@ -419,6 +437,22 @@ namespace kho.be.applications.Module.Archive.Implements
         private void UnlockQueue()
         {
             _khoDbContext.Database.ExecuteSql($"EXEC sp_releaseapplock @Resource = {SearchIndexConst.QUEUE_LOCK_NAME}, @LockOwner = 'Session'");
+        }
+
+        // Lượt đang chạy thật thì vẫn ghi chữ của trang mới đọc; đang dựng lại thì hàng đợi chờ là đúng
+        private DateTime? FindBlockedSince()
+        {
+            var limit = GetVietnamTime().AddMinutes(-SearchIndexConst.BLOCKED_MINUTES);
+            var waitingSince = _khoDbContext.SearchOutboxes.Min(o => (DateTime?)o.NextAttemptDate);
+            if (waitingSince == null || waitingSince > limit
+                || _khoDbContext.DocumentPageTexts.Any(t => t.CreatedDate > limit)
+                || _khoDbContext.BackgroundTasks.Any(t => t.Kind == BackgroundTaskConst.KIND_SEARCH_REBUILD
+                    && ((t.Status == BackgroundTaskConst.STATUS_RUNNING && t.ProgressText != SearchIndexConst.PROGRESS_WAITING) || t.FinishedDate > limit))
+                || _khoDbContext.Database.SqlQuery<int>($"SELECT APPLOCK_TEST('public', {SearchIndexConst.QUEUE_LOCK_NAME}, 'Exclusive', 'Session') AS [Value]").Single() == 1)
+            {
+                return null;
+            }
+            return waitingSince;
         }
 
         private static double RetryDelayMinutes(int attempts)

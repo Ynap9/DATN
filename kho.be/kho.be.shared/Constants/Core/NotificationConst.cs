@@ -27,6 +27,7 @@ namespace kho.be.shared.Constants.Core
         public const string TYPE_BACKUP_NOT_PASSED = "BACKUP_NOT_PASSED";
         public const string TYPE_BACKUP_FAILED = "BACKUP_FAILED";
         public const string TYPE_SIGNATURE_CHECK_WARNING = "SIGNATURE_CHECK_WARNING";
+        public const string TYPE_SEARCH_QUEUE_BLOCKED = "SEARCH_QUEUE_BLOCKED";
         public const string TYPE_DISPOSAL_LIST_SCANNED = "DISPOSAL_LIST_SCANNED";
         public const string TYPE_DISPOSAL_PROPOSAL_SUBMITTED = "DISPOSAL_PROPOSAL_SUBMITTED";
         public const string TYPE_READER_REGISTERED = "READER_REGISTERED";
@@ -91,6 +92,7 @@ namespace kho.be.shared.Constants.Core
         public const string TITLE_BACKUP_NOT_PASSED = "Lượt sao lưu không đạt";
         public const string TITLE_BACKUP_FAILED = "Lượt sao lưu lỗi";
         public const string TITLE_SIGNATURE_CHECK_WARNING = "Chữ ký số cần xử lý";
+        public const string TITLE_SEARCH_QUEUE_BLOCKED = "Chỉ mục tìm kiếm ngừng cập nhật";
         public const string BODY_HOLIDAY_GENERATED = "Đối chiếu thông báo lịch nghỉ của Bộ Nội vụ, sửa ngày lệch rồi bấm Xác nhận";
         public const string TITLE_INTEGRITY_CHECK_ERRORS = "Đợt kiểm tra tài liệu có lỗi";
         public const string TITLE_PUBLISH_REQUEST_CREATED = "Có đề xuất công bố chờ duyệt";
