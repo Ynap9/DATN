@@ -36,6 +36,9 @@ Trạng thái: 1 Đang tạo, 2 Chờ ký, 3 Sẵn sàng, 4 Hết hạn, 5 Đã 
   `documentation/<mã phiếu>.pdf` như `FILE_ROLE_DIP_AUTH`. DIP luôn cả văn bản: lập phiếu dòng DIP có khoảng trang bị `3150`.
 - **Thư**: phiếu nhận qua thư điện tử thì gửi link trang Phiếu của tôi, không đính tệp; thư lỗi chỉ ghi log.
 
+- **Cấp lại** (`ReissueCopies`): bản Kind 3 / 4 đang Chờ ký mà tệp hoặc lô ký không dùng được thì tạo lại tệp, giữ `AuthNo`, bỏ
+  `SigningBatchId`. Lô đang ký dở thì chặn `3175`. `ApplyAsync` chỉ nhận bản Chờ ký thuộc đúng lô (`3176`), nên lô cũ ký sau không ghi đè.
+
 Số xác thực `XT-yyyy-nnnn` dùng chung cho Kind 3 và 4, cấp trong transaction có `sp_getapplock` (`AUTH_NO_LOCK_SQL`).
 
 Lưu ý: `ApplyAsync` không lưu được nên không đóng gói DIP ngay lúc ký; vì thế có trạng thái 7 và nút Đóng gói riêng.
@@ -58,13 +61,13 @@ structure". Mọi `DrawString` của tệp xác thực phải nằm giữa `Stru
 |---|---|
 | `GET read/{documentId}` (luồng inline), `GET {id}/download` (attachment) | `Request.Create` |
 | `GET request/{requestId}` | `Copy.Issue`, `Request.Review`, `Request.Approve`, `Info.Approve`, `Request.Create` (độc giả chỉ phiếu mình) |
-| `POST issue`, `dip`, `dip/package`, `signing-batch`, `paper` | `Copy.Issue` |
+| `POST issue`, `reissue`, `dip`, `dip/package`, `signing-batch`, `paper` | `Copy.Issue` |
 
 Tác vụ nền `USAGE_COPY_ISSUE`, `USAGE_DIP_BUILD` (cùng handler); thông báo `USAGE_COPY_READY`.
 
 Mã lỗi 3161–3173: 3161 không thấy bản, 3162 tài liệu không còn phục vụ, 3163 không có phiếu đọc được duyệt, 3164 hết hạn đọc, 3165 dòng
 không cấp được, 3166 đã có bản, 3167 bản chưa sẵn sàng, 3168 hết hạn tải, 3169 không trình ký được, 3170 không đóng gói được, 3171 không
-chọn dòng, 3172 không tạo được bản cấp, 3173 dữ liệu sai (ghi chú dài, lô ký nhiều phiếu).
+chọn dòng, 3172 không tạo được bản cấp, 3173 dữ liệu sai (ghi chú dài, lô ký nhiều phiếu), 3175 không cấp lại được, 3176 lô ký đã bị thay.
 
 Bẫy: in tên lưu trữ làm đổi byte nên chữ ký gốc trong bản sao thành không hợp lệ, runner lại chặn ký tệp đã có chữ ký. `AddArchiveName` gọi
 `PdfSignatureFlattener.Flatten`: bỏ dữ liệu chữ ký, giữ hình khối (Đ40.2; chỉ DIP giữ chữ ký gốc, Đ42.1). Đừng bật "ký đè" cho mẫu để né lỗi.

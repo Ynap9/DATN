@@ -106,6 +106,6 @@ Ngày 15/12/2026, chạy Chrome ẩn điều khiển qua CDP; FE chạy cổng 4
 - Lỗi tìm được khi kiểm: danh sách Lịch sử ký số ra cả lô đã xoá (BE, xem bẫy `IgnoreQueryFilters` ở
   [../../../be/kho/architecture/02-domain-data.md](../../../be/kho/architecture/02-domain-data.md)); đã sửa và gọi lại.
 
-Chưa kiểm: ký thật bằng token (cần plugin 3.2.0), ZIP lô đã ký, ảnh dấu / chữ ký tay của mẫu, kéo thả thư mục thật từ Explorer.
+Chưa kiểm: ký thật bằng token (cần plugin 3.2.0), ZIP lô đã ký, ảnh dấu / chữ ký tay của mẫu. Kéo thả thư mục vào màn ký đọc qua `readDroppedFiles`, lấy PDF ở cả thư mục con.
 
 > **Tiếp:** [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md) — màn hồ sơ, văn bản lưu trữ và nạp gói.

@@ -46,7 +46,7 @@ Menu: mục "Phiếu của tôi" (`Request.Create`) sau Tra cứu; mục "Độc
   quả gửi phiếu.
 - Xét dòng: chỉ gửi dòng đã đổi ý kiến. Dòng có điều kiện đồng ý thì vẫn Chờ xét tới khi Trình QLNN. Nút Trình duyệt đợt ẩn khi còn ý
   kiến chưa lưu.
-- Cấp bản (KT-E) theo nhóm: Cấp bản sao (bản số không xác thực / có xác thực), Dựng DIP, Đã cấp bản giấy, Ký xác thực, Đóng gói DIP;
+- Cấp bản (KT-E) theo nhóm: Cấp bản sao (bản số không xác thực / có xác thực), Dựng DIP, Đã cấp bản giấy, Ký xác thực, Cấp lại (bản đang Chờ ký), Đóng gói DIP;
   mỗi nút áp cho mọi dòng đủ điều kiện. Cơ quan quản lý nhà nước không gọi API bản cấp. Tạo tệp chạy tác vụ nền, xong (SignalR, mất kết nối thì hỏi lại) thì nạp lại bản cấp.
 - Ký (bản sao có xác thực, kết quả trích xuất / tổng hợp) chọn mẫu chữ ký rồi mở màn ký với `?batchId=`.
 - Tải bản cấp và bản đọc đi qua `DownloadService` (blob); lỗi nghiệp vụ là JSON trong blob, đọc bằng `readErrorResponse`.

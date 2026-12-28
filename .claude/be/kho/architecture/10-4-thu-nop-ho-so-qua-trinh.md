@@ -48,7 +48,7 @@ Cron `BackgroundJob:Jobs:SubmissionDue` (mặc định `0 7 1 * *`, giờ VN), i
 - Nhắc cơ quan Quá hạn / Đến hạn **một lần mỗi kỳ**: `Agency.LastDueRemindedDate` null hoặc trước (hạn − số tháng cảnh báo). Quá hạn đã nhắc
   thì không nhắc lại hằng tháng.
 - Cơ quan: chuông `SUBMISSION_DUE_REMINDED` cho tài khoản chưa xoá, không khoá; mail tới email từng tài khoản + `Agency.Email`, bỏ trùng
-  không phân biệt hoa thường. Ghi ngày nhắc ngay sau khi gửi từng cơ quan (job chết giữa chừng không nhắc trùng cơ quan đã xong).
+  không phân biệt hoa thường. Ghi ngày nhắc trước khi gửi mail của từng cơ quan, nên bật lại máy chủ giữa chừng không gửi trùng.
 - Viên chức có `Due.View`: một chuông gộp `SUBMISSION_DUE_SUMMARY` (tối đa 10 tên) + một mail gộp. Một dòng AuditLog mỗi lượt có nhắc.
 
 ## Mã lỗi TN-G

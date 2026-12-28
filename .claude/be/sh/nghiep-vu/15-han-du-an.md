@@ -94,7 +94,8 @@ trường mới, thứ tự import nối cuối không trùng, audit 1, Kiểm t
 
 - Người nhận: user có email thuộc vai trò SuperAdmin hoặc Admin (`IUserQuery.GetEmailsByRoleNamesAsync`, bỏ trùng).
 - Mỗi bộ `(dự án, loại mail, EndedAt, email)` chỉ gửi **một lần thành công**: bảng `construction.ProjectDeadlineNotification`
-  có unique index lọc `[IsSuccess] = 1 AND [Deleted] = 0` (cờ xoá mềm chỉ bật khi Admin xoá dự án kèm dữ liệu, [25](25-xoa-du-an-danh-sach-cap.md)). Gửi lỗi thì lưu `IsSuccess = 0` + `ErrorMessage`, lần chạy sau gửi lại.
+  có unique index lọc `[IsSuccess] = 1 AND [Deleted] = 0` (cờ xoá mềm chỉ bật khi Admin xoá dự án kèm dữ liệu, [25](25-xoa-du-an-danh-sach-cap.md)). Dòng lịch sử lưu **trước** khi gửi từng mail,
+  nên bật lại máy chủ giữa chừng không gửi trùng. Gửi lỗi thì lưu `IsSuccess = 0` + `ErrorMessage`, mỗi ngày thử lại một lần, đủ 3 lần (`MAX_MAIL_ATTEMPTS`) thì thôi.
 - Gia hạn (đổi `EndedAt`) sinh khoá mới nên được báo lại. Mail sắp hết hạn gửi một lần cho mỗi `EndedAt`, không gửi mỗi ngày.
 - Template `Mail/Templates/ProjectDeadline.html`: HTML thuần, không màu. Tiêu đề `Dự án {tên} sắp hết hạn` / `đã hết hạn`. Loại `3` có template riêng
   `ProjectAcceptingOverdue.html` (số ngày quá hạn, vẫn Đang nghiệm thu, ba cách xử lý) và tiêu đề `Dự án {tên} đã quá hạn khi đang nghiệm thu`;
@@ -120,7 +121,7 @@ Thiếu key **không** ném `304`: job dùng mặc định và log cảnh báo. 
 2. Đọc cấu hình, nạp dự án; chuyển hết hạn + audit trong **một transaction**. Lỗi → rollback, ném lại để Hangfire retry (2 lần).
 3. Thông báo trong ứng dụng `PROJECT_DEADLINE` ([37](37-thong-bao.md)) cho Leader dự án + Admin, chạy **trước** nhánh mail nên vẫn phát khi
    `DeadlineMailEnabled = false` hoặc không ai có email. Dự án đã có tin `PROJECT_DEADLINE` từ đầu ngày thì bỏ qua, nên chạy lại cùng ngày không trùng.
-4. Gửi mail **ngoài transaction**: 1 mail lỗi không chặn mail khác; lưu lịch sử bằng một `SaveChanges` cuối.
+4. Gửi mail **ngoài transaction**: 1 mail lỗi không chặn mail khác; lưu lịch sử từng mail trước khi gửi; mail đã gửi, đã thử hôm nay hoặc lỗi đủ 3 lần thì bỏ qua (`IsDeadlineMailClosed`).
 5. Log kết thúc: số dự án hết hạn, số mail thành công / lỗi.
 
 Thông báo theo **mốc** (`ProjectDomainService.ClassifyDeadlineMilestone`), khác mail theo khoảng: vừa chuyển `EXPIRED` trong lần chạy này → loại `2`;
