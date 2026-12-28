@@ -42,12 +42,13 @@ namespace kho.be.applications.Module.Archive.Implements
         private readonly IPermissionService _permissionService;
         private readonly IAccessLogService _accessLogService;
         private readonly IDisposalListService _disposalListService;
+        private readonly ISearchIndexService _searchIndexService;
 
         public ArchiveDossierService(KhoDbContext khoDbContext, IMapper mapper, ILogger<ArchiveDossierService> logger, IRequestContext requestContext, TimeProvider timeProvider,
             IPreservationEventService preservationEventService, IArchiveAipService archiveAipService, INotificationService notificationService,
             IFileStorageExternal fileStorageExternal, IFondsService fondsService, IPackageConfigService packageConfigService,
             IDocumentFileLinkService documentFileLinkService, IPermissionService permissionService, IAccessLogService accessLogService,
-            IDisposalListService disposalListService)
+            IDisposalListService disposalListService, ISearchIndexService searchIndexService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _permissionService = permissionService;
@@ -60,6 +61,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _documentFileLinkService = documentFileLinkService;
             _accessLogService = accessLogService;
             _disposalListService = disposalListService;
+            _searchIndexService = searchIndexService;
         }
 
         // Hai mục lục cạnh nhau của hồ sơ chờ xử lý trùng và hồ sơ đang lưu cùng mã, đánh dấu văn bản khác nhau theo số thứ tự
@@ -207,6 +209,7 @@ namespace kho.be.applications.Module.Archive.Implements
                 accession.PendingDuplicateCount = Math.Max(0, accession.PendingDuplicateCount - 1);
                 if (accepted)
                 {
+                    _searchIndexService.Enqueue(newDossier.Id);
                     accession.DossierCount++;
                     accession.DocumentCount += _khoDbContext.ArchiveDocuments.Count(d => d.DossierId == newDossier.Id);
                 }
@@ -274,6 +277,7 @@ namespace kho.be.applications.Module.Archive.Implements
             _preservationEventService.Add(oldDossier.Id, PreservationEventConst.OBJECT_DOSSIER, oldDossier.Id, PreservationEventConst.TYPE_APPRAISAL,
                 String.Format(ArchiveConst.EVENT_DISPOSAL_FORMAT, newDossier.FileCode, reason), PreservationEventConst.OUTCOME_SUCCESS, userId);
             _disposalListService.AddForDuplicate(oldDossier.Id, newDossier.Id);
+            _searchIndexService.Enqueue(oldDossier.Id);
             // Lưu hồ sơ cũ ra khỏi Đang lưu trước: index một mã một hồ sơ Đang lưu kiểm theo từng câu lệnh
             _khoDbContext.SaveChanges();
             return oldDossier;

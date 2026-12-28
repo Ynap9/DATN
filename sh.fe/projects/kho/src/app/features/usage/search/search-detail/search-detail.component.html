@@ -97,7 +97,7 @@
                     } @else if (reading) {
                         <div class="flex h-full items-center justify-center text-sm text-muted-color"><i class="pi pi-spin pi-spinner mr-2"></i>Đang tạo bản đọc</div>
                     } @else {
-                        <app-pdf-viewer [src]="pdf" />
+                        <app-pdf-viewer [src]="pdf" [startPage]="startPage" />
                     }
                 </div>
             }

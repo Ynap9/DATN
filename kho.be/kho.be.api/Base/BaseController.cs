@@ -1,4 +1,5 @@
 using kho.be.shared.HttpRequest;
+using kho.be.shared.HttpRequest.BaseRequest;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
 using Microsoft.AspNetCore.Mvc;
@@ -23,7 +24,9 @@ namespace kho.be.api.Base
         public ApiResponse OkException(Exception ex)
         {
             var request = HttpContext.Request;
-            var errStr = $"Path = {request.Path}, Query = {JsonSerializer.Serialize(request.Query)}";
+            // Không ghi từ khoá người dùng tìm vào log
+            var query = request.Query.Where(q => !q.Key.Equals(nameof(BaseRequestPagingDto.Keyword), StringComparison.OrdinalIgnoreCase));
+            var errStr = $"Path = {request.Path}, Query = {JsonSerializer.Serialize(query)}";
             int errorCode;
             string message;
             if (ex is UserFriendlyException userFriendlyException)

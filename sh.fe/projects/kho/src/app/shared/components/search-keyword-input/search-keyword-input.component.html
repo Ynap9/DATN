@@ -1,0 +1,12 @@
+<div class="relative">
+    <i class="pi pi-search pointer-events-none absolute top-1/2 left-3 z-10 -translate-y-1/2 text-muted-color"></i>
+    <p-autocomplete #box appendTo="body" [panelStyle]="panelStyle" [fluid]="true" inputStyleClass="pl-10!" [placeholder]="placeholder()" [formControl]="control()" [maxlength]="maxLength" [minQueryLength]="minLength"
+        [delay]="delay" [suggestions]="suggestions" [showEmptyMessage]="false" scrollHeight="26rem" (completeMethod)="load($event.query)" (onInputKeydown)="onKeydown($event, box)"
+        (onSelect)="submit()">
+        <ng-template #item let-text>
+            @let part = split(text, typed);
+            <span class="block truncate py-1 pl-7" [title]="text">{{ part.before }}<b class="font-bold">{{ part.match }}</b>{{ part.after }}</span>
+        </ng-template>
+        <ng-template #loadingicon></ng-template>
+    </p-autocomplete>
+</div>

@@ -34,6 +34,7 @@ namespace kho.be.shared.Constants.Auth
         public const string FUNCTION_AUDIT_LOG_VIEW = "Function.Core.AuditLog.View";
 
         public const string FUNCTION_BACKGROUND_TASK_VIEW = "Function.Core.BackgroundTask.View";
+        public const string FUNCTION_SEARCH_INDEX_MANAGE = "Function.Core.SearchIndex.Manage";
         public const string FUNCTION_DASHBOARD_VIEW = "Function.Core.Dashboard.View";
 
         public const string MODULE_THU_NOP = "ThuNop";

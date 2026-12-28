@@ -1,4 +1,4 @@
-import { Component, effect, ElementRef, input, OnDestroy, signal, viewChild, viewChildren } from '@angular/core';
+import { Component, effect, ElementRef, input, OnDestroy, signal, untracked, viewChild, viewChildren } from '@angular/core';
 import { SharedImports } from '@app/ui';
 import { GlobalWorkerOptions, getDocument, PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 
@@ -24,6 +24,8 @@ interface IPageView {
 })
 export class PdfViewerComponent implements OnDestroy {
     readonly src = input<string | ArrayBuffer | null>(null);
+    // Trang cuộn tới khi mở tài liệu; trống là trang đầu
+    readonly startPage = input<number | null>(null);
 
     private readonly _scroller = viewChild<ElementRef<HTMLDivElement>>('scroller');
     private readonly _canvases = viewChildren<ElementRef<HTMLCanvasElement>>('pageCanvas');
@@ -98,7 +100,7 @@ export class PdfViewerComponent implements OnDestroy {
             const document = await this._loadingTask.promise;
             if (token !== this._renderToken) return;
             this._document = document;
-            await this.render(document, token);
+            await this.render(document, token, untracked(this.startPage));
         } catch (error) {
             if (token === this._renderToken && (error as { name?: string })?.name !== 'RenderingCancelledException') {
                 this.error.set('Không mở được tệp PDF này.');
@@ -107,8 +109,8 @@ export class PdfViewerComponent implements OnDestroy {
         }
     }
 
-    // Vẽ lại mọi trang theo bề rộng khung × mức phóng; trang đầu hiện trước
-    private async render(document: PDFDocumentProxy, token = ++this._renderToken) {
+    // Vẽ lại mọi trang theo bề rộng khung × mức phóng; mở tới trang nào thì vẽ từ trang đó trước để không phải chờ
+    private async render(document: PDFDocumentProxy, token = ++this._renderToken, startPage: number | null = null) {
         this._renderTask?.cancel();
         this.loading.set(true);
         try {
@@ -123,7 +125,9 @@ export class PdfViewerComponent implements OnDestroy {
             this.pages.set(views);
             this.loading.set(false);
             await new Promise((resolve) => setTimeout(resolve));
-            for (const view of views) {
+            const startIndex = startPage !== null && startPage <= views.length ? startPage - 1 : 0;
+            if (startIndex > 0) this._canvases()[startIndex]?.nativeElement.scrollIntoView({ block: 'start' });
+            for (const view of [...views.slice(startIndex), ...views.slice(0, startIndex)]) {
                 if (token !== this._renderToken) return;
                 const canvas = this._canvases()[view.number - 1]?.nativeElement;
                 if (!canvas) continue;

@@ -56,4 +56,4 @@ ký được, 3203 không trả bản giấy được, 3204 không thấy tệp.
 Lưu ý: hệ thống chưa tự trích xuất / tổng hợp nội dung (TT05 Đ44.2, 44.3a); viên chức kết xuất ngoài hệ thống rồi tải lên ở bước `result`.
 Giai đoạn tra cứu + RAG sẽ nối bước tự kết xuất vào đây, trước `submit-result`.
 
-Lưu ý: chưa gọi thử API và chưa ký bằng token; mới kiểm bằng build và migration.
+Đã kiểm 28/12 qua API trên kho thật: hình thức danh mục đi trọn tới độc giả tải PDF. Trích xuất / tổng hợp chưa kiểm vì chờ ký token.

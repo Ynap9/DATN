@@ -8,7 +8,7 @@ Phần dưới chỉ ghi điều riêng của kho.be.
 ## Quy ước
 
 - Hằng đặt ở `kho.be.shared/Constants/<Module>`, không khai `private const` trong service.
-- Mỗi method public trong service có một dòng `//` tóm tắt. Comment chỉ nói luật nghiệp vụ hoặc lý do kỹ thuật, không ghi số task.
+- Comment ít, không bắt buộc từng method; chỉ nói luật nghiệp vụ hoặc lý do kỹ thuật, không ghi số task.
 - Không xé hàm chỉ để đặt tên; tách khi có từ hai chỗ gọi.
 - Mã lỗi: căn bản 1–99 và 400–500, Auth 101–199, Core 201–299 (204, 216 cho đọc Excel); nghiệp vụ kho từ 1001 (thu nộp 1001–1999,
   bảo quản 2001–2999, sử dụng 3001–3999, huỷ / danh mục 4001–4999); ký số 5001–5999, đóng gói 6001–6999, giữ số đuôi của sh

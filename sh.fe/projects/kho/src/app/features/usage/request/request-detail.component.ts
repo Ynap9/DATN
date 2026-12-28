@@ -650,7 +650,8 @@ export class RequestDetailComponent extends BaseComponent {
     }
 
     private loadCopies() {
-        if (!this.request) return;
+        // Cơ quan quản lý nhà nước chỉ cho ý kiến, không xem bản cấp
+        if (!this.request || !(this.canReview || this.canApprove || this.canIssue || this.canApproveInfo)) return;
         this._usageCopyService
             .findByRequest(this.request.id)
             .pipe(takeUntilDestroyed(this._destroyRef))

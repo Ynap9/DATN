@@ -1,19 +1,20 @@
 # Lưu trữ: sao lưu và phục hồi
 
-> **Phần 8.2 của module lưu trữ** · trước: [08-module-luu-tru.md](08-module-luu-tru.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-21 (KHO-BQ-B, TT05 Đ30–31, NĐ 113 Đ21–22).
+> **Phần 8.2 của module lưu trữ** · trước: [08-module-luu-tru.md](08-module-luu-tru.md) · mục lục: [README.md](README.md). Cập nhật 2026-12-28 (KHO-BQ-B, TT05 Đ30–31, NĐ 113 Đ21–22).
 
 ## Cấu hình (`Backup`, `BackupSettings`)
 
 | Khoá | Ý nghĩa |
 |---|---|
-| `Backup:Secondary:{Endpoint, AccessKey, SecretKey, Bucket, UseSsl, Region}` | Bộ thứ hai = bucket MinIO riêng; khoá đặt trong user-secrets, appsettings để trống |
+| `Backup:Secondary:{Endpoint, AccessKey, SecretKey, Bucket, UseSsl, Region}` | Bộ thứ hai = bucket MinIO riêng; `Endpoint`, `Bucket` ở appsettings, `AccessKey` / `SecretKey` đặt trong user-secrets |
 | `Backup:StorageMediumId` | Dòng sổ phương tiện (BQ-D) của bucket 2, in "Mã phương tiện" ở nhật ký / biên bản |
-| `Backup:DatabaseBackupPath` | Thư mục SQL Server ghi được **và** API đọc được (`.bak` tạm, xoá sau khi tải lên) |
+| `Backup:DatabaseBackupPath` | Thư mục trên máy SQL Server để ghi `.bak` tạm trước khi đưa lên bộ thứ hai |
+| `Backup:ReadDatabaseBackupViaSql` | `true` khi SQL Server ở máy khác API: đọc `.bak` qua kết nối SQL. `false`: API đọc thẳng thư mục trên |
 | `Backup:SourcePrefix` | Chỉ chép object dưới prefix này (dev thử trên một hồ sơ); trống = cả bucket chính |
 
-Lưu ý: Máy dev dùng DB `10.20.0.108` (SQL Server trong container) thì `.bak` nằm ở máy đó, API trên máy dev không đọc được →
-lượt sao lưu chặn `2454` dù đã khai bộ thứ hai; chỉ chạy thử được khi API và SQL Server chung máy hoặc chung thư mục mount
-(đúng cách deploy). Bộ thứ hai trên dev: bucket `kho-backup` cùng MinIO, khoá trong user-secrets.
+Lưu ý: đọc qua SQL dùng `OPENROWSET(BULK … SINGLE_BLOB)`: tài khoản cần `ADMINISTER BULK OPERATIONS`, tệp dưới 2 GB. API không xoá được
+tệp trên máy SQL nên mọi lượt ghi đè cùng một tệp `{CSDL}_kho_backup.bak`; CSDL lớn hơn thì mount chung thư mục và đặt `false`.
+Bộ thứ hai trên dev: bucket `kho-backup` cùng MinIO, khoá trong user-secrets; khi triển khai nên đặt ở máy khác.
 
 Job (`BackgroundJob:Jobs`): `BackupIncremental` `0 1 * * *`, `BackupFull` `0 3 1 * *`, `BackupPurge` `0 5 * * *` (`BackupJob`).
 
@@ -62,7 +63,8 @@ nó; mọi lượt Lỗi (chỉ còn tệp dở). Lượt loại 3 Đạt / Khô
 - Huỷ tài liệu (`RemoveObjectsExceptLatestAsync`) giữ tệp ở lượt mới nhất có tệp đó để phục hồi tay khi cần, gỡ tệp và tên tệp khỏi các lượt
   cũ hơn. Lượt giữ hết theo chu kỳ giữ như mọi lượt. Phục hồi theo sự cố vẫn chặn hồ sơ Đã hủy (`4452`). Số tệp / dung lượng ghi ở lượt giữ như lúc sao lưu.
 - Phục hồi CSDL làm ngoài hệ thống: `database-url` (link tạm `.bak`, cần `Backup.Update`) + `RecordDatabaseRestore` (sự cố Mới ghi thành
-  Đã phục hồi, Lỗi giữ nguyên). Biên bản PL7_04.
+  Đã phục hồi, Lỗi giữ nguyên). Biên bản PL7_04. Xong thì bấm Dựng lại toàn bộ ở màn Chỉ mục tìm kiếm ([19-2](19-2-chi-muc-tim-kiem.md)): chỉ mục
+  không nằm trong bản sao lưu nên đang mới hơn DB vừa phục hồi.
 
 ## API `api/v1/archive/backup` (View xem / xuất, Update chạy / nhập / phục hồi / link `.bak`)
 
@@ -88,5 +90,6 @@ Bẫy: ô biểu mẫu trống in `{{TenTruong}}` (cho màn sửa mẫu), nên b
 
 LocalDB `KHO_DB_N01` + bucket tạm (đã xoá), `SourcePrefix` một hồ sơ: 37 + 50 + 15 ca (lượt, khoá ghi, Không đạt, Lỗi, nâng loại, nhịp
 sống, dọn, xuất, sự cố, phục hồi chuỗi Gia tăng, SHA lệch, lịch sử hồ sơ, bấm đồng thời) + tải từng phần 70 MB + máy chưa cấu hình.
+Kho thật 28/12: Đầy đủ (72 tệp, 1 phút 46 giây) và Gia tăng đạt, phục hồi tệp hỏng khớp SHA-256, 4 bản xuất. Phục hồi cả CSDL vào DB tạm: 87 bảng, dữ liệu nghiệp vụ khớp.
 
 > **Tiếp:** [08-3-luu-tru-kiem-chu-ky.md](08-3-luu-tru-kiem-chu-ky.md) — kiểm chữ ký số định kỳ, gia hạn dấu thời gian lưu trữ, lịch sử phiên bản văn bản.
