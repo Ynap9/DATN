@@ -54,6 +54,15 @@
                                 <p-button icon="pi pi-file-pdf" severity="secondary" size="small" [text]="true" pTooltip="Xem" ariaLabel="Xem" (onClick)="view(row)" />
                                 <p-button icon="pi pi-download" severity="secondary" size="small" [text]="true" pTooltip="Tải về" ariaLabel="Tải về" (onClick)="download(row)" />
                             }
+                            @if (canUploadAgencySigned(row)) {
+                                <p-button icon="pi pi-upload" severity="secondary" size="small" [text]="true" pTooltip="Tải lên bản cơ quan nộp đã ký" ariaLabel="Tải lên bản cơ quan nộp đã ký"
+                                    [loading]="uploadingId === minutes.id" [disabled]="uploadingId !== null" (onClick)="signedInput.click()" />
+                                <input #signedInput type="file" class="hidden" [accept]="accept" (change)="onAgencySignedSelected($event, minutes.id)" />
+                            }
+                            @if (row.kind === kind.RETURN) {
+                                <p-button icon="pi pi-box" severity="secondary" size="small" [text]="true" pTooltip="Tải ZIP hồ sơ không đạt" ariaLabel="Tải ZIP hồ sơ không đạt"
+                                    [loading]="requestingZip" (onClick)="downloadReturnZip()" />
+                            }
                             @if (canSign(row)) {
                                 <p-button icon="pi pi-pen-to-square" label="Ký" size="small" [text]="true" (onClick)="openSign([minutes.id])" />
                             }
@@ -62,7 +71,7 @@
                         <td></td>
                         <td class="px-3 py-3">{{ row.label }}</td>
                         <td class="whitespace-nowrap px-3 py-3">{{ row.templateCode }}</td>
-                        <td class="px-3 py-3 text-muted-color" colspan="4">{{ row.emptyText }}</td>
+                        <td class="px-3 py-3 text-muted-color" colspan="4">{{ emptyText(row.kind) }}</td>
                     }
                 </tr>
             } @empty {
@@ -81,6 +90,9 @@
 </div>
 <div class="mt-3 text-sm text-muted-color">
     Biên bản giao nhận và biên bản trả lại: lưu trữ ký trước, cơ quan nộp tải bản đã ký về ký phía mình rồi tải lên lại (TT05 Đ25.5a, b).
+    @if (isDirect) {
+        Đăng ký nộp trực tiếp: lưu trữ được tải lên hộ.
+    }
 </div>
 
 <p-dialog [header]="inputRow?.label ?? ''" [(visible)]="inputVisible" [modal]="true" [draggable]="false" [closable]="!saving" [style]="{ width: '46rem' }" [breakpoints]="{ '800px': '95vw' }">

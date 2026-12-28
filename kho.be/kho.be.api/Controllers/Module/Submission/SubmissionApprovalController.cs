@@ -158,7 +158,7 @@ namespace kho.be.api.Controllers.Module.Submission
         }
 
         [HttpPost("minutes/{minutesId}/agency-signed")]
-        [Permission(PermissionConstants.FUNCTION_SUBMISSION_APPROVE, PermissionConstants.FUNCTION_REGISTRATION_SUBMIT)]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_APPROVE, PermissionConstants.FUNCTION_SUBMISSION_RECEIVE, PermissionConstants.FUNCTION_REGISTRATION_SUBMIT)]
         [RequestSizeLimit(ArchiveConst.MAX_UPLOAD_BYTES)]
         [RequestFormLimits(MultipartBodyLengthLimit = ArchiveConst.MAX_UPLOAD_BYTES)]
         public async Task<ApiResponse> UploadAgencySigned([FromRoute] int minutesId, IFormFile file, CancellationToken cancellationToken)
@@ -176,7 +176,7 @@ namespace kho.be.api.Controllers.Module.Submission
     
         // ZIP hồ sơ không đạt (TT05 Đ25.4b): trạng thái + link tải khi sẵn sàng
         [HttpGet("{id}/return-zip")]
-        [Permission(PermissionConstants.FUNCTION_SUBMISSION_APPROVE, PermissionConstants.FUNCTION_REGISTRATION_SUBMIT)]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_APPROVE, PermissionConstants.FUNCTION_SUBMISSION_RECEIVE, PermissionConstants.FUNCTION_REGISTRATION_SUBMIT)]
         public ApiResponse FindReturnZip([FromRoute] int id)
         {
             try
@@ -190,7 +190,7 @@ namespace kho.be.api.Controllers.Module.Submission
         }
 
         [HttpPost("{id}/return-zip")]
-        [Permission(PermissionConstants.FUNCTION_SUBMISSION_APPROVE, PermissionConstants.FUNCTION_REGISTRATION_SUBMIT)]
+        [Permission(PermissionConstants.FUNCTION_SUBMISSION_APPROVE, PermissionConstants.FUNCTION_SUBMISSION_RECEIVE, PermissionConstants.FUNCTION_REGISTRATION_SUBMIT)]
         public ApiResponse RequestReturnZip([FromRoute] int id)
         {
             try
