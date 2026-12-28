@@ -294,6 +294,8 @@ namespace kho.be.shared.HttpRequest.Error
             { ErrorCodes.UsageErrorCopyFailed, "Không tạo được bản cấp" },
             { ErrorCodes.UsageErrorCopyInvalid, "Giá trị không hợp lệ" },
             { ErrorCodes.UsageErrorCopyTemplateInvalid, "Bản sao có xác thực phải ký bằng mẫu kiểu Bản sao có xác thực" },
+            { ErrorCodes.UsageErrorCopyNotReissuable, "Chỉ cấp lại bản đang Chờ ký, lô ký của bản không đang chạy" },
+            { ErrorCodes.UsageErrorCopyBatchReplaced, "Bản này đã được cấp lại hoặc trình ở lô ký khác" },
             { ErrorCodes.UsageErrorInfoNotFound, "Không tìm thấy phiếu cung cấp thông tin" },
             { ErrorCodes.UsageErrorInfoFormInvalid, "Hình thức cung cấp thông tin không hợp lệ" },
             { ErrorCodes.UsageErrorInfoTopicRequired, "Chưa nhập chủ đề" },
