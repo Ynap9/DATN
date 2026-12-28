@@ -1,24 +1,36 @@
 import { formatDate } from '@angular/common';
 import { Component, DestroyRef, inject, LOCALE_ID } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl } from '@angular/forms';
+import { FormControl, FormsModule } from '@angular/forms';
 import { Params, RouterLink } from '@angular/router';
 import { AppCalendarComponent, BaseComponent, PageHeader, SharedImports, Utils } from '@app/ui';
-import { MenuItem } from 'primeng/api';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { distinctUntilChanged, finalize, map, skip, startWith, Subscription } from 'rxjs';
-import { IDashboardActivity, IDashboardAttention, IDashboardOnTime, IDashboardPeriod, IDashboardSummary } from '@/models/dashboard.model';
+import { IDashboardActivity, IDashboardAttention, IDashboardPeriod, IDashboardSummary, IHomeChart, IHomePart } from '@/models/dashboard.model';
 import { BackupService } from '@/services/backup.service';
 import { DashboardService } from '@/services/dashboard.service';
 import { SharedService } from '@/services/shared.service';
 import { ARCHIVE_SIGNATURE_CHECK_URL } from '@/shared/constants/archive-signature-check.constants';
 import { ARCHIVE_INTEGRITY_URL, archiveIntegrityRunUrl } from '@/shared/constants/archive.constants';
 import { backupRunUrl } from '@/shared/constants/backup.constants';
-import { DASHBOARD_ATTENTION, DASHBOARD_PERIOD_DAYS } from '@/shared/constants/dashboard.constants';
+import {
+    DASHBOARD_ATTENTION,
+    DASHBOARD_CHART_GROUPS,
+    DASHBOARD_CHART_MODE,
+    DASHBOARD_CHART_MODE_OPTIONS,
+    DASHBOARD_PERIOD_DAYS,
+    DASHBOARD_PUBLISH_COLORS,
+    DASHBOARD_REQUEST_COLORS,
+    DASHBOARD_TOP_DOCUMENT_TYPES,
+    DashboardChartMode,
+} from '@/shared/constants/dashboard.constants';
 import { PermissionConstants } from '@/shared/constants/permission.constants';
 import { APPROVAL_URL, RECEIVE_URL, REGISTRATION_STATUS, REGISTRATION_URL } from '@/shared/constants/submission.constants';
 import { USAGE_REQUEST_URL } from '@/shared/constants/usage.constants';
 import { formatFileSize } from '@/shared/utils/file-size';
 import { readErrorResponse } from '@/shared/utils/file-response';
+import { HomeDailyChartComponent } from './home-daily-chart/home-daily-chart.component';
+import { HomeDonutComponent } from './home-donut/home-donut.component';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DATE_VALUE_FORMAT = 'yyyy-MM-dd';
@@ -32,23 +44,38 @@ interface AttentionRow {
     queryParams?: Params;
 }
 
-interface SummaryCard {
+interface StatCard {
     label: string;
+    icon: string;
+    tone: 'accent' | 'blue' | 'green' | 'amber';
     value: string;
-    hint?: string;
+    unit?: string;
+    note: string;
+}
+
+interface BarRow {
+    label: string;
+    value: number;
+    width: number;
+}
+
+interface RequestRow {
+    label: string;
+    total: number;
+    parts: { width: number; color: string }[];
 }
 
 interface ActivityRow {
     label: string;
     value: string;
-    hint?: string;
 }
 
 // Trang chủ: người có quyền xem số liệu thấy tổng quan kho, người khác chỉ thấy tiêu đề (lời chào ở thanh trên)
 @Component({
     selector: 'app-home',
-    imports: [SharedImports, PageHeader, AppCalendarComponent, RouterLink],
+    imports: [SharedImports, FormsModule, PageHeader, AppCalendarComponent, RouterLink, SelectButtonModule, HomeDailyChartComponent, HomeDonutComponent],
     templateUrl: './home.component.html',
+    styleUrl: './home.component.scss',
 })
 export class HomeComponent extends BaseComponent {
     private readonly _dashboardService = inject(DashboardService);
@@ -58,7 +85,7 @@ export class HomeComponent extends BaseComponent {
     private _activitySubscription?: Subscription;
 
     readonly canView = inject(SharedService).isGranted(PermissionConstants.FUNCTION_DASHBOARD_VIEW);
-    readonly breadcrumbs: MenuItem[] = this.canView ? [{ label: 'Tổng quan' }, { label: 'Trang chủ' }] : [];
+    readonly chartModeOptions = DASHBOARD_CHART_MODE_OPTIONS;
 
     period = new FormControl<string[]>(
         [
@@ -67,10 +94,18 @@ export class HomeComponent extends BaseComponent {
         ],
         { nonNullable: true },
     );
-    cards: SummaryCard[] = this.toCards(null);
+    summary: IDashboardSummary | null = null;
+    activity: IDashboardActivity | null = null;
+    cards: StatCard[] = this.toCards();
+    publishParts: IHomePart[] = [];
+    documentTypes: BarRow[] = [];
+    chartMode: DashboardChartMode = DASHBOARD_CHART_MODE.RECEIVED;
+    chart: IHomeChart | null = null;
+    requestRows: RequestRow[] = [];
+    requestLegend: IHomePart[] = [];
     attentions: AttentionRow[] | null = null;
     attentionLoading = false;
-    activities: ActivityRow[] | null = null;
+    activityRows: ActivityRow[] = [];
     exporting = false;
 
     override ngOnInit(): void {
@@ -90,7 +125,12 @@ export class HomeComponent extends BaseComponent {
             .findSummary()
             .pipe(takeUntilDestroyed(this._destroyRef))
             .subscribe((res) => {
-                if (this.isResponseSucceed(res)) this.cards = this.toCards(res.data);
+                if (!this.isResponseSucceed(res)) return;
+                this.summary = res.data;
+                this.publishParts = res.data.publishLevels.map((item) => ({ label: item.levelName, value: item.count, color: DASHBOARD_PUBLISH_COLORS[item.level] }));
+                this.documentTypes = this.toDocumentTypes(res.data);
+                this.cards = this.toCards();
+                this.activityRows = this.toActivityRows();
             });
         this.attentionLoading = true;
         this._dashboardService
@@ -119,10 +159,15 @@ export class HomeComponent extends BaseComponent {
                 takeUntilDestroyed(this._destroyRef),
             )
             .subscribe({
-                next: (res) => (this.activities = this.isResponseSucceed(res) ? this.toActivityRows(res.data) : null),
+                next: (res) => this.showActivity(this.isResponseSucceed(res) ? res.data : null),
                 // Bỏ số của kỳ trước, không để hiện dưới khoảng ngày mới
-                error: () => (this.activities = null),
+                error: () => this.showActivity(null),
             });
+    }
+
+    onChartModeChange(mode: DashboardChartMode) {
+        this.chartMode = mode;
+        this.chart = this.toChart();
     }
 
     // Đóng lịch khi mới chọn một ngày: đưa ô về khoảng đang xem
@@ -167,21 +212,137 @@ export class HomeComponent extends BaseComponent {
             });
     }
 
-    private toCards(summary: IDashboardSummary | null): SummaryCard[] {
+    private showActivity(activity: IDashboardActivity | null) {
+        this.activity = activity;
+        this.cards = this.toCards();
+        this.chart = this.toChart();
+        this.activityRows = this.toActivityRows();
+        const requests = activity?.requests ?? [];
+        const max = Math.max(1, ...requests.map((item) => item.total));
+        // Đang xử lý là mọi phiếu chưa có kết quả cuối
+        const results = requests.map((item) => ({
+            done: item.doneCount,
+            open: item.total - item.doneCount - item.rejectedCount - item.cancelledCount,
+            rejected: item.rejectedCount,
+            cancelled: item.cancelledCount,
+        }));
+        const kinds = [
+            { key: 'done', label: 'Đã trả', color: '--app-accent' },
+            { key: 'open', label: 'Đang xử lý', color: '--app-amber' },
+            { key: 'rejected', label: 'Từ chối', color: '--app-red' },
+            { key: 'cancelled', label: 'Độc giả hủy', color: '--app-line-strong' },
+        ] as const;
+        this.requestRows = requests.map((item, index) => ({
+            label: item.kindName,
+            total: item.total,
+            parts: kinds.filter((kind) => results[index][kind.key]).map((kind) => ({ width: (results[index][kind.key] / max) * 100, color: kind.color })),
+        }));
+        this.requestLegend = kinds.map((kind) => ({ label: kind.label, color: kind.color, value: results.reduce((sum, item) => sum + item[kind.key], 0) }));
+    }
+
+    private toCards(): StatCard[] {
+        const { summary, activity } = this;
+        const [size, sizeUnit] = summary ? formatFileSize(summary.totalSize).split(' ') : ['—'];
+        const requestTotal = activity?.requests.reduce((sum, item) => sum + item.total, 0);
+        const requestDone = activity?.requests.reduce((sum, item) => sum + item.doneCount, 0) ?? 0;
+        const onTime = activity ? activity.requestOnTime.onTimeCount + activity.registrationOnTime.onTimeCount : 0;
+        const answered = activity ? activity.requestOnTime.total + activity.registrationOnTime.total : 0;
         const value = (count?: number) => (count === undefined ? '—' : this.toNumber(count));
         return [
-            { label: 'Phông', value: value(summary?.fondsCount) },
             {
-                label: 'Hồ sơ Đang lưu',
+                label: 'Hồ sơ đang lưu',
+                icon: 'pi pi-folder',
+                tone: 'accent',
                 value: value(summary ? summary.dossierCount + summary.packageCount : undefined),
-                hint: summary ? this.dossierHint(summary.dossierCount, summary.packageCount) : undefined,
+                note: summary ? `Thuộc ${this.toNumber(summary.fondsCount)} phông${summary.packageCount ? ` · ${this.toNumber(summary.packageCount)} gói tài liệu` : ''}` : '',
             },
-            { label: 'Văn bản', value: value(summary?.documentCount) },
-            { label: 'Tổng số trang', value: value(summary?.pageCount) },
-            { label: 'Dung lượng', value: summary ? formatFileSize(summary.totalSize) : '—' },
-            { label: 'Xem xét hủy', value: value(summary?.disposalReviewCount), hint: 'hồ sơ' },
-            { label: 'Đã hủy', value: value(summary?.destroyedCount), hint: 'hồ sơ' },
+            {
+                label: 'Văn bản',
+                icon: 'pi pi-file',
+                tone: 'blue',
+                value: value(summary?.documentCount),
+                note: summary ? `${this.toNumber(summary.pageCount)} trang` : '',
+            },
+            {
+                label: 'Dung lượng',
+                icon: 'pi pi-database',
+                tone: 'accent',
+                value: size,
+                unit: sizeUnit,
+                note: summary?.documentCount ? `${formatFileSize(summary.totalSize / summary.documentCount)} mỗi văn bản` : '',
+            },
+            {
+                label: 'Vào kho trong kỳ',
+                icon: 'pi pi-inbox',
+                tone: 'green',
+                value: value(activity ? activity.receivedDossierCount + activity.receivedPackageCount : undefined),
+                unit: activity ? 'hồ sơ' : undefined,
+                note: activity ? `${this.toNumber(activity.completedRegistrationCount)} đăng ký nộp hoàn thành` : '',
+            },
+            {
+                label: 'Phiếu trong kỳ',
+                icon: 'pi pi-users',
+                tone: 'amber',
+                value: value(requestTotal),
+                note: activity ? `${this.toNumber(requestDone)} đã trả · ${this.toNumber(activity.newReaderCount)} độc giả mới` : '',
+            },
+            {
+                label: 'Trả lời đúng hạn',
+                icon: 'pi pi-clock',
+                tone: 'green',
+                value: answered ? this.toNumber((onTime / answered) * 100) : '—',
+                unit: answered ? '%' : undefined,
+                note: activity
+                    ? `${activity.requestOnTime.onTimeCount}/${activity.requestOnTime.total} phiếu · ${activity.registrationOnTime.onTimeCount}/${activity.registrationOnTime.total} đăng ký`
+                    : '',
+            },
         ];
+    }
+
+    private toDocumentTypes(summary: IDashboardSummary): BarRow[] {
+        const top = summary.documentTypes.slice(0, DASHBOARD_TOP_DOCUMENT_TYPES);
+        // Gồm cả văn bản chưa có loại
+        const others = summary.documentCount - top.reduce((sum, item) => sum + item.count, 0);
+        const rows = top.map((item) => ({ label: item.typeName, value: item.count }));
+        if (others > 0) rows.push({ label: 'Loại khác', value: others });
+        const max = Math.max(1, ...rows.map((row) => row.value));
+        return rows.map((row) => ({ ...row, width: (row.value / max) * 100 }));
+    }
+
+    // BE chỉ trả ngày có phát sinh nên điền 0 cho ngày trống; kỳ dài thì gộp nhiều ngày một cột, tính lùi từ ngày cuối
+    private toChart(): IHomeChart | null {
+        const activity = this.activity;
+        if (!activity) return null;
+        const start = Date.parse(`${activity.fromDate.slice(0, 10)}T00:00:00Z`);
+        const dayCount = Math.round((Date.parse(`${activity.toDate.slice(0, 10)}T00:00:00Z`) - start) / DAY_MS) + 1;
+        const { groupDays } = DASHBOARD_CHART_GROUPS.find((group) => dayCount <= group.maxDays)!;
+        const columnCount = Math.ceil(dayCount / groupDays);
+        const dateOf = (index: number, pattern: string) => formatDate(start + index * DAY_MS, pattern, this._locale, 'UTC');
+        const labels: string[] = [];
+        const titles: string[] = [];
+        for (let column = 0; column < columnCount; column++) {
+            const last = dayCount - 1 - (columnCount - 1 - column) * groupDays;
+            labels.push(dateOf(last, dayCount > 366 ? 'MM/yyyy' : 'dd/MM'));
+            titles.push(groupDays === 1 ? dateOf(last, 'dd/MM/yyyy') : `${dateOf(Math.max(0, last - groupDays + 1), 'dd/MM/yyyy')} - ${dateOf(last, 'dd/MM/yyyy')}`);
+        }
+        const isRequest = this.chartMode === DASHBOARD_CHART_MODE.REQUEST;
+        const series = isRequest
+            ? activity.requests.map((item, index) => ({ kind: item.kind, label: item.kindName, color: DASHBOARD_REQUEST_COLORS[index] }))
+            : [{ kind: null, label: 'Hồ sơ vào kho', color: '--app-accent' }];
+        const days = isRequest ? activity.requestDays : activity.receivedDays;
+        return {
+            labels,
+            titles,
+            series: series.map(({ kind, label, color }) => {
+                const data = new Array<number>(columnCount).fill(0);
+                for (const day of days) {
+                    if (kind !== null && day.kind !== kind) continue;
+                    const index = Math.round((Date.parse(`${day.date.slice(0, 10)}T00:00:00Z`) - start) / DAY_MS);
+                    data[columnCount - 1 - Math.floor((dayCount - 1 - index) / groupDays)] += day.count;
+                }
+                return { label, color, data };
+            }),
+        };
     }
 
     private toAttentionRows(items: IDashboardAttention[]): AttentionRow[] {
@@ -241,49 +402,25 @@ export class HomeComponent extends BaseComponent {
         return rows;
     }
 
-    private toActivityRows(activity: IDashboardActivity): ActivityRow[] {
-        const sum = (key: 'total' | 'doneCount' | 'rejectedCount' | 'cancelledCount') =>
-            activity.requests.reduce((total, item) => total + item[key], 0);
-        const [done, rejected, cancelled] = [sum('doneCount'), sum('rejectedCount'), sum('cancelledCount')];
-        const results = [
-            `${this.toNumber(done)} đã trả kết quả`,
-            `${this.toNumber(rejected)} từ chối`,
-            `${this.toNumber(sum('total') - done - rejected - cancelled)} đang xử lý`,
-            `${this.toNumber(cancelled)} độc giả hủy`,
-        ];
+    private toActivityRows(): ActivityRow[] {
+        const { summary, activity } = this;
         return [
-            { label: 'Đăng ký nộp hoàn thành', value: this.toNumber(activity.completedRegistrationCount) },
             {
-                label: 'Hồ sơ tiếp nhận vào kho',
-                value: this.toNumber(activity.receivedDossierCount + activity.receivedPackageCount),
-                hint: this.dossierHint(activity.receivedDossierCount, activity.receivedPackageCount),
+                label: 'Sao lưu trong kỳ',
+                value: activity ? `${this.toNumber(activity.backupPassedCount)} đạt · ${this.toNumber(activity.backupNotPassedCount)} không đạt` : '—',
             },
             {
-                label: 'Phiếu đọc / sao chép / cung cấp thông tin',
-                value: activity.requests.map((item) => this.toNumber(item.total)).join(' / '),
-                hint: sum('total') ? results.join(' · ') : undefined,
+                label: 'Kiểm toàn vẹn trong kỳ',
+                value: activity ? `${this.toNumber(activity.integrityRunCount)} lượt · ${this.toNumber(activity.integrityErrorRunCount)} có lỗi` : '—',
             },
-            { label: 'Phiếu trả kết quả đúng hạn', value: this.toOnTimeText(activity.requestOnTime) },
-            { label: 'Đăng ký nộp trả lời đúng hạn', value: this.toOnTimeText(activity.registrationOnTime) },
-            { label: 'Độc giả mới', value: this.toNumber(activity.newReaderCount) },
-            {
-                label: 'Lượt sao lưu đạt / không đạt',
-                value: `${this.toNumber(activity.backupPassedCount)} / ${this.toNumber(activity.backupNotPassedCount)}`,
-            },
-            { label: 'Lượt kiểm toàn vẹn có lỗi', value: this.toNumber(activity.integrityErrorRunCount) },
             {
                 label: 'Chữ ký sắp hết hạn bảo vệ',
-                value: activity.signatureExpiringCount === null ? 'Chưa kiểm trong kỳ' : this.toNumber(activity.signatureExpiringCount),
+                value: !activity ? '—' : activity.signatureExpiringCount === null ? 'Chưa kiểm trong kỳ' : this.toNumber(activity.signatureExpiringCount),
+            },
+            {
+                label: 'Hồ sơ xem xét hủy / đã hủy',
+                value: summary ? `${this.toNumber(summary.disposalReviewCount)} / ${this.toNumber(summary.destroyedCount)}` : '—',
             },
         ];
-    }
-
-    private toOnTimeText(value: IDashboardOnTime): string {
-        if (value.percent === null) return 'Chưa có';
-        return `${this.toNumber(value.onTimeCount)} / ${this.toNumber(value.total)} · ${this.toNumber(value.percent)}%`;
-    }
-
-    private dossierHint(dossierCount: number, packageCount: number): string | undefined {
-        return packageCount ? `${this.toNumber(dossierCount)} hồ sơ · ${this.toNumber(packageCount)} gói tài liệu` : undefined;
     }
 }

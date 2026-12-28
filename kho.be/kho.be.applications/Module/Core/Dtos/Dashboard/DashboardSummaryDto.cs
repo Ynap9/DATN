@@ -11,5 +11,8 @@ namespace kho.be.applications.Module.Core.Dtos.Dashboard
         public long TotalSize { get; set; }
         public int DisposalReviewCount { get; set; }
         public int DestroyedCount { get; set; }
+        public List<DashboardPublishLevelCountDto> PublishLevels { get; set; } = [];
+        // Nhiều nhất trước; văn bản chưa có loại thì không nằm trong danh sách
+        public List<DashboardDocumentTypeCountDto> DocumentTypes { get; set; } = [];
     }
 }

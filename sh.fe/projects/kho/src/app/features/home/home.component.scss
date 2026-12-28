@@ -1,0 +1,333 @@
+// Vừa đúng một màn hình: trừ thanh trên cùng lề trên (1.25rem) của khung nội dung và lề dưới (2rem) của vùng trang
+.home {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: calc(100dvh - var(--app-topbar-h) - 3.25rem);
+    min-height: 640px;
+    font-size: 12.5px;
+
+    app-page-header {
+        margin-bottom: 0;
+
+        ::ng-deep app-breadcrumb {
+            display: none;
+        }
+    }
+
+    h3 {
+        flex: 1;
+        margin: 0;
+        font-size: 14.5px;
+        font-weight: 600;
+        color: var(--app-ink);
+    }
+
+    b {
+        font-weight: 600;
+        color: var(--app-ink);
+    }
+}
+
+.home-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    border: 1px solid var(--app-line);
+    border-radius: 14px;
+    background: var(--app-surface);
+}
+
+.home-stats {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.home-stat {
+    gap: 8px;
+    padding: 12px 14px 11px;
+}
+
+.home-stat-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--app-muted);
+}
+
+.home-stat-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+
+    &.is-accent {
+        background: var(--app-accent-soft);
+        color: var(--app-accent);
+    }
+
+    &.is-blue {
+        background: var(--app-blue-soft);
+        color: var(--app-blue);
+    }
+
+    &.is-green {
+        background: var(--app-green-soft);
+        color: var(--app-green);
+    }
+
+    &.is-amber {
+        background: var(--app-amber-soft);
+        color: var(--app-amber);
+    }
+}
+
+.home-stat-value {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--app-ink);
+
+    small {
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0;
+        color: var(--app-muted);
+    }
+}
+
+.home-stat-note {
+    overflow: hidden;
+    padding-top: 7px;
+    border-top: 1px solid var(--app-line);
+    font-size: 12px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--app-muted);
+}
+
+.home-row {
+    display: grid;
+    gap: 12px;
+    min-height: 0;
+
+    &.is-top {
+        flex: 1.1;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
+
+    &.is-bottom {
+        flex: 1;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.home-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 13px 16px 4px;
+}
+
+// Biểu đồ đặt tuyệt đối để Chart.js co lại được khi cửa sổ thấp đi
+.home-chart {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+
+    app-home-daily-chart {
+        position: absolute;
+        inset: 0;
+    }
+}
+
+.home-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-around;
+    gap: 6px;
+    min-height: 0;
+    padding: 6px 16px 13px;
+
+    // Nhiều việc cần chú ý thì cuộn trong khối
+    &.is-scroll {
+        justify-content: safe space-around;
+        overflow-y: auto;
+    }
+}
+
+.home-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 12px;
+    color: var(--app-muted);
+
+    i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 6px;
+        border-radius: 3px;
+    }
+}
+
+.home-bar {
+    display: grid;
+    grid-template-columns: 88px 1fr 44px;
+    align-items: center;
+    gap: 10px;
+
+    span {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        color: var(--app-muted);
+    }
+
+    b {
+        text-align: right;
+    }
+}
+
+.home-bar-track {
+    height: 10px;
+    overflow: hidden;
+    border-radius: 5px;
+    background: var(--app-bg);
+
+    i {
+        display: block;
+        height: 100%;
+        border-radius: 0 4px 4px 0;
+        background: var(--app-accent);
+    }
+}
+
+.home-request {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 6px;
+}
+
+.home-request-track {
+    display: flex;
+    grid-column: 1 / 3;
+    gap: 2px;
+    height: 12px;
+
+    i {
+        border-radius: 2px;
+    }
+}
+
+.home-attention {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 11px;
+    padding: 6px 10px 6px 6px;
+    border-radius: 10px;
+    background: var(--app-red-soft);
+    color: var(--app-ink);
+
+    &:hover {
+        box-shadow: 0 0 0 1px var(--app-red-line) inset;
+    }
+
+    b {
+        display: grid;
+        flex: none;
+        place-items: center;
+        min-width: 38px;
+        height: 34px;
+        padding: 0 6px;
+        border: 1px solid var(--app-red-line);
+        border-radius: 8px;
+        font-size: 16px;
+        background: var(--app-surface);
+        color: var(--app-red);
+    }
+
+    span {
+        flex: 1;
+        min-width: 0;
+        font-weight: 600;
+    }
+
+    small {
+        display: block;
+        font-weight: 400;
+        color: var(--app-muted);
+    }
+
+    .pi {
+        font-size: 11px;
+        color: var(--app-red);
+    }
+}
+
+.home-line {
+    display: flex;
+    flex: none;
+    justify-content: space-between;
+    gap: 9px;
+    padding-top: 7px;
+    border-top: 1px solid var(--app-line);
+
+    span {
+        color: var(--app-muted);
+    }
+}
+
+.home-empty {
+    margin: auto;
+    font-size: 13px;
+    color: var(--app-muted);
+}
+
+// Màn hẹp: bỏ khoá chiều cao, các khối xếp dọc và trang cuộn như thường
+@media (max-width: 1200px) {
+    .home {
+        height: auto;
+        min-height: 0;
+    }
+
+    .home-stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .home-row.is-top,
+    .home-row.is-bottom {
+        flex: none;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .home-chart {
+        flex: none;
+        height: 260px;
+    }
+
+    .home-body {
+        gap: 12px;
+    }
+}
+
+@media (max-width: 560px) {
+    .home-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
