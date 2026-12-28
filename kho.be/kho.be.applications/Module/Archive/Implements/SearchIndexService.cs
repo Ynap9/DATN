@@ -191,11 +191,7 @@ namespace kho.be.applications.Module.Archive.Implements
                             join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
                             join t in _khoDbContext.DocumentTypes.IgnoreQueryFilters() on x.DocumentTypeId equals t.Id into types
                             from t in types.DefaultIfEmpty()
-                            where d.Status == ArchiveConst.STATUS_ACTIVE && d.Mode != ArchiveConst.MODE_SECRET
-                                && !(from v in _khoDbContext.ArchiveDocumentDatas
-                                     join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
-                                     where v.DocumentId == x.Id && f.Code == ArchiveConst.ELEMENT_MODE && v.Value == ArchiveConst.MODE_SECRET
-                                     select v.Id).Any()
+                            where d.Status == ArchiveConst.STATUS_ACTIVE && d.Mode != ArchiveConst.MODE_SECRET && !FindSecretDocumentIds().Contains(x.Id)
                             select new
                             {
                                 x.Id,
@@ -306,6 +302,49 @@ namespace kho.be.applications.Module.Archive.Implements
                 }).ToList(),
                 TotalItems = query.Count(),
             };
+        }
+
+        // Chỉ văn bản được đưa lên tìm kiếm: chữ của văn bản Mật có thể còn trong bảng nhưng không được hiện
+        public PagingResult<ViewSearchIndexPageDto> FindPagePaging(FindPagingSearchIndexPageDto dto)
+        {
+            _logger.LogInformation($"{nameof(FindPagePaging)} source={dto.Source}, page={dto.PageNumber}, size={dto.PageSize}");
+            var query = from t in _khoDbContext.DocumentPageTexts
+                        join x in _khoDbContext.ArchiveDocuments on t.DocumentId equals x.Id
+                        join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
+                        where d.Status == ArchiveConst.STATUS_ACTIVE && d.Mode != ArchiveConst.MODE_SECRET && !FindSecretDocumentIds().Contains(x.Id)
+                            && (dto.Source == null || t.Source == dto.Source)
+                            && (String.IsNullOrEmpty(dto.Keyword) || d.FileCode.Contains(dto.Keyword) || x.DocId.Contains(dto.Keyword))
+                        orderby x.DossierId descending, x.Id, t.PageNumber
+                        select new ViewSearchIndexPageDto
+                        {
+                            Id = t.Id,
+                            DossierId = d.Id,
+                            FileCode = d.FileCode,
+                            DocumentId = x.Id,
+                            DocId = x.DocId,
+                            Subject = (from v in _khoDbContext.ArchiveDocumentDatas
+                                       join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
+                                       where v.DocumentId == x.Id && f.Code == ArchiveConst.ELEMENT_SUBJECT
+                                       select v.Value).FirstOrDefault(),
+                            PageNumber = t.PageNumber,
+                            Text = t.Text,
+                            Source = t.Source,
+                            CreatedDate = t.CreatedDate,
+                        };
+            return new PagingResult<ViewSearchIndexPageDto>
+            {
+                Items = query.Paging(dto).ToList(),
+                TotalItems = query.Count(),
+            };
+        }
+
+        // Hồ sơ không Mật vẫn có thể có văn bản Mật
+        private IQueryable<int> FindSecretDocumentIds()
+        {
+            return from v in _khoDbContext.ArchiveDocumentDatas
+                   join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
+                   where f.Code == ArchiveConst.ELEMENT_MODE && v.Value == ArchiveConst.MODE_SECRET
+                   select v.DocumentId;
         }
 
         // Chỉ dời giờ thử về hiện tại, tác vụ mỗi phút sẽ làm

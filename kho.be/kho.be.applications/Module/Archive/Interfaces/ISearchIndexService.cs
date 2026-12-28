@@ -12,6 +12,7 @@ namespace kho.be.applications.Module.Archive.Interfaces
         void Reconcile();
         ViewSearchIndexStatusDto FindStatus();
         PagingResult<ViewSearchIndexErrorDto> FindErrorPaging(FindPagingSearchIndexErrorDto dto);
+        PagingResult<ViewSearchIndexPageDto> FindPagePaging(FindPagingSearchIndexPageDto dto);
         void Retry(int dossierId);
         int StartRebuild(StartSearchRebuildDto dto);
         Task<SearchRebuildResultDto> RebuildFromJob(IBackgroundTaskProgress progress);

@@ -50,5 +50,6 @@ Lưu ý: lượt sao lưu chờ tác vụ nền xong, tối đa 30 phút. Kho l�
 |---|---|
 | `GET status` | Trạng thái máy chủ, số hồ sơ / trang đã lập chỉ mục, hồ sơ chờ, `blockedSince` (kẹt từ lúc nào), trang chờ OCR (không có chữ hoặc chữ hỏng), lượt dựng lại gần nhất |
 | `GET error/paging` | Mỗi hồ sơ lỗi một dòng. `lastAttemptDate` trống là đã tới lượt thử lại |
+| `GET page/paging` | Chữ từng trang trong `DocumentPageText`, lọc `keyword` (mã hồ sơ, mã văn bản), `source`; bỏ hồ sơ và văn bản Mật |
 | `POST error/{dossierId}/retry` | Dời giờ thử về hiện tại, tác vụ mỗi phút sẽ chạy |
 | `POST rebuild` | `requestId`; trả id tác vụ nền. Mã `212` khi đang có lượt chạy, `2501` khi không kết nối được máy chủ tìm kiếm |
