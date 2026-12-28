@@ -55,6 +55,6 @@ Bẫy: thiết kế có cột "Kết quả" ở Phiếu của tôi và bộ lọ
 các trường đó; muốn có thì thêm ở BE trước.
 
 Đã bấm trên trình duyệt với kho thật 2026-12-28: phiếu sao bản số (trả lại viên chức, trình lại, duyệt, cấp, độc giả tải), phiếu đọc hồ sơ có điều kiện
-(QLNN cho ý kiến, lãnh đạo duyệt, độc giả đọc trên màn). Chưa bấm: phiếu DIP và bản sao có xác thực vì cần ký token.
+(QLNN cho ý kiến, lãnh đạo duyệt, độc giả đọc trên màn). Phiếu DIP, bản sao có xác thực và kết quả trích xuất đã ký token thật, độc giả tải được.
 
 > **Tiếp:** [README.md](README.md)

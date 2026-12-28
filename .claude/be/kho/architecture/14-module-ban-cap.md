@@ -66,5 +66,7 @@ Mã lỗi 3161–3173: 3161 không thấy bản, 3162 tài liệu không còn ph
 không cấp được, 3166 đã có bản, 3167 bản chưa sẵn sàng, 3168 hết hạn tải, 3169 không trình ký được, 3170 không đóng gói được, 3171 không
 chọn dòng, 3172 không tạo được bản cấp, 3173 dữ liệu sai (ghi chú dài, lô ký nhiều phiếu).
 
-Lưu ý: ký bằng token thật với mẫu Bản sao có xác thực chưa kiểm (mới kiểm hình chữ ký bằng `kho.be.tests`); harness dùng bản giả của `ISystemSigningService` và gọi thẳng
-`ApplyAsync`. Bản sao và tệp xác thực chưa xem bằng mắt (máy không có công cụ dựng ảnh PDF).
+Bẫy: in tên lưu trữ làm đổi byte nên chữ ký gốc trong bản sao thành không hợp lệ, runner lại chặn ký tệp đã có chữ ký. `AddArchiveName` gọi
+`PdfSignatureFlattener.Flatten`: bỏ dữ liệu chữ ký, giữ hình khối (Đ40.2; chỉ DIP giữ chữ ký gốc, Đ42.1). Đừng bật "ký đè" cho mẫu để né lỗi.
+
+Đã ký token thật 28/12: bản sao có xác thực, tệp xác thực và gói DIP đều Hợp lệ, B-LT; độc giả tải được.
