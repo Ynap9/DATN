@@ -86,7 +86,7 @@ Hết file: lô `DONE`, `CloseSession`. Lô dừng giữa chừng thì `Pause` h
 - Nối bổ sung `/DSS` **sau** chữ ký chỉ khi: không lấy được dữ liệu trước lúc ký; file kiểm ra `B-T` (OCSP đã cũ vì chờ ký lâu); hoặc dữ liệu không chứa chứng thư của máy TSA đã đóng dấu. Mỗi lần nối ghi một cảnh báo log. Khi nối, OCSP chỉ dùng lại nếu được yêu cầu **sau lúc file nhận token TSA** (so đồng hồ máy chủ với đồng hồ máy chủ).
 - Không lấy được bằng chứng bắt buộc thì file vẫn `DONE` ở mức **B-T** (`SigningBatchFile.PadesLevel`), chữ ký đã có dấu thời gian không bị bỏ; ký tiếp không tự bổ sung DSS.
 - File đã có `/DSS` (ký chồng) thì gộp thêm vào các mảng cũ, kể cả mảng là object riêng.
-- Lưu ý: Microsoft Edge 158 báo chữ ký **invalid** ("Document has modifications that are not allowed") khi có **bất kỳ** bản nối nào sau chữ ký, kể cả bản chỉ chứa `/DSS`. Vì vậy `/DSS` phải nằm trong phần được ký; file phải nối bổ sung sẽ bị Edge báo như trên dù bộ kiểm của hệ thống vẫn đạt.
+- Lưu ý: Microsoft Edge 158 báo chữ ký **invalid** ("Document has modifications that are not allowed") khi có **bất kỳ** bản nối nào sau chữ ký, kể cả bản chỉ chứa `/DSS`. Vì vậy `/DSS` phải nằm trong phần được ký; file phải nối bổ sung sẽ bị Edge báo như trên dù bộ kiểm của hệ thống vẫn đạt. Ngoại lệ đã đo 28/12/2026 (Edge 159): bản nối gồm `/DSS` kèm dấu thời gian tài liệu (`/DocTimeStamp`, gia hạn ở kho) thì Edge báo mọi chữ ký hợp lệ.
 - Revocation của chính Root: chưa có nguồn công bố, chỉ nhúng CRL Root khi tải được.
 
 ## Chứng thư tin cậy
