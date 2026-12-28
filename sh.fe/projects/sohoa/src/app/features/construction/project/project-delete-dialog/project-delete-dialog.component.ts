@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, input, model, output } from '@angular/core';
+import { Component, DestroyRef, inject, input, model, OnChanges, output, SimpleChanges } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DialogModule } from 'primeng/dialog';
 import { MessageModule } from 'primeng/message';
@@ -19,7 +19,7 @@ function normalizeName(name: string) {
     imports: [SharedImports, DialogModule, MessageModule, TagModule],
     templateUrl: './project-delete-dialog.component.html',
 })
-export class ProjectDeleteDialogComponent extends BaseComponent {
+export class ProjectDeleteDialogComponent extends BaseComponent implements OnChanges {
     private readonly _projectService = inject(ProjectService);
     private readonly _destroyRef = inject(DestroyRef);
 
@@ -36,6 +36,11 @@ export class ProjectDeleteDialogComponent extends BaseComponent {
 
     get isNameMatched() {
         return normalizeName(this.typedName) === normalizeName(this.projectName());
+    }
+
+    // Nạp theo visible thay vì (onShow): PrimeNG phát onShow ngoài zone nên dữ liệu về mà hộp không vẽ lại
+    ngOnChanges(changes: SimpleChanges) {
+        if (changes['visible'] && this.visible()) this.loadDocumentTypeNames();
     }
 
     // Metadata lấy theo Id dự án vì danh sách phân trang / có lọc không đủ mọi dòng của dự án
