@@ -9,6 +9,7 @@ import { IPluginCertificate } from '@/models/plugin.model';
 import { ISignableProject, ISkippedSigningFile, IViewSigningBatch, IViewSigningBatchFile } from '@/models/signing-batch.model';
 import { ITemplatePosition, IViewTemplate, IViewTemplateDetail } from '@/models/template.model';
 import { DownloadService } from '@/core/http/download.service';
+import { readDroppedFiles } from '@/shared/utils/dropped-folder';
 import { readErrorResponse } from '@/shared/utils/file-response';
 import { PluginAgentService } from '@/services/plugin-agent.service';
 import { SigningBatchService } from '@/services/signing-batch.service';
@@ -319,10 +320,14 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
         input.value = '';
     }
 
-    onDropPending(event: DragEvent) {
+    async onDropPending(event: DragEvent) {
         event.preventDefault();
         this.isDragging = false;
-        this.addPending(Array.from(event.dataTransfer?.files ?? []));
+        try {
+            this.addPending(await readDroppedFiles(event));
+        } catch {
+            this.messageError('Không đọc được thư mục, hãy dùng nút Chọn thư mục');
+        }
     }
 
     // Chọn thư mục kéo theo mọi loại file: chỉ giữ PDF, bỏ trùng tên (máy chủ không nhận hai file trùng tên trong lô)
@@ -470,10 +475,17 @@ export class SigningBatchComponent extends BaseComponent implements OnDestroy {
         this.upload(files);
     }
 
-    onDrop(event: DragEvent) {
+    async onDrop(event: DragEvent) {
         event.preventDefault();
         this.isDragging = false;
-        this.upload(Array.from(event.dataTransfer?.files ?? []));
+        try {
+            const files = await readDroppedFiles(event);
+            const pdfFiles = files.filter((file) => file.name.toLowerCase().endsWith('.pdf'));
+            if (pdfFiles.length < files.length) this.messageWarning(`${files.length - pdfFiles.length} file bị bỏ qua (không phải PDF).`);
+            this.upload(pdfFiles);
+        } catch {
+            this.messageError('Không đọc được thư mục, hãy dùng nút Chọn thư mục');
+        }
     }
 
     // Gửi tuần tự từng lượt ≤ 200 file: hai lượt song song sẽ lấy trùng số thứ tự; file bị bỏ hiện kèm lý do
