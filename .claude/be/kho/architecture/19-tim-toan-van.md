@@ -58,7 +58,7 @@ Màn tìm văn bản theo trường không ghi vì tự tìm khi đang gõ, sẽ
 
 ## Gợi ý khi gõ
 
-`GET usage/search/suggest` (độc giả), `GET archive/document/suggest` (cán bộ), tham số `keyword` từ 2 tới 200 ký tự, trả tối đa 8 dòng chữ:
+`GET usage/search/suggest` (độc giả), `GET archive/document/suggest` (cán bộ), tham số `keyword` từ 1 tới 200 ký tự, trả tối đa 8 dòng chữ:
 
 1. Tối đa 3 từ hay tìm bắt đầu bằng chữ đang gõ, chỉ của nhóm người đang gõ, phải có kết quả và từ 3 người khác nhau tìm. Ít người tìm thì có thể là tên
    riêng của một vụ việc, gợi ý cho người khác là lộ việc người trước đang tìm.
@@ -80,7 +80,7 @@ Bẫy: cấu hình `Logging:LogLevel` trong appsettings không chặn được d
 | Mã | Khi nào |
 |---|---|
 | `3045` | Máy chủ tìm kiếm hỏng hoặc chưa cấu hình. Tìm theo hồ sơ vẫn chạy |
-| `3046` | Quá 60 lượt tìm / phút mỗi tài khoản, tính chung hai API; gợi ý đếm riêng, 120 lượt / phút |
+| `3046` | Quá 60 lượt tìm / phút mỗi tài khoản, tính chung hai API; gợi ý đếm riêng, 300 lượt / phút |
 | `3047`, `3048` | Đối soát từ khoá: khoảng ngày ngược; xuất quá 100.000 dòng |
 
 `UseRateLimiter` đặt sau `UseAuthorization`: scheme mặc định là Cookie nên trước đó chưa có người dùng của JWT, mọi tài khoản sẽ dùng chung một hạn mức.
