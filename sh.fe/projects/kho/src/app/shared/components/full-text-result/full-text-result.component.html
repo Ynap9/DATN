@@ -54,7 +54,7 @@
                         @if (cartService.hasDocument(item.documentId)) {
                             <span class="text-sm whitespace-nowrap text-muted-color"><i class="pi pi-check mr-1"></i>Đã thêm</span>
                         } @else {
-                            <p-button label="Thêm vào phiếu" icon="pi pi-plus" size="small" [text]="true" pTooltip="Thêm vào phiếu sao" (onClick)="addToCart(item)" />
+                            <p-button label="Thêm vào phiếu" icon="pi pi-plus" size="small" [text]="true" pTooltip="Thêm vào phiếu sao chép" (onClick)="addToCart(item)" />
                         }
                     </div>
                 }

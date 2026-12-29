@@ -11,7 +11,7 @@
 | `/kho/auth/user`, `/kho/auth/role` | Người dùng (thêm, gán vai trò, xoá), Vai trò + gán quyền | `Menu.Auth` |
 | `/kho/core/audit-log` | Nhật ký hệ thống | `Function.Core.AuditLog.View` |
 | `/kho/core/background-task` | Tiến độ xử lý | `Function.Core.BackgroundTask.View` |
-| `/kho/core/search-index` | Chỉ mục tìm kiếm ([be 19-2](../../../be/kho/architecture/19-2-chi-muc-tim-kiem.md)): số liệu, hồ sơ lỗi + Thử lại, Dựng lại toàn bộ. Tiến độ theo SignalR; còn hồ sơ chờ hoặc đang dựng thì hỏi lại 10 giây một lần | `Function.Core.SearchIndex.Manage` |
+| `/kho/core/search-index` | Chỉ mục tìm kiếm ([be 19-2](../../../be/kho/architecture/19-2-chi-muc-tim-kiem.md)): số liệu, tab Dữ liệu chỉ mục (chữ từng trang trong DB, bấm nội dung xem cả trang), tab Hồ sơ lỗi + Thử lại, Dựng lại toàn bộ. Tiến độ theo SignalR; còn hồ sơ chờ hoặc đang dựng thì hỏi lại 10 giây một lần | `Function.Core.SearchIndex.Manage` |
 | `/kho/core/notification` | Thông báo (không có trên menu, mở từ chuông) | Đăng nhập |
 | `/kho/digital-signature/template`, `template/:id` | Mẫu chữ ký, cấu hình mẫu | `Menu.DigitalSignature.Template` hoặc `Function.DigitalSignature.Template.View` |
 | `/kho/digital-signature/signing-batch`, `signing-batch-list` | Ký số (bước 1 chọn nguồn Từ máy / Từ kho lưu trữ: chọn phông + lần nạp, hệ thống đưa tệp chưa ký vào lô; `?fondsId=&accessionId=` chọn sẵn từ tab Lần nạp của phông, `?batchId=` mở lô có sẵn), Lịch sử ký số | `Menu.DigitalSignature.SigningBatch`, `Function.DigitalSignature.SigningBatch.View` hoặc `Function.DigitalSignature.SystemSign` (người chỉ có `SystemSign` không thấy ô tải file lên) |
@@ -106,6 +106,6 @@ Ngày 15/12/2026, chạy Chrome ẩn điều khiển qua CDP; FE chạy cổng 4
 - Lỗi tìm được khi kiểm: danh sách Lịch sử ký số ra cả lô đã xoá (BE, xem bẫy `IgnoreQueryFilters` ở
   [../../../be/kho/architecture/02-domain-data.md](../../../be/kho/architecture/02-domain-data.md)); đã sửa và gọi lại.
 
-Chưa kiểm: ký thật bằng token (cần plugin 3.2.0), ZIP lô đã ký, ảnh dấu / chữ ký tay của mẫu, kéo thả thư mục thật từ Explorer.
+Chưa kiểm: ký thật bằng token (cần plugin 3.2.0), ZIP lô đã ký, ảnh dấu / chữ ký tay của mẫu. Kéo thả thư mục vào màn ký đọc qua `readDroppedFiles`, lấy PDF ở cả thư mục con.
 
 > **Tiếp:** [04-tai-lieu-luu-tru.md](04-tai-lieu-luu-tru.md) — màn hồ sơ, văn bản lưu trữ và nạp gói.

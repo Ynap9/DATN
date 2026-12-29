@@ -8,6 +8,8 @@ namespace kho.be.applications.Module.Core.Dtos.Dashboard
         public int ReceivedDossierCount { get; set; }
         public int ReceivedPackageCount { get; set; }
         public List<DashboardRequestCountDto> Requests { get; set; } = [];
+        public List<DashboardDayCountDto> ReceivedDays { get; set; } = [];
+        public List<DashboardDayCountDto> RequestDays { get; set; } = [];
         public int NewReaderCount { get; set; }
         public int BackupPassedCount { get; set; }
         public int BackupNotPassedCount { get; set; }

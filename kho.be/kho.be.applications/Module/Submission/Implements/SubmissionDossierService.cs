@@ -363,7 +363,21 @@ namespace kho.be.applications.Module.Submission.Implements
                 Date = registration.SubmittedForApprovalDate,
                 HasFile = true,
             }, () => _formTemplateService.RenderDocx(FormTemplateConst.CODE_BC_XULY, _receiveService.BuildApprovedProcessReportData(registration.Id))));
-            foreach (var minutes in _approvalService.FindApplicableMinutesQuery(registration).AsNoTracking().OrderBy(m => m.Kind).ToList())
+            var minutesList = _approvalService.FindApplicableMinutesQuery(registration).AsNoTracking().OrderBy(m => m.Kind).ToList();
+            // Biên bản nhận gói lập ở bước nộp; đăng ký đã ký bản ở bước phê duyệt thì chỉ lấy bản đã ký
+            if (registration.SubmitMethod == SubmissionConst.SUBMIT_METHOD_DIRECT && !String.IsNullOrEmpty(registration.HandoverJson)
+                && minutesList.All(m => m.Kind != SubmissionApprovalConst.MINUTES_KIND_HANDOVER_PACKAGE))
+            {
+                files.Add(new SubmissionProcessFileDto(null, new ProcessDossierFileDto
+                {
+                    Group = SubmissionDossierConst.FILE_GROUP_MINUTES,
+                    Name = SubmissionApprovalConst.MINUTES_KIND_NAMES[SubmissionApprovalConst.MINUTES_KIND_HANDOVER_PACKAGE],
+                    FileName = String.Format(SubmissionConst.HANDOVER_FILE_NAME_FORMAT, code),
+                    Date = registration.ReceivedDate,
+                    HasFile = true,
+                }, () => _registrationService.BuildHandoverFile(registration).Content));
+            }
+            foreach (var minutes in minutesList)
             {
                 var (objectKey, version, suffix) = minutes.SignedByAgencyObjectKey != null
                     ? (minutes.SignedByAgencyObjectKey, SubmissionDossierConst.VERSION_AGENCY_SIGNED, SubmissionApprovalConst.FILE_NAME_AGENCY_SUFFIX)

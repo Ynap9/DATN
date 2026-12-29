@@ -17,6 +17,8 @@ Service nào đổi trạng thái, đặc tả, nhóm hoặc mức công bố c�
 việc cùng lưu. Quên gọi thì kết quả tìm bị cũ tới lượt đối soát.
 
 - Đang sao lưu hoặc lượt trước chưa xong thì bỏ qua. Hồ sơ lỗi thì chờ gấp đôi lần trước, tối đa 1 giờ.
+- Hàng đợi kẹt: hồ sơ chờ quá 10 phút (`BLOCKED_MINUTES`) mà khoá vẫn bị giữ, không có chữ mới đọc, không phải đang dựng lại thì ghi log, báo
+  chuông quản trị (`SEARCH_QUEUE_BLOCKED`, tối đa một tin mỗi giờ) và hiện cảnh báo ở màn quản lý. Thường do đứt VPN: phiên SQL chết còn giữ khoá.
 - Chữ PDF tách một lần bằng PdfPig (`PdfTextExternal`), lưu ở `DocumentPageText`. Trang chữ hỏng (`VietnameseTextUtils.IsBroken`) chỉ tìm được theo đặc tả.
 - Một tệp PDF không đọc được thì các văn bản còn lại của hồ sơ vẫn lên chỉ mục, hồ sơ nằm lại hàng đợi kèm mã văn bản hỏng.
 - Xoá chỉ mục trên máy chủ thì lượt sau tự tạo và nạp lại. Máy chủ tắt thì hàng đợi nằm chờ, không tính là lần lỗi.
@@ -46,7 +48,8 @@ Lưu ý: lượt sao lưu chờ tác vụ nền xong, tối đa 30 phút. Kho l�
 
 | API | Nội dung |
 |---|---|
-| `GET status` | Trạng thái máy chủ, số hồ sơ / trang đã lập chỉ mục, hồ sơ chờ, trang chờ OCR (không có chữ hoặc chữ hỏng), lượt dựng lại gần nhất |
+| `GET status` | Trạng thái máy chủ, số hồ sơ / trang đã lập chỉ mục, hồ sơ chờ, `blockedSince` (kẹt từ lúc nào), trang chờ OCR (không có chữ hoặc chữ hỏng), lượt dựng lại gần nhất |
 | `GET error/paging` | Mỗi hồ sơ lỗi một dòng. `lastAttemptDate` trống là đã tới lượt thử lại |
+| `GET page/paging` | Chữ từng trang trong `DocumentPageText`, lọc `keyword` (mã hồ sơ, mã văn bản), `source`; bỏ hồ sơ và văn bản Mật |
 | `POST error/{dossierId}/retry` | Dời giờ thử về hiện tại, tác vụ mỗi phút sẽ chạy |
 | `POST rebuild` | `requestId`; trả id tác vụ nền. Mã `212` khi đang có lượt chạy, `2501` khi không kết nối được máy chủ tìm kiếm |

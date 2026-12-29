@@ -1,6 +1,6 @@
 # Trang chủ số liệu và báo cáo thống kê theo kỳ
 
-> `DashboardService` (module Core): thẻ số liệu, việc cần chú ý, hoạt động trong kỳ, xuất Excel (NĐ 113 Đ21.1, TT05 Đ44.3b). Cập nhật 2026-12-22.
+> `DashboardService` (module Core): thẻ số liệu, việc cần chú ý, hoạt động trong kỳ, xuất Excel (NĐ 113 Đ21.1, TT05 Đ44.3b). Cập nhật 2026-12-28.
 > Màn: [FE 13](../../../fe/kho/architecture/13-trang-chu-so-lieu.md).
 
 Chỉ đọc bảng của các module khác, không bảng riêng, không migration. Mỗi khối số liệu một truy vấn gộp ở SQL, không tải dòng về đếm.
@@ -11,9 +11,9 @@ Chỉ đọc bảng của các module khác, không bảng riêng, không migrat
 
 | API | Trả về |
 |---|---|
-| `GET summary` | Phông; hồ sơ, gói tài liệu, văn bản, trang, dung lượng (byte) của hồ sơ Đang lưu; số Xem xét hủy, Đã hủy |
+| `GET summary` | Phông; hồ sơ, gói tài liệu, văn bản, trang, dung lượng (byte) của hồ sơ Đang lưu; số Xem xét hủy, Đã hủy; `publishLevels` hồ sơ theo mức công bố, `documentTypes` văn bản theo tên loại |
 | `GET attention` | Danh sách khối có việc: `type`, `typeName`, `count`, `refId` |
-| `GET activity?fromDate&toDate` | Hoạt động và tỷ lệ đúng hạn trong kỳ; thiếu ngày thì lấy 30 ngày gần nhất, tính cả hôm nay |
+| `GET activity?fromDate&toDate` | Hoạt động và tỷ lệ đúng hạn trong kỳ, `receivedDays` / `requestDays` theo ngày và loại; thiếu ngày thì lấy 30 ngày gần nhất, tính cả hôm nay |
 | `GET export?fromDate&toDate` | Tệp `ThongKeKho_<từ>_<đến>.xlsx`; lỗi trả HTTP 200 kèm JSON |
 
 Mã lỗi: 4501 khoảng ngày sai, 4502 xuất quá 1 năm (chỉ `export` giới hạn, `activity` thì không).
@@ -45,6 +45,10 @@ Kiểm chữ ký: màn đó hiện nguyên kết quả của lượt.
   gửi đầu. Đừng dùng `ReviewedDate`: lần xét lại ghi đè cột này, kho sẽ bị tính trễ vì cơ quan nộp sửa lâu.
 - **Phiếu yêu cầu** so với lúc chuyển Đã trả kết quả / Từ chối; phiếu độc giả tự huỷ bỏ ra.
 - **Chữ ký sắp hết hạn bảo vệ** lấy từ lượt kiểm hoàn thành gần nhất trong kỳ; kỳ không có lượt nào thì null, khác với 0.
+
+- **Theo ngày**: chỉ trả ngày có phát sinh, FE tự điền 0. `receivedDays` cùng truy vấn với số hồ sơ vào kho nên cộng lại luôn bằng nhau.
+- **Văn bản theo loại** (không theo kỳ): đọc trường `type_name` của hồ sơ Đang lưu, mã ngoài bảng mã thì hiện nguyên; văn bản chưa có loại
+  không nằm trong danh sách, FE cộng vào "Loại khác".
 
 ## Tệp Excel
 

@@ -17,6 +17,7 @@ import {
     APPROVAL_URL,
     REGISTRATION_STATUS,
     REGISTRATION_STATUSES,
+    SUBMIT_METHOD,
 } from '@/shared/constants/submission.constants';
 import { ApprovalMinutesComponent } from '../approval-minutes/approval-minutes.component';
 import { ProcessDossierComponent } from '../process-dossier/process-dossier.component';
@@ -76,6 +77,10 @@ export class ApprovalDetailComponent extends BaseComponent {
 
     override ngOnInit(): void {
         this.load();
+    }
+
+    get isDirect() {
+        return this.detail?.submitMethod === SUBMIT_METHOD.DIRECT;
     }
 
     get isProposed() {

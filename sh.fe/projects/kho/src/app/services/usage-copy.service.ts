@@ -25,6 +25,11 @@ export class UsageCopyService {
         return this.http.post<IBaseResponseWithData<IUsageCopyTaskResult>>(`${this.api}/dip`, { requestId, itemIds });
     }
 
+    // Tạo lại tệp của bản đang chờ ký, giữ số xác thực
+    reissueCopies(requestId: number, copyIds: number[]) {
+        return this.http.post<IBaseResponseWithData<IUsageCopyTaskResult>>(`${this.api}/reissue`, { requestId, copyIds });
+    }
+
     packageDip(copyIds: number[]) {
         return this.http.post<IBaseResponseWithData<IUsageCopyTaskResult>>(`${this.api}/dip/package`, { copyIds });
     }

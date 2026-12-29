@@ -1,5 +1,5 @@
 <p-dialog header="Xóa dự án" [(visible)]="visible" [modal]="true" [draggable]="false" [closable]="!deleting" [closeOnEscape]="!deleting"
-    [style]="{ width: '540px' }" [breakpoints]="{ '640px': '95vw' }" (onShow)="loadDocumentTypeNames()" (onHide)="reset()">
+    [style]="{ width: '540px' }" [breakpoints]="{ '640px': '95vw' }" (onHide)="reset()">
     <div class="flex flex-col gap-3 text-sm">
         <p-message severity="error" size="small">
             Xóa dự án sẽ xóa toàn bộ văn bản, dữ liệu nhập, lịch sử kiểm tra và QA, phiếu chia việc, thành viên và giá, cấu hình AI của

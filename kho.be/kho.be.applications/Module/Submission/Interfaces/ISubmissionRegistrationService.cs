@@ -30,5 +30,6 @@ namespace kho.be.applications.Module.Submission.Interfaces
         FindHandoverDto FindHandover(int registrationId);
         void SaveHandover(int registrationId, SaveHandoverDto dto);
         ExportFileDto ExportHandoverReport(int registrationId);
+        ExportFileDto BuildHandoverFile(SubmissionRegistration registration);
     }
 }

@@ -59,7 +59,7 @@
                         <app-receive-detail [embeddedRegistrationId]="registrationId" />
                     </p-tabpanel>
                     <p-tabpanel [value]="tabs.MINUTES">
-                        <app-approval-minutes [registrationId]="registrationId" [readonly]="true" (countChange)="minutesCount = $event" />
+                        <app-approval-minutes [registrationId]="registrationId" [readonly]="true" [isDirect]="isDirect" (countChange)="minutesCount = $event" />
                     </p-tabpanel>
                     <p-tabpanel [value]="tabs.PROCESS"><app-process-dossier [registrationId]="registrationId" /></p-tabpanel>
                     <p-tabpanel [value]="tabs.HISTORY"><app-registration-view section="history" [summary]="summary" [detail]="detail" /></p-tabpanel>

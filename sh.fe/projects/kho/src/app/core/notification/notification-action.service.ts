@@ -5,6 +5,7 @@ import { INotification } from '@/models/notification.model';
 import { openBackgroundTaskDetail } from '@/shared/components/background-task-detail-dialog/background-task-detail-dialog.component';
 import { ARCHIVE_DOSSIER_URL, archiveDuplicateUrl, archiveIntegrityRunUrl } from '@/shared/constants/archive.constants';
 import { ARCHIVE_SIGNATURE_CHECK_URL } from '@/shared/constants/archive-signature-check.constants';
+import { SEARCH_INDEX_URL } from '@/shared/constants/search-index.constants';
 import { backupRunUrl } from '@/shared/constants/backup.constants';
 import { DISPOSAL_LIST_URL, disposalProposalUrl } from '@/shared/constants/disposal.constants';
 import { NOTIFICATION_TYPE, TRACKING_REF_TYPE } from '@/shared/constants/notification.constants';
@@ -45,6 +46,7 @@ export class NotificationActionService {
             if (notification.type === NOTIFICATION_TYPE.TRACKING_DUE || notification.type === NOTIFICATION_TYPE.TRACKING_OVERDUE) return 'Mở việc';
             if (notification.type === NOTIFICATION_TYPE.BACKUP_NOT_PASSED || notification.type === NOTIFICATION_TYPE.BACKUP_FAILED) return 'Xem lượt sao lưu';
             if (notification.type === NOTIFICATION_TYPE.SIGNATURE_CHECK_WARNING) return 'Xem kết quả kiểm';
+            if (notification.type === NOTIFICATION_TYPE.SEARCH_QUEUE_BLOCKED) return 'Xem chỉ mục';
             return notification.type === NOTIFICATION_TYPE.ARCHIVE_DUPLICATE_PENDING ? 'Xử lý trùng' : 'Xem hồ sơ';
         }
         return this.hasTaskDetail(notification) ? 'Xem chi tiết' : null;
@@ -68,6 +70,7 @@ export class NotificationActionService {
     // chữ ký cần xử lý → màn Kiểm chữ ký định kỳ; nhắc hạn chung → màn chi tiết gốc theo refType
     private refUrl(notification: INotification): string | null {
         if (notification.type === NOTIFICATION_TYPE.SUBMISSION_DUE_SUMMARY) return SUBMISSION_DUE_URL;
+        if (notification.type === NOTIFICATION_TYPE.SEARCH_QUEUE_BLOCKED) return SEARCH_INDEX_URL;
         const refId = Number(notification.refId);
         if (!refId) return null;
         switch (notification.type) {

@@ -141,7 +141,7 @@ namespace sh.be.applications.Module.Construction.Jobs
                     return;
                 }
 
-                var sentKeys = await _projectDeadlineNotificationRepository.GetSentKeysAsync(notifiedProjects.Select(notifiedProject => notifiedProject.Project.Id).ToList());
+                var closedMailKeys = await _projectDeadlineNotificationRepository.GetClosedMailKeysAsync(notifiedProjects.Select(notifiedProject => notifiedProject.Project.Id).ToList(), today);
                 var sentMailCount = 0;
                 var failedMailCount = 0;
                 foreach (var (project, notificationType) in notifiedProjects)
@@ -151,13 +151,16 @@ namespace sh.be.applications.Module.Construction.Jobs
                     var subject = ProjectDomainService.BuildDeadlineMailSubject(notificationType!.Value, project.Name);
                     foreach (var recipient in recipients)
                     {
-                        if (!sentKeys.Add(ProjectDomainService.BuildDeadlineSentKey(project.Id, notificationType.Value, endedAt, recipient)))
+                        if (!closedMailKeys.Add(ProjectDomainService.BuildDeadlineSentKey(project.Id, notificationType.Value, endedAt, recipient)))
                         {
                             continue;
                         }
 
                         var notification = ProjectDeadlineNotification.Create(project.Id, project.Name, notificationType.Value, endedAt, daysLeft,
                             recipient, subject, BackgroundJobConst.SYSTEM_USER, GetVietnamTime());
+                        // Lưu trước khi gửi: tiến trình tắt giữa chừng thì lần chạy sau không gửi lại mail đã đi
+                        _projectDeadlineNotificationRepository.Add(notification);
+                        await _unitOfWork.SaveChangesAsync();
                         try
                         {
                             await _mailExternal.SendProjectDeadlineAsync(recipient, subject, project.Name, endedAt, daysLeft, notificationType.Value);
@@ -167,12 +170,11 @@ namespace sh.be.applications.Module.Construction.Jobs
                         {
                             _logger.LogError(ex, $"{nameof(ExecuteAsync)}, gửi mail lỗi, projectId={project.Id}, toAddress={recipient}");
                             notification.MarkFailed(ex.Message);
+                            await _unitOfWork.SaveChangesAsync();
                             failedMailCount++;
                         }
-                        _projectDeadlineNotificationRepository.Add(notification);
                     }
                 }
-                await _unitOfWork.SaveChangesAsync();
 
                 _logger.LogInformation($"{nameof(ExecuteAsync)}, end, expiredProjectCount={expiredProjectIds.Count}, sentMailCount={sentMailCount}, failedMailCount={failedMailCount}");
             }

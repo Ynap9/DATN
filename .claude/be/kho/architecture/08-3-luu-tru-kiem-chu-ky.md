@@ -71,5 +71,5 @@ LocalDB `KHO_DB_N01`, PDF ký bằng PKI thử (Root thử ghim qua `DigitalSign
 gồm thu hồi trước / sau ký, bị sửa, hai chữ ký, tệp thiếu; lọc, thông báo, job `system`, ký lại 2 lần → phiên bản 1 Ký số / 2 Ký lại,
 URL phiên bản cũ đúng SHA, AccessLog) + 12 ca đường biên của hàm phân loại (60 / 61 ngày, ngày theo giờ Việt Nam, thứ tự ưu tiên).
 Gia hạn: thử đóng dấu tài liệu bằng TSA tự ký trên 3 PDF có chữ ký CAdES thật và một lần gia hạn thứ hai: byte chữ ký cũ giữ nguyên, token
-khớp ByteRange, phần nối sau chữ ký cũ chỉ gồm DSS + dấu (không lẫn đối tượng lạ), PDFsharp mở được. Chưa chạy với TSA thật, chưa chạy cả
-tác vụ nền trên LocalDB, chưa mở bằng Adobe / Edge.
+khớp ByteRange, phần nối sau chữ ký cũ chỉ gồm DSS + dấu (không lẫn đối tượng lạ), PDFsharp mở được. Kho thật 28/12/2026, TSA Ban Cơ yếu: tác vụ gia hạn đạt,
+OpenSSL xác nhận chữ ký gốc và dấu mới nguyên vẹn, Edge 159 báo mọi chữ ký hợp lệ (sửa 1 byte thì báo không hợp lệ). Chưa mở bằng Adobe.

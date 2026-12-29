@@ -86,6 +86,20 @@ namespace kho.be.api.Controllers.Module.Usage
             }
         }
 
+        [HttpPost("reissue")]
+        [Permission(PermissionConstants.FUNCTION_COPY_ISSUE)]
+        public ApiResponse ReissueCopies([FromBody] ReissueUsageCopyDto dto)
+        {
+            try
+            {
+                return new(_usageCopyService.ReissueCopies(dto));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
         [HttpPost("dip/package")]
         [Permission(PermissionConstants.FUNCTION_COPY_ISSUE)]
         public ApiResponse PackageDip([FromBody] PackageUsageDipDto dto)
