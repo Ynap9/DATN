@@ -24,6 +24,22 @@ export async function readDroppedFolder(folder: FileSystemDirectoryEntry): Promi
     return files;
 }
 
+// Mọi file được kéo thả, thư mục thì lấy cả file bên trong. Đọc items trước lần await đầu vì sau đó DataTransfer hết hiệu lực
+export async function readDroppedFiles(event: DragEvent): Promise<File[]> {
+    const files: File[] = [];
+    const folders: FileSystemDirectoryEntry[] = [];
+    for (const item of Array.from(event.dataTransfer?.items ?? [])) {
+        const entry = item.webkitGetAsEntry();
+        const file = item.getAsFile();
+        if (entry?.isDirectory) folders.push(entry as FileSystemDirectoryEntry);
+        else if (file) files.push(file);
+    }
+    for (const folder of folders) {
+        files.push(...(await readDroppedFolder(folder)).map((item) => item.file));
+    }
+    return files;
+}
+
 function readEntries(reader: FileSystemDirectoryReader) {
     return new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
 }

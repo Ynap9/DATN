@@ -7,6 +7,8 @@ export interface ISearchIndexStatus {
     dossierCount: number | null;
     pageCount: number | null;
     waitingDossierCount: number;
+    // Hàng đợi ngừng chạy từ lúc này; null là bình thường
+    blockedSince: string | null;
     ocrPageCount: number;
     // Lượt dựng lại gần nhất
     rebuild: ISearchRebuild | null;
@@ -33,3 +35,22 @@ export interface ISearchIndexError {
 }
 
 export type IFindPagingSearchIndexError = IBaseRequestPaging;
+
+export interface ISearchIndexPage {
+    id: number;
+    dossierId: number;
+    fileCode: string;
+    documentId: number;
+    docId: string;
+    subject: string | null;
+    pageNumber: number;
+    text: string;
+    // SEARCH_INDEX_SOURCE
+    source: number;
+    createdDate: string;
+}
+
+export interface IFindPagingSearchIndexPage extends IBaseRequestPaging {
+    keyword?: string;
+    source?: number;
+}

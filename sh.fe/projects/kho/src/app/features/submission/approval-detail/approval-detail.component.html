@@ -57,7 +57,7 @@
 
             @if (isCompleted) {
                 <p-tabpanel [value]="tabs.MINUTES">
-                    <app-approval-minutes [registrationId]="registrationId" (countChange)="minutesCount = $event" />
+                    <app-approval-minutes [registrationId]="registrationId" [isDirect]="isDirect" (countChange)="minutesCount = $event" />
                 </p-tabpanel>
             }
 

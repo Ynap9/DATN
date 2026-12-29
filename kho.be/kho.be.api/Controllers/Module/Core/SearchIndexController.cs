@@ -52,6 +52,20 @@ namespace kho.be.api.Controllers.Module.Core
             }
         }
 
+        [HttpGet("page/paging")]
+        [Permission(PermissionConstants.FUNCTION_SEARCH_INDEX_MANAGE)]
+        public ApiResponse FindPagePaging([FromQuery] FindPagingSearchIndexPageDto dto)
+        {
+            try
+            {
+                return new(_searchIndexService.FindPagePaging(dto));
+            }
+            catch (Exception ex)
+            {
+                return OkException(ex);
+            }
+        }
+
         [HttpPost("rebuild")]
         [Permission(PermissionConstants.FUNCTION_SEARCH_INDEX_MANAGE)]
         public ApiResponse StartRebuild([FromBody] StartSearchRebuildDto dto)

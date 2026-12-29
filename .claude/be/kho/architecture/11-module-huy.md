@@ -57,7 +57,7 @@ Gia hạn = đánh giá lại (NĐ 113 Đ18), chỉ dòng lý do 2 còn Xem xét
   (lý do "Gia hạn (đánh giá lại): …"): một `SaveChanges` gồm dòng danh mục, hồ sơ, lịch sử sửa, PREMIS, `AipOutdated`. Lỗi kiểm của
   `UpdateDossier` (thiếu trường bắt buộc) thì không lưu gì. Hộp gia hạn nhận giá trị cho trường bắt buộc đang trống (không sửa trường khác).
 - Tài liệu: gọi `ArchiveEditService.UpdateDocument` đổi `maintenance`; văn bản thiếu trường TT05 bắt buộc thì bị từ chối theo luật sửa văn bản
-  (hộp gia hạn tài liệu không có ô điền trường thiếu).
+  (hộp gia hạn tài liệu không có ô điền: liệt kê trường thiếu và khoá nút, sửa văn bản trước). Gia hạn hồ sơ không kéo theo văn bản.
 
 Giữ lại (NĐ 113 Đ20.3), không đổi thời hạn, lý do bắt buộc: dòng → Giữ lại, hồ sơ của dòng cả hồ sơ về Đang lưu, một dòng `ArchiveEditLog`
 loại Giữ lại (không khôi phục được), PREMIS `appraisal`, nhật ký. Hai đường vào:

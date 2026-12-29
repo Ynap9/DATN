@@ -320,7 +320,7 @@ namespace kho.be.applications.Module.Disposal.Implements
         }
 
         // Dữ liệu hộp gia hạn: chỉ dòng hết hạn còn Xem xét hủy; thời hạn chọn được là các thời hạn dài hơn hiện tại
-        // (tài liệu không dài hơn hồ sơ); dòng hồ sơ kèm các trường bắt buộc còn thiếu mà lần sửa hồ sơ sẽ đòi
+        // (tài liệu không dài hơn hồ sơ); kèm các trường bắt buộc còn thiếu mà lần sửa hồ sơ / văn bản sẽ đòi
         public DisposalExtendFormDto FindExtendForm(int itemId)
         {
             _logger.LogInformation($"{nameof(FindExtendForm)} itemId={itemId}");
@@ -365,6 +365,14 @@ namespace kho.be.applications.Module.Disposal.Implements
                 form.ExpiryYear = issuedYear != null && form.Maintenance != null && ArchiveConst.MAINTENANCE_YEARS.TryGetValue(form.Maintenance, out var years)
                     ? issuedYear + years : null;
                 form.MaintenanceOptions = FindLongerMaintenances(codeGroup, form.Maintenance, dossier.Maintenance);
+                var requiredFields = _packageConfigService.GetVerifyConfig(ArchiveConst.KIND_SIP_PACKAGE_TYPES[dossier.Kind], [PackageSchemaConst.METADATA_TEXT])
+                    .Schemas.First().Fields.Where(f => f.Requirement == PackageSchemaFieldConst.REQUIRED).ToDictionary(f => f.ElementName);
+                form.MissingFields = _khoDbContext.DocumentFields
+                    .Where(f => f.DocumentTypeId == document.DocumentTypeId && f.Source == DocumentTypeConst.SOURCE_TT05 && requiredFields.Keys.Contains(f.Code)
+                        && !_khoDbContext.ArchiveDocumentDatas.Any(v => v.DocumentId == document.Id && v.FieldId == f.Id && v.Value != String.Empty))
+                    .Select(f => f.Code).AsEnumerable()
+                    .Select(code => new DisposalMissingFieldDto { Element = code, Label = requiredFields[code].DisplayName, DataType = requiredFields[code].DataType })
+                    .ToList();
             }
             form.MaintenanceName = form.Maintenance != null
                 ? _packageConfigService.FindCodeName(_packageConfigService.FindCodeNames(codeGroup != null ? [codeGroup] : []), codeGroup, form.Maintenance)

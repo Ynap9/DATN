@@ -70,6 +70,13 @@ namespace kho.be.tests.Search
             Assert.Equal(["từ hay tìm"], Suggest(serverFails: true));
         }
 
+        [Fact]
+        public void Suggest_StartsFromFirstCharacter()
+        {
+            Assert.Equal(["từ hay tìm", "Tiêu đề hồ sơ", "Trích yếu"], Suggest(keyword: "t"));
+            Assert.Empty(Suggest(keyword: " "));
+        }
+
         private static List<GetListFullTextDocumentDto> Search(int publishLevel, ReaderScopeDto? reader, bool matchedMetadata = true, string dossierMode = "01",
             string documentMode = "01", bool deleted = false)
         {
@@ -83,7 +90,7 @@ namespace kho.be.tests.Search
             return CreateService(context, external).SearchDocuments(new FindPagingFullTextDto { Keyword = "a" }, null, reader, context.ArchiveDossiers).Items.ToList();
         }
 
-        private static List<string> Suggest(string documentMode = "01", bool serverFails = false)
+        private static List<string> Suggest(string documentMode = "01", bool serverFails = false, string keyword = "tu")
         {
             using var context = CreateContext(PublishConst.LEVEL_FULL_TEXT, documentMode: documentMode);
             var external = new Mock<ISearchExternal>();
@@ -93,7 +100,7 @@ namespace kho.be.tests.Search
             {
                 external.Setup(x => x.SuggestDossiers(It.IsAny<string>(), null, It.IsAny<int>())).Throws(new InvalidOperationException());
             }
-            return CreateService(context, external).Suggest("tu", null, context.ArchiveDossiers);
+            return CreateService(context, external).Suggest(keyword, null, context.ArchiveDossiers);
         }
 
         private static FullTextSearchService CreateService(KhoDbContext context, Mock<ISearchExternal> external)

@@ -13,7 +13,7 @@ const DATE_PLACEHOLDER = 'dd/mm/yyyy';
 const DATA_TYPE_DATE = 3;
 
 // Gia hạn = đánh giá lại dòng hết hạn: chọn thời hạn dài hơn, lý do bắt buộc. Hồ sơ về Đang lưu, thời hạn mới vào Lịch sử sửa và dựng lại AIP;
-// hồ sơ cũ thiếu trường bắt buộc thì điền ngay trong hộp này. Đóng trả true khi đã gia hạn
+// hồ sơ cũ thiếu trường bắt buộc thì điền ngay trong hộp này, văn bản thiếu thì phải sửa văn bản trước. Đóng trả true khi đã gia hạn
 @Component({
     selector: 'app-disposal-extend-dialog',
     imports: [SharedImports, AppSelectComponent, AppInputTextComponent],
@@ -31,7 +31,7 @@ const DATA_TYPE_DATE = 3;
                     </div>
                     <app-select label="Thời hạn mới" formControlName="maintenance" [options]="maintenanceOptions" optionLabel="label" optionValue="code"
                         [required]="true" />
-                    @for (field of data.missingFields; track field.element) {
+                    @for (field of isDocument ? [] : data.missingFields; track field.element) {
                         @if (field.options.length) {
                             <app-select [label]="field.label" [formControlName]="field.element" [options]="fieldOptions[field.element]" optionLabel="label"
                                 optionValue="code" [required]="true" />
@@ -43,12 +43,15 @@ const DATA_TYPE_DATE = 3;
                     <app-input-text label="Lý do" formControlName="reason" [required]="true" [maxlength]="'' + maxLength.REASON" [textarea]="true" [rows]="3" />
                 </div>
                 @if (data.missingFields.length) {
-                    <p class="mb-0 mt-3 text-sm text-[var(--app-amber)]">Hồ sơ còn thiếu trường bắt buộc, điền đủ để gia hạn.</p>
+                    <p class="mb-0 mt-3 text-sm text-[var(--app-amber)]">
+                        {{ isDocument ? 'Văn bản còn thiếu trường bắt buộc: ' + missingLabels + '. Sửa văn bản trong Dữ liệu lưu trữ trước rồi gia hạn.'
+                            : 'Hồ sơ còn thiếu trường bắt buộc, điền đủ để gia hạn.' }}
+                    </p>
                 }
                 <p class="mb-0 mt-3 text-sm text-muted-color">{{ hint }}</p>
                 <div class="mt-6 flex justify-end gap-2">
                     <p-button label="Hủy" severity="secondary" [outlined]="true" (onClick)="close()" />
-                    <p-button type="submit" label="Gia hạn" [loading]="saving" [disabled]="!maintenanceOptions.length" />
+                    <p-button type="submit" label="Gia hạn" [loading]="saving" [disabled]="!maintenanceOptions.length || (isDocument && !!data.missingFields.length)" />
                 </div>
             </form>
         } @else {
@@ -77,8 +80,16 @@ export class DisposalExtendDialogComponent extends BaseComponent {
         reason: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     });
 
+    get isDocument() {
+        return this.data?.level === DISPOSAL_LEVEL.DOCUMENT;
+    }
+
+    get missingLabels() {
+        return this.data?.missingFields.map((field) => field.label).join(', ');
+    }
+
     get hint() {
-        return this.data?.level === DISPOSAL_LEVEL.DOCUMENT
+        return this.isDocument
             ? 'Thời hạn mới của tài liệu ghi vào Lịch sử sửa, không dài hơn thời hạn hồ sơ. Không gia hạn thì tài liệu nằm trong danh mục chờ Hội đồng xét huỷ.'
             : 'Hồ sơ về Đang lưu, thời hạn mới ghi vào Lịch sử sửa và dựng lại AIP. Không gia hạn thì hồ sơ nằm trong danh mục chờ Hội đồng xét huỷ.';
     }
@@ -93,7 +104,7 @@ export class DisposalExtendDialogComponent extends BaseComponent {
                     return;
                 }
                 this.maintenanceOptions = res.data.maintenanceOptions.map((option) => ({ code: option.code, label: `${option.code} · ${option.name}` }));
-                for (const field of res.data.missingFields) {
+                for (const field of res.data.level === DISPOSAL_LEVEL.DOCUMENT ? [] : res.data.missingFields) {
                     this.form.addControl(field.element, new FormControl('', { nonNullable: true, validators: [Validators.required] }));
                     this.fieldOptions[field.element] = field.options.map((option) => ({ code: option.code, label: `${option.code} · ${option.name}` }));
                 }

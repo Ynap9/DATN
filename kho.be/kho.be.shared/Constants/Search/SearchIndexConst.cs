@@ -14,6 +14,11 @@ namespace kho.be.shared.Constants.Search
         // Lượt trước chưa xong thì lượt mới bỏ qua, không chờ
         public const string QUEUE_LOCK_NAME = "baoquan.SearchOutbox.Process";
 
+        // Hồ sơ chờ quá lâu mà không có chữ nào được đọc thêm: thường do đứt mạng, kết nối chết còn giữ khoá hàng đợi
+        public const int BLOCKED_MINUTES = 10;
+        public const int BLOCKED_NOTIFY_INTERVAL_MINUTES = 60;
+        public const string BLOCKED_BODY_FORMAT = "{0} hồ sơ chờ cập nhật, lâu nhất từ {1:HH:mm dd/MM}. Khoá hàng đợi đang bị giữ, có thể do đứt kết nối cơ sở dữ liệu";
+
         public const string REF_TYPE_REBUILD = "SearchIndex";
         public const string REF_ID_ALL = "all";
         public const string REBUILD_EXCLUSIVE_KEY = "SEARCH_REBUILD";

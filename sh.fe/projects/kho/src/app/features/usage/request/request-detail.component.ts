@@ -372,6 +372,14 @@ export class RequestDetailComponent extends BaseComponent {
         this.runTask(this._usageCopyService.buildDip(this.request!.id, this.dipItems.map((item) => item.id)), 'Đang tạo tệp xác thực của gói DIP');
     }
 
+    reissueCopies() {
+        const copies = this.signableCopies;
+        this.confirmAction(
+            { header: 'Cấp lại bản chờ ký', message: `Tạo lại tệp của ${copies.length} bản chờ ký? Số xác thực giữ nguyên, lô ký cũ không dùng được nữa.` },
+            () => this.runTask(this._usageCopyService.reissueCopies(this.request!.id, copies.map((copy) => copy.id)), 'Đang tạo lại bản chờ ký'),
+        );
+    }
+
     packageDip() {
         this.runTask(this._usageCopyService.packageDip(this.packageCopies.map((copy) => copy.id)), 'Đang đóng gói DIP');
     }

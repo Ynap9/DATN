@@ -225,13 +225,16 @@ export class DossierDuplicateComponent extends BaseComponent {
         }
         this.deciding = true;
         const body = { decision, reason: this.reason.value.trim() };
-        const republishNote = this.republishLevel ? '. Hồ sơ mới đang Ẩn, cần đề xuất công bố lại' : '';
+        const label = this.decisionLabel(decision).toLowerCase();
+        const message = this.isSubmission
+            ? `Đã ghi lựa chọn ${label}, áp khi phê duyệt`
+            : `Đã ${label}${this.republishLevel ? '. Hồ sơ mới đang Ẩn, cần đề xuất công bố lại' : ''}`;
         (this.isSubmission ? this._receiveService.decideDuplicate(this.dossierId, body) : this._archiveDossierService.decideDuplicate(this.dossierId, body))
             .pipe(takeUntilDestroyed(this._destroyRef))
             .subscribe({
                 next: (res) => {
                     this.deciding = false;
-                    if (this.isResponseSucceed(res, true, `Đã ${this.decisionLabel(decision).toLowerCase()}${republishNote}`)) {
+                    if (this.isResponseSucceed(res, true, message)) {
                         this.pendingDecision = null;
                         this.back();
                     }

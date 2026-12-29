@@ -31,8 +31,8 @@ namespace kho.be.shared.Constants.Search
         public const string PURGE_RECURRING_JOB_ID = "search-keyword-purge";
 
         public const string SUGGEST_RATE_LIMIT_POLICY = "search-suggest";
-        public const int SUGGEST_LIMIT_PER_MINUTE = 120;
-        public const int SUGGEST_MIN_LENGTH = 2;
+        public const int SUGGEST_LIMIT_PER_MINUTE = 300;
+        public const int SUGGEST_MIN_LENGTH = 1;
         public const int SUGGEST_MAX_ITEMS = 8;
         public const int SUGGEST_MAX_POPULAR = 3;
         // Khi đủ trích yếu để lấp phần còn lại

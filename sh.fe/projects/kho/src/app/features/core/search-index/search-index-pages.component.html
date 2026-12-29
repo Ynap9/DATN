@@ -1,0 +1,9 @@
+<div class="mb-4 flex flex-wrap items-center gap-3">
+    <input pInputText class="w-full sm:w-80" placeholder="Tìm theo mã hồ sơ, mã văn bản" [formControl]="keyword" />
+    <app-select class="w-full sm:w-56" placeholder="Mọi nguồn chữ" [formControl]="source" [options]="sources" optionLabel="label" optionValue="value"
+        [showClear]="true" (onChange)="search()" />
+    <span class="text-sm text-muted-color">{{ toNumber(totalRecords) }} trang</span>
+</div>
+
+<app-data-table [columns]="columns" [data]="pages" [loading]="loading" [pageNumber]="pageNumber" [pageSize]="pageSize" [total]="totalRecords"
+    [rowsPerPageOptions]="[20, 50, 100]" (pageChange)="onPageChange($event)" (action)="onAction($event)" />

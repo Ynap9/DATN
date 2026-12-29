@@ -171,7 +171,8 @@ export class SigningBatchDetailComponent extends BaseComponent implements OnInit
     private onZipJob(job: IViewSigningBatchZipJob) {
         if (job.status === BACKGROUND_JOB_STATUS.DONE && job.downloadUrl) {
             this.zipping = false;
-            window.open(job.downloadUrl, '_blank');
+            // Dựng ZIP lâu thì lượt bấm đã hết hiệu lực, window.open bị trình duyệt chặn; link là tệp đính kèm nên không rời trang
+            window.location.assign(job.downloadUrl);
         } else if (job.status === BACKGROUND_JOB_STATUS.FAILED) {
             this.zipping = false;
             this.messageError(job.errorMessage ?? '');

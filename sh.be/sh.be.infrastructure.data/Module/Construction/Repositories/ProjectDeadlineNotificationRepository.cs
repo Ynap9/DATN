@@ -15,15 +15,18 @@ namespace sh.be.infrastructure.data.Module.Construction.Repositories
             _shDbContext = shDbContext;
         }
 
-        public async Task<HashSet<string>> GetSentKeysAsync(IReadOnlyCollection<int> projectIds)
+        // Khoá của mail không gửi nữa trong lượt này
+        public async Task<HashSet<string>> GetClosedMailKeysAsync(IReadOnlyCollection<int> projectIds, DateTime today)
         {
-            var sentNotifications = await _shDbContext.ProjectDeadlineNotifications
+            var notifications = await _shDbContext.ProjectDeadlineNotifications
                 .AsNoTracking()
-                .Where(n => n.IsSuccess && projectIds.Contains(n.ProjectId))
-                .Select(n => new { n.ProjectId, n.NotificationType, n.EndedAt, n.ToAddress })
+                .Where(n => projectIds.Contains(n.ProjectId))
+                .Select(n => new { n.ProjectId, n.NotificationType, n.EndedAt, n.ToAddress, n.IsSuccess, n.CreatedDate })
                 .ToListAsync();
-            return sentNotifications
-                .Select(n => ProjectDomainService.BuildDeadlineSentKey(n.ProjectId, n.NotificationType, n.EndedAt, n.ToAddress))
+            return notifications
+                .GroupBy(n => ProjectDomainService.BuildDeadlineSentKey(n.ProjectId, n.NotificationType, n.EndedAt, n.ToAddress))
+                .Where(g => ProjectDomainService.IsDeadlineMailClosed(g.Any(n => n.IsSuccess), g.Count(), g.Max(n => n.CreatedDate), today))
+                .Select(g => g.Key)
                 .ToHashSet();
         }
 

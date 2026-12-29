@@ -10,6 +10,7 @@ namespace kho.be.applications.Module.Usage.Interfaces
         List<GetListUsageCopyDto> FindByRequest(int requestId);
         UsageCopyTaskResultDto IssueCopies(IssueUsageCopyDto dto);
         UsageCopyTaskResultDto BuildDip(IssueUsageCopyDto dto);
+        UsageCopyTaskResultDto ReissueCopies(ReissueUsageCopyDto dto);
         UsageCopyTaskResultDto PackageDip(PackageUsageDipDto dto);
         Task<UsageCopySigningBatchResultDto> CreateSigningBatch(CreateUsageCopySigningBatchDto dto);
         void MarkPaperIssued(MarkPaperIssuedDto dto);

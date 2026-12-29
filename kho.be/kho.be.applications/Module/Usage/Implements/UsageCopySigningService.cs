@@ -43,6 +43,11 @@ namespace kho.be.applications.Module.Usage.Implements
             {
                 throw new UserFriendlyException(ErrorCodes.UsageErrorCopyNotSignable);
             }
+            // Bản đã cấp lại hoặc trình lô khác: lô cũ ký xong không được ghi đè
+            if (copy.Status != UsageCopyConst.STATUS_WAITING_SIGN || copy.SigningBatchId != signedFile.SigningBatchId)
+            {
+                throw new UserFriendlyException(ErrorCodes.UsageErrorCopyBatchReplaced);
+            }
             var key = String.Format(CultureInfo.InvariantCulture, UsageCopyConst.SIGNED_OBJECT_KEY_FORMAT, copy.Id);
             var pdf = await _fileStorageExternal.DownloadAsync(signedFile.SignedObjectKey);
             await using (var content = new MemoryStream(pdf))

@@ -17,7 +17,7 @@
 } @else {
     <div class="mb-4 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)]">
         <div class="flex items-center gap-2 border-b border-[var(--app-line)] px-4 py-2 text-sm">
-            <span class="font-semibold">{{ kind === kinds.READ ? 'Hồ sơ cần đọc' : 'Văn bản cần sao' }}</span>
+            <span class="font-semibold">{{ kind === kinds.READ ? 'Hồ sơ cần đọc' : 'Văn bản cần sao chép' }}</span>
             <span class="text-muted-color">· {{ dossierCount }} hồ sơ</span>
             <p-button class="ml-auto" label="Thêm từ tra cứu" icon="pi pi-search" size="small" [text]="true" (onClick)="openSearch()" />
         </div>
@@ -71,7 +71,7 @@
                             </tr>
                         } @empty {
                             <tr>
-                                <td colspan="6" class="px-4 py-6 text-center text-muted-color">Chưa có văn bản: mở hồ sơ ở Tra cứu, bấm "Sao" ở văn bản cần sao</td>
+                                <td colspan="6" class="px-4 py-6 text-center text-muted-color">Chưa có văn bản: mở hồ sơ ở Tra cứu, bấm "Xin bản sao" ở văn bản cần sao chép</td>
                             </tr>
                         }
                     </tbody>

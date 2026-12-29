@@ -16,7 +16,7 @@ namespace kho.be.shared.Constants.Usage
             [TYPE_REGISTRATION_APPROVE] = "Đăng ký nộp Đã trình",
             [TYPE_READER] = "Đăng ký độc giả",
             [TYPE_REQUEST_READ] = "Phiếu đọc",
-            [TYPE_REQUEST_COPY] = "Phiếu sao",
+            [TYPE_REQUEST_COPY] = "Phiếu sao chép",
             [TYPE_REQUEST_INFO] = "Phiếu cung cấp thông tin",
         };
 

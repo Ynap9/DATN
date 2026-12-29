@@ -24,7 +24,7 @@ Angular 21 standalone, zone.js, PrimeNG 21 Aura, Tailwind 4, dùng chung `lib-co
 | [10-phe-duyet-thu-nop.md](10-phe-duyet-thu-nop.md) | Phê duyệt thu nộp: danh sách, chi tiết, tab Văn bản (sinh, ký); khối Kết quả của cơ quan nộp; hồ sơ quá trình; nguồn nộp đến hạn |
 | [11-sao-luu.md](11-sao-luu.md) | Sao lưu và phục hồi: lượt sao lưu, tệp lỗi, biên bản, sự cố, phục hồi theo hồ sơ |
 | [12-kiem-chu-ky.md](12-kiem-chu-ky.md) | Kiểm chữ ký định kỳ: số liệu lượt kiểm, gia hạn dấu thời gian, hộp Phiên bản, `pdf-dialog` |
-| [13-trang-chu-so-lieu.md](13-trang-chu-so-lieu.md) | Trang chủ: thẻ số liệu, việc cần chú ý và link lọc sẵn, hoạt động trong kỳ, xuất Excel |
+| [13-trang-chu-so-lieu.md](13-trang-chu-so-lieu.md) | Trang chủ: thẻ số liệu, biểu đồ theo ngày, mức công bố, việc cần chú ý và link lọc sẵn, xuất Excel |
 
 ## Lệnh (chạy trong `sh.fe`)
 

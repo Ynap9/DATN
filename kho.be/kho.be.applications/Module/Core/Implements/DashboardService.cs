@@ -6,14 +6,17 @@ using kho.be.applications.Base.Interfaces.External.DataReader;
 using kho.be.applications.Module.Auth.Interfaces;
 using kho.be.applications.Module.Core.Dtos.Dashboard;
 using kho.be.applications.Module.Core.Interfaces;
+using kho.be.applications.Module.Packaging.Interfaces;
 using kho.be.infrastructure.data.Persistence.Db;
 using kho.be.shared.Constants.Archive;
 using kho.be.shared.Constants.Core;
 using kho.be.shared.Constants.Disposal;
+using kho.be.shared.Constants.Packaging;
 using kho.be.shared.Constants.Submission;
 using kho.be.shared.Constants.Usage;
 using kho.be.shared.HttpRequest.Error;
 using kho.be.shared.HttpRequest.Exception;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Globalization;
 using System.Text.Json;
@@ -28,21 +31,23 @@ namespace kho.be.applications.Module.Core.Implements
 
         private readonly IPermissionService _permissionService;
         private readonly IExcelExternal _excelExternal;
+        private readonly IPackageConfigService _packageConfigService;
 
         public DashboardService(KhoDbContext khoDbContext, IMapper mapper, ILogger<DashboardService> logger, IRequestContext requestContext, TimeProvider timeProvider,
-            IPermissionService permissionService, IExcelExternal excelExternal)
+            IPermissionService permissionService, IExcelExternal excelExternal, IPackageConfigService packageConfigService)
             : base(khoDbContext, mapper, logger, requestContext, timeProvider)
         {
             _permissionService = permissionService;
             _excelExternal = excelExternal;
+            _packageConfigService = packageConfigService;
         }
 
         // Thẻ số liệu của kho tại thời điểm xem
         public DashboardSummaryDto FindSummary()
         {
             _logger.LogInformation(nameof(FindSummary));
-            var dossiers = _khoDbContext.ArchiveDossiers.GroupBy(d => new { d.Status, d.Kind })
-                .Select(g => new { g.Key.Status, g.Key.Kind, Count = g.Count(), Pages = g.Sum(d => (long)d.NumberOfPage) })
+            var dossiers = _khoDbContext.ArchiveDossiers.GroupBy(d => new { d.Status, d.Kind, d.PublishLevel })
+                .Select(g => new { g.Key.Status, g.Key.Kind, g.Key.PublishLevel, Count = g.Count(), Pages = g.Sum(d => (long)d.NumberOfPage) })
                 .ToList();
             var documents = (from x in _khoDbContext.ArchiveDocuments
                              join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
@@ -51,6 +56,18 @@ namespace kho.be.applications.Module.Core.Implements
                              select new { Count = g.Count(), Size = g.Sum(x => x.FileSize) })
                             .FirstOrDefault();
             var active = dossiers.Where(d => d.Status == ArchiveConst.STATUS_ACTIVE).ToList();
+            // Tên loại lưu mã theo bảng mã của cấu hình gói; giá trị ngoài bảng mã thì hiện nguyên
+            var types = (from v in _khoDbContext.ArchiveDocumentDatas
+                         join f in _khoDbContext.DocumentFields.IgnoreQueryFilters() on v.FieldId equals f.Id
+                         join x in _khoDbContext.ArchiveDocuments on v.DocumentId equals x.Id
+                         join d in _khoDbContext.ArchiveDossiers on x.DossierId equals d.Id
+                         where f.Code == ArchiveConst.ELEMENT_TYPE_NAME && d.Status == ArchiveConst.STATUS_ACTIVE
+                         group v by v.ShortValue into g
+                         select new { Code = g.Key, Count = g.Count() })
+                        .ToList();
+            var typeNameGroup = _packageConfigService.GetVerifyConfig(PackageConst.SIP_HOSO, [PackageSchemaConst.METADATA_TEXT]).Schemas.First().Fields
+                .FirstOrDefault(f => f.ElementName == ArchiveConst.ELEMENT_TYPE_NAME)?.CodeGroup;
+            var typeNames = _packageConfigService.FindCodeNames(typeNameGroup != null ? [typeNameGroup] : []);
             return new DashboardSummaryDto
             {
                 FondsCount = _khoDbContext.Fonds.Count(),
@@ -61,6 +78,17 @@ namespace kho.be.applications.Module.Core.Implements
                 TotalSize = documents?.Size ?? 0,
                 DisposalReviewCount = dossiers.Where(d => d.Status == ArchiveConst.STATUS_DISPOSAL_REVIEW).Sum(d => d.Count),
                 DestroyedCount = dossiers.Where(d => d.Status == ArchiveConst.STATUS_DESTROYED).Sum(d => d.Count),
+                PublishLevels = PublishConst.LEVEL_NAMES.Select(l => new DashboardPublishLevelCountDto
+                {
+                    Level = l.Key,
+                    LevelName = l.Value,
+                    Count = active.Where(d => d.PublishLevel == l.Key).Sum(d => d.Count),
+                }).ToList(),
+                DocumentTypes = types
+                    .GroupBy(t => _packageConfigService.FindCodeName(typeNames, typeNameGroup, t.Code) ?? t.Code)
+                    .Select(g => new DashboardDocumentTypeCountDto { TypeName = g.Key, Count = g.Sum(t => t.Count) })
+                    .OrderByDescending(t => t.Count).ThenBy(t => t.TypeName)
+                    .ToList(),
             };
         }
 
@@ -172,6 +200,13 @@ namespace kho.be.applications.Module.Core.Implements
                     RejectedCount = requests.GetValueOrDefault((k.Key, UsageRequestConst.STATUS_REJECTED)),
                     CancelledCount = requests.GetValueOrDefault((k.Key, UsageRequestConst.STATUS_CANCELLED)),
                 }).ToList(),
+                ReceivedDays = received.GroupBy(r => new { r.Date, r.Kind })
+                    .Select(g => new DashboardDayCountDto { Date = g.Key.Date, Kind = g.Key.Kind, Count = g.Sum(r => r.Count) })
+                    .OrderBy(d => d.Date).ToList(),
+                RequestDays = _khoDbContext.UsageRequests.Where(r => r.ReceivedDate >= start && r.ReceivedDate < end)
+                    .GroupBy(r => new { r.ReceivedDate.Date, r.Kind })
+                    .Select(g => new DashboardDayCountDto { Date = g.Key.Date, Kind = g.Key.Kind, Count = g.Count() })
+                    .AsEnumerable().OrderBy(d => d.Date).ToList(),
                 NewReaderCount = _khoDbContext.Readers.Count(r => r.Status == ReaderConst.STATUS_APPROVED && r.ReviewedDate >= start && r.ReviewedDate < end),
                 BackupPassedCount = backups.GetValueOrDefault(BackupConst.STATUS_PASSED),
                 BackupNotPassedCount = backups.GetValueOrDefault(BackupConst.STATUS_NOT_PASSED) + backups.GetValueOrDefault(BackupConst.STATUS_ERROR),
@@ -356,7 +391,7 @@ namespace kho.be.applications.Module.Core.Implements
                 && r.ApprovedDate >= start && r.ApprovedDate < end);
         }
 
-        // Hồ sơ vào kho trong kỳ theo phông và loại: thu nộp tính từ ngày phê duyệt đăng ký, nạp gói tính từ ngày nạp,
+        // Hồ sơ vào kho trong kỳ theo ngày, phông và loại: thu nộp tính từ ngày phê duyệt đăng ký, nạp gói tính từ ngày nạp,
         // hồ sơ nạp gói phải chờ xử lý trùng thì tính từ ngày quyết tiếp nhận
         private List<DashboardReceivedCountDto> CountReceivedDossiers(DateTime start, DateTime end)
         {
@@ -368,10 +403,10 @@ namespace kho.be.applications.Module.Core.Implements
                                where ReceivedStatuses.Contains(d.Status)
                                select new { d.FondsId, d.Kind, ReceivedDate = r != null ? r.ApprovedDate : d.DecidedDate ?? d.CreatedDate })
                     where x.ReceivedDate >= start && x.ReceivedDate < end
-                    group x by new { x.FondsId, x.Kind } into g
-                    select new { g.Key.FondsId, g.Key.Kind, Count = g.Count() })
+                    group x by new { x.ReceivedDate!.Value.Date, x.FondsId, x.Kind } into g
+                    select new { g.Key.Date, g.Key.FondsId, g.Key.Kind, Count = g.Count() })
                    .AsEnumerable()
-                   .Select(g => new DashboardReceivedCountDto { FondsId = g.FondsId, Kind = g.Kind, Count = g.Count })
+                   .Select(g => new DashboardReceivedCountDto { Date = g.Date, FondsId = g.FondsId, Kind = g.Kind, Count = g.Count })
                    .ToList();
         }
 

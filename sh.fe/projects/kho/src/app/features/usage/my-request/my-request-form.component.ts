@@ -205,7 +205,7 @@ export class MyRequestFormComponent extends BaseComponent {
                 return;
             }
             if (this.copyRows.some((row) => (row.fromPage === null) !== (row.toPage === null) || (row.fromPage !== null && row.toPage! < row.fromPage))) {
-                this.messageWarning('Từ trang – đến trang phải nhập đủ cặp và đến trang không nhỏ hơn từ trang; để trống cả hai là sao cả văn bản');
+                this.messageWarning('Từ trang – đến trang phải nhập đủ cặp và đến trang không nhỏ hơn từ trang; để trống cả hai là sao chép cả văn bản');
                 return;
             }
             request = this._usageRequestService.create({
