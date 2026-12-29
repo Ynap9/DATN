@@ -31,6 +31,7 @@ export const NOTIFICATION_TYPE = {
     BACKUP_NOT_PASSED: 'BACKUP_NOT_PASSED',
     BACKUP_FAILED: 'BACKUP_FAILED',
     SIGNATURE_CHECK_WARNING: 'SIGNATURE_CHECK_WARNING',
+    SEARCH_QUEUE_BLOCKED: 'SEARCH_QUEUE_BLOCKED',
 } as const;
 
 // RefType của tin nhắc hạn: khớp TrackingConst.REF_TYPE_* của BE
@@ -70,6 +71,7 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroup; label: string; types
             NOTIFICATION_TYPE.BACKUP_NOT_PASSED,
             NOTIFICATION_TYPE.BACKUP_FAILED,
             NOTIFICATION_TYPE.SIGNATURE_CHECK_WARNING,
+            NOTIFICATION_TYPE.SEARCH_QUEUE_BLOCKED,
         ],
     },
     {
@@ -115,6 +117,7 @@ export const NOTIFICATION_ICONS: Record<string, INotificationIcon> = {
     [NOTIFICATION_TYPE.BACKUP_NOT_PASSED]: { icon: 'pi pi-database', ...TONE_RED },
     [NOTIFICATION_TYPE.BACKUP_FAILED]: { icon: 'pi pi-database', ...TONE_RED },
     [NOTIFICATION_TYPE.SIGNATURE_CHECK_WARNING]: { icon: 'pi pi-pen-to-square', ...TONE_AMBER },
+    [NOTIFICATION_TYPE.SEARCH_QUEUE_BLOCKED]: { icon: 'pi pi-search', ...TONE_RED },
 };
 
 export const NOTIFICATION_DEFAULT_ICON: INotificationIcon = { icon: 'pi pi-bell', ...TONE_BLUE };

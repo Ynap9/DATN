@@ -720,11 +720,16 @@ namespace kho.be.applications.Module.Submission.Implements
             _khoDbContext.SaveChanges();
         }
 
-        // Dựng PDF Biên bản thu nộp từ mẫu BB_NHANGOI hiện hành mỗi lần tải, không lưu tệp; ngày lập là ngày tải
+        // Dựng PDF Biên bản thu nộp từ mẫu BB_NHANGOI hiện hành mỗi lần tải, không lưu tệp
         public ExportFileDto ExportHandoverReport(int registrationId)
         {
             _logger.LogInformation($"{nameof(ExportHandoverReport)} registrationId={registrationId}");
-            var registration = GetDirectRegistration(registrationId);
+            return BuildHandoverFile(GetDirectRegistration(registrationId));
+        }
+
+        // Tệp Biên bản thu nộp của đăng ký nộp trực tiếp; ngày lập là ngày giao nhận để tải lúc nào cũng ra một bản
+        public ExportFileDto BuildHandoverFile(SubmissionRegistration registration)
+        {
             var auto = BuildHandoverAuto(registration);
             if (!auto.HasPassedPackage)
             {
@@ -736,7 +741,7 @@ namespace kho.be.applications.Module.Submission.Implements
             {
                 [FormTemplateConst.FIELD_SO_KY_HIEU] = handover.SymbolNo,
                 [FormTemplateConst.FIELD_DIA_DANH] = handover.PlaceName,
-                [FormTemplateConst.FIELD_NGAY_LAP] = GetVietnamTime().Date,
+                [FormTemplateConst.FIELD_NGAY_LAP] = handover.HandoverTime!.Value.Date,
                 ["MaDangKy"] = auto.RegistrationCode,
                 ["MaCoQuanNop"] = auto.AgencyCode,
                 ["TenCoQuanNop"] = auto.AgencyName,
@@ -806,7 +811,7 @@ namespace kho.be.applications.Module.Submission.Implements
             return registration;
         }
 
-        // Phần tự điền: số dòng mục lục, số hồ sơ Chờ duyệt của đăng ký, tổng dung lượng các gói Hợp lệ
+        // Phần tự điền: số dòng mục lục, số hồ sơ đã nộp của đăng ký (duyệt xong hồ sơ không còn Chờ duyệt), tổng dung lượng các gói Hợp lệ
         private FindHandoverDto BuildHandoverAuto(SubmissionRegistration registration)
         {
             var agency = _khoDbContext.Agencies.IgnoreQueryFilters().Where(a => a.Id == registration.AgencyId).Select(a => new { a.Code, a.Name }).First();
@@ -822,7 +827,8 @@ namespace kho.be.applications.Module.Submission.Implements
                 AgencyName = agency.Name,
                 SubmissionNo = registration.SubmissionNo,
                 CatalogCount = _khoDbContext.SubmissionCatalogItems.Count(i => i.RegistrationId == registration.Id),
-                ReceivedCount = _khoDbContext.ArchiveDossiers.Count(d => d.AccessionId == accessionId && d.Status == ArchiveConst.STATUS_PENDING_APPROVAL),
+                ReceivedCount = _khoDbContext.ArchiveDossiers.Count(d => d.AccessionId == accessionId
+                    && (d.Status == ArchiveConst.STATUS_PENDING_APPROVAL || registration.Status == SubmissionConst.REGISTRATION_STATUS_COMPLETED)),
                 TotalSize = totalSize,
                 TotalSizeText = totalSize >= SubmissionConst.BYTES_PER_GB
                     ? String.Format(culture, SubmissionConst.HANDOVER_SIZE_GB_FORMAT, (double)totalSize / SubmissionConst.BYTES_PER_GB)

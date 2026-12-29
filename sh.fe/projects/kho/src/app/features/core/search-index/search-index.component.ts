@@ -4,6 +4,7 @@ import { BaseComponent, CellViewTypes, DataTable, IColumn, ITableEvent, PageHead
 import { MenuItem } from 'primeng/api';
 import { PaginatorState } from 'primeng/paginator';
 import { ProgressBarModule } from 'primeng/progressbar';
+import { TabsModule } from 'primeng/tabs';
 import { filter, finalize, Subscription, timer } from 'rxjs';
 import { RealtimeService } from '@/core/realtime/realtime.service';
 import { IBackgroundTaskUpdatedEvent } from '@/models/background-task.model';
@@ -12,7 +13,8 @@ import { SearchIndexService } from '@/services/search-index.service';
 import { ARCHIVE_DOSSIER_URL } from '@/shared/constants/archive.constants';
 import { BACKGROUND_TASK_KIND, BACKGROUND_TASK_STATUS } from '@/shared/constants/background-task.constants';
 import { REALTIME_EVENT } from '@/shared/constants/realtime.constants';
-import { SEARCH_INDEX_ERROR_PAGE_SIZE, SEARCH_INDEX_POLL_MS, SEARCH_INDEX_STATE, SEARCH_INDEX_STATES } from '@/shared/constants/search-index.constants';
+import { SEARCH_INDEX_ERROR_PAGE_SIZE, SEARCH_INDEX_POLL_MS, SEARCH_INDEX_STATE, SEARCH_INDEX_STATES, SEARCH_INDEX_TAB } from '@/shared/constants/search-index.constants';
+import { SearchIndexPagesComponent } from './search-index-pages.component';
 import { RETRY_ACTION, SearchIndexRetryCellComponent } from './search-index-retry-cell.component';
 
 type ErrorRow = ISearchIndexError & { fileCodeText: string; lastAttemptText: string };
@@ -21,7 +23,7 @@ type ErrorRow = ISearchIndexError & { fileCodeText: string; lastAttemptText: str
 // khi còn việc đang chờ
 @Component({
     selector: 'app-search-index',
-    imports: [SharedImports, PageHeader, DataTable, StatusBadge, ProgressBarModule],
+    imports: [SharedImports, PageHeader, DataTable, StatusBadge, ProgressBarModule, TabsModule, SearchIndexPagesComponent],
     templateUrl: './search-index.component.html',
 })
 export class SearchIndexComponent extends BaseComponent {
@@ -34,6 +36,7 @@ export class SearchIndexComponent extends BaseComponent {
 
     readonly breadcrumbs: MenuItem[] = [{ label: 'Quản trị' }, { label: 'Chỉ mục tìm kiếm' }];
     readonly states = SEARCH_INDEX_STATES;
+    readonly tabs = SEARCH_INDEX_TAB;
     readonly taskStatus = BACKGROUND_TASK_STATUS;
     readonly columns: IColumn<ErrorRow>[] = [
         { header: 'Hồ sơ lỗi', field: 'fileCodeText', clickable: true, cellStyle: 'white-space: nowrap' },
@@ -49,6 +52,7 @@ export class SearchIndexComponent extends BaseComponent {
         },
     ];
 
+    activeTab: string | number | undefined = SEARCH_INDEX_TAB.PAGES;
     status: ISearchIndexStatus | null = null;
     cards: { label: string; count: number | null }[] = [];
     isRebuilding = false;

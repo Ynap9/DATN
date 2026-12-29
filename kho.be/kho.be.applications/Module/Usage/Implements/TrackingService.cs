@@ -183,6 +183,9 @@ namespace kho.be.applications.Module.Usage.Implements
                                        select ur.UserId).Distinct().ToList();
                     recipients = userIds.Union(leaderUserIds).ToList();
                 }
+                // Lưu trước khi báo: tiến trình tắt giữa chừng thì lần chạy sau không báo lại
+                _khoDbContext.TrackingReminders.Add(new TrackingReminder { RefType = item.Type, RefId = item.RefId, Milestone = milestone, SentDate = now });
+                _khoDbContext.SaveChanges();
                 await _notificationService.NotifyAsync(new NotifyRequestDto
                 {
                     Type = milestone == TrackingConst.MILESTONE_OVERDUE ? NotificationConst.TYPE_TRACKING_OVERDUE : NotificationConst.TYPE_TRACKING_DUE,
@@ -194,11 +197,9 @@ namespace kho.be.applications.Module.Usage.Implements
                     SubjectName = String.Format(TrackingConst.REMIND_TEXT_FORMAT, TrackingConst.TYPE_NAMES[item.Type], item.Code ?? item.SenderName,
                         item.Deadline.ToString(TrackingConst.DATE_FORMAT, CultureInfo.InvariantCulture)),
                 });
-                _khoDbContext.TrackingReminders.Add(new TrackingReminder { RefType = item.Type, RefId = item.RefId, Milestone = milestone, SentDate = now });
                 result.ItemCount++;
                 result.NotifiedUserCount += recipients.Count;
             }
-            _khoDbContext.SaveChanges();
             _logger.LogInformation($"{nameof(RemindDue)} items={result.ItemCount}, users={result.NotifiedUserCount}");
             return result;
         }

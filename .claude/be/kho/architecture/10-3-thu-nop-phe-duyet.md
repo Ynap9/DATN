@@ -24,9 +24,9 @@ mở thêm cho `ThuNop.Receive` để viên chức xem ở màn Tiếp nhận (c
 
 ## Văn bản phê duyệt (`thunop.SubmissionMinutes`)
 
-Duyệt tạo sẵn các dòng Nháp: 1 Quyết định, 2 Biên bản thu nộp, 3 Biên bản nhận gói (`BB_NHANGOI`, chỉ khi nộp Trực tiếp), 4 Biên bản giao
-nhận, 5 Biên bản trả lại (chỉ khi có hồ sơ Không đạt). Dòng Nháp loại 3 của đăng ký Trực tuyến tạo trước 2026-12-21 bị
-`ApplicableMinutes` ẩn khỏi danh sách, sinh và hồ sơ quá trình; đã ký thì vẫn giữ. Trạng thái: 1 Nháp, 2 Lưu trữ đã ký, 3 Hai bên đã ký.
+Duyệt tạo sẵn các dòng Nháp: 1 Quyết định, 2 Biên bản thu nộp, 3 Biên bản nhận gói (`BB_NHANGOI`, chỉ khi nộp Trực tiếp mà bước nộp chưa lập, tức `HandoverJson` trống), 4 Biên bản giao
+nhận, 5 Biên bản trả lại (chỉ khi có hồ sơ Không đạt). Dòng Nháp loại 3 không áp dụng bị
+`FindApplicableMinutesQuery` ẩn khỏi danh sách, sinh và hồ sơ quá trình; đã ký thì vẫn giữ. Trạng thái: 1 Nháp, 2 Lưu trữ đã ký, 3 Hai bên đã ký.
 
 | API | Việc |
 |---|---|
@@ -49,7 +49,7 @@ nhận, 5 Biên bản trả lại (chỉ khi có hồ sơ Không đạt). Dòng 
   `ApplyError`), không đè bản sinh mới.
 - Cơ quan nộp: `GET {id}/agency-minutes` (chỉ văn bản đã ký), `POST minutes/{id}/agency-signed` cho Biên bản giao nhận / trả lại
   (1183 loại khác, 1182 chưa lưu trữ ký). Tệp nhận khi phần đầu trùng từng byte bản lưu trữ đã ký (ký thêm theo kiểu incremental), số chữ ký nhiều hơn, không chữ
-  ký nào Không hợp lệ (1184). Mức Chưa xác định vẫn nhận. Tải lại thì thay bản trước.
+  ký nào Không hợp lệ (1184). Đăng ký Trực tuyến chỉ cơ quan nộp tải lên (1101); Trực tiếp thì người có `Approve` / `Receive` tải hộ được. Mức Chưa xác định vẫn nhận. Tải lại thì thay bản trước.
 
 Lưu ý: chữ ký bằng chứng thư thử tự dựng bị chấm Không hợp lệ (Root không được tin), nên kiểm thử nhánh hợp lệ phải cho API tin
 Root thử qua biến môi trường `DigitalSignature__Trust__Cas__<n>__*` và đặt tệp `.crt` vào `bin/.../Cert`. Đừng nới điều kiện chặn.
@@ -58,7 +58,7 @@ Root thử qua biến môi trường `DigitalSignature__Trust__Cas__<n>__*` và 
 
 - Kind `SUBMISSION_RETURN_ZIP` (queue `export`, `RefType = Registration`, khoá độc quyền theo đăng ký): nén tệp văn bản của hồ sơ
   Không đạt, mỗi hồ sơ một thư mục mã hồ sơ, ra file tạm trên đĩa rồi lên MinIO, ghi `SubmissionRegistration.ReturnObjectKey`.
-- `GET {id}/return-zip` trả trạng thái (0 Chưa tạo, 1 Chờ nén, 2 Đang nén, 3 Sẵn sàng tải + link + dung lượng, 4 Lỗi) và số hồ sơ đạt / không đạt. `POST` tạo khi chưa có
+- Cơ quan nộp, người có `Approve` hoặc `Receive` tải được (nộp trực tiếp thì viên chức chép ra thiết bị trả cơ quan). `GET {id}/return-zip` trả trạng thái (0 Chưa tạo, 1 Chờ nén, 2 Đang nén, 3 Sẵn sàng tải + link + dung lượng, 4 Lỗi) và số hồ sơ đạt / không đạt. `POST` tạo khi chưa có
   hoặc lỗi; đã có / đang nén thì chỉ trả trạng thái. Không có hồ sơ Không đạt báo 1187.
 
 ## Mã lỗi TN-F

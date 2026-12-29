@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, input, model, output } from '@angular/core';
+import { Component, DestroyRef, inject, input, model, OnChanges, output, SimpleChanges } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { DialogModule } from 'primeng/dialog';
@@ -44,7 +44,7 @@ function normalizeName(name: string) {
     imports: [SharedImports, DialogModule, MessageModule, SkeletonModule, RouterLink],
     templateUrl: './project-storage-release-dialog.component.html',
 })
-export class ProjectStorageReleaseDialogComponent extends BaseComponent {
+export class ProjectStorageReleaseDialogComponent extends BaseComponent implements OnChanges {
     private readonly _projectService = inject(ProjectService);
     private readonly _realtimeService = inject(RealtimeService);
     private readonly _destroyRef = inject(DestroyRef);
@@ -80,7 +80,12 @@ export class ProjectStorageReleaseDialogComponent extends BaseComponent {
         return !!this.preview && this.preview.releasableFiles > 0 && this.preview.runningBackgroundTaskId === null && this.isNameMatched;
     }
 
-    onShow() {
+    // Nạp theo visible thay vì (onShow): PrimeNG phát onShow ngoài zone nên dữ liệu về mà hộp không vẽ lại
+    ngOnChanges(changes: SimpleChanges) {
+        if (changes['visible'] && this.visible()) this.loadPreview();
+    }
+
+    loadPreview() {
         this._requestId = newRequestId();
         this.loadingPreview = true;
         this._projectService

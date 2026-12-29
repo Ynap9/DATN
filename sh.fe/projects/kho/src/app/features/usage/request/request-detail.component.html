@@ -141,6 +141,7 @@
                         }
                         @if (signableCopies.length) {
                             <p-button [label]="'Ký xác thực (' + signableCopies.length + ')'" icon="pi pi-pen-to-square" size="small" [loading]="saving" (onClick)="signCopies()" />
+                            <p-button [label]="'Cấp lại (' + signableCopies.length + ')'" icon="pi pi-refresh" size="small" severity="secondary" [outlined]="true" [loading]="issuing" (onClick)="reissueCopies()" />
                         }
                         @if (packageCopies.length) {
                             <p-button [label]="'Đóng gói DIP (' + packageCopies.length + ')'" icon="pi pi-box" size="small" [loading]="issuing" (onClick)="packageDip()" />

@@ -1,66 +1,119 @@
 @if (canView) {
-    <app-page-header title="Tổng quan kho" [breadcrumbs]="breadcrumbs">
-        <app-calendar class="w-full sm:w-64" selectionMode="range" valueFormat="YYYY-MM-DD" placeholder="Khoảng ngày" [readonlyInput]="true"
-            [formControl]="period" (onClose)="onPeriodClose()" />
-        <p-button label="Xuất Excel" icon="pi pi-download" severity="secondary" [outlined]="true" [loading]="exporting" (onClick)="export()" />
-    </app-page-header>
+    <div class="home">
+        <app-page-header title="Tổng quan kho" [breadcrumbs]="[]">
+            <app-calendar class="w-full sm:w-64" selectionMode="range" valueFormat="YYYY-MM-DD" placeholder="Khoảng ngày" [readonlyInput]="true"
+                [formControl]="period" (onClose)="onPeriodClose()" />
+            <p-button label="Xuất Excel" icon="pi pi-download" severity="secondary" [outlined]="true" [loading]="exporting" (onClick)="export()" />
+        </app-page-header>
 
-    <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        @for (card of cards; track card.label) {
-            <div class="flex flex-col gap-1 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] px-4 py-3">
-                <span class="text-sm text-muted-color">{{ card.label }}</span>
-                <b class="text-xl">{{ card.value }}</b>
-                @if (card.hint) {
-                    <span class="text-xs text-muted-color">{{ card.hint }}</span>
-                }
-            </div>
-        }
-    </div>
-
-    <div class="grid items-start gap-4 xl:grid-cols-2">
-        <section class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)]">
-            <div class="border-b border-[var(--app-line)] px-4 py-3 text-base font-semibold">Việc cần chú ý</div>
-            @for (item of attentions; track item.type) {
-                <a class="flex items-center gap-3 border-b border-[var(--app-line)] px-4 py-3 text-sm last:border-b-0 hover:bg-[var(--app-table-row-hover)]"
-                    [routerLink]="item.url" [queryParams]="item.queryParams">
-                    <b class="w-12 shrink-0 text-base text-[var(--app-red)]">{{ toNumber(item.count) }}</b>
-                    <span class="grow">{{ item.label }}</span>
-                    <span class="shrink-0 text-primary">{{ item.linkLabel }} <i class="pi pi-angle-right text-xs"></i></span>
-                </a>
-            } @empty {
-                <div class="px-4 py-6 text-center text-sm text-muted-color">{{ attentions ? 'Không có việc cần chú ý' : attentionLoading ? 'Đang tải…' : 'Không tải được danh sách' }}</div>
+        <div class="home-stats">
+            @for (card of cards; track card.label) {
+                <div class="home-card home-stat">
+                    <div class="home-stat-label">
+                        <span [class]="'home-stat-icon is-' + card.tone"><i [class]="card.icon"></i></span>
+                        {{ card.label }}
+                    </div>
+                    <div class="home-stat-value">
+                        {{ card.value }}
+                        @if (card.unit) {
+                            <small>{{ card.unit }}</small>
+                        }
+                    </div>
+                    <div class="home-stat-note" [title]="card.note">{{ card.note || '—' }}</div>
+                </div>
             }
-        </section>
+        </div>
 
-        <section class="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)]">
-            <div class="border-b border-[var(--app-line)] px-4 py-3 text-base font-semibold">Hoạt động trong kỳ</div>
-            <table class="w-full border-collapse text-sm" [class.opacity-60]="loading">
-                <thead>
-                    <tr class="border-b border-[var(--app-line)] text-muted-color">
-                        <th class="px-4 py-2 text-left font-medium">Chỉ tiêu</th>
-                        <th class="px-4 py-2 text-right font-medium">Số</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @for (row of activities; track row.label) {
-                        <tr class="border-b border-[var(--app-line)] last:border-b-0">
-                            <td class="px-4 py-2">
-                                {{ row.label }}
-                                @if (row.hint) {
-                                    <div class="text-xs text-muted-color">{{ row.hint }}</div>
-                                }
-                            </td>
-                            <td class="whitespace-nowrap px-4 py-2 text-right font-medium">{{ row.value }}</td>
-                        </tr>
-                    } @empty {
-                        <tr>
-                            <td colspan="2" class="px-4 py-6 text-center text-muted-color">{{ loading ? 'Đang tải…' : 'Không tải được số liệu' }}</td>
-                        </tr>
+        <div class="home-row is-top">
+            <section class="home-card">
+                <div class="home-head">
+                    <h3>Hoạt động theo ngày</h3>
+                    @if (chart && chart.series.length > 1) {
+                        <div class="home-legend">
+                            @for (item of chart.series; track item.label) {
+                                <span><i [style.background]="'var(' + item.color + ')'"></i>{{ item.label }}</span>
+                            }
+                        </div>
                     }
-                </tbody>
-            </table>
-        </section>
+                    <p-selectbutton size="small" optionLabel="label" optionValue="value" ariaLabel="Số liệu của biểu đồ" [options]="chartModeOptions"
+                        [allowEmpty]="false" [ngModel]="chartMode" (ngModelChange)="onChartModeChange($event)" />
+                </div>
+                <div class="home-chart" [class.opacity-60]="loading">
+                    @if (chart) {
+                        <app-home-daily-chart [chart]="chart" ariaLabel="Hoạt động theo ngày trong kỳ" />
+                    } @else {
+                        <p class="home-empty">{{ loading ? 'Đang tải…' : 'Không tải được số liệu' }}</p>
+                    }
+                </div>
+            </section>
+            <section class="home-card">
+                <div class="home-head"><h3>Mức công bố hồ sơ</h3></div>
+                <app-home-donut [parts]="publishParts" centerLabel="hồ sơ" />
+            </section>
+        </div>
+
+        <div class="home-row is-bottom">
+            <section class="home-card">
+                <div class="home-head"><h3>Văn bản theo loại</h3></div>
+                <div class="home-body">
+                    @for (row of documentTypes; track row.label) {
+                        <div class="home-bar">
+                            <span [title]="row.label">{{ row.label }}</span>
+                            <div class="home-bar-track"><i [style.width.%]="row.width"></i></div>
+                            <b>{{ toNumber(row.value) }}</b>
+                        </div>
+                    } @empty {
+                        <p class="home-empty">Chưa có văn bản</p>
+                    }
+                </div>
+            </section>
+            <section class="home-card">
+                <div class="home-head"><h3>Kết quả phiếu yêu cầu</h3></div>
+                <div class="home-body" [class.opacity-60]="loading">
+                    @for (row of requestRows; track row.label) {
+                        <div class="home-request">
+                            <span>{{ row.label }}</span>
+                            <b>{{ toNumber(row.total) }}</b>
+                            <div class="home-request-track">
+                                @for (part of row.parts; track part.color) {
+                                    <i [style.width.%]="part.width" [style.background]="'var(' + part.color + ')'"></i>
+                                }
+                            </div>
+                        </div>
+                    } @empty {
+                        <p class="home-empty">{{ loading ? 'Đang tải…' : 'Không tải được số liệu' }}</p>
+                    }
+                    @if (requestRows.length) {
+                        <div class="home-legend">
+                            @for (item of requestLegend; track item.label) {
+                                <span><i [style.background]="'var(' + item.color + ')'"></i>{{ item.label }} {{ toNumber(item.value) }}</span>
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
+            <section class="home-card">
+                <div class="home-head"><h3>Cần chú ý và bảo quản</h3></div>
+                <div class="home-body is-scroll">
+                    @for (item of attentions; track item.type) {
+                        <a class="home-attention" [routerLink]="item.url" [queryParams]="item.queryParams">
+                            <b>{{ toNumber(item.count) }}</b>
+                            <span>{{ item.label }}<small>{{ item.linkLabel }}</small></span>
+                            <i class="pi pi-angle-right"></i>
+                        </a>
+                    } @empty {
+                        <p class="home-empty">{{ attentions ? 'Không có việc cần chú ý' : attentionLoading ? 'Đang tải…' : 'Không tải được danh sách' }}</p>
+                    }
+                    @for (row of activityRows; track row.label) {
+                        <div class="home-line">
+                            <span>{{ row.label }}</span>
+                            <b>{{ row.value }}</b>
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
     </div>
 } @else {
-    <app-page-header title="Trang chủ" [breadcrumbs]="breadcrumbs" />
+    <app-page-header title="Trang chủ" [breadcrumbs]="[]" />
 }

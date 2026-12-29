@@ -117,6 +117,7 @@ namespace kho.be.shared.Constants.Usage
 
         public const string ACTION_ISSUE = "Cấp bản sao";
         public const string AUDIT_ISSUE_FORMAT = "Cấp {0} cho {1} dòng phiếu {2}";
+        public const string AUDIT_REISSUE_FORMAT = "Cấp lại {0} bản chờ ký của phiếu {1}";
         public const string AUDIT_SIGNING_FORMAT = "Trình ký xác thực {0} bản, lô ký {1}";
         public const string AUDIT_PAPER_FORMAT = "Ghi đã cấp bản giấy {0} dòng phiếu {1}";
 

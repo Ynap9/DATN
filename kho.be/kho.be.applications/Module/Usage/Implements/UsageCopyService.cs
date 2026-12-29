@@ -217,6 +217,43 @@ namespace kho.be.applications.Module.Usage.Implements
                 item => item.CopyFormat == UsageRequestConst.COPY_FORMAT_DIGITAL && item.AuthType == UsageRequestConst.AUTH_DIP ? UsageCopyConst.KIND_DIP : null);
         }
 
+        // Bản Chờ ký mà tệp hoặc lô ký cũ không dùng được: tạo lại tệp, giữ số xác thực. Bỏ SigningBatchId để lô cũ có ký cũng không ghi đè bản mới
+        public UsageCopyTaskResultDto ReissueCopies(ReissueUsageCopyDto dto)
+        {
+            _logger.LogInformation($"{nameof(ReissueCopies)} requestId={dto.RequestId}, copies={dto.CopyIds.Count}");
+            var currentUserId = getCurrentUserId();
+            EnsureJobServer();
+            List<UsageCopy> copies;
+            using (var transaction = _khoDbContext.Database.BeginTransaction())
+            {
+                LockRequest(dto.RequestId);
+                copies = FindCopies(dto.CopyIds);
+                var signingBatchIds = copies.Select(c => c.SigningBatchId).ToList();
+                if (copies.Any(c => c.RequestId != dto.RequestId || c.Kind is not (UsageCopyConst.KIND_CERTIFIED or UsageCopyConst.KIND_DIP)
+                        || c.Status != UsageCopyConst.STATUS_WAITING_SIGN)
+                    || _khoDbContext.SigningBatches.Any(b => signingBatchIds.Contains(b.Id) && b.Status == SigningBatchConst.SIGNING))
+                {
+                    throw new UserFriendlyException(ErrorCodes.UsageErrorCopyNotReissuable);
+                }
+                var now = GetVietnamTime();
+                foreach (var copy in copies)
+                {
+                    copy.Status = UsageCopyConst.STATUS_CREATING;
+                    copy.SigningBatchId = null;
+                    copy.IssuedBy = currentUserId;
+                    copy.IssuedDate = now;
+                    copy.ModifiedBy = currentUserId;
+                    copy.ModifiedDate = now;
+                }
+                var requestCode = _khoDbContext.UsageRequests.Where(r => r.Id == dto.RequestId).Select(r => r.Code).First();
+                AddAuditLog(UsageCopyConst.ACTION_ISSUE, AuditLogConstants.ACTION_TYPE_UPDATE, String.Format(UsageCopyConst.AUDIT_REISSUE_FORMAT, copies.Count, requestCode),
+                    null, copies.Select(c => new { c.Id, c.AuthNo }));
+                _khoDbContext.SaveChanges();
+                transaction.Commit();
+            }
+            return Enqueue(BackgroundTaskConst.KIND_USAGE_COPY_ISSUE, dto.RequestId, copies.Select(c => c.Id).ToList());
+        }
+
         // Bước 2 của gói DIP, sau khi đã ký tệp xác thực: đóng ZIP ở tác vụ nền
         public UsageCopyTaskResultDto PackageDip(PackageUsageDipDto dto)
         {

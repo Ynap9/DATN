@@ -213,10 +213,11 @@ namespace kho.be.applications.Module.Submission.Implements
                 }
 
                 // Văn bản phê duyệt ở trạng thái Nháp, sinh sau khi nhập ô tay; Biên bản trả lại chỉ khi có hồ sơ không đạt (TT05 Đ25.4),
-                // Biên bản nhận gói chỉ khi nộp trực tiếp (TT05 Đ22.2đ)
+                // Biên bản nhận gói chỉ khi nộp trực tiếp mà bước nộp chưa lập (TT05 Đ22.2đ)
                 foreach (var kind in SubmissionApprovalConst.MINUTES_KIND_NAMES.Keys
                     .Where(k => (k != SubmissionApprovalConst.MINUTES_KIND_RETURN || failed.Count > 0)
-                        && (k != SubmissionApprovalConst.MINUTES_KIND_HANDOVER_PACKAGE || registration.SubmitMethod == SubmissionConst.SUBMIT_METHOD_DIRECT)))
+                        && (k != SubmissionApprovalConst.MINUTES_KIND_HANDOVER_PACKAGE 
+                            || (registration.SubmitMethod == SubmissionConst.SUBMIT_METHOD_DIRECT && String.IsNullOrEmpty(registration.HandoverJson)))))
                 {
                     _khoDbContext.SubmissionMinutes.Add(new SubmissionMinutes
                     {
@@ -646,12 +647,16 @@ namespace kho.be.applications.Module.Submission.Implements
         }
 
         // Cơ quan nộp tải lên biên bản giao nhận / trả lại đã ký thêm (TT05 Đ25.5): tệp phải là bản lưu trữ đã ký cộng chữ ký mới
-        // (ký thêm giữ nguyên phần đã ký), kiểm bằng công cụ kiểm chữ ký; tải lại thì thay bản trước
+        // (ký thêm giữ nguyên phần đã ký), kiểm bằng công cụ kiểm chữ ký; tải lại thì thay bản trước. Nộp trực tiếp thì lưu trữ được tải hộ
         public async Task UploadAgencySigned(int minutesId, IFormFile file, CancellationToken cancellationToken)
         {
             var currentUserId = getCurrentUserId();
             _logger.LogInformation($"{nameof(UploadAgencySigned)} minutesId={minutesId}, fileName={file.FileName}, length={file.Length}, userId={currentUserId}");
-            var (minutes, registration, _) = GetAccessibleMinutes(minutesId);
+            var (minutes, registration, isAgency) = GetAccessibleMinutes(minutesId);
+            if (!isAgency && registration.SubmitMethod != SubmissionConst.SUBMIT_METHOD_DIRECT)
+            {
+                throw new UserFriendlyException(ErrorCodes.SubmissionErrorDirectOnly);
+            }
             if (!SubmissionApprovalConst.AGENCY_SIGN_KINDS.Contains(minutes.Kind))
             {
                 throw new UserFriendlyException(ErrorCodes.SubmissionErrorMinutesNoAgencySign);
@@ -701,7 +706,7 @@ namespace kho.be.applications.Module.Submission.Implements
             }
         }
 
-        // Trạng thái ZIP hồ sơ không đạt của đăng ký đã duyệt (cơ quan nộp của đăng ký hoặc người có quyền phê duyệt)
+        // Trạng thái ZIP hồ sơ không đạt của đăng ký đã duyệt (cơ quan nộp của đăng ký hoặc người có quyền phê duyệt, tiếp nhận)
         public ViewReturnZipDto FindReturnZip(int registrationId)
         {
             _logger.LogInformation($"{nameof(FindReturnZip)} registrationId={registrationId}");
@@ -918,12 +923,12 @@ namespace kho.be.applications.Module.Submission.Implements
             String.Format(SubmissionApprovalConst.MINUTES_FILE_NAME_FORMAT, SubmissionApprovalConst.MINUTES_FILE_PREFIXES[kind],
                 (registration.Code ?? registration.Id.ToString(CultureInfo.InvariantCulture)) + suffix);
 
-        // Văn bản của đăng ký: Biên bản nhận gói còn Nháp của đăng ký nộp trực tuyến không áp dụng (TT05 Đ22.2đ); đã ký thì vẫn giữ
+        // Văn bản của đăng ký: Biên bản nhận gói còn Nháp không áp dụng khi nộp trực tuyến hoặc bước nộp đã lập (TT05 Đ22.2đ); đã ký thì vẫn giữ
         public IQueryable<SubmissionMinutes> FindApplicableMinutesQuery(SubmissionRegistration registration)
         {
-            var isDirect = registration.SubmitMethod == SubmissionConst.SUBMIT_METHOD_DIRECT;
+            var needHandover = registration.SubmitMethod == SubmissionConst.SUBMIT_METHOD_DIRECT && String.IsNullOrEmpty(registration.HandoverJson);
             return _khoDbContext.SubmissionMinutes.Where(m => m.RegistrationId == registration.Id
-                && (isDirect || m.Kind != SubmissionApprovalConst.MINUTES_KIND_HANDOVER_PACKAGE || m.Status != SubmissionApprovalConst.MINUTES_STATUS_DRAFT));
+                && (needHandover || m.Kind != SubmissionApprovalConst.MINUTES_KIND_HANDOVER_PACKAGE || m.Status != SubmissionApprovalConst.MINUTES_STATUS_DRAFT));
         }
 
         private ViewMinutesDto ToView(SubmissionMinutes minutes, SubmissionMinutesContextDto context)

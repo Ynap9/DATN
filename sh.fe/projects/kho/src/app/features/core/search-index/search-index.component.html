@@ -27,24 +27,44 @@
         </div>
     }
 
+    @if (status.blockedSince) {
+        <div class="mb-4 rounded-xl border border-[var(--app-red)] bg-[var(--app-red-soft)] px-4 py-3 text-sm">
+            Hàng đợi ngừng cập nhật từ {{ status.blockedSince | date: 'HH:mm dd/MM/yyyy' }}, có thể do đứt kết nối cơ sở dữ liệu. Khởi động
+            lại máy chủ kho; nếu vẫn báo, nhờ quản trị cơ sở dữ liệu đóng kết nối cũ đang giữ khoá.
+        </div>
+    }
+
     <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         @for (card of cards; track card.label) {
             <div class="flex flex-col gap-1 rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] px-4 py-3">
                 <span class="text-xs text-muted-color">{{ card.label }}</span>
-                <b class="text-xl">{{ card.count === null ? '–' : (card.count | number) }}</b>
+                <b class="text-xl">{{ card.count === null ? '–' : card.count.toLocaleString('vi-VN') }}</b>
             </div>
         }
     </div>
 }
 
-<app-data-table
-    [columns]="columns"
-    [data]="errors"
-    [loading]="loading"
-    [pageNumber]="pageNumber"
-    [pageSize]="pageSize"
-    [total]="totalRecords"
-    [rowsPerPageOptions]="[20, 50, 100]"
-    (pageChange)="onPageChange($event)"
-    (action)="onAction($event)"
-/>
+<p-tabs class="mb-4" [(value)]="activeTab">
+    <p-tablist>
+        <p-tab [value]="tabs.PAGES">Dữ liệu chỉ mục</p-tab>
+        <p-tab [value]="tabs.ERRORS"
+            >Hồ sơ lỗi <span class="ml-1 text-xs text-muted-color">{{ totalRecords || '' }}</span></p-tab
+        >
+    </p-tablist>
+</p-tabs>
+
+@if (activeTab === tabs.PAGES) {
+    <app-search-index-pages />
+} @else {
+    <app-data-table
+        [columns]="columns"
+        [data]="errors"
+        [loading]="loading"
+        [pageNumber]="pageNumber"
+        [pageSize]="pageSize"
+        [total]="totalRecords"
+        [rowsPerPageOptions]="[20, 50, 100]"
+        (pageChange)="onPageChange($event)"
+        (action)="onAction($event)"
+    />
+}

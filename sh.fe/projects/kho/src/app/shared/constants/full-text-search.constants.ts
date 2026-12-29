@@ -2,8 +2,8 @@ export const FULL_TEXT_PAGE_SIZE = 20;
 export const FULL_TEXT_PAGE_SIZES = [FULL_TEXT_PAGE_SIZE, 50, 100];
 
 // Khớp SearchKeywordConst của BE
-export const SUGGEST_MIN_LENGTH = 2;
-export const SUGGEST_DELAY_MS = 300;
+export const SUGGEST_MIN_LENGTH = 1;
+export const SUGGEST_DELAY_MS = 100;
 
 // Khớp ErrorCodes.UsageErrorSearchUnavailable của BE
 export const FULL_TEXT_ERROR_UNAVAILABLE = 3045;

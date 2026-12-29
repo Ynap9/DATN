@@ -10,9 +10,18 @@ import { SubmissionApprovalService } from '@/services/submission-approval.servic
 import { TemplateService } from '@/services/template.service';
 import { PdfViewerComponent } from '@/shared/components/pdf-viewer/pdf-viewer.component';
 import { SIGNING_BATCH_ID_PARAM, SIGNING_BATCH_URL, TEMPLATE_KIND } from '@/shared/constants/digital-signature.constants';
-import { APPROVAL_MAX_LENGTH, MINUTES_FILE_VERSION, MINUTES_KIND, MINUTES_KINDS, MINUTES_STATUS, minutesBadge } from '@/shared/constants/submission.constants';
+import { 
+    APPROVAL_MAX_LENGTH,
+    MINUTES_FILE_VERSION,
+    MINUTES_KIND,
+    MINUTES_KINDS,
+    MINUTES_SIGNED_ACCEPT,
+    MINUTES_STATUS,
+    minutesBadge,
+    RETURN_ZIP_STATUS,
+} from '@/shared/constants/submission.constants';
 
-type MinutesRow = { kind: number; label: string; templateCode: string; minutes?: IViewMinutes; emptyText: string };
+type MinutesRow = { kind: number; label: string; templateCode: string; minutes?: IViewMinutes };
 
 // Tab Văn bản phê duyệt (TT05 Đ25): nhập ô và sinh từng văn bản từ biểu mẫu, ký một / nhiều qua màn Ký số, xem và tải bản mới nhất
 @Component({
@@ -26,17 +35,23 @@ export class ApprovalMinutesComponent extends BaseComponent {
     private readonly _destroyRef = inject(DestroyRef);
 
     @Input({ required: true }) registrationId!: number;
-    // Viên chức tiếp nhận chỉ xem và tải, không nhập ô / ký
+    // Viên chức tiếp nhận không nhập ô / ký
     @Input() readonly = false;
+    // Nộp trực tiếp: lưu trữ tải lên hộ bản cơ quan nộp đã ký
+    @Input() isDirect = false;
     @Output() countChange = new EventEmitter<number>();
 
     readonly badge = minutesBadge;
     readonly status = MINUTES_STATUS;
+    readonly kind = MINUTES_KIND;
+    readonly accept = MINUTES_SIGNED_ACCEPT;
     readonly inputMaxLength = APPROVAL_MAX_LENGTH.MINUTES_INPUT;
 
     rows: MinutesRow[] = [];
     selectedIds = new Set<number>();
     generating = false;
+    uploadingId: number | null = null;
+    requestingZip = false;
 
     inputVisible = false;
     inputRow: MinutesRow | null = null;
@@ -78,7 +93,6 @@ export class ApprovalMinutesComponent extends BaseComponent {
                     label: item.label,
                     templateCode: item.templateCode,
                     minutes: res.data.find((minutes) => minutes.kind === item.value),
-                    emptyText: item.value === MINUTES_KIND.RETURN ? 'Không áp dụng · không có hồ sơ trả lại' : 'Không áp dụng · đăng ký trực tuyến',
                 }));
                 this.selectedIds = new Set([...this.selectedIds].filter((id) => this.rows.some((row) => row.minutes?.id === id && this.canSign(row))));
                 this.countChange.emit(res.data.length);
@@ -88,6 +102,48 @@ export class ApprovalMinutesComponent extends BaseComponent {
     // Đã sinh PDF và lưu trữ chưa ký thì ký được
     canSign(row: MinutesRow) {
         return !this.readonly && !!row.minutes?.hasFile && row.minutes.status === MINUTES_STATUS.DRAFT;
+    }
+
+    emptyText(kind: number) {
+        if (kind === MINUTES_KIND.RETURN) return 'Không áp dụng · không có hồ sơ trả lại';
+        return this.isDirect ? 'Đã lập ở bước nộp gói, tải ở Hồ sơ quá trình' : 'Không áp dụng · đăng ký trực tuyến';
+    }
+
+    canUploadAgencySigned(row: MinutesRow) {
+        return this.isDirect && !!row.minutes?.needAgencySign && row.minutes.hasSignedFile;
+    }
+
+    onAgencySignedSelected(event: Event, minutesId: number) {
+        const input = event.target as HTMLInputElement;
+        const file = input.files?.[0];
+        input.value = '';
+        if (!file) return;
+        this.uploadingId = minutesId;
+        this._approvalService
+            .uploadAgencySigned(minutesId, file)
+            .pipe(
+                finalize(() => (this.uploadingId = null)),
+                takeUntilDestroyed(this._destroyRef),
+            )
+            .subscribe((res) => {
+                if (this.isResponseSucceed(res, true, 'Đã tải lên bản cơ quan ký')) this.load();
+            });
+    }
+
+    // Link tải là link tạm nên lấy mới lúc bấm; chưa có hoặc lần nén trước lỗi thì yêu cầu nén
+    downloadReturnZip() {
+        this.requestingZip = true;
+        this._approvalService
+            .requestReturnZip(this.registrationId)
+            .pipe(
+                finalize(() => (this.requestingZip = false)),
+                takeUntilDestroyed(this._destroyRef),
+            )
+            .subscribe((res) => {
+                if (!this.isResponseSucceed(res)) return;
+                if (res.data.status === RETURN_ZIP_STATUS.READY) window.open(res.data.downloadUrl, '_blank', 'noopener');
+                else this.messageWarning('Đang nén hồ sơ không đạt, bấm tải lại sau ít phút');
+            });
     }
 
     toggle(id: number, checked: boolean) {

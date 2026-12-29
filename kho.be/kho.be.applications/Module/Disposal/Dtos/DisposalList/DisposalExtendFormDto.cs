@@ -11,7 +11,8 @@ namespace kho.be.applications.Module.Disposal.Dtos.DisposalList
         public List<DisposalCodeOptionDto> Options { get; set; } = [];
     }
 
-    // Dữ liệu hộp gia hạn: thời hạn hiện tại, các thời hạn dài hơn để chọn, trường bắt buộc còn thiếu (chỉ dòng hồ sơ)
+    // Dữ liệu hộp gia hạn: thời hạn hiện tại, các thời hạn dài hơn để chọn, trường bắt buộc còn thiếu.
+    // Dòng hồ sơ điền trường thiếu ngay trong hộp, dòng tài liệu phải sửa ở văn bản trước
     public class DisposalExtendFormDto
     {
         public int Id { get; set; }

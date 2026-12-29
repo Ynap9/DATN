@@ -57,6 +57,7 @@ Người dùng vẫn tìm được trong lúc dựng.
 |---|---|---|
 | Màn tìm báo tạm ngừng (`3045`) | Máy chủ tắt, sai mật khẩu, sai mã chứng thư | `docker ps`, `docker logs`; log API có dòng `OpenSearch http=` kèm mã: 401 là mật khẩu, trống là không kết nối được hoặc sai chứng thư |
 | Hồ sơ vừa sửa chưa tìm ra | Hàng đợi chờ tới một phút, hoặc đang sao lưu | Xem số hồ sơ đang chờ ở màn quản lý |
+| Chuông "Chỉ mục tìm kiếm ngừng cập nhật" | Phiên SQL cũ còn giữ khoá `baoquan.SearchOutbox.Process` sau khi đứt mạng | Khởi động lại API; vẫn báo thì xem `sys.dm_tran_locks` (loại `APPLICATION`), chắc là phiên chết của API kho rồi mới `KILL` |
 | Hồ sơ nằm trong danh sách lỗi | PDF không đọc được | Sửa tệp rồi bấm Thử lại |
 | Log máy chủ có `Exception during establishing a SSL connection: Connection reset` | Phía gọi ngắt đột ngột, vd. tiến trình thoát | Bỏ qua nếu tìm kiếm vẫn chạy và trạng thái không đỏ |
 

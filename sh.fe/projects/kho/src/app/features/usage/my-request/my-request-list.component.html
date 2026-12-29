@@ -1,5 +1,5 @@
 <app-page-header title="Phiếu của tôi" [breadcrumbs]="breadcrumbs">
-    <p-button icon="pi pi-search" label="Tra cứu để lập phiếu đọc / sao" severity="secondary" [outlined]="true" (onClick)="openSearch()" />
+    <p-button icon="pi pi-search" label="Tra cứu để lập phiếu đọc / sao chép" severity="secondary" [outlined]="true" (onClick)="openSearch()" />
     <p-button icon="pi pi-file-edit" [label]="'Phiếu đang lập (' + cartService.count() + ')'" severity="secondary" [outlined]="true" (onClick)="cartVisible = true" />
     <p-button icon="pi pi-plus" label="Phiếu cung cấp thông tin" (onClick)="createInfoRequest()" />
 </app-page-header>

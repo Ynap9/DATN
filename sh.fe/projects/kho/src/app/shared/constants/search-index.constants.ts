@@ -19,3 +19,13 @@ export const SEARCH_INDEX_STATES: Record<number, { label: string; tone: BadgeTon
     [SEARCH_INDEX_STATE.NOT_CONFIGURED]: { label: 'Chưa cấu hình', tone: 'gray' },
     [SEARCH_INDEX_STATE.NO_INDEX]: { label: 'Chưa có chỉ mục', tone: 'amber' },
 };
+
+export const SEARCH_INDEX_TAB = { PAGES: 'pages', ERRORS: 'errors' } as const;
+
+// Khớp SearchIndexConst.TEXT_SOURCE_* của BE
+export const SEARCH_INDEX_SOURCES: { value: number; label: string; tone: BadgeTone }[] = [
+    { value: 1, label: 'Chữ trong PDF', tone: 'green' },
+    { value: 2, label: 'OCR', tone: 'blue' },
+    { value: 0, label: 'Không có chữ', tone: 'gray' },
+    { value: 3, label: 'Chữ hỏng', tone: 'amber' },
+];

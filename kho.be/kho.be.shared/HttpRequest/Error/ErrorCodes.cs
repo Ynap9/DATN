@@ -314,6 +314,8 @@ namespace kho.be.shared.HttpRequest.Error
         public const int UsageErrorCopyFailed = 3172;
         public const int UsageErrorCopyInvalid = 3173;
         public const int UsageErrorCopyTemplateInvalid = 3174;
+        public const int UsageErrorCopyNotReissuable = 3175;
+        public const int UsageErrorCopyBatchReplaced = 3176;
         public const int UsageErrorInfoNotFound = 3191;
         public const int UsageErrorInfoFormInvalid = 3192;
         public const int UsageErrorInfoTopicRequired = 3193;

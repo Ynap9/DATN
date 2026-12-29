@@ -23,6 +23,7 @@ import {
     REGISTRATION_STATUSES,
     REVIEW_RESULT,
     REVIEW_RESULTS,
+    SUBMIT_METHOD,
 } from '@/shared/constants/submission.constants';
 import { ApprovalMinutesComponent } from '../approval-minutes/approval-minutes.component';
 import { ProcessDossierComponent } from '../process-dossier/process-dossier.component';
@@ -159,6 +160,10 @@ export class ReceiveDetailComponent extends BaseComponent {
     // Hoàn thành ở màn Tiếp nhận thì chia tab; bảng kết quả nhúng trong tab không chia nữa
     get isCompleted() {
         return !this.embeddedRegistrationId && this.summary?.status === REGISTRATION_STATUS.COMPLETED;
+    }
+
+    get isDirect() {
+        return this.detail?.submitMethod === SUBMIT_METHOD.DIRECT;
     }
 
     get isProposed() {

@@ -117,7 +117,7 @@ namespace kho.be.applications.Module.Submission.Implements
 
         // Nhắc cơ quan Quá hạn / Đến hạn (chưa có đăng ký cho năm cần nộp) một lần trong cửa sổ cảnh báo của hạn hiện tại: chuông + mail cho mọi
         // tài khoản còn hoạt động của cơ quan và Agency.Email; viên chức có quyền xem nguồn đến hạn nhận một tin gộp. Mỗi cơ quan ghi ngày nhắc ngay
-        // sau khi gửi, job chạy lại không nhắc trùng; mail lỗi chỉ ghi log
+        // trước khi gửi mail, job chạy lại không nhắc trùng; mail lỗi chỉ ghi log
         public async Task<SubmissionDueRemindResultDto> RemindDue()
         {
             var now = GetVietnamTime();
@@ -156,10 +156,11 @@ namespace kho.be.applications.Module.Submission.Implements
                     });
                     result.NotifiedUserCount += users.Count;
                 }
+                // Ghi trước khi gửi: tiến trình tắt giữa chừng thì lần chạy sau không gửi lại mail đã đi
+                _khoDbContext.Agencies.Where(a => a.Id == target.AgencyId).ExecuteUpdate(u => u.SetProperty(a => a.LastDueRemindedDate, now));
                 var emails = users.Select(u => u.Email).Append(target.Email);
                 var body = String.Format(SubmissionDueConst.MAIL_BODY_FORMAT, WebUtility.HtmlEncode(target.AgencyName), WebUtility.HtmlEncode(text));
                 result.MailSentCount += await SendMailsAsync(emails, SubmissionDueConst.MAIL_SUBJECT, body);
-                _khoDbContext.Agencies.Where(a => a.Id == target.AgencyId).ExecuteUpdate(u => u.SetProperty(a => a.LastDueRemindedDate, now));
                 lines.Add((target.AgencyName, text));
             }
 

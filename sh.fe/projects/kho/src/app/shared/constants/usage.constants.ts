@@ -152,7 +152,7 @@ export const REQUEST_KIND = {
 
 export const REQUEST_KINDS = [
     { value: REQUEST_KIND.READ, label: 'Đọc' },
-    { value: REQUEST_KIND.COPY, label: 'Sao' },
+    { value: REQUEST_KIND.COPY, label: 'Sao chép' },
     { value: REQUEST_KIND.INFO, label: 'Cung cấp thông tin' },
 ];
 
@@ -308,7 +308,7 @@ export const TRACKING_TYPES: { value: number; label: string }[] = [
     { value: TRACKING_TYPE.REGISTRATION_APPROVE, label: 'Đăng ký nộp Đã trình' },
     { value: TRACKING_TYPE.READER, label: 'Đăng ký độc giả' },
     { value: TRACKING_TYPE.REQUEST_READ, label: 'Phiếu đọc' },
-    { value: TRACKING_TYPE.REQUEST_COPY, label: 'Phiếu sao' },
+    { value: TRACKING_TYPE.REQUEST_COPY, label: 'Phiếu sao chép' },
     { value: TRACKING_TYPE.REQUEST_INFO, label: 'Phiếu cung cấp thông tin' },
 ];
 

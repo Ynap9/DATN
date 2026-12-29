@@ -16,7 +16,7 @@ Nhóm menu "Khai thác" (`features/usage`), BE ở [../../../be/kho/architecture
 | `usage/search/search-page` | Route `/kho/usage/search` (`Menu.SuDung.Search` + `Function.SuDung.Search`). Hai thẻ: Hồ sơ (chưa có bộ lọc thì hiện chuyên đề công khai, có thì hiện bảng, dải chip chủ đề ở trên) và Nội dung văn bản |
 | `usage/search/search-detail` | Route `/kho/usage/search/:dossierId`: thông tin hồ sơ, mục lục bên trái; mức toàn văn thì bản đọc ở `app-pdf-viewer`, mức mục lục thì chỉ hiện câu báo |
 | `shared/components/full-text-result` | Kết quả tìm nội dung, dùng chung với màn Tìm văn bản của cán bộ ([04](04-tai-lieu-luu-tru.md)) |
-| `shared/components/search-keyword-input` | Ô từ khoá có gợi ý, dùng chung với màn Tìm văn bản. Tự báo tìm khi nhấn Enter lúc khung đang mở, vì `p-autocomplete` chặn Enter gửi form; bề rộng khung ép bằng ô tìm, mặc định nó nở theo dòng dài nhất |
+| `shared/components/search-keyword-input` | Ô từ khoá có gợi ý từ ký tự đầu, chờ ngừng gõ 0,1 giây, dùng chung với màn Tìm văn bản. Tự báo tìm khi nhấn Enter lúc khung đang mở, vì `p-autocomplete` chặn Enter gửi form; bề rộng khung ép bằng ô tìm, mặc định nó nở theo dòng dài nhất |
 
 Hằng số ở `shared/constants/usage.constants.ts` (khớp `PublishConst`, `ReaderConst` của BE).
 
